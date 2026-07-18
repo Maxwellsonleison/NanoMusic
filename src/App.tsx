@@ -8,6 +8,9 @@ import BrowseViews from "./BrowseViews";
 import type { AppPage, LocalTrack } from "./BrowseViews";
 import { demoLyrics, lyricIndexAt, parseLrc } from "./lib/lyrics";
 import { readPreference, writePreference } from "./lib/preferences";
+import { chooseDesktopAudio, isTauriRuntime } from "./lib/nativeDialog";
+import { chooseAndScanDesktopDirectory, desktopMediaUrl, listDesktopLibrary, listDesktopLibraryFolders, loadDesktopTrackLyrics, persistDesktopFavorite, recordDesktopPlayback, removeDesktopLibraryFolder, saveDesktopPlaybackProgress, syncDesktopLibrary } from "./lib/desktopLibrary";
+import type { DesktopLibraryFolder } from "./lib/desktopLibrary";
 import type { AnalysisFrame, LyricLine, ThemeId } from "./types";
 
 const themes: Array<{ id: ThemeId; label: string; detail: string }> = [
@@ -45,6 +48,11 @@ function fileNameToMeta(name: string) {
     : { artist: "未知艺术家", title: plain };
 }
 
+function operationError(error: unknown, fallback: string) {
+  const detail = error instanceof Error ? error.message : String(error ?? "");
+  return detail && detail !== "undefined" ? `${fallback}：${detail}` : fallback;
+}
+
 export default function App() {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const audioContextRef = useRef<AudioContext | null>(null);
@@ -57,6 +65,9 @@ export default function App() {
   const lyricInputRef = useRef<HTMLInputElement>(null);
   const hideTimerRef = useRef<number | null>(null);
   const moveTrackRef = useRef<(direction: -1 | 1, naturalEnd?: boolean) => void>(() => undefined);
+  const saveProgressRef = useRef<() => void>(() => undefined);
+  const clearProgressRef = useRef<() => void>(() => undefined);
+  const pendingResumeRef = useRef<number | null>(null);
 
   const [theme, setTheme] = useState<ThemeId>("spatial");
   const [lyrics, setLyrics] = useState<LyricLine[]>(demoLyrics);
@@ -70,12 +81,15 @@ export default function App() {
   const [notice, setNotice] = useState("选择本地音频和 LRC，体验四个独立视觉主题");
   const [page, setPage] = useState<AppPage>("home");
   const [library, setLibrary] = useState<LocalTrack[]>([]);
+  const [libraryFolders, setLibraryFolders] = useState<DesktopLibraryFolder[]>([]);
+  const [libraryStatus, setLibraryStatus] = useState("");
   const [activeTrackId, setActiveTrackId] = useState<string>();
   const [reduceMotion, setReduceMotion] = useState(false);
   const [hideDelay, setHideDelay] = useState<number | null>(3000);
   const [queue, setQueue] = useState<string[]>([]);
   const [queueOpen, setQueueOpen] = useState(false);
   const [loopMode, setLoopMode] = useState<LoopMode>("all");
+  const [rememberProgress, setRememberProgress] = useState(true);
   const [preferencesReady, setPreferencesReady] = useState(false);
 
   const ensureAudioGraph = useCallback(() => {
@@ -109,19 +123,53 @@ export default function App() {
     }
   }, [hideDelay, playing]);
 
+  const saveActiveProgress = useCallback(() => {
+    const audio = audioRef.current;
+    const active = library.find((item) => item.id === activeTrackId);
+    if (!audio || !active?.nativePath || !rememberProgress || !isTauriRuntime()) return;
+    const progressMs = Math.max(0, Math.round(audio.currentTime * 1000));
+    void saveDesktopPlaybackProgress(active.nativePath, progressMs);
+    setLibrary((items) => items.map((item) => item.id === active.id && item.progressMs !== progressMs ? { ...item, progressMs } : item));
+  }, [activeTrackId, library, rememberProgress]);
+
+  const clearActiveProgress = useCallback(() => {
+    const active = library.find((item) => item.id === activeTrackId);
+    if (!active?.nativePath || !isTauriRuntime()) return;
+    void saveDesktopPlaybackProgress(active.nativePath, 0);
+    setLibrary((items) => items.map((item) => item.id === active.id && item.progressMs !== 0 ? { ...item, progressMs: 0 } : item));
+  }, [activeTrackId, library]);
+
+  useEffect(() => { saveProgressRef.current = saveActiveProgress; }, [saveActiveProgress]);
+  useEffect(() => { clearProgressRef.current = clearActiveProgress; }, [clearActiveProgress]);
+
+  useEffect(() => {
+    if (!playing) return;
+    const timer = window.setInterval(() => saveProgressRef.current(), 5000);
+    return () => window.clearInterval(timer);
+  }, [playing]);
+
   useEffect(() => {
     const audio = new Audio();
     audio.preload = "metadata";
     audioRef.current = audio;
     const onPlay = () => { setPlaying(true); setNotice("正在播放 · 移动鼠标或轻触画面可呼出控件"); };
-    const onPause = () => setPlaying(false);
-    const onMetadata = () => setDuration(audio.duration || 0);
-    const onEnded = () => moveTrackRef.current(1, true);
+    const onPause = () => { saveProgressRef.current(); setPlaying(false); };
+    const onMetadata = () => {
+      setDuration(audio.duration || 0);
+      const resumeMs = pendingResumeRef.current;
+      if (resumeMs && Number.isFinite(resumeMs) && audio.duration) {
+        audio.currentTime = Math.min(resumeMs / 1000, Math.max(0, audio.duration - 0.25));
+        setPosition(audio.currentTime);
+      }
+      pendingResumeRef.current = null;
+    };
+    const onEnded = () => { clearProgressRef.current(); moveTrackRef.current(1, true); };
     audio.addEventListener("play", onPlay);
     audio.addEventListener("pause", onPause);
     audio.addEventListener("loadedmetadata", onMetadata);
     audio.addEventListener("ended", onEnded);
     return () => {
+      saveProgressRef.current();
       audio.pause();
       audio.removeEventListener("play", onPlay);
       audio.removeEventListener("pause", onPause);
@@ -132,18 +180,46 @@ export default function App() {
     };
   }, []);
 
+  const applyDesktopLibrary = (records: Awaited<ReturnType<typeof listDesktopLibrary>>) => {
+    const items: LocalTrack[] = records.map((item) => ({
+      id: item.path,
+      nativePath: item.path,
+      title: item.title,
+      artist: item.artist,
+      album: item.album,
+      url: desktopMediaUrl(item.path),
+      favorite: item.favorite,
+      duration: item.durationMs ? item.durationMs / 1000 : undefined,
+      progressMs: item.progressMs,
+      lyricPath: item.lyricPath,
+    }));
+    setLibrary(items);
+    setQueue(items.map((item) => item.id));
+    return items;
+  };
+
+  useEffect(() => {
+    if (!isTauriRuntime()) return;
+    void Promise.all([syncDesktopLibrary(), listDesktopLibraryFolders()]).then(([records, folders]) => {
+      const items = applyDesktopLibrary(records);
+      setLibraryFolders(folders);
+      if (items.length) setNotice(`已恢复 ${items.length} 首本地音乐`);
+    }).catch(() => setNotice("无法读取本地媒体库，请重新选择音乐目录"));
+  }, []);
+
   useEffect(() => {
     let disposed = false;
     const restore = async () => {
       try {
-        const [savedTheme, savedReduceMotion, savedHideDelay, savedLoopMode] = await Promise.all([
-          readPreference<ThemeId>("theme"), readPreference<boolean>("reduceMotion"), readPreference<number | null>("hideDelay"), readPreference<LoopMode>("loopMode"),
+        const [savedTheme, savedReduceMotion, savedHideDelay, savedLoopMode, savedRememberProgress] = await Promise.all([
+          readPreference<ThemeId>("theme"), readPreference<boolean>("reduceMotion"), readPreference<number | null>("hideDelay"), readPreference<LoopMode>("loopMode"), readPreference<boolean>("rememberProgress"),
         ]);
         if (disposed) return;
         if (savedTheme) setTheme(savedTheme);
         if (typeof savedReduceMotion === "boolean") setReduceMotion(savedReduceMotion);
         if (savedHideDelay === null || typeof savedHideDelay === "number") setHideDelay(savedHideDelay);
         if (savedLoopMode) setLoopMode(savedLoopMode);
+        if (typeof savedRememberProgress === "boolean") setRememberProgress(savedRememberProgress);
       } catch {
         setNotice("浏览器偏好存储不可用，设置只在本次会话生效");
       } finally {
@@ -161,8 +237,9 @@ export default function App() {
       writePreference("reduceMotion", reduceMotion),
       writePreference("hideDelay", hideDelay),
       writePreference("loopMode", loopMode),
+      writePreference("rememberProgress", rememberProgress),
     ]);
-  }, [hideDelay, loopMode, preferencesReady, reduceMotion, theme]);
+  }, [hideDelay, loopMode, preferencesReady, reduceMotion, rememberProgress, theme]);
 
   useEffect(() => {
     let animation = 0;
@@ -199,14 +276,13 @@ export default function App() {
     revealControls();
   }, [playing, revealControls]);
 
-  const loadAudio = (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file || !audioRef.current) return;
-    const url = URL.createObjectURL(file);
-    objectUrlsRef.current.push(url);
+  const addAudioSource = (url: string, name: string) => {
+    if (!audioRef.current) return;
+    saveProgressRef.current();
+    pendingResumeRef.current = null;
     audioRef.current.src = url;
     audioRef.current.load();
-    const meta = fileNameToMeta(file.name);
+    const meta = fileNameToMeta(name);
     const localTrack: LocalTrack = { id: crypto.randomUUID(), ...meta, url, favorite: false };
     setLibrary((items) => {
       const next = [...items, localTrack];
@@ -222,9 +298,110 @@ export default function App() {
     revealControls();
   };
 
+  const loadAudio = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    const url = URL.createObjectURL(file);
+    objectUrlsRef.current.push(url);
+    addAudioSource(url, file.name);
+    event.target.value = "";
+  };
+
+  const chooseAudio = async () => {
+    if (!isTauriRuntime()) {
+      audioInputRef.current?.click();
+      return;
+    }
+    try {
+      const selected = await chooseDesktopAudio();
+      if (selected) addAudioSource(selected.url, selected.name);
+    } catch {
+      setNotice("无法打开系统文件选择器，请检查 Tauri 对话框权限");
+    }
+  };
+
+  const importMusic = async () => {
+    if (!isTauriRuntime()) {
+      await chooseAudio();
+      return;
+    }
+    try {
+      setLibraryStatus("正在扫描所选文件夹，请稍候…");
+      const records = await chooseAndScanDesktopDirectory();
+      if (!records) { setLibraryStatus("未选择文件夹"); return; }
+      applyDesktopLibrary(records);
+      setLibraryFolders(await listDesktopLibraryFolders());
+      setPage("list");
+      setNotice(`音乐目录已索引，共 ${records.length} 首歌曲`);
+      setLibraryStatus(`扫描完成：当前媒体库共 ${records.length} 首歌曲`);
+    } catch (error) {
+      const message = operationError(error, "无法扫描音乐目录，请确认目录权限和文件格式");
+      setNotice(message);
+      setLibraryStatus(message);
+    }
+  };
+
+  const syncLibrary = async (quiet = false) => {
+    if (!isTauriRuntime()) return;
+    try {
+      if (!quiet) setLibraryStatus("正在扫描已添加的歌曲库文件夹，请稍候…");
+      const [records, folders] = await Promise.all([syncDesktopLibrary(), listDesktopLibraryFolders()]);
+      applyDesktopLibrary(records);
+      setLibraryFolders(folders);
+      if (!quiet) setNotice(`歌曲库已同步，共 ${records.length} 首歌曲`);
+      if (!quiet) setLibraryStatus(`扫描完成：当前媒体库共 ${records.length} 首歌曲`);
+    } catch (error) {
+      const message = operationError(error, "歌曲库同步失败，请检查文件夹权限");
+      setNotice(message);
+      setLibraryStatus(message);
+    }
+  };
+
+  useEffect(() => {
+    if (!isTauriRuntime()) return;
+    const timer = window.setInterval(() => { void syncLibrary(true); }, 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  const removeLibraryFolder = async (directory: string) => {
+    if (!isTauriRuntime()) return;
+    try {
+      setLibraryStatus("正在移除歌曲库文件夹…");
+      const records = await removeDesktopLibraryFolder(directory);
+      applyDesktopLibrary(records);
+      setLibraryFolders(await listDesktopLibraryFolders());
+      setNotice("已移除歌曲库文件夹及其中歌曲");
+      setLibraryStatus(`已移除，当前媒体库共 ${records.length} 首歌曲`);
+    } catch (error) {
+      const message = operationError(error, "无法移除歌曲库文件夹");
+      setNotice(message);
+      setLibraryStatus(message);
+    }
+  };
+
+  const loadMatchedLyrics = async (selected: LocalTrack) => {
+    if (!selected.nativePath || !isTauriRuntime()) return;
+    try {
+      const source = await loadDesktopTrackLyrics(selected.nativePath);
+      const parsed = source ? parseLrc(source) : [];
+      if (parsed.length) {
+        setLyrics(parsed);
+        setLyricOffset(0);
+        setNotice(`已自动匹配同名歌词 · ${parsed.length} 行`);
+      } else {
+        setLyrics(demoLyrics);
+      }
+    } catch {
+      setLyrics(demoLyrics);
+      setNotice("歌词读取失败，正在使用演示歌词");
+    }
+  };
+
   const startTrack = async (selected: LocalTrack) => {
     const audio = audioRef.current;
     if (!audio) return;
+    saveProgressRef.current();
+    pendingResumeRef.current = selected.nativePath && rememberProgress ? selected.progressMs ?? null : null;
     audio.src = selected.url;
     audio.load();
     setTrack({ title: selected.title, artist: selected.artist });
@@ -232,6 +409,8 @@ export default function App() {
     setHasAudio(true);
     setPosition(0);
     setPage("player");
+    void loadMatchedLyrics(selected);
+    if (selected.nativePath && isTauriRuntime()) void recordDesktopPlayback(selected.nativePath);
     ensureAudioGraph();
     try { await audio.play(); } catch { setNotice("音频已选中，点击播放按钮继续"); }
   };
@@ -243,7 +422,12 @@ export default function App() {
   };
 
   const toggleFavorite = (id: string) => {
-    setLibrary((items) => items.map((item) => item.id === id ? { ...item, favorite: !item.favorite } : item));
+    setLibrary((items) => items.map((item) => {
+      if (item.id !== id) return item;
+      const next = { ...item, favorite: !item.favorite };
+      if (next.nativePath && isTauriRuntime()) void persistDesktopFavorite(next.nativePath, next.favorite);
+      return next;
+    }));
   };
 
   const loadLyrics = (event: ChangeEvent<HTMLInputElement>) => {
@@ -348,7 +532,7 @@ export default function App() {
           <div className="top-actions">
             <button className="outline-button" onClick={() => setPage("home")}>缩小到主页</button>
             <button className="outline-button" onClick={() => setQueueOpen((open) => !open)}>队列 {queueTracks.length}</button>
-            <button className="outline-button" onClick={() => audioInputRef.current?.click()}>选择音频</button>
+            <button className="outline-button" onClick={() => { void chooseAudio(); }}>选择音频</button>
             <button className="outline-button" onClick={() => lyricInputRef.current?.click()}>选择 LRC</button>
           </div>
         </header>
@@ -383,7 +567,7 @@ export default function App() {
           <span className="time-box">{readableTime(position)} / {readableTime(duration)}</span>
         </section>
       </> : <>
-        <BrowseViews page={page} library={library} currentTrackId={activeTrackId} playing={playing} theme={theme} reduceMotion={reduceMotion} hideDelay={hideDelay} onNavigate={setPage} onImport={() => audioInputRef.current?.click()} onPlayTrack={(selected) => { void playTrack(selected); }} onToggleFavorite={toggleFavorite} onTheme={(nextTheme) => { setTheme(nextTheme); setReduceMotion(false); }} onReduceMotion={setReduceMotion} onHideDelay={setHideDelay} />
+        <BrowseViews page={page} library={library} currentTrackId={activeTrackId} playing={playing} theme={theme} reduceMotion={reduceMotion} hideDelay={hideDelay} rememberProgress={rememberProgress} libraryFolders={libraryFolders} libraryStatus={libraryStatus} onNavigate={setPage} onImport={() => { void importMusic(); }} onPlayTrack={(selected) => { void playTrack(selected); }} onToggleFavorite={toggleFavorite} onTheme={(nextTheme) => { setTheme(nextTheme); setReduceMotion(false); }} onReduceMotion={setReduceMotion} onHideDelay={setHideDelay} onRememberProgress={setRememberProgress} onAddLibraryFolder={() => { void importMusic(); }} onSyncLibrary={() => { void syncLibrary(); }} onRemoveLibraryFolder={(directory) => { void removeLibraryFolder(directory); }} />
         {hasAudio && <button className="mini-player" onClick={() => setPage("player")}><CoverDot /><span><strong>{track.title}</strong><small>{track.artist}</small></span><span className="mini-state">{playing ? "❚❚" : "▶"}</span></button>}
       </>}
 

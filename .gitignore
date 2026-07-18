@@ -1,5 +1,36 @@
+# Dependencies and package-manager caches
 node_modules/
+.pnpm-store/
+.yarn/
+
+# Frontend build output and bundler caches
 dist/
 .vite/
-*.local
+.cache/
+*.tsbuildinfo
+
+# Tauri / Rust generated build output
+src-tauri/target/
+src-tauri/gen/
+
+# Local runtime data and databases
+*.sqlite
+*.sqlite3
+*.sqlite3-shm
+*.sqlite3-wal
+*.db
+
+# Environment files and logs
+.env
+.env.*
+!.env.example
 *.log
+*.local
+
+# Operating-system and editor files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*.swo
