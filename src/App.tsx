@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ChangeEvent, MouseEvent } from "react";
 import SpatialLyricsTheme from "./themes/SpatialLyricsTheme";
 import OceanGridTheme from "./themes/OceanGridTheme";
@@ -71,9 +71,12 @@ export default function App() {
   const saveProgressRef = useRef<() => void>(() => undefined);
   const clearProgressRef = useRef<() => void>(() => undefined);
   const pendingResumeRef = useRef<number | null>(null);
+  const lyricRequestRef = useRef(0);
+  const playbackRequestRef = useRef(0);
 
   const [theme, setTheme] = useState<ThemeId>("spatial");
   const [lyrics, setLyrics] = useState<LyricLine[]>(demoLyrics);
+  const [lyricState, setLyricState] = useState<"ready" | "loading" | "missing">("ready");
   const [lyricOffset, setLyricOffset] = useState(0);
   const [position, setPosition] = useState(0);
   const [duration, setDuration] = useState(0);
@@ -157,6 +160,7 @@ export default function App() {
 
   useEffect(() => {
     const audio = new Audio();
+    audio.crossOrigin = "anonymous";
     audio.preload = "metadata";
     audioRef.current = audio;
     const onPlay = () => { setPlaying(true); setNotice("正在播放 · 移动鼠标或轻触画面可呼出控件"); };
@@ -171,10 +175,13 @@ export default function App() {
       pendingResumeRef.current = null;
     };
     const onEnded = () => { clearProgressRef.current(); moveTrackRef.current(1, true); };
+    const onSeeking = () => setPosition(audio.currentTime);
     audio.addEventListener("play", onPlay);
     audio.addEventListener("pause", onPause);
     audio.addEventListener("loadedmetadata", onMetadata);
     audio.addEventListener("ended", onEnded);
+    audio.addEventListener("seeking", onSeeking);
+    audio.addEventListener("seeked", onSeeking);
     return () => {
       saveProgressRef.current();
       audio.pause();
@@ -182,6 +189,8 @@ export default function App() {
       audio.removeEventListener("pause", onPause);
       audio.removeEventListener("loadedmetadata", onMetadata);
       audio.removeEventListener("ended", onEnded);
+      audio.removeEventListener("seeking", onSeeking);
+      audio.removeEventListener("seeked", onSeeking);
       audioContextRef.current?.close();
       objectUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
     };
@@ -207,7 +216,7 @@ export default function App() {
 
   useEffect(() => {
     if (!isTauriRuntime()) return;
-    void Promise.all([syncDesktopLibrary(), listDesktopLibraryFolders()]).then(([records, folders]) => {
+    void Promise.all([listDesktopLibrary(), listDesktopLibraryFolders()]).then(([records, folders]) => {
       const items = applyDesktopLibrary(records);
       setLibraryFolders(folders);
       if (items.length) setNotice(`已恢复 ${items.length} 首本地音乐`);
@@ -383,8 +392,9 @@ export default function App() {
 
   useEffect(() => {
     if (!isTauriRuntime()) return;
-    const timer = window.setInterval(() => { void syncLibrary(true); }, 60_000);
-    return () => window.clearInterval(timer);
+    const initial = window.setTimeout(() => { void syncLibrary(true); }, 3000);
+    const timer = window.setInterval(() => { void syncLibrary(true); }, 5 * 60_000);
+    return () => { window.clearTimeout(initial); window.clearInterval(timer); };
   }, []);
 
   const removeLibraryFolder = async (directory: string) => {
@@ -403,28 +413,39 @@ export default function App() {
     }
   };
 
-  const loadMatchedLyrics = async (selected: LocalTrack) => {
+  const loadMatchedLyrics = async (selected: LocalTrack, request: number) => {
     if (!selected.nativePath || !isTauriRuntime()) return;
     try {
       const source = await loadDesktopTrackLyrics(selected.nativePath);
       const parsed = source ? parseLrc(source) : [];
+      if (request !== lyricRequestRef.current) return;
       if (parsed.length) {
         setLyrics(parsed);
         setLyricOffset(0);
+        setLyricState("ready");
         setNotice(`已自动匹配同名歌词 · ${parsed.length} 行`);
       } else {
-        setLyrics(demoLyrics);
+        setLyrics([]);
+        setLyricState("missing");
+        setNotice("未找到可用的同名 LRC 歌词");
       }
     } catch {
-      setLyrics(demoLyrics);
-      setNotice("歌词读取失败，正在使用演示歌词");
+      if (request !== lyricRequestRef.current) return;
+      setLyrics([]);
+      setLyricState("missing");
+      setNotice("歌词读取失败，请重新扫描歌曲库");
     }
   };
 
   const startTrack = async (selected: LocalTrack) => {
     const audio = audioRef.current;
     if (!audio) return;
+    const playbackRequest = ++playbackRequestRef.current;
+    const lyricRequest = ++lyricRequestRef.current;
     saveProgressRef.current();
+    setLyrics([]);
+    setLyricOffset(0);
+    setLyricState(selected.nativePath ? "loading" : "missing");
     pendingResumeRef.current = selected.nativePath && rememberProgress ? selected.progressMs ?? null : null;
     audio.src = selected.url;
     audio.load();
@@ -433,10 +454,10 @@ export default function App() {
     setHasAudio(true);
     setPosition(0);
     setPage("player");
-    void loadMatchedLyrics(selected);
+    void loadMatchedLyrics(selected, lyricRequest);
     if (selected.nativePath && isTauriRuntime()) void recordDesktopPlayback(selected.nativePath);
     ensureAudioGraph();
-    try { await audio.play(); } catch { setNotice("音频已选中，点击播放按钮继续"); }
+    try { await audio.play(); } catch { if (playbackRequest === playbackRequestRef.current) setNotice("音频已选中，点击播放按钮继续"); }
   };
 
   const playTrack = (selected: LocalTrack) => {
@@ -514,7 +535,7 @@ export default function App() {
 
   const currentTime = hasAudio ? position + lyricOffset : position % (demoLyrics.length * 3.8);
   const lyricIndex = lyricIndexAt(lyrics, currentTime);
-  const currentLyric = lyrics[lyricIndex]?.text ?? "";
+  const currentLyric = lyrics[lyricIndex]?.text ?? (hasAudio ? lyricState === "loading" ? "歌词加载中…" : lyricState === "missing" ? "未找到同名歌词" : "" : "");
   const progress = duration ? Math.min(position / duration, 1) : 0;
   const effectiveTheme = reduceMotion ? "wave" : theme;
   const showTheme = () => {
@@ -529,7 +550,7 @@ export default function App() {
       {page === "player" ? <>
         <div className="ambient ambient-one" /><div className="ambient ambient-two" />
         <section className="visual-layer">{showTheme()}</section>
-        {effectiveTheme !== "spatial" && <div className="lyric-overlay" aria-live="polite">{currentLyric}</div>}
+        {effectiveTheme !== "spatial" && <LyricGather key={currentLyric} text={currentLyric} />}
 
         <header className={`topbar ${controlsVisible ? "" : "is-hidden"}`}>
           <div className="track-meta">
@@ -583,3 +604,14 @@ export default function App() {
 }
 
 function CoverDot() { return <span className="mini-cover">♫</span>; }
+
+function LyricGather({ text }: { text: string }) {
+  const characters = useMemo(() => [...text].map((character, index) => {
+    if (character === " ") return { character, index, space: true, tx: 0, ty: 0, rotation: 0 };
+    const angle = Math.random() * Math.PI * 2;
+    const distance = 120 + Math.random() * 180;
+    return { character, index, space: false, tx: Math.cos(angle) * distance, ty: Math.sin(angle) * distance, rotation: (Math.random() - 0.5) * 90 };
+  }), [text]);
+  if (!text) return null;
+  return <div className="lyric-overlay lyric-gather" aria-live="polite">{characters.map((item) => item.space ? <span key={item.index}> </span> : <span key={item.index} className="lyric-char" style={{ "--tx": `${item.tx}px`, "--ty": `${item.ty}px`, "--rot": `${item.rotation}deg`, animationDelay: `${item.index * 0.03}s` } as React.CSSProperties}>{item.character}</span>)}</div>;
+}

@@ -68,7 +68,38 @@ fn database(app: &AppHandle) -> Result<Connection, String> {
         "CREATE INDEX IF NOT EXISTS idx_library_tracks_title ON library_tracks(title COLLATE NOCASE);
          CREATE INDEX IF NOT EXISTS idx_library_tracks_root ON library_tracks(library_root);"
     ).map_err(|error| error.to_string())?;
+    normalize_legacy_windows_paths(&connection)?;
     Ok(connection)
+}
+
+fn normalized_path_string(path: &Path) -> String {
+    let value = path.to_string_lossy();
+    value.strip_prefix("\\\\?\\").unwrap_or(&value).to_string()
+}
+
+// Rust canonicalize() may return \\?\ paths while earlier releases stored normal Win32 paths.
+// Rebuild extended-path records from the configured folders so each file has one stable key.
+fn normalize_legacy_windows_paths(connection: &Connection) -> Result<(), String> {
+    let prefix = "\\\\?\\";
+    let folders = {
+        let mut statement = connection.prepare("SELECT path, added_at_ms FROM library_folders WHERE substr(path, 1, 4)=?1").map_err(|error| error.to_string())?;
+        let rows = statement.query_map(params![prefix], |row| Ok((row.get::<_, String>(0)?, row.get::<_, i64>(1)?))).map_err(|error| error.to_string())?;
+        rows.collect::<Result<Vec<_>, _>>().map_err(|error| error.to_string())?
+    };
+    for (path, added_at) in folders {
+        let normal = path.strip_prefix(prefix).unwrap_or(&path);
+        connection.execute("INSERT OR IGNORE INTO library_folders (path, added_at_ms) VALUES (?1, ?2)", params![normal, added_at]).map_err(|error| error.to_string())?;
+        connection.execute("DELETE FROM library_folders WHERE path=?1", params![path]).map_err(|error| error.to_string())?;
+    }
+    let tracks = {
+        let mut statement = connection.prepare("SELECT path FROM library_tracks WHERE substr(path, 1, 4)=?1").map_err(|error| error.to_string())?;
+        let rows = statement.query_map(params![prefix], |row| row.get::<_, String>(0)).map_err(|error| error.to_string())?;
+        rows.collect::<Result<Vec<_>, _>>().map_err(|error| error.to_string())?
+    };
+    for path in tracks {
+        connection.execute("DELETE FROM library_tracks WHERE path=?1", params![path]).map_err(|error| error.to_string())?;
+    }
+    Ok(())
 }
 
 fn now_ms() -> i64 {
@@ -95,13 +126,28 @@ fn metadata_from_path(path: &Path) -> (String, String, Option<String>, Option<u6
 fn paired_lyric(path: &Path) -> Option<String> {
     let stem = path.file_stem()?.to_string_lossy();
     let parent = path.parent()?;
-    fs::read_dir(parent).ok()?.filter_map(Result::ok).find_map(|entry| {
+    let normalized_stem = lyric_match_key(&stem);
+    let mut fuzzy_match = None;
+    for entry in fs::read_dir(parent).ok()?.filter_map(Result::ok) {
         let candidate = entry.path();
-        (candidate.is_file()
-            && candidate.extension().and_then(|value| value.to_str()).is_some_and(|value| value.eq_ignore_ascii_case("lrc"))
-            && candidate.file_stem().is_some_and(|value| value.to_string_lossy().eq_ignore_ascii_case(&stem)))
-            .then(|| candidate.to_string_lossy().to_string())
-    })
+        if !candidate.is_file() || !candidate.extension().and_then(|value| value.to_str()).is_some_and(|value| value.eq_ignore_ascii_case("lrc")) { continue; }
+        let Some(candidate_stem) = candidate.file_stem() else { continue; };
+        let candidate_stem = candidate_stem.to_string_lossy();
+        if candidate_stem.eq_ignore_ascii_case(&stem) { return Some(normalized_path_string(&candidate)); }
+        let normalized_candidate = lyric_match_key(&candidate_stem);
+        if normalized_candidate == normalized_stem { return Some(normalized_path_string(&candidate)); }
+        // Conservative fallback for files such as "Artist - Song [Live].m4a" and "Song.lrc".
+        if normalized_candidate.len() >= 6 && normalized_stem.len() >= 6 && (normalized_candidate.contains(&normalized_stem) || normalized_stem.contains(&normalized_candidate)) {
+            let score = normalized_candidate.len().abs_diff(normalized_stem.len());
+            let replace = fuzzy_match.as_ref().map(|(best, _)| score < *best).unwrap_or(true);
+            if replace { fuzzy_match = Some((score, normalized_path_string(&candidate))); }
+        }
+    }
+    fuzzy_match.map(|(_, path)| path)
+}
+
+fn lyric_match_key(value: &str) -> String {
+    value.chars().filter(|character| character.is_alphanumeric()).flat_map(char::to_lowercase).collect()
 }
 
 fn scan_root(root: &Path) -> Vec<ScannedTrack> {
@@ -110,13 +156,13 @@ fn scan_root(root: &Path) -> Vec<ScannedTrack> {
         if !entry.file_type().is_file() || !supported_audio(path) { return None; }
         let (title, artist, album, duration_ms) = metadata_from_path(path);
         Some(ScannedTrack {
-            path: path.to_string_lossy().to_string(), title, artist, album, duration_ms, lyric_path: paired_lyric(path),
+            path: normalized_path_string(path), title, artist, album, duration_ms, lyric_path: paired_lyric(path),
         })
     }).collect()
 }
 
 fn sync_root(connection: &mut Connection, root: &Path) -> Result<(), String> {
-    let root_path = root.to_string_lossy().to_string();
+    let root_path = normalized_path_string(root);
     let scanned = scan_root(root);
     let known = {
         let mut statement = connection.prepare("SELECT path FROM library_tracks WHERE library_root=?1").map_err(|error| error.to_string())?;
@@ -161,7 +207,7 @@ fn folder_paths(connection: &Connection) -> Result<Vec<String>, String> {
 
 fn normalized_root(directory: String) -> Result<PathBuf, String> {
     let root = fs::canonicalize(directory).map_err(|_| "选择的路径不是可读取的目录".to_string())?;
-    root.is_dir().then_some(root).ok_or_else(|| "选择的路径不是可读取的目录".to_string())
+    root.is_dir().then_some(PathBuf::from(normalized_path_string(&root))).ok_or_else(|| "选择的路径不是可读取的目录".to_string())
 }
 
 fn decode_lyric(bytes: &[u8]) -> String {
@@ -187,7 +233,7 @@ pub fn list_media_directories(app: AppHandle) -> Result<Vec<LibraryFolder>, Stri
 #[tauri::command]
 pub fn scan_media_directory(app: AppHandle, directory: String) -> Result<Vec<LibraryTrack>, String> {
     let root = normalized_root(directory)?;
-    let root_path = root.to_string_lossy().to_string();
+    let root_path = normalized_path_string(&root);
     let mut connection = database(&app)?;
     connection.execute("INSERT OR IGNORE INTO library_folders (path, added_at_ms) VALUES (?1, ?2)", params![root_path, now_ms()]).map_err(|error| error.to_string())?;
     sync_root(&mut connection, &root)?;
