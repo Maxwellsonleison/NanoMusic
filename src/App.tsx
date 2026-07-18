@@ -347,6 +347,7 @@ export default function App() {
           </div>
           <div className="top-actions">
             <button className="outline-button" onClick={() => setPage("home")}>缩小到主页</button>
+            <button className="outline-button" onClick={() => setQueueOpen((open) => !open)}>队列 {queueTracks.length}</button>
             <button className="outline-button" onClick={() => audioInputRef.current?.click()}>选择音频</button>
             <button className="outline-button" onClick={() => lyricInputRef.current?.click()}>选择 LRC</button>
           </div>
@@ -360,6 +361,13 @@ export default function App() {
           ))}
         </aside>
 
+        {queueOpen && <aside className="queue-drawer" aria-label="播放队列">
+          <header><span>播放队列</span><button onClick={() => setQueueOpen(false)} aria-label="关闭队列">×</button></header>
+          <p>{queueTracks.length} 首歌曲 · {loopLabels[loopMode]}</p>
+          <div className="queue-list">{queueTracks.map((item, index) => <button key={item.id} className={item.id === activeTrackId ? "queue-item active" : "queue-item"} onClick={() => { void startTrack(item); setQueueOpen(false); }}><span>{item.id === activeTrackId && playing ? "▮▮" : index + 1}</span><span><strong>{item.title}</strong><small>{item.artist}</small></span></button>)}</div>
+          {!queueTracks.length && <div className="queue-empty">从歌曲列表选择音乐后会出现在这里。</div>}
+        </aside>}
+
         <p className={`notice ${controlsVisible ? "" : "is-hidden"}`}>{notice}</p>
         <section className={`controls ${controlsVisible ? "" : "is-hidden"}`} aria-label="播放控制">
           <button className="icon-button" title="上一首" onClick={() => moveTrack(-1)} disabled={library.length < 2}>⏮</button>
@@ -371,6 +379,7 @@ export default function App() {
           <button className="offset-button" onClick={() => { setLyricOffset((value) => Number((value + 0.5).toFixed(1))); revealControls(); }} onContextMenu={(event) => { event.preventDefault(); setLyricOffset((value) => Number((value - 0.5).toFixed(1))); }}>
             偏移 {lyricOffset > 0 ? "+" : ""}{lyricOffset.toFixed(1)}s
           </button>
+          <button className="offset-button" onClick={() => { const order: LoopMode[] = ["order", "all", "single", "shuffle"]; const next = order[(order.indexOf(loopMode) + 1) % order.length]; setLoopMode(next); setNotice(`已切换为${loopLabels[next]}`); }} title={loopLabels[loopMode]}>{loopMode === "order" ? "顺序" : loopMode === "all" ? "循环" : loopMode === "single" ? "单曲" : "随机"}</button>
           <span className="time-box">{readableTime(position)} / {readableTime(duration)}</span>
         </section>
       </> : <>
