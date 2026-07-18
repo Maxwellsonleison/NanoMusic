@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>空间歌词播放器</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html,body { width:100%; height:100%; overflow:hidden; background:#07070b;
+    font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif; color:#fff;
+    user-select:none; -webkit-user-select:none; }
+  /* 紫色氛围光 */
+  #glow { position:fixed; inset:0; pointer-events:none; z-index:1;
+    background:
+      radial-gradient(ellipse 90% 55% at 50% 108%, rgba(116,64,232,.42), transparent 62%),
+      radial-gradient(ellipse 45% 32% at 18% 105%, rgba(70,40,160,.30), transparent 65%),
+      radial-gradient(ellipse 40% 30% at 84% 104%, rgba(150,80,255,.22), transparent 65%);
+  }
+  #stage { position:fixed; inset:0; z-index:2; }
+  #stage canvas { display:block; }
+
+  /* 顶部信息 */
+  #topbar { position:fixed; top:0; left:0; right:0; z-index:10; display:flex;
+    justify-content:space-between; align-items:flex-start; padding:22px 28px; pointer-events:none; }
+  #title { font-size:13px; letter-spacing:.35em; color:rgba(255,255,255,.55); font-weight:600; }
+  #trackName { margin-top:8px; font-size:17px; font-weight:700; letter-spacing:.06em;
+    color:rgba(255,255,255,.92); max-width:46vw; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  #lrcName { margin-top:5px; font-size:11px; letter-spacing:.12em; color:rgba(255,255,255,.38); }
+  #fileBtns { display:flex; gap:10px; pointer-events:auto; }
+  .pill { border:1px solid rgba(255,255,255,.16); background:rgba(255,255,255,.05);
+    backdrop-filter:blur(10px); color:rgba(255,255,255,.85); font-size:12px; letter-spacing:.1em;
+    padding:9px 16px; border-radius:999px; cursor:pointer; transition:.25s; font-family:inherit; }
+  .pill:hover { background:rgba(255,255,255,.14); border-color:rgba(255,255,255,.35); }
+
+  /* 中央提示 */
+  #hint { position:fixed; left:50%; bottom:118px; transform:translateX(-50%); z-index:9;
+    font-size:12px; letter-spacing:.22em; color:rgba(255,255,255,.42); text-align:center;
+    transition:opacity .6s; pointer-events:none; white-space:nowrap; }
+
+  /* 底部控制条 */
+  #controls { position:fixed; left:50%; bottom:30px; transform:translateX(-50%); z-index:10;
+    display:flex; align-items:center; gap:18px; width:min(760px,86vw);
+    background:rgba(14,14,20,.55); border:1px solid rgba(255,255,255,.10);
+    backdrop-filter:blur(18px); border-radius:20px; padding:14px 20px; }
+  #playBtn { width:46px; height:46px; flex:0 0 46px; border-radius:50%; border:none; cursor:pointer;
+    background:#fff; color:#0a0a10; display:flex; align-items:center; justify-content:center;
+    transition:transform .2s, box-shadow .2s; box-shadow:0 0 0 0 rgba(255,255,255,.25); }
+  #playBtn:hover { transform:scale(1.07); box-shadow:0 0 24px 2px rgba(150,90,255,.35); }
+  #playBtn svg { width:18px; height:18px; fill:#0a0a10; }
+  #progWrap { flex:1; height:22px; display:flex; align-items:center; cursor:pointer; }
+  #progTrack { position:relative; width:100%; height:4px; border-radius:99px; background:rgba(255,255,255,.14); overflow:visible; }
+  #progFill { position:absolute; left:0; top:0; bottom:0; width:0%; border-radius:99px;
+    background:linear-gradient(90deg,#8b5cf6,#c4b5fd); }
+  #progDot { position:absolute; top:50%; left:0%; width:12px; height:12px; border-radius:50%;
+    background:#fff; transform:translate(-50%,-50%); box-shadow:0 0 10px rgba(180,130,255,.8);
+    opacity:0; transition:opacity .2s; }
+  #progWrap:hover #progDot { opacity:1; }
+  #timeBox { font-size:12px; font-variant-numeric:tabular-nums; color:rgba(255,255,255,.75);
+    letter-spacing:.05em; flex:0 0 auto; min-width:92px; text-align:right; }
+  #offsetBtn { flex:0 0 auto; font-size:11px; color:rgba(255,255,255,.5); background:none;
+    border:1px solid rgba(255,255,255,.12); border-radius:8px; padding:5px 9px; cursor:pointer; font-family:inherit; }
+  #offsetBtn:hover { color:#fff; border-color:rgba(255,255,255,.3); }
+  input[type=file] { display:none; }
+
+  #dropMask { position:fixed; inset:0; z-index:50; display:none; align-items:center; justify-content:center;
+    background:rgba(10,8,20,.72); backdrop-filter:blur(6px); }
+  #dropMask.show { display:flex; }
+  #dropMask .box { border:2px dashed rgba(180,140,255,.6); border-radius:24px; padding:60px 80px;
+    font-size:16px; letter-spacing:.2em; color:rgba(255,255,255,.85); }
+</style>
+</head>
+<body>
+<div id="glow"></div>
+<div id="stage"></div>
+
+<div id="topbar">
+  <div>
+    <div id="title">SPATIAL LYRICS · 空间歌词播放器</div>
+    <div id="trackName">未加载音频 · 演示模式</div>
+    <div id="lrcName">拖入音频文件 / LRC 歌词文件即可播放</div>
+  </div>
+  <div id="fileBtns">
+    <button class="pill" id="btnAudio">选择音频</button>
+    <button class="pill" id="btnLrc">选择歌词 LRC</button>
+  </div>
+</div>
+
+<div id="hint">演 示 模 式 · 加 载 本 地 音 频 与 L R C 歌 词 后 自 动 同 步</div>
+
+<div id="controls">
+  <button id="playBtn" title="播放 / 暂停（空格）">
+    <svg viewBox="0 0 24 24" id="icoPlay"><path d="M8 5v14l11-7z"/></svg>
+    <svg viewBox="0 0 24 24" id="icoPause" style="display:none"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>
+  </button>
+  <div id="progWrap"><div id="progTrack"><div id="progFill"></div><div id="progDot"></div></div></div>
+  <button id="offsetBtn" title="歌词时间偏移（点击 +0.5s，右键 -0.5s）">偏移 0.0s</button>
+  <div id="timeBox">00:00 / 00:00</div>
+</div>
+
+<input type="file" id="fileAudio" accept="audio/*">
+<input type="file" id="fileLrc" accept=".lrc,.txt">
+
+<div id="dropMask"><div class="box">松开以加载 音频 / 歌词文件</div></div>
+
+<script src="three.min.js"></script>
+<script>
+(function(){
+"use strict";
+/* ================= 基础场景 ================= */
+const BAR_H = 2.4, BAR_COUNT = 6;
+const stage = document.getElementById('stage');
+const renderer = new THREE.WebGLRenderer({ antialias:true, alpha:true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.outputEncoding = THREE.sRGBEncoding;
+stage.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(0x07070b, 34, 80);
+const camera = new THREE.PerspectiveCamera(45, innerWidth/innerHeight, .1, 200);
+camera.position.set(0, 0, 30);
+
+const world = new THREE.Group();
+scene.add(world);
+
+/* ================= 歌词文字纹理 ================= */
+function makeTextTexture(text, len, main){
+  const h = 160;
+  const w = Math.max(256, Math.min(8192, Math.round(h * (len / BAR_H) * 0.92)));
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = main ? '#121218' : '#f4f4f7';
+  ctx.fillRect(0, 0, w, h);
+  if (text){
+    let size = main ? 106 : 86;
+    const maxW = w * 0.88;
+    do {
+      ctx.font = '800 ' + size + 'px "PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif';
+      if (ctx.measureText(text).width <= maxW) break;
+      size -= 4;
+    } while (size > 26);
+    ctx.textBaseline = 'middle';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = main ? '#ffffff' : '#46464f';
+    ctx.fillText(text, w / 2, h/2 + size*0.06);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.encoding = THREE.sRGBEncoding;
+  tex.anisotropy = 8;
+  return tex;
+}
+
+/* ================= 长条 ================= */
+const bars = [];
+function applyTheme(bar, main){
+  const m = bar.mesh.material;
+  const plain = main
+    ? { px:'#26262e', nx:'#26262e', py:'#2f2f3a', ny:'#17171d' }
+    : { px:'#cfcfda', nx:'#cfcfda', py:'#ffffff', ny:'#b6b6c4' };
+  m[0].color.set(plain.px); m[1].color.set(plain.nx);
+  m[2].color.set(plain.py); m[3].color.set(plain.ny);
+  m[4].color.set('#ffffff'); m[5].color.set('#ffffff');
+}
+function refreshBarTexture(bar){
+  const m = bar.mesh.material;
+  [m[4].map, m[5].map].forEach(t => t && t.dispose());
+  const tex = makeTextTexture(bar.line, bar.len, bar.main);
+  m[4].map = tex; m[5].map = tex;
+  m[4].needsUpdate = m[5].needsUpdate = true;
+}
+function setOpacity(bar, v){
+  bar.mesh.material.forEach(mt => mt.opacity = v);
+}
+for (let i = 0; i < BAR_COUNT; i++){
+  const group = new THREE.Group();
+  const geo = new THREE.BoxGeometry(1, 1, 1);
+  const mats = [];
+  for (let k = 0; k < 6; k++) mats.push(new THREE.MeshBasicMaterial({ transparent:true }));
+  const mesh = new THREE.Mesh(geo, mats);
+  group.add(mesh); world.add(group);
+  const bar = { group, mesh, main:(i===0), len:40, line:'', base:new THREE.Vector3(), idx:i };
+  applyTheme(bar, bar.main);
+  bars.push(bar);
+}
+
+/* ================= 空间布局预设（还原截图构图） ================= */
+const presets = [
+  [ // 大交叉（截图1）
+    { x: 0.5,  y: 0.8,  z: 0,   rz:-0.17, ry: 0.12, rx: 0.02, len:46 },
+    { x:-2.5,  y: 0.4,  z:-3,   rz: 1.05, ry:-0.15, rx:-0.04, len:30 },
+    { x: 5.5,  y: 6.5,  z:-7,   rz: 0.32, ry: 0.20, rx: 0.03, len:26 },
+    { x:-8.5,  y:-4.5,  z:-5,   rz: 0.55, ry:-0.10, rx: 0.00, len:24 },
+    { x: 7.5,  y:-4.2,  z:-4,   rz:-0.55, ry: 0.15, rx:-0.03, len:26 },
+    { x:-1.5,  y: 4.4,  z:-9,   rz:-1.10, ry: 0.10, rx: 0.02, len:22 }
+  ],
+  [ // 平行斜切（截图2）
+    { x:-1.0,  y: 1.2,  z: 0,   rz:-0.42, ry: 0.08, rx: 0.03, len:52 },
+    { x: 3.0,  y: 5.6,  z:-6,   rz:-0.35, ry:-0.12, rx:-0.02, len:34 },
+    { x:-6.0,  y:-3.6,  z:-4,   rz:-0.45, ry: 0.10, rx: 0.02, len:30 },
+    { x: 9.0,  y:-1.5,  z:-5,   rz: 0.90, ry:-0.20, rx: 0.00, len:24 },
+    { x:-10.0, y: 4.0,  z:-8,   rz: 1.00, ry: 0.15, rx:-0.03, len:20 },
+    { x: 8.0,  y:-6.0,  z:-9,   rz:-0.30, ry: 0.00, rx: 0.02, len:26 }
+  ],
+  [ // 扇形展开
+    { x: 0.0,  y:-0.5,  z: 0,   rz: 0.05, ry:-0.10, rx: 0.02, len:48 },
+    { x:-7.0,  y: 3.6,  z:-5,   rz: 0.70, ry: 0.10, rx:-0.02, len:28 },
+    { x: 7.0,  y: 3.9,  z:-6,   rz:-0.65, ry:-0.10, rx: 0.03, len:28 },
+    { x:-9.0,  y:-4.6,  z:-7,   rz:-0.25, ry: 0.05, rx: 0.00, len:26 },
+    { x: 9.5,  y:-4.0,  z:-5,   rz: 0.35, ry: 0.12, rx:-0.03, len:26 },
+    { x: 0.0,  y: 6.6,  z:-10,  rz: 0.15, ry: 0.00, rx: 0.02, len:24 }
+  ],
+  [ // 密集交错
+    { x: 0.0,  y: 1.0,  z: 0,   rz:-0.30, ry: 0.15, rx: 0.03, len:44 },
+    { x: 1.0,  y:-0.5,  z:-2,   rz: 1.35, ry: 0.10, rx:-0.02, len:34 },
+    { x:-8.0,  y: 5.6,  z:-8,   rz:-0.10, ry:-0.15, rx: 0.02, len:24 },
+    { x: 8.5,  y: 5.9,  z:-6,   rz: 0.50, ry: 0.20, rx: 0.00, len:24 },
+    { x:-8.5,  y:-5.0,  z:-5,   rz: 0.75, ry:-0.05, rx:-0.03, len:26 },
+    { x: 8.0,  y:-5.5,  z:-8,   rz:-0.90, ry: 0.10, rx: 0.02, len:22 }
+  ]
+];
+
+/* ================= 迷你补间引擎 ================= */
+const tweens = [];
+const easeInCubic  = t => t*t*t;
+const easeOutCubic = t => 1 - Math.pow(1-t, 3);
+function tween(o){ tweens.push(Object.assign({ t:-(o.delay||0), dead:false }, o)); }
+function stepTweens(dt){
+  for (const tw of tweens){
+    tw.t += dt;
+    if (tw.t < 0) continue;
+    const k = Math.min(tw.t / tw.dur, 1);
+    tw.update(tw.ease ? tw.ease(k) : k);
+    if (k >= 1){ tw.dead = true; tw.complete && tw.complete(); }
+  }
+  for (let i = tweens.length-1; i >= 0; i--) if (tweens[i].dead) tweens.splice(i, 1);
+}
+
+/* ================= 歌词数据 ================= */
+const demoLinesText = [
+  '把音量交给夜晚','让节奏穿过房间','长条在空间里旋转','歌词悬浮在光上',
+  '低音推动着空气','我们随着节拍摇晃','下一秒会有新的画面','旋律没有形状',
+  '却能填满整个现场','把耳朵交给此刻','让音乐继续播放','灯光暗下来的时候',
+  '情绪刚好被点亮','这首歌还没有唱完'
+];
+const DEMO_STEP = 3.8;
+const demoLines = demoLinesText.map((t,i)=>({ time:i*DEMO_STEP, text:t }));
+const demoTotal = demoLines.length * DEMO_STEP;
+
+let lines = demoLines.slice();
+let lrcLoaded = false, lrcOffset = 0, currentIdx = -1, presetIdx = -1;
+
+function parseLRC(text){
+  const out = [];
+  text.split(/\r?\n/).forEach(row => {
+    const tags = [...row.matchAll(/\[(\d+):(\d+(?:\.\d+)?)\]/g)];
+    if (!tags.length) return;
+    const lyric = row.replace(/\[[^\]]*\]/g, '').trim();
+    tags.forEach(m => out.push({ time: parseInt(m[1])*60 + parseFloat(m[2]), text: lyric }));
+  });
+  return out.sort((a,b)=>a.time-b.time);
+}
+function findLineIndex(t){
+  if (!lines.length) return -1;
+  let lo = 0, hi = lines.length - 1, ans = 0;
+  while (lo <= hi){
+    const mid = (lo + hi) >> 1;
+    if (lines[mid].time <= t){ ans = mid; lo = mid + 1; } else hi = mid - 1;
+  }
+  return ans;
+}
+const offsets = [0, 1, -1, 2, 3, -2];
+function assignLine(i){
+  const idx = currentIdx + offsets[i];
+  return (idx >= 0 && idx < lines.length) ? lines[idx].text : '';
+}
+
+/* ================= 布局切换（歌词换行时） ================= */
+function applyLayout(pi, withTransition){
+  const P = presets[pi];
+  bars.forEach((bar, i) => {
+    const tgt = P[i], dir = (i % 2 ? 1 : -1), g = bar.group;
+    if (!withTransition){
+      g.position.set(tgt.x, tgt.y, tgt.z);
+      g.rotation.set(tgt.rx||0, tgt.ry||0, tgt.rz);
+      bar.len = tgt.len;
+      bar.mesh.scale.set(tgt.len, BAR_H, BAR_H);
+      bar.mesh.position.set(0,0,0);
+      bar.base.set(tgt.x, tgt.y, tgt.z);
+      bar.line = assignLine(i);
+      refreshBarTexture(bar);
+      setOpacity(bar, 1);
+      return;
+    }
+    tween({ dur:.40, delay:i*.07, ease:easeInCubic,
+      update:k => { bar.mesh.position.x = dir*42*k; setOpacity(bar, 1-k); },
+      complete:() => {
+        g.position.set(tgt.x, tgt.y, tgt.z);
+        g.rotation.set(tgt.rx||0, tgt.ry||0, tgt.rz);
+        bar.len = tgt.len;
+        bar.mesh.scale.set(tgt.len, BAR_H, BAR_H);
+        bar.base.set(tgt.x, tgt.y, tgt.z);
+        bar.line = assignLine(i);
+        refreshBarTexture(bar);
+        tween({ dur:.55, ease:easeOutCubic,
+          update:k => { bar.mesh.position.x = -dir*42*(1-k); setOpacity(bar, k); }
+        });
+      }
+    });
+  });
+}
+function onLineChange(ni){
+  currentIdx = ni;
+  presetIdx = (presetIdx + 1) % presets.length;
+  applyLayout(presetIdx, presetIdx !== 0 || true);
+}
+onLineChange(0);
+applyLayout(0, false);
+currentIdx = 0;
+
+/* ================= 音频 ================= */
+const audio = new Audio();
+audio.crossOrigin = 'anonymous';
+let audioCtx = null, analyser = null, freqData = null, energy = 0, hasAudio = false, playing = false;
+
+function ensureGraph(){
+  if (audioCtx) return;
+  audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  const src = audioCtx.createMediaElementSource(audio);
+  analyser = audioCtx.createAnalyser();
+  analyser.fftSize = 256;
+  freqData = new Uint8Array(analyser.frequencyBinCount);
+  src.connect(analyser); analyser.connect(audioCtx.destination);
+}
+
+const icoPlay = document.getElementById('icoPlay'), icoPause = document.getElementById('icoPause');
+function setPlayingUI(p){
+  playing = p;
+  icoPlay.style.display = p ? 'none' : 'block';
+  icoPause.style.display = p ? 'block' : 'none';
+}
+function togglePlay(){
+  if (!hasAudio) return;
+  ensureGraph(); audioCtx.resume();
+  if (audio.paused) audio.play(); else audio.pause();
+}
+audio.addEventListener('play',  () => setPlayingUI(true));
+audio.addEventListener('pause', () => setPlayingUI(false));
+audio.addEventListener('ended', () => setPlayingUI(false));
+
+document.getElementById('playBtn').addEventListener('click', togglePlay);
+addEventListener('keydown', e => {
+  if (e.code === 'Space'){ e.preventDefault(); togglePlay(); }
+});
+
+/* ================= 文件加载 ================= */
+const trackNameEl = document.getElementById('trackName');
+const lrcNameEl = document.getElementById('lrcName');
+const hintEl = document.getElementById('hint');
+function loadAudioFile(file){
+  audio.src = URL.createObjectURL(file);
+  hasAudio = true;
+  trackNameEl.textContent = file.name.replace(/\.[^.]+$/, '');
+  hintEl.style.opacity = 0;
+  ensureGraph();
+}
+function loadLrcFile(file){
+  const rd = new FileReader();
+  rd.onload = () => {
+    let parsed = [];
+    if (/\.txt$/i.test(file.name) && !/\[\d+:\d+/.test(rd.result)){
+      // 纯文本：按行均分
+      const rows = rd.result.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
+      parsed = rows.map((t,i)=>({ time:i*DEMO_STEP, text:t }));
+    } else {
+      parsed = parseLRC(rd.result);
+    }
+    if (parsed.length){
+      lines = parsed; lrcLoaded = true; currentIdx = -1;
+      lrcNameEl.textContent = '歌词：' + file.name;
+    } else {
+      lrcNameEl.textContent = '歌词文件解析失败，请检查 LRC 格式';
+    }
+  };
+  rd.readAsText(file);
+}
+document.getElementById('btnAudio').addEventListener('click', () => document.getElementById('fileAudio').click());
+document.getElementById('btnLrc').addEventListener('click', () => document.getElementById('fileLrc').click());
+document.getElementById('fileAudio').addEventListener('change', e => e.target.files[0] && loadAudioFile(e.target.files[0]));
+document.getElementById('fileLrc').addEventListener('change', e => e.target.files[0] && loadLrcFile(e.target.files[0]));
+
+/* 拖拽加载 */
+const dropMask = document.getElementById('dropMask');
+addEventListener('dragover', e => { e.preventDefault(); dropMask.classList.add('show'); });
+addEventListener('dragleave', e => { if (!e.relatedTarget) dropMask.classList.remove('show'); });
+addEventListener('drop', e => {
+  e.preventDefault(); dropMask.classList.remove('show');
+  [...e.dataTransfer.files].forEach(f => {
+    if (f.type.startsWith('audio')) loadAudioFile(f);
+    else if (/\.(lrc|txt)$/i.test(f.name)) loadLrcFile(f);
+  });
+});
+
+/* 歌词偏移 */
+const offsetBtn = document.getElementById('offsetBtn');
+function bumpOffset(d){
+  lrcOffset = Math.round((lrcOffset + d) * 10) / 10;
+  offsetBtn.textContent = '偏移 ' + (lrcOffset > 0 ? '+' : '') + lrcOffset.toFixed(1) + 's';
+}
+offsetBtn.addEventListener('click', () => bumpOffset(0.5));
+offsetBtn.addEventListener('contextmenu', e => { e.preventDefault(); bumpOffset(-0.5); });
+
+/* 进度条 */
+const progWrap = document.getElementById('progWrap'), progFill = document.getElementById('progFill'),
+      progDot = document.getElementById('progDot'), timeBox = document.getElementById('timeBox');
+progWrap.addEventListener('click', e => {
+  if (!hasAudio || !audio.duration) return;
+  const r = progWrap.getBoundingClientRect();
+  audio.currentTime = ((e.clientX - r.left) / r.width) * audio.duration;
+});
+function fmt(s){
+  if (!isFinite(s)) s = 0;
+  return String(Math.floor(s/60)).padStart(2,'0') + ':' + String(Math.floor(s%60)).padStart(2,'0');
+}
+
+/* ================= 鼠标视差 ================= */
+let mx = 0, my = 0, smx = 0, smy = 0;
+addEventListener('mousemove', e => {
+  mx = (e.clientX / innerWidth - .5) * 2;
+  my = (e.clientY / innerHeight - .5) * 2;
+});
+
+/* ================= 主循环 ================= */
+let last = performance.now(), demoClock = 0, clockT = 0;
+function getLyricTime(){
+  if (lrcLoaded && hasAudio) return audio.currentTime + lrcOffset;
+  if (hasAudio) return audio.currentTime % demoTotal;
+  return demoClock % demoTotal;
+}
+function animate(now){
+  requestAnimationFrame(animate);
+  const dt = Math.min((now - last) / 1000, .05); last = now;
+  clockT += dt;
+  if (!hasAudio) demoClock += dt;
+
+  // 歌词同步
+  const ni = findLineIndex(getLyricTime());
+  if (ni !== currentIdx) onLineChange(ni);
+
+  // 音频能量
+  if (analyser && playing){
+    analyser.getByteFrequencyData(freqData);
+    let s = 0; for (let i = 1; i <= 10; i++) s += freqData[i];
+    energy += (s / 10 / 255 - energy) * .12;
+  } else energy += (0 - energy) * .05;
+
+  // 鼠标视差
+  smx += (mx - smx) * .04; smy += (my - smy) * .04;
+  camera.position.x = smx * 2.4;
+  camera.position.y = -smy * 1.5;
+  camera.position.z = 30 - energy * 2.2;
+  camera.lookAt(0, 0, 0);
+
+  // 整体缓慢漂浮
+  world.rotation.y = Math.sin(clockT * .10) * .05 + smx * .08;
+  world.rotation.x = Math.sin(clockT * .13) * .03 - smy * .05;
+  world.scale.setScalar(1 + energy * .05);
+
+  // 单条呼吸浮动（不干扰切换动画的 x 位移）
+  bars.forEach((bar, i) => {
+    bar.mesh.position.y = Math.sin(clockT * .7 + i * 1.31) * .22;
+    bar.mesh.position.z = Math.cos(clockT * .5 + i * 1.97) * .15;
+    bar.mesh.rotation.x = Math.sin(clockT * .4 + i) * .03;
+  });
+
+  stepTweens(dt);
+
+  // 进度 UI
+  if (hasAudio && audio.duration){
+    const p = (audio.currentTime / audio.duration) * 100;
+    progFill.style.width = p + '%'; progDot.style.left = p + '%';
+    timeBox.textContent = fmt(audio.currentTime) + ' / ' + fmt(audio.duration);
+  } else {
+    progFill.style.width = '0%'; progDot.style.left = '0%';
+    timeBox.textContent = '--:-- / --:--';
+  }
+
+  renderer.render(scene, camera);
+}
+requestAnimationFrame(animate);
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+})();
+</script>
+</body>
+</html>

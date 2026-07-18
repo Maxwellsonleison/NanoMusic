@@ -1,53 +1,37 @@
 import { useCallback, useRef } from "react";
 import type { CanvasThemeProps } from "./canvas";
-import { average, useCanvasAnimation } from "./canvas";
+import { useCanvasAnimation } from "./canvas";
 
-type Particle = { x: number; y: number; vx: number; vy: number; life: number; size: number; hue: number };
+type Particle = { x: number; y: number; z: number; vx: number; vy: number; vz: number; life: number; size: number; hue: number };
 
-export default function ParticlesTheme({ analysisRef }: CanvasThemeProps) {
+// Direct port of drawParticlesMode in src/demo/musicplayer_ocean_cohesive_wave_grid.html.
+export default function ParticlesTheme({ analysisRef, playing = false }: CanvasThemeProps) {
   const particles = useRef<Particle[]>([]);
-  const draw = useCallback((context: CanvasRenderingContext2D, width: number, height: number, time: number, delta: number) => {
+  const hueOffset = useRef(0);
+  const draw = useCallback((context: CanvasRenderingContext2D, width: number, height: number, time: number) => {
     const frame = analysisRef.current;
-    const frequency = frame?.frequency;
-    const energy = frame?.energy ?? 0;
-    const bass = frequency ? average(frequency, 1, 12) : 0;
-    context.fillStyle = "rgba(7, 7, 15, .18)";
-    context.fillRect(0, 0, width, height);
-    const desired = 34 + Math.floor(energy * 95 + bass * 65);
-    while (particles.current.length < desired) {
-      const angle = Math.random() * Math.PI * 2;
-      particles.current.push({
-        x: width * (0.35 + Math.random() * 0.3),
-        y: height * (0.35 + Math.random() * 0.3),
-        vx: Math.cos(angle) * (10 + Math.random() * 28),
-        vy: Math.sin(angle) * (10 + Math.random() * 28),
-        life: 0.3 + Math.random() * 0.8,
-        size: 1 + Math.random() * 3.4,
-        hue: 230 + Math.random() * 90,
-      });
+    const average = frame?.energy ?? 0; const bass = frame?.bass ?? 0; const mid = frame?.mid ?? 0; const beat = frame?.beat ?? 0;
+    hueOffset.current = (hueOffset.current + average * 2) % 360;
+    context.fillStyle = "rgba(5, 5, 8, 0.15)"; context.fillRect(0, 0, width, height);
+    if (playing && particles.current.length < 220) {
+      for (let index = 0; index < 3 + Math.floor(beat * 5); index += 1) particles.current.push({ x: Math.random() * width, y: Math.random() * height, z: Math.random() * 1000, vx: (Math.random() - 0.5) * 2, vy: (Math.random() - 0.5) * 2, vz: -2 - Math.random() * 3 - bass * 4, life: 1, size: 2 + Math.random() * 4, hue: (hueOffset.current + Math.random() * 60) % 360 });
     }
-    context.save();
-    context.globalCompositeOperation = "lighter";
+    const focalLength = 500;
     particles.current = particles.current.filter((particle) => {
-      particle.x += particle.vx * delta * (1 + energy * 1.8);
-      particle.y += particle.vy * delta * (1 + energy * 1.8);
-      particle.vx += Math.sin(time + particle.y * 0.01) * delta * 7;
-      particle.vy += Math.cos(time + particle.x * 0.01) * delta * 7;
-      particle.life -= delta * (0.16 + energy * 0.16);
-      const alpha = Math.max(0, particle.life) * (0.25 + energy * 0.45);
-      const radius = particle.size * (0.7 + bass * 1.6);
-      const glow = context.createRadialGradient(particle.x, particle.y, 0, particle.x, particle.y, radius * 4.5);
-      glow.addColorStop(0, `hsla(${particle.hue}, 95%, 76%, ${alpha})`);
-      glow.addColorStop(1, `hsla(${particle.hue}, 95%, 60%, 0)`);
-      context.fillStyle = glow;
-      context.beginPath();
-      context.arc(particle.x, particle.y, radius * 4.5, 0, Math.PI * 2);
-      context.fill();
-      return particle.life > 0 && particle.x > -60 && particle.x < width + 60 && particle.y > -60 && particle.y < height + 60;
+      particle.x += particle.vx + Math.sin(time + particle.z * 0.01) * mid * 2;
+      particle.y += particle.vy + Math.cos(time + particle.z * 0.01) * mid * 2;
+      particle.z += particle.vz; particle.life -= 0.005;
+      if (particle.z < -focalLength || particle.life <= 0) return false;
+      const scale = focalLength / (focalLength + particle.z);
+      const x = width / 2 + (particle.x - width / 2) * scale;
+      const y = height / 2 + (particle.y - height / 2) * scale;
+      const size = particle.size * scale * (1 + bass);
+      const alpha = particle.life * Math.min(1, (1000 + particle.z) / 500);
+      context.fillStyle = `hsla(${particle.hue}, 80%, 60%, ${alpha})`;
+      context.beginPath(); context.arc(x, y, size, 0, Math.PI * 2); context.fill();
+      return true;
     });
-    context.restore();
-  }, [analysisRef]);
-
+  }, [analysisRef, playing]);
   const canvasRef = useCanvasAnimation(draw);
   return <canvas ref={canvasRef} className="visual-canvas" aria-label="粒子特效" />;
 }

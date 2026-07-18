@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ChangeEvent, MouseEvent } from "react";
+import SpatialLyricsTheme from "./themes/SpatialLyricsTheme";
 import OceanGridTheme from "./themes/OceanGridTheme";
 import ParticlesTheme from "./themes/ParticlesTheme";
-import SpatialLyricsTheme from "./themes/SpatialLyricsTheme";
 import WaveTheme from "./themes/WaveTheme";
 import BrowseViews from "./BrowseViews";
 import type { AppPage, LocalTrack } from "./BrowseViews";
@@ -21,9 +21,13 @@ const themes: Array<{ id: ThemeId; label: string; detail: string }> = [
 ];
 
 const createFrame = (): AnalysisFrame => ({
-  frequency: new Uint8Array(128),
-  timeDomain: new Uint8Array(128),
+  frequency: new Uint8Array(1024),
+  timeDomain: new Uint8Array(1024),
   energy: 0,
+  bass: 0,
+  mid: 0,
+  treble: 0,
+  beat: 0,
 });
 
 type LoopMode = "order" | "all" | "single" | "shuffle";
@@ -62,7 +66,6 @@ export default function App() {
   const demoStartedRef = useRef(performance.now());
   const analysisRef = useRef<AnalysisFrame>(createFrame());
   const audioInputRef = useRef<HTMLInputElement>(null);
-  const lyricInputRef = useRef<HTMLInputElement>(null);
   const hideTimerRef = useRef<number | null>(null);
   const moveTrackRef = useRef<(direction: -1 | 1, naturalEnd?: boolean) => void>(() => undefined);
   const saveProgressRef = useRef<() => void>(() => undefined);
@@ -98,7 +101,7 @@ export default function App() {
     if (!audioContextRef.current) {
       const context = new AudioContext();
       const analyser = context.createAnalyser();
-      analyser.fftSize = 256;
+      analyser.fftSize = 2048;
       analyser.smoothingTimeConstant = 0.82;
       const source = context.createMediaElementSource(audio);
       source.connect(analyser);
@@ -110,6 +113,10 @@ export default function App() {
         frequency: new Uint8Array(analyser.frequencyBinCount),
         timeDomain: new Uint8Array(analyser.frequencyBinCount),
         energy: 0,
+        bass: 0,
+        mid: 0,
+        treble: 0,
+        beat: 0,
       };
     }
     void audioContextRef.current.resume();
@@ -249,12 +256,29 @@ export default function App() {
       if (analyser) {
         analyser.getByteFrequencyData(analysisRef.current.frequency);
         analyser.getByteTimeDomainData(analysisRef.current.timeDomain);
-        let total = 0;
-        for (let index = 1; index < 12; index += 1) total += analysisRef.current.frequency[index] ?? 0;
-        const target = total / 11 / 255;
-        analysisRef.current.energy += (target - analysisRef.current.energy) * 0.14;
+        analyser.getByteTimeDomainData(analysisRef.current.timeDomain);
+        const averageBand = (start: number, end: number) => {
+          let total = 0;
+          const last = Math.min(analysisRef.current.frequency.length, end);
+          for (let index = start; index < last; index += 1) total += analysisRef.current.frequency[index] ?? 0;
+          return last > start ? total / (last - start) / 255 : 0;
+        };
+        const bassRaw = averageBand(1, 10);
+        const midRaw = averageBand(10, 46);
+        const trebleRaw = averageBand(46, 112);
+        const frame = analysisRef.current;
+        const transient = Math.max(0, bassRaw - frame.bass * 0.88);
+        frame.bass += (bassRaw - frame.bass) * 0.22;
+        frame.mid += (midRaw - frame.mid) * 0.16;
+        frame.treble += (trebleRaw - frame.treble) * 0.12;
+        frame.energy += (((bassRaw * 0.56) + (midRaw * 0.3) + (trebleRaw * 0.14)) - frame.energy) * 0.15;
+        frame.beat = Math.max(frame.beat * 0.83, Math.min(1, transient * 3.8));
       } else {
         analysisRef.current.energy *= 0.92;
+        analysisRef.current.bass *= 0.88;
+        analysisRef.current.mid *= 0.9;
+        analysisRef.current.treble *= 0.92;
+        analysisRef.current.beat *= 0.78;
       }
       if (now - lastUiUpdate > 100) {
         lastUiUpdate = now;
@@ -430,22 +454,6 @@ export default function App() {
     }));
   };
 
-  const loadLyrics = (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      const parsed = parseLrc(String(reader.result ?? ""));
-      if (parsed.length) {
-        setLyrics(parsed);
-        setNotice(`已加载 ${parsed.length} 行歌词：${file.name}`);
-      } else {
-        setNotice("没有识别到有效 LRC 时间标签，仍在使用演示歌词");
-      }
-    };
-    reader.readAsText(file);
-  };
-
   const togglePlay = async () => {
     const audio = audioRef.current;
     if (!audio || !hasAudio) {
@@ -511,9 +519,9 @@ export default function App() {
   const effectiveTheme = reduceMotion ? "wave" : theme;
   const showTheme = () => {
     if (effectiveTheme === "spatial") return <SpatialLyricsTheme analysisRef={analysisRef} lyrics={lyrics} lyricIndex={lyricIndex} />;
-    if (effectiveTheme === "ocean") return <OceanGridTheme analysisRef={analysisRef} />;
-    if (effectiveTheme === "wave") return <WaveTheme analysisRef={analysisRef} />;
-    return <ParticlesTheme analysisRef={analysisRef} />;
+    if (effectiveTheme === "ocean") return <OceanGridTheme analysisRef={analysisRef} playing={playing} />;
+    if (effectiveTheme === "wave") return <WaveTheme analysisRef={analysisRef} playing={playing} />;
+    return <ParticlesTheme analysisRef={analysisRef} playing={playing} />;
   };
 
   return (
@@ -532,8 +540,6 @@ export default function App() {
           <div className="top-actions">
             <button className="outline-button" onClick={() => setPage("home")}>缩小到主页</button>
             <button className="outline-button" onClick={() => setQueueOpen((open) => !open)}>队列 {queueTracks.length}</button>
-            <button className="outline-button" onClick={() => { void chooseAudio(); }}>选择音频</button>
-            <button className="outline-button" onClick={() => lyricInputRef.current?.click()}>选择 LRC</button>
           </div>
         </header>
 
@@ -572,7 +578,6 @@ export default function App() {
       </>}
 
       <input ref={audioInputRef} className="file-input" type="file" accept="audio/*" onChange={loadAudio} />
-      <input ref={lyricInputRef} className="file-input" type="file" accept=".lrc,.txt,text/plain" onChange={loadLyrics} />
     </main>
   );
 }

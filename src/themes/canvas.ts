@@ -4,6 +4,7 @@ import type { AnalysisFrame } from "../types";
 
 export type CanvasThemeProps = {
   analysisRef: RefObject<AnalysisFrame>;
+  playing?: boolean;
 };
 
 export function useCanvasAnimation(

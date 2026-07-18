@@ -9,4 +9,8 @@ export type AnalysisFrame = {
   frequency: Uint8Array<ArrayBuffer>;
   timeDomain: Uint8Array<ArrayBuffer>;
   energy: number;
+  bass: number;
+  mid: number;
+  treble: number;
+  beat: number;
 };

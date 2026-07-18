@@ -3,162 +3,103 @@ import * as THREE from "three";
 import type { RefObject } from "react";
 import type { AnalysisFrame, LyricLine } from "../types";
 
-type Props = {
-  analysisRef: RefObject<AnalysisFrame>;
-  lyrics: LyricLine[];
-  lyricIndex: number;
-};
+type Props = { analysisRef: RefObject<AnalysisFrame>; lyrics: LyricLine[]; lyricIndex: number };
+type Bar = { group: THREE.Group; mesh: THREE.Mesh; main: boolean; len: number; line: string; index: number };
+type Tween = { t: number; duration: number; delay: number; dead: boolean; update: (value: number) => void; ease?: (value: number) => number; complete?: () => void };
 
-type Bar = { group: THREE.Group; cube: THREE.Mesh; text: THREE.Mesh; base: THREE.Vector3 };
-
-const layouts = [
-  [[0.5, 0.8, 0, -0.17, 11], [-2.5, 0.4, -3, 1.05, 7], [5.5, 6.5, -7, 0.32, 6], [-8.5, -4.5, -5, 0.55, 5], [7.5, -4.2, -4, -0.55, 6], [-1.5, 4.4, -9, -1.1, 5]],
-  [[-1, 1.2, 0, -0.42, 12], [3, 5.6, -6, -0.35, 8], [-6, -3.6, -4, -0.45, 7], [9, -1.5, -5, 0.9, 5], [-10, 4, -8, 1, 4], [8, -6, -9, -0.3, 5]],
-  [[0, -0.5, 0, 0.05, 11], [-7, 3.6, -5, 0.7, 6], [7, 3.9, -6, -0.65, 6], [-9, -4.6, -7, -0.25, 5], [9.5, -4, -5, 0.35, 5], [0, 6.6, -10, 0.15, 5]],
+// This is a direct React port of src/demo/index.html's spatial renderer.
+const BAR_H = 2.4;
+const offsets = [0, 1, -1, 2, 3, -2];
+const presets = [
+  [{ x: 0.5, y: 0.8, z: 0, rz: -0.17, ry: 0.12, rx: 0.02, len: 46 }, { x: -2.5, y: 0.4, z: -3, rz: 1.05, ry: -0.15, rx: -0.04, len: 30 }, { x: 5.5, y: 6.5, z: -7, rz: 0.32, ry: 0.2, rx: 0.03, len: 26 }, { x: -8.5, y: -4.5, z: -5, rz: 0.55, ry: -0.1, rx: 0, len: 24 }, { x: 7.5, y: -4.2, z: -4, rz: -0.55, ry: 0.15, rx: -0.03, len: 26 }, { x: -1.5, y: 4.4, z: -9, rz: -1.1, ry: 0.1, rx: 0.02, len: 22 }],
+  [{ x: -1, y: 1.2, z: 0, rz: -0.42, ry: 0.08, rx: 0.03, len: 52 }, { x: 3, y: 5.6, z: -6, rz: -0.35, ry: -0.12, rx: -0.02, len: 34 }, { x: -6, y: -3.6, z: -4, rz: -0.45, ry: 0.1, rx: 0.02, len: 30 }, { x: 9, y: -1.5, z: -5, rz: 0.9, ry: -0.2, rx: 0, len: 24 }, { x: -10, y: 4, z: -8, rz: 1, ry: 0.15, rx: -0.03, len: 20 }, { x: 8, y: -6, z: -9, rz: -0.3, ry: 0, rx: 0.02, len: 26 }],
+  [{ x: 0, y: -0.5, z: 0, rz: 0.05, ry: -0.1, rx: 0.02, len: 48 }, { x: -7, y: 3.6, z: -5, rz: 0.7, ry: 0.1, rx: -0.02, len: 28 }, { x: 7, y: 3.9, z: -6, rz: -0.65, ry: -0.1, rx: 0.03, len: 28 }, { x: -9, y: -4.6, z: -7, rz: -0.25, ry: 0.05, rx: 0, len: 26 }, { x: 9.5, y: -4, z: -5, rz: 0.35, ry: 0.12, rx: -0.03, len: 26 }, { x: 0, y: 6.6, z: -10, rz: 0.15, ry: 0, rx: 0.02, len: 24 }],
+  [{ x: 0, y: 1, z: 0, rz: -0.3, ry: 0.15, rx: 0.03, len: 44 }, { x: 1, y: -0.5, z: -2, rz: 1.35, ry: 0.1, rx: -0.02, len: 34 }, { x: -8, y: 5.6, z: -8, rz: -0.1, ry: -0.15, rx: 0.02, len: 24 }, { x: 8.5, y: 5.9, z: -6, rz: 0.5, ry: 0.2, rx: 0, len: 24 }, { x: -8.5, y: -5, z: -5, rz: 0.75, ry: -0.05, rx: -0.03, len: 26 }, { x: 8, y: -5.5, z: -8, rz: -0.9, ry: 0.1, rx: 0.02, len: 22 }],
 ] as const;
 
-function createTextTexture(text: string, main: boolean) {
-  const canvas = document.createElement("canvas");
-  canvas.width = 1024;
-  canvas.height = 160;
+function makeTextTexture(text: string, length: number, main: boolean) {
+  const height = 160;
+  const width = Math.max(256, Math.min(8192, Math.round(height * (length / BAR_H) * 0.92)));
+  const canvas = document.createElement("canvas"); canvas.width = width; canvas.height = height;
   const context = canvas.getContext("2d")!;
-  context.fillStyle = main ? "#181821" : "#fafafd";
-  context.fillRect(0, 0, canvas.width, canvas.height);
-  context.fillStyle = main ? "#ffffff" : "#454550";
-  context.font = `${main ? 800 : 700} 62px system-ui, 'Microsoft YaHei', sans-serif`;
-  context.textAlign = "center";
-  context.textBaseline = "middle";
-  context.fillText(text || " ", canvas.width / 2, canvas.height / 2 + 4, canvas.width * 0.86);
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
+  context.fillStyle = main ? "#121218" : "#f4f4f7"; context.fillRect(0, 0, width, height);
+  if (text) {
+    let size = main ? 106 : 86; const maxWidth = width * 0.88;
+    do { context.font = `800 ${size}px "PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif`; if (context.measureText(text).width <= maxWidth) break; size -= 4; } while (size > 26);
+    context.textBaseline = "middle"; context.textAlign = "center"; context.fillStyle = main ? "#ffffff" : "#46464f";
+    context.fillText(text, width / 2, height / 2 + size * 0.06);
+  }
+  const texture = new THREE.CanvasTexture(canvas); texture.colorSpace = THREE.SRGBColorSpace; texture.anisotropy = 8;
   return texture;
 }
 
 export default function SpatialLyricsTheme({ analysisRef, lyrics, lyricIndex }: Props) {
   const hostRef = useRef<HTMLDivElement>(null);
-  const lyricsRef = useRef(lyrics);
-  const indexRef = useRef(lyricIndex);
-  lyricsRef.current = lyrics;
-  indexRef.current = lyricIndex;
+  const lyricsRef = useRef(lyrics); const indexRef = useRef(lyricIndex);
+  lyricsRef.current = lyrics; indexRef.current = lyricIndex;
 
   useEffect(() => {
-    const host = hostRef.current;
-    if (!host) return;
-    const scene = new THREE.Scene();
-    scene.fog = new THREE.Fog(0x090914, 25, 65);
-    const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 200);
-    camera.position.set(0, 0, 29);
+    const host = hostRef.current; if (!host) return;
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.outputColorSpace = THREE.SRGBColorSpace;
-    host.appendChild(renderer.domElement);
-    const world = new THREE.Group();
-    scene.add(world);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2)); renderer.outputColorSpace = THREE.SRGBColorSpace; host.appendChild(renderer.domElement);
+    const scene = new THREE.Scene(); scene.fog = new THREE.Fog(0x07070b, 34, 80);
+    const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 200); camera.position.set(0, 0, 30);
+    const world = new THREE.Group(); scene.add(world);
     const bars: Bar[] = [];
+    const geometry = new THREE.BoxGeometry(1, 1, 1);
 
+    const applyTheme = (bar: Bar) => {
+      const materials = bar.mesh.material as THREE.MeshBasicMaterial[];
+      const colors = bar.main ? ["#26262e", "#26262e", "#2f2f3a", "#17171d"] : ["#cfcfda", "#cfcfda", "#ffffff", "#b6b6c4"];
+      for (let index = 0; index < 4; index += 1) materials[index].color.set(colors[index]);
+      materials[4].color.set("#ffffff"); materials[5].color.set("#ffffff");
+    };
+    const refreshTexture = (bar: Bar) => {
+      const materials = bar.mesh.material as THREE.MeshBasicMaterial[];
+      [materials[4].map, materials[5].map].forEach((texture) => texture?.dispose());
+      const texture = makeTextTexture(bar.line, bar.len, bar.main);
+      materials[4].map = texture; materials[5].map = texture; materials[4].needsUpdate = true; materials[5].needsUpdate = true;
+    };
+    const setOpacity = (bar: Bar, value: number) => (bar.mesh.material as THREE.MeshBasicMaterial[]).forEach((material) => { material.opacity = value; });
     for (let index = 0; index < 6; index += 1) {
-      const group = new THREE.Group();
-      const main = index === 0;
-      const cube = new THREE.Mesh(
-        new THREE.BoxGeometry(1, 1.7, 0.85),
-        new THREE.MeshStandardMaterial({ color: main ? 0x24242e : 0xe8e8f1, roughness: 0.72, metalness: 0.08 }),
-      );
-      const text = new THREE.Mesh(
-        new THREE.PlaneGeometry(0.96, 1.48),
-        new THREE.MeshBasicMaterial({ map: createTextTexture("", main) }),
-      );
-      text.position.z = 0.431;
-      group.add(cube, text);
-      world.add(group);
-      bars.push({ group, cube, text, base: new THREE.Vector3() });
+      const group = new THREE.Group(); const materials = Array.from({ length: 6 }, () => new THREE.MeshBasicMaterial({ transparent: true }));
+      const mesh = new THREE.Mesh(geometry, materials); group.add(mesh); world.add(group);
+      const bar = { group, mesh, main: index === 0, len: 40, line: "", index }; applyTheme(bar); bars.push(bar);
     }
 
-    const ambient = new THREE.AmbientLight(0xc6baff, 1.8);
-    const key = new THREE.DirectionalLight(0xc7b6ff, 2.3);
-    key.position.set(5, 9, 14);
-    scene.add(ambient, key);
-
-    const backdrop = new THREE.Mesh(
-      new THREE.PlaneGeometry(100, 70),
-      new THREE.MeshBasicMaterial({ color: 0x0a0913, transparent: true, opacity: 0.62 }),
-    );
-    backdrop.position.z = -20;
-    scene.add(backdrop);
-
-    let activeIndex = -999;
-    let last = performance.now();
-    let animation = 0;
-    const refresh = () => {
-      const active = indexRef.current;
-      const layout = layouts[((active % layouts.length) + layouts.length) % layouts.length];
-      bars.forEach((bar, index) => {
-        const data = layout[index];
-        const distance = index === 0 ? 0 : index % 2 ? 1 : -1;
-        bar.group.position.set(data[0], data[1], data[2]);
-        bar.group.rotation.set(0, 0, data[3]);
-        bar.cube.scale.set(data[4], 1, 1);
-        bar.text.scale.set(data[4], 1, 1);
-        bar.base.copy(bar.group.position);
-        const lineIndex = active + [0, 1, -1, 2, 3, -2][index];
-        const line = lyricsRef.current[lineIndex]?.text ?? "";
-        const material = bar.text.material as THREE.MeshBasicMaterial;
-        material.map?.dispose();
-        material.map = createTextTexture(line, index === 0);
-        material.needsUpdate = true;
-        bar.group.userData.direction = distance;
-      });
+    const tweens: Tween[] = [];
+    const tween = (item: Omit<Tween, "t" | "dead">) => tweens.push({ ...item, t: -item.delay, dead: false });
+    const stepTweens = (delta: number) => {
+      tweens.forEach((item) => { item.t += delta; if (item.t < 0) return; const progress = Math.min(item.t / item.duration, 1); item.update(item.ease ? item.ease(progress) : progress); if (progress >= 1) { item.dead = true; item.complete?.(); } });
+      for (let index = tweens.length - 1; index >= 0; index -= 1) if (tweens[index].dead) tweens.splice(index, 1);
     };
-    const resize = () => {
-      const bounds = host.getBoundingClientRect();
-      camera.aspect = Math.max(bounds.width / Math.max(bounds.height, 1), 0.1);
-      camera.updateProjectionMatrix();
-      renderer.setSize(bounds.width, bounds.height, false);
-    };
-    const observer = new ResizeObserver(resize);
-    observer.observe(host);
-    resize();
-
+    let currentIndex = 0; let presetIndex = 0;
+    const assignLine = (barIndex: number) => lyricsRef.current[currentIndex + offsets[barIndex]]?.text ?? "";
+    const applyLayout = (preset: number, transition: boolean) => bars.forEach((bar, index) => {
+      const target = presets[preset][index]; const direction = index % 2 ? 1 : -1; const group = bar.group;
+      const settle = () => { group.position.set(target.x, target.y, target.z); group.rotation.set(target.rx, target.ry, target.rz); bar.len = target.len; bar.mesh.scale.set(target.len, BAR_H, BAR_H); bar.line = assignLine(index); refreshTexture(bar); };
+      if (!transition) { settle(); bar.mesh.position.set(0, 0, 0); setOpacity(bar, 1); return; }
+      tween({ duration: 0.4, delay: index * 0.07, ease: (value) => value * value * value, update: (value) => { bar.mesh.position.x = direction * 42 * value; setOpacity(bar, 1 - value); }, complete: () => { settle(); tween({ duration: 0.55, delay: 0, ease: (value) => 1 - Math.pow(1 - value, 3), update: (value) => { bar.mesh.position.x = -direction * 42 * (1 - value); setOpacity(bar, value); } }); } });
+    });
+    applyLayout(0, false);
+    const resize = () => { const bounds = host.getBoundingClientRect(); camera.aspect = Math.max(bounds.width / Math.max(1, bounds.height), 0.1); camera.updateProjectionMatrix(); renderer.setSize(bounds.width, bounds.height, false); };
+    const observer = new ResizeObserver(resize); observer.observe(host); resize();
+    let pointerX = 0; let pointerY = 0; let smoothX = 0; let smoothY = 0;
+    const onMove = (event: PointerEvent) => { const bounds = host.getBoundingClientRect(); pointerX = ((event.clientX - bounds.left) / bounds.width - 0.5) * 2; pointerY = ((event.clientY - bounds.top) / bounds.height - 0.5) * 2; };
+    host.addEventListener("pointermove", onMove);
+    let last = performance.now(); let clock = 0; let animation = 0;
     const render = (now: number) => {
-      const delta = Math.min((now - last) / 1000, 0.05);
-      last = now;
-      if (activeIndex !== indexRef.current) {
-        activeIndex = indexRef.current;
-        refresh();
-      }
+      const delta = Math.min((now - last) / 1000, 0.05); last = now; clock += delta;
+      if (indexRef.current !== currentIndex) { currentIndex = indexRef.current; presetIndex = (presetIndex + 1) % presets.length; applyLayout(presetIndex, true); }
       const energy = analysisRef.current?.energy ?? 0;
-      bars.forEach((bar, index) => {
-        const direction = bar.group.userData.direction as number;
-        const pulse = Math.sin(now * 0.0015 + index * 1.7) * (0.04 + energy * 0.11);
-        bar.group.position.y = bar.base.y + pulse;
-        bar.group.position.x = bar.base.x + direction * Math.sin(now * 0.001 + index) * energy * 0.35;
-      });
-      world.rotation.y = Math.sin(now * 0.00016) * 0.08;
-      world.rotation.x = Math.sin(now * 0.0002) * 0.025;
-      world.scale.setScalar(1 + energy * 0.045);
-      camera.position.z = 29 - energy * 1.4;
-      camera.position.x = Math.sin(now * 0.00022) * 0.8;
-      camera.lookAt(0, 0, 0);
-      renderer.render(scene, camera);
-      animation = requestAnimationFrame(render);
-      void delta;
+      smoothX += (pointerX - smoothX) * 0.04; smoothY += (pointerY - smoothY) * 0.04;
+      camera.position.x = smoothX * 2.4; camera.position.y = -smoothY * 1.5; camera.position.z = 30 - energy * 2.2; camera.lookAt(0, 0, 0);
+      world.rotation.y = Math.sin(clock * 0.1) * 0.05 + smoothX * 0.08; world.rotation.x = Math.sin(clock * 0.13) * 0.03 - smoothY * 0.05; world.scale.setScalar(1 + energy * 0.05);
+      bars.forEach((bar, index) => { bar.mesh.position.y = Math.sin(clock * 0.7 + index * 1.31) * 0.22; bar.mesh.position.z = Math.cos(clock * 0.5 + index * 1.97) * 0.15; bar.mesh.rotation.x = Math.sin(clock * 0.4 + index) * 0.03; });
+      stepTweens(delta); renderer.render(scene, camera); animation = requestAnimationFrame(render);
     };
-    refresh();
     animation = requestAnimationFrame(render);
-    return () => {
-      cancelAnimationFrame(animation);
-      observer.disconnect();
-      bars.forEach((bar) => {
-        bar.cube.geometry.dispose();
-        (bar.cube.material as THREE.Material).dispose();
-        bar.text.geometry.dispose();
-        const material = bar.text.material as THREE.MeshBasicMaterial;
-        material.map?.dispose();
-        material.dispose();
-      });
-      renderer.dispose();
-      renderer.domElement.remove();
-    };
+    return () => { cancelAnimationFrame(animation); observer.disconnect(); host.removeEventListener("pointermove", onMove); bars.forEach((bar) => { (bar.mesh.material as THREE.MeshBasicMaterial[]).forEach((material) => { material.map?.dispose(); material.dispose(); }); }); geometry.dispose(); renderer.dispose(); renderer.domElement.remove(); };
   }, [analysisRef]);
-
   return <div ref={hostRef} className="visual-stage" aria-label="空间歌词特效" />;
 }

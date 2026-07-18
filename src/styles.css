@@ -4,8 +4,9 @@ html, body, #root { width: 100%; min-width: 320px; min-height: 100%; margin: 0; 
 body { overflow: hidden; }
 button, input { font: inherit; }
 button { color: inherit; }
-.player-shell { min-height: 100vh; overflow: hidden; position: relative; background: #0b0a12; isolation: isolate; user-select: none; }
+.player-shell { height: 100vh; height: 100dvh; min-height: 100vh; overflow: hidden; position: relative; background: #0b0a12; isolation: isolate; user-select: none; }
 .visual-layer, .visual-stage, .visual-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.demo-visual-frame { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #050508; pointer-events: none; }
 .visual-layer { z-index: 1; }
 .visual-canvas { display: block; }
 .ambient { position: absolute; z-index: 0; pointer-events: none; filter: blur(2px); }
@@ -46,13 +47,14 @@ button { color: inherit; }
 .theme-dock.is-hidden { transform: translateX(-12px); }
 .notice.is-hidden { transform: translate(-50%, 8px); }
 .controls.is-hidden { transform: translate(-50%, 18px); }
-.browse-shell { position: relative; z-index: 5; min-height: 100vh; background: radial-gradient(circle at 80% 5%, rgba(123, 88, 230, .18), transparent 25%), #0b0a12; color: #f8f7ff; }
+.browse-shell { position: relative; z-index: 5; height: 100%; min-height: 0; overflow: hidden; background: radial-gradient(circle at 80% 5%, rgba(123, 88, 230, .18), transparent 25%), #0b0a12; color: #f8f7ff; }
 .app-nav { position: fixed; z-index: 7; inset: 0 auto 0 0; display: flex; flex-direction: column; gap: 7px; width: 208px; padding: 26px 14px; border-right: 1px solid rgba(255,255,255,.07); background: rgba(14, 12, 23, .72); backdrop-filter: blur(22px); }
 .app-nav::before { content: "NANOMUSIC"; margin: 3px 10px 24px; color: #c9b8ff; font-size: 12px; font-weight: 800; letter-spacing: .18em; }
 .nav-button { display: flex; align-items: center; gap: 12px; width: 100%; padding: 11px 12px; border: 0; border-radius: 11px; background: transparent; color: rgba(255,255,255,.52); cursor: pointer; text-align: left; transition: background .16s ease, color .16s ease; }
 .nav-button span { width: 18px; font-size: 18px; text-align: center; }
 .nav-button:hover, .nav-button.active { background: rgba(139,92,246,.18); color: #fff; }
-.browse-content { min-height: 100vh; max-width: 1500px; margin-left: 208px; padding: 50px clamp(26px, 5vw, 80px) 112px; }
+.browse-content { position: absolute; inset: 0 0 0 208px; min-height: 0; margin-left: 0; padding: 50px clamp(26px, 5vw, 80px) 112px; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-color: rgba(151, 112, 239, .78) transparent; scrollbar-gutter: stable; scrollbar-width: thin; }
+.browse-content::-webkit-scrollbar { width: 9px; }.browse-content::-webkit-scrollbar-track { margin: 12px 2px; border-radius: 999px; background: transparent; }.browse-content::-webkit-scrollbar-thumb { min-height: 44px; border: 2px solid transparent; border-radius: 999px; background: linear-gradient(180deg, rgba(176, 139, 255, .82), rgba(105, 70, 190, .74)) padding-box; box-shadow: 0 0 12px rgba(124, 83, 244, .22); }.browse-content::-webkit-scrollbar-thumb:hover { background: linear-gradient(180deg, #c5abff, #8157e0) padding-box; }
 .section-kicker { margin: 0 0 8px; color: #b7a5ee; font-size: 12px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
 .home-hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, .64fr); align-items: center; min-height: 280px; padding: clamp(26px, 5vw, 64px); overflow: hidden; border: 1px solid rgba(255,255,255,.1); border-radius: 28px; background: linear-gradient(123deg, rgba(40,30,70,.9), rgba(18,17,35,.7)); }
 .home-hero h1, .list-page h1, .settings-page h1 { max-width: 720px; margin: 0; font-size: clamp(32px, 4vw, 58px); line-height: 1.08; letter-spacing: -.04em; }
@@ -90,7 +92,7 @@ button { color: inherit; }
   .icon-button { display: none; }
   .offset-button { margin-left: auto; }
   .play-button { flex-basis: 44px; width: 44px; height: 44px; }
-  .browse-content { margin-left: 0; padding: 26px 18px 145px; }
+  .browse-content { inset: 0; margin-left: 0; padding: 26px 18px 145px; scrollbar-gutter: auto; }
   .app-nav { position: fixed; inset: auto 0 0; flex-direction: row; justify-content: space-around; width: auto; height: 65px; padding: 8px 12px; border-top: 1px solid rgba(255,255,255,.09); border-right: 0; }
   .app-nav::before { display: none; }
   .nav-button { flex: 1; flex-direction: column; gap: 2px; padding: 3px; font-size: 10px; text-align: center; }
