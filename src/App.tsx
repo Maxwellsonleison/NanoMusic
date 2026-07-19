@@ -4,13 +4,15 @@ import SpatialLyricsTheme from "./themes/SpatialLyricsTheme";
 import OceanGridTheme from "./themes/OceanGridTheme";
 import ParticlesTheme from "./themes/ParticlesTheme";
 import WaveTheme from "./themes/WaveTheme";
+import SpectrumRingTheme from "./themes/SpectrumRingTheme";
+import TunnelGridTheme from "./themes/TunnelGridTheme";
 import BrowseViews from "./BrowseViews";
 import type { AppPage, LocalTrack } from "./BrowseViews";
 import { demoLyrics, lyricIndexAt, parseLrc } from "./lib/lyrics";
 import { readPreference, writePreference } from "./lib/preferences";
 import { chooseDesktopAudio, isTauriRuntime } from "./lib/nativeDialog";
-import { chooseAndScanDesktopDirectory, desktopMediaUrl, listDesktopLibrary, listDesktopLibraryFolders, loadDesktopTrackLyrics, persistDesktopFavorite, recordDesktopPlayback, removeDesktopLibraryFolder, saveDesktopPlaybackProgress, syncDesktopLibrary } from "./lib/desktopLibrary";
-import type { DesktopLibraryFolder } from "./lib/desktopLibrary";
+import { chooseAndScanDesktopDirectory, choosePlaylistCover, createDesktopPlaylist, desktopMediaUrl, enrichDesktopTrackMetadata, getDailyRecommendations, getDesktopPlaylistTracks, listDesktopLibrary, listDesktopLibraryFolders, listDesktopPlaylists, loadDesktopTrackLyrics, persistDesktopFavorite, recordDesktopPlayback, removeDesktopLibraryFolder, saveDesktopPlaybackProgress, syncDesktopLibrary } from "./lib/desktopLibrary";
+import type { DesktopLibraryFolder, DesktopLibraryTrack, DesktopPlaylist } from "./lib/desktopLibrary";
 import type { AnalysisFrame, LyricLine, ThemeId } from "./types";
 
 const themes: Array<{ id: ThemeId; label: string; detail: string }> = [
@@ -18,6 +20,8 @@ const themes: Array<{ id: ThemeId; label: string; detail: string }> = [
   { id: "ocean", label: "海浪网格", detail: "Canvas" },
   { id: "wave", label: "波形", detail: "Canvas" },
   { id: "particles", label: "粒子", detail: "Canvas" },
+  { id: "spectrum", label: "环形频谱", detail: "Canvas" },
+  { id: "tunnel", label: "霓虹隧道", detail: "Three.js" },
 ];
 
 const createFrame = (): AnalysisFrame => ({
@@ -59,6 +63,7 @@ function operationError(error: unknown, fallback: string) {
 
 export default function App() {
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
   const audioContextRef = useRef<AudioContext | null>(null);
   const analyserRef = useRef<AnalyserNode | null>(null);
   const sourceRef = useRef<MediaElementAudioSourceNode | null>(null);
@@ -67,6 +72,7 @@ export default function App() {
   const analysisRef = useRef<AnalysisFrame>(createFrame());
   const audioInputRef = useRef<HTMLInputElement>(null);
   const hideTimerRef = useRef<number | null>(null);
+  const overlayHoverRef = useRef(false);
   const moveTrackRef = useRef<(direction: -1 | 1, naturalEnd?: boolean) => void>(() => undefined);
   const saveProgressRef = useRef<() => void>(() => undefined);
   const clearProgressRef = useRef<() => void>(() => undefined);
@@ -88,15 +94,29 @@ export default function App() {
   const [page, setPage] = useState<AppPage>("home");
   const [library, setLibrary] = useState<LocalTrack[]>([]);
   const [libraryFolders, setLibraryFolders] = useState<DesktopLibraryFolder[]>([]);
+  const [playlists, setPlaylists] = useState<DesktopPlaylist[]>([]);
+  const [activePlaylist, setActivePlaylist] = useState<DesktopPlaylist>();
+  const [activePlaylistTracks, setActivePlaylistTracks] = useState<LocalTrack[]>([]);
+  const [activeSmartCollection, setActiveSmartCollection] = useState<{ title: string; description: string; tracks: LocalTrack[] }>();
   const [libraryStatus, setLibraryStatus] = useState("");
   const [activeTrackId, setActiveTrackId] = useState<string>();
   const [reduceMotion, setReduceMotion] = useState(false);
   const [hideDelay, setHideDelay] = useState<number | null>(3000);
   const [queue, setQueue] = useState<string[]>([]);
   const [queueOpen, setQueueOpen] = useState(false);
+  const [effectsOpen, setEffectsOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const [compactControlsOpen, setCompactControlsOpen] = useState(false);
   const [loopMode, setLoopMode] = useState<LoopMode>("all");
   const [rememberProgress, setRememberProgress] = useState(true);
+  const [volume, setVolume] = useState(0.72);
+  const [muted, setMuted] = useState(false);
+  const [sleepTimerMinutes, setSleepTimerMinutes] = useState(0);
+  const [language, setLanguage] = useState("zh-CN");
   const [preferencesReady, setPreferencesReady] = useState(false);
+
+  const activeIsVideo = library.find((item) => item.id === activeTrackId)?.mediaKind === "video";
+  const activeMediaElement = () => activeIsVideo ? videoRef.current : audioRef.current;
 
   const ensureAudioGraph = useCallback(() => {
     const audio = audioRef.current;
@@ -129,12 +149,14 @@ export default function App() {
     setControlsVisible(true);
     if (hideTimerRef.current) window.clearTimeout(hideTimerRef.current);
     if (playing && hideDelay) {
-      hideTimerRef.current = window.setTimeout(() => setControlsVisible(false), hideDelay);
+      hideTimerRef.current = window.setTimeout(() => {
+        if (!overlayHoverRef.current) setControlsVisible(false);
+      }, hideDelay);
     }
   }, [hideDelay, playing]);
 
   const saveActiveProgress = useCallback(() => {
-    const audio = audioRef.current;
+    const audio = activeMediaElement();
     const active = library.find((item) => item.id === activeTrackId);
     if (!audio || !active?.nativePath || !rememberProgress || !isTauriRuntime()) return;
     const progressMs = Math.max(0, Math.round(audio.currentTime * 1000));
@@ -162,6 +184,7 @@ export default function App() {
     const audio = new Audio();
     audio.crossOrigin = "anonymous";
     audio.preload = "metadata";
+    audio.volume = volume;
     audioRef.current = audio;
     const onPlay = () => { setPlaying(true); setNotice("正在播放 · 移动鼠标或轻触画面可呼出控件"); };
     const onPause = () => { saveProgressRef.current(); setPlaying(false); };
@@ -192,23 +215,75 @@ export default function App() {
       audio.removeEventListener("seeking", onSeeking);
       audio.removeEventListener("seeked", onSeeking);
       audioContextRef.current?.close();
+      videoRef.current?.pause();
       objectUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
     };
   }, []);
 
-  const applyDesktopLibrary = (records: Awaited<ReturnType<typeof listDesktopLibrary>>) => {
-    const items: LocalTrack[] = records.map((item) => ({
+  useEffect(() => {
+    for (const media of [audioRef.current, videoRef.current]) {
+      if (!media) continue;
+      media.volume = volume;
+      media.muted = muted;
+    }
+  }, [muted, volume]);
+
+  useEffect(() => {
+    const handleKey = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (target?.matches("input, select, textarea")) return;
+      if (event.key.toLowerCase() === "m") {
+        setMuted((value) => !value);
+        revealControls();
+      }
+      if (event.key.toLowerCase() === "t" && page === "player" && !activeIsVideo) {
+        setEffectsOpen((value) => !value);
+        revealControls();
+      }
+      if (page === "player" && effectsOpen && (event.key === "ArrowLeft" || event.key === "ArrowRight")) {
+        event.preventDefault();
+        const index = themes.findIndex((item) => item.id === theme);
+        const direction = event.key === "ArrowRight" ? 1 : -1;
+        const item = themes[(index + direction + themes.length) % themes.length];
+        setTheme(item.id);
+        setReduceMotion(false);
+        setNotice(`已切换至${item.label}特效`);
+      }
+    };
+    window.addEventListener("keydown", handleKey);
+    return () => window.removeEventListener("keydown", handleKey);
+  }, [activeIsVideo, effectsOpen, page, revealControls, theme]);
+
+  useEffect(() => {
+    if (!playing || !sleepTimerMinutes) return;
+    const timer = window.setTimeout(() => {
+      audioRef.current?.pause();
+      setSleepTimerMinutes(0);
+      setNotice("定时播放已结束");
+    }, sleepTimerMinutes * 60_000);
+    return () => window.clearTimeout(timer);
+  }, [playing, sleepTimerMinutes]);
+
+  const toLocalTrack = (item: DesktopLibraryTrack): LocalTrack => ({
       id: item.path,
       nativePath: item.path,
       title: item.title,
       artist: item.artist,
       album: item.album,
       url: desktopMediaUrl(item.path),
+      coverUrl: item.coverPath ? desktopMediaUrl(item.coverPath) : undefined,
       favorite: item.favorite,
       duration: item.durationMs ? item.durationMs / 1000 : undefined,
       progressMs: item.progressMs,
       lyricPath: item.lyricPath,
-    }));
+      playCount: item.playCount,
+      lastPlayedMs: item.lastPlayedMs,
+      qualityLabel: item.qualityLabel,
+      mediaKind: item.mediaKind,
+    });
+
+  const applyDesktopLibrary = (records: Awaited<ReturnType<typeof listDesktopLibrary>>) => {
+    const items: LocalTrack[] = records.map(toLocalTrack);
     setLibrary(items);
     setQueue(items.map((item) => item.id));
     return items;
@@ -216,9 +291,10 @@ export default function App() {
 
   useEffect(() => {
     if (!isTauriRuntime()) return;
-    void Promise.all([listDesktopLibrary(), listDesktopLibraryFolders()]).then(([records, folders]) => {
+    void Promise.all([listDesktopLibrary(), listDesktopLibraryFolders(), listDesktopPlaylists()]).then(([records, folders, savedPlaylists]) => {
       const items = applyDesktopLibrary(records);
       setLibraryFolders(folders);
+      setPlaylists(savedPlaylists);
       if (items.length) setNotice(`已恢复 ${items.length} 首本地音乐`);
     }).catch(() => setNotice("无法读取本地媒体库，请重新选择音乐目录"));
   }, []);
@@ -291,14 +367,14 @@ export default function App() {
       }
       if (now - lastUiUpdate > 100) {
         lastUiUpdate = now;
-        const audio = audioRef.current;
+        const audio = activeMediaElement();
         setPosition(audio && hasAudio ? audio.currentTime : (now - demoStartedRef.current) / 1000);
       }
       animation = requestAnimationFrame(tick);
     };
     animation = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(animation);
-  }, [hasAudio]);
+  }, [activeIsVideo, hasAudio]);
 
   useEffect(() => {
     if (!playing) {
@@ -413,6 +489,52 @@ export default function App() {
     }
   };
 
+  const createPlaylist = async (title: string, description: string, coverSourcePath: string | undefined, trackIds: string[]) => {
+    if (!isTauriRuntime()) { setNotice("自定义歌单仅在桌面本地媒体库中可用"); return; }
+    try {
+      const trackPaths = trackIds.map((id) => library.find((track) => track.id === id)?.nativePath).filter((path): path is string => Boolean(path));
+      const saved = await createDesktopPlaylist(title, description, coverSourcePath, trackPaths);
+      setPlaylists(saved);
+      setNotice(`已创建歌单「${title.trim()}」`);
+    } catch (error) {
+      setNotice(operationError(error, "创建歌单失败"));
+      throw error;
+    }
+  };
+
+  const openPlaylist = async (playlistId: number) => {
+    const playlist = playlists.find((item) => item.id === playlistId);
+    if (!playlist || !isTauriRuntime()) return;
+    try {
+      const records = await getDesktopPlaylistTracks(playlistId);
+      setActivePlaylist(playlist);
+      setActivePlaylistTracks(records.map(toLocalTrack));
+      setPage("playlist");
+    } catch (error) { setNotice(operationError(error, "无法打开歌单")); }
+  };
+
+  const openSmartCollection = async (kind: "favorites" | "daily" | "recent") => {
+    let title = "";
+    let description = "";
+    let tracks: LocalTrack[] = [];
+    if (kind === "favorites") {
+      title = "收藏单";
+      description = "你标记为喜欢的歌曲";
+      tracks = library.filter((track) => track.favorite);
+    } else if (kind === "recent") {
+      title = "最近常听";
+      description = "最近 7 天播放过的歌曲，按播放次数排序";
+      const weekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
+      tracks = library.filter((track) => (track.lastPlayedMs ?? 0) >= weekAgo).sort((left, right) => (right.playCount ?? 0) - (left.playCount ?? 0) || (right.lastPlayedMs ?? 0) - (left.lastPlayedMs ?? 0));
+    } else {
+      title = "每日十首";
+      description = "今日随机推荐 · 与昨天不重复";
+      if (isTauriRuntime()) tracks = (await getDailyRecommendations()).map(toLocalTrack);
+    }
+    setActiveSmartCollection({ title, description, tracks });
+    setPage("smart");
+  };
+
   const loadMatchedLyrics = async (selected: LocalTrack, request: number) => {
     if (!selected.nativePath || !isTauriRuntime()) return;
     try {
@@ -437,31 +559,65 @@ export default function App() {
     }
   };
 
-  const startTrack = async (selected: LocalTrack) => {
+  const onVideoPlay = () => { setPlaying(true); setNotice("正在播放视频 · 移动鼠标或轻触画面可呼出控件"); };
+  const onVideoPause = () => { saveProgressRef.current(); setPlaying(false); };
+  const onVideoMetadata = () => {
+    const video = videoRef.current;
+    if (!video) return;
+    setDuration(video.duration || 0);
+    const resumeMs = pendingResumeRef.current;
+    if (resumeMs && Number.isFinite(resumeMs) && video.duration) {
+      video.currentTime = Math.min(resumeMs / 1000, Math.max(0, video.duration - 0.25));
+      setPosition(video.currentTime);
+    }
+    pendingResumeRef.current = null;
+  };
+  const onVideoSeeking = () => setPosition(videoRef.current?.currentTime ?? 0);
+  const onVideoEnded = () => { clearProgressRef.current(); moveTrackRef.current(1, true); };
+
+  const startTrack = async (selected: LocalTrack, openPlayer = true) => {
+    const isVideo = selected.mediaKind === "video";
     const audio = audioRef.current;
-    if (!audio) return;
+    const video = videoRef.current;
+    const media = isVideo ? video : audio;
+    if (!media) return;
     const playbackRequest = ++playbackRequestRef.current;
     const lyricRequest = ++lyricRequestRef.current;
     saveProgressRef.current();
+    if (isVideo) audio?.pause(); else video?.pause();
     setLyrics([]);
     setLyricOffset(0);
-    setLyricState(selected.nativePath ? "loading" : "missing");
+    setLyricState(isVideo ? "missing" : selected.nativePath ? "loading" : "missing");
     pendingResumeRef.current = selected.nativePath && rememberProgress ? selected.progressMs ?? null : null;
-    audio.src = selected.url;
-    audio.load();
+    media.src = selected.url;
+    media.load();
     setTrack({ title: selected.title, artist: selected.artist });
     setActiveTrackId(selected.id);
     setHasAudio(true);
     setPosition(0);
-    setPage("player");
-    void loadMatchedLyrics(selected, lyricRequest);
-    if (selected.nativePath && isTauriRuntime()) void recordDesktopPlayback(selected.nativePath);
-    ensureAudioGraph();
-    try { await audio.play(); } catch { if (playbackRequest === playbackRequestRef.current) setNotice("音频已选中，点击播放按钮继续"); }
+    setEffectsOpen(false);
+    if (openPlayer) setPage("player");
+    if (isVideo) setNotice("正在载入视频"); else void loadMatchedLyrics(selected, lyricRequest);
+    if (selected.nativePath && !selected.coverUrl && isTauriRuntime()) {
+      void enrichDesktopTrackMetadata(selected.nativePath).then((enriched) => {
+        if (!enriched) return;
+        const next = toLocalTrack(enriched);
+        setLibrary((items) => items.map((item) => item.id === next.id ? next : item));
+        setActivePlaylistTracks((items) => items.map((item) => item.id === next.id ? next : item));
+        setActiveSmartCollection((collection) => collection ? { ...collection, tracks: collection.tracks.map((item) => item.id === next.id ? next : item) } : collection);
+      }).catch(() => undefined);
+    }
+    if (selected.nativePath && isTauriRuntime()) {
+      void recordDesktopPlayback(selected.nativePath);
+      const playedAt = Date.now();
+      setLibrary((items) => items.map((item) => item.id === selected.id ? { ...item, playCount: (item.playCount ?? 0) + 1, lastPlayedMs: playedAt } : item));
+    }
+    if (!isVideo) ensureAudioGraph();
+    try { await media.play(); } catch { if (playbackRequest === playbackRequestRef.current) setNotice(isVideo ? "视频已选中，点击播放按钮继续" : "音频已选中，点击播放按钮继续"); }
   };
 
-  const playTrack = (selected: LocalTrack) => {
-    const nextQueue = library.some((item) => item.id === selected.id) ? library : [...library, selected];
+  const playTrack = (selected: LocalTrack, sourceTracks = library) => {
+    const nextQueue = sourceTracks.some((item) => item.id === selected.id) ? sourceTracks : [...sourceTracks, selected];
     setQueue(nextQueue.map((item) => item.id));
     void startTrack(selected);
   };
@@ -476,13 +632,13 @@ export default function App() {
   };
 
   const togglePlay = async () => {
-    const audio = audioRef.current;
+    const audio = activeMediaElement();
     if (!audio || !hasAudio) {
-      setNotice("请先选择一个本地音频文件");
+      setNotice("请先选择本地音频或视频文件");
       revealControls();
       return;
     }
-    ensureAudioGraph();
+    if (!activeIsVideo) ensureAudioGraph();
     if (audio.paused) {
       try { await audio.play(); } catch { setNotice("浏览器阻止播放，请再次点击播放按钮"); }
     } else {
@@ -491,7 +647,7 @@ export default function App() {
   };
 
   const seek = (event: MouseEvent<HTMLDivElement>) => {
-    const audio = audioRef.current;
+    const audio = activeMediaElement();
     if (!audio || !hasAudio || !duration) return;
     const bounds = event.currentTarget.getBoundingClientRect();
     audio.currentTime = Math.max(0, Math.min(duration, ((event.clientX - bounds.left) / bounds.width) * duration));
@@ -501,8 +657,8 @@ export default function App() {
 
   const queueTracks = queue.map((id) => library.find((item) => item.id === id)).filter((item): item is LocalTrack => Boolean(item));
 
-  const moveTrack = (direction: -1 | 1, naturalEnd = false) => {
-    const audio = audioRef.current;
+  const moveTrack = (direction: -1 | 1, naturalEnd = false, openPlayer = true) => {
+    const audio = activeMediaElement();
     if (!audio || !activeTrackId || !queueTracks.length) return;
     const currentIndex = queueTracks.findIndex((item) => item.id === activeTrackId);
     if (currentIndex < 0) return;
@@ -528,7 +684,7 @@ export default function App() {
         return;
       }
     }
-    void startTrack(queueTracks[nextIndex]);
+    void startTrack(queueTracks[nextIndex], openPlayer);
   };
 
   useEffect(() => { moveTrackRef.current = moveTrack; });
@@ -542,35 +698,47 @@ export default function App() {
     if (effectiveTheme === "spatial") return <SpatialLyricsTheme analysisRef={analysisRef} lyrics={lyrics} lyricIndex={lyricIndex} />;
     if (effectiveTheme === "ocean") return <OceanGridTheme analysisRef={analysisRef} playing={playing} />;
     if (effectiveTheme === "wave") return <WaveTheme analysisRef={analysisRef} playing={playing} />;
-    return <ParticlesTheme analysisRef={analysisRef} playing={playing} />;
+    if (effectiveTheme === "particles") return <ParticlesTheme analysisRef={analysisRef} playing={playing} />;
+    if (effectiveTheme === "spectrum") return <SpectrumRingTheme analysisRef={analysisRef} text={currentLyric} />;
+    return <TunnelGridTheme analysisRef={analysisRef} playing={playing} />;
+  };
+
+  const switchTheme = (nextTheme: ThemeId) => {
+    const item = themes.find((candidate) => candidate.id === nextTheme);
+    setTheme(nextTheme);
+    setReduceMotion(false);
+    setNotice(`已切换至${item?.label ?? "新"}特效`);
+  };
+
+  const toggleFullscreen = async () => {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else await document.documentElement.requestFullscreen();
+    } catch {
+      setNotice("当前窗口不支持全屏切换");
+    }
   };
 
   return (
-    <main className="player-shell" onPointerMove={revealControls} onPointerDown={revealControls}>
+    <main className="player-shell" onContextMenu={(event) => event.preventDefault()} onPointerMove={revealControls} onPointerDown={revealControls}>
+      <video ref={videoRef} className={page === "player" && activeIsVideo ? "video-player" : "video-player is-hidden"} preload="metadata" playsInline onPlay={onVideoPlay} onPause={onVideoPause} onLoadedMetadata={onVideoMetadata} onEnded={onVideoEnded} onSeeking={onVideoSeeking} onSeeked={onVideoSeeking} />
       {page === "player" ? <>
-        <div className="ambient ambient-one" /><div className="ambient ambient-two" />
-        <section className="visual-layer">{showTheme()}</section>
-        {effectiveTheme !== "spatial" && <LyricGather key={currentLyric} text={currentLyric} />}
+        {!activeIsVideo && <><div className="ambient ambient-one" /><div className="ambient ambient-two" /><section className="visual-layer">{showTheme()}</section>{effectiveTheme !== "spatial" && effectiveTheme !== "spectrum" && <LyricGather key={currentLyric} text={currentLyric} />}</>}
 
         <header className={`topbar ${controlsVisible ? "" : "is-hidden"}`}>
           <div className="track-meta">
-            <span className="eyebrow">NANOMUSIC · DEMO PLAYER</span>
             <h1>{track.title}</h1>
             <p>{track.artist}</p>
           </div>
           <div className="top-actions">
-            <button className="outline-button" onClick={() => setPage("home")}>缩小到主页</button>
+            <button className="outline-button" onClick={() => setPage("home")}>主页</button>
             <button className="outline-button" onClick={() => setQueueOpen((open) => !open)}>队列 {queueTracks.length}</button>
+            <div className="more-wrap"><button className="outline-button icon-only" onClick={() => setMoreOpen((open) => !open)} aria-label="更多选项">···</button>{moreOpen && <div className="more-menu"><button onClick={() => { setPage("settings"); setMoreOpen(false); }}>设置</button><button onClick={() => { setReduceMotion((value) => !value); setMoreOpen(false); }}>减少动态效果：{reduceMotion ? "开" : "关"}</button></div>}</div>
+            <button className="outline-button icon-only" onClick={() => { void toggleFullscreen(); }} aria-label="全屏">⛶</button>
           </div>
         </header>
 
-        <aside className={`theme-dock ${controlsVisible ? "" : "is-hidden"}`} aria-label="视觉主题">
-          {themes.map((item) => (
-            <button key={item.id} className={theme === item.id ? "theme-button active" : "theme-button"} onClick={() => { setTheme(item.id); setReduceMotion(false); setNotice(`已切换至${item.label}特效`); }}>
-              <span>{item.label}</span><small>{item.detail}</small>
-            </button>
-          ))}
-        </aside>
+        {!activeIsVideo && effectsOpen && <EffectDeck themes={themes} theme={theme} reduceMotion={reduceMotion} visible={controlsVisible} onSelect={switchTheme} onOverlayHover={(hovering) => { overlayHoverRef.current = hovering; revealControls(); }} />}
 
         {queueOpen && <aside className="queue-drawer" aria-label="播放队列">
           <header><span>播放队列</span><button onClick={() => setQueueOpen(false)} aria-label="关闭队列">×</button></header>
@@ -580,22 +748,36 @@ export default function App() {
         </aside>}
 
         <p className={`notice ${controlsVisible ? "" : "is-hidden"}`}>{notice}</p>
-        <section className={`controls ${controlsVisible ? "" : "is-hidden"}`} aria-label="播放控制">
+        <section className={`controls ${controlsVisible ? "" : "is-hidden"}`} aria-label="播放控制" onPointerEnter={() => { overlayHoverRef.current = true; revealControls(); }} onPointerLeave={() => { overlayHoverRef.current = false; revealControls(); }} onFocusCapture={revealControls}>
           <button className="icon-button" title="上一首" onClick={() => moveTrack(-1)} disabled={library.length < 2}>⏮</button>
           <button className="play-button" onClick={togglePlay} aria-label={playing ? "暂停" : "播放"}>{playing ? "❚❚" : "▶"}</button>
           <button className="icon-button" title="下一首" onClick={() => moveTrack(1)} disabled={library.length < 2}>⏭</button>
           <div className="progress-wrap" role="slider" aria-valuemin={0} aria-valuemax={duration} aria-valuenow={position} onClick={seek}>
             <div className="progress-track"><div className="progress-fill" style={{ width: `${progress * 100}%` }} /><div className="progress-thumb" style={{ left: `${progress * 100}%` }} /></div>
           </div>
-          <button className="offset-button" onClick={() => { setLyricOffset((value) => Number((value + 0.5).toFixed(1))); revealControls(); }} onContextMenu={(event) => { event.preventDefault(); setLyricOffset((value) => Number((value - 0.5).toFixed(1))); }}>
+          {!activeIsVideo && <button className="offset-button lyric-offset-control" onClick={() => { setLyricOffset((value) => Number((value + 0.5).toFixed(1))); revealControls(); }} onContextMenu={(event) => { event.preventDefault(); setLyricOffset((value) => Number((value - 0.5).toFixed(1))); }}>
             偏移 {lyricOffset > 0 ? "+" : ""}{lyricOffset.toFixed(1)}s
-          </button>
-          <button className="offset-button" onClick={() => { const order: LoopMode[] = ["order", "all", "single", "shuffle"]; const next = order[(order.indexOf(loopMode) + 1) % order.length]; setLoopMode(next); setNotice(`已切换为${loopLabels[next]}`); }} title={loopLabels[loopMode]}>{loopMode === "order" ? "顺序" : loopMode === "all" ? "循环" : loopMode === "single" ? "单曲" : "随机"}</button>
+          </button>}
+          <button className="offset-button loop-control" onClick={() => { const order: LoopMode[] = ["order", "all", "single", "shuffle"]; const next = order[(order.indexOf(loopMode) + 1) % order.length]; setLoopMode(next); setNotice(`已切换为${loopLabels[next]}`); }} title={loopLabels[loopMode]}>{loopMode === "order" ? "顺序" : loopMode === "all" ? "循环" : loopMode === "single" ? "单曲" : "随机"}</button>
+          {!activeIsVideo && <button className={effectsOpen ? "offset-button effect-control active-control" : "offset-button effect-control"} onClick={() => setEffectsOpen((open) => !open)} title="特效切换器 (T)">✦ 特效</button>}
+          <div className="volume-control" title="滚轮调节音量，M 静音" onWheel={(event) => { event.preventDefault(); const next = Math.max(0, Math.min(1, volume + (event.deltaY < 0 ? .05 : -.05))); setVolume(next); if (next > 0) setMuted(false); }}>
+            <button onClick={() => setMuted((value) => !value)} aria-label={muted ? "取消静音" : "静音"}>{muted || volume === 0 ? "🔇" : "♬"}</button>
+            <input aria-label="音量" type="range" min="0" max="1" step="0.01" value={muted ? 0 : volume} onChange={(event) => { const next = Number(event.target.value); setVolume(next); setMuted(next === 0); }} />
+          </div>
+          {sleepTimerMinutes > 0 && <button className="timer-chip" onClick={() => setSleepTimerMinutes(0)} title="点击取消定时关闭">⏱ {sleepTimerMinutes} 分钟</button>}
+          <div className="compact-controls"><button className="offset-button" onClick={() => setCompactControlsOpen((open) => !open)} aria-label="更多播放控制">···</button>{compactControlsOpen && <div className="compact-controls-menu"><button onClick={() => { setLyricOffset((value) => Number((value + 0.5).toFixed(1))); setCompactControlsOpen(false); }}>歌词偏移 +0.5s</button><button onClick={() => { const order: LoopMode[] = ["order", "all", "single", "shuffle"]; setLoopMode(order[(order.indexOf(loopMode) + 1) % order.length]); setCompactControlsOpen(false); }}>切换：{loopLabels[loopMode]}</button></div>}</div>
           <span className="time-box">{readableTime(position)} / {readableTime(duration)}</span>
         </section>
       </> : <>
-        <BrowseViews page={page} library={library} currentTrackId={activeTrackId} playing={playing} theme={theme} reduceMotion={reduceMotion} hideDelay={hideDelay} rememberProgress={rememberProgress} libraryFolders={libraryFolders} libraryStatus={libraryStatus} onNavigate={setPage} onImport={() => { void importMusic(); }} onPlayTrack={(selected) => { void playTrack(selected); }} onToggleFavorite={toggleFavorite} onTheme={(nextTheme) => { setTheme(nextTheme); setReduceMotion(false); }} onReduceMotion={setReduceMotion} onHideDelay={setHideDelay} onRememberProgress={setRememberProgress} onAddLibraryFolder={() => { void importMusic(); }} onSyncLibrary={() => { void syncLibrary(); }} onRemoveLibraryFolder={(directory) => { void removeLibraryFolder(directory); }} />
-        {hasAudio && <button className="mini-player" onClick={() => setPage("player")}><CoverDot /><span><strong>{track.title}</strong><small>{track.artist}</small></span><span className="mini-state">{playing ? "❚❚" : "▶"}</span></button>}
+        <BrowseViews page={page} library={library} playlists={playlists} activePlaylist={activePlaylist} activePlaylistTracks={activePlaylistTracks} activeSmartCollection={activeSmartCollection} currentTrackId={activeTrackId} playing={playing} theme={theme} reduceMotion={reduceMotion} hideDelay={hideDelay} rememberProgress={rememberProgress} sleepTimerMinutes={sleepTimerMinutes} language={language} libraryFolders={libraryFolders} libraryStatus={libraryStatus} onNavigate={setPage} onOpenPlaylist={(playlistId) => { void openPlaylist(playlistId); }} onOpenSmartCollection={(kind) => { void openSmartCollection(kind); }} onImport={() => { void importMusic(); }} onPlayTrack={(selected) => { void playTrack(selected); }} onPlayPlaylistTrack={(selected) => { void playTrack(selected, activePlaylistTracks); }} onPlaySmartTrack={(selected) => { void playTrack(selected, activeSmartCollection?.tracks ?? []); }} onToggleFavorite={toggleFavorite} onCreatePlaylist={(title, description, cover, trackIds) => createPlaylist(title, description, cover, trackIds)} onChoosePlaylistCover={choosePlaylistCover} onTheme={switchTheme} onReduceMotion={setReduceMotion} onHideDelay={setHideDelay} onRememberProgress={setRememberProgress} onSleepTimer={setSleepTimerMinutes} onLanguage={setLanguage} onAddLibraryFolder={() => { void importMusic(); }} onSyncLibrary={() => { void syncLibrary(); }} onRemoveLibraryFolder={(directory) => { void removeLibraryFolder(directory); }} />
+        {hasAudio && <div className="mini-player" role="button" tabIndex={0} onClick={() => setPage("player")} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setPage("player"); } }}>
+          <CoverDot coverUrl={library.find((item) => item.id === activeTrackId)?.coverUrl} /><span className="mini-track-meta"><strong>{track.title}</strong><small>{track.artist}</small></span>
+          <span className="mini-controls" onClick={(event) => event.stopPropagation()}>
+            <button title="上一首" aria-label="上一首" disabled={library.length < 2} onClick={() => moveTrack(-1, false, false)}>⏮</button>
+            <button className="mini-play-toggle" title={playing ? "暂停" : "播放"} aria-label={playing ? "暂停" : "播放"} onClick={() => { void togglePlay(); }}>{playing ? "❚❚" : "▶"}</button>
+            <button title="下一首" aria-label="下一首" disabled={library.length < 2} onClick={() => moveTrack(1, false, false)}>⏭</button>
+          </span>
+        </div>}
       </>}
 
       <input ref={audioInputRef} className="file-input" type="file" accept="audio/*" onChange={loadAudio} />
@@ -603,7 +785,26 @@ export default function App() {
   );
 }
 
-function CoverDot() { return <span className="mini-cover">♫</span>; }
+function CoverDot({ coverUrl }: { coverUrl?: string }) { return <span className="mini-cover">{coverUrl ? <img src={coverUrl} alt="" /> : "♫"}</span>; }
+
+function EffectDeck({ themes: availableThemes, theme, reduceMotion, visible, onSelect, onOverlayHover }: { themes: typeof themes; theme: ThemeId; reduceMotion: boolean; visible: boolean; onSelect: (id: ThemeId) => void; onOverlayHover: (hovering: boolean) => void }) {
+  const activeIndex = availableThemes.findIndex((item) => item.id === theme);
+  return <section className={`effect-deck ${visible ? "" : "is-hidden"}${reduceMotion ? " reduced" : ""}`} aria-label="视觉特效切换器" onPointerEnter={() => onOverlayHover(true)} onPointerLeave={() => onOverlayHover(false)} onFocus={() => onOverlayHover(true)} onBlur={() => onOverlayHover(false)}>
+    {availableThemes.map((item, index) => {
+      let distance = index - activeIndex;
+      if (distance > availableThemes.length / 2) distance -= availableThemes.length;
+      if (distance < -availableThemes.length / 2) distance += availableThemes.length;
+      const depth = Math.abs(distance);
+      const direction = distance === 0 ? 0 : Math.sign(distance);
+      const hidden = depth > 3;
+      const horizontalOffset = depth === 0 ? 0 : depth === 1 ? 148 : depth === 2 ? 216 : 276;
+      return <button key={item.id} className={`effect-card ${distance === 0 ? "active" : ""}${hidden ? " far" : ""}`} onClick={() => onSelect(item.id)} style={{ "--deck-x": `${direction * horizontalOffset}px`, "--deck-y": `${depth * 5}px`, "--deck-scale": String(depth === 0 ? 1 : depth === 1 ? .86 : depth === 2 ? .74 : .64), "--deck-opacity": String(depth === 0 ? 1 : depth === 1 ? .55 : depth === 2 ? .38 : .24), "--deck-blur": `${depth === 0 ? 0 : depth === 1 ? 4 : depth === 2 ? 9 : 14}px`, zIndex: 10 - depth } as React.CSSProperties} aria-pressed={distance === 0}>
+        <span className={`effect-poster ${item.id}`} />
+        {distance === 0 ? <svg className="effect-cutout" viewBox="0 0 216 120" aria-hidden="true"><defs><mask id={`effect-mask-${item.id}`}><rect width="216" height="120" fill="white" /><text x="108" y="70" textAnchor="middle" fill="black">{item.label}</text></mask></defs><rect width="216" height="120" fill="white" mask={`url(#effect-mask-${item.id})`} /></svg> : <span className="effect-card-label">{item.label}</span>}
+      </button>;
+    })}
+  </section>;
+}
 
 function LyricGather({ text }: { text: string }) {
   const characters = useMemo(() => [...text].map((character, index) => {

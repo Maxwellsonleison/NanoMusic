@@ -2,90 +2,132 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>空间歌词播放器</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Tunnel Grid · 隧道网格音乐可视化</title>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; }
-  html,body { width:100%; height:100%; overflow:hidden; background:#07070b;
+  html,body { width:100%; height:100%; overflow:hidden; background:#030208;
     font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif; color:#fff;
     user-select:none; -webkit-user-select:none; }
-  /* 紫色氛围光 */
-  #glow { position:fixed; inset:0; pointer-events:none; z-index:1;
-    background:
-      radial-gradient(ellipse 90% 55% at 50% 108%, rgba(116,64,232,.42), transparent 62%),
-      radial-gradient(ellipse 45% 32% at 18% 105%, rgba(70,40,160,.30), transparent 65%),
-      radial-gradient(ellipse 40% 30% at 84% 104%, rgba(150,80,255,.22), transparent 65%);
-  }
+
   #stage { position:fixed; inset:0; z-index:2; }
   #stage canvas { display:block; }
 
-  /* 顶部信息 */
+  /* 扫描线 + 噪点覆层（赛博质感） */
+  #scanlines { position:fixed; inset:0; z-index:3; pointer-events:none; opacity:.55;
+    background:repeating-linear-gradient(0deg, rgba(255,255,255,.028) 0 1px, transparent 1px 3px);
+    mix-blend-mode:overlay; }
+  #noise { position:fixed; inset:-50%; z-index:3; pointer-events:none; opacity:.05;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+    animation:noiseShift .45s steps(3) infinite; }
+  @keyframes noiseShift {
+    0%{transform:translate(0,0)} 33%{transform:translate(-2%,1.5%)} 66%{transform:translate(1.5%,-2%)} 100%{transform:translate(0,0)} }
+  #vignette { position:fixed; inset:0; z-index:3; pointer-events:none;
+    background:radial-gradient(ellipse 75% 65% at 50% 50%, transparent 55%, rgba(2,1,8,.75) 100%); }
+
   #topbar { position:fixed; top:0; left:0; right:0; z-index:10; display:flex;
-    justify-content:space-between; align-items:flex-start; padding:22px 28px; pointer-events:none; }
-  #title { font-size:13px; letter-spacing:.35em; color:rgba(255,255,255,.55); font-weight:600; }
+    justify-content:space-between; align-items:flex-start; gap:12px; padding:22px 26px; pointer-events:none; flex-wrap:wrap; }
+  #title { font-size:13px; letter-spacing:.35em; color:rgba(255,200,230,.55); font-weight:600; }
   #trackName { margin-top:8px; font-size:17px; font-weight:700; letter-spacing:.06em;
-    color:rgba(255,255,255,.92); max-width:46vw; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  #lrcName { margin-top:5px; font-size:11px; letter-spacing:.12em; color:rgba(255,255,255,.38); }
-  #fileBtns { display:flex; gap:10px; pointer-events:auto; }
-  .pill { border:1px solid rgba(255,255,255,.16); background:rgba(255,255,255,.05);
-    backdrop-filter:blur(10px); color:rgba(255,255,255,.85); font-size:12px; letter-spacing:.1em;
+    color:rgba(255,255,255,.92); max-width:52vw; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  #subName { margin-top:5px; font-size:11px; letter-spacing:.12em; color:rgba(255,255,255,.38); }
+  #fileBtns { display:flex; gap:10px; pointer-events:auto; flex-wrap:wrap; justify-content:flex-end; }
+  .pill { border:1px solid rgba(255,170,220,.25); background:rgba(60,20,50,.30);
+    backdrop-filter:blur(10px); color:rgba(255,235,245,.88); font-size:12px; letter-spacing:.1em;
     padding:9px 16px; border-radius:999px; cursor:pointer; transition:.25s; font-family:inherit; }
-  .pill:hover { background:rgba(255,255,255,.14); border-color:rgba(255,255,255,.35); }
+  .pill:hover { background:rgba(220,90,180,.30); border-color:rgba(255,190,230,.5); }
+  .pill.on { background:rgba(236,72,153,.35); border-color:rgba(244,114,182,.8); color:#fff; }
 
-  /* 中央提示 */
+  #panel { position:fixed; right:22px; top:86px; z-index:10; width:230px; padding:16px 18px;
+    background:rgba(20,8,20,.62); border:1px solid rgba(255,150,210,.16); border-radius:18px;
+    backdrop-filter:blur(16px); transition:.3s; }
+  #panel.hide { opacity:0; pointer-events:none; transform:translateY(-8px); }
+  #panel h4 { font-size:11px; letter-spacing:.3em; color:rgba(255,200,230,.5); margin-bottom:12px; font-weight:600; }
+  .sliderRow { margin-bottom:13px; }
+  .sliderRow label { display:flex; justify-content:space-between; font-size:11px;
+    color:rgba(255,230,242,.75); letter-spacing:.1em; margin-bottom:6px; }
+  .sliderRow label span { color:rgba(255,170,220,.9); font-variant-numeric:tabular-nums; }
+  input[type=range] { width:100%; height:3px; -webkit-appearance:none; appearance:none;
+    background:linear-gradient(90deg,#ff4fd8,#a855f7); border-radius:99px; outline:none; cursor:pointer; }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance:none; width:13px; height:13px;
+    border-radius:50%; background:#fff; box-shadow:0 0 8px rgba(255,140,220,.9); }
+
   #hint { position:fixed; left:50%; bottom:118px; transform:translateX(-50%); z-index:9;
-    font-size:12px; letter-spacing:.22em; color:rgba(255,255,255,.42); text-align:center;
-    transition:opacity .6s; pointer-events:none; white-space:nowrap; }
+    font-size:12px; letter-spacing:.22em; color:rgba(255,215,235,.42); text-align:center;
+    transition:opacity .6s; pointer-events:none; white-space:nowrap; max-width:92vw; }
 
-  /* 底部控制条 */
-  #controls { position:fixed; left:50%; bottom:30px; transform:translateX(-50%); z-index:10;
-    display:flex; align-items:center; gap:18px; width:min(760px,86vw);
-    background:rgba(14,14,20,.55); border:1px solid rgba(255,255,255,.10);
+  #controls { position:fixed; left:50%; bottom:max(26px, env(safe-area-inset-bottom)); transform:translateX(-50%); z-index:10;
+    display:flex; align-items:center; gap:16px; width:min(720px,90vw);
+    background:rgba(18,8,20,.55); border:1px solid rgba(255,150,210,.13);
     backdrop-filter:blur(18px); border-radius:20px; padding:14px 20px; }
   #playBtn { width:46px; height:46px; flex:0 0 46px; border-radius:50%; border:none; cursor:pointer;
-    background:#fff; color:#0a0a10; display:flex; align-items:center; justify-content:center;
-    transition:transform .2s, box-shadow .2s; box-shadow:0 0 0 0 rgba(255,255,255,.25); }
-  #playBtn:hover { transform:scale(1.07); box-shadow:0 0 24px 2px rgba(150,90,255,.35); }
-  #playBtn svg { width:18px; height:18px; fill:#0a0a10; }
-  #progWrap { flex:1; height:22px; display:flex; align-items:center; cursor:pointer; }
-  #progTrack { position:relative; width:100%; height:4px; border-radius:99px; background:rgba(255,255,255,.14); overflow:visible; }
+    background:linear-gradient(135deg,#f9a8d4,#c084fc); display:flex; align-items:center; justify-content:center;
+    transition:transform .2s, box-shadow .2s; }
+  #playBtn:hover { transform:scale(1.07); box-shadow:0 0 24px 2px rgba(255,120,200,.45); }
+  #playBtn svg { width:18px; height:18px; fill:#180a18; }
+  #progWrap { flex:1; height:22px; display:flex; align-items:center; cursor:pointer; touch-action:none; }
+  #progTrack { position:relative; width:100%; height:4px; border-radius:99px; background:rgba(255,190,225,.15); }
   #progFill { position:absolute; left:0; top:0; bottom:0; width:0%; border-radius:99px;
-    background:linear-gradient(90deg,#8b5cf6,#c4b5fd); }
+    background:linear-gradient(90deg,#ff4fd8,#c084fc); }
   #progDot { position:absolute; top:50%; left:0%; width:12px; height:12px; border-radius:50%;
-    background:#fff; transform:translate(-50%,-50%); box-shadow:0 0 10px rgba(180,130,255,.8);
+    background:#fff; transform:translate(-50%,-50%); box-shadow:0 0 10px rgba(255,140,220,.9);
     opacity:0; transition:opacity .2s; }
   #progWrap:hover #progDot { opacity:1; }
-  #timeBox { font-size:12px; font-variant-numeric:tabular-nums; color:rgba(255,255,255,.75);
+  #timeBox { font-size:12px; font-variant-numeric:tabular-nums; color:rgba(255,225,240,.75);
     letter-spacing:.05em; flex:0 0 auto; min-width:92px; text-align:right; }
-  #offsetBtn { flex:0 0 auto; font-size:11px; color:rgba(255,255,255,.5); background:none;
-    border:1px solid rgba(255,255,255,.12); border-radius:8px; padding:5px 9px; cursor:pointer; font-family:inherit; }
-  #offsetBtn:hover { color:#fff; border-color:rgba(255,255,255,.3); }
   input[type=file] { display:none; }
 
   #dropMask { position:fixed; inset:0; z-index:50; display:none; align-items:center; justify-content:center;
-    background:rgba(10,8,20,.72); backdrop-filter:blur(6px); }
+    background:rgba(12,4,14,.72); backdrop-filter:blur(6px); }
   #dropMask.show { display:flex; }
-  #dropMask .box { border:2px dashed rgba(180,140,255,.6); border-radius:24px; padding:60px 80px;
-    font-size:16px; letter-spacing:.2em; color:rgba(255,255,255,.85); }
+  #dropMask .box { border:2px dashed rgba(255,130,200,.6); border-radius:24px; padding:56px 72px;
+    font-size:16px; letter-spacing:.2em; color:rgba(255,238,246,.9); margin:0 20px; text-align:center; }
+
+  @media (max-width:640px){
+    #trackName { max-width:86vw; }
+    #hint { font-size:10px; letter-spacing:.14em; bottom:108px; }
+    #controls { gap:10px; padding:12px 14px; }
+    #timeBox { min-width:0; font-size:11px; }
+    #panel { right:14px; top:118px; width:200px; }
+  }
 </style>
 </head>
 <body>
-<div id="glow"></div>
 <div id="stage"></div>
+<div id="scanlines"></div>
+<div id="noise"></div>
+<div id="vignette"></div>
 
 <div id="topbar">
   <div>
-    <div id="title">SPATIAL LYRICS · 空间歌词播放器</div>
-    <div id="trackName">未加载音频 · 演示模式</div>
-    <div id="lrcName">拖入音频文件 / LRC 歌词文件即可播放</div>
+    <div id="title">TUNNEL GRID · 隧道网格可视化</div>
+    <div id="trackName">未加载音频 · 巡航待机模式</div>
+    <div id="subName">拖入音频文件，或切换麦克风输入</div>
   </div>
   <div id="fileBtns">
     <button class="pill" id="btnAudio">选择音频</button>
-    <button class="pill" id="btnLrc">选择歌词 LRC</button>
+    <button class="pill" id="btnMic">麦克风</button>
+    <button class="pill on" id="btnPanel">调节面板</button>
   </div>
 </div>
 
-<div id="hint">演 示 模 式 · 加 载 本 地 音 频 与 L R C 歌 词 后 自 动 同 步</div>
+<div id="panel">
+  <h4>调 节 面 板</h4>
+  <div class="sliderRow">
+    <label>灵敏度 <span id="vSens">1.0</span></label>
+    <input type="range" id="sSens" min="0.2" max="2.5" step="0.1" value="1.0">
+  </div>
+  <div class="sliderRow">
+    <label>飞行速度 <span id="vSpeed">1.0</span></label>
+    <input type="range" id="sSpeed" min="0.1" max="3" step="0.1" value="1.0">
+  </div>
+  <div class="sliderRow">
+    <label>暖色概率（粉橘 ↔ 蓝紫）<span id="vHue">0.50</span></label>
+    <input type="range" id="sHue" min="0" max="1" step="0.01" value="0.5">
+  </div>
+</div>
+
+<div id="hint">待 机 巡 航 中 · 播 放 音 频 或 开 启 麦 克 风 后 隧 道 将 跟 随 节 拍 律 动</div>
 
 <div id="controls">
   <button id="playBtn" title="播放 / 暂停（空格）">
@@ -93,244 +135,325 @@
     <svg viewBox="0 0 24 24" id="icoPause" style="display:none"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>
   </button>
   <div id="progWrap"><div id="progTrack"><div id="progFill"></div><div id="progDot"></div></div></div>
-  <button id="offsetBtn" title="歌词时间偏移（点击 +0.5s，右键 -0.5s）">偏移 0.0s</button>
-  <div id="timeBox">00:00 / 00:00</div>
+  <div id="timeBox">--:-- / --:--</div>
 </div>
 
 <input type="file" id="fileAudio" accept="audio/*">
-<input type="file" id="fileLrc" accept=".lrc,.txt">
-
-<div id="dropMask"><div class="box">松开以加载 音频 / 歌词文件</div></div>
+<div id="dropMask"><div class="box">松开以加载音频文件</div></div>
 
 <script src="three.min.js"></script>
 <script>
 (function(){
 "use strict";
-/* ================= 基础场景 ================= */
-const BAR_H = 2.4, BAR_COUNT = 6;
+/* ============================================================
+ *  Tunnel Grid · 隧道网格音乐可视化（霓虹灯带版）
+ *  结构：渲染基础 → 配色系统 → 灯管方框（鱼眼畸变 + 分组嵌套
+ *        + 随机旋转）→ 节拍亮度波 → 数据流粒子 → 环形波
+ *        → Web Audio 分析 → UI → 主循环
+ * ============================================================ */
+
+/* ================= 渲染基础 ================= */
 const stage = document.getElementById('stage');
-const renderer = new THREE.WebGLRenderer({ antialias:true, alpha:true });
+const renderer = new THREE.WebGLRenderer({ antialias:true, alpha:true, powerPreference:'high-performance' });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.setSize(innerWidth, innerHeight);
-renderer.outputEncoding = THREE.sRGBEncoding;
+renderer.setClearColor(0x000000, 0);
 stage.appendChild(renderer.domElement);
+const canvas = renderer.domElement;
 
 const scene = new THREE.Scene();
-scene.fog = new THREE.Fog(0x07070b, 34, 80);
-const camera = new THREE.PerspectiveCamera(45, innerWidth/innerHeight, .1, 200);
-camera.position.set(0, 0, 30);
+const camera = new THREE.PerspectiveCamera(74, innerWidth/innerHeight, .1, 600);
+camera.position.set(0, 0, 0.01);
 
-const world = new THREE.Group();
-scene.add(world);
+const tunnel = new THREE.Group();
+scene.add(tunnel);
 
-/* ================= 歌词文字纹理 ================= */
-function makeTextTexture(text, len, main){
-  const h = 160;
-  const w = Math.max(256, Math.min(8192, Math.round(h * (len / BAR_H) * 0.92)));
-  const c = document.createElement('canvas'); c.width = w; c.height = h;
-  const ctx = c.getContext('2d');
-  ctx.fillStyle = main ? '#121218' : '#f4f4f7';
-  ctx.fillRect(0, 0, w, h);
-  if (text){
-    let size = main ? 106 : 86;
-    const maxW = w * 0.88;
-    do {
-      ctx.font = '800 ' + size + 'px "PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif';
-      if (ctx.measureText(text).width <= maxW) break;
-      size -= 4;
-    } while (size > 26);
-    ctx.textBaseline = 'middle';
-    ctx.textAlign = 'center';
-    ctx.fillStyle = main ? '#ffffff' : '#46464f';
-    ctx.fillText(text, w / 2, h/2 + size*0.06);
+/* ================= 可调参数 ================= */
+const CFG = { sensitivity:1.0, speed:1.0, hueBias:0.5 };
+
+/* ================= 配色系统：粉 / 橘 / 蓝 / 紫 随机切换 ================= */
+const WARM = ['#ff4fd8', '#ff9a3c'];  // 粉红、橘
+const COOL = ['#3b82f6', '#a855f7'];  // 蓝、紫
+const curBase = new THREE.Color(WARM[0]);
+const tgtBase = new THREE.Color(WARM[0]);
+let colorTimer = 3;
+function pickNewColor(){ // 按滑杆概率选暖色/冷色
+  const pool = Math.random() < CFG.hueBias ? WARM : COOL;
+  let c = pool[Math.floor(Math.random()*pool.length)];
+  if ('#'+tgtBase.getHexString() === c) c = pool[(pool.indexOf(c)+1) % pool.length];
+  tgtBase.set(c);
+}
+// 帧颜色：基色随深度微微偏移色相，并向白色提亮（越往里越亮）
+const _white = new THREE.Color('#ffffff'), _fc = new THREE.Color();
+function frameColor(dtDepth, bright, out){
+  out.copy(curBase);
+  // 外圈色彩浓郁 → 内圈逐渐转白变亮（灯带发光感）
+  out.lerp(_white, dtDepth * .62);
+  return out.multiplyScalar(bright);
+}
+
+/* ================= 灯管方框几何 ================= */
+const R        = 10;    // 隧道半径
+const SLOTS    = 14;    // 深度槽位数
+const SLOT_GAP = 9;     // 槽位间距（组与组之间拉开）
+const DEPTH    = SLOTS * SLOT_GAP; // 循环总深度
+const TUBE_R   = .17;   // 灯管粗细
+const DOME     = 3.6;   // 鱼眼微畸变强度（边缘向相机弯曲）
+
+// 超椭圆（圆角方形）轮廓
+function squircle(a, r){
+  const p = .55, c = Math.cos(a), s = Math.sin(a);
+  return [ Math.sign(c)*Math.pow(Math.abs(c), p)*r, Math.sign(s)*Math.pow(Math.abs(s), p)*r ];
+}
+// 生成带鱼眼畸变的圆角方框灯管（TubeGeometry 沿闭合曲线）
+function makeFrameGeo(radius, tubeR){
+  const pts = [], N = 44;
+  for (let k = 0; k < N; k++){
+    const [x, y] = squircle(k / N * Math.PI * 2, radius);
+    const z = -DOME * (x*x + y*y) / (R*R); // 边缘向镜头方向拱起 → 鱼眼感
+    pts.push(new THREE.Vector3(x, y, z));
   }
-  const tex = new THREE.CanvasTexture(c);
-  tex.encoding = THREE.sRGBEncoding;
-  tex.anisotropy = 8;
-  return tex;
+  const curve = new THREE.CatmullRomCurve3(pts, true);
+  return new THREE.TubeGeometry(curve, 64, tubeR, 7, true);
 }
+// 三种半径（三框嵌套用），每种含本体 + 辉光两层几何
+const RADII = [R, R*.945, R*.89];
+const geos     = RADII.map(r => makeFrameGeo(r, TUBE_R));
+const haloGeos = RADII.map(r => makeFrameGeo(r, TUBE_R*2.1));
 
-/* ================= 长条 ================= */
-const bars = [];
-function applyTheme(bar, main){
-  const m = bar.mesh.material;
-  const plain = main
-    ? { px:'#26262e', nx:'#26262e', py:'#2f2f3a', ny:'#17171d' }
-    : { px:'#cfcfda', nx:'#cfcfda', py:'#ffffff', ny:'#b6b6c4' };
-  m[0].color.set(plain.px); m[1].color.set(plain.nx);
-  m[2].color.set(plain.py); m[3].color.set(plain.ny);
-  m[4].color.set('#ffffff'); m[5].color.set('#ffffff');
-}
-function refreshBarTexture(bar){
-  const m = bar.mesh.material;
-  [m[4].map, m[5].map].forEach(t => t && t.dispose());
-  const tex = makeTextTexture(bar.line, bar.len, bar.main);
-  m[4].map = tex; m[5].map = tex;
-  m[4].needsUpdate = m[5].needsUpdate = true;
-}
-function setOpacity(bar, v){
-  bar.mesh.material.forEach(mt => mt.opacity = v);
-}
-for (let i = 0; i < BAR_COUNT; i++){
-  const group = new THREE.Group();
-  const geo = new THREE.BoxGeometry(1, 1, 1);
-  const mats = [];
-  for (let k = 0; k < 6; k++) mats.push(new THREE.MeshBasicMaterial({ transparent:true }));
-  const mesh = new THREE.Mesh(geo, mats);
-  group.add(mesh); world.add(group);
-  const bar = { group, mesh, main:(i===0), len:40, line:'', base:new THREE.Vector3(), idx:i };
-  applyTheme(bar, bar.main);
-  bars.push(bar);
-}
-
-/* ================= 空间布局预设（还原截图构图） ================= */
-const presets = [
-  [ // 大交叉（截图1）
-    { x: 0.5,  y: 0.8,  z: 0,   rz:-0.17, ry: 0.12, rx: 0.02, len:46 },
-    { x:-2.5,  y: 0.4,  z:-3,   rz: 1.05, ry:-0.15, rx:-0.04, len:30 },
-    { x: 5.5,  y: 6.5,  z:-7,   rz: 0.32, ry: 0.20, rx: 0.03, len:26 },
-    { x:-8.5,  y:-4.5,  z:-5,   rz: 0.55, ry:-0.10, rx: 0.00, len:24 },
-    { x: 7.5,  y:-4.2,  z:-4,   rz:-0.55, ry: 0.15, rx:-0.03, len:26 },
-    { x:-1.5,  y: 4.4,  z:-9,   rz:-1.10, ry: 0.10, rx: 0.02, len:22 }
-  ],
-  [ // 平行斜切（截图2）
-    { x:-1.0,  y: 1.2,  z: 0,   rz:-0.42, ry: 0.08, rx: 0.03, len:52 },
-    { x: 3.0,  y: 5.6,  z:-6,   rz:-0.35, ry:-0.12, rx:-0.02, len:34 },
-    { x:-6.0,  y:-3.6,  z:-4,   rz:-0.45, ry: 0.10, rx: 0.02, len:30 },
-    { x: 9.0,  y:-1.5,  z:-5,   rz: 0.90, ry:-0.20, rx: 0.00, len:24 },
-    { x:-10.0, y: 4.0,  z:-8,   rz: 1.00, ry: 0.15, rx:-0.03, len:20 },
-    { x: 8.0,  y:-6.0,  z:-9,   rz:-0.30, ry: 0.00, rx: 0.02, len:26 }
-  ],
-  [ // 扇形展开
-    { x: 0.0,  y:-0.5,  z: 0,   rz: 0.05, ry:-0.10, rx: 0.02, len:48 },
-    { x:-7.0,  y: 3.6,  z:-5,   rz: 0.70, ry: 0.10, rx:-0.02, len:28 },
-    { x: 7.0,  y: 3.9,  z:-6,   rz:-0.65, ry:-0.10, rx: 0.03, len:28 },
-    { x:-9.0,  y:-4.6,  z:-7,   rz:-0.25, ry: 0.05, rx: 0.00, len:26 },
-    { x: 9.5,  y:-4.0,  z:-5,   rz: 0.35, ry: 0.12, rx:-0.03, len:26 },
-    { x: 0.0,  y: 6.6,  z:-10,  rz: 0.15, ry: 0.00, rx: 0.02, len:24 }
-  ],
-  [ // 密集交错
-    { x: 0.0,  y: 1.0,  z: 0,   rz:-0.30, ry: 0.15, rx: 0.03, len:44 },
-    { x: 1.0,  y:-0.5,  z:-2,   rz: 1.35, ry: 0.10, rx:-0.02, len:34 },
-    { x:-8.0,  y: 5.6,  z:-8,   rz:-0.10, ry:-0.15, rx: 0.02, len:24 },
-    { x: 8.5,  y: 5.9,  z:-6,   rz: 0.50, ry: 0.20, rx: 0.00, len:24 },
-    { x:-8.5,  y:-5.0,  z:-5,   rz: 0.75, ry:-0.05, rx:-0.03, len:26 },
-    { x: 8.0,  y:-5.5,  z:-8,   rz:-0.90, ry: 0.10, rx: 0.02, len:22 }
-  ]
-];
-
-/* ================= 迷你补间引擎 ================= */
-const tweens = [];
-const easeInCubic  = t => t*t*t;
-const easeOutCubic = t => 1 - Math.pow(1-t, 3);
-function tween(o){ tweens.push(Object.assign({ t:-(o.delay||0), dead:false }, o)); }
-function stepTweens(dt){
-  for (const tw of tweens){
-    tw.t += dt;
-    if (tw.t < 0) continue;
-    const k = Math.min(tw.t / tw.dur, 1);
-    tw.update(tw.ease ? tw.ease(k) : k);
-    if (k >= 1){ tw.dead = true; tw.complete && tw.complete(); }
-  }
-  for (let i = tweens.length-1; i >= 0; i--) if (tweens[i].dead) tweens.splice(i, 1);
-}
-
-/* ================= 歌词数据 ================= */
-const demoLinesText = [
-  '把音量交给夜晚','让节奏穿过房间','长条在空间里旋转','歌词悬浮在光上',
-  '低音推动着空气','我们随着节拍摇晃','下一秒会有新的画面','旋律没有形状',
-  '却能填满整个现场','把耳朵交给此刻','让音乐继续播放','灯光暗下来的时候',
-  '情绪刚好被点亮','这首歌还没有唱完'
-];
-const DEMO_STEP = 3.8;
-const demoLines = demoLinesText.map((t,i)=>({ time:i*DEMO_STEP, text:t }));
-const demoTotal = demoLines.length * DEMO_STEP;
-
-let lines = demoLines.slice();
-let lrcLoaded = false, lrcOffset = 0, currentIdx = -1, presetIdx = -1;
-
-function parseLRC(text){
-  const out = [];
-  text.split(/\r?\n/).forEach(row => {
-    const tags = [...row.matchAll(/\[(\d+):(\d+(?:\.\d+)?)\]/g)];
-    if (!tags.length) return;
-    const lyric = row.replace(/\[[^\]]*\]/g, '').trim();
-    tags.forEach(m => out.push({ time: parseInt(m[1])*60 + parseFloat(m[2]), text: lyric }));
-  });
-  return out.sort((a,b)=>a.time-b.time);
-}
-function findLineIndex(t){
-  if (!lines.length) return -1;
-  let lo = 0, hi = lines.length - 1, ans = 0;
-  while (lo <= hi){
-    const mid = (lo + hi) >> 1;
-    if (lines[mid].time <= t){ ans = mid; lo = mid + 1; } else hi = mid - 1;
-  }
-  return ans;
-}
-const offsets = [0, 1, -1, 2, 3, -2];
-function assignLine(i){
-  const idx = currentIdx + offsets[i];
-  return (idx >= 0 && idx < lines.length) ? lines[idx].text : '';
-}
-
-/* ================= 布局切换（歌词换行时） ================= */
-function applyLayout(pi, withTransition){
-  const P = presets[pi];
-  bars.forEach((bar, i) => {
-    const tgt = P[i], dir = (i % 2 ? 1 : -1), g = bar.group;
-    if (!withTransition){
-      g.position.set(tgt.x, tgt.y, tgt.z);
-      g.rotation.set(tgt.rx||0, tgt.ry||0, tgt.rz);
-      bar.len = tgt.len;
-      bar.mesh.scale.set(tgt.len, BAR_H, BAR_H);
-      bar.mesh.position.set(0,0,0);
-      bar.base.set(tgt.x, tgt.y, tgt.z);
-      bar.line = assignLine(i);
-      refreshBarTexture(bar);
-      setOpacity(bar, 1);
-      return;
-    }
-    tween({ dur:.40, delay:i*.07, ease:easeInCubic,
-      update:k => { bar.mesh.position.x = dir*42*k; setOpacity(bar, 1-k); },
-      complete:() => {
-        g.position.set(tgt.x, tgt.y, tgt.z);
-        g.rotation.set(tgt.rx||0, tgt.ry||0, tgt.rz);
-        bar.len = tgt.len;
-        bar.mesh.scale.set(tgt.len, BAR_H, BAR_H);
-        bar.base.set(tgt.x, tgt.y, tgt.z);
-        bar.line = assignLine(i);
-        refreshBarTexture(bar);
-        tween({ dur:.55, ease:easeOutCubic,
-          update:k => { bar.mesh.position.x = -dir*42*(1-k); setOpacity(bar, k); }
-        });
-      }
+/* ---- 生成方框：外圈三框紧密嵌套，内圈单框/三框交替 ---- */
+const frames = []; // { mesh, halo, slot, rot, rotTgt, nextRot }
+const slotPattern = i => i < 5 ? 3 : (i % 2 ? 3 : 1); // 外 5 槽三框，内部交替
+for (let i = 0; i < SLOTS; i++){
+  const n = slotPattern(i);
+  for (let k = 0; k < n; k++){
+    const mat = new THREE.MeshBasicMaterial({
+      color:0xffffff, transparent:true, opacity:.9,
+      blending:THREE.AdditiveBlending, depthWrite:false
     });
-  });
+    const mesh = new THREE.Mesh(geos[k], mat);
+    const haloMat = mat.clone();
+    const halo = new THREE.Mesh(haloGeos[k], haloMat);
+    tunnel.add(mesh); tunnel.add(halo);
+    frames.push({
+      mesh, halo, slot:i,
+      rot:0, rotTgt:0, nextRot: 1 + Math.random()*3
+    });
+  }
 }
-function onLineChange(ni){
-  currentIdx = ni;
-  presetIdx = (presetIdx + 1) % presets.length;
-  applyLayout(presetIdx, presetIdx !== 0 || true);
-}
-onLineChange(0);
-applyLayout(0, false);
-currentIdx = 0;
 
-/* ================= 音频 ================= */
+/* ================= 节拍亮度波（从深处向镜头扩散） ================= */
+const pulses = []; // { z, speed }
+function spawnPulse(){
+  if (pulses.length < 4) pulses.push({ z:-DEPTH*.85, speed: 85 + Math.random()*35 });
+}
+
+/* ================= 数据流粒子（沿隐形轨线飞行） ================= */
+const STREAMS = 130;
+const RAILS = 8;
+const streamPos = new Float32Array(STREAMS*3);
+const streamCol = new Float32Array(STREAMS*3);
+const streams = [];
+for (let i = 0; i < STREAMS; i++){
+  streams.push({ rail:Math.floor(Math.random()*RAILS), z:-Math.random()*DEPTH, speed: 30 + Math.random()*70 });
+}
+const streamGeo = new THREE.BufferGeometry();
+streamGeo.setAttribute('position', new THREE.BufferAttribute(streamPos, 3));
+streamGeo.setAttribute('color', new THREE.BufferAttribute(streamCol, 3));
+function makeDotTexture(){
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const ctx = c.getContext('2d');
+  const g = ctx.createRadialGradient(32,32,0, 32,32,32);
+  g.addColorStop(0, 'rgba(255,255,255,1)');
+  g.addColorStop(.35, 'rgba(255,255,255,.85)');
+  g.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = g; ctx.fillRect(0,0,64,64);
+  return new THREE.CanvasTexture(c);
+}
+const streamMat = new THREE.PointsMaterial({
+  size:.5, map:makeDotTexture(), alphaTest:.01, vertexColors:true, transparent:true,
+  sizeAttenuation:true, blending:THREE.AdditiveBlending, depthWrite:false
+});
+tunnel.add(new THREE.Points(streamGeo, streamMat));
+const railXY = [];
+for (let k = 0; k < RAILS; k++) railXY.push(squircle(k / RAILS * Math.PI * 2 + Math.PI/8, R*1.02));
+
+/* ================= 环形波 ================= */
+const rings = [];
+{
+  const rp = [];
+  for (let k = 0; k <= 48; k++){
+    const [x, y] = squircle(k/48*Math.PI*2, 1);
+    rp.push(x, y, 0);
+  }
+  for (let i = 0; i < 4; i++){
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(rp, 3));
+    const mat = new THREE.LineBasicMaterial({
+      color:0xffffff, transparent:true, opacity:0,
+      blending:THREE.AdditiveBlending, depthWrite:false
+    });
+    const ring = new THREE.Line(geo, mat);
+    ring.visible = false;
+    tunnel.add(ring);
+    rings.push({ mesh:ring, t:1, dur:1, strength:.5 });
+  }
+}
+function spawnRing(strength){
+  const r = rings.find(r => r.t >= 1);
+  if (!r) return;
+  r.t = 0; r.dur = .9 + Math.random()*.5; r.strength = strength;
+  r.mesh.visible = true;
+  r.mesh.position.z = -18 - Math.random()*30;
+  r.mesh.rotation.z = Math.random()*Math.PI;
+}
+
+/* ================= Web Audio 分析 ================= */
 const audio = new Audio();
-audio.crossOrigin = 'anonymous';
-let audioCtx = null, analyser = null, freqData = null, energy = 0, hasAudio = false, playing = false;
+let audioCtx = null, analyser = null, freqData = null;
+let elSource = null, micSource = null, micStream = null;
+let mode = 'idle';
+let hasAudio = false, playing = false;
 
-function ensureGraph(){
-  if (audioCtx) return;
-  audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-  const src = audioCtx.createMediaElementSource(audio);
-  analyser = audioCtx.createAnalyser();
-  analyser.fftSize = 256;
-  freqData = new Uint8Array(analyser.frequencyBinCount);
-  src.connect(analyser); analyser.connect(audioCtx.destination);
+function ensureCtx(){
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  if (!analyser){
+    analyser = audioCtx.createAnalyser();
+    analyser.fftSize = 2048;
+    analyser.smoothingTimeConstant = .72;
+    freqData = new Uint8Array(analyser.frequencyBinCount);
+  }
 }
+function useFileMode(){
+  ensureCtx();
+  if (micSource){ try{ micSource.disconnect(); }catch(e){} }
+  if (micStream){ micStream.getTracks().forEach(t=>t.stop()); micStream=null; micSource=null; }
+  document.getElementById('btnMic').classList.remove('on');
+  if (!elSource){
+    elSource = audioCtx.createMediaElementSource(audio);
+    elSource.connect(audioCtx.destination);
+  }
+  try{ elSource.disconnect(); }catch(e){}
+  elSource.connect(analyser);
+  mode = 'file';
+}
+async function useMicMode(){
+  ensureCtx();
+  if (micSource){
+    micSource.disconnect(); micStream.getTracks().forEach(t=>t.stop());
+    micSource = null; micStream = null;
+    document.getElementById('btnMic').classList.remove('on');
+    mode = hasAudio ? 'file' : 'idle';
+    if (hasAudio){ try{ elSource.disconnect(); }catch(e){} elSource.connect(analyser); }
+    document.getElementById('subName').textContent = '麦克风已关闭';
+    return;
+  }
+  try{
+    micStream = await navigator.mediaDevices.getUserMedia({ audio:{ echoCancellation:false, noiseSuppression:false } });
+  }catch(err){
+    document.getElementById('subName').textContent = '麦克风权限被拒绝或不可用';
+    return;
+  }
+  audio.pause();
+  micSource = audioCtx.createMediaStreamSource(micStream);
+  micSource.connect(analyser);
+  mode = 'mic';
+  document.getElementById('btnMic').classList.add('on');
+  document.getElementById('subName').textContent = '麦克风输入中 · 再次点击关闭';
+  document.getElementById('hint').style.opacity = 0;
+  document.getElementById('trackName').textContent = '实时麦克风输入';
+}
+
+let bass=0, mid=0, high=0, bassSlow=.05, beat=0, beatCooldown=0, midFlash=0;
+function bandAvg(lo, hi){
+  const nyq = audioCtx.sampleRate/2, n = freqData.length;
+  const a = Math.max(1, Math.floor(lo/nyq*n)), b = Math.min(n-1, Math.ceil(hi/nyq*n));
+  let s = 0; for (let i = a; i <= b; i++) s += freqData[i];
+  return s / (b - a + 1) / 255;
+}
+const smooth = (cur, tgt, atk, rel) => cur + (tgt-cur)*(tgt>cur?atk:rel);
+function updateAudio(dt, t){
+  let tb, tm, th;
+  const live = analyser && ((mode==='file' && playing) || mode==='mic');
+  if (live){
+    analyser.getByteFrequencyData(freqData);
+    tb = bandAvg(20, 150); tm = bandAvg(150, 2000); th = bandAvg(2000, 14000);
+  } else {
+    tb = .14 + .09*Math.sin(t*.8);
+    tm = .09 + .06*Math.sin(t*1.3 + 1.2);
+    th = .07 + .05*Math.sin(t*2.2 + 2.6);
+  }
+  const S = CFG.sensitivity;
+  bass = smooth(bass, Math.min(tb*S, 1.2), .55, .10);
+  mid  = smooth(mid,  Math.min(tm*S, 1.2), .60, .12);
+  high = smooth(high, Math.min(th*S, 1.2), .70, .15);
+  bassSlow = smooth(bassSlow, bass, .02, .02);
+  beatCooldown -= dt;
+  if (live && bass > bassSlow*1.38 + .06 && beatCooldown <= 0){
+    beat = 1; beatCooldown = .22;
+    midFlash = 1;
+    onBeat(bass / (bassSlow + .001));
+  }
+  beat *= Math.exp(-dt*5.5);
+  midFlash *= Math.exp(-dt*7);
+}
+const energy = () => Math.min(bass*.5 + mid*.3 + high*.2, 1.2);
+
+/* ================= 节拍事件：glitch + 亮度波 + 随机旋转 + 变色 ================= */
+let glitching = false;
+function glitch(strength){
+  if (glitching) return;
+  glitching = true;
+  const s = Math.min(strength, 2);
+  canvas.style.transform = `translate(${(Math.random()-.5)*10*s}px, ${(Math.random()-.5)*5*s}px) skewX(${(Math.random()-.5)*2.5*s}deg)`;
+  canvas.style.filter = `hue-rotate(${(Math.random()-.5)*140*s}deg) saturate(${1 + s*.8}) contrast(${1 + s*.2})`;
+  setTimeout(() => { canvas.style.transform=''; canvas.style.filter=''; glitching = false; }, 80 + Math.random()*90);
+}
+function kickRotation(f){ // 随机旋转 90° 或 180°
+  const dir = Math.random() < .5 ? -1 : 1;
+  f.rotTgt += dir * (Math.random() < .62 ? Math.PI/2 : Math.PI);
+}
+function onBeat(punch){
+  spawnPulse();                                     // 亮度波向外扩散
+  if (punch > 1.6 && Math.random() < .5) glitch(punch - 1.2);
+  if (Math.random() < .3) spawnRing(Math.min(punch*.5, 1));
+  for (const f of frames) if (Math.random() < .22) kickRotation(f); // 随节拍随机转框
+  if (Math.random() < .3) pickNewColor();           // 播放中随机变色
+}
+
+/* ================= UI 绑定 ================= */
+const trackNameEl = document.getElementById('trackName');
+const subNameEl = document.getElementById('subName');
+const hintEl = document.getElementById('hint');
+function loadAudioFile(file){
+  useFileMode();
+  audio.src = URL.createObjectURL(file);
+  hasAudio = true;
+  trackNameEl.textContent = file.name.replace(/\.[^.]+$/, '');
+  subNameEl.textContent = '点击播放按钮开始';
+  hintEl.style.opacity = 0;
+}
+document.getElementById('btnAudio').addEventListener('click', () => document.getElementById('fileAudio').click());
+document.getElementById('fileAudio').addEventListener('change', e => e.target.files[0] && loadAudioFile(e.target.files[0]));
+document.getElementById('btnMic').addEventListener('click', useMicMode);
+
+const panel = document.getElementById('panel');
+if (innerWidth < 640){
+  panel.classList.add('hide');
+  document.getElementById('btnPanel').classList.remove('on');
+}
+document.getElementById('btnPanel').addEventListener('click', function(){
+  panel.classList.toggle('hide');
+  this.classList.toggle('on');
+});
+const bind = (id, vId, key, fmt=v=>v.toFixed(1)) => {
+  const el = document.getElementById(id), lb = document.getElementById(vId);
+  el.addEventListener('input', () => { CFG[key] = parseFloat(el.value); lb.textContent = fmt(CFG[key]); });
+};
+bind('sSens','vSens','sensitivity');
+bind('sSpeed','vSpeed','speed');
+bind('sHue','vHue','hueBias', v=>v.toFixed(2));
 
 const icoPlay = document.getElementById('icoPlay'), icoPause = document.getElementById('icoPause');
 function setPlayingUI(p){
@@ -340,147 +463,153 @@ function setPlayingUI(p){
 }
 function togglePlay(){
   if (!hasAudio) return;
-  ensureGraph(); audioCtx.resume();
+  useFileMode();
   if (audio.paused) audio.play(); else audio.pause();
 }
 audio.addEventListener('play',  () => setPlayingUI(true));
 audio.addEventListener('pause', () => setPlayingUI(false));
 audio.addEventListener('ended', () => setPlayingUI(false));
-
 document.getElementById('playBtn').addEventListener('click', togglePlay);
-addEventListener('keydown', e => {
-  if (e.code === 'Space'){ e.preventDefault(); togglePlay(); }
-});
+addEventListener('keydown', e => { if (e.code==='Space'){ e.preventDefault(); togglePlay(); } });
 
-/* ================= 文件加载 ================= */
-const trackNameEl = document.getElementById('trackName');
-const lrcNameEl = document.getElementById('lrcName');
-const hintEl = document.getElementById('hint');
-function loadAudioFile(file){
-  audio.src = URL.createObjectURL(file);
-  hasAudio = true;
-  trackNameEl.textContent = file.name.replace(/\.[^.]+$/, '');
-  hintEl.style.opacity = 0;
-  ensureGraph();
-}
-function loadLrcFile(file){
-  const rd = new FileReader();
-  rd.onload = () => {
-    let parsed = [];
-    if (/\.txt$/i.test(file.name) && !/\[\d+:\d+/.test(rd.result)){
-      // 纯文本：按行均分
-      const rows = rd.result.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
-      parsed = rows.map((t,i)=>({ time:i*DEMO_STEP, text:t }));
-    } else {
-      parsed = parseLRC(rd.result);
-    }
-    if (parsed.length){
-      lines = parsed; lrcLoaded = true; currentIdx = -1;
-      lrcNameEl.textContent = '歌词：' + file.name;
-    } else {
-      lrcNameEl.textContent = '歌词文件解析失败，请检查 LRC 格式';
-    }
-  };
-  rd.readAsText(file);
-}
-document.getElementById('btnAudio').addEventListener('click', () => document.getElementById('fileAudio').click());
-document.getElementById('btnLrc').addEventListener('click', () => document.getElementById('fileLrc').click());
-document.getElementById('fileAudio').addEventListener('change', e => e.target.files[0] && loadAudioFile(e.target.files[0]));
-document.getElementById('fileLrc').addEventListener('change', e => e.target.files[0] && loadLrcFile(e.target.files[0]));
-
-/* 拖拽加载 */
 const dropMask = document.getElementById('dropMask');
 addEventListener('dragover', e => { e.preventDefault(); dropMask.classList.add('show'); });
 addEventListener('dragleave', e => { if (!e.relatedTarget) dropMask.classList.remove('show'); });
 addEventListener('drop', e => {
   e.preventDefault(); dropMask.classList.remove('show');
-  [...e.dataTransfer.files].forEach(f => {
-    if (f.type.startsWith('audio')) loadAudioFile(f);
-    else if (/\.(lrc|txt)$/i.test(f.name)) loadLrcFile(f);
-  });
+  const f = [...e.dataTransfer.files].find(f => f.type.startsWith('audio'));
+  if (f) loadAudioFile(f);
 });
 
-/* 歌词偏移 */
-const offsetBtn = document.getElementById('offsetBtn');
-function bumpOffset(d){
-  lrcOffset = Math.round((lrcOffset + d) * 10) / 10;
-  offsetBtn.textContent = '偏移 ' + (lrcOffset > 0 ? '+' : '') + lrcOffset.toFixed(1) + 's';
-}
-offsetBtn.addEventListener('click', () => bumpOffset(0.5));
-offsetBtn.addEventListener('contextmenu', e => { e.preventDefault(); bumpOffset(-0.5); });
-
-/* 进度条 */
 const progWrap = document.getElementById('progWrap'), progFill = document.getElementById('progFill'),
       progDot = document.getElementById('progDot'), timeBox = document.getElementById('timeBox');
 progWrap.addEventListener('click', e => {
   if (!hasAudio || !audio.duration) return;
   const r = progWrap.getBoundingClientRect();
-  audio.currentTime = ((e.clientX - r.left) / r.width) * audio.duration;
+  audio.currentTime = ((e.clientX - r.left)/r.width) * audio.duration;
 });
-function fmt(s){
-  if (!isFinite(s)) s = 0;
-  return String(Math.floor(s/60)).padStart(2,'0') + ':' + String(Math.floor(s%60)).padStart(2,'0');
-}
+const fmt = s => !isFinite(s) ? '00:00'
+  : String(Math.floor(s/60)).padStart(2,'0') + ':' + String(Math.floor(s%60)).padStart(2,'0');
 
 /* ================= 鼠标视差 ================= */
-let mx = 0, my = 0, smx = 0, smy = 0;
-addEventListener('mousemove', e => {
-  mx = (e.clientX / innerWidth - .5) * 2;
-  my = (e.clientY / innerHeight - .5) * 2;
+let mx=0, my=0, smx=0, smy=0;
+addEventListener('pointermove', e => {
+  mx = (e.clientX/innerWidth - .5)*2;
+  my = (e.clientY/innerHeight - .5)*2;
 });
 
 /* ================= 主循环 ================= */
-let last = performance.now(), demoClock = 0, clockT = 0;
-function getLyricTime(){
-  if (lrcLoaded && hasAudio) return audio.currentTime + lrcOffset;
-  if (hasAudio) return audio.currentTime % demoTotal;
-  return demoClock % demoTotal;
-}
+let last = performance.now(), clockT = 0, travel = 0, ringTimer = 0;
+const _col = new THREE.Color();
+
 function animate(now){
   requestAnimationFrame(animate);
-  const dt = Math.min((now - last) / 1000, .05); last = now;
+  const dt = Math.min((now-last)/1000, .05); last = now;
   clockT += dt;
-  if (!hasAudio) demoClock += dt;
 
-  // 歌词同步
-  const ni = findLineIndex(getLyricTime());
-  if (ni !== currentIdx) onLineChange(ni);
+  updateAudio(dt, clockT);
+  const eg = energy();
 
-  // 音频能量
-  if (analyser && playing){
-    analyser.getByteFrequencyData(freqData);
-    let s = 0; for (let i = 1; i <= 10; i++) s += freqData[i];
-    energy += (s / 10 / 255 - energy) * .12;
-  } else energy += (0 - energy) * .05;
+  /* 基色随时间向目标色过渡（随机变色平滑渐变） */
+  colorTimer -= dt;
+  if (colorTimer <= 0){ pickNewColor(); colorTimer = 4 + Math.random()*4; }
+  curBase.lerp(tgtBase, Math.min(dt*1.6, 1));
 
-  // 鼠标视差
-  smx += (mx - smx) * .04; smy += (my - smy) * .04;
-  camera.position.x = smx * 2.4;
-  camera.position.y = -smy * 1.5;
-  camera.position.z = 30 - energy * 2.2;
-  camera.lookAt(0, 0, 0);
+  /* 飞行动力 */
+  travel += dt * (7 * CFG.speed) * (1 + beat*1.6 + bass*.5);
 
-  // 整体缓慢漂浮
-  world.rotation.y = Math.sin(clockT * .10) * .05 + smx * .08;
-  world.rotation.x = Math.sin(clockT * .13) * .03 - smy * .05;
-  world.scale.setScalar(1 + energy * .05);
+  /* 相机视差 + 低频视野膨胀 */
+  smx += (mx-smx)*.04; smy += (my-smy)*.04;
+  camera.position.x = smx*1.6;
+  camera.position.y = -smy*1.2;
+  camera.rotation.z = smx*.06 + Math.sin(clockT*.5)*.02;
+  camera.fov = 74 + bass*9 + beat*5;
+  camera.updateProjectionMatrix();
 
-  // 单条呼吸浮动（不干扰切换动画的 x 位移）
-  bars.forEach((bar, i) => {
-    bar.mesh.position.y = Math.sin(clockT * .7 + i * 1.31) * .22;
-    bar.mesh.position.z = Math.cos(clockT * .5 + i * 1.97) * .15;
-    bar.mesh.rotation.x = Math.sin(clockT * .4 + i) * .03;
-  });
+  /* 隧道整体低频脉动 */
+  const pulse = 1 + bass*.12 + beat*.08;
+  tunnel.scale.set(pulse, pulse, 1);
 
-  stepTweens(dt);
+  /* 亮度波推进 */
+  for (let i = pulses.length-1; i >= 0; i--){
+    pulses[i].z += pulses[i].speed * dt * (1 + beat*.5);
+    if (pulses[i].z > 10) pulses.splice(i, 1);
+  }
 
-  // 进度 UI
+  /* ---- 灯管方框更新 ---- */
+  for (const f of frames){
+    const z = -((f.slot*SLOT_GAP + travel) % DEPTH);
+    f.mesh.position.z = z;
+    f.halo.position.z = z;
+    const dtDepth = -z / DEPTH; // 0 近（外圈）→ 1 远（内圈）
+
+    /* 随机间歇旋转（90°/180°），平滑趋近目标角 */
+    f.nextRot -= dt;
+    if (f.nextRot <= 0){ kickRotation(f); f.nextRot = 1.5 + Math.random()*3.5; }
+    f.rot += (f.rotTgt - f.rot) * Math.min(dt*5, 1);
+    f.mesh.rotation.z = f.rot;
+    f.halo.rotation.z = f.rot;
+
+    /* 弹性呼吸缩放 */
+    const wob = 1 + Math.sin(clockT*3.2 - f.slot*.48) * (.02 + bass*.06) + beat*.04;
+    f.mesh.scale.set(wob, wob, 1);
+    f.halo.scale.set(wob, wob, 1);
+
+    /* 亮度：越往里越亮 + 节拍亮度波经过时增亮 + 中频闪烁 */
+    let bright = .42 + dtDepth*1.05;
+    for (const p of pulses){
+      const d = z - p.z;
+      bright += Math.exp(-d*d / 72) * 1.25;      // 高斯波包
+    }
+    bright += midFlash * Math.max(0, 1 - dtDepth*1.4) * .8 + beat*.25;
+    frameColor(dtDepth, bright, _col);
+    f.mesh.material.color.copy(_col);
+    /* 透明度：尽头淡入防跳变，近处保持通透 */
+    const fade = Math.min(1, Math.max(0, (DEPTH + z) / (DEPTH*.12)));
+    f.mesh.material.opacity = fade * .95;
+    f.halo.material.color.copy(_col);
+    f.halo.material.opacity = fade * .30;
+  }
+
+  /* ---- 数据流粒子 ---- */
+  for (let i = 0; i < STREAMS; i++){
+    const p = streams[i];
+    p.z += (p.speed * CFG.speed * (1 + beat*2.2)) * dt;
+    if (p.z > 2){ p.z = -DEPTH; p.rail = Math.floor(Math.random()*RAILS); }
+    const [x, y] = railXY[p.rail];
+    streamPos[i*3] = x; streamPos[i*3+1] = y; streamPos[i*3+2] = p.z;
+    const dtDepth = THREE.MathUtils.clamp(-p.z/DEPTH, 0, 1);
+    _col.copy(curBase).lerp(_white, .35 + dtDepth*.3);
+    const a = (.35 + dtDepth*.6) * (.5 + high*1.5 + beat*.8);
+    streamCol[i*3] = _col.r*a; streamCol[i*3+1] = _col.g*a; streamCol[i*3+2] = _col.b*a;
+  }
+  streamGeo.getAttribute('position').needsUpdate = true;
+  streamGeo.getAttribute('color').needsUpdate = true;
+  streamMat.size = .45 + high*.5 + beat*.25;
+
+  /* ---- 环形波 ---- */
+  for (const r of rings){
+    if (r.t >= 1){ r.mesh.visible = false; continue; }
+    r.t += dt / r.dur;
+    const k = Math.min(r.t, 1), ease = 1 - Math.pow(1-k, 3);
+    const s = .5 + ease * R * 2.4;
+    r.mesh.scale.set(s, s, 1);
+    r.mesh.material.color.copy(curBase).lerp(_white, .5);
+    r.mesh.material.opacity = (1-k) * .9 * r.strength;
+  }
+  ringTimer -= dt;
+  if (ringTimer <= 0){ spawnRing(.4 + eg*.6); ringTimer = 2.2 + Math.random()*2; }
+
+  /* ---- 进度 UI ---- */
   if (hasAudio && audio.duration){
-    const p = (audio.currentTime / audio.duration) * 100;
-    progFill.style.width = p + '%'; progDot.style.left = p + '%';
-    timeBox.textContent = fmt(audio.currentTime) + ' / ' + fmt(audio.duration);
+    const p = audio.currentTime/audio.duration*100;
+    progFill.style.width = p+'%'; progDot.style.left = p+'%';
+    timeBox.textContent = fmt(audio.currentTime)+' / '+fmt(audio.duration);
+  } else if (mode==='mic'){
+    progFill.style.width='100%'; progDot.style.left='100%';
+    timeBox.textContent = 'LIVE';
   } else {
-    progFill.style.width = '0%'; progDot.style.left = '0%';
+    progFill.style.width='0%'; progDot.style.left='0%';
     timeBox.textContent = '--:-- / --:--';
   }
 
@@ -489,7 +618,7 @@ function animate(now){
 requestAnimationFrame(animate);
 
 addEventListener('resize', () => {
-  camera.aspect = innerWidth / innerHeight;
+  camera.aspect = innerWidth/innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight);
 });

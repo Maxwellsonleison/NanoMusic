@@ -1,88 +1,147 @@
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { ThemeId } from "./types";
-import type { DesktopLibraryFolder } from "./lib/desktopLibrary";
+import { desktopMediaUrl } from "./lib/desktopLibrary";
+import type { DesktopLibraryFolder, DesktopPlaylist } from "./lib/desktopLibrary";
 
-export type AppPage = "home" | "list" | "settings" | "player";
+export type AppPage = "home" | "list" | "playlist" | "smart" | "settings" | "player";
 
-export type LocalTrack = {
-  id: string;
-  title: string;
-  artist: string;
-  album?: string;
-  url: string;
-  nativePath?: string;
-  favorite: boolean;
-  duration?: number;
-  progressMs?: number;
-  lyricPath?: string;
-};
+export type LocalTrack = { id: string; title: string; artist: string; album?: string; url: string; nativePath?: string; coverUrl?: string; favorite: boolean; duration?: number; progressMs?: number; lyricPath?: string; playCount?: number; lastPlayedMs?: number; qualityLabel?: "hq" | "hires"; mediaKind?: "audio" | "video" };
 
 type Props = {
-  page: Exclude<AppPage, "player">;
-  library: LocalTrack[];
-  currentTrackId?: string;
-  playing: boolean;
-  theme: ThemeId;
-  reduceMotion: boolean;
-  hideDelay: number | null;
-  rememberProgress: boolean;
-  libraryFolders: DesktopLibraryFolder[];
-  libraryStatus?: string;
-  onNavigate: (page: AppPage) => void;
-  onImport: () => void;
-  onPlayTrack: (track: LocalTrack) => void;
-  onToggleFavorite: (id: string) => void;
-  onTheme: (theme: ThemeId) => void;
-  onReduceMotion: (value: boolean) => void;
-  onHideDelay: (value: number | null) => void;
-  onRememberProgress: (value: boolean) => void;
-  onAddLibraryFolder: () => void;
-  onSyncLibrary: () => void;
-  onRemoveLibraryFolder: (path: string) => void;
+  page: Exclude<AppPage, "player">; library: LocalTrack[]; playlists: DesktopPlaylist[]; activePlaylist?: DesktopPlaylist; activePlaylistTracks: LocalTrack[]; activeSmartCollection?: { title: string; description: string; tracks: LocalTrack[] }; currentTrackId?: string; playing: boolean; theme: ThemeId; reduceMotion: boolean; hideDelay: number | null; rememberProgress: boolean; sleepTimerMinutes: number; language: string; libraryFolders: DesktopLibraryFolder[]; libraryStatus?: string;
+  onNavigate: (page: AppPage) => void; onOpenPlaylist: (playlistId: number) => void; onOpenSmartCollection: (kind: "favorites" | "daily" | "recent") => void; onImport: () => void; onPlayTrack: (track: LocalTrack) => void; onPlayPlaylistTrack: (track: LocalTrack) => void; onPlaySmartTrack: (track: LocalTrack) => void; onToggleFavorite: (id: string) => void; onCreatePlaylist: (title: string, description: string, coverPath: string | undefined, trackIds: string[]) => Promise<void>; onChoosePlaylistCover: () => Promise<string | undefined>; onTheme: (theme: ThemeId) => void; onReduceMotion: (value: boolean) => void; onHideDelay: (value: number | null) => void; onRememberProgress: (value: boolean) => void; onSleepTimer: (value: number) => void; onLanguage: (value: string) => void; onAddLibraryFolder: () => void; onSyncLibrary: () => void; onRemoveLibraryFolder: (path: string) => void;
 };
 
-const themeName: Record<ThemeId, string> = { spatial: "空间歌词", ocean: "海浪网格", wave: "极简波形", particles: "粒子" };
-
-function duration(value?: number) {
-  if (!value || !Number.isFinite(value)) return "—";
-  return `${String(Math.floor(value / 60)).padStart(2, "0")}:${String(Math.floor(value % 60)).padStart(2, "0")}`;
-}
+const themeName: Record<ThemeId, string> = { spatial: "空间歌词", ocean: "海浪网格", wave: "极简波形", particles: "粒子", spectrum: "环形频谱", tunnel: "霓虹隧道" };
+const duration = (value?: number) => !value || !Number.isFinite(value) ? "—" : `${String(Math.floor(value / 60)).padStart(2, "0")}:${String(Math.floor(value % 60)).padStart(2, "0")}`;
+const totalDuration = (library: LocalTrack[]) => {
+  const minutes = Math.round(library.reduce((sum, item) => sum + (item.duration ?? 0), 0) / 60);
+  return minutes >= 60 ? `约 ${Math.floor(minutes / 60)} 小时${minutes % 60 ? ` ${minutes % 60} 分` : ""}` : `约 ${minutes} 分钟`;
+};
+const hueFor = (text: string) => Array.from(text).reduce((value, char) => (value * 31 + char.codePointAt(0)!) % 360, 17);
+const searchKey = (value: string) => value.toLocaleLowerCase().replace(/[\s\p{P}\p{S}_]+/gu, "");
+const greedyMatch = (value: string, query: string) => {
+  const source = searchKey(value);
+  const target = searchKey(query);
+  let cursor = 0;
+  for (const character of target) { cursor = source.indexOf(character, cursor); if (cursor < 0) return false; cursor += 1; }
+  return Boolean(target);
+};
+const trackMatches = (track: LocalTrack, query: string) => query.trim().split(/\s+/).filter(Boolean).every((token) => [track.title, track.artist, track.album ?? ""].some((field) => greedyMatch(field, token)));
 
 function Nav({ page, onNavigate }: Pick<Props, "page" | "onNavigate">) {
-  const items: Array<{ id: Exclude<AppPage, "player">; label: string; icon: string }> = [
-    { id: "home", label: "主页", icon: "⌂" },
-    { id: "list", label: "歌曲列表", icon: "≡" },
-    { id: "settings", label: "设置", icon: "⚙" },
-  ];
+  const items: Array<{ id: Exclude<AppPage, "player" | "playlist" | "smart">; label: string; icon: string }> = [{ id: "home", label: "主页", icon: "⌂" }, { id: "list", label: "歌曲列表", icon: "≡" }, { id: "settings", label: "设置", icon: "⚙" }];
   return <nav className="app-nav" aria-label="主导航">{items.map((item) => <button key={item.id} className={page === item.id ? "nav-button active" : "nav-button"} onClick={() => onNavigate(item.id)}><span>{item.icon}</span>{item.label}</button>)}</nav>;
 }
 
-function Cover({ title, small = false }: { title: string; small?: boolean }) {
-  return <div className={small ? "cover small" : "cover"} aria-hidden="true"><span>{title.slice(0, 1).toUpperCase()}</span></div>;
+function Cover({ title, coverUrl, small = false, monogram = false }: { title: string; coverUrl?: string; small?: boolean; monogram?: boolean }) {
+  const hue = hueFor(title);
+  return <div className={`${small ? "cover small" : "cover"}${monogram ? " monogram" : ""}${coverUrl ? " has-art" : ""}`} style={{ "--cover-hue": String(hue) } as React.CSSProperties} aria-hidden="true">{coverUrl && <img src={coverUrl} alt="" loading="lazy" decoding="async" onError={(event) => { event.currentTarget.style.display = "none"; event.currentTarget.parentElement?.classList.remove("has-art"); }} />}<span>{title.slice(0, 1).toUpperCase()}</span></div>;
 }
 
-function Home({ library, onImport, onNavigate, onPlayTrack, onToggleFavorite }: Pick<Props, "library" | "onImport" | "onNavigate" | "onPlayTrack" | "onToggleFavorite">) {
+function TrackBadges({ track }: { track: LocalTrack }) {
+  return <span className="track-badges" aria-label={track.mediaKind === "video" ? "视频" : track.qualityLabel === "hires" ? "Hi Res 高解析音频" : track.qualityLabel === "hq" ? "HQ 无损音频" : undefined}>
+    {track.qualityLabel === "hq" && <i className="quality-hq">HQ</i>}
+    {track.qualityLabel === "hires" && <i className="quality-hires">Hi Res</i>}
+    {track.mediaKind === "video" && <i className="media-video-tag" title="视频">▶</i>}
+  </span>;
+}
+
+function TrackText({ track, subtitle }: { track: LocalTrack; subtitle: string }) {
+  return <span><span className="track-title-line"><strong>{track.title}</strong><TrackBadges track={track} /></span><small>{subtitle}</small></span>;
+}
+
+function Home({ library, playlists, onImport, onNavigate, onOpenPlaylist, onOpenSmartCollection, onPlayTrack, onToggleFavorite, onCreatePlaylist, onChoosePlaylistCover }: Pick<Props, "library" | "playlists" | "onImport" | "onNavigate" | "onOpenPlaylist" | "onOpenSmartCollection" | "onPlayTrack" | "onToggleFavorite" | "onCreatePlaylist" | "onChoosePlaylistCover">) {
+  const [creatorOpen, setCreatorOpen] = useState(false);
+  const [playlistTitle, setPlaylistTitle] = useState("");
+  const [playlistDescription, setPlaylistDescription] = useState("");
+  const [coverPath, setCoverPath] = useState<string>();
+  const [selectedTracks, setSelectedTracks] = useState<Set<string>>(new Set());
+  const [creating, setCreating] = useState(false);
   const favoriteCount = library.filter((track) => track.favorite).length;
-  const cards = [
-    { title: "收藏单", caption: `${favoriteCount} 首喜欢的歌`, key: "favorite" },
-    { title: "每日十首", caption: library.length ? "来自你的本地音乐" : "导入音乐后生成", key: "daily" },
-    { title: "最近常听", caption: library.length ? "刚刚导入的音乐" : "播放后会出现在这里", key: "recent" },
-  ];
+  const cards = [{ title: "收藏单", caption: `${favoriteCount} 首喜欢的歌`, key: "favorites" as const }, ...(library.length > 10 ? [{ title: "每日十首", caption: "今日随机推荐", key: "daily" as const }] : []), { title: "最近常听", caption: "最近 7 天的播放记录", key: "recent" as const }];
+  const artists = [...new Set(library.map((item) => item.artist).filter(Boolean))].slice(0, 4);
+  const closeCreator = () => { setCreatorOpen(false); setPlaylistTitle(""); setPlaylistDescription(""); setCoverPath(undefined); setSelectedTracks(new Set()); };
+  const submitPlaylist = async () => {
+    if (!playlistTitle.trim() || !selectedTracks.size) return;
+    setCreating(true);
+    try { await onCreatePlaylist(playlistTitle, playlistDescription, coverPath, [...selectedTracks]); closeCreator(); } catch { /* App displays the persistence error as a toast. */ } finally { setCreating(false); }
+  };
   return <>
     <section className="home-hero"><div><p className="section-kicker">你的音乐空间</p><h1>让每一首歌都有自己的画面</h1><p>从本地导入音频，歌词与四个独立视觉主题会立刻响应节奏。</p><button className="primary-button" onClick={onImport}>导入音乐</button></div><div className="hero-art"><span>✦</span><span>◌</span><span>✧</span></div></section>
-    <section className="browse-section"><div className="section-heading"><h2>为你准备</h2><button onClick={() => onNavigate("list")}>查看全部</button></div><div className="card-grid">{cards.map((card) => <button className="media-card" key={card.key} onClick={() => onNavigate("list")}><Cover title={card.title} /><strong>{card.title}</strong><span>{card.caption}</span></button>)}</div></section>
-    <section className="browse-section"><div className="section-heading"><h2>我的歌单</h2><button onClick={() => onNavigate("list")}>歌曲列表</button></div>{library.length ? <div className="track-preview">{library.slice(0, 5).map((track) => <div className="preview-row" key={track.id}><button className="preview-main" onClick={() => onPlayTrack(track)}><Cover title={track.title} small /><span><strong>{track.title}</strong><small>{track.artist}</small></span></button><button className={track.favorite ? "heart active" : "heart"} onClick={() => onToggleFavorite(track.id)} aria-label="切换喜爱">♥</button></div>)}</div> : <div className="empty-card"><strong>还没有本地音乐</strong><span>导入一首歌曲后，它会出现在这里。</span><button onClick={onImport}>选择音频文件</button></div>}</section>
+    <section className="browse-section"><div className="section-heading"><h2>为你准备</h2></div><div className="card-grid">{cards.map((card) => <button className="media-card" key={card.key} onClick={() => onOpenSmartCollection(card.key)}><Cover title={card.title} monogram /><strong>{card.title}</strong><span>{card.caption}</span></button>)}</div></section>
+    <section className="browse-section"><div className="section-heading"><h2>艺术家推荐</h2><button onClick={() => onNavigate("list")}>查看歌曲</button></div>{artists.length ? <div className="artist-chips">{artists.map((artist) => <button key={artist} onClick={() => onNavigate("list")}>{artist}</button>)}</div> : <p className="section-empty">导入更多音乐后，会按你的本地艺术家建立推荐。</p>}</section>
+    <section className="browse-section"><div className="section-heading"><h2>我的歌单</h2><button onClick={() => setCreatorOpen(true)}>＋ 新建歌单</button></div>{playlists.length ? <div className="playlist-grid">{playlists.map((playlist) => <button className="playlist-card" key={playlist.id} onClick={() => onOpenPlaylist(playlist.id)}><Cover title={playlist.title} coverUrl={playlist.coverPath ? desktopMediaUrl(playlist.coverPath) : undefined} monogram={!playlist.coverPath} /><strong>{playlist.title}</strong><span>{playlist.description || "未添加描述"}</span><small>{playlist.trackCount} 首歌曲</small></button>)}</div> : <div className="empty-card"><strong>创建你的第一张歌单</strong><span>从本地歌曲库选择歌曲，加入名称、描述和封面。</span><button onClick={() => setCreatorOpen(true)}>新建歌单</button></div>}</section>
+    <section className="browse-section"><div className="section-heading"><h2>最近加入</h2><button onClick={() => onNavigate("list")}>歌曲列表</button></div>{library.length ? <div className="track-preview">{library.slice(0, 5).map((track) => <div className="preview-row" key={track.id}><button className="preview-main" onClick={() => onPlayTrack(track)}><Cover title={track.title} coverUrl={track.coverUrl} small /><span><strong>{track.title}</strong><small>{track.artist}</small></span></button><button className={track.favorite ? "heart active" : "heart"} onClick={() => onToggleFavorite(track.id)} aria-label="切换喜爱">♥</button></div>)}</div> : <div className="empty-card"><strong>还没有本地音乐</strong><span>导入一首歌曲后，它会出现在这里。</span><button onClick={onImport}>选择音频文件</button></div>}</section>
+    {creatorOpen && <div className="playlist-dialog-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) closeCreator(); }}><section className="playlist-dialog" role="dialog" aria-modal="true" aria-label="新建歌单"><header><div><p className="section-kicker">自定义歌单</p><h2>新建歌单</h2></div><button onClick={closeCreator} aria-label="关闭">×</button></header><label><span>歌单名称</span><input value={playlistTitle} maxLength={60} onChange={(event) => setPlaylistTitle(event.target.value)} placeholder="例如：深夜循环" autoFocus /></label><label><span>描述</span><textarea value={playlistDescription} maxLength={240} onChange={(event) => setPlaylistDescription(event.target.value)} placeholder="为这张歌单写一句说明（可选）" /></label><div className="playlist-cover-picker"><span><strong>歌单封面</strong><small>{coverPath ? coverPath.split(/[\\/]/).pop() : "未选择时使用首字母封面"}</small></span><button className="secondary-button" onClick={() => { void onChoosePlaylistCover().then(setCoverPath); }}>选择图片</button></div><div className="playlist-track-picker"><div><strong>选择歌曲</strong><small>已选 {selectedTracks.size} 首</small></div><div className="playlist-track-list">{library.map((track) => <label key={track.id}><input type="checkbox" checked={selectedTracks.has(track.id)} onChange={() => setSelectedTracks((current) => { const next = new Set(current); if (next.has(track.id)) next.delete(track.id); else next.add(track.id); return next; })} /><Cover title={track.title} coverUrl={track.coverUrl} small /><span><strong>{track.title}</strong><small>{track.artist}</small></span></label>)}</div></div><footer><button className="secondary-button" onClick={closeCreator}>取消</button><button className="primary-button" disabled={!playlistTitle.trim() || !selectedTracks.size || creating} onClick={() => { void submitPlaylist(); }}>{creating ? "正在创建…" : `创建歌单（${selectedTracks.size}）`}</button></footer></section></div>}
   </>;
 }
 
 function List({ library, currentTrackId, playing, onImport, onPlayTrack, onToggleFavorite }: Pick<Props, "library" | "currentTrackId" | "playing" | "onImport" | "onPlayTrack" | "onToggleFavorite">) {
-  return <section className="list-page"><header className="list-hero"><Cover title="我的音乐" /><div><p className="section-kicker">本地媒体库</p><h1>我的歌曲</h1><p>{library.length} 首歌曲 · 用户导入即加入此列表</p><button className="primary-button compact" onClick={onImport}>导入更多音乐</button></div></header>{library.length ? <div className="track-table"><div className="track-header"><span>#</span><span>歌曲</span><span>艺术家 / 专辑</span><span>喜爱</span><span>时长</span></div>{library.map((track, index) => <div className={track.id === currentTrackId ? "track-row current" : "track-row"} key={track.id}><span className="track-number">{track.id === currentTrackId && playing ? "▮▮" : index + 1}</span><button className="track-main" onClick={() => onPlayTrack(track)}><Cover title={track.title} small /><span><strong>{track.title}</strong><small>{track.id === currentTrackId ? "正在播放" : "本地文件"}</small></span></button><span className="track-artist">{track.artist}<small>{track.album || "未知专辑"}</small></span><button className={track.favorite ? "heart active" : "heart"} onClick={() => onToggleFavorite(track.id)} aria-label="切换喜爱">♥</button><span className="track-duration">{duration(track.duration)}</span></div>)}</div> : <div className="empty-card large"><strong>从一首歌开始</strong><span>选择本地音频文件后，播放器会自动将它加入音乐库。</span><button onClick={onImport}>导入音乐</button></div>}</section>;
+  const [query, setQuery] = useState("");
+  const filteredLibrary = useMemo(() => query.trim() ? library.filter((track) => trackMatches(track, query)) : library, [library, query]);
+  const playAll = () => library[0] && onPlayTrack(library[0]);
+  const playShuffle = () => library.length && onPlayTrack(library[Math.floor(Math.random() * library.length)]);
+  return <section className="list-page">
+    <header className="list-hero"><Cover title="我的音乐" /><div><p className="section-kicker">本地媒体库</p><h1>我的歌曲</h1><p>{library.length} 首歌曲 · {totalDuration(library)}</p><div className="list-actions"><button className="primary-button compact" onClick={playAll} disabled={!library.length}>▶ 播放全部</button><button className="secondary-button" onClick={playShuffle} disabled={!library.length}>↯ 随机播放</button><button className="secondary-button" onClick={onImport}>导入更多音乐</button></div></div></header>
+    {library.length ? <>
+      <label className="library-search"><span>⌕</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="搜索歌名、艺术家；空格可组合条件" aria-label="搜索歌曲和艺术家" />{query && <button onClick={() => setQuery("")} aria-label="清除搜索">×</button>}</label>
+      <p className="search-summary">{query.trim() ? `找到 ${filteredLibrary.length} 首与“${query.trim()}”匹配的歌曲` : "输入歌名或艺术家搜索；支持字符顺序匹配和空格组合"}</p>
+      <div className="track-table"><div className="track-header"><span>#</span><span>歌曲</span><span>艺术家 / 专辑</span><span>喜爱</span><span>时长</span></div>
+        {filteredLibrary.map((track, index) => <div data-track-id={track.id} className={track.id === currentTrackId ? "track-row current" : "track-row"} key={track.id}><span className="track-number">{track.id === currentTrackId && playing ? "▮▮" : index + 1}</span><button className="track-main" onClick={() => onPlayTrack(track)}><Cover title={track.title} coverUrl={track.coverUrl} small /><TrackText track={track} subtitle={track.id === currentTrackId ? "正在播放" : "本地文件"} /></button><span className="track-artist">{track.artist}<small>{track.album || "未知专辑"}</small></span><button className={track.favorite ? "heart active" : "heart"} onClick={() => onToggleFavorite(track.id)} aria-label="切换喜爱">♥</button><span className="track-duration">{duration(track.duration)}</span></div>)}
+        {!filteredLibrary.length && <div className="search-empty">没有匹配结果。可尝试减少字符，或用空格分隔歌名和艺术家。</div>}
+      </div>
+    </> : <div className="empty-card large"><strong>从一首歌开始</strong><span>选择本地音频文件后，播放器会自动将它加入音乐库。</span><button onClick={onImport}>导入音乐</button></div>}
+  </section>;
 }
 
-function Settings({ theme, reduceMotion, hideDelay, rememberProgress, libraryFolders, libraryStatus, onTheme, onReduceMotion, onHideDelay, onRememberProgress, onAddLibraryFolder, onSyncLibrary, onRemoveLibraryFolder }: Pick<Props, "theme" | "reduceMotion" | "hideDelay" | "rememberProgress" | "libraryFolders" | "libraryStatus" | "onTheme" | "onReduceMotion" | "onHideDelay" | "onRememberProgress" | "onAddLibraryFolder" | "onSyncLibrary" | "onRemoveLibraryFolder">) {
-  return <section className="settings-page"><header><p className="section-kicker">偏好设置</p><h1>让播放器更像你</h1></header><div className="settings-group"><h2>歌曲库文件夹</h2><div className="library-folder-actions"><button className="primary-button compact" onClick={onAddLibraryFolder}>添加文件夹</button><button className="secondary-button" onClick={onSyncLibrary}>扫描更新</button></div>{libraryStatus && <p className="library-status" role="status">{libraryStatus}</p>}{libraryFolders.length ? <div className="folder-list">{libraryFolders.map((folder) => <div className="folder-row" key={folder.path}><span><strong>{folder.path}</strong><small>{folder.available ? "可访问 · 同名 LRC 将自动匹配" : "文件夹不可访问，扫描后会移除其中歌曲"}</small></span><button className="text-danger" onClick={() => onRemoveLibraryFolder(folder.path)}>移除</button></div>)}</div> : <p className="settings-empty">添加一个或多个本地音乐文件夹，NanoMusic 会在扫描时同步新增、删除和歌词文件变化。</p>}</div><div className="settings-group"><h2>外观与播放页</h2><label className="setting-row"><span><strong>默认视觉主题</strong><small>新打开播放页时的特效主题</small></span><select value={theme} onChange={(event) => onTheme(event.target.value as ThemeId)}>{Object.entries(themeName).map(([id, label]) => <option value={id} key={id}>{label}</option>)}</select></label><label className="setting-row"><span><strong>播放控件自动隐藏</strong><small>播放中无操作时隐藏覆盖控件</small></span><select value={hideDelay ?? "never"} onChange={(event) => onHideDelay(event.target.value === "never" ? null : Number(event.target.value))}><option value="never">始终显示</option><option value="3000">3 秒</option><option value="6000">6 秒</option></select></label><label className="setting-row"><span><strong>减少动态效果</strong><small>锁定极简波形，关闭高成本动效</small></span><input type="checkbox" checked={reduceMotion} onChange={(event) => onReduceMotion(event.target.checked)} /></label></div><div className="settings-group"><h2>播放与语言</h2><label className="setting-row"><span><strong>记忆播放进度</strong><small>桌面本地媒体库会在暂停、切歌及每 5 秒保存播放位置</small></span><input type="checkbox" checked={rememberProgress} onChange={(event) => onRememberProgress(event.target.checked)} /></label><label className="setting-row"><span><strong>界面语言</strong><small>更多语言将在后续版本加入</small></span><select defaultValue="zh-CN"><option value="zh-CN">简体中文</option><option value="en">English</option></select></label><div className="setting-row disabled"><span><strong>定时关闭</strong><small>将在 Media3 与桌面壳接入后启用</small></span><span>开发中</span></div></div></section>;
+function PlaylistView({ playlist, tracks, currentTrackId, playing, onBack, onPlayTrack, onToggleFavorite }: { playlist?: DesktopPlaylist; tracks: LocalTrack[]; currentTrackId?: string; playing: boolean; onBack: () => void; onPlayTrack: (track: LocalTrack) => void; onToggleFavorite: (id: string) => void }) {
+  if (!playlist) return <section className="list-page"><div className="empty-card large"><strong>未找到歌单</strong><button onClick={onBack}>返回主页</button></div></section>;
+  return <section className="list-page"><header className="list-hero playlist-hero"><Cover title={playlist.title} coverUrl={playlist.coverPath ? desktopMediaUrl(playlist.coverPath) : undefined} monogram={!playlist.coverPath} /><div><button className="back-button" onClick={onBack}>← 返回主页</button><p className="section-kicker">自定义歌单</p><h1>{playlist.title}</h1><p>{playlist.description || "未添加描述"}</p><div className="list-actions"><button className="primary-button compact" disabled={!tracks.length} onClick={() => tracks[0] && onPlayTrack(tracks[0])}>▶ 播放歌单</button><span className="playlist-count">{tracks.length} 首歌曲</span></div></div></header>{tracks.length ? <div className="track-table"><div className="track-header"><span>#</span><span>歌曲</span><span>艺术家 / 专辑</span><span>喜爱</span><span>时长</span></div>{tracks.map((track, index) => <div data-track-id={track.id} className={track.id === currentTrackId ? "track-row current" : "track-row"} key={track.id}><span className="track-number">{track.id === currentTrackId && playing ? "▮▮" : index + 1}</span><button className="track-main" onClick={() => onPlayTrack(track)}><Cover title={track.title} coverUrl={track.coverUrl} small /><TrackText track={track} subtitle={track.id === currentTrackId ? "正在播放" : "歌单歌曲"} /></button><span className="track-artist">{track.artist}<small>{track.album || "未知专辑"}</small></span><button className={track.favorite ? "heart active" : "heart"} onClick={() => onToggleFavorite(track.id)} aria-label="切换喜爱">♥</button><span className="track-duration">{duration(track.duration)}</span></div>)}</div> : <div className="empty-card large"><strong>这张歌单还没有可用歌曲</strong><span>歌曲从媒体库移除后，将不会出现在歌单详情中。</span></div>}</section>;
+}
+
+function SmartCollectionView({ collection, currentTrackId, playing, onBack, onPlayTrack, onToggleFavorite }: { collection?: { title: string; description: string; tracks: LocalTrack[] }; currentTrackId?: string; playing: boolean; onBack: () => void; onPlayTrack: (track: LocalTrack) => void; onToggleFavorite: (id: string) => void }) {
+  const tracks = collection?.tracks ?? [];
+  if (!collection) return <section className="list-page"><div className="empty-card large"><strong>未找到歌单</strong><button onClick={onBack}>返回主页</button></div></section>;
+  return <section className="list-page"><header className="list-hero playlist-hero"><Cover title={collection.title} monogram /><div><button className="back-button" onClick={onBack}>← 返回主页</button><p className="section-kicker">智能歌单</p><h1>{collection.title}</h1><p>{collection.description}</p><div className="list-actions"><button className="primary-button compact" disabled={!tracks.length} onClick={() => tracks[0] && onPlayTrack(tracks[0])}>▶ 播放歌单</button><span className="playlist-count">{tracks.length} 首歌曲</span></div></div></header>{tracks.length ? <div className="track-table"><div className="track-header"><span>#</span><span>歌曲</span><span>艺术家 / 专辑</span><span>喜爱</span><span>时长</span></div>{tracks.map((track, index) => <div data-track-id={track.id} className={track.id === currentTrackId ? "track-row current" : "track-row"} key={track.id}><span className="track-number">{track.id === currentTrackId && playing ? "▮▮" : index + 1}</span><button className="track-main" onClick={() => onPlayTrack(track)}><Cover title={track.title} coverUrl={track.coverUrl} small /><TrackText track={track} subtitle={track.id === currentTrackId ? "正在播放" : "智能歌单歌曲"} /></button><span className="track-artist">{track.artist}<small>{track.album || "未知专辑"}</small></span><button className={track.favorite ? "heart active" : "heart"} onClick={() => onToggleFavorite(track.id)} aria-label="切换喜爱">♥</button><span className="track-duration">{duration(track.duration)}</span></div>)}</div> : <div className="empty-card large"><strong>这里还没有歌曲</strong><span>{collection.title === "收藏单" ? "点击歌曲右侧的心形图标，将歌曲加入收藏。" : collection.title === "最近常听" ? "播放音乐后，最近 7 天内的记录会出现在这里。" : "歌曲库少于或等于 10 首时不会生成每日推荐。"}</span></div>}</section>;
+}
+
+function Toggle({ checked, onChange }: { checked: boolean; onChange: (value: boolean) => void }) { return <input className="setting-toggle" type="checkbox" checked={checked} onChange={(event) => onChange(event.target.checked)} />; }
+
+function Settings({ theme, reduceMotion, hideDelay, rememberProgress, sleepTimerMinutes, language, libraryFolders, libraryStatus, onTheme, onReduceMotion, onHideDelay, onRememberProgress, onSleepTimer, onLanguage, onAddLibraryFolder, onSyncLibrary, onRemoveLibraryFolder }: Pick<Props, "theme" | "reduceMotion" | "hideDelay" | "rememberProgress" | "sleepTimerMinutes" | "language" | "libraryFolders" | "libraryStatus" | "onTheme" | "onReduceMotion" | "onHideDelay" | "onRememberProgress" | "onSleepTimer" | "onLanguage" | "onAddLibraryFolder" | "onSyncLibrary" | "onRemoveLibraryFolder">) {
+  return <section className="settings-page"><header><p className="section-kicker">偏好设置</p><h1>让播放器更像你</h1></header>
+    <div className="settings-group"><h2>歌曲库文件夹</h2><div className="library-folder-actions"><button className="primary-button compact" onClick={onAddLibraryFolder}>添加文件夹</button><button className="secondary-button" onClick={onSyncLibrary}>扫描更新</button></div>{libraryStatus && <p className="library-status" role="status">{libraryStatus}</p>}{libraryFolders.length ? <div className="folder-list">{libraryFolders.map((folder) => <div className="folder-row" key={folder.path}><span><strong>{folder.path}</strong><small>{folder.available ? "可访问 · 同名 LRC 将自动匹配" : "文件夹不可访问，扫描后会移除其中歌曲"}</small></span><button className="text-danger" onClick={() => onRemoveLibraryFolder(folder.path)}>移除</button></div>)}</div> : <p className="settings-empty">添加一个或多个本地音乐文件夹，NanoMusic 会在扫描时同步新增、删除和歌词文件变化。</p>}</div>
+    <div className="settings-group"><h2>外观与播放页</h2><label className="setting-row"><span><strong>默认视觉主题</strong><small>新打开播放页时的特效主题</small></span><select value={theme} onChange={(event) => onTheme(event.target.value as ThemeId)}>{Object.entries(themeName).map(([id, label]) => <option value={id} key={id}>{label}</option>)}</select></label><label className="setting-row"><span><strong>播放控件自动隐藏</strong><small>播放中无操作时隐藏覆盖控件</small></span><select value={hideDelay ?? "never"} onChange={(event) => onHideDelay(event.target.value === "never" ? null : Number(event.target.value))}><option value="never">始终显示</option><option value="3000">3 秒</option><option value="6000">6 秒</option></select></label><label className="setting-row"><span><strong>减少动态效果</strong><small>锁定极简波形，关闭高成本动效</small></span><Toggle checked={reduceMotion} onChange={onReduceMotion} /></label></div>
+    <div className="settings-group"><h2>播放与语言</h2><label className="setting-row"><span><strong>记忆播放进度</strong><small>暂停、切歌及每 5 秒保存播放位置</small></span><Toggle checked={rememberProgress} onChange={onRememberProgress} /></label><label className="setting-row"><span><strong>定时关闭</strong><small>到时暂停播放；播放页会显示剩余定时 chip</small></span><select value={sleepTimerMinutes} onChange={(event) => onSleepTimer(Number(event.target.value))}><option value="0">关闭</option><option value="15">15 分钟</option><option value="30">30 分钟</option><option value="45">45 分钟</option><option value="60">60 分钟</option></select></label><label className="setting-row"><span><strong>界面语言</strong><small>语言包将逐步扩展</small></span><select value={language} onChange={(event) => onLanguage(event.target.value)}><option value="zh-CN">简体中文</option><option value="en">English</option></select></label></div>
+    <div className="settings-group"><h2>关于 NanoMusic</h2><div className="setting-row about-row"><span><strong>NanoMusic Desktop</strong><small>本地媒体库、歌词同步与四种实时视觉效果</small></span><span>v0.1 Demo</span></div></div>
+  </section>;
+}
+
+function ListFloatNavigator({ visible, canLocate, onTop, onLocate, onBottom }: { visible: boolean; canLocate: boolean; onTop: () => void; onLocate: () => void; onBottom: () => void }) {
+  if (!visible) return null;
+  return <aside className="list-float-nav" aria-label="列表导航"><button onClick={onTop} title="到列表顶部" aria-label="到列表顶部">⇡</button>{canLocate && <button className="locate" onClick={onLocate} title="定位正在播放的歌曲" aria-label="定位正在播放的歌曲">◎</button>}<button onClick={onBottom} title="到列表底部" aria-label="到列表底部">⇣</button></aside>;
 }
 
 export default function BrowseViews(props: Props) {
-  const { page, library, currentTrackId, playing, theme, reduceMotion, hideDelay, rememberProgress, libraryFolders, libraryStatus, onNavigate, onImport, onPlayTrack, onToggleFavorite, onTheme, onReduceMotion, onHideDelay, onRememberProgress, onAddLibraryFolder, onSyncLibrary, onRemoveLibraryFolder } = props;
-  return <section className="browse-shell"><Nav page={page} onNavigate={onNavigate} /><main className="browse-content">{page === "home" && <Home library={library} onImport={onImport} onNavigate={onNavigate} onPlayTrack={onPlayTrack} onToggleFavorite={onToggleFavorite} />}{page === "list" && <List library={library} currentTrackId={currentTrackId} playing={playing} onImport={onImport} onPlayTrack={onPlayTrack} onToggleFavorite={onToggleFavorite} />}{page === "settings" && <Settings theme={theme} reduceMotion={reduceMotion} hideDelay={hideDelay} rememberProgress={rememberProgress} libraryFolders={libraryFolders} libraryStatus={libraryStatus} onTheme={onTheme} onReduceMotion={onReduceMotion} onHideDelay={onHideDelay} onRememberProgress={onRememberProgress} onAddLibraryFolder={onAddLibraryFolder} onSyncLibrary={onSyncLibrary} onRemoveLibraryFolder={onRemoveLibraryFolder} />}</main></section>;
+  const { page, library, playlists, activePlaylist, activePlaylistTracks, activeSmartCollection, currentTrackId, playing, theme, reduceMotion, hideDelay, rememberProgress, sleepTimerMinutes, language, libraryFolders, libraryStatus, onNavigate, onOpenPlaylist, onOpenSmartCollection, onImport, onPlayTrack, onToggleFavorite, onCreatePlaylist, onChoosePlaylistCover, onTheme, onReduceMotion, onHideDelay, onRememberProgress, onSleepTimer, onLanguage, onAddLibraryFolder, onSyncLibrary, onRemoveLibraryFolder } = props;
+  const contentRef = useRef<HTMLElement>(null);
+  const [showNavigator, setShowNavigator] = useState(false);
+  const navigationTracks = page === "playlist" ? activePlaylistTracks : page === "smart" ? activeSmartCollection?.tracks ?? [] : library;
+  const canLocate = Boolean(currentTrackId && navigationTracks.some((track) => track.id === currentTrackId));
+  useEffect(() => {
+    const content = contentRef.current;
+    if (!content || (page !== "list" && page !== "playlist" && page !== "smart")) { setShowNavigator(false); return; }
+    const check = () => setShowNavigator(content.scrollHeight > content.clientHeight + 8);
+    const frame = requestAnimationFrame(check);
+    const observer = new ResizeObserver(check);
+    observer.observe(content);
+    return () => { cancelAnimationFrame(frame); observer.disconnect(); };
+  }, [activePlaylistTracks.length, activeSmartCollection?.tracks.length, library.length, page]);
+  const scrollTo = (top: number) => contentRef.current?.scrollTo({ top, behavior: "smooth" });
+  const locateCurrent = () => {
+    const escapedId = currentTrackId && CSS.escape(currentTrackId);
+    const row = escapedId ? contentRef.current?.querySelector<HTMLElement>(`[data-track-id="${escapedId}"]`) : undefined;
+    row?.scrollIntoView({ block: "center", behavior: "smooth" });
+  };
+  return <section className="browse-shell"><Nav page={page} onNavigate={onNavigate} /><main ref={contentRef} className="browse-content">{page === "home" && <Home library={library} playlists={playlists} onImport={onImport} onNavigate={onNavigate} onOpenPlaylist={onOpenPlaylist} onOpenSmartCollection={onOpenSmartCollection} onPlayTrack={onPlayTrack} onToggleFavorite={onToggleFavorite} onCreatePlaylist={onCreatePlaylist} onChoosePlaylistCover={onChoosePlaylistCover} />}{page === "list" && <List library={library} currentTrackId={currentTrackId} playing={playing} onImport={onImport} onPlayTrack={onPlayTrack} onToggleFavorite={onToggleFavorite} />}{page === "playlist" && <PlaylistView playlist={activePlaylist} tracks={activePlaylistTracks} currentTrackId={currentTrackId} playing={playing} onBack={() => onNavigate("home")} onPlayTrack={props.onPlayPlaylistTrack} onToggleFavorite={onToggleFavorite} />}{page === "smart" && <SmartCollectionView collection={activeSmartCollection} currentTrackId={currentTrackId} playing={playing} onBack={() => onNavigate("home")} onPlayTrack={props.onPlaySmartTrack} onToggleFavorite={onToggleFavorite} />}{page === "settings" && <Settings theme={theme} reduceMotion={reduceMotion} hideDelay={hideDelay} rememberProgress={rememberProgress} sleepTimerMinutes={sleepTimerMinutes} language={language} libraryFolders={libraryFolders} libraryStatus={libraryStatus} onTheme={onTheme} onReduceMotion={onReduceMotion} onHideDelay={onHideDelay} onRememberProgress={onRememberProgress} onSleepTimer={onSleepTimer} onLanguage={onLanguage} onAddLibraryFolder={onAddLibraryFolder} onSyncLibrary={onSyncLibrary} onRemoveLibraryFolder={onRemoveLibraryFolder} />}</main><ListFloatNavigator visible={showNavigator} canLocate={canLocate} onTop={() => scrollTo(0)} onLocate={locateCurrent} onBottom={() => scrollTo(contentRef.current?.scrollHeight ?? 0)} /></section>;
 }

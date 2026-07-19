@@ -1,4 +1,4 @@
-export type ThemeId = "spatial" | "ocean" | "wave" | "particles";
+export type ThemeId = "spatial" | "ocean" | "wave" | "particles" | "spectrum" | "tunnel";
 
 export type LyricLine = {
   time: number;

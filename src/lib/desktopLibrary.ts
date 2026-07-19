@@ -6,14 +6,19 @@ export type DesktopLibraryTrack = {
   title: string;
   artist: string;
   album?: string;
+  coverPath?: string;
   durationMs?: number;
   lyricPath?: string;
   favorite: boolean;
   playCount: number;
   progressMs: number;
+  lastPlayedMs?: number;
+  qualityLabel?: "hq" | "hires";
+  mediaKind: "audio" | "video";
 };
 
 export type DesktopLibraryFolder = { path: string; available: boolean };
+export type DesktopPlaylist = { id: number; title: string; description: string; coverPath?: string; trackCount: number };
 
 export async function listDesktopLibrary() {
   return invoke<DesktopLibraryTrack[]>("list_library");
@@ -21,6 +26,27 @@ export async function listDesktopLibrary() {
 
 export async function listDesktopLibraryFolders() {
   return invoke<DesktopLibraryFolder[]>("list_media_directories");
+}
+
+export async function listDesktopPlaylists() {
+  return invoke<DesktopPlaylist[]>("list_playlists");
+}
+
+export async function choosePlaylistCover() {
+  const selected = await open({ multiple: false, directory: false, title: "选择歌单封面", filters: [{ name: "图片", extensions: ["jpg", "jpeg", "png", "gif", "bmp"] }] });
+  return !selected || Array.isArray(selected) ? undefined : selected;
+}
+
+export async function createDesktopPlaylist(title: string, description: string, coverSourcePath: string | undefined, trackPaths: string[]) {
+  return invoke<DesktopPlaylist[]>("create_playlist", { title, description, coverSourcePath, trackPaths });
+}
+
+export async function getDesktopPlaylistTracks(playlistId: number) {
+  return invoke<DesktopLibraryTrack[]>("get_playlist_tracks", { playlistId });
+}
+
+export async function getDailyRecommendations() {
+  return invoke<DesktopLibraryTrack[]>("get_daily_recommendations");
 }
 
 export async function chooseAndScanDesktopDirectory() {
@@ -39,6 +65,12 @@ export async function removeDesktopLibraryFolder(directory: string) {
 
 export async function loadDesktopTrackLyrics(path: string) {
   return invoke<string | null>("load_track_lyrics", { path });
+}
+
+// Performs one silent, cached MusicBrainz/Cover Art Archive lookup only for a
+// selected track that has no local cover. A low-confidence/no-result match is null.
+export async function enrichDesktopTrackMetadata(path: string) {
+  return invoke<DesktopLibraryTrack | null>("enrich_track_metadata", { path });
 }
 
 export function desktopMediaUrl(path: string) {
