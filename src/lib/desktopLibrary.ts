@@ -84,7 +84,3 @@ export async function persistDesktopFavorite(path: string, favorite: boolean) {
 export async function recordDesktopPlayback(path: string) {
   await invoke("record_playback", { path });
 }
-
-export async function saveDesktopPlaybackProgress(path: string, progressMs: number) {
-  await invoke("save_playback_progress", { path, progressMs: Math.max(0, Math.round(progressMs)) });
-}

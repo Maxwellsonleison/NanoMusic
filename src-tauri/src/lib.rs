@@ -16,7 +16,6 @@ pub fn run() {
             library::enrich_track_metadata,
             library::set_favorite,
             library::record_playback,
-            library::save_playback_progress,
             library::list_playlists,
             library::create_playlist,
             library::get_playlist_tracks,

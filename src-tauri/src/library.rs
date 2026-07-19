@@ -184,6 +184,12 @@ fn now_ms() -> i64 {
     SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_millis() as i64
 }
 
+async fn run_blocking<T: Send + 'static>(task: impl FnOnce() -> Result<T, String> + Send + 'static) -> Result<T, String> {
+    tauri::async_runtime::spawn_blocking(task)
+        .await
+        .map_err(|error| format!("后台媒体任务异常结束：{error}"))?
+}
+
 fn supported_audio(path: &Path) -> bool {
     matches!(path.extension().and_then(|extension| extension.to_str()).map(|value| value.to_ascii_lowercase()).as_deref(),
         Some("mp3" | "m4a" | "aac" | "flac" | "wav" | "ogg" | "opus" | "ape" | "wv"))
@@ -381,25 +387,29 @@ pub fn list_media_directories(app: AppHandle) -> Result<Vec<LibraryFolder>, Stri
 }
 
 #[tauri::command]
-pub fn scan_media_directory(app: AppHandle, directory: String) -> Result<Vec<LibraryTrack>, String> {
-    let root = normalized_root(directory)?;
-    let root_path = normalized_path_string(&root);
-    let mut connection = database(&app)?;
-    connection.execute("INSERT OR IGNORE INTO library_folders (path, added_at_ms) VALUES (?1, ?2)", params![root_path, now_ms()]).map_err(|error| error.to_string())?;
-    sync_root(&mut connection, &root, &cover_cache_directory(&app)?)?;
-    query_tracks(&connection)
+pub async fn scan_media_directory(app: AppHandle, directory: String) -> Result<Vec<LibraryTrack>, String> {
+    run_blocking(move || {
+        let root = normalized_root(directory)?;
+        let root_path = normalized_path_string(&root);
+        let mut connection = database(&app)?;
+        connection.execute("INSERT OR IGNORE INTO library_folders (path, added_at_ms) VALUES (?1, ?2)", params![root_path, now_ms()]).map_err(|error| error.to_string())?;
+        sync_root(&mut connection, &root, &cover_cache_directory(&app)?)?;
+        query_tracks(&connection)
+    }).await
 }
 
 #[tauri::command]
-pub fn sync_media_library(app: AppHandle) -> Result<Vec<LibraryTrack>, String> {
-    let mut connection = database(&app)?;
-    let cache_directory = cover_cache_directory(&app)?;
-    for root_path in folder_paths(&connection)? {
-        let root = PathBuf::from(&root_path);
-        if root.is_dir() { sync_root(&mut connection, &root, &cache_directory)?; }
-        else { connection.execute("DELETE FROM library_tracks WHERE library_root=?1", params![root_path]).map_err(|error| error.to_string())?; }
-    }
-    query_tracks(&connection)
+pub async fn sync_media_library(app: AppHandle) -> Result<Vec<LibraryTrack>, String> {
+    run_blocking(move || {
+        let mut connection = database(&app)?;
+        let cache_directory = cover_cache_directory(&app)?;
+        for root_path in folder_paths(&connection)? {
+            let root = PathBuf::from(&root_path);
+            if root.is_dir() { sync_root(&mut connection, &root, &cache_directory)?; }
+            else { connection.execute("DELETE FROM library_tracks WHERE library_root=?1", params![root_path]).map_err(|error| error.to_string())?; }
+        }
+        query_tracks(&connection)
+    }).await
 }
 
 #[tauri::command]
@@ -411,10 +421,12 @@ pub fn remove_media_directory(app: AppHandle, directory: String) -> Result<Vec<L
 }
 
 #[tauri::command]
-pub fn load_track_lyrics(app: AppHandle, path: String) -> Result<Option<String>, String> {
-    let connection = database(&app)?;
-    let lyric_cache: Option<String> = connection.query_row("SELECT lyric_cache FROM library_tracks WHERE path=?1", params![path], |row| row.get(0)).unwrap_or(None);
-    Ok(lyric_cache)
+pub async fn load_track_lyrics(app: AppHandle, path: String) -> Result<Option<String>, String> {
+    run_blocking(move || {
+        let connection = database(&app)?;
+        let lyric_cache: Option<String> = connection.query_row("SELECT lyric_cache FROM library_tracks WHERE path=?1", params![path], |row| row.get(0)).unwrap_or(None);
+        Ok(lyric_cache)
+    }).await
 }
 
 #[derive(Deserialize)]
@@ -488,35 +500,43 @@ async fn download_cover(client: &reqwest::Client, app: &AppHandle, release_id: &
     let content_type = response.headers().get(reqwest::header::CONTENT_TYPE).and_then(|value| value.to_str().ok()).map(str::to_string);
     let bytes = response.bytes().await.ok()?;
     if bytes.len() < 64 || bytes.len() > 10 * 1024 * 1024 { return None; }
-    let path = online_cover_cache_path(app, release_id, content_type.as_deref(), &bytes).ok()?;
-    if !path.is_file() { fs::write(&path, &bytes).ok()?; }
-    Some(normalized_path_string(&path))
+    let app = app.clone();
+    let release_id = release_id.to_string();
+    run_blocking(move || {
+        let path = online_cover_cache_path(&app, &release_id, content_type.as_deref(), &bytes)?;
+        if !path.is_file() { fs::write(&path, &bytes).map_err(|error| error.to_string())?; }
+        Ok(normalized_path_string(&path))
+    }).await.ok()
 }
 
 // This is intentionally per-track and only called when playback selects a song
 // that has no local cover. It never walks the existing library or prompts users.
 #[tauri::command]
 pub async fn enrich_track_metadata(app: AppHandle, path: String) -> Result<Option<LibraryTrack>, String> {
-    let (title, artist, _album, cover_path, last_attempt): (String, String, Option<String>, Option<String>, Option<i64>) = {
-        let connection = database(&app)?;
-        connection.query_row("SELECT title, artist, album, cover_path, metadata_lookup_attempted_ms FROM library_tracks WHERE path=?1", params![&path], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?, row.get(4)?))).map_err(|_| "歌曲不在本地媒体库中".to_string())?
-    };
+    let lookup_app = app.clone();
+    let lookup_path = path.clone();
+    let (title, artist, _album, cover_path, last_attempt): (String, String, Option<String>, Option<String>, Option<i64>) = run_blocking(move || {
+        let connection = database(&lookup_app)?;
+        connection.query_row("SELECT title, artist, album, cover_path, metadata_lookup_attempted_ms FROM library_tracks WHERE path=?1", params![lookup_path], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?, row.get(4)?))).map_err(|_| "歌曲不在本地媒体库中".to_string())
+    }).await?;
     if cover_path.is_some() || !known_artist(&artist) { return Ok(None); }
     // A no-result lookup is cached for a week, so repeat playback never causes a request storm.
     if last_attempt.is_some_and(|value| now_ms().saturating_sub(value) < 7 * 86_400_000) { return Ok(None); }
     let client = reqwest::Client::builder().timeout(std::time::Duration::from_secs(8)).build().map_err(|error| error.to_string())?;
     let candidate = lookup_musicbrainz(&client, &title, &artist).await;
     let cover = match candidate.as_ref().and_then(|value| value.release_id.as_deref()) { Some(release_id) => download_cover(&client, &app, release_id).await, None => None };
-    let connection = database(&app)?;
-    if let Some(candidate) = candidate {
-        connection.execute(
-            "UPDATE library_tracks SET album=COALESCE(NULLIF(trim(album), ''), ?2), cover_path=COALESCE(cover_path, ?3), metadata_lookup_attempted_ms=?4, external_provider='musicbrainz', external_recording_id=?5, external_release_id=?6 WHERE path=?1",
-            params![&path, candidate.album, cover, now_ms(), candidate.recording_id, candidate.release_id],
-        ).map_err(|error| error.to_string())?;
-    } else {
-        connection.execute("UPDATE library_tracks SET metadata_lookup_attempted_ms=?2 WHERE path=?1", params![&path, now_ms()]).map_err(|error| error.to_string())?;
-    }
-    Ok(query_tracks(&connection)?.into_iter().find(|track| track.path == path))
+    run_blocking(move || {
+        let connection = database(&app)?;
+        if let Some(candidate) = candidate {
+            connection.execute(
+                "UPDATE library_tracks SET album=COALESCE(NULLIF(trim(album), ''), ?2), cover_path=COALESCE(cover_path, ?3), metadata_lookup_attempted_ms=?4, external_provider='musicbrainz', external_recording_id=?5, external_release_id=?6 WHERE path=?1",
+                params![&path, candidate.album, cover, now_ms(), candidate.recording_id, candidate.release_id],
+            ).map_err(|error| error.to_string())?;
+        } else {
+            connection.execute("UPDATE library_tracks SET metadata_lookup_attempted_ms=?2 WHERE path=?1", params![&path, now_ms()]).map_err(|error| error.to_string())?;
+        }
+        Ok(query_tracks(&connection)?.into_iter().find(|track| track.path == path))
+    }).await
 }
 
 #[tauri::command]
@@ -527,11 +547,6 @@ pub fn set_favorite(app: AppHandle, path: String, favorite: bool) -> Result<(), 
 #[tauri::command]
 pub fn record_playback(app: AppHandle, path: String) -> Result<(), String> {
     database(&app)?.execute("UPDATE library_tracks SET play_count=play_count+1, last_played_ms=?2 WHERE path=?1", params![path, now_ms()]).map_err(|error| error.to_string())?; Ok(())
-}
-
-#[tauri::command]
-pub fn save_playback_progress(app: AppHandle, path: String, progress_ms: u64) -> Result<(), String> {
-    database(&app)?.execute("UPDATE library_tracks SET progress_ms=?2 WHERE path=?1", params![path, progress_ms.min(i64::MAX as u64) as i64]).map_err(|error| error.to_string())?; Ok(())
 }
 
 fn query_playlists(connection: &Connection) -> Result<Vec<LibraryPlaylist>, String> {

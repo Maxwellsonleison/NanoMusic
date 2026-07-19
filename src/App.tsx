@@ -6,12 +6,13 @@ import ParticlesTheme from "./themes/ParticlesTheme";
 import WaveTheme from "./themes/WaveTheme";
 import SpectrumRingTheme from "./themes/SpectrumRingTheme";
 import TunnelGridTheme from "./themes/TunnelGridTheme";
+import MatrixEarthTheme from "./themes/MatrixEarthTheme";
 import BrowseViews from "./BrowseViews";
-import type { AppPage, LocalTrack } from "./BrowseViews";
+import type { AppPage, LocalTrack, PlaylistCover, SmartCollectionCover } from "./BrowseViews";
 import { demoLyrics, lyricIndexAt, parseLrc } from "./lib/lyrics";
 import { readPreference, writePreference } from "./lib/preferences";
 import { chooseDesktopAudio, isTauriRuntime } from "./lib/nativeDialog";
-import { chooseAndScanDesktopDirectory, choosePlaylistCover, createDesktopPlaylist, desktopMediaUrl, enrichDesktopTrackMetadata, getDailyRecommendations, getDesktopPlaylistTracks, listDesktopLibrary, listDesktopLibraryFolders, listDesktopPlaylists, loadDesktopTrackLyrics, persistDesktopFavorite, recordDesktopPlayback, removeDesktopLibraryFolder, saveDesktopPlaybackProgress, syncDesktopLibrary } from "./lib/desktopLibrary";
+import { chooseAndScanDesktopDirectory, choosePlaylistCover, createDesktopPlaylist, desktopMediaUrl, enrichDesktopTrackMetadata, getDailyRecommendations, getDesktopPlaylistTracks, listDesktopLibrary, listDesktopLibraryFolders, listDesktopPlaylists, loadDesktopTrackLyrics, persistDesktopFavorite, recordDesktopPlayback, removeDesktopLibraryFolder, syncDesktopLibrary } from "./lib/desktopLibrary";
 import type { DesktopLibraryFolder, DesktopLibraryTrack, DesktopPlaylist } from "./lib/desktopLibrary";
 import type { AnalysisFrame, LyricLine, ThemeId } from "./types";
 
@@ -22,6 +23,7 @@ const themes: Array<{ id: ThemeId; label: string; detail: string }> = [
   { id: "particles", label: "粒子", detail: "Canvas" },
   { id: "spectrum", label: "环形频谱", detail: "Canvas" },
   { id: "tunnel", label: "霓虹隧道", detail: "Three.js" },
+  { id: "earth", label: "矩阵地球", detail: "Three.js" },
 ];
 
 const createFrame = (): AnalysisFrame => ({
@@ -35,6 +37,7 @@ const createFrame = (): AnalysisFrame => ({
 });
 
 type LoopMode = "order" | "all" | "single" | "shuffle";
+type VisualMode = ThemeId | "auto";
 
 const loopLabels: Record<LoopMode, string> = {
   order: "顺序播放",
@@ -74,13 +77,12 @@ export default function App() {
   const hideTimerRef = useRef<number | null>(null);
   const overlayHoverRef = useRef(false);
   const moveTrackRef = useRef<(direction: -1 | 1, naturalEnd?: boolean) => void>(() => undefined);
-  const saveProgressRef = useRef<() => void>(() => undefined);
-  const clearProgressRef = useRef<() => void>(() => undefined);
-  const pendingResumeRef = useRef<number | null>(null);
   const lyricRequestRef = useRef(0);
   const playbackRequestRef = useRef(0);
+  const metadataEnrichmentTimerRef = useRef<number | null>(null);
 
   const [theme, setTheme] = useState<ThemeId>("spatial");
+  const [visualMode, setVisualMode] = useState<VisualMode>("spatial");
   const [lyrics, setLyrics] = useState<LyricLine[]>(demoLyrics);
   const [lyricState, setLyricState] = useState<"ready" | "loading" | "missing">("ready");
   const [lyricOffset, setLyricOffset] = useState(0);
@@ -98,6 +100,8 @@ export default function App() {
   const [activePlaylist, setActivePlaylist] = useState<DesktopPlaylist>();
   const [activePlaylistTracks, setActivePlaylistTracks] = useState<LocalTrack[]>([]);
   const [activeSmartCollection, setActiveSmartCollection] = useState<{ title: string; description: string; tracks: LocalTrack[] }>();
+  const [smartCollectionCovers, setSmartCollectionCovers] = useState<SmartCollectionCover>({});
+  const [playlistCovers, setPlaylistCovers] = useState<PlaylistCover>({});
   const [libraryStatus, setLibraryStatus] = useState("");
   const [activeTrackId, setActiveTrackId] = useState<string>();
   const [reduceMotion, setReduceMotion] = useState(false);
@@ -108,7 +112,6 @@ export default function App() {
   const [moreOpen, setMoreOpen] = useState(false);
   const [compactControlsOpen, setCompactControlsOpen] = useState(false);
   const [loopMode, setLoopMode] = useState<LoopMode>("all");
-  const [rememberProgress, setRememberProgress] = useState(true);
   const [volume, setVolume] = useState(0.72);
   const [muted, setMuted] = useState(false);
   const [sleepTimerMinutes, setSleepTimerMinutes] = useState(0);
@@ -155,31 +158,6 @@ export default function App() {
     }
   }, [hideDelay, playing]);
 
-  const saveActiveProgress = useCallback(() => {
-    const audio = activeMediaElement();
-    const active = library.find((item) => item.id === activeTrackId);
-    if (!audio || !active?.nativePath || !rememberProgress || !isTauriRuntime()) return;
-    const progressMs = Math.max(0, Math.round(audio.currentTime * 1000));
-    void saveDesktopPlaybackProgress(active.nativePath, progressMs);
-    setLibrary((items) => items.map((item) => item.id === active.id && item.progressMs !== progressMs ? { ...item, progressMs } : item));
-  }, [activeTrackId, library, rememberProgress]);
-
-  const clearActiveProgress = useCallback(() => {
-    const active = library.find((item) => item.id === activeTrackId);
-    if (!active?.nativePath || !isTauriRuntime()) return;
-    void saveDesktopPlaybackProgress(active.nativePath, 0);
-    setLibrary((items) => items.map((item) => item.id === active.id && item.progressMs !== 0 ? { ...item, progressMs: 0 } : item));
-  }, [activeTrackId, library]);
-
-  useEffect(() => { saveProgressRef.current = saveActiveProgress; }, [saveActiveProgress]);
-  useEffect(() => { clearProgressRef.current = clearActiveProgress; }, [clearActiveProgress]);
-
-  useEffect(() => {
-    if (!playing) return;
-    const timer = window.setInterval(() => saveProgressRef.current(), 5000);
-    return () => window.clearInterval(timer);
-  }, [playing]);
-
   useEffect(() => {
     const audio = new Audio();
     audio.crossOrigin = "anonymous";
@@ -187,17 +165,11 @@ export default function App() {
     audio.volume = volume;
     audioRef.current = audio;
     const onPlay = () => { setPlaying(true); setNotice("正在播放 · 移动鼠标或轻触画面可呼出控件"); };
-    const onPause = () => { saveProgressRef.current(); setPlaying(false); };
+    const onPause = () => setPlaying(false);
     const onMetadata = () => {
       setDuration(audio.duration || 0);
-      const resumeMs = pendingResumeRef.current;
-      if (resumeMs && Number.isFinite(resumeMs) && audio.duration) {
-        audio.currentTime = Math.min(resumeMs / 1000, Math.max(0, audio.duration - 0.25));
-        setPosition(audio.currentTime);
-      }
-      pendingResumeRef.current = null;
     };
-    const onEnded = () => { clearProgressRef.current(); moveTrackRef.current(1, true); };
+    const onEnded = () => moveTrackRef.current(1, true);
     const onSeeking = () => setPosition(audio.currentTime);
     audio.addEventListener("play", onPlay);
     audio.addEventListener("pause", onPause);
@@ -206,7 +178,7 @@ export default function App() {
     audio.addEventListener("seeking", onSeeking);
     audio.addEventListener("seeked", onSeeking);
     return () => {
-      saveProgressRef.current();
+      if (metadataEnrichmentTimerRef.current) window.clearTimeout(metadataEnrichmentTimerRef.current);
       audio.pause();
       audio.removeEventListener("play", onPlay);
       audio.removeEventListener("pause", onPause);
@@ -246,6 +218,7 @@ export default function App() {
         const direction = event.key === "ArrowRight" ? 1 : -1;
         const item = themes[(index + direction + themes.length) % themes.length];
         setTheme(item.id);
+        setVisualMode(item.id);
         setReduceMotion(false);
         setNotice(`已切换至${item.label}特效`);
       }
@@ -290,6 +263,76 @@ export default function App() {
   };
 
   useEffect(() => {
+    if (!isTauriRuntime() || !library.length) { setSmartCollectionCovers({}); return; }
+    let cancelled = false;
+    const enrich = async () => {
+      const weekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
+      const collections: Array<[keyof SmartCollectionCover, LocalTrack[]]> = [
+        ["favorites", library.filter((item) => item.favorite)],
+        ["recent", library.filter((item) => (item.lastPlayedMs ?? 0) >= weekAgo).sort((left, right) => (right.playCount ?? 0) - (left.playCount ?? 0) || (right.lastPlayedMs ?? 0) - (left.lastPlayedMs ?? 0))],
+      ];
+      if (library.length > 10) {
+        try { collections.push(["daily", (await getDailyRecommendations()).map(toLocalTrack)]); } catch { /* Keep the card empty when recommendations are temporarily unavailable. */ }
+      }
+      const next: SmartCollectionCover = {};
+      for (const [key, tracks] of collections) {
+        const localCover = tracks.find((item) => item.coverUrl)?.coverUrl;
+        if (localCover) { next[key] = localCover; continue; }
+        const candidate = tracks.find((item) => item.nativePath && !item.coverUrl && item.artist !== "未知艺术家");
+        if (!candidate?.nativePath) continue;
+        try {
+          const enriched = await enrichDesktopTrackMetadata(candidate.nativePath);
+          if (cancelled || !enriched?.coverPath) continue;
+          const updated = toLocalTrack(enriched);
+          if (updated.coverUrl) next[key] = updated.coverUrl;
+          setLibrary((items) => items.map((item) => item.id === updated.id ? updated : item));
+        } catch { /* No verified cover means an intentionally empty card. */ }
+      }
+      if (!cancelled) setSmartCollectionCovers(next);
+    };
+    void enrich();
+    return () => { cancelled = true; };
+  }, [library]);
+
+  useEffect(() => {
+    if (!isTauriRuntime() || !playlists.length) { setPlaylistCovers({}); return; }
+    let cancelled = false;
+    const resolvePlaylistCovers = async () => {
+      const next: PlaylistCover = {};
+      // The database query preserves playlist membership order, so the first
+      // verified album cover always matches the first eligible track in a playlist.
+      for (const playlist of playlists) {
+        if (playlist.coverPath || !playlist.trackCount) continue;
+        try {
+          const tracks = (await getDesktopPlaylistTracks(playlist.id)).map(toLocalTrack);
+          const localCover = tracks.find((item) => item.coverUrl)?.coverUrl;
+          if (localCover) {
+            next[playlist.id] = localCover;
+            if (!cancelled) setPlaylistCovers((current) => ({ ...current, [playlist.id]: localCover }));
+            continue;
+          }
+          // A single cached metadata lookup is the online fallback. No result
+          // deliberately leaves the playlist cover blank rather than inventing one.
+          const candidate = tracks.find((item) => item.nativePath && !item.coverUrl && item.artist !== "未知艺术家");
+          if (!candidate?.nativePath) continue;
+          const enriched = await enrichDesktopTrackMetadata(candidate.nativePath);
+          if (cancelled || !enriched?.coverPath) continue;
+          const updated = toLocalTrack(enriched);
+          if (!updated.coverUrl) continue;
+          next[playlist.id] = updated.coverUrl;
+          setPlaylistCovers((current) => ({ ...current, [playlist.id]: updated.coverUrl }));
+          setLibrary((items) => items.map((item) => item.id === updated.id ? updated : item));
+        } catch {
+          // A cover query must never block opening the home page.
+        }
+      }
+      if (!cancelled) setPlaylistCovers(next);
+    };
+    void resolvePlaylistCovers();
+    return () => { cancelled = true; };
+  }, [playlists]);
+
+  useEffect(() => {
     if (!isTauriRuntime()) return;
     void Promise.all([listDesktopLibrary(), listDesktopLibraryFolders(), listDesktopPlaylists()]).then(([records, folders, savedPlaylists]) => {
       const items = applyDesktopLibrary(records);
@@ -303,15 +346,16 @@ export default function App() {
     let disposed = false;
     const restore = async () => {
       try {
-        const [savedTheme, savedReduceMotion, savedHideDelay, savedLoopMode, savedRememberProgress] = await Promise.all([
-          readPreference<ThemeId>("theme"), readPreference<boolean>("reduceMotion"), readPreference<number | null>("hideDelay"), readPreference<LoopMode>("loopMode"), readPreference<boolean>("rememberProgress"),
+        const [savedTheme, savedVisualMode, savedReduceMotion, savedHideDelay, savedLoopMode] = await Promise.all([
+          readPreference<ThemeId>("theme"), readPreference<VisualMode>("visualMode"), readPreference<boolean>("reduceMotion"), readPreference<number | null>("hideDelay"), readPreference<LoopMode>("loopMode"),
         ]);
         if (disposed) return;
         if (savedTheme) setTheme(savedTheme);
+        if (savedVisualMode === "auto") setVisualMode("auto");
+        else if (savedVisualMode && themes.some((item) => item.id === savedVisualMode)) setVisualMode(savedVisualMode);
         if (typeof savedReduceMotion === "boolean") setReduceMotion(savedReduceMotion);
         if (savedHideDelay === null || typeof savedHideDelay === "number") setHideDelay(savedHideDelay);
         if (savedLoopMode) setLoopMode(savedLoopMode);
-        if (typeof savedRememberProgress === "boolean") setRememberProgress(savedRememberProgress);
       } catch {
         setNotice("浏览器偏好存储不可用，设置只在本次会话生效");
       } finally {
@@ -326,12 +370,12 @@ export default function App() {
     if (!preferencesReady) return;
     void Promise.all([
       writePreference("theme", theme),
+      writePreference("visualMode", visualMode),
       writePreference("reduceMotion", reduceMotion),
       writePreference("hideDelay", hideDelay),
       writePreference("loopMode", loopMode),
-      writePreference("rememberProgress", rememberProgress),
     ]);
-  }, [hideDelay, loopMode, preferencesReady, reduceMotion, rememberProgress, theme]);
+  }, [hideDelay, loopMode, preferencesReady, reduceMotion, theme, visualMode]);
 
   useEffect(() => {
     let animation = 0;
@@ -387,8 +431,6 @@ export default function App() {
 
   const addAudioSource = (url: string, name: string) => {
     if (!audioRef.current) return;
-    saveProgressRef.current();
-    pendingResumeRef.current = null;
     audioRef.current.src = url;
     audioRef.current.load();
     const meta = fileNameToMeta(name);
@@ -560,20 +602,14 @@ export default function App() {
   };
 
   const onVideoPlay = () => { setPlaying(true); setNotice("正在播放视频 · 移动鼠标或轻触画面可呼出控件"); };
-  const onVideoPause = () => { saveProgressRef.current(); setPlaying(false); };
+  const onVideoPause = () => setPlaying(false);
   const onVideoMetadata = () => {
     const video = videoRef.current;
     if (!video) return;
     setDuration(video.duration || 0);
-    const resumeMs = pendingResumeRef.current;
-    if (resumeMs && Number.isFinite(resumeMs) && video.duration) {
-      video.currentTime = Math.min(resumeMs / 1000, Math.max(0, video.duration - 0.25));
-      setPosition(video.currentTime);
-    }
-    pendingResumeRef.current = null;
   };
   const onVideoSeeking = () => setPosition(videoRef.current?.currentTime ?? 0);
-  const onVideoEnded = () => { clearProgressRef.current(); moveTrackRef.current(1, true); };
+  const onVideoEnded = () => moveTrackRef.current(1, true);
 
   const startTrack = async (selected: LocalTrack, openPlayer = true) => {
     const isVideo = selected.mediaKind === "video";
@@ -583,12 +619,14 @@ export default function App() {
     if (!media) return;
     const playbackRequest = ++playbackRequestRef.current;
     const lyricRequest = ++lyricRequestRef.current;
-    saveProgressRef.current();
+    if (visualMode === "auto" && activeTrackId && activeTrackId !== selected.id && !isVideo) {
+      const candidates = themes.filter((item) => item.id !== theme);
+      setTheme((candidates.length ? candidates : themes)[Math.floor(Math.random() * (candidates.length || themes.length))].id);
+    }
     if (isVideo) audio?.pause(); else video?.pause();
     setLyrics([]);
     setLyricOffset(0);
     setLyricState(isVideo ? "missing" : selected.nativePath ? "loading" : "missing");
-    pendingResumeRef.current = selected.nativePath && rememberProgress ? selected.progressMs ?? null : null;
     media.src = selected.url;
     media.load();
     setTrack({ title: selected.title, artist: selected.artist });
@@ -598,14 +636,19 @@ export default function App() {
     setEffectsOpen(false);
     if (openPlayer) setPage("player");
     if (isVideo) setNotice("正在载入视频"); else void loadMatchedLyrics(selected, lyricRequest);
+    if (metadataEnrichmentTimerRef.current) window.clearTimeout(metadataEnrichmentTimerRef.current);
     if (selected.nativePath && !selected.coverUrl && isTauriRuntime()) {
-      void enrichDesktopTrackMetadata(selected.nativePath).then((enriched) => {
-        if (!enriched) return;
-        const next = toLocalTrack(enriched);
-        setLibrary((items) => items.map((item) => item.id === next.id ? next : item));
-        setActivePlaylistTracks((items) => items.map((item) => item.id === next.id ? next : item));
-        setActiveSmartCollection((collection) => collection ? { ...collection, tracks: collection.tracks.map((item) => item.id === next.id ? next : item) } : collection);
-      }).catch(() => undefined);
+      // Do not compete with first-frame media decode and window interactions.
+      metadataEnrichmentTimerRef.current = window.setTimeout(() => {
+        if (playbackRequest !== playbackRequestRef.current) return;
+        void enrichDesktopTrackMetadata(selected.nativePath!).then((enriched) => {
+          if (!enriched) return;
+          const next = toLocalTrack(enriched);
+          setLibrary((items) => items.map((item) => item.id === next.id ? next : item));
+          setActivePlaylistTracks((items) => items.map((item) => item.id === next.id ? next : item));
+          setActiveSmartCollection((collection) => collection ? { ...collection, tracks: collection.tracks.map((item) => item.id === next.id ? next : item) } : collection);
+        }).catch(() => undefined);
+      }, 800);
     }
     if (selected.nativePath && isTauriRuntime()) {
       void recordDesktopPlayback(selected.nativePath);
@@ -700,14 +743,25 @@ export default function App() {
     if (effectiveTheme === "wave") return <WaveTheme analysisRef={analysisRef} playing={playing} />;
     if (effectiveTheme === "particles") return <ParticlesTheme analysisRef={analysisRef} playing={playing} />;
     if (effectiveTheme === "spectrum") return <SpectrumRingTheme analysisRef={analysisRef} text={currentLyric} />;
-    return <TunnelGridTheme analysisRef={analysisRef} playing={playing} />;
+    if (effectiveTheme === "tunnel") return <TunnelGridTheme analysisRef={analysisRef} playing={playing} />;
+    return <MatrixEarthTheme analysisRef={analysisRef} lyrics={lyrics} lyricIndex={lyricIndex} playing={playing} />;
   };
 
   const switchTheme = (nextTheme: ThemeId) => {
     const item = themes.find((candidate) => candidate.id === nextTheme);
     setTheme(nextTheme);
+    setVisualMode(nextTheme);
     setReduceMotion(false);
     setNotice(`已切换至${item?.label ?? "新"}特效`);
+  };
+
+  const switchVisualMode = (nextMode: VisualMode) => {
+    if (nextMode === "auto") {
+      setVisualMode("auto");
+      setNotice("已启用自动视觉模式 · 切歌时会随机切换特效");
+      return;
+    }
+    switchTheme(nextMode);
   };
 
   const toggleFullscreen = async () => {
@@ -723,7 +777,7 @@ export default function App() {
     <main className="player-shell" onContextMenu={(event) => event.preventDefault()} onPointerMove={revealControls} onPointerDown={revealControls}>
       <video ref={videoRef} className={page === "player" && activeIsVideo ? "video-player" : "video-player is-hidden"} preload="metadata" playsInline onPlay={onVideoPlay} onPause={onVideoPause} onLoadedMetadata={onVideoMetadata} onEnded={onVideoEnded} onSeeking={onVideoSeeking} onSeeked={onVideoSeeking} />
       {page === "player" ? <>
-        {!activeIsVideo && <><div className="ambient ambient-one" /><div className="ambient ambient-two" /><section className="visual-layer">{showTheme()}</section>{effectiveTheme !== "spatial" && effectiveTheme !== "spectrum" && <LyricGather key={currentLyric} text={currentLyric} />}</>}
+        {!activeIsVideo && <><div className="ambient ambient-one" /><div className="ambient ambient-two" /><section className="visual-layer">{showTheme()}</section>{effectiveTheme !== "spatial" && effectiveTheme !== "spectrum" && effectiveTheme !== "earth" && <LyricGather key={currentLyric} text={currentLyric} />}</>}
 
         <header className={`topbar ${controlsVisible ? "" : "is-hidden"}`}>
           <div className="track-meta">
@@ -769,7 +823,7 @@ export default function App() {
           <span className="time-box">{readableTime(position)} / {readableTime(duration)}</span>
         </section>
       </> : <>
-        <BrowseViews page={page} library={library} playlists={playlists} activePlaylist={activePlaylist} activePlaylistTracks={activePlaylistTracks} activeSmartCollection={activeSmartCollection} currentTrackId={activeTrackId} playing={playing} theme={theme} reduceMotion={reduceMotion} hideDelay={hideDelay} rememberProgress={rememberProgress} sleepTimerMinutes={sleepTimerMinutes} language={language} libraryFolders={libraryFolders} libraryStatus={libraryStatus} onNavigate={setPage} onOpenPlaylist={(playlistId) => { void openPlaylist(playlistId); }} onOpenSmartCollection={(kind) => { void openSmartCollection(kind); }} onImport={() => { void importMusic(); }} onPlayTrack={(selected) => { void playTrack(selected); }} onPlayPlaylistTrack={(selected) => { void playTrack(selected, activePlaylistTracks); }} onPlaySmartTrack={(selected) => { void playTrack(selected, activeSmartCollection?.tracks ?? []); }} onToggleFavorite={toggleFavorite} onCreatePlaylist={(title, description, cover, trackIds) => createPlaylist(title, description, cover, trackIds)} onChoosePlaylistCover={choosePlaylistCover} onTheme={switchTheme} onReduceMotion={setReduceMotion} onHideDelay={setHideDelay} onRememberProgress={setRememberProgress} onSleepTimer={setSleepTimerMinutes} onLanguage={setLanguage} onAddLibraryFolder={() => { void importMusic(); }} onSyncLibrary={() => { void syncLibrary(); }} onRemoveLibraryFolder={(directory) => { void removeLibraryFolder(directory); }} />
+        <BrowseViews page={page} library={library} playlists={playlists} activePlaylist={activePlaylist} activePlaylistTracks={activePlaylistTracks} activeSmartCollection={activeSmartCollection} smartCollectionCovers={smartCollectionCovers} playlistCovers={playlistCovers} currentTrackId={activeTrackId} playing={playing} visualMode={visualMode} reduceMotion={reduceMotion} hideDelay={hideDelay} sleepTimerMinutes={sleepTimerMinutes} language={language} libraryFolders={libraryFolders} libraryStatus={libraryStatus} onNavigate={setPage} onOpenPlaylist={(playlistId) => { void openPlaylist(playlistId); }} onOpenSmartCollection={(kind) => { void openSmartCollection(kind); }} onImport={() => { void importMusic(); }} onPlayTrack={(selected) => { void playTrack(selected); }} onPlayPlaylistTrack={(selected) => { void playTrack(selected, activePlaylistTracks); }} onPlaySmartTrack={(selected) => { void playTrack(selected, activeSmartCollection?.tracks ?? []); }} onToggleFavorite={toggleFavorite} onCreatePlaylist={(title, description, cover, trackIds) => createPlaylist(title, description, cover, trackIds)} onChoosePlaylistCover={choosePlaylistCover} onVisualMode={switchVisualMode} onReduceMotion={setReduceMotion} onHideDelay={setHideDelay} onSleepTimer={setSleepTimerMinutes} onLanguage={setLanguage} onAddLibraryFolder={() => { void importMusic(); }} onSyncLibrary={() => { void syncLibrary(); }} onRemoveLibraryFolder={(directory) => { void removeLibraryFolder(directory); }} />
         {hasAudio && <div className="mini-player" role="button" tabIndex={0} onClick={() => setPage("player")} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setPage("player"); } }}>
           <CoverDot coverUrl={library.find((item) => item.id === activeTrackId)?.coverUrl} /><span className="mini-track-meta"><strong>{track.title}</strong><small>{track.artist}</small></span>
           <span className="mini-controls" onClick={(event) => event.stopPropagation()}>
