@@ -48,6 +48,9 @@ coverage/
 src-tauri/.cargo/
 src-tauri/.tauri/
 
+# Local working documents
+doc/
+
 # Package manager lock files (optional, uncomment if not using version control)
 # bun.lock
 # pnpm-lock.yaml
