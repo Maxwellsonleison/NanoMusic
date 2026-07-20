@@ -61,7 +61,7 @@ struct TrackMetadata {
     media_kind: String,
 }
 
-fn database(app: &AppHandle) -> Result<Connection, String> {
+pub(crate) fn database(app: &AppHandle) -> Result<Connection, String> {
     let directory = app.path().app_data_dir().map_err(|error| error.to_string())?;
     fs::create_dir_all(&directory).map_err(|error| error.to_string())?;
     let connection = Connection::open(directory.join("library.sqlite3")).map_err(|error| error.to_string())?;
@@ -113,6 +113,23 @@ fn database(app: &AppHandle) -> Result<Connection, String> {
           track_path TEXT NOT NULL REFERENCES library_tracks(path) ON DELETE CASCADE,
           position INTEGER NOT NULL,
           PRIMARY KEY (day_key, track_path)
+        );
+        CREATE TABLE IF NOT EXISTS visual_libraries (
+          path TEXT PRIMARY KEY NOT NULL,
+          provider TEXT NOT NULL DEFAULT 'wallpaper-engine',
+          added_at_ms INTEGER NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS visual_resources (
+          id TEXT PRIMARY KEY NOT NULL,
+          library_root TEXT NOT NULL,
+          project_directory TEXT NOT NULL,
+          kind TEXT NOT NULL,
+          title TEXT NOT NULL,
+          entry_file TEXT NOT NULL,
+          preview_file TEXT,
+          supports_audio INTEGER NOT NULL DEFAULT 0,
+          modified_ms INTEGER NOT NULL DEFAULT 0,
+          indexed_at_ms INTEGER NOT NULL
         );"
     ).map_err(|error| error.to_string())?;
     let _ = connection.execute("ALTER TABLE library_tracks ADD COLUMN progress_ms INTEGER NOT NULL DEFAULT 0", []);
@@ -132,7 +149,9 @@ fn database(app: &AppHandle) -> Result<Connection, String> {
     connection.execute_batch(
         "CREATE INDEX IF NOT EXISTS idx_library_tracks_title ON library_tracks(title COLLATE NOCASE);
          CREATE INDEX IF NOT EXISTS idx_library_tracks_root ON library_tracks(library_root);
-         CREATE INDEX IF NOT EXISTS idx_library_tracks_album_cover ON library_tracks(artist, album, cover_path);"
+         CREATE INDEX IF NOT EXISTS idx_library_tracks_album_cover ON library_tracks(artist, album, cover_path);
+         CREATE INDEX IF NOT EXISTS idx_visual_resources_root ON visual_resources(library_root);
+         CREATE INDEX IF NOT EXISTS idx_visual_resources_title ON visual_resources(title COLLATE NOCASE);"
     ).map_err(|error| error.to_string())?;
     normalize_legacy_windows_paths(&connection)?;
     Ok(connection)

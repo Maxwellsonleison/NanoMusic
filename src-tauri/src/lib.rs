@@ -1,11 +1,29 @@
 mod library;
+mod visuals;
+
+use tauri::{Manager, WebviewUrl, WebviewWindowBuilder};
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        .register_uri_scheme_protocol("nanovisual", |context, request| visuals::serve_visual_resource(context.app_handle(), request))
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_persisted_scope::init())
         .plugin(tauri_plugin_dialog::init())
+        .setup(|app| {
+            let window = match app.get_webview_window("main") {
+                Some(window) => window,
+                None => WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
+                    .title("NanoMusic")
+                    .inner_size(1280.0, 820.0)
+                    .min_inner_size(960.0, 640.0)
+                    .resizable(true)
+                    .build()?,
+            };
+            window.show()?;
+            window.set_focus()?;
+            Ok(())
+        })
         .invoke_handler(tauri::generate_handler![
             library::list_library,
             library::list_media_directories,
@@ -20,6 +38,11 @@ pub fn run() {
             library::create_playlist,
             library::get_playlist_tracks,
             library::get_daily_recommendations,
+            visuals::list_visual_libraries,
+            visuals::list_visual_resources,
+            visuals::scan_visual_directory,
+            visuals::sync_visual_libraries,
+            visuals::remove_visual_library,
         ])
         .run(tauri::generate_context!())
         .expect("error while running NanoMusic");

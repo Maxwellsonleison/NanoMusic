@@ -34,3 +34,25 @@ Thumbs.db
 .vscode/
 *.swp
 *.swo
+
+# Local tool and IDE caches
+.codex-target/
+.codex/
+.agents/
+.bun/
+.bun-cache/
+.turbo/
+coverage/
+*.lcov
+*.profraw
+src-tauri/.cargo/
+src-tauri/.tauri/
+
+# Package manager lock files (optional, uncomment if not using version control)
+# bun.lock
+# pnpm-lock.yaml
+# yarn.lock
+
+# Build artifacts and TypeScript outputs
+*.tsbuildinfo
+.tsc-out/

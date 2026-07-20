@@ -7,6 +7,8 @@ import WaveTheme from "./themes/WaveTheme";
 import SpectrumRingTheme from "./themes/SpectrumRingTheme";
 import TunnelGridTheme from "./themes/TunnelGridTheme";
 import MatrixEarthTheme from "./themes/MatrixEarthTheme";
+import RainWindowTheme from "./themes/RainWindowTheme";
+import ExternalVisualTheme from "./themes/ExternalVisualTheme";
 import BrowseViews from "./BrowseViews";
 import type { AppPage, LocalTrack, PlaylistCover, SmartCollectionCover } from "./BrowseViews";
 import { demoLyrics, lyricIndexAt, parseLrc } from "./lib/lyrics";
@@ -14,6 +16,8 @@ import { readPreference, writePreference } from "./lib/preferences";
 import { chooseDesktopAudio, isTauriRuntime } from "./lib/nativeDialog";
 import { chooseAndScanDesktopDirectory, choosePlaylistCover, createDesktopPlaylist, desktopMediaUrl, enrichDesktopTrackMetadata, getDailyRecommendations, getDesktopPlaylistTracks, listDesktopLibrary, listDesktopLibraryFolders, listDesktopPlaylists, loadDesktopTrackLyrics, persistDesktopFavorite, recordDesktopPlayback, removeDesktopLibraryFolder, syncDesktopLibrary } from "./lib/desktopLibrary";
 import type { DesktopLibraryFolder, DesktopLibraryTrack, DesktopPlaylist } from "./lib/desktopLibrary";
+import { chooseAndScanVisualDirectory, listExternalVisualResources, listVisualLibraries, removeVisualLibrary, syncVisualLibraries, visualFileUrl } from "./lib/visualLibrary";
+import type { ExternalVisualResource, VisualLibraryFolder } from "./lib/visualLibrary";
 import type { AnalysisFrame, LyricLine, ThemeId } from "./types";
 
 const themes: Array<{ id: ThemeId; label: string; detail: string }> = [
@@ -24,6 +28,7 @@ const themes: Array<{ id: ThemeId; label: string; detail: string }> = [
   { id: "spectrum", label: "环形频谱", detail: "Canvas" },
   { id: "tunnel", label: "霓虹隧道", detail: "Three.js" },
   { id: "earth", label: "矩阵地球", detail: "Three.js" },
+  { id: "rain", label: "下雨窗户", detail: "Video" },
 ];
 
 const createFrame = (): AnalysisFrame => ({
@@ -37,7 +42,9 @@ const createFrame = (): AnalysisFrame => ({
 });
 
 type LoopMode = "order" | "all" | "single" | "shuffle";
-type VisualMode = ThemeId | "auto";
+type ExternalVisualMode = `external:${string}`;
+type VisualMode = ThemeId | "auto" | ExternalVisualMode;
+type VisualChoice = { id: ThemeId | ExternalVisualMode; label: string; detail: string; previewUrl?: string };
 
 const loopLabels: Record<LoopMode, string> = {
   order: "顺序播放",
@@ -103,6 +110,11 @@ export default function App() {
   const [smartCollectionCovers, setSmartCollectionCovers] = useState<SmartCollectionCover>({});
   const [playlistCovers, setPlaylistCovers] = useState<PlaylistCover>({});
   const [libraryStatus, setLibraryStatus] = useState("");
+  const [visualLibraries, setVisualLibraries] = useState<VisualLibraryFolder[]>([]);
+  const [externalVisuals, setExternalVisuals] = useState<ExternalVisualResource[]>([]);
+  const [visualLibraryStatus, setVisualLibraryStatus] = useState("");
+  const [externalDisclaimerAccepted, setExternalDisclaimerAccepted] = useState(false);
+  const [activeExternalVisualId, setActiveExternalVisualId] = useState<string>();
   const [activeTrackId, setActiveTrackId] = useState<string>();
   const [reduceMotion, setReduceMotion] = useState(false);
   const [hideDelay, setHideDelay] = useState<number | null>(3000);
@@ -117,6 +129,18 @@ export default function App() {
   const [sleepTimerMinutes, setSleepTimerMinutes] = useState(0);
   const [language, setLanguage] = useState("zh-CN");
   const [preferencesReady, setPreferencesReady] = useState(false);
+
+  const visualChoices = useMemo<VisualChoice[]>(() => [
+    ...themes,
+    ...externalVisuals.map((resource) => ({
+      id: `external:${resource.id}` as ExternalVisualMode,
+      label: resource.title,
+      detail: resource.kind === "web" ? "Wallpaper Web" : "Wallpaper Video",
+      previewUrl: visualFileUrl(resource.previewPath),
+    })),
+  ], [externalVisuals]);
+  const activeVisualChoiceId: ThemeId | ExternalVisualMode = activeExternalVisualId ? `external:${activeExternalVisualId}` : theme;
+  const activeExternalVisual = externalVisuals.find((resource) => resource.id === activeExternalVisualId);
 
   const activeIsVideo = library.find((item) => item.id === activeTrackId)?.mediaKind === "video";
   const activeMediaElement = () => activeIsVideo ? videoRef.current : audioRef.current;
@@ -214,10 +238,11 @@ export default function App() {
       }
       if (page === "player" && effectsOpen && (event.key === "ArrowLeft" || event.key === "ArrowRight")) {
         event.preventDefault();
-        const index = themes.findIndex((item) => item.id === theme);
+        const index = visualChoices.findIndex((item) => item.id === activeVisualChoiceId);
         const direction = event.key === "ArrowRight" ? 1 : -1;
-        const item = themes[(index + direction + themes.length) % themes.length];
-        setTheme(item.id);
+        const item = visualChoices[(Math.max(0, index) + direction + visualChoices.length) % visualChoices.length];
+        if (item.id.startsWith("external:")) setActiveExternalVisualId(item.id.slice(9));
+        else { setActiveExternalVisualId(undefined); setTheme(item.id as ThemeId); }
         setVisualMode(item.id);
         setReduceMotion(false);
         setNotice(`已切换至${item.label}特效`);
@@ -225,7 +250,7 @@ export default function App() {
     };
     window.addEventListener("keydown", handleKey);
     return () => window.removeEventListener("keydown", handleKey);
-  }, [activeIsVideo, effectsOpen, page, revealControls, theme]);
+  }, [activeIsVideo, activeVisualChoiceId, effectsOpen, page, revealControls, visualChoices]);
 
   useEffect(() => {
     if (!playing || !sleepTimerMinutes) return;
@@ -334,10 +359,12 @@ export default function App() {
 
   useEffect(() => {
     if (!isTauriRuntime()) return;
-    void Promise.all([listDesktopLibrary(), listDesktopLibraryFolders(), listDesktopPlaylists()]).then(([records, folders, savedPlaylists]) => {
+    void Promise.all([listDesktopLibrary(), listDesktopLibraryFolders(), listDesktopPlaylists(), listVisualLibraries(), listExternalVisualResources()]).then(([records, folders, savedPlaylists, savedVisualLibraries, savedExternalVisuals]) => {
       const items = applyDesktopLibrary(records);
       setLibraryFolders(folders);
       setPlaylists(savedPlaylists);
+      setVisualLibraries(savedVisualLibraries);
+      setExternalVisuals(savedExternalVisuals);
       if (items.length) setNotice(`已恢复 ${items.length} 首本地音乐`);
     }).catch(() => setNotice("无法读取本地媒体库，请重新选择音乐目录"));
   }, []);
@@ -346,16 +373,17 @@ export default function App() {
     let disposed = false;
     const restore = async () => {
       try {
-        const [savedTheme, savedVisualMode, savedReduceMotion, savedHideDelay, savedLoopMode] = await Promise.all([
-          readPreference<ThemeId>("theme"), readPreference<VisualMode>("visualMode"), readPreference<boolean>("reduceMotion"), readPreference<number | null>("hideDelay"), readPreference<LoopMode>("loopMode"),
+        const [savedTheme, savedVisualMode, savedReduceMotion, savedHideDelay, savedLoopMode, savedExternalDisclaimer] = await Promise.all([
+          readPreference<ThemeId>("theme"), readPreference<VisualMode>("visualMode"), readPreference<boolean>("reduceMotion"), readPreference<number | null>("hideDelay"), readPreference<LoopMode>("loopMode"), readPreference<boolean>("externalDisclaimerAccepted"),
         ]);
         if (disposed) return;
         if (savedTheme) setTheme(savedTheme);
         if (savedVisualMode === "auto") setVisualMode("auto");
-        else if (savedVisualMode && themes.some((item) => item.id === savedVisualMode)) setVisualMode(savedVisualMode);
+        else if (savedVisualMode && (themes.some((item) => item.id === savedVisualMode) || savedVisualMode.startsWith("external:"))) setVisualMode(savedVisualMode);
         if (typeof savedReduceMotion === "boolean") setReduceMotion(savedReduceMotion);
         if (savedHideDelay === null || typeof savedHideDelay === "number") setHideDelay(savedHideDelay);
         if (savedLoopMode) setLoopMode(savedLoopMode);
+        if (savedExternalDisclaimer === true) setExternalDisclaimerAccepted(true);
       } catch {
         setNotice("浏览器偏好存储不可用，设置只在本次会话生效");
       } finally {
@@ -365,6 +393,12 @@ export default function App() {
     void restore();
     return () => { disposed = true; };
   }, []);
+
+  useEffect(() => {
+    if (!visualMode.startsWith("external:")) return;
+    const resourceId = visualMode.slice(9);
+    if (externalVisuals.some((resource) => resource.id === resourceId)) setActiveExternalVisualId(resourceId);
+  }, [externalVisuals, visualMode]);
 
   useEffect(() => {
     if (!preferencesReady) return;
@@ -620,8 +654,11 @@ export default function App() {
     const playbackRequest = ++playbackRequestRef.current;
     const lyricRequest = ++lyricRequestRef.current;
     if (visualMode === "auto" && activeTrackId && activeTrackId !== selected.id && !isVideo) {
-      const candidates = themes.filter((item) => item.id !== theme);
-      setTheme((candidates.length ? candidates : themes)[Math.floor(Math.random() * (candidates.length || themes.length))].id);
+      const candidates = visualChoices.filter((item) => item.id !== activeVisualChoiceId);
+      const source = candidates.length ? candidates : visualChoices;
+      const next = source[Math.floor(Math.random() * source.length)];
+      if (next.id.startsWith("external:")) setActiveExternalVisualId(next.id.slice(9));
+      else { setActiveExternalVisualId(undefined); setTheme(next.id as ThemeId); }
     }
     if (isVideo) audio?.pause(); else video?.pause();
     setLyrics([]);
@@ -738,21 +775,35 @@ export default function App() {
   const progress = duration ? Math.min(position / duration, 1) : 0;
   const effectiveTheme = reduceMotion ? "wave" : theme;
   const showTheme = () => {
+    if (!reduceMotion && activeExternalVisual) return <ExternalVisualTheme resource={activeExternalVisual} analysisRef={analysisRef} text={currentLyric} playing={playing} track={track} position={position} duration={duration} coverUrl={library.find((item) => item.id === activeTrackId)?.coverUrl} />;
     if (effectiveTheme === "spatial") return <SpatialLyricsTheme analysisRef={analysisRef} lyrics={lyrics} lyricIndex={lyricIndex} />;
     if (effectiveTheme === "ocean") return <OceanGridTheme analysisRef={analysisRef} playing={playing} />;
     if (effectiveTheme === "wave") return <WaveTheme analysisRef={analysisRef} playing={playing} />;
     if (effectiveTheme === "particles") return <ParticlesTheme analysisRef={analysisRef} playing={playing} />;
     if (effectiveTheme === "spectrum") return <SpectrumRingTheme analysisRef={analysisRef} text={currentLyric} />;
     if (effectiveTheme === "tunnel") return <TunnelGridTheme analysisRef={analysisRef} playing={playing} />;
-    return <MatrixEarthTheme analysisRef={analysisRef} lyrics={lyrics} lyricIndex={lyricIndex} playing={playing} />;
+    if (effectiveTheme === "earth") return <MatrixEarthTheme analysisRef={analysisRef} lyrics={lyrics} lyricIndex={lyricIndex} playing={playing} />;
+    return <RainWindowTheme text={currentLyric} playing={playing} />;
   };
 
   const switchTheme = (nextTheme: ThemeId) => {
     const item = themes.find((candidate) => candidate.id === nextTheme);
+    setActiveExternalVisualId(undefined);
     setTheme(nextTheme);
     setVisualMode(nextTheme);
     setReduceMotion(false);
     setNotice(`已切换至${item?.label ?? "新"}特效`);
+  };
+
+  const switchVisualChoice = (nextVisual: ThemeId | ExternalVisualMode) => {
+    if (!nextVisual.startsWith("external:")) { switchTheme(nextVisual as ThemeId); return; }
+    const resourceId = nextVisual.slice(9);
+    const resource = externalVisuals.find((item) => item.id === resourceId);
+    if (!resource) return;
+    setActiveExternalVisualId(resourceId);
+    setVisualMode(nextVisual);
+    setReduceMotion(false);
+    setNotice(`已切换至${resource.title}第三方特效`);
   };
 
   const switchVisualMode = (nextMode: VisualMode) => {
@@ -761,7 +812,38 @@ export default function App() {
       setNotice("已启用自动视觉模式 · 切歌时会随机切换特效");
       return;
     }
-    switchTheme(nextMode);
+    switchVisualChoice(nextMode);
+  };
+
+  const addVisualLibrary = async () => {
+    try {
+      const resources = await chooseAndScanVisualDirectory();
+      if (!resources) return;
+      const libraries = await listVisualLibraries();
+      setExternalVisuals(resources);
+      setVisualLibraries(libraries);
+      setVisualLibraryStatus(`扫描完成 · 已载入 ${resources.length} 个受支持资源`);
+    } catch (error) { setVisualLibraryStatus(operationError(error, "第三方资源目录扫描失败")); }
+  };
+
+  const refreshVisualLibraries = async () => {
+    setVisualLibraryStatus("正在扫描第三方视觉资源…");
+    try {
+      const [resources, libraries] = await Promise.all([syncVisualLibraries(), listVisualLibraries()]);
+      setExternalVisuals(resources);
+      setVisualLibraries(libraries);
+      setVisualLibraryStatus(`扫描完成 · 已载入 ${resources.length} 个受支持资源`);
+    } catch (error) { setVisualLibraryStatus(operationError(error, "第三方资源更新失败")); }
+  };
+
+  const deleteVisualLibrary = async (directory: string) => {
+    try {
+      const resources = await removeVisualLibrary(directory);
+      setExternalVisuals(resources);
+      setVisualLibraries(await listVisualLibraries());
+      if (activeExternalVisualId && !resources.some((item) => item.id === activeExternalVisualId)) switchTheme("spatial");
+      setVisualLibraryStatus("第三方资源目录已移除");
+    } catch (error) { setVisualLibraryStatus(operationError(error, "移除第三方资源目录失败")); }
   };
 
   const toggleFullscreen = async () => {
@@ -777,7 +859,7 @@ export default function App() {
     <main className="player-shell" onContextMenu={(event) => event.preventDefault()} onPointerMove={revealControls} onPointerDown={revealControls}>
       <video ref={videoRef} className={page === "player" && activeIsVideo ? "video-player" : "video-player is-hidden"} preload="metadata" playsInline onPlay={onVideoPlay} onPause={onVideoPause} onLoadedMetadata={onVideoMetadata} onEnded={onVideoEnded} onSeeking={onVideoSeeking} onSeeked={onVideoSeeking} />
       {page === "player" ? <>
-        {!activeIsVideo && <><div className="ambient ambient-one" /><div className="ambient ambient-two" /><section className="visual-layer">{showTheme()}</section>{effectiveTheme !== "spatial" && effectiveTheme !== "spectrum" && effectiveTheme !== "earth" && <LyricGather key={currentLyric} text={currentLyric} />}</>}
+        {!activeIsVideo && <><div className="ambient ambient-one" /><div className="ambient ambient-two" /><section className="visual-layer">{showTheme()}</section>{!activeExternalVisual && effectiveTheme !== "spatial" && effectiveTheme !== "spectrum" && effectiveTheme !== "earth" && effectiveTheme !== "rain" && <LyricGather key={currentLyric} text={currentLyric} />}</>}
 
         <header className={`topbar ${controlsVisible ? "" : "is-hidden"}`}>
           <div className="track-meta">
@@ -792,7 +874,7 @@ export default function App() {
           </div>
         </header>
 
-        {!activeIsVideo && effectsOpen && <EffectDeck themes={themes} theme={theme} reduceMotion={reduceMotion} visible={controlsVisible} onSelect={switchTheme} onOverlayHover={(hovering) => { overlayHoverRef.current = hovering; revealControls(); }} />}
+        {!activeIsVideo && effectsOpen && <EffectDeck themes={visualChoices} theme={activeVisualChoiceId} reduceMotion={reduceMotion} visible={controlsVisible} onSelect={switchVisualChoice} onOverlayHover={(hovering) => { overlayHoverRef.current = hovering; revealControls(); }} />}
 
         {queueOpen && <aside className="queue-drawer" aria-label="播放队列">
           <header><span>播放队列</span><button onClick={() => setQueueOpen(false)} aria-label="关闭队列">×</button></header>
@@ -823,7 +905,7 @@ export default function App() {
           <span className="time-box">{readableTime(position)} / {readableTime(duration)}</span>
         </section>
       </> : <>
-        <BrowseViews page={page} library={library} playlists={playlists} activePlaylist={activePlaylist} activePlaylistTracks={activePlaylistTracks} activeSmartCollection={activeSmartCollection} smartCollectionCovers={smartCollectionCovers} playlistCovers={playlistCovers} currentTrackId={activeTrackId} playing={playing} visualMode={visualMode} reduceMotion={reduceMotion} hideDelay={hideDelay} sleepTimerMinutes={sleepTimerMinutes} language={language} libraryFolders={libraryFolders} libraryStatus={libraryStatus} onNavigate={setPage} onOpenPlaylist={(playlistId) => { void openPlaylist(playlistId); }} onOpenSmartCollection={(kind) => { void openSmartCollection(kind); }} onImport={() => { void importMusic(); }} onPlayTrack={(selected) => { void playTrack(selected); }} onPlayPlaylistTrack={(selected) => { void playTrack(selected, activePlaylistTracks); }} onPlaySmartTrack={(selected) => { void playTrack(selected, activeSmartCollection?.tracks ?? []); }} onToggleFavorite={toggleFavorite} onCreatePlaylist={(title, description, cover, trackIds) => createPlaylist(title, description, cover, trackIds)} onChoosePlaylistCover={choosePlaylistCover} onVisualMode={switchVisualMode} onReduceMotion={setReduceMotion} onHideDelay={setHideDelay} onSleepTimer={setSleepTimerMinutes} onLanguage={setLanguage} onAddLibraryFolder={() => { void importMusic(); }} onSyncLibrary={() => { void syncLibrary(); }} onRemoveLibraryFolder={(directory) => { void removeLibraryFolder(directory); }} />
+        <BrowseViews page={page} library={library} playlists={playlists} activePlaylist={activePlaylist} activePlaylistTracks={activePlaylistTracks} activeSmartCollection={activeSmartCollection} smartCollectionCovers={smartCollectionCovers} playlistCovers={playlistCovers} currentTrackId={activeTrackId} playing={playing} visualMode={visualMode} reduceMotion={reduceMotion} hideDelay={hideDelay} sleepTimerMinutes={sleepTimerMinutes} language={language} libraryFolders={libraryFolders} libraryStatus={libraryStatus} visualLibraries={visualLibraries} externalVisuals={externalVisuals} visualLibraryStatus={visualLibraryStatus} externalDisclaimerAccepted={externalDisclaimerAccepted} onNavigate={setPage} onOpenPlaylist={(playlistId) => { void openPlaylist(playlistId); }} onOpenSmartCollection={(kind) => { void openSmartCollection(kind); }} onImport={() => { void importMusic(); }} onPlayTrack={(selected) => { void playTrack(selected); }} onPlayPlaylistTrack={(selected) => { void playTrack(selected, activePlaylistTracks); }} onPlaySmartTrack={(selected) => { void playTrack(selected, activeSmartCollection?.tracks ?? []); }} onToggleFavorite={toggleFavorite} onCreatePlaylist={(title, description, cover, trackIds) => createPlaylist(title, description, cover, trackIds)} onChoosePlaylistCover={choosePlaylistCover} onVisualMode={(mode) => switchVisualMode(mode as VisualMode)} onReduceMotion={setReduceMotion} onHideDelay={setHideDelay} onSleepTimer={setSleepTimerMinutes} onLanguage={setLanguage} onAddLibraryFolder={() => { void importMusic(); }} onSyncLibrary={() => { void syncLibrary(); }} onRemoveLibraryFolder={(directory) => { void removeLibraryFolder(directory); }} onAddVisualLibrary={() => { void addVisualLibrary(); }} onSyncVisualLibraries={() => { void refreshVisualLibraries(); }} onRemoveVisualLibrary={(directory) => { void deleteVisualLibrary(directory); }} onAcceptExternalDisclaimer={() => { setExternalDisclaimerAccepted(true); void writePreference("externalDisclaimerAccepted", true); }} />
         {hasAudio && <div className="mini-player" role="button" tabIndex={0} onClick={() => setPage("player")} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setPage("player"); } }}>
           <CoverDot coverUrl={library.find((item) => item.id === activeTrackId)?.coverUrl} /><span className="mini-track-meta"><strong>{track.title}</strong><small>{track.artist}</small></span>
           <span className="mini-controls" onClick={(event) => event.stopPropagation()}>
@@ -841,7 +923,7 @@ export default function App() {
 
 function CoverDot({ coverUrl }: { coverUrl?: string }) { return <span className="mini-cover">{coverUrl ? <img src={coverUrl} alt="" /> : "♫"}</span>; }
 
-function EffectDeck({ themes: availableThemes, theme, reduceMotion, visible, onSelect, onOverlayHover }: { themes: typeof themes; theme: ThemeId; reduceMotion: boolean; visible: boolean; onSelect: (id: ThemeId) => void; onOverlayHover: (hovering: boolean) => void }) {
+function EffectDeck({ themes: availableThemes, theme, reduceMotion, visible, onSelect, onOverlayHover }: { themes: VisualChoice[]; theme: ThemeId | ExternalVisualMode; reduceMotion: boolean; visible: boolean; onSelect: (id: ThemeId | ExternalVisualMode) => void; onOverlayHover: (hovering: boolean) => void }) {
   const activeIndex = availableThemes.findIndex((item) => item.id === theme);
   return <section className={`effect-deck ${visible ? "" : "is-hidden"}${reduceMotion ? " reduced" : ""}`} aria-label="视觉特效切换器" onPointerEnter={() => onOverlayHover(true)} onPointerLeave={() => onOverlayHover(false)} onFocus={() => onOverlayHover(true)} onBlur={() => onOverlayHover(false)}>
     {availableThemes.map((item, index) => {
@@ -852,9 +934,11 @@ function EffectDeck({ themes: availableThemes, theme, reduceMotion, visible, onS
       const direction = distance === 0 ? 0 : Math.sign(distance);
       const hidden = depth > 3;
       const horizontalOffset = depth === 0 ? 0 : depth === 1 ? 148 : depth === 2 ? 216 : 276;
+      const maskId = `effect-mask-${item.id.replace(/[^a-zA-Z0-9_-]/g, "-")}`;
+      const builtInClass = item.id.startsWith("external:") ? "external" : item.id;
       return <button key={item.id} className={`effect-card ${distance === 0 ? "active" : ""}${hidden ? " far" : ""}`} onClick={() => onSelect(item.id)} style={{ "--deck-x": `${direction * horizontalOffset}px`, "--deck-y": `${depth * 5}px`, "--deck-scale": String(depth === 0 ? 1 : depth === 1 ? .86 : depth === 2 ? .74 : .64), "--deck-opacity": String(depth === 0 ? 1 : depth === 1 ? .55 : depth === 2 ? .38 : .24), "--deck-blur": `${depth === 0 ? 0 : depth === 1 ? 4 : depth === 2 ? 9 : 14}px`, zIndex: 10 - depth } as React.CSSProperties} aria-pressed={distance === 0}>
-        <span className={`effect-poster ${item.id}`} />
-        {distance === 0 ? <svg className="effect-cutout" viewBox="0 0 216 120" aria-hidden="true"><defs><mask id={`effect-mask-${item.id}`}><rect width="216" height="120" fill="white" /><text x="108" y="70" textAnchor="middle" fill="black">{item.label}</text></mask></defs><rect width="216" height="120" fill="white" mask={`url(#effect-mask-${item.id})`} /></svg> : <span className="effect-card-label">{item.label}</span>}
+        <span className={`effect-poster ${builtInClass}`} style={item.previewUrl ? { backgroundImage: `linear-gradient(rgba(11,9,20,.18),rgba(11,9,20,.52)),url("${item.previewUrl}")` } : undefined} />
+        {distance === 0 ? <svg className="effect-cutout" viewBox="0 0 216 120" aria-hidden="true"><defs><mask id={maskId}><rect width="216" height="120" fill="white" /><text x="108" y="70" textAnchor="middle" fill="black">{item.label}</text></mask></defs><rect width="216" height="120" fill="white" mask={`url(#${maskId})`} /></svg> : <span className="effect-card-label">{item.label}</span>}
       </button>;
     })}
   </section>;
