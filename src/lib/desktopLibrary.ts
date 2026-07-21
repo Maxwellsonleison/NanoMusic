@@ -21,7 +21,7 @@ export type DesktopLibraryTrack = {
 
 export type DesktopLibraryFolder = { path: string; available: boolean };
 export type DesktopPlaylist = { id: number; title: string; description: string; coverPath?: string; trackCount: number };
-export type DesktopArtistProfile = { artist: string; imagePath?: string };
+export type DesktopArtistProfile = { artist: string; imagePath?: string; source?: "lastfm" | "fanart" | "deezer" };
 
 export async function listDesktopLibrary() {
   return invoke<DesktopLibraryTrack[]>("list_library");

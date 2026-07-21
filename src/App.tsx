@@ -420,14 +420,24 @@ export default function App() {
   useEffect(() => {
     if (!isTauriRuntime() || !artistImageOnline || !library.length) return;
     let cancelled = false;
-    const artists = artistRecommendations;
+    const discoveredArtists = [...new Set(library.map((track) => track.artist.trim()).filter((artist) => artist && artist !== "未知艺术家"))];
+    // Put the visible recommendations first, then quietly continue through the
+    // rest of the library. The Rust cache prevents successful lookups from
+    // touching the network again and cools failed lookups down for seven days.
+    const artists = [...artistRecommendations, ...discoveredArtists.filter((artist) => !artistRecommendations.includes(artist))];
     const enrich = async () => {
+      await new Promise<void>((resolve) => window.setTimeout(resolve, 550));
       for (const artist of artists) {
+        if (cancelled) break;
         try {
           const profile = await enrichDesktopArtistImage(artist, lastFmApiKey, fanartApiKey);
-          if (cancelled || !profile.imagePath) continue;
-          setArtistAvatarUrls((current) => ({ ...current, [artist]: desktopMediaUrl(profile.imagePath!) }));
+          if (cancelled) break;
+          const imagePath = profile.imagePath;
+          if (imagePath) setArtistAvatarUrls((current) => ({ ...current, [artist]: desktopMediaUrl(imagePath) }));
         } catch { /* A failed lookup intentionally leaves the artist avatar empty. */ }
+        // Do not flood a provider when a large library is opened. MusicBrainz
+        // additionally enforces its own 1.1 s backend throttle before Fanart.
+        await new Promise<void>((resolve) => window.setTimeout(resolve, 240));
       }
     };
     void enrich();

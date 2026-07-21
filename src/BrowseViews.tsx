@@ -32,6 +32,17 @@ const greedyMatch = (value: string, query: string) => {
   return Boolean(target);
 };
 const trackMatches = (track: LocalTrack, query: string) => query.trim().split(/\s+/).filter(Boolean).every((token) => [track.title, track.artist, track.album ?? ""].some((field) => greedyMatch(field, token)));
+const artistNameCollator = new Intl.Collator("zh-Hans-u-co-pinyin", { numeric: true, sensitivity: "base" });
+const artistIndexLetters = Array.from("ABCDEFGHIJKLMNOPQRSTUVWXYZ");
+const artistInitial = (artist: string) => {
+  const normalized = artist.trim();
+  const first = normalized.charAt(0).toLocaleUpperCase("zh-CN");
+  if (/^[A-Z]$/.test(first)) return first;
+  if (/^[0-9#]/.test(first)) return "#";
+  const letter = artistIndexLetters.find((candidate, index) => artistNameCollator.compare(normalized, candidate) >= 0 && (index === artistIndexLetters.length - 1 || artistNameCollator.compare(normalized, artistIndexLetters[index + 1]) < 0));
+  return letter ?? "#";
+};
+type ArtistSummary = { name: string; trackCount: number; coverUrl?: string; initial: string };
 
 function heroCoverWallStyle(index: number, total: number) {
   const random = (salt: number) => {
@@ -117,10 +128,34 @@ function Home({ library, playlists, smartCollectionCovers, playlistCovers, homeH
   const [coverPath, setCoverPath] = useState<string>();
   const [selectedTracks, setSelectedTracks] = useState<Set<string>>(new Set());
   const [creating, setCreating] = useState(false);
+  const [artistsOpen, setArtistsOpen] = useState(false);
+  const [artistsLeaving, setArtistsLeaving] = useState(false);
   const favoriteCount = library.filter((track) => track.favorite).length;
   const cards = [{ title: "收藏单", caption: `${favoriteCount} 首喜欢的歌`, key: "favorites" as const }, ...(library.length > 10 ? [{ title: "每日十首", caption: "今日随机推荐", key: "daily" as const }] : []), { title: "历史播放", caption: "最近 7 天的播放记录", key: "recent" as const }];
   const artists = recommendedArtists;
+  const allArtists = useMemo(() => {
+    const grouped = new Map<string, ArtistSummary>();
+    for (const track of library) {
+      const name = track.artist.trim();
+      if (!name || name === "未知艺术家" || name === "本地文件") continue;
+      const current = grouped.get(name);
+      grouped.set(name, current ? { ...current, trackCount: current.trackCount + 1, coverUrl: current.coverUrl ?? track.coverUrl } : { name, trackCount: 1, coverUrl: track.coverUrl, initial: artistInitial(name) });
+    }
+    return [...grouped.values()].sort((left, right) => left.initial.localeCompare(right.initial) || artistNameCollator.compare(left.name, right.name));
+  }, [library]);
+  const artistGroups = useMemo(() => {
+    const groups = new Map<string, ArtistSummary[]>();
+    for (const artist of allArtists) groups.set(artist.initial, [...(groups.get(artist.initial) ?? []), artist]);
+    return [...groups.entries()].sort(([left], [right]) => left === "#" ? 1 : right === "#" ? -1 : left.localeCompare(right));
+  }, [allArtists]);
   const closeCreator = () => { setCreatorOpen(false); setPlaylistTitle(""); setPlaylistDescription(""); setCoverPath(undefined); setSelectedTracks(new Set()); };
+  const closeArtists = () => { setArtistsLeaving(true); window.setTimeout(() => { setArtistsOpen(false); setArtistsLeaving(false); }, 260); };
+  useEffect(() => {
+    if (!artistsOpen) return;
+    const close = (event: KeyboardEvent) => { if (event.key === "Escape") closeArtists(); };
+    window.addEventListener("keydown", close);
+    return () => window.removeEventListener("keydown", close);
+  }, [artistsOpen]);
   const submitPlaylist = async () => {
     if (!playlistTitle.trim() || !selectedTracks.size) return;
     setCreating(true);
@@ -129,9 +164,10 @@ function Home({ library, playlists, smartCollectionCovers, playlistCovers, homeH
   return <>
     <section className={homeHeroCoverUrls.length >= 3 ? "home-hero has-album-art" : "home-hero"}><div className="home-hero-copy"><p className="section-kicker">你的音乐空间</p><h1>让每一首歌都有自己的画面</h1><button className="primary-button" onClick={onImport}>导入音乐</button></div>{homeHeroCoverUrls.length >= 3 ? <div className={homeHeroCoverUrls.length > 5 ? "hero-cover-collage is-dense" : "hero-cover-collage"} aria-label={`来自本地曲库的 ${homeHeroCoverUrls.length} 张专辑封面`}><span className="hero-collage-glow" />{homeHeroCoverUrls.map((coverUrl, index) => <img src={coverUrl} alt="" key={coverUrl} className={`hero-cover hero-cover-${index + 1}`} style={homeHeroCoverUrls.length > 5 ? heroCoverWallStyle(index, homeHeroCoverUrls.length) : undefined} loading="eager" decoding="async" />)}</div> : <div className="hero-art" aria-hidden="true"><span>✦</span><span>◌</span><span>✧</span></div>}</section>
     <section className="browse-section"><div className="section-heading"><h2>为你准备</h2></div><div className="card-grid">{cards.map((card) => <button className="media-card" key={card.key} onClick={() => onOpenSmartCollection(card.key)}><Cover title={card.title} coverUrl={smartCollectionCovers[card.key]} empty={!smartCollectionCovers[card.key]} /><strong>{card.title}</strong><span>{card.caption}</span></button>)}</div></section>
-    <section className="browse-section"><div className="section-heading"><h2>艺术家推荐</h2><button onClick={() => onNavigate("list")}>查看歌曲</button></div>{artists.length ? <div className="artist-cards">{artists.map((artist) => <button key={artist} onClick={() => onOpenArtist(artist)}><span className={artistAvatarUrls[artist] ? "artist-avatar has-image" : "artist-avatar"}>{artistAvatarUrls[artist] && <img src={artistAvatarUrls[artist]} alt="" loading="lazy" />}</span><span><strong>{artist}</strong><small>{library.filter((track) => track.artist === artist).length} 首歌曲</small></span></button>)}</div> : <p className="section-empty">导入更多音乐后，会按你的本地艺术家建立推荐。</p>}</section>
+    <section className="browse-section"><div className="section-heading"><h2>艺术家推荐</h2><button onClick={() => setArtistsOpen(true)}>查看全部</button></div>{artists.length ? <div className="artist-cards">{artists.map((artist) => <button key={artist} onClick={() => onOpenArtist(artist)}><span className={artistAvatarUrls[artist] ? "artist-avatar has-image" : "artist-avatar"}>{artistAvatarUrls[artist] && <img src={artistAvatarUrls[artist]} alt="" loading="lazy" />}</span><span><strong>{artist}</strong><small>{library.filter((track) => track.artist === artist).length} 首歌曲</small></span></button>)}</div> : <p className="section-empty">导入更多音乐后，会按你的本地艺术家建立推荐。</p>}</section>
     <section className="browse-section"><div className="section-heading"><h2>我的歌单</h2><button onClick={() => setCreatorOpen(true)}>＋ 新建歌单</button></div>{playlists.length ? <div className="playlist-grid">{playlists.map((playlist) => { const coverUrl = playlist.coverPath ? desktopMediaUrl(playlist.coverPath) : playlistCovers[playlist.id]; return <button className="playlist-card" key={playlist.id} onClick={() => onOpenPlaylist(playlist.id)}><Cover title={playlist.title} coverUrl={coverUrl} empty={!coverUrl} /><strong>{playlist.title}</strong><span>{playlist.description || "未添加描述"}</span><small>{playlist.trackCount} 首歌曲</small></button>; })}</div> : <div className="empty-card"><strong>创建你的第一张歌单</strong><span>从本地歌曲库选择歌曲，加入名称、描述和封面。</span><button onClick={() => setCreatorOpen(true)}>新建歌单</button></div>}</section>
     <section className="browse-section"><div className="section-heading"><h2>最近加入</h2><button onClick={() => onNavigate("list")}>歌曲列表</button></div>{library.length ? <div className="track-preview">{library.slice(0, 5).map((track) => <div className="preview-row" key={track.id}><button className="preview-main" onClick={() => onPlayTrack(track)}><Cover title={track.title} coverUrl={track.coverUrl} small /><span><strong>{track.title}</strong><small>{track.artist}</small></span></button><button className={track.favorite ? "heart active" : "heart"} onClick={() => onToggleFavorite(track.id)} aria-label="切换喜爱">♥</button></div>)}</div> : <div className="empty-card"><strong>还没有本地音乐</strong><span>导入一首歌曲后，它会出现在这里。</span><button onClick={onImport}>选择音频文件</button></div>}</section>
+    {artistsOpen && <section className={artistsLeaving ? "artist-overlay leaving" : "artist-overlay"} role="dialog" aria-modal="true" aria-label="全部艺术家"><div className="artist-overlay-panel"><header><div><p className="section-kicker">本地音乐库</p><h1>全部艺术家</h1><p>{allArtists.length} 位艺术家 · 按名称首字母排列</p></div><button className="artist-overlay-close" onClick={closeArtists} aria-label="关闭全部艺术家">×</button></header><div className="artist-overlay-scroll">{artistGroups.map(([initial, group]) => <section className="artist-index-group" id={`artist-index-${initial}`} key={initial}><h2>{initial}</h2><div className="artist-all-grid">{group.map((artist) => <button key={artist.name} onClick={() => onOpenArtist(artist.name)}><span className={artistAvatarUrls[artist.name] || artist.coverUrl ? "artist-avatar has-image" : "artist-avatar"}>{(artistAvatarUrls[artist.name] || artist.coverUrl) && <img src={artistAvatarUrls[artist.name] || artist.coverUrl} alt="" loading="lazy" />}</span><span><strong>{artist.name}</strong><small>{artist.trackCount} 首歌曲</small></span></button>)}</div></section>)}</div><nav className="artist-index-bar" aria-label="艺术家首字母导航">{artistGroups.map(([initial]) => <button key={initial} onClick={() => document.getElementById(`artist-index-${initial}`)?.scrollIntoView({ block: "start", behavior: "smooth" })}>{initial}</button>)}</nav></div></section>}
     {creatorOpen && <div className="playlist-dialog-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) closeCreator(); }}><section className="playlist-dialog" role="dialog" aria-modal="true" aria-label="新建歌单"><header><div><p className="section-kicker">自定义歌单</p><h2>新建歌单</h2></div><button onClick={closeCreator} aria-label="关闭">×</button></header><label><span>歌单名称</span><input value={playlistTitle} maxLength={60} onChange={(event) => setPlaylistTitle(event.target.value)} placeholder="例如：深夜循环" autoFocus /></label><label><span>描述</span><textarea value={playlistDescription} maxLength={240} onChange={(event) => setPlaylistDescription(event.target.value)} placeholder="为这张歌单写一句说明（可选）" /></label><div className="playlist-cover-picker"><span><strong>歌单封面</strong><small>{coverPath ? coverPath.split(/[\\/]/).pop() : "未选择时优先使用歌单首个真实专辑封面"}</small></span><button className="secondary-button" onClick={() => { void onChoosePlaylistCover().then(setCoverPath); }}>选择图片</button></div><div className="playlist-track-picker"><div><strong>选择歌曲</strong><small>已选 {selectedTracks.size} 首</small></div><div className="playlist-track-list">{library.map((track) => <label key={track.id}><input type="checkbox" checked={selectedTracks.has(track.id)} onChange={() => setSelectedTracks((current) => { const next = new Set(current); if (next.has(track.id)) next.delete(track.id); else next.add(track.id); return next; })} /><Cover title={track.title} coverUrl={track.coverUrl} small /><span><strong>{track.title}</strong><small>{track.artist}</small></span></label>)}</div></div><footer><button className="secondary-button" onClick={closeCreator}>取消</button><button className="primary-button" disabled={!playlistTitle.trim() || !selectedTracks.size || creating} onClick={() => { void submitPlaylist(); }}>{creating ? "正在创建…" : `创建歌单（${selectedTracks.size}）`}</button></footer></section></div>}
   </>;
 }
