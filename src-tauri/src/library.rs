@@ -21,6 +21,8 @@ pub struct LibraryTrack {
     pub play_count: u32,
     pub progress_ms: u64,
     pub last_played_ms: Option<i64>,
+    pub added_at_ms: Option<i64>,
+    pub favorite_at_ms: Option<i64>,
     pub quality_label: Option<String>,
     pub media_kind: String,
 }
@@ -83,13 +85,15 @@ pub(crate) fn database(app: &AppHandle) -> Result<Connection, String> {
           file_size INTEGER,
           file_modified_ms INTEGER,
           favorite INTEGER NOT NULL DEFAULT 0,
+          favorite_at_ms INTEGER,
           play_count INTEGER NOT NULL DEFAULT 0,
           progress_ms INTEGER NOT NULL DEFAULT 0,
           last_played_ms INTEGER,
           quality_label TEXT,
           media_kind TEXT NOT NULL DEFAULT 'audio',
           quality_profiled INTEGER NOT NULL DEFAULT 0,
-          indexed_at_ms INTEGER NOT NULL
+          indexed_at_ms INTEGER NOT NULL,
+          added_at_ms INTEGER NOT NULL
         );
         CREATE TABLE IF NOT EXISTS library_folders (
           path TEXT PRIMARY KEY NOT NULL,
@@ -146,8 +150,17 @@ pub(crate) fn database(app: &AppHandle) -> Result<Connection, String> {
     let _ = connection.execute("ALTER TABLE library_tracks ADD COLUMN quality_label TEXT", []);
     let _ = connection.execute("ALTER TABLE library_tracks ADD COLUMN media_kind TEXT NOT NULL DEFAULT 'audio'", []);
     let _ = connection.execute("ALTER TABLE library_tracks ADD COLUMN quality_profiled INTEGER NOT NULL DEFAULT 0", []);
+    let _ = connection.execute("ALTER TABLE library_tracks ADD COLUMN added_at_ms INTEGER", []);
+    let _ = connection.execute("ALTER TABLE library_tracks ADD COLUMN favorite_at_ms INTEGER", []);
+    // Older databases did not preserve an import timestamp. Their SQLite rowid
+    // reflects insertion order, which gives existing libraries a stable baseline;
+    // newly scanned tracks receive an actual timestamp below.
+    connection.execute("UPDATE library_tracks SET added_at_ms=rowid WHERE added_at_ms IS NULL", []).map_err(|error| error.to_string())?;
+    connection.execute("UPDATE library_tracks SET favorite_at_ms=rowid WHERE favorite=1 AND favorite_at_ms IS NULL", []).map_err(|error| error.to_string())?;
+    connection.execute("UPDATE library_tracks SET favorite_at_ms=NULL WHERE favorite=0", []).map_err(|error| error.to_string())?;
     connection.execute_batch(
         "CREATE INDEX IF NOT EXISTS idx_library_tracks_title ON library_tracks(title COLLATE NOCASE);
+         CREATE INDEX IF NOT EXISTS idx_library_tracks_added_at ON library_tracks(added_at_ms);
          CREATE INDEX IF NOT EXISTS idx_library_tracks_root ON library_tracks(library_root);
          CREATE INDEX IF NOT EXISTS idx_library_tracks_album_cover ON library_tracks(artist, album, cover_path);
          CREATE INDEX IF NOT EXISTS idx_visual_resources_root ON visual_resources(library_root);
@@ -342,10 +355,10 @@ fn sync_root(connection: &mut Connection, root: &Path, cache_directory: &Path) -
     for track in scanned {
         let Some(metadata) = track.metadata else { continue; };
         transaction.execute(
-            "INSERT INTO library_tracks (path, library_root, title, artist, album, cover_path, duration_ms, lyric_path, lyric_cache, quality_label, media_kind, quality_profiled, file_size, file_modified_ms, indexed_at_ms)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, 1, ?12, ?13, ?14)
+            "INSERT INTO library_tracks (path, library_root, title, artist, album, cover_path, duration_ms, lyric_path, lyric_cache, quality_label, media_kind, quality_profiled, file_size, file_modified_ms, indexed_at_ms, added_at_ms)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, 1, ?12, ?13, ?14, ?15)
              ON CONFLICT(path) DO UPDATE SET library_root=excluded.library_root, title=excluded.title, artist=excluded.artist, album=excluded.album, cover_path=excluded.cover_path, duration_ms=excluded.duration_ms, lyric_path=excluded.lyric_path, lyric_cache=excluded.lyric_cache, quality_label=excluded.quality_label, media_kind=excluded.media_kind, quality_profiled=excluded.quality_profiled, file_size=excluded.file_size, file_modified_ms=excluded.file_modified_ms, indexed_at_ms=excluded.indexed_at_ms",
-            params![track.path, root_path, metadata.title, metadata.artist, metadata.album, metadata.cover_path, metadata.duration_ms.map(|value| value as i64), metadata.lyric_path, metadata.lyric_cache, metadata.quality_label, metadata.media_kind, track.file_size, track.file_modified_ms, now_ms()],
+            params![track.path, root_path, metadata.title, metadata.artist, metadata.album, metadata.cover_path, metadata.duration_ms.map(|value| value as i64), metadata.lyric_path, metadata.lyric_cache, metadata.quality_label, metadata.media_kind, track.file_size, track.file_modified_ms, now_ms(), now_ms()],
         ).map_err(|error| error.to_string())?;
     }
     for path in known.into_keys().filter(|path| !discovered.contains(path)) {
@@ -363,13 +376,13 @@ fn query_tracks(connection: &Connection) -> Result<Vec<LibraryTrack>, String> {
                   WHERE shared.artist = track.artist AND shared.album = track.album AND shared.cover_path IS NOT NULL
                   LIMIT 1
                 )) ELSE track.cover_path END AS resolved_cover_path,
-                track.duration_ms, track.lyric_path, track.favorite, track.play_count, track.progress_ms, track.last_played_ms, track.quality_label, track.media_kind
-         FROM library_tracks AS track ORDER BY track.favorite DESC, track.last_played_ms DESC, track.title COLLATE NOCASE"
+                track.duration_ms, track.lyric_path, track.favorite, track.play_count, track.progress_ms, track.last_played_ms, track.added_at_ms, track.favorite_at_ms, track.quality_label, track.media_kind
+         FROM library_tracks AS track ORDER BY track.title COLLATE NOCASE, track.artist COLLATE NOCASE, track.path COLLATE NOCASE"
     ).map_err(|error| error.to_string())?;
     let rows = statement.query_map([], |row| Ok(LibraryTrack {
         path: row.get(0)?, title: row.get(1)?, artist: row.get(2)?, album: row.get(3)?,
         cover_path: row.get(4)?, duration_ms: row.get::<_, Option<i64>>(5)?.map(|value| value.max(0) as u64), lyric_path: row.get(6)?,
-        favorite: row.get::<_, i64>(7)? != 0, play_count: row.get::<_, i64>(8)?.max(0) as u32, progress_ms: row.get::<_, i64>(9)?.max(0) as u64, last_played_ms: row.get(10)?, quality_label: row.get(11)?, media_kind: row.get(12)?,
+        favorite: row.get::<_, i64>(7)? != 0, play_count: row.get::<_, i64>(8)?.max(0) as u32, progress_ms: row.get::<_, i64>(9)?.max(0) as u64, last_played_ms: row.get(10)?, added_at_ms: row.get(11)?, favorite_at_ms: row.get(12)?, quality_label: row.get(13)?, media_kind: row.get(14)?,
     })).map_err(|error| error.to_string())?;
     rows.collect::<Result<Vec<_>, _>>().map_err(|error| error.to_string())
 }
@@ -560,7 +573,18 @@ pub async fn enrich_track_metadata(app: AppHandle, path: String) -> Result<Optio
 
 #[tauri::command]
 pub fn set_favorite(app: AppHandle, path: String, favorite: bool) -> Result<(), String> {
-    database(&app)?.execute("UPDATE library_tracks SET favorite=?2 WHERE path=?1", params![path, favorite as i64]).map_err(|error| error.to_string())?; Ok(())
+    database(&app)?.execute(
+        "UPDATE library_tracks
+         SET favorite=?2,
+             favorite_at_ms=CASE
+               WHEN ?2=0 THEN NULL
+               WHEN favorite=0 THEN ?3
+               ELSE favorite_at_ms
+             END
+         WHERE path=?1",
+        params![path, favorite as i64, now_ms()],
+    ).map_err(|error| error.to_string())?;
+    Ok(())
 }
 
 #[tauri::command]
@@ -616,6 +640,52 @@ pub fn create_playlist(app: AppHandle, title: String, description: String, cover
 }
 
 #[tauri::command]
+pub fn update_playlist(app: AppHandle, playlist_id: i64, title: String, description: String, cover_source_path: Option<String>) -> Result<Vec<LibraryPlaylist>, String> {
+    let title = title.trim();
+    if title.is_empty() { return Err("请填写歌单名称".to_string()); }
+    if title.chars().count() > 60 { return Err("歌单名称不能超过 60 个字符".to_string()); }
+    if description.chars().count() > 240 { return Err("歌单描述不能超过 240 个字符".to_string()); }
+    let new_cover_path = copy_playlist_cover(&app, cover_source_path)?;
+    let connection = database(&app)?;
+    let changed = connection.execute(
+        "UPDATE library_playlists SET title=?2, description=?3, cover_path=COALESCE(?4, cover_path) WHERE id=?1",
+        params![playlist_id, title, description.trim(), new_cover_path],
+    ).map_err(|error| error.to_string())?;
+    if changed == 0 { return Err("未找到要编辑的歌单".to_string()); }
+    query_playlists(&connection)
+}
+
+#[tauri::command]
+pub fn replace_playlist_tracks(app: AppHandle, playlist_id: i64, track_paths: Vec<String>) -> Result<Vec<LibraryPlaylist>, String> {
+    let mut connection = database(&app)?;
+    let transaction = connection.transaction().map_err(|error| error.to_string())?;
+    let exists: bool = transaction.query_row("SELECT EXISTS(SELECT 1 FROM library_playlists WHERE id=?1)", params![playlist_id], |row| row.get(0)).map_err(|error| error.to_string())?;
+    if !exists { return Err("未找到要编辑的歌单".to_string()); }
+    transaction.execute("DELETE FROM library_playlist_tracks WHERE playlist_id=?1", params![playlist_id]).map_err(|error| error.to_string())?;
+    let mut seen = HashSet::new();
+    for (position, path) in track_paths.into_iter().enumerate() {
+        if !seen.insert(path.clone()) { continue; }
+        transaction.execute(
+            "INSERT OR IGNORE INTO library_playlist_tracks (playlist_id, track_path, position) SELECT ?1, path, ?2 FROM library_tracks WHERE path=?3",
+            params![playlist_id, position as i64, path],
+        ).map_err(|error| error.to_string())?;
+    }
+    transaction.commit().map_err(|error| error.to_string())?;
+    query_playlists(&connection)
+}
+
+#[tauri::command]
+pub fn delete_playlist(app: AppHandle, playlist_id: i64) -> Result<Vec<LibraryPlaylist>, String> {
+    let mut connection = database(&app)?;
+    let transaction = connection.transaction().map_err(|error| error.to_string())?;
+    transaction.execute("DELETE FROM library_playlist_tracks WHERE playlist_id=?1", params![playlist_id]).map_err(|error| error.to_string())?;
+    let changed = transaction.execute("DELETE FROM library_playlists WHERE id=?1", params![playlist_id]).map_err(|error| error.to_string())?;
+    if changed == 0 { return Err("未找到要删除的歌单".to_string()); }
+    transaction.commit().map_err(|error| error.to_string())?;
+    query_playlists(&connection)
+}
+
+#[tauri::command]
 pub fn get_playlist_tracks(app: AppHandle, playlist_id: i64) -> Result<Vec<LibraryTrack>, String> {
     let connection = database(&app)?;
     let mut statement = connection.prepare(
@@ -625,7 +695,7 @@ pub fn get_playlist_tracks(app: AppHandle, playlist_id: i64) -> Result<Vec<Libra
                   WHERE shared.artist = track.artist AND shared.album = track.album AND shared.cover_path IS NOT NULL
                   LIMIT 1
                 )) ELSE track.cover_path END,
-                track.duration_ms, track.lyric_path, track.favorite, track.play_count, track.progress_ms, track.last_played_ms, track.quality_label, track.media_kind
+                track.duration_ms, track.lyric_path, track.favorite, track.play_count, track.progress_ms, track.last_played_ms, track.added_at_ms, track.favorite_at_ms, track.quality_label, track.media_kind
          FROM library_playlist_tracks AS member
          JOIN library_tracks AS track ON track.path = member.track_path
          WHERE member.playlist_id = ?1 ORDER BY member.position"
@@ -633,7 +703,7 @@ pub fn get_playlist_tracks(app: AppHandle, playlist_id: i64) -> Result<Vec<Libra
     let rows = statement.query_map(params![playlist_id], |row| Ok(LibraryTrack {
         path: row.get(0)?, title: row.get(1)?, artist: row.get(2)?, album: row.get(3)?, cover_path: row.get(4)?,
         duration_ms: row.get::<_, Option<i64>>(5)?.map(|value| value.max(0) as u64), lyric_path: row.get(6)?, favorite: row.get::<_, i64>(7)? != 0,
-        play_count: row.get::<_, i64>(8)?.max(0) as u32, progress_ms: row.get::<_, i64>(9)?.max(0) as u64, last_played_ms: row.get(10)?, quality_label: row.get(11)?, media_kind: row.get(12)?,
+        play_count: row.get::<_, i64>(8)?.max(0) as u32, progress_ms: row.get::<_, i64>(9)?.max(0) as u64, last_played_ms: row.get(10)?, added_at_ms: row.get(11)?, favorite_at_ms: row.get(12)?, quality_label: row.get(13)?, media_kind: row.get(14)?,
     })).map_err(|error| error.to_string())?;
     rows.collect::<Result<Vec<_>, _>>().map_err(|error| error.to_string())
 }

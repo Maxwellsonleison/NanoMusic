@@ -13,6 +13,8 @@ export type DesktopLibraryTrack = {
   playCount: number;
   progressMs: number;
   lastPlayedMs?: number;
+  addedAtMs?: number;
+  favoriteAtMs?: number;
   qualityLabel?: "hq" | "hires";
   mediaKind: "audio" | "video";
 };
@@ -39,6 +41,18 @@ export async function choosePlaylistCover() {
 
 export async function createDesktopPlaylist(title: string, description: string, coverSourcePath: string | undefined, trackPaths: string[]) {
   return invoke<DesktopPlaylist[]>("create_playlist", { title, description, coverSourcePath, trackPaths });
+}
+
+export async function updateDesktopPlaylist(playlistId: number, title: string, description: string, coverSourcePath?: string) {
+  return invoke<DesktopPlaylist[]>("update_playlist", { playlistId, title, description, coverSourcePath });
+}
+
+export async function replaceDesktopPlaylistTracks(playlistId: number, trackPaths: string[]) {
+  return invoke<DesktopPlaylist[]>("replace_playlist_tracks", { playlistId, trackPaths });
+}
+
+export async function deleteDesktopPlaylist(playlistId: number) {
+  return invoke<DesktopPlaylist[]>("delete_playlist", { playlistId });
 }
 
 export async function getDesktopPlaylistTracks(playlistId: number) {
