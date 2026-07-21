@@ -21,6 +21,7 @@ export type DesktopLibraryTrack = {
 
 export type DesktopLibraryFolder = { path: string; available: boolean };
 export type DesktopPlaylist = { id: number; title: string; description: string; coverPath?: string; trackCount: number };
+export type DesktopArtistProfile = { artist: string; imagePath?: string };
 
 export async function listDesktopLibrary() {
   return invoke<DesktopLibraryTrack[]>("list_library");
@@ -85,6 +86,10 @@ export async function loadDesktopTrackLyrics(path: string) {
 // selected track that has no local cover. A low-confidence/no-result match is null.
 export async function enrichDesktopTrackMetadata(path: string) {
   return invoke<DesktopLibraryTrack | null>("enrich_track_metadata", { path });
+}
+
+export async function enrichDesktopArtistImage(artist: string, lastFmApiKey?: string, fanartApiKey?: string) {
+  return invoke<DesktopArtistProfile>("enrich_artist_image", { artist, lastFmApiKey, fanartApiKey });
 }
 
 export function desktopMediaUrl(path: string) {

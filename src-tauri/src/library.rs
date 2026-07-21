@@ -2,7 +2,7 @@ use std::{collections::{HashMap, HashSet}, fs, hash::{Hash, Hasher}, path::{Path
 
 use encoding_rs::GBK;
 use lofty::{file::AudioFile, picture::PictureType, prelude::{Accessor, TaggedFileExt}, probe::Probe};
-use rusqlite::{params, Connection};
+use rusqlite::{params, Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager};
 use walkdir::WalkDir;
@@ -43,6 +43,10 @@ pub struct LibraryPlaylist {
     pub cover_path: Option<String>,
     pub track_count: u32,
 }
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ArtistProfile { pub artist: String, pub image_path: Option<String> }
 
 struct ScannedTrack {
     path: String,
@@ -112,6 +116,12 @@ pub(crate) fn database(app: &AppHandle) -> Result<Connection, String> {
           position INTEGER NOT NULL,
           PRIMARY KEY (playlist_id, track_path)
         );
+        CREATE TABLE IF NOT EXISTS artist_images (
+          artist TEXT PRIMARY KEY NOT NULL,
+          image_path TEXT,
+          lookup_attempted_ms INTEGER NOT NULL,
+          lookup_context TEXT
+        );
         CREATE TABLE IF NOT EXISTS daily_recommendations (
           day_key INTEGER NOT NULL,
           track_path TEXT NOT NULL REFERENCES library_tracks(path) ON DELETE CASCADE,
@@ -152,6 +162,7 @@ pub(crate) fn database(app: &AppHandle) -> Result<Connection, String> {
     let _ = connection.execute("ALTER TABLE library_tracks ADD COLUMN quality_profiled INTEGER NOT NULL DEFAULT 0", []);
     let _ = connection.execute("ALTER TABLE library_tracks ADD COLUMN added_at_ms INTEGER", []);
     let _ = connection.execute("ALTER TABLE library_tracks ADD COLUMN favorite_at_ms INTEGER", []);
+    let _ = connection.execute("ALTER TABLE artist_images ADD COLUMN lookup_context TEXT", []);
     // Older databases did not preserve an import timestamp. Their SQLite rowid
     // reflects insertion order, which gives existing libraries a stable baseline;
     // newly scanned tracks receive an actual timestamp below.
@@ -539,6 +550,161 @@ async fn download_cover(client: &reqwest::Client, app: &AppHandle, release_id: &
         if !path.is_file() { fs::write(&path, &bytes).map_err(|error| error.to_string())?; }
         Ok(normalized_path_string(&path))
     }).await.ok()
+}
+
+#[derive(Deserialize)]
+struct DeezerArtistSearch { data: Vec<DeezerArtist> }
+#[derive(Deserialize)]
+struct DeezerArtist { name: String, picture_medium: Option<String>, picture_big: Option<String> }
+
+#[derive(Deserialize)]
+struct LastFmArtistResponse { artist: LastFmArtist }
+#[derive(Deserialize)]
+struct LastFmArtist { image: Vec<LastFmImage> }
+#[derive(Deserialize)]
+struct LastFmImage { #[serde(rename = "#text")] url: String, size: String }
+
+#[derive(Deserialize)]
+struct MusicBrainzArtistSearch { artists: Vec<MusicBrainzArtistProfile> }
+#[derive(Deserialize)]
+struct MusicBrainzArtistProfile { id: String, name: String, aliases: Option<Vec<MusicBrainzArtistAlias>> }
+#[derive(Deserialize)]
+struct MusicBrainzArtistAlias { name: String }
+
+#[derive(Deserialize)]
+struct FanartArtistImages { artistthumb: Option<Vec<FanartImage>>, artistbackground: Option<Vec<FanartImage>> }
+#[derive(Deserialize)]
+struct FanartImage { url: String }
+
+fn artist_cache_directory(app: &AppHandle) -> Result<PathBuf, String> {
+    let directory = app.path().app_data_dir().map_err(|error| error.to_string())?.join("artist-cache");
+    fs::create_dir_all(&directory).map_err(|error| error.to_string())?;
+    Ok(directory)
+}
+
+fn primary_artist_name(value: &str) -> &str { value.split(['/', '&', ';', ',']).next().unwrap_or(value).trim() }
+
+fn artist_aliases(value: &str) -> Vec<String> {
+    let primary = primary_artist_name(value).trim();
+    let mut aliases = vec![primary.to_string()];
+    let base = primary.split(['(', '（', '[', '【']).next().unwrap_or(primary).trim();
+    if !base.is_empty() { aliases.push(base.to_string()); }
+    for (open, close) in [("(", ")"), ("（", "）"), ("[", "]"), ("【", "】")] {
+        if let Some(start) = primary.find(open) {
+            let content = &primary[start + open.len()..];
+            if let Some(end) = content.find(close) {
+                let alias = content[..end].trim();
+                if !alias.is_empty() { aliases.push(alias.to_string()); }
+            }
+        }
+    }
+    aliases.sort_by_key(|alias| std::cmp::Reverse(alias.chars().count()));
+    aliases.dedup_by(|left, right| online_key(left) == online_key(right));
+    aliases
+}
+
+fn name_matches_artist_alias(name: &str, aliases: &[String]) -> bool {
+    let key = online_key(name);
+    aliases.iter().any(|alias| online_key(alias) == key)
+}
+
+async fn lookup_lastfm_artist_photo(client: &reqwest::Client, aliases: &[String], api_key: &str) -> Option<String> {
+    if api_key.trim().is_empty() { return None; }
+    for artist in aliases {
+        let mut url = reqwest::Url::parse("https://ws.audioscrobbler.com/2.0/").ok()?;
+        url.query_pairs_mut().append_pair("method", "artist.getinfo").append_pair("artist", artist).append_pair("api_key", api_key.trim()).append_pair("autocorrect", "1").append_pair("format", "json");
+        let response = client.get(url).header(reqwest::header::USER_AGENT, "NanoMusic/0.1 (artist image cache)").send().await.ok()?;
+        if !response.status().is_success() { continue; }
+        let Ok(result) = response.json::<LastFmArtistResponse>().await else { continue; };
+        if let Some(image) = result.artist.image.into_iter().rev().find(|image| !image.url.trim().is_empty() && matches!(image.size.as_str(), "mega" | "extralarge" | "large")) { return Some(image.url); }
+    }
+    None
+}
+
+async fn lookup_fanart_artist_photo(client: &reqwest::Client, aliases: &[String], api_key: &str) -> Option<String> {
+    if api_key.trim().is_empty() { return None; }
+    let mut mbid = None;
+    for artist in aliases {
+        let mut url = reqwest::Url::parse("https://musicbrainz.org/ws/2/artist/").ok()?;
+        url.query_pairs_mut().append_pair("query", &format!("artist:\"{}\"", artist.replace('"', ""))).append_pair("fmt", "json").append_pair("limit", "5");
+        let response = client.get(url).header(reqwest::header::USER_AGENT, "NanoMusic/0.1 (https://github.com/NanoMusic)").send().await.ok()?;
+        if !response.status().is_success() { continue; }
+        let Ok(result) = response.json::<MusicBrainzArtistSearch>().await else { continue; };
+        if let Some(found) = result.artists.into_iter().find(|candidate| name_matches_artist_alias(&candidate.name, aliases) || candidate.aliases.as_ref().is_some_and(|items| items.iter().any(|alias| name_matches_artist_alias(&alias.name, aliases)))) { mbid = Some(found.id); break; }
+    }
+    let mbid = mbid?;
+    let url = format!("https://webservice.fanart.tv/v3.2/music/{mbid}?api_key={}", api_key.trim());
+    let response = client.get(url).header(reqwest::header::USER_AGENT, "NanoMusic/0.1 (artist image cache)").send().await.ok()?;
+    if !response.status().is_success() { return None; }
+    let result: FanartArtistImages = response.json().await.ok()?;
+    result.artistthumb.into_iter().flatten().chain(result.artistbackground.into_iter().flatten()).find_map(|image| (!image.url.trim().is_empty()).then_some(image.url))
+}
+
+async fn lookup_deezer_artist_photo(client: &reqwest::Client, aliases: &[String]) -> Option<String> {
+    for artist in aliases {
+        let mut url = reqwest::Url::parse("https://api.deezer.com/search/artist").ok()?;
+        url.query_pairs_mut().append_pair("q", artist).append_pair("limit", "5");
+        let response = client.get(url).header(reqwest::header::USER_AGENT, "NanoMusic/0.1 (artist image cache)").send().await.ok()?;
+        if !response.status().is_success() { continue; }
+        let Ok(results) = response.json::<DeezerArtistSearch>().await else { continue; };
+        if let Some(image) = results.data.into_iter().find(|candidate| name_matches_artist_alias(&candidate.name, aliases)).and_then(|candidate| candidate.picture_big.or(candidate.picture_medium)).filter(|url| !url.contains("/artist//")) { return Some(image); }
+    }
+    None
+}
+
+fn artist_lookup_context(lastfm_api_key: Option<&str>, fanart_api_key: Option<&str>) -> String {
+    let digest = |value: Option<&str>| { let mut hasher = std::collections::hash_map::DefaultHasher::new(); value.unwrap_or_default().trim().hash(&mut hasher); format!("{:016x}", hasher.finish()) };
+    format!("artist-v2:{}:{}", digest(lastfm_api_key), digest(fanart_api_key))
+}
+
+async fn download_artist_photo(client: &reqwest::Client, app: &AppHandle, artist: &str, url: String) -> Option<String> {
+    let response = client.get(url).header(reqwest::header::USER_AGENT, "NanoMusic/0.1 (artist image cache)").send().await.ok()?;
+    if !response.status().is_success() { return None; }
+    let content_type = response.headers().get(reqwest::header::CONTENT_TYPE).and_then(|value| value.to_str().ok()).unwrap_or_default().to_string();
+    let bytes = response.bytes().await.ok()?;
+    // Deezer may return a tiny generic silhouette for artists without a portrait.
+    // Rejecting it is preferable to presenting a false "photo" in the artist card.
+    if bytes.len() < 8 * 1024 || bytes.len() > 5 * 1024 * 1024 { return None; }
+    let app = app.clone(); let artist = artist.to_string();
+    run_blocking(move || {
+        let extension = if content_type.contains("png") { "png" } else if content_type.contains("webp") { "webp" } else { "jpg" };
+        let mut hasher = std::collections::hash_map::DefaultHasher::new(); artist.hash(&mut hasher); bytes.len().hash(&mut hasher);
+        let path = artist_cache_directory(&app)?.join(format!("artist-{:016x}.{extension}", hasher.finish()));
+        if !path.is_file() { fs::write(&path, &bytes).map_err(|error| error.to_string())?; }
+        Ok(normalized_path_string(&path))
+    }).await.ok()
+}
+
+#[tauri::command]
+pub async fn enrich_artist_image(app: AppHandle, artist: String, last_fm_api_key: Option<String>, fanart_api_key: Option<String>) -> Result<ArtistProfile, String> {
+    let artist = artist.trim().to_string();
+    if !known_artist(&artist) { return Ok(ArtistProfile { artist, image_path: None }); }
+    let context = artist_lookup_context(last_fm_api_key.as_deref(), fanart_api_key.as_deref());
+    let query_artist = artist.clone(); let query_app = app.clone();
+    let cached: Option<(Option<String>, i64, Option<String>)> = run_blocking(move || {
+        let connection = database(&query_app)?;
+        connection.query_row("SELECT image_path, lookup_attempted_ms, lookup_context FROM artist_images WHERE artist=?1", params![query_artist], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?))).optional().map_err(|error| error.to_string())
+    }).await?;
+    if let Some((image_path, attempted, cached_context)) = cached {
+        if cached_context.as_deref() == Some(&context) && (image_path.is_some() || now_ms().saturating_sub(attempted) < 7 * 86_400_000) { return Ok(ArtistProfile { artist, image_path }); }
+    }
+    let client = reqwest::Client::builder().timeout(std::time::Duration::from_secs(8)).build().map_err(|error| error.to_string())?;
+    let aliases = artist_aliases(&artist);
+    let photo_url = if let Some(url) = lookup_lastfm_artist_photo(&client, &aliases, last_fm_api_key.as_deref().unwrap_or_default()).await {
+        Some(url)
+    } else if let Some(url) = lookup_fanart_artist_photo(&client, &aliases, fanart_api_key.as_deref().unwrap_or_default()).await {
+        Some(url)
+    } else {
+        lookup_deezer_artist_photo(&client, &aliases).await
+    };
+    let image_path = match photo_url { Some(url) => download_artist_photo(&client, &app, &artist, url).await, None => None };
+    let store_artist = artist.clone(); let store_path = image_path.clone(); let store_context = context;
+    run_blocking(move || {
+        let connection = database(&app)?;
+        connection.execute("INSERT INTO artist_images (artist, image_path, lookup_attempted_ms, lookup_context) VALUES (?1, ?2, ?3, ?4) ON CONFLICT(artist) DO UPDATE SET image_path=excluded.image_path, lookup_attempted_ms=excluded.lookup_attempted_ms, lookup_context=excluded.lookup_context", params![store_artist, store_path, now_ms(), store_context]).map_err(|error| error.to_string())?;
+        Ok(())
+    }).await?;
+    Ok(ArtistProfile { artist, image_path })
 }
 
 // This is intentionally per-track and only called when playback selects a song

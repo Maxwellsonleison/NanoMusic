@@ -32,6 +32,7 @@ pub fn run() {
             library::remove_media_directory,
             library::load_track_lyrics,
             library::enrich_track_metadata,
+            library::enrich_artist_image,
             library::set_favorite,
             library::record_playback,
             library::list_playlists,
