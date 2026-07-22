@@ -1,8 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { RefObject } from "react";
 import type { ExternalVisualResource, PreparedSceneWallpaper } from "../lib/visualLibrary";
 import { prepareSceneWallpaper, visualFileUrl } from "../lib/visualLibrary";
 import type { AnalysisFrame } from "../types";
+import TextureInspector from "./TextureInspector";
+import StaticSceneCanvas from "./StaticSceneCanvas";
 
 type Props = {
   resource: ExternalVisualResource;
@@ -36,14 +38,18 @@ export default function ExternalVisualTheme({ resource, analysisRef, text, playi
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const [preparedScene, setPreparedScene] = useState<PreparedSceneWallpaper>();
   const [sceneError, setSceneError] = useState<string>();
+  const [sceneRuntimeNodes, setSceneRuntimeNodes] = useState(0);
+  const [sceneRuntimeError, setSceneRuntimeError] = useState<string>();
   const mediaUrl = useMemo(() => resource.kind === "video" ? visualFileUrl(resource.entryPath) : undefined, [resource.entryPath, resource.kind]);
   const scenePreviewUrl = useMemo(() => visualFileUrl(preparedScene?.previewPath), [preparedScene?.previewPath]);
 
   useEffect(() => {
-    if (resource.kind !== "scene") { setPreparedScene(undefined); setSceneError(undefined); return; }
+    if (resource.kind !== "scene") { setPreparedScene(undefined); setSceneError(undefined); setSceneRuntimeNodes(0); setSceneRuntimeError(undefined); return; }
     let cancelled = false;
     setPreparedScene(undefined);
     setSceneError(undefined);
+    setSceneRuntimeNodes(0);
+    setSceneRuntimeError(undefined);
     void prepareSceneWallpaper(resource.projectDirectory).then((scene) => {
       if (!cancelled) setPreparedScene(scene);
     }).catch((error: unknown) => {
@@ -51,6 +57,15 @@ export default function ExternalVisualTheme({ resource, analysisRef, text, playi
     });
     return () => { cancelled = true; };
   }, [resource.id, resource.kind, resource.projectDirectory]);
+
+  const handleSceneReady = useCallback((renderedNodes: number) => {
+    setSceneRuntimeNodes(renderedNodes);
+    setSceneRuntimeError(undefined);
+  }, []);
+  const handleSceneFailure = useCallback((message: string) => {
+    setSceneRuntimeNodes(0);
+    setSceneRuntimeError(message);
+  }, []);
 
   useEffect(() => {
     const video = videoRef.current;
@@ -94,10 +109,16 @@ export default function ExternalVisualTheme({ resource, analysisRef, text, playi
       ? <video ref={videoRef} className="external-visual-media" src={mediaUrl} muted loop playsInline preload="auto" aria-hidden="true" />
       : resource.kind === "web"
         ? <iframe ref={iframeRef} className="external-visual-media" src={resource.webUrl} sandbox="allow-scripts" referrerPolicy="no-referrer" title={resource.title} />
-        : scenePreviewUrl
-          ? <img className="external-visual-media scene-visual-preview" src={scenePreviewUrl} alt="" />
-          : <div className="scene-visual-placeholder" role="status">{sceneError ? `Scene 加载失败：${sceneError}` : "正在解析 Scene 资源…"}</div>}
-    {resource.kind === "scene" && preparedScene && <div className="scene-visual-compatibility">{preparedScene.compatibility.level === "failed" ? "Scene 解析失败" : `Scene：${preparedScene.compatibility.level === "preview-only" ? "预览回退" : "部分兼容"} · ${preparedScene.compatibility.warnings.length} 项诊断`}</div>}
+        : <>
+          {scenePreviewUrl
+            ? <img className="external-visual-media scene-visual-preview" src={scenePreviewUrl} alt="" />
+            : <div className="scene-visual-placeholder" role="status">{sceneError ? `Scene 加载失败：${sceneError}` : "正在解析 Scene 资源…"}</div>}
+          {preparedScene?.compatibility.level === "partial" && <div className={`static-scene-host ${sceneRuntimeNodes > 0 ? "is-ready" : ""}`}>
+            <StaticSceneCanvas scene={preparedScene} onReady={handleSceneReady} onFailure={handleSceneFailure} />
+          </div>}
+        </>}
+    {resource.kind === "scene" && preparedScene && <div className="scene-visual-compatibility">{preparedScene.compatibility.level === "failed" ? "Scene 解析失败" : sceneRuntimeNodes > 0 ? `Scene：静态运行时 · ${sceneRuntimeNodes} 层 · ${preparedScene.compatibility.warnings.length} 项诊断` : `Scene：预览回退 · ${sceneRuntimeError ?? `${preparedScene.compatibility.warnings.length} 项诊断`}`}</div>}
+    {import.meta.env.DEV && resource.kind === "scene" && preparedScene && <TextureInspector scene={preparedScene} />}
     <div className="external-visual-shade" />
     <div key={text} className="external-visual-lyric" aria-live="polite">{text}</div>
   </div>;

@@ -25,3 +25,5 @@ tauri-plugin-fs = "2"
 tauri-plugin-persisted-scope = { version = "2", features = ["protocol-asset"] }
 walkdir = "2"
 blake3 = "1"
+lz4_flex = "0.12"
+png = "0.17"

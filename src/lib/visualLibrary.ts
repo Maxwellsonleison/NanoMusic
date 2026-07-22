@@ -28,6 +28,63 @@ export type PreparedSceneWallpaper = {
   previewPath?: string;
   manifestPath: string;
   compatibility: SceneCompatibility;
+  manifest: SceneManifest;
+  scene?: unknown;
+};
+
+export type SceneTextureDescriptor = {
+  containerVersion: string;
+  imageVersion: string;
+  blockVersion: string;
+  width: number;
+  height: number;
+  storageWidth: number;
+  storageHeight: number;
+  format: string | { unknown: number };
+  imageCount: number;
+  mipmapCount?: number;
+  mipLevel: number;
+  lz4Compressed: boolean;
+  payloadSize: number;
+  decompressedSize?: number;
+  channelLayout: string;
+  colorSpace: string;
+  alphaMode: string;
+  origin: string;
+};
+
+export type SceneMaterialDependency = {
+  path: string;
+  blendMode: string;
+  textures: { path: string; slot: string }[];
+  shaders: { path: string; source: "package" | "external" | "builtin"; role: string }[];
+  referencedByNodes: string[];
+};
+
+export type SceneManifest = {
+  manifestVersion: number;
+  decoderSchemaVersion: number;
+  conversionProfile: string;
+  assets: {
+    path: string;
+    kind: string;
+    size: number;
+    texture?: SceneTextureDescriptor;
+    textureCacheKey?: string;
+    debugPreviews: string[];
+  }[];
+  dependencies: {
+    materials: SceneMaterialDependency[];
+    nodes: {
+      id: string;
+      name: string;
+      resourcePath?: string;
+      materials: string[];
+      shaders: string[];
+      compatibility: "fully-supported" | "supported-with-effect-fallback" | "base-layer-only" | "unsupported";
+    }[];
+  };
+  compatibility: SceneCompatibility;
 };
 
 export type SceneCompatibility = {
@@ -69,4 +126,9 @@ export function prepareSceneWallpaper(wallpaperDirectory: string) {
 
 export function visualFileUrl(path?: string) {
   return path ? convertFileSrc(path) : undefined;
+}
+
+export function sceneCacheFileUrl(rootDir: string, path: string) {
+  if (/^(?:[a-zA-Z]:[\\/]|\\\\)/.test(path)) return visualFileUrl(path);
+  return visualFileUrl(`${rootDir}\\${path.replaceAll("/", "\\")}`);
 }

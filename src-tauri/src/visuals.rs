@@ -1,9 +1,9 @@
 use std::{
-    collections::hash_map::DefaultHasher,
+    collections::{hash_map::DefaultHasher, HashMap, HashSet},
     fs,
     fs::File,
     hash::{Hash, Hasher},
-    io::{BufWriter, Read},
+    io::{BufWriter, Read, Write},
     path::{Component, Path, PathBuf},
     time::{SystemTime, UNIX_EPOCH},
 };
@@ -17,11 +17,14 @@ use walkdir::WalkDir;
 use crate::library::database;
 use crate::{
     scene_pkg::{extract_pkg, safe_output_path, PkgManifest},
-    scene_tex::{inspect_tex, TextureDescriptor, TextureFormat},
+    scene_tex::{
+        decode_tex, inspect_tex, write_debug_preview, DecodedTexture, TextureDescriptor,
+        TextureFormat, DECODER_SCHEMA_VERSION,
+    },
 };
 
 const MANIFEST_LIMIT: u64 = 1024 * 1024;
-const SCENE_MANIFEST_VERSION: u32 = 2;
+const SCENE_MANIFEST_VERSION: u32 = 4;
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -56,7 +59,7 @@ struct ScannedVisual {
     modified_ms: i64,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PreparedScene {
     cache_key: String,
@@ -65,13 +68,17 @@ pub struct PreparedScene {
     preview_path: Option<String>,
     manifest_path: String,
     compatibility: SceneCompatibility,
+    manifest: CachedSceneManifest,
+    scene: Option<Value>,
 }
 
 #[derive(Clone, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
-struct CachedSceneManifest {
+pub struct CachedSceneManifest {
     #[serde(default)]
     manifest_version: u32,
+    decoder_schema_version: u32,
+    conversion_profile: String,
     cache_key: String,
     package: PkgManifest,
     scene_json_path: Option<String>,
@@ -79,6 +86,8 @@ struct CachedSceneManifest {
     assets: Vec<SceneAsset>,
     capabilities: SceneCapabilities,
     compatibility: SceneCompatibility,
+    #[serde(default)]
+    dependencies: SceneDependencies,
 }
 
 #[derive(Clone, Deserialize, Serialize)]
@@ -97,6 +106,70 @@ struct SceneAsset {
     kind: String,
     size: u64,
     texture: Option<TextureDescriptor>,
+    texture_cache_key: Option<String>,
+    debug_previews: Vec<String>,
+}
+
+#[derive(Clone, Default, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct SceneDependencies {
+    materials: Vec<MaterialDependency>,
+    nodes: Vec<NodeDependency>,
+}
+
+#[derive(Clone, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct MaterialDependency {
+    path: String,
+    blend_mode: String,
+    textures: Vec<TextureReference>,
+    shaders: Vec<ShaderReference>,
+    referenced_by_nodes: Vec<String>,
+}
+
+#[derive(Clone, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct TextureReference {
+    path: String,
+    slot: String,
+}
+
+#[derive(Clone, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct ShaderReference {
+    path: String,
+    source: String,
+    role: String,
+}
+
+#[derive(Clone, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct NodeDependency {
+    id: String,
+    name: String,
+    resource_path: Option<String>,
+    materials: Vec<String>,
+    shaders: Vec<String>,
+    compatibility: String,
+}
+
+fn write_atomic(path: &Path, bytes: &[u8]) -> Result<(), String> {
+    if let Some(parent) = path.parent() {
+        fs::create_dir_all(parent).map_err(|error| format!("创建缓存目录失败：{error}"))?;
+    }
+    let temporary = path.with_extension(format!(
+        "{}.tmp",
+        path.extension()
+            .and_then(|value| value.to_str())
+            .unwrap_or("bin")
+    ));
+    let mut file =
+        File::create(&temporary).map_err(|error| format!("创建缓存临时文件失败：{error}"))?;
+    file.write_all(bytes)
+        .map_err(|error| format!("写入缓存临时文件失败：{error}"))?;
+    file.flush()
+        .map_err(|error| format!("刷新缓存临时文件失败：{error}"))?;
+    fs::rename(&temporary, path).map_err(|error| format!("提交缓存文件失败：{error}"))
 }
 
 #[derive(Clone, Default, Deserialize, Serialize)]
@@ -574,8 +647,270 @@ fn asset_kind(path: &str) -> &'static str {
     }
 }
 
+fn json_asset(root: &Path, path: &str) -> Option<Value> {
+    let path = safe_output_path(root, path).ok()?;
+    serde_json::from_slice(&fs::read(path).ok()?).ok()
+}
+
+fn canonical_asset_path(
+    assets: &HashMap<String, String>,
+    value: &str,
+    prefix: &str,
+    extension: &str,
+) -> String {
+    let normalized = value.replace('\\', "/");
+    let mut candidate = if normalized.starts_with(prefix) {
+        normalized
+    } else {
+        format!("{prefix}{normalized}")
+    };
+    if Path::new(&candidate).extension().is_none() {
+        candidate.push_str(extension);
+    }
+    assets
+        .get(&candidate.to_ascii_lowercase())
+        .cloned()
+        .unwrap_or(candidate)
+}
+
+fn push_unique_string(values: &mut Vec<String>, value: String) {
+    if !values.iter().any(|existing| existing == &value) {
+        values.push(value);
+    }
+}
+
+fn material_role(path: &str) -> &'static str {
+    let path = path.to_ascii_lowercase();
+    if path.contains("compose") || path.contains("combine") || path.contains("fullscreen") {
+        "composition"
+    } else if path.starts_with("materials/effects/") {
+        "ignorable-effect"
+    } else {
+        "layer-required"
+    }
+}
+
+fn analyze_dependencies(
+    root: &Path,
+    project_source: &Path,
+    package: &PkgManifest,
+    scene: Option<&Value>,
+) -> SceneDependencies {
+    let asset_paths: HashMap<String, String> = package
+        .entries
+        .iter()
+        .map(|entry| (entry.path.to_ascii_lowercase(), entry.path.clone()))
+        .collect();
+    let mut materials = Vec::new();
+    for entry in package.entries.iter().filter(|entry| {
+        entry.path.starts_with("materials/") && entry.path.to_ascii_lowercase().ends_with(".json")
+    }) {
+        let Some(material) = json_asset(root, &entry.path) else {
+            continue;
+        };
+        let mut textures = Vec::new();
+        let mut shaders = Vec::new();
+        let blend_mode = material
+            .get("passes")
+            .and_then(Value::as_array)
+            .and_then(|passes| passes.first())
+            .and_then(|pass| pass.get("blending"))
+            .and_then(Value::as_str)
+            .unwrap_or("normal")
+            .to_ascii_lowercase();
+        for (pass_index, pass) in material
+            .get("passes")
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+            .enumerate()
+        {
+            if let Some(values) = pass.get("textures").and_then(Value::as_array) {
+                for (slot_index, texture) in values.iter().enumerate() {
+                    let Some(texture) = texture.as_str() else {
+                        continue;
+                    };
+                    let path = canonical_asset_path(&asset_paths, texture, "materials/", ".tex");
+                    if !textures.iter().any(|item: &TextureReference| {
+                        item.path == path && item.slot == format!("pass{pass_index}[{slot_index}]")
+                    }) {
+                        textures.push(TextureReference {
+                            path,
+                            slot: format!("pass{pass_index}[{slot_index}]"),
+                        });
+                    }
+                }
+            }
+            let Some(shader) = pass.get("shader").and_then(Value::as_str) else {
+                continue;
+            };
+            for extension in [".vert", ".frag"] {
+                let path = canonical_asset_path(&asset_paths, shader, "shaders/", extension);
+                let source = if asset_paths.contains_key(&path.to_ascii_lowercase()) {
+                    "package"
+                } else if project_source.join(Path::new(&path)).is_file() {
+                    "external"
+                } else {
+                    "builtin"
+                };
+                shaders.push(ShaderReference {
+                    path,
+                    source: source.to_string(),
+                    role: material_role(&entry.path).to_string(),
+                });
+            }
+        }
+        materials.push(MaterialDependency {
+            path: entry.path.clone(),
+            blend_mode,
+            textures,
+            shaders,
+            referenced_by_nodes: Vec::new(),
+        });
+    }
+
+    let material_index: HashMap<String, usize> = materials
+        .iter()
+        .enumerate()
+        .map(|(index, material)| (material.path.to_ascii_lowercase(), index))
+        .collect();
+    let mut nodes = Vec::new();
+    for (node_index, node) in scene
+        .and_then(|value| value.get("objects"))
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .enumerate()
+    {
+        let id = node
+            .get("id")
+            .map(|value| {
+                value
+                    .as_str()
+                    .map(str::to_owned)
+                    .unwrap_or_else(|| value.to_string())
+            })
+            .unwrap_or_else(|| format!("node-{node_index}"));
+        let name = node
+            .get("name")
+            .and_then(Value::as_str)
+            .unwrap_or(&id)
+            .to_string();
+        let resource_path = node.get("image").and_then(Value::as_str).map(str::to_owned);
+        let mut node_materials = Vec::new();
+        if let Some(resource) = resource_path
+            .as_deref()
+            .and_then(|path| json_asset(root, path))
+        {
+            if let Some(material) = resource.get("material").and_then(Value::as_str) {
+                push_unique_string(
+                    &mut node_materials,
+                    canonical_asset_path(&asset_paths, material, "materials/", ".json"),
+                );
+            }
+        }
+        for effect in node
+            .get("effects")
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+        {
+            let Some(effect_path) = effect.get("file").and_then(Value::as_str) else {
+                continue;
+            };
+            let Some(effect_json) = json_asset(root, effect_path) else {
+                continue;
+            };
+            for (effect_pass_index, pass) in effect_json
+                .get("passes")
+                .and_then(Value::as_array)
+                .into_iter()
+                .flatten()
+                .enumerate()
+            {
+                if let Some(material) = pass.get("material").and_then(Value::as_str) {
+                    let material_path =
+                        canonical_asset_path(&asset_paths, material, "materials/", ".json");
+                    push_unique_string(&mut node_materials, material_path.clone());
+                    let instance_textures = effect
+                        .get("passes")
+                        .and_then(Value::as_array)
+                        .and_then(|passes| passes.get(effect_pass_index))
+                        .and_then(|pass| pass.get("textures"))
+                        .and_then(Value::as_array);
+                    if let (Some(material_index), Some(instance_textures)) = (
+                        material_index.get(&material_path.to_ascii_lowercase()),
+                        instance_textures,
+                    ) {
+                        for (slot_index, texture) in instance_textures.iter().enumerate() {
+                            let Some(texture) = texture.as_str() else {
+                                continue;
+                            };
+                            let texture_path =
+                                canonical_asset_path(&asset_paths, texture, "materials/", ".tex");
+                            let slot = format!("node:{id}:pass{effect_pass_index}[{slot_index}]");
+                            if !materials[*material_index]
+                                .textures
+                                .iter()
+                                .any(|item| item.path == texture_path && item.slot == slot)
+                            {
+                                materials[*material_index].textures.push(TextureReference {
+                                    path: texture_path,
+                                    slot,
+                                });
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        let mut node_shaders = Vec::new();
+        let mut roles: HashSet<String> = HashSet::new();
+        for material_path in &node_materials {
+            let Some(material_index) = material_index.get(&material_path.to_ascii_lowercase())
+            else {
+                continue;
+            };
+            let material = &mut materials[*material_index];
+            push_unique_string(&mut material.referenced_by_nodes, id.clone());
+            for shader in &material.shaders {
+                push_unique_string(&mut node_shaders, shader.path.clone());
+                roles.insert(shader.role.clone());
+            }
+        }
+        let compatibility = if roles.contains("composition") {
+            "unsupported"
+        } else if node_materials.iter().any(|path| {
+            material_index
+                .get(&path.to_ascii_lowercase())
+                .is_some_and(|index| {
+                    materials[*index]
+                        .shaders
+                        .iter()
+                        .any(|shader| shader.role == "layer-required" && shader.source != "builtin")
+                })
+        }) {
+            "base-layer-only"
+        } else if roles.contains("ignorable-effect") {
+            "supported-with-effect-fallback"
+        } else {
+            "fully-supported"
+        };
+        nodes.push(NodeDependency {
+            id,
+            name,
+            resource_path,
+            materials: node_materials,
+            shaders: node_shaders,
+            compatibility: compatibility.to_string(),
+        });
+    }
+    SceneDependencies { materials, nodes }
+}
+
 fn build_scene_manifest(
     root: &Path,
+    project_source: &Path,
     cache_key: String,
     package: PkgManifest,
 ) -> CachedSceneManifest {
@@ -584,18 +919,129 @@ fn build_scene_manifest(
     let mut assets = Vec::with_capacity(package.entries.len());
     for entry in &package.entries {
         let kind = asset_kind(&entry.path);
+        let mut texture_cache_key = None;
+        let mut debug_previews = Vec::new();
         let texture = if kind == "texture" {
-            match safe_output_path(root, &entry.path)
+            let source = safe_output_path(root, &entry.path)
                 .ok()
-                .and_then(|path| fs::read(path).ok())
-                .map(|bytes| inspect_tex(&bytes))
-            {
+                .and_then(|path| fs::read(path).ok());
+            match source.as_deref().map(inspect_tex) {
                 Some(Ok(descriptor)) => {
                     push_unique(
                         &mut capabilities.texture_formats,
                         texture_format_name(&descriptor.format),
                     );
-                    Some(descriptor)
+                    let mut hasher = blake3::Hasher::new();
+                    hasher.update(source.as_deref().unwrap());
+                    hasher.update(&DECODER_SCHEMA_VERSION.to_le_bytes());
+                    hasher.update(b"raw-channels+debug-rgba-v2");
+                    let key = hasher.finalize().to_hex().to_string();
+                    let cache_dir = root.join("converted").join(&key);
+                    match decode_tex(source.as_deref().unwrap()) {
+                        Ok((decoded_descriptor, decoded)) => {
+                            match &decoded {
+                                DecodedTexture::Embedded { bytes, mime } => {
+                                    let extension = if mime == "image/png" {
+                                        "png"
+                                    } else if mime == "image/jpeg" {
+                                        "jpg"
+                                    } else {
+                                        "gif"
+                                    };
+                                    let output = cache_dir.join(format!("embedded.{extension}"));
+                                    if !output.is_file() {
+                                        if let Err(error) = write_atomic(&output, bytes) {
+                                            diagnostics.push(SceneDiagnostic {
+                                                code: "TextureCacheWriteFailed".to_string(),
+                                                severity: "warning".to_string(),
+                                                message: format!(
+                                                    "无法缓存 {}：{error}",
+                                                    entry.path
+                                                ),
+                                            });
+                                        }
+                                    }
+                                    debug_previews.push(
+                                        output
+                                            .strip_prefix(root)
+                                            .map(normalized_path)
+                                            .unwrap_or_else(|_| normalized_path(&output)),
+                                    );
+                                }
+                                DecodedTexture::Rgba { .. } => {
+                                    let output = cache_dir.join("display.png");
+                                    if !output.is_file() {
+                                        if let Err(error) = write_debug_preview(
+                                            &output,
+                                            &decoded_descriptor,
+                                            &decoded,
+                                            "display",
+                                        ) {
+                                            diagnostics.push(SceneDiagnostic {
+                                                code: "TexturePreviewWriteFailed".to_string(),
+                                                severity: "warning".to_string(),
+                                                message: format!(
+                                                    "无法生成 {} 的 RGBA 预览：{error}",
+                                                    entry.path
+                                                ),
+                                            });
+                                        }
+                                    }
+                                    if output.is_file() {
+                                        debug_previews.push(
+                                            output
+                                                .strip_prefix(root)
+                                                .map(normalized_path)
+                                                .unwrap_or_else(|_| normalized_path(&output)),
+                                        );
+                                    }
+                                }
+                                DecodedTexture::Channels { channels, .. } => {
+                                    let mut profiles = vec!["display", "r"];
+                                    if *channels == 2 {
+                                        profiles.push("g");
+                                    }
+                                    for profile in profiles {
+                                        let output = cache_dir.join(format!("{profile}.png"));
+                                        if !output.is_file() {
+                                            if let Err(error) = write_debug_preview(
+                                                &output,
+                                                &decoded_descriptor,
+                                                &decoded,
+                                                profile,
+                                            ) {
+                                                diagnostics.push(SceneDiagnostic {
+                                                    code: "TexturePreviewWriteFailed".to_string(),
+                                                    severity: "warning".to_string(),
+                                                    message: format!(
+                                                        "无法生成 {} 的 {profile} 预览：{error}",
+                                                        entry.path
+                                                    ),
+                                                });
+                                                continue;
+                                            }
+                                        }
+                                        debug_previews.push(
+                                            output
+                                                .strip_prefix(root)
+                                                .map(normalized_path)
+                                                .unwrap_or_else(|_| normalized_path(&output)),
+                                        );
+                                    }
+                                }
+                            }
+                            texture_cache_key = Some(key);
+                            Some(decoded_descriptor)
+                        }
+                        Err(error) => {
+                            diagnostics.push(SceneDiagnostic {
+                                code: "TextureDecodeFailed".to_string(),
+                                severity: "warning".to_string(),
+                                message: format!("无法解码 {}：{error}", entry.path),
+                            });
+                            Some(descriptor)
+                        }
+                    }
                 }
                 Some(Err(error)) => {
                     diagnostics.push(SceneDiagnostic {
@@ -623,10 +1069,13 @@ fn build_scene_manifest(
             kind: kind.to_string(),
             size: entry.size,
             texture,
+            texture_cache_key,
+            debug_previews,
         });
     }
     let scene_json = find_scene_json(root, &package);
     let mut scene_version = None;
+    let mut scene_document = None;
     if let Some(path) = &scene_json {
         match fs::read(path)
             .ok()
@@ -635,6 +1084,7 @@ fn build_scene_manifest(
             Some(scene) => {
                 scene_version = scene.get("version").and_then(Value::as_u64);
                 inspect_scene_value(&scene, &mut capabilities);
+                scene_document = Some(scene);
             }
             None => diagnostics.push(SceneDiagnostic {
                 code: "SceneJsonUnreadable".to_string(),
@@ -653,6 +1103,15 @@ fn build_scene_manifest(
         .ok()
         .and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok())
         .unwrap_or(Value::Null);
+    if project_source.join("shaders").is_dir() {
+        capabilities.has_custom_shaders = true;
+        diagnostics.push(SceneDiagnostic {
+            code: "ExternalShaderAssetsUnsupported".to_string(),
+            severity: "warning".to_string(),
+            message: "项目目录包含包外 shaders 资源；Static Scene Runtime 尚不加载自定义 Shader。"
+                .to_string(),
+        });
+    }
     let project_id = ["workshopid", "workshopId", "id"]
         .into_iter()
         .find_map(|key| project.get(key))
@@ -662,9 +1121,7 @@ fn build_scene_manifest(
                 .map(str::to_owned)
                 .or_else(|| value.as_u64().map(|value| value.to_string()))
         });
-    let mut unsupported_features = vec![
-        "Static Scene renderer is not enabled yet; preview fallback remains active".to_string(),
-    ];
+    let mut unsupported_features = Vec::new();
     if capabilities.has_scene_scripts {
         unsupported_features.push("SceneScript".to_string());
     }
@@ -680,31 +1137,66 @@ fn build_scene_manifest(
     if capabilities.has_video_textures {
         unsupported_features.push("Video textures".to_string());
     }
-    let level = if scene_json.is_some() {
-        "preview-only"
-    } else {
+    let dependencies =
+        analyze_dependencies(root, project_source, &package, scene_document.as_ref());
+    let renderable_nodes = dependencies
+        .nodes
+        .iter()
+        .filter(|node| node.resource_path.is_some() && node.compatibility != "unsupported")
+        .count();
+    if renderable_nodes == 0 {
+        unsupported_features.push("No supported static image layers".to_string());
+    }
+    let fallback_nodes = dependencies
+        .nodes
+        .iter()
+        .filter(|node| node.compatibility == "supported-with-effect-fallback")
+        .count();
+    if fallback_nodes > 0 {
+        diagnostics.push(SceneDiagnostic {
+            code: "StaticEffectFallbackApplied".to_string(),
+            severity: "warning".to_string(),
+            message: format!("{fallback_nodes} 个图片节点将忽略效果 Shader 并渲染基础图层。"),
+        });
+    }
+    let level = if scene_json.is_none() {
         "failed"
+    } else if renderable_nodes > 0 {
+        "partial"
+    } else {
+        "preview-only"
     }
     .to_string();
     CachedSceneManifest {
         manifest_version: SCENE_MANIFEST_VERSION,
+        decoder_schema_version: DECODER_SCHEMA_VERSION,
+        conversion_profile: "raw-channels+debug-rgba-v2".to_string(),
         source: SceneSource {
             package_hash: cache_key.clone(),
             package_version: package.magic.clone(),
             project_id,
             scene_version,
         },
-        scene_json_path: scene_json.map(|path| normalized_path(&path)),
+        scene_json_path: scene_json.map(|path| {
+            path.strip_prefix(root)
+                .map(normalized_path)
+                .unwrap_or_else(|_| normalized_path(&path))
+        }),
         cache_key,
         package,
         assets,
         capabilities,
+        dependencies,
         compatibility: SceneCompatibility {
             level,
             supported_features: vec![
                 "PKG extraction".to_string(),
                 "Asset inventory".to_string(),
                 "TEX metadata inspection".to_string(),
+                "Static image layers".to_string(),
+                "Orthographic projection".to_string(),
+                "Basic transforms and blend modes".to_string(),
+                "Node-level effect fallback".to_string(),
             ],
             unsupported_features,
             warnings: diagnostics,
@@ -733,6 +1225,19 @@ fn copy_scene_metadata(project: &Path, destination: &Path) -> Result<Option<Path
     Ok(Some(copied))
 }
 
+fn scene_cache_is_current(bytes: &[u8]) -> bool {
+    serde_json::from_slice::<Value>(bytes)
+        .ok()
+        .is_some_and(|manifest| {
+            manifest.get("manifestVersion").and_then(Value::as_u64)
+                == Some(SCENE_MANIFEST_VERSION as u64)
+                && manifest.get("decoderSchemaVersion").and_then(Value::as_u64)
+                    == Some(DECODER_SCHEMA_VERSION as u64)
+                && manifest.get("conversionProfile").and_then(Value::as_str)
+                    == Some("raw-channels+debug-rgba-v2")
+        })
+}
+
 fn prepare_scene_sync(
     app: &AppHandle,
     wallpaper_directory: String,
@@ -753,9 +1258,7 @@ fn prepare_scene_sync(
 
     let cache_is_current = fs::read(&manifest_path)
         .ok()
-        .and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok())
-        .and_then(|manifest| manifest.get("manifestVersion").and_then(Value::as_u64))
-        .is_some_and(|version| version == SCENE_MANIFEST_VERSION as u64);
+        .is_some_and(|bytes| scene_cache_is_current(&bytes));
     if !cache_is_current {
         fs::create_dir_all(&cache_base)
             .map_err(|error| format!("无法创建场景缓存目录：{error}"))?;
@@ -767,7 +1270,8 @@ fn prepare_scene_sync(
         let result = (|| -> Result<(), String> {
             let package = extract_pkg(&package_path, &temporary_dir)?;
             copy_scene_metadata(&project, &temporary_dir)?;
-            let cache_manifest = build_scene_manifest(&temporary_dir, cache_key.clone(), package);
+            let cache_manifest =
+                build_scene_manifest(&temporary_dir, &project, cache_key.clone(), package);
             let file = File::create(temporary_dir.join("scene-manifest.json"))
                 .map_err(|error| format!("无法创建场景清单：{error}"))?;
             serde_json::to_writer_pretty(BufWriter::new(file), &cache_manifest)
@@ -795,13 +1299,33 @@ fn prepare_scene_sync(
         .map(|name| final_dir.join(name))
         .find(|path| path.is_file())
         .map(|path| normalized_path(&path));
+    let scene = package.scene_json_path.as_deref().and_then(|path| {
+        let path = Path::new(path);
+        let path = if path.is_absolute() {
+            path.to_path_buf()
+        } else {
+            final_dir.join(path)
+        };
+        fs::read(path)
+            .ok()
+            .and_then(|bytes| serde_json::from_slice(&bytes).ok())
+    });
     Ok(PreparedScene {
         cache_key,
         root_dir: normalized_path(&final_dir),
-        scene_json_path: package.scene_json_path,
+        scene_json_path: package.scene_json_path.as_deref().map(|path| {
+            let path = Path::new(path);
+            if path.is_absolute() {
+                normalized_path(path)
+            } else {
+                normalized_path(&final_dir.join(path))
+            }
+        }),
         preview_path,
         manifest_path: normalized_path(&manifest_path),
-        compatibility: package.compatibility,
+        compatibility: package.compatibility.clone(),
+        manifest: package,
+        scene,
     })
 }
 
@@ -1013,7 +1537,7 @@ mod tests {
             ],
         };
 
-        let manifest = build_scene_manifest(&root, "test-hash".to_string(), package);
+        let manifest = build_scene_manifest(&root, &root, "test-hash".to_string(), package);
         assert_eq!(manifest.manifest_version, SCENE_MANIFEST_VERSION);
         assert_eq!(manifest.source.scene_version, Some(2));
         assert_eq!(manifest.capabilities.image_layers, 1);
@@ -1025,5 +1549,73 @@ mod tests {
             .any(|warning| warning.code == "TextureMetadataUnreadable"));
 
         fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn texture_cache_requires_the_current_decoder_schema_and_profile() {
+        let current = format!(
+            r#"{{"manifestVersion":{SCENE_MANIFEST_VERSION},"decoderSchemaVersion":{DECODER_SCHEMA_VERSION},"conversionProfile":"raw-channels+debug-rgba-v2"}}"#
+        );
+        assert!(scene_cache_is_current(current.as_bytes()));
+        let stale = format!(
+            r#"{{"manifestVersion":{SCENE_MANIFEST_VERSION},"decoderSchemaVersion":{},"conversionProfile":"raw-channels+debug-rgba-v2"}}"#,
+            DECODER_SCHEMA_VERSION.saturating_sub(1)
+        );
+        assert!(!scene_cache_is_current(stale.as_bytes()));
+        assert!(!scene_cache_is_current(b"{}"));
+    }
+
+    #[test]
+    #[ignore = "requires NANOMUSIC_SCENE_FIXTURE to point to a real Wallpaper Engine project"]
+    fn analyzes_a_real_scene_fixture() {
+        let project =
+            PathBuf::from(std::env::var("NANOMUSIC_SCENE_FIXTURE").expect("fixture path"));
+        let output = fixture("real-scene-output");
+        let package =
+            extract_pkg(&project.join("scene.pkg"), &output).expect("extract real scene package");
+        fs::copy(project.join("project.json"), output.join("project.json"))
+            .expect("copy project metadata");
+        let manifest = build_scene_manifest(&output, &project, "fixture".to_string(), package);
+
+        println!(
+            "package={} assets={} textures={:?} level={} warnings={:?} previews={} materials={} nodes={} texture-links={} shader-links={}",
+            manifest.source.package_version,
+            manifest.assets.len(),
+            manifest.capabilities.texture_formats,
+            manifest.compatibility.level,
+            manifest
+                .compatibility
+                .warnings
+                .iter()
+                .map(|warning| format!("{}: {}", warning.code, warning.message))
+                .collect::<Vec<_>>(),
+            manifest
+                .assets
+                .iter()
+                .map(|asset| asset.debug_previews.len())
+                .sum::<usize>(),
+            manifest.dependencies.materials.len(),
+            manifest.dependencies.nodes.len(),
+            manifest.dependencies.materials.iter().map(|material| material.textures.len()).sum::<usize>(),
+            manifest.dependencies.materials.iter().map(|material| material.shaders.len()).sum::<usize>()
+        );
+        assert!(manifest.source.package_version.starts_with("PKGV"));
+        assert!(manifest.scene_json_path.is_some());
+        assert!(!manifest.assets.is_empty());
+        assert!(manifest.capabilities.has_custom_shaders);
+        assert!(!manifest.dependencies.materials.is_empty());
+        assert!(!manifest.dependencies.nodes.is_empty());
+        assert!(manifest
+            .dependencies
+            .materials
+            .iter()
+            .any(|material| !material.textures.is_empty()));
+        assert!(manifest
+            .dependencies
+            .materials
+            .iter()
+            .any(|material| !material.shaders.is_empty()));
+
+        fs::remove_dir_all(output).unwrap();
     }
 }
