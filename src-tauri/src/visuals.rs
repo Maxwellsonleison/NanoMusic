@@ -24,7 +24,7 @@ use crate::{
 };
 
 const MANIFEST_LIMIT: u64 = 1024 * 1024;
-const SCENE_MANIFEST_VERSION: u32 = 7;
+const SCENE_MANIFEST_VERSION: u32 = 8;
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -70,6 +70,7 @@ pub struct PreparedScene {
     compatibility: SceneCompatibility,
     manifest: CachedSceneManifest,
     scene: Option<Value>,
+    particle_presets: HashMap<String, Value>,
 }
 
 #[derive(Clone, Deserialize, Serialize)]
@@ -596,7 +597,15 @@ fn inspect_scene_value(value: &Value, capabilities: &mut SceneCapabilities) {
             .iter()
             .for_each(|value| inspect_scene_value(value, capabilities)),
         Value::Object(values) => {
-            if let Some(kind) = values.get("type").and_then(Value::as_str) {
+            if values.get("image").and_then(Value::as_str).is_some() {
+                capabilities.image_layers += 1;
+            } else if values.get("particle").and_then(Value::as_str).is_some() {
+                capabilities.particle_layers += 1;
+            } else if values.contains_key("text") {
+                capabilities.text_layers += 1;
+            } else if values.get("sound").and_then(Value::as_str).is_some() {
+                capabilities.audio_layers += 1;
+            } else if let Some(kind) = values.get("type").and_then(Value::as_str) {
                 match kind.to_ascii_lowercase().as_str() {
                     "image" | "sprite" | "imageeffect" => capabilities.image_layers += 1,
                     "text" | "textlayer" => capabilities.text_layers += 1,
@@ -1129,7 +1138,8 @@ fn build_scene_manifest(
         unsupported_features.push("Custom shaders".to_string());
     }
     if capabilities.particle_layers > 0 {
-        unsupported_features.push("Particle layers".to_string());
+        unsupported_features
+            .push("Particle presets outside the restricted sprite adapter".to_string());
     }
     if capabilities.model_layers > 0 {
         unsupported_features.push("3D model layers".to_string());
@@ -1204,6 +1214,7 @@ fn build_scene_manifest(
                 "Audio-reactive base layer mapping".to_string(),
                 "User-controlled Scene audio intensity".to_string(),
                 "Safe foliage sway and luminance adapters".to_string(),
+                "Restricted sprite particle presets".to_string(),
             ],
             unsupported_features,
             warnings: diagnostics,
@@ -1243,6 +1254,41 @@ fn scene_cache_is_current(bytes: &[u8]) -> bool {
                 && manifest.get("conversionProfile").and_then(Value::as_str)
                     == Some("raw-channels+debug-rgba-v2")
         })
+}
+
+fn load_particle_presets(root: &Path, scene: Option<&Value>) -> HashMap<String, Value> {
+    let mut presets = HashMap::new();
+    let Some(objects) = scene
+        .and_then(|value| value.get("objects"))
+        .and_then(Value::as_array)
+    else {
+        return presets;
+    };
+    for relative in objects
+        .iter()
+        .filter_map(|object| object.get("particle").and_then(Value::as_str))
+        .take(256)
+    {
+        let normalized = relative.replace('\\', "/");
+        if presets.contains_key(&normalized) {
+            continue;
+        }
+        let Ok(path) = safe_output_path(root, &normalized) else {
+            continue;
+        };
+        let Ok(metadata) = fs::metadata(&path) else {
+            continue;
+        };
+        if !metadata.is_file() || metadata.len() > MANIFEST_LIMIT {
+            continue;
+        }
+        if let Ok(bytes) = fs::read(path) {
+            if let Ok(value) = serde_json::from_slice(&bytes) {
+                presets.insert(normalized, value);
+            }
+        }
+    }
+    presets
 }
 
 fn prepare_scene_sync(
@@ -1317,6 +1363,7 @@ fn prepare_scene_sync(
             .ok()
             .and_then(|bytes| serde_json::from_slice(&bytes).ok())
     });
+    let particle_presets = load_particle_presets(&final_dir, scene.as_ref());
     Ok(PreparedScene {
         cache_key,
         root_dir: normalized_path(&final_dir),
@@ -1333,6 +1380,7 @@ fn prepare_scene_sync(
         compatibility: package.compatibility.clone(),
         manifest: package,
         scene,
+        particle_presets,
     })
 }
 
@@ -1583,9 +1631,15 @@ mod tests {
         fs::copy(project.join("project.json"), output.join("project.json"))
             .expect("copy project metadata");
         let manifest = build_scene_manifest(&output, &project, "fixture".to_string(), package);
+        let scene = manifest
+            .scene_json_path
+            .as_deref()
+            .and_then(|path| fs::read(output.join(path)).ok())
+            .and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok());
+        let particle_presets = load_particle_presets(&output, scene.as_ref());
 
         println!(
-            "package={} assets={} textures={:?} level={} warnings={:?} previews={} materials={} nodes={} texture-links={} shader-links={}",
+            "package={} assets={} textures={:?} level={} warnings={:?} previews={} materials={} nodes={} particle-presets={} texture-links={} shader-links={}",
             manifest.source.package_version,
             manifest.assets.len(),
             manifest.capabilities.texture_formats,
@@ -1603,6 +1657,7 @@ mod tests {
                 .sum::<usize>(),
             manifest.dependencies.materials.len(),
             manifest.dependencies.nodes.len(),
+            particle_presets.len(),
             manifest.dependencies.materials.iter().map(|material| material.textures.len()).sum::<usize>(),
             manifest.dependencies.materials.iter().map(|material| material.shaders.len()).sum::<usize>()
         );
@@ -1612,6 +1667,9 @@ mod tests {
         assert!(manifest.capabilities.has_custom_shaders);
         assert!(!manifest.dependencies.materials.is_empty());
         assert!(!manifest.dependencies.nodes.is_empty());
+        if manifest.capabilities.particle_layers > 0 {
+            assert!(!particle_presets.is_empty());
+        }
         assert!(manifest
             .dependencies
             .materials

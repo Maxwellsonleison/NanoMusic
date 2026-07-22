@@ -37,7 +37,7 @@ export default function StaticSceneCanvas({ scene, analysisRef, playing, audioIn
     runtime.setAudioProvider((deltaSeconds) => audioBridge.update(analysisRef.current, deltaSeconds, true));
     runtime.setPlaying(playing);
     runtimeRef.current = runtime;
-    const ir = parseSceneIr(scene.scene, scene.manifest);
+    const ir = parseSceneIr(scene.scene, scene.manifest, scene.particlePresets);
     const artifacts = new Map<string, { id: string; url: string; colorSpace: string }>();
     for (const asset of scene.manifest.assets) {
       if (!asset.texture) continue;
@@ -53,7 +53,17 @@ export default function StaticSceneCanvas({ scene, analysisRef, playing, audioIn
         onFailure("没有可渲染的静态图片图层");
         return;
       }
-      setSummary(`${result.renderedNodes} 层 · ${result.diagnostics.length} 项节点诊断`);
+      if (!result.hasPrimaryLayer) {
+        if (result.overlayOnly) {
+          setSummary(`预览回退 · ${result.renderedParticleNodes} 粒子效果 · ${result.diagnostics.length} 项诊断`);
+          onReady(result.renderedParticleNodes);
+          return;
+        }
+        runtime.setPlaying(false);
+        onFailure("关键背景层需要 Composition Shader，已保持完整预览回退");
+        return;
+      }
+      setSummary(`${result.renderedImageNodes} 图片 · ${result.renderedParticleNodes} 粒子 · ${result.diagnostics.length} 项节点诊断`);
       onReady(result.renderedNodes);
     }).catch((error: unknown) => {
       if (!disposed) onFailure(error instanceof Error ? error.message : String(error));

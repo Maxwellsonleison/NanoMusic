@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import type { ImageNodeIR, SceneIR, SceneDiagnostic } from "./sceneIr";
+import type { ImageNodeIR, ParticleNodeIR, SceneIR, SceneDiagnostic } from "./sceneIr";
 import { evaluateProperty } from "./sceneIr";
 import type { SceneAudioFrame } from "./sceneAudioBridge";
 import { silentSceneAudioFrame } from "./sceneAudioBridge";
@@ -12,6 +12,10 @@ export type TextureArtifact = {
 
 export type RuntimeLoadResult = {
   renderedNodes: number;
+  renderedImageNodes: number;
+  renderedParticleNodes: number;
+  hasPrimaryLayer: boolean;
+  overlayOnly: boolean;
   diagnostics: SceneDiagnostic[];
 };
 
@@ -25,6 +29,21 @@ type RuntimeNode = {
   audioPrimary: boolean;
 };
 
+type RuntimeParticleNode = {
+  source: ParticleNodeIR;
+  points: THREE.Points<THREE.BufferGeometry, THREE.ShaderMaterial>;
+  positions: Float32Array<ArrayBuffer>;
+  basePositions: Float32Array<ArrayBuffer>;
+  velocities: Float32Array<ArrayBuffer>;
+  ages: Float32Array<ArrayBuffer>;
+  lifetimes: Float32Array<ArrayBuffer>;
+  phases: Float32Array<ArrayBuffer>;
+  frequencies: Float32Array<ArrayBuffer>;
+  oscillationScales: Float32Array<ArrayBuffer>;
+  activeCount: number;
+  spawnAccumulator: number;
+};
+
 export type SceneAudioProvider = (deltaSeconds: number) => SceneAudioFrame;
 
 export class SceneRuntime {
@@ -32,6 +51,7 @@ export class SceneRuntime {
   private readonly scene = new THREE.Scene();
   private readonly camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 20_000);
   private readonly nodes = new Map<string, RuntimeNode>();
+  private readonly particleNodes = new Map<string, RuntimeParticleNode>();
   private readonly textures = new Set<THREE.Texture>();
   private designSize: [number, number] = [1920, 1080];
   private width = 1;
@@ -43,6 +63,7 @@ export class SceneRuntime {
   private elapsedSeconds = 0;
   private playing = true;
   private dynamicContent = false;
+  private suppressImageLayers = false;
   private audioProvider: SceneAudioProvider | undefined;
   private audioIntensity = 1;
   private audioFrame = silentSceneAudioFrame();
@@ -72,6 +93,18 @@ export class SceneRuntime {
       : null;
     const diagnostics = [...ir.diagnostics];
     const imageNodes = ir.nodes.filter((node) => node.kind === "image").slice(0, 512);
+    const sourceParticleNodes = ir.nodes.filter((node) => node.kind === "particle").slice(0, 128);
+    const particleNodes: ParticleNodeIR[] = [];
+    let particleBudget = 8_192;
+    for (const node of sourceParticleNodes) {
+      if (particleBudget <= 0) break;
+      const maxCount = Math.min(node.preset.maxCount, particleBudget);
+      particleNodes.push(maxCount === node.preset.maxCount ? node : { ...node, preset: { ...node.preset, maxCount } });
+      particleBudget -= maxCount;
+    }
+    if (particleNodes.length < sourceParticleNodes.length || particleBudget === 0) {
+      diagnostics.push({ code: "SceneParticleLimit", severity: "warning", message: "粒子数量达到全场 8192 个上限，超出部分已忽略。" });
+    }
     if (imageNodes.length < ir.nodes.filter((node) => node.kind === "image").length) {
       diagnostics.push({ code: "SceneNodeLimit", severity: "warning", message: "静态图层超过 512 个，超出部分已忽略。" });
     }
@@ -122,6 +155,16 @@ export class SceneRuntime {
         depthWrite: false,
         side: THREE.DoubleSide,
       });
+      if (node.blendMode === "screen") {
+        material.premultipliedAlpha = true;
+        material.blending = THREE.CustomBlending;
+        material.blendEquation = THREE.AddEquation;
+        material.blendSrc = THREE.OneMinusDstColorFactor;
+        material.blendDst = THREE.OneFactor;
+        material.blendEquationAlpha = THREE.AddEquation;
+        material.blendSrcAlpha = THREE.OneFactor;
+        material.blendDstAlpha = THREE.OneMinusSrcAlphaFactor;
+      }
       const mesh = new THREE.Mesh(geometry, material);
       mesh.renderOrder = node.zIndex;
       const root = new THREE.Object3D();
@@ -140,23 +183,54 @@ export class SceneRuntime {
       root.add(mesh);
       this.nodes.set(node.id, { id: node.id, source: node, root, mesh, texture: nodeTexture, animatedImage: /embedded\.gif(?:$|[?#])/i.test(artifact.url), audioPrimary: false });
     }
+    for (const node of particleNodes) {
+      try {
+        this.particleNodes.set(node.id, this.createParticleNode(node));
+      } catch (error) {
+        diagnostics.push({ code: "ParticleRuntimeFailed", severity: "warning", nodeId: node.id, message: `粒子节点 ${node.name ?? node.id} 创建失败：${String(error)}` });
+      }
+    }
     for (const node of imageNodes) {
       const runtimeNode = this.nodes.get(node.id);
       if (!runtimeNode) continue;
       const parent = node.parentId ? this.nodes.get(node.parentId) : undefined;
       (parent?.root ?? this.scene).add(runtimeNode.root);
     }
-    const primary = this.nodes.values().next().value as RuntimeNode | undefined;
+    for (const node of particleNodes) {
+      const runtimeNode = this.particleNodes.get(node.id);
+      if (!runtimeNode) continue;
+      const imageParent = node.parentId ? this.nodes.get(node.parentId) : undefined;
+      (imageParent?.root ?? this.scene).add(runtimeNode.points);
+    }
+    const primary = (ir.primaryLayerId ? this.nodes.get(ir.primaryLayerId) : undefined) ?? [...this.nodes.values()].sort((left, right) => {
+      const leftArea = left.source.size[0] * left.source.size[1];
+      const rightArea = right.source.size[0] * right.source.size[1];
+      return rightArea - leftArea;
+    })[0];
     if (primary) primary.audioPrimary = true;
+    const hasPrimaryLayer = ir.primaryLayerId
+      ? this.nodes.has(ir.primaryLayerId)
+      : [...this.nodes.values()].some(({ source }) => source.size[0] >= this.designSize[0] * 0.7 && source.size[1] >= this.designSize[1] * 0.7);
+    if (!hasPrimaryLayer) diagnostics.push({ code: "PrimaryVisualLayerMissing", severity: "warning", message: "缺少可覆盖画布的基础图片层，保持项目预览回退。" });
+    this.suppressImageLayers = !hasPrimaryLayer;
+    const overlayOnly = this.suppressImageLayers && this.particleNodes.size > 0;
+    if (this.suppressImageLayers) this.scene.background = null;
     this.rebuildDebugOverlay();
-    this.dynamicContent = (this.audioProvider !== undefined && this.audioIntensity > 0) || [...this.nodes.values()].some(({ source, animatedImage }) => animatedImage
+    this.dynamicContent = this.particleNodes.size > 0 || (this.audioProvider !== undefined && this.audioIntensity > 0) || [...this.nodes.values()].some(({ source, animatedImage }) => animatedImage
       || source.sequence !== undefined
       || source.effects.length > 0
       || [source.visible, source.position, source.scale, source.rotation, source.opacity, source.color, source.brightness].some((property) => property.kind === "timeline"));
     this.applyFrame();
     this.resize(this.width, this.height);
     this.startLoop();
-    return { renderedNodes: this.nodes.size, diagnostics };
+    return {
+      renderedNodes: this.nodes.size + this.particleNodes.size,
+      renderedImageNodes: this.nodes.size,
+      renderedParticleNodes: this.particleNodes.size,
+      hasPrimaryLayer,
+      overlayOnly,
+      diagnostics,
+    };
   }
 
   setPlaying(playing: boolean) {
@@ -172,7 +246,7 @@ export class SceneRuntime {
 
   setAudioProvider(provider: SceneAudioProvider | undefined) {
     this.audioProvider = provider;
-    this.dynamicContent = (provider !== undefined && this.audioIntensity > 0) || [...this.nodes.values()].some(({ source, animatedImage }) => animatedImage
+    this.dynamicContent = this.particleNodes.size > 0 || (provider !== undefined && this.audioIntensity > 0) || [...this.nodes.values()].some(({ source, animatedImage }) => animatedImage
       || source.sequence !== undefined
       || source.effects.length > 0
       || [source.visible, source.position, source.scale, source.rotation, source.opacity, source.color, source.brightness].some((property) => property.kind === "timeline"));
@@ -182,7 +256,7 @@ export class SceneRuntime {
   setAudioIntensity(intensity: number) {
     this.audioIntensity = THREE.MathUtils.clamp(Number.isFinite(intensity) ? intensity : 1, 0, 2);
     if (this.audioIntensity === 0) this.audioFrame = silentSceneAudioFrame();
-    this.dynamicContent = (this.audioProvider !== undefined && this.audioIntensity > 0) || [...this.nodes.values()].some(({ source, animatedImage }) => animatedImage
+    this.dynamicContent = this.particleNodes.size > 0 || (this.audioProvider !== undefined && this.audioIntensity > 0) || [...this.nodes.values()].some(({ source, animatedImage }) => animatedImage
       || source.sequence !== undefined
       || source.effects.length > 0
       || [source.visible, source.position, source.scale, source.rotation, source.opacity, source.color, source.brightness].some((property) => property.kind === "timeline"));
@@ -214,6 +288,8 @@ export class SceneRuntime {
     this.camera.bottom = centerY - viewHeight / 2;
     this.camera.top = centerY + viewHeight / 2;
     this.camera.updateProjectionMatrix();
+    const particleScale = this.height / this.designSize[1] * this.renderer.getPixelRatio();
+    for (const node of this.particleNodes.values()) node.points.material.uniforms.uViewportScale.value = particleScale;
     this.render();
   }
 
@@ -249,9 +325,16 @@ export class SceneRuntime {
       node.root.removeFromParent();
     }
     this.nodes.clear();
+    this.suppressImageLayers = false;
+    for (const node of this.particleNodes.values()) {
+      node.points.geometry.dispose();
+      node.points.material.dispose();
+      node.points.removeFromParent();
+    }
+    this.particleNodes.clear();
     for (const texture of this.textures) texture.dispose();
     this.textures.clear();
-    this.dynamicContent = this.audioProvider !== undefined;
+    this.dynamicContent = this.audioProvider !== undefined && this.audioIntensity > 0;
     this.clearDebugOverlay();
   }
 
@@ -270,20 +353,21 @@ export class SceneRuntime {
   private readonly tick = (now: number) => {
     this.frameHandle = undefined;
     if (!this.playing || document.hidden) return;
+    let delta = 0;
     if (this.lastFrameTime !== undefined) {
-      const delta = Math.min(0.1, Math.max(0, (now - this.lastFrameTime) / 1000));
+      delta = Math.min(0.1, Math.max(0, (now - this.lastFrameTime) / 1000));
       this.elapsedSeconds += delta;
       if (this.audioProvider && this.audioIntensity > 0) this.audioFrame = this.audioProvider(delta);
     } else if (this.audioProvider && this.audioIntensity > 0) {
       this.audioFrame = this.audioProvider(1 / 60);
     }
     this.lastFrameTime = now;
-    this.applyFrame();
+    this.applyFrame(delta);
     this.render();
     this.frameHandle = requestAnimationFrame(this.tick);
   };
 
-  private applyFrame() {
+  private applyFrame(deltaSeconds = 0) {
     for (const runtimeNode of this.nodes.values()) {
       const node = runtimeNode.source;
       const position = evaluateProperty(node.position, this.elapsedSeconds);
@@ -317,7 +401,7 @@ export class SceneRuntime {
           effectBrightness *= 1 + Math.sin(phase) * Math.min(effect.amount, 0.25) * audioAmount;
         }
       }
-      runtimeNode.root.visible = evaluateProperty(node.visible, this.elapsedSeconds);
+      runtimeNode.root.visible = !this.suppressImageLayers && evaluateProperty(node.visible, this.elapsedSeconds);
       runtimeNode.root.position.set(position[0] + offsetX, position[1] + offsetY, position[2]);
       runtimeNode.root.scale.set(scale[0] * scaleMultiplier, scale[1] * scaleMultiplier, scale[2]);
       runtimeNode.root.rotation.set(
@@ -339,6 +423,154 @@ export class SceneRuntime {
         runtimeNode.texture.offset.set(column / node.sequence.columns, 1 - (row + 1) / node.sequence.rows);
       }
       if (runtimeNode.animatedImage) runtimeNode.texture.needsUpdate = true;
+    }
+    if (deltaSeconds > 0) this.updateParticles(deltaSeconds);
+  }
+
+  private createParticleNode(source: ParticleNodeIR): RuntimeParticleNode {
+    const count = source.preset.maxCount;
+    const positions = new Float32Array(count * 3);
+    const basePositions = new Float32Array(count * 3);
+    const velocities = new Float32Array(count * 3);
+    const colors = new Float32Array(count * 3);
+    const sizes = new Float32Array(count);
+    const alphas = new Float32Array(count);
+    const ages = new Float32Array(count);
+    const lifetimes = new Float32Array(count);
+    const phases = new Float32Array(count);
+    const frequencies = new Float32Array(count);
+    const oscillationScales = new Float32Array(count);
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+    geometry.setAttribute("particleColor", new THREE.BufferAttribute(colors, 3));
+    geometry.setAttribute("particleSize", new THREE.BufferAttribute(sizes, 1));
+    geometry.setAttribute("particleAlpha", new THREE.BufferAttribute(alphas, 1));
+    const material = new THREE.ShaderMaterial({
+      uniforms: {
+        uViewportScale: { value: this.height / this.designSize[1] * this.renderer.getPixelRatio() },
+        uBrightness: { value: 1 },
+      },
+      vertexShader: `
+        attribute vec3 particleColor;
+        attribute float particleSize;
+        attribute float particleAlpha;
+        varying vec3 vColor;
+        varying float vAlpha;
+        uniform float uViewportScale;
+        void main() {
+          vColor = particleColor;
+          vAlpha = particleAlpha;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          gl_PointSize = clamp(particleSize * uViewportScale, 1.0, 96.0);
+        }
+      `,
+      fragmentShader: `
+        varying vec3 vColor;
+        varying float vAlpha;
+        uniform float uBrightness;
+        void main() {
+          float distanceToCenter = length(gl_PointCoord - vec2(0.5));
+          float softEdge = 1.0 - smoothstep(0.28, 0.5, distanceToCenter);
+          gl_FragColor = vec4(vColor * uBrightness, vAlpha * softEdge);
+        }
+      `,
+      transparent: true,
+      blending: THREE.AdditiveBlending,
+      depthTest: false,
+      depthWrite: false,
+    });
+    const points = new THREE.Points(geometry, material);
+    points.name = source.name ?? source.id;
+    points.position.set(source.position[0], source.position[1], source.position[2]);
+    points.renderOrder = source.zIndex;
+    points.frustumCulled = false;
+    const averageLifetime = (source.preset.lifetime[0] + source.preset.lifetime[1]) / 2;
+    const activeCount = Math.min(count, Math.ceil(source.preset.rate * Math.min(source.preset.prewarmSeconds, averageLifetime)));
+    const runtime: RuntimeParticleNode = {
+      source,
+      points,
+      positions,
+      basePositions,
+      velocities,
+      ages,
+      lifetimes,
+      phases,
+      frequencies,
+      oscillationScales,
+      activeCount,
+      spawnAccumulator: 0,
+    };
+    for (let index = 0; index < activeCount; index += 1) {
+      this.spawnParticle(runtime, index, Math.random() * Math.min(source.preset.prewarmSeconds, averageLifetime));
+    }
+    geometry.setDrawRange(0, activeCount);
+    return runtime;
+  }
+
+  private spawnParticle(node: RuntimeParticleNode, index: number, initialAge = 0) {
+    const { preset } = node.source;
+    const offset = index * 3;
+    const radius = randomBetween(preset.emitterDistance[0], preset.emitterDistance[1]);
+    const angle = Math.random() * Math.PI * 2;
+    const emitterX = preset.emitterOrigin[0] + Math.cos(angle) * radius;
+    const emitterY = preset.emitterOrigin[1] + Math.sin(angle) * radius;
+    const emitterZ = preset.emitterOrigin[2];
+    const lifetime = randomBetween(preset.lifetime[0], preset.lifetime[1]);
+    const age = Math.min(initialAge, lifetime * 0.95);
+    node.ages[index] = age;
+    node.lifetimes[index] = lifetime;
+    node.phases[index] = Math.random() * Math.PI * 2;
+    node.frequencies[index] = preset.oscillation ? randomBetween(preset.oscillation.frequency[0], preset.oscillation.frequency[1]) : 0;
+    node.oscillationScales[index] = preset.oscillation ? randomBetween(preset.oscillation.scale[0], preset.oscillation.scale[1]) : 0;
+    for (let axis = 0; axis < 3; axis += 1) {
+      const velocity = randomBetween(preset.velocity[0][axis], preset.velocity[1][axis]);
+      node.velocities[offset + axis] = velocity;
+      const emitter = axis === 0 ? emitterX : axis === 1 ? emitterY : emitterZ;
+      node.basePositions[offset + axis] = emitter + velocity * age;
+      node.positions[offset + axis] = node.basePositions[offset + axis];
+      const colorAttribute = node.points.geometry.getAttribute("particleColor") as THREE.BufferAttribute;
+      colorAttribute.array[offset + axis] = randomBetween(preset.color[0][axis], preset.color[1][axis]) / 255;
+    }
+    const sizeAttribute = node.points.geometry.getAttribute("particleSize") as THREE.BufferAttribute;
+    const alphaAttribute = node.points.geometry.getAttribute("particleAlpha") as THREE.BufferAttribute;
+    sizeAttribute.array[index] = randomBetween(preset.size[0], preset.size[1]);
+    alphaAttribute.array[index] = 0;
+  }
+
+  private updateParticles(deltaSeconds: number) {
+    const motionRate = 1 + this.audioIntensity * this.audioFrame.energy * 0.12;
+    for (const node of this.particleNodes.values()) {
+      const { preset } = node.source;
+      node.spawnAccumulator += preset.rate * deltaSeconds;
+      while (node.spawnAccumulator >= 1 && node.activeCount < preset.maxCount) {
+        this.spawnParticle(node, node.activeCount);
+        node.activeCount += 1;
+        node.spawnAccumulator -= 1;
+        node.points.geometry.setDrawRange(0, node.activeCount);
+      }
+      const alphaAttribute = node.points.geometry.getAttribute("particleAlpha") as THREE.BufferAttribute;
+      for (let index = 0; index < node.activeCount; index += 1) {
+        const offset = index * 3;
+        node.ages[index] += deltaSeconds * motionRate;
+        if (node.ages[index] >= node.lifetimes[index]) this.spawnParticle(node, index);
+        const age = node.ages[index];
+        const lifetime = node.lifetimes[index];
+        for (let axis = 0; axis < 3; axis += 1) {
+          node.basePositions[offset + axis] += node.velocities[offset + axis] * deltaSeconds * motionRate;
+          const oscillation = preset.oscillation
+            ? Math.sin(age * node.frequencies[index] * Math.PI * 2 + node.phases[index]) * node.oscillationScales[index] * preset.oscillation.mask[axis]
+            : 0;
+          node.positions[offset + axis] = node.basePositions[offset + axis] + oscillation;
+        }
+        const fadeIn = preset.fadeInTime > 0 ? Math.min(1, age / preset.fadeInTime) : 1;
+        const fadeOut = Math.min(1, Math.max(0, lifetime - age));
+        alphaAttribute.array[index] = fadeIn * fadeOut;
+      }
+      node.points.material.uniforms.uBrightness.value = 1 + this.audioIntensity * (this.audioFrame.treble * 0.2 + this.audioFrame.beat * 0.08);
+      (node.points.geometry.getAttribute("position") as THREE.BufferAttribute).needsUpdate = true;
+      (node.points.geometry.getAttribute("particleColor") as THREE.BufferAttribute).needsUpdate = true;
+      (node.points.geometry.getAttribute("particleSize") as THREE.BufferAttribute).needsUpdate = true;
+      alphaAttribute.needsUpdate = true;
     }
   }
 
@@ -376,6 +608,11 @@ function hashPhase(value: string) {
   let hash = 2166136261;
   for (let index = 0; index < value.length; index += 1) hash = Math.imul(hash ^ value.charCodeAt(index), 16777619);
   return (hash >>> 0) / 0xffffffff * Math.PI * 2;
+}
+
+function randomBetween(left: number, right: number) {
+  const minimum = Math.min(left, right);
+  return minimum + Math.random() * Math.abs(right - left);
 }
 
 function fittedSize(boxWidth: number, boxHeight: number, imageWidth: number, imageHeight: number, mode: "cover" | "contain" | "stretch"): [number, number] {

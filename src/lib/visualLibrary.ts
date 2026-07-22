@@ -30,6 +30,7 @@ export type PreparedSceneWallpaper = {
   compatibility: SceneCompatibility;
   manifest: SceneManifest;
   scene?: unknown;
+  particlePresets?: Record<string, unknown>;
 };
 
 export type SceneTextureDescriptor = {

@@ -16,6 +16,19 @@ export type BuiltinEffectIR =
   | { kind: "sway"; speed: number; amount: number }
   | { kind: "luminance"; speed: number; amount: number };
 export type SpriteSequenceIR = { columns: number; rows: number; frameCount: number; fps: number; loop: boolean };
+export type ParticlePresetIR = {
+  rate: number;
+  maxCount: number;
+  lifetime: [number, number];
+  size: [number, number];
+  velocity: [[number, number, number], [number, number, number]];
+  color: [[number, number, number], [number, number, number]];
+  emitterOrigin: [number, number, number];
+  emitterDistance: [number, number];
+  oscillation?: { frequency: [number, number]; scale: [number, number]; mask: [number, number, number] };
+  fadeInTime: number;
+  prewarmSeconds: number;
+};
 
 export type ImageNodeIR = {
   kind: "image";
@@ -32,7 +45,7 @@ export type ImageNodeIR = {
   size: [number, number];
   zIndex: number;
   textureId: string;
-  blendMode: "normal" | "translucent" | "additive";
+  blendMode: "normal" | "translucent" | "additive" | "screen";
   fitMode: "cover" | "contain" | "stretch";
   compatibility: "fully-supported" | "supported-with-effect-fallback" | "base-layer-only";
   effects: BuiltinEffectIR[];
@@ -40,11 +53,22 @@ export type ImageNodeIR = {
 };
 
 export type UnsupportedNodeIR = { kind: "unsupported"; id: string; name?: string; sourceType: string; reason: string };
-export type SceneNodeIR = ImageNodeIR | UnsupportedNodeIR;
+export type ParticleNodeIR = {
+  kind: "particle";
+  id: string;
+  name?: string;
+  parentId?: string;
+  position: [number, number, number];
+  zIndex: number;
+  presetPath: string;
+  preset: ParticlePresetIR;
+};
+export type SceneNodeIR = ImageNodeIR | ParticleNodeIR | UnsupportedNodeIR;
 export type SceneIR = {
   version?: number;
   designSize: [number, number];
   clearColor: [number, number, number, number];
+  primaryLayerId?: string;
   nodes: SceneNodeIR[];
   diagnostics: SceneDiagnostic[];
 };
@@ -165,6 +189,54 @@ function spriteSequence(object: JsonRecord): SpriteSequenceIR | undefined {
   return { columns, rows, frameCount: Math.min(frameCount, columns * rows), fps: Math.min(240, Math.max(0.1, finite(source.fps ?? source.rate, 30))), loop: source.loop !== false };
 }
 
+function namedRecord(source: unknown, name: string) {
+  return (Array.isArray(source) ? source : []).find((value) => isRecord(value) && String(value.name ?? "").toLowerCase() === name) as JsonRecord | undefined;
+}
+
+function boundedPair(minimum: unknown, maximum: unknown, fallback: [number, number], lower: number, upper: number): [number, number] {
+  const left = Math.min(upper, Math.max(lower, finite(minimum, fallback[0])));
+  const right = Math.min(upper, Math.max(lower, finite(maximum, fallback[1])));
+  return [left, right];
+}
+
+function boundedVec3(value: unknown, fallback: [number, number, number], limit: number): [number, number, number] {
+  const result = vec3(value, fallback);
+  return result.map((item) => Math.min(limit, Math.max(-limit, item))) as [number, number, number];
+}
+
+function particlePreset(source: unknown): ParticlePresetIR | undefined {
+  if (!isRecord(source)) return undefined;
+  const renderer = namedRecord(source.renderer, "sprite");
+  const emitter = namedRecord(source.emitter, "sphererandom");
+  if (!renderer || !emitter) return undefined;
+  const lifetime = namedRecord(source.initializer, "lifetimerandom");
+  const size = namedRecord(source.initializer, "sizerandom");
+  const velocity = namedRecord(source.initializer, "velocityrandom");
+  const color = namedRecord(source.initializer, "colorrandom");
+  const oscillation = namedRecord(source.operator, "oscillateposition");
+  const alphaFade = namedRecord(source.operator, "alphafade");
+  const emitterDistance = boundedPair(emitter.distancemin, emitter.distancemax, [0, 100], 0, 20_000);
+  const lifetimeRange = boundedPair(lifetime?.min, lifetime?.max, [4, 8], 0.1, 120);
+  const sizeRange = boundedPair(size?.min, size?.max, [4, 12], 0.25, 512);
+  return {
+    rate: Math.min(1_000, Math.max(0.01, finite(emitter.rate, 10))),
+    maxCount: Math.min(2_048, Math.max(1, Math.floor(finite(source.maxcount, 256)))),
+    lifetime: lifetimeRange,
+    size: sizeRange,
+    velocity: [boundedVec3(velocity?.min, [0, -20, 0], 10_000), boundedVec3(velocity?.max, [0, -40, 0], 10_000)],
+    color: [boundedVec3(color?.min, [255, 255, 255], 255), boundedVec3(color?.max, [255, 255, 255], 255)],
+    emitterOrigin: boundedVec3(emitter.origin, [0, 0, 0], 20_000),
+    emitterDistance,
+    oscillation: oscillation ? {
+      frequency: boundedPair(oscillation.frequencymin, oscillation.frequencymax, [0.5, 1], 0, 30),
+      scale: boundedPair(oscillation.scalemin, oscillation.scalemax, [0, 0], 0, 2_000),
+      mask: boundedVec3(oscillation.mask, [1, 1, 0], 2),
+    } : undefined,
+    fadeInTime: Math.min(10, Math.max(0, finite(alphaFade?.fadeintime, 0.1))),
+    prewarmSeconds: Math.min(60, Math.max(0, finite(source.starttime, 0))),
+  };
+}
+
 function nodeType(object: JsonRecord) {
   if (typeof object.image === "string") return "image";
   if (object.text !== undefined) return "text";
@@ -173,7 +245,7 @@ function nodeType(object: JsonRecord) {
   return String(object.type ?? "unknown").toLowerCase();
 }
 
-export function parseSceneIr(source: unknown, manifest?: SceneManifest): SceneIR {
+export function parseSceneIr(source: unknown, manifest?: SceneManifest, particlePresets: Record<string, unknown> = {}): SceneIR {
   const diagnostics: SceneDiagnostic[] = [];
   if (!isRecord(source)) {
     return { designSize: [1920, 1080], clearColor: [0, 0, 0, 1], nodes: [], diagnostics: [{ code: "SceneRootInvalid", severity: "error", message: "Scene root is not an object." }] };
@@ -189,20 +261,43 @@ export function parseSceneIr(source: unknown, manifest?: SceneManifest): SceneIR
   const dependencyByNode = new Map(manifest?.dependencies.nodes.map((node) => [node.id, node]) ?? []);
   const materialByPath = new Map(manifest?.dependencies.materials.map((material) => [material.path.toLocaleLowerCase(), material]) ?? []);
   const rawObjects = Array.isArray(source.objects) ? source.objects : [];
+  const primaryLayerId = rawObjects.reduce<{ id: string; area: number } | undefined>((best, raw, index) => {
+    const object = isRecord(raw) ? raw : {};
+    if (nodeType(object) !== "image") return best;
+    const size = vec2(isRecord(object.size) ? object.size.value : object.size, [0, 0]);
+    const area = Math.max(0, size[0]) * Math.max(0, size[1]);
+    return !best || area > best.area ? { id: String(object.id ?? object.name ?? `node-${index}`), area } : best;
+  }, undefined)?.id;
   const nodes = rawObjects.map((raw, index): SceneNodeIR => {
     const object = isRecord(raw) ? raw : {};
     const sourceType = nodeType(object);
     const id = String(object.id ?? object.name ?? `node-${index}`);
     const name = typeof object.name === "string" ? object.name : undefined;
+    if (sourceType === "particle") {
+      const presetPath = String(object.particle ?? "").replaceAll("\\", "/");
+      const presetSource = Object.entries(particlePresets).find(([path]) => path.replaceAll("\\", "/").toLowerCase() === presetPath.toLowerCase())?.[1];
+      const preset = particlePreset(presetSource);
+      if (!preset) {
+        diagnostics.push({ code: "ParticlePresetUnsupported", severity: "warning", nodeId: id, message: `粒子节点 ${name ?? id} 不属于受限 Sprite 粒子适配范围。` });
+        return { kind: "unsupported", id, name, sourceType, reason: "Particle preset is unavailable or unsupported." };
+      }
+      diagnostics.push({ code: "ParticlePresetMapped", severity: "warning", nodeId: id, message: `粒子节点 ${name ?? id} 已映射为受限 Sprite 粒子。` });
+      return {
+        kind: "particle",
+        id,
+        name,
+        parentId: object.parent === undefined || object.parent === null ? undefined : String(object.parent),
+        position: vec3(object.origin ?? object.position, [designSize[0] / 2, designSize[1], 0]),
+        zIndex: index,
+        presetPath,
+        preset,
+      };
+    }
     if (sourceType !== "image") {
       diagnostics.push({ code: "NodeTypeUnsupported", severity: "warning", nodeId: id, message: `节点 ${name ?? id} 的 ${sourceType} 类型不在 Static Runtime 范围内。` });
       return { kind: "unsupported", id, name, sourceType, reason: "Static runtime only accepts image nodes." };
     }
     const dependency = dependencyByNode.get(id);
-    if (dependency?.compatibility === "unsupported") {
-      diagnostics.push({ code: "NodeCompositionUnsupported", severity: "warning", nodeId: id, message: `节点 ${name ?? id} 依赖 Composition/全屏 Shader，已隔离。` });
-      return { kind: "unsupported", id, name, sourceType, reason: "Composition shader is required." };
-    }
     const baseMaterialPath = dependency?.materials.find((path) => !path.toLocaleLowerCase().startsWith("materials/effects/"));
     const baseMaterial = baseMaterialPath ? materialByPath.get(baseMaterialPath.toLocaleLowerCase()) : undefined;
     const textureId = baseMaterial?.textures.find((texture) => !texture.slot.startsWith("node:"))?.path;
@@ -210,9 +305,21 @@ export function parseSceneIr(source: unknown, manifest?: SceneManifest): SceneIR
       diagnostics.push({ code: "NodeTextureUnresolved", severity: "warning", nodeId: id, message: `节点 ${name ?? id} 无法解析基础纹理，已隔离。` });
       return { kind: "unsupported", id, name, sourceType, reason: "Base texture could not be resolved." };
     }
+    if (dependency?.compatibility === "unsupported") {
+      diagnostics.push({ code: "NodeCompositionBaseFallback", severity: "warning", nodeId: id, message: `节点 ${name ?? id} 的 Composition/全屏 Shader 已隔离，改为渲染高清基础纹理。` });
+    }
     const blend = baseMaterial?.blendMode ?? "normal";
-    const blendMode = blend === "additive" ? "additive" : blend === "translucent" ? "translucent" : "normal";
-    const compatibility = dependency?.compatibility === "base-layer-only"
+    const colorBlendMode = Math.floor(finite(object.colorBlendMode, -1));
+    const blendMode = colorBlendMode === 7
+      ? "additive"
+      : colorBlendMode === 6
+        ? "screen"
+        : blend === "additive"
+          ? "additive"
+          : blend === "translucent"
+            ? "translucent"
+            : "normal";
+    const compatibility = dependency?.compatibility === "unsupported" || dependency?.compatibility === "base-layer-only"
       ? "base-layer-only"
       : dependency?.compatibility === "supported-with-effect-fallback"
         ? "supported-with-effect-fallback"
@@ -245,7 +352,7 @@ export function parseSceneIr(source: unknown, manifest?: SceneManifest): SceneIR
       sequence: spriteSequence(object),
     };
   });
-  return { version: typeof source.version === "number" ? source.version : undefined, designSize, clearColor, nodes, diagnostics };
+  return { version: typeof source.version === "number" ? source.version : undefined, designSize, clearColor, primaryLayerId, nodes, diagnostics };
 }
 
 export function evaluateProperty<T>(property: RuntimeProperty<T>, timeSeconds = 0): T {
