@@ -22,6 +22,15 @@ export type DesktopLibraryTrack = {
 export type DesktopLibraryFolder = { path: string; available: boolean };
 export type DesktopPlaylist = { id: number; title: string; description: string; coverPath?: string; trackCount: number };
 export type DesktopArtistProfile = { artist: string; imagePath?: string; source?: "lastfm" | "fanart" | "deezer" };
+export type DesktopPlaybackStats = {
+  totalPlays: number;
+  totalListeningTimeMs: number;
+  uniqueTracks: number;
+  uniqueArtists: number;
+  dailyTrend: { dayKey: number; plays: number; listeningTimeMs: number }[];
+  topTracks: { path: string; title: string; artist: string; coverPath?: string; plays: number; listeningTimeMs: number }[];
+  topArtists: { artist: string; plays: number; listeningTimeMs: number }[];
+};
 
 export async function listDesktopLibrary() {
   return invoke<DesktopLibraryTrack[]>("list_library");
@@ -35,8 +44,8 @@ export async function listDesktopPlaylists() {
   return invoke<DesktopPlaylist[]>("list_playlists");
 }
 
-export async function choosePlaylistCover() {
-  const selected = await open({ multiple: false, directory: false, title: "选择歌单封面", filters: [{ name: "图片", extensions: ["jpg", "jpeg", "png", "gif", "bmp"] }] });
+export async function choosePlaylistCover(title?: string, filterName?: string) {
+  const selected = await open({ multiple: false, directory: false, title, filters: [{ name: filterName ?? "图片", extensions: ["jpg", "jpeg", "png", "gif", "bmp"] }] });
   return !selected || Array.isArray(selected) ? undefined : selected;
 }
 
@@ -64,8 +73,8 @@ export async function getDailyRecommendations() {
   return invoke<DesktopLibraryTrack[]>("get_daily_recommendations");
 }
 
-export async function chooseAndScanDesktopDirectory() {
-  const directory = await open({ multiple: false, directory: true, title: "选择音乐目录" });
+export async function chooseAndScanDesktopDirectory(title?: string) {
+  const directory = await open({ multiple: false, directory: true, title });
   if (!directory || Array.isArray(directory)) return null;
   return invoke<DesktopLibraryTrack[]>("scan_media_directory", { directory });
 }
@@ -102,4 +111,8 @@ export async function persistDesktopFavorite(path: string, favorite: boolean) {
 
 export async function recordDesktopPlayback(path: string) {
   await invoke("record_playback", { path });
+}
+
+export async function getDesktopPlaybackStats(startMs: number, endMs: number) {
+  return invoke<DesktopPlaybackStats>("get_playback_stats", { startMs, endMs });
 }

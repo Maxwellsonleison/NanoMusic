@@ -29,11 +29,11 @@ export async function listExternalVisualResources() {
   return invoke<ExternalVisualResource[]>("list_visual_resources");
 }
 
-export async function chooseAndScanVisualDirectory() {
+export async function chooseAndScanVisualDirectory(title?: string) {
   const directory = await open({
     multiple: false,
     directory: true,
-    title: "选择 Wallpaper Engine 资源目录",
+    title,
   });
   if (!directory || Array.isArray(directory)) return null;
   return invoke<ExternalVisualResource[]>("scan_visual_directory", { directory });

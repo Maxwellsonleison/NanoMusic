@@ -35,6 +35,7 @@ pub fn run() {
             library::enrich_artist_image,
             library::set_favorite,
             library::record_playback,
+            library::get_playback_stats,
             library::list_playlists,
             library::create_playlist,
             library::update_playlist,
