@@ -299,7 +299,7 @@ export default {
   "settings.visualResources": "Third-Party Visual Resources",
   "settings.addVisualDirectory": "Add Resource Folder",
   "settings.scanUpdate": "Scan",
-  "settings.visualNote": "Manually select a Wallpaper Engine project folder or its parent. This version only loads Video and Web types; Scene, Application, and invalid projects are ignored.",
+  "settings.visualNote": "Manually select a Wallpaper Engine project folder or its parent. Video, Web, and Scene projects are supported; Scene packages are safely extracted to app cache and currently render their preview while material and animation support is expanded.",
   "settings.visualAccessible": "Accessible · {{count}} supported effects",
   "settings.visualInaccessible": "Folder is inaccessible, indexed effects will not run",
   "settings.noVisualDirs": "Both Windows and Android require manually adding the folder; NanoMusic will not read the Steam library automatically.",

@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { RefObject } from "react";
-import type { ExternalVisualResource } from "../lib/visualLibrary";
-import { visualFileUrl } from "../lib/visualLibrary";
+import type { ExternalVisualResource, PreparedSceneWallpaper } from "../lib/visualLibrary";
+import { prepareSceneWallpaper, visualFileUrl } from "../lib/visualLibrary";
 import type { AnalysisFrame } from "../types";
 
 type Props = {
@@ -34,7 +34,23 @@ function stereoSpectrum(frame: AnalysisFrame) {
 export default function ExternalVisualTheme({ resource, analysisRef, text, playing, track, position, duration, coverUrl }: Props) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
+  const [preparedScene, setPreparedScene] = useState<PreparedSceneWallpaper>();
+  const [sceneError, setSceneError] = useState<string>();
   const mediaUrl = useMemo(() => resource.kind === "video" ? visualFileUrl(resource.entryPath) : undefined, [resource.entryPath, resource.kind]);
+  const scenePreviewUrl = useMemo(() => visualFileUrl(preparedScene?.previewPath), [preparedScene?.previewPath]);
+
+  useEffect(() => {
+    if (resource.kind !== "scene") { setPreparedScene(undefined); setSceneError(undefined); return; }
+    let cancelled = false;
+    setPreparedScene(undefined);
+    setSceneError(undefined);
+    void prepareSceneWallpaper(resource.projectDirectory).then((scene) => {
+      if (!cancelled) setPreparedScene(scene);
+    }).catch((error: unknown) => {
+      if (!cancelled) setSceneError(error instanceof Error ? error.message : String(error));
+    });
+    return () => { cancelled = true; };
+  }, [resource.id, resource.kind, resource.projectDirectory]);
 
   useEffect(() => {
     const video = videoRef.current;
@@ -76,7 +92,11 @@ export default function ExternalVisualTheme({ resource, analysisRef, text, playi
   return <div className="external-visual-theme">
     {resource.kind === "video"
       ? <video ref={videoRef} className="external-visual-media" src={mediaUrl} muted loop playsInline preload="auto" aria-hidden="true" />
-      : <iframe ref={iframeRef} className="external-visual-media" src={resource.webUrl} sandbox="allow-scripts" referrerPolicy="no-referrer" title={resource.title} />}
+      : resource.kind === "web"
+        ? <iframe ref={iframeRef} className="external-visual-media" src={resource.webUrl} sandbox="allow-scripts" referrerPolicy="no-referrer" title={resource.title} />
+        : scenePreviewUrl
+          ? <img className="external-visual-media scene-visual-preview" src={scenePreviewUrl} alt="" />
+          : <div className="scene-visual-placeholder" role="status">{sceneError ? `Scene 加载失败：${sceneError}` : "正在解析 Scene 资源…"}</div>}
     <div className="external-visual-shade" />
     <div key={text} className="external-visual-lyric" aria-live="polite">{text}</div>
   </div>;

@@ -166,7 +166,7 @@ export default function App() {
     ...externalVisuals.map((resource) => ({
       id: `external:${resource.id}` as ExternalVisualMode,
       label: resource.title,
-      detail: resource.kind === "web" ? "Wallpaper Web" : "Wallpaper Video",
+      detail: resource.kind === "web" ? "Wallpaper Web" : resource.kind === "scene" ? "Wallpaper Scene · Preview" : "Wallpaper Video",
       previewUrl: visualFileUrl(resource.previewPath),
     })),
   ], [externalVisuals, t]);

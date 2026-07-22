@@ -24,3 +24,4 @@ reqwest = { version = "0.13.4", features = ["json"] }
 tauri-plugin-fs = "2"
 tauri-plugin-persisted-scope = { version = "2", features = ["protocol-asset"] }
 walkdir = "2"
+blake3 = "1"

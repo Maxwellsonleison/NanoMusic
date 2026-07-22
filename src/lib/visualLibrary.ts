@@ -1,7 +1,7 @@
 import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { open } from "@tauri-apps/plugin-dialog";
 
-export type ExternalVisualKind = "video" | "web";
+export type ExternalVisualKind = "video" | "web" | "scene";
 
 export type ExternalVisualResource = {
   id: string;
@@ -19,6 +19,14 @@ export type VisualLibraryFolder = {
   path: string;
   available: boolean;
   resourceCount: number;
+};
+
+export type PreparedSceneWallpaper = {
+  cacheKey: string;
+  rootDir: string;
+  sceneJsonPath?: string;
+  previewPath?: string;
+  manifestPath: string;
 };
 
 export async function listVisualLibraries() {
@@ -45,6 +53,10 @@ export async function syncVisualLibraries() {
 
 export async function removeVisualLibrary(directory: string) {
   return invoke<ExternalVisualResource[]>("remove_visual_library", { directory });
+}
+
+export function prepareSceneWallpaper(wallpaperDirectory: string) {
+  return invoke<PreparedSceneWallpaper>("prepare_scene_wallpaper", { wallpaperDirectory });
 }
 
 export function visualFileUrl(path?: string) {

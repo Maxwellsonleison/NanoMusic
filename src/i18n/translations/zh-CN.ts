@@ -299,7 +299,7 @@ export default {
   "settings.visualResources": "第三方视觉资源",
   "settings.addVisualDirectory": "添加资源目录",
   "settings.scanUpdate": "扫描更新",
-  "settings.visualNote": "手动选择 Wallpaper Engine 项目目录或其上级目录。第一版只载入 Video 与 Web 类型；Scene、Application 和无效项目不会显示。",
+  "settings.visualNote": "手动选择 Wallpaper Engine 项目目录或其上级目录。支持 Video、Web 与 Scene；Scene 会安全解包到应用缓存并以预览图显示，材质与动画兼容性仍在逐步增加。",
   "settings.visualAccessible": "可访问 · {{count}} 个受支持效果",
   "settings.visualInaccessible": "目录当前不可访问，已索引效果不会运行",
   "settings.noVisualDirs": "Windows 和 Android 均需手动添加目录；NanoMusic 不会自动读取 Steam 资源库。",

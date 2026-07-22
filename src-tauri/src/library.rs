@@ -1,7 +1,19 @@
-use std::{collections::{HashMap, HashSet}, fs, hash::{Hash, Hasher}, path::{Path, PathBuf}, sync::{Mutex, OnceLock}, time::{Duration, Instant, SystemTime, UNIX_EPOCH}};
+use std::{
+    collections::{HashMap, HashSet},
+    fs,
+    hash::{Hash, Hasher},
+    path::{Path, PathBuf},
+    sync::{Mutex, OnceLock},
+    time::{Duration, Instant, SystemTime, UNIX_EPOCH},
+};
 
 use encoding_rs::GBK;
-use lofty::{file::AudioFile, picture::PictureType, prelude::{Accessor, TaggedFileExt}, probe::Probe};
+use lofty::{
+    file::AudioFile,
+    picture::PictureType,
+    prelude::{Accessor, TaggedFileExt},
+    probe::Probe,
+};
 use rusqlite::{params, Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager};
@@ -46,7 +58,11 @@ pub struct LibraryPlaylist {
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct ArtistProfile { pub artist: String, pub image_path: Option<String>, pub source: Option<String> }
+pub struct ArtistProfile {
+    pub artist: String,
+    pub image_path: Option<String>,
+    pub source: Option<String>,
+}
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -107,11 +123,16 @@ struct TrackMetadata {
 }
 
 pub(crate) fn database(app: &AppHandle) -> Result<Connection, String> {
-    let directory = app.path().app_data_dir().map_err(|error| error.to_string())?;
+    let directory = app
+        .path()
+        .app_data_dir()
+        .map_err(|error| error.to_string())?;
     fs::create_dir_all(&directory).map_err(|error| error.to_string())?;
-    let connection = Connection::open(directory.join("library.sqlite3")).map_err(|error| error.to_string())?;
-    connection.execute_batch(
-        "CREATE TABLE IF NOT EXISTS library_tracks (
+    let connection =
+        Connection::open(directory.join("library.sqlite3")).map_err(|error| error.to_string())?;
+    connection
+        .execute_batch(
+            "CREATE TABLE IF NOT EXISTS library_tracks (
           path TEXT PRIMARY KEY NOT NULL,
           library_root TEXT NOT NULL DEFAULT '',
           title TEXT NOT NULL,
@@ -190,32 +211,85 @@ pub(crate) fn database(app: &AppHandle) -> Result<Connection, String> {
           supports_audio INTEGER NOT NULL DEFAULT 0,
           modified_ms INTEGER NOT NULL DEFAULT 0,
           indexed_at_ms INTEGER NOT NULL
-        );"
-    ).map_err(|error| error.to_string())?;
-    let _ = connection.execute("ALTER TABLE library_tracks ADD COLUMN progress_ms INTEGER NOT NULL DEFAULT 0", []);
-    let _ = connection.execute("ALTER TABLE library_tracks ADD COLUMN library_root TEXT NOT NULL DEFAULT ''", []);
+        );",
+        )
+        .map_err(|error| error.to_string())?;
+    let _ = connection.execute(
+        "ALTER TABLE library_tracks ADD COLUMN progress_ms INTEGER NOT NULL DEFAULT 0",
+        [],
+    );
+    let _ = connection.execute(
+        "ALTER TABLE library_tracks ADD COLUMN library_root TEXT NOT NULL DEFAULT ''",
+        [],
+    );
     let _ = connection.execute("ALTER TABLE library_tracks ADD COLUMN lyric_path TEXT", []);
     let _ = connection.execute("ALTER TABLE library_tracks ADD COLUMN lyric_cache TEXT", []);
     let _ = connection.execute("ALTER TABLE library_tracks ADD COLUMN cover_path TEXT", []);
-    let _ = connection.execute("ALTER TABLE library_tracks ADD COLUMN file_size INTEGER", []);
-    let _ = connection.execute("ALTER TABLE library_tracks ADD COLUMN file_modified_ms INTEGER", []);
-    let _ = connection.execute("ALTER TABLE library_tracks ADD COLUMN metadata_lookup_attempted_ms INTEGER", []);
-    let _ = connection.execute("ALTER TABLE library_tracks ADD COLUMN external_provider TEXT", []);
-    let _ = connection.execute("ALTER TABLE library_tracks ADD COLUMN external_recording_id TEXT", []);
-    let _ = connection.execute("ALTER TABLE library_tracks ADD COLUMN external_release_id TEXT", []);
-    let _ = connection.execute("ALTER TABLE library_tracks ADD COLUMN quality_label TEXT", []);
-    let _ = connection.execute("ALTER TABLE library_tracks ADD COLUMN media_kind TEXT NOT NULL DEFAULT 'audio'", []);
-    let _ = connection.execute("ALTER TABLE library_tracks ADD COLUMN quality_profiled INTEGER NOT NULL DEFAULT 0", []);
-    let _ = connection.execute("ALTER TABLE library_tracks ADD COLUMN added_at_ms INTEGER", []);
-    let _ = connection.execute("ALTER TABLE library_tracks ADD COLUMN favorite_at_ms INTEGER", []);
-    let _ = connection.execute("ALTER TABLE artist_images ADD COLUMN lookup_context TEXT", []);
+    let _ = connection.execute(
+        "ALTER TABLE library_tracks ADD COLUMN file_size INTEGER",
+        [],
+    );
+    let _ = connection.execute(
+        "ALTER TABLE library_tracks ADD COLUMN file_modified_ms INTEGER",
+        [],
+    );
+    let _ = connection.execute(
+        "ALTER TABLE library_tracks ADD COLUMN metadata_lookup_attempted_ms INTEGER",
+        [],
+    );
+    let _ = connection.execute(
+        "ALTER TABLE library_tracks ADD COLUMN external_provider TEXT",
+        [],
+    );
+    let _ = connection.execute(
+        "ALTER TABLE library_tracks ADD COLUMN external_recording_id TEXT",
+        [],
+    );
+    let _ = connection.execute(
+        "ALTER TABLE library_tracks ADD COLUMN external_release_id TEXT",
+        [],
+    );
+    let _ = connection.execute(
+        "ALTER TABLE library_tracks ADD COLUMN quality_label TEXT",
+        [],
+    );
+    let _ = connection.execute(
+        "ALTER TABLE library_tracks ADD COLUMN media_kind TEXT NOT NULL DEFAULT 'audio'",
+        [],
+    );
+    let _ = connection.execute(
+        "ALTER TABLE library_tracks ADD COLUMN quality_profiled INTEGER NOT NULL DEFAULT 0",
+        [],
+    );
+    let _ = connection.execute(
+        "ALTER TABLE library_tracks ADD COLUMN added_at_ms INTEGER",
+        [],
+    );
+    let _ = connection.execute(
+        "ALTER TABLE library_tracks ADD COLUMN favorite_at_ms INTEGER",
+        [],
+    );
+    let _ = connection.execute(
+        "ALTER TABLE artist_images ADD COLUMN lookup_context TEXT",
+        [],
+    );
     let _ = connection.execute("ALTER TABLE artist_images ADD COLUMN source TEXT", []);
     // Older databases did not preserve an import timestamp. Their SQLite rowid
     // reflects insertion order, which gives existing libraries a stable baseline;
     // newly scanned tracks receive an actual timestamp below.
-    connection.execute("UPDATE library_tracks SET added_at_ms=rowid WHERE added_at_ms IS NULL", []).map_err(|error| error.to_string())?;
+    connection
+        .execute(
+            "UPDATE library_tracks SET added_at_ms=rowid WHERE added_at_ms IS NULL",
+            [],
+        )
+        .map_err(|error| error.to_string())?;
     connection.execute("UPDATE library_tracks SET favorite_at_ms=rowid WHERE favorite=1 AND favorite_at_ms IS NULL", []).map_err(|error| error.to_string())?;
-    connection.execute("UPDATE library_tracks SET favorite_at_ms=NULL WHERE favorite=0", []).map_err(|error| error.to_string())?;
+    connection
+        .execute(
+            "UPDATE library_tracks SET favorite_at_ms=NULL WHERE favorite=0",
+            [],
+        )
+        .map_err(|error| error.to_string())?;
     connection.execute_batch(
         "CREATE INDEX IF NOT EXISTS idx_library_tracks_title ON library_tracks(title COLLATE NOCASE);
          CREATE INDEX IF NOT EXISTS idx_library_tracks_added_at ON library_tracks(added_at_ms);
@@ -231,13 +305,21 @@ pub(crate) fn database(app: &AppHandle) -> Result<Connection, String> {
 }
 
 fn cover_cache_directory(app: &AppHandle) -> Result<PathBuf, String> {
-    let directory = app.path().app_data_dir().map_err(|error| error.to_string())?.join("cover-cache");
+    let directory = app
+        .path()
+        .app_data_dir()
+        .map_err(|error| error.to_string())?
+        .join("cover-cache");
     fs::create_dir_all(&directory).map_err(|error| error.to_string())?;
     Ok(directory)
 }
 
 fn playlist_cover_cache_directory(app: &AppHandle) -> Result<PathBuf, String> {
-    let directory = app.path().app_data_dir().map_err(|error| error.to_string())?.join("playlist-covers");
+    let directory = app
+        .path()
+        .app_data_dir()
+        .map_err(|error| error.to_string())?
+        .join("playlist-covers");
     fs::create_dir_all(&directory).map_err(|error| error.to_string())?;
     Ok(directory)
 }
@@ -252,66 +334,136 @@ fn normalized_path_string(path: &Path) -> String {
 fn normalize_legacy_windows_paths(connection: &Connection) -> Result<(), String> {
     let prefix = "\\\\?\\";
     let folders = {
-        let mut statement = connection.prepare("SELECT path, added_at_ms FROM library_folders WHERE substr(path, 1, 4)=?1").map_err(|error| error.to_string())?;
-        let rows = statement.query_map(params![prefix], |row| Ok((row.get::<_, String>(0)?, row.get::<_, i64>(1)?))).map_err(|error| error.to_string())?;
-        rows.collect::<Result<Vec<_>, _>>().map_err(|error| error.to_string())?
+        let mut statement = connection
+            .prepare("SELECT path, added_at_ms FROM library_folders WHERE substr(path, 1, 4)=?1")
+            .map_err(|error| error.to_string())?;
+        let rows = statement
+            .query_map(params![prefix], |row| {
+                Ok((row.get::<_, String>(0)?, row.get::<_, i64>(1)?))
+            })
+            .map_err(|error| error.to_string())?;
+        rows.collect::<Result<Vec<_>, _>>()
+            .map_err(|error| error.to_string())?
     };
     for (path, added_at) in folders {
         let normal = path.strip_prefix(prefix).unwrap_or(&path);
-        connection.execute("INSERT OR IGNORE INTO library_folders (path, added_at_ms) VALUES (?1, ?2)", params![normal, added_at]).map_err(|error| error.to_string())?;
-        connection.execute("DELETE FROM library_folders WHERE path=?1", params![path]).map_err(|error| error.to_string())?;
+        connection
+            .execute(
+                "INSERT OR IGNORE INTO library_folders (path, added_at_ms) VALUES (?1, ?2)",
+                params![normal, added_at],
+            )
+            .map_err(|error| error.to_string())?;
+        connection
+            .execute("DELETE FROM library_folders WHERE path=?1", params![path])
+            .map_err(|error| error.to_string())?;
     }
     let tracks = {
-        let mut statement = connection.prepare("SELECT path FROM library_tracks WHERE substr(path, 1, 4)=?1").map_err(|error| error.to_string())?;
-        let rows = statement.query_map(params![prefix], |row| row.get::<_, String>(0)).map_err(|error| error.to_string())?;
-        rows.collect::<Result<Vec<_>, _>>().map_err(|error| error.to_string())?
+        let mut statement = connection
+            .prepare("SELECT path FROM library_tracks WHERE substr(path, 1, 4)=?1")
+            .map_err(|error| error.to_string())?;
+        let rows = statement
+            .query_map(params![prefix], |row| row.get::<_, String>(0))
+            .map_err(|error| error.to_string())?;
+        rows.collect::<Result<Vec<_>, _>>()
+            .map_err(|error| error.to_string())?
     };
     for path in tracks {
-        connection.execute("DELETE FROM library_tracks WHERE path=?1", params![path]).map_err(|error| error.to_string())?;
+        connection
+            .execute("DELETE FROM library_tracks WHERE path=?1", params![path])
+            .map_err(|error| error.to_string())?;
     }
     Ok(())
 }
 
 fn now_ms() -> i64 {
-    SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_millis() as i64
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_millis() as i64
 }
 
-async fn run_blocking<T: Send + 'static>(task: impl FnOnce() -> Result<T, String> + Send + 'static) -> Result<T, String> {
+async fn run_blocking<T: Send + 'static>(
+    task: impl FnOnce() -> Result<T, String> + Send + 'static,
+) -> Result<T, String> {
     tauri::async_runtime::spawn_blocking(task)
         .await
         .map_err(|error| format!("后台媒体任务异常结束：{error}"))?
 }
 
 fn supported_audio(path: &Path) -> bool {
-    matches!(path.extension().and_then(|extension| extension.to_str()).map(|value| value.to_ascii_lowercase()).as_deref(),
-        Some("mp3" | "m4a" | "aac" | "flac" | "wav" | "ogg" | "opus" | "ape" | "wv"))
+    matches!(
+        path.extension()
+            .and_then(|extension| extension.to_str())
+            .map(|value| value.to_ascii_lowercase())
+            .as_deref(),
+        Some("mp3" | "m4a" | "aac" | "flac" | "wav" | "ogg" | "opus" | "ape" | "wv")
+    )
 }
 
 fn supported_video(path: &Path) -> bool {
-    matches!(path.extension().and_then(|extension| extension.to_str()).map(|value| value.to_ascii_lowercase()).as_deref(),
-        Some("mp4" | "m4v" | "mkv" | "webm" | "mov" | "avi"))
+    matches!(
+        path.extension()
+            .and_then(|extension| extension.to_str())
+            .map(|value| value.to_ascii_lowercase())
+            .as_deref(),
+        Some("mp4" | "m4v" | "mkv" | "webm" | "mov" | "avi")
+    )
 }
 
-fn supported_media(path: &Path) -> bool { supported_audio(path) || supported_video(path) }
+fn supported_media(path: &Path) -> bool {
+    supported_audio(path) || supported_video(path)
+}
 
-fn media_kind(path: &Path) -> &'static str { if supported_video(path) { "video" } else { "audio" } }
+fn media_kind(path: &Path) -> &'static str {
+    if supported_video(path) {
+        "video"
+    } else {
+        "audio"
+    }
+}
 
 // Only classify formats that are unambiguously lossless by container. We intentionally do
 // not infer quality from a title, bitrate estimate, or an "OST" filename.
 fn is_lossless_container(path: &Path) -> bool {
-    matches!(path.extension().and_then(|extension| extension.to_str()).map(|value| value.to_ascii_lowercase()).as_deref(),
-        Some("flac" | "wav" | "ape" | "wv"))
+    matches!(
+        path.extension()
+            .and_then(|extension| extension.to_str())
+            .map(|value| value.to_ascii_lowercase())
+            .as_deref(),
+        Some("flac" | "wav" | "ape" | "wv")
+    )
 }
 
 fn quality_label(path: &Path, sample_rate: Option<u32>, bit_depth: Option<u8>) -> Option<String> {
-    if !is_lossless_container(path) { return None; }
-    Some(if sample_rate.is_some_and(|value| value >= 96_000) || bit_depth.is_some_and(|value| value >= 24) { "hires" } else { "hq" }.to_string())
+    if !is_lossless_container(path) {
+        return None;
+    }
+    Some(
+        if sample_rate.is_some_and(|value| value >= 96_000)
+            || bit_depth.is_some_and(|value| value >= 24)
+        {
+            "hires"
+        } else {
+            "hq"
+        }
+        .to_string(),
+    )
 }
 
-fn cache_cover(tag: Option<&lofty::tag::Tag>, cache_directory: &Path, source_path: &Path, source_size: i64, source_modified_ms: i64) -> Option<String> {
+fn cache_cover(
+    tag: Option<&lofty::tag::Tag>,
+    cache_directory: &Path,
+    source_path: &Path,
+    source_size: i64,
+    source_modified_ms: i64,
+) -> Option<String> {
     let tag = tag?;
-    let picture = tag.get_picture_type(PictureType::CoverFront).or_else(|| tag.pictures().first())?;
-    if picture.data().len() < 64 { return None; }
+    let picture = tag
+        .get_picture_type(PictureType::CoverFront)
+        .or_else(|| tag.pictures().first())?;
+    if picture.data().len() < 64 {
+        return None;
+    }
     let extension = picture.mime_type()?.ext()?;
     let mut hasher = std::collections::hash_map::DefaultHasher::new();
     source_path.hash(&mut hasher);
@@ -327,32 +479,97 @@ fn cache_cover(tag: Option<&lofty::tag::Tag>, cache_directory: &Path, source_pat
 }
 
 fn lyric_cache_for_path(lyric_path: Option<&String>) -> Option<String> {
-    lyric_path.map(|value| fs::read(value).map(|bytes| decode_lyric(&bytes)).unwrap_or_default())
+    lyric_path.map(|value| {
+        fs::read(value)
+            .map(|bytes| decode_lyric(&bytes))
+            .unwrap_or_default()
+    })
 }
 
-fn metadata_from_path(path: &Path, cache_directory: &Path, source_size: i64, source_modified_ms: i64) -> TrackMetadata {
-    let fallback_title = path.file_stem().and_then(|name| name.to_str()).unwrap_or("未知歌曲").to_string();
+fn metadata_from_path(
+    path: &Path,
+    cache_directory: &Path,
+    source_size: i64,
+    source_modified_ms: i64,
+) -> TrackMetadata {
+    let fallback_title = path
+        .file_stem()
+        .and_then(|name| name.to_str())
+        .unwrap_or("未知歌曲")
+        .to_string();
     let kind = media_kind(path).to_string();
     let parsed = Probe::open(path).and_then(|probe| probe.read());
     let filename_meta = filename_metadata(&fallback_title);
-    let Ok(tagged_file) = parsed else { let lyric_path = (kind == "audio").then(|| paired_lyric(path)).flatten(); return TrackMetadata { title: filename_meta.1, artist: filename_meta.0, album: None, duration_ms: None, lyric_cache: lyric_cache_for_path(lyric_path.as_ref()), lyric_path, cover_path: None, quality_label: None, media_kind: kind }; };
-    let tag = tagged_file.primary_tag().or_else(|| tagged_file.first_tag());
-    let title = tag.and_then(|value| value.title()).map(|value| value.into_owned()).filter(|value| !value.trim().is_empty()).unwrap_or(filename_meta.1);
-    let artist = tag.and_then(|value| value.artist()).map(|value| value.into_owned()).filter(|value| !value.trim().is_empty()).unwrap_or(filename_meta.0);
-    let album = tag.and_then(|value| value.album()).map(|value| value.into_owned()).filter(|value| !value.trim().is_empty());
-    let duration = Some(tagged_file.properties().duration().as_millis() as u64).filter(|value| *value > 0);
+    let Ok(tagged_file) = parsed else {
+        let lyric_path = (kind == "audio").then(|| paired_lyric(path)).flatten();
+        return TrackMetadata {
+            title: filename_meta.1,
+            artist: filename_meta.0,
+            album: None,
+            duration_ms: None,
+            lyric_cache: lyric_cache_for_path(lyric_path.as_ref()),
+            lyric_path,
+            cover_path: None,
+            quality_label: None,
+            media_kind: kind,
+        };
+    };
+    let tag = tagged_file
+        .primary_tag()
+        .or_else(|| tagged_file.first_tag());
+    let title = tag
+        .and_then(|value| value.title())
+        .map(|value| value.into_owned())
+        .filter(|value| !value.trim().is_empty())
+        .unwrap_or(filename_meta.1);
+    let artist = tag
+        .and_then(|value| value.artist())
+        .map(|value| value.into_owned())
+        .filter(|value| !value.trim().is_empty())
+        .unwrap_or(filename_meta.0);
+    let album = tag
+        .and_then(|value| value.album())
+        .map(|value| value.into_owned())
+        .filter(|value| !value.trim().is_empty());
+    let duration =
+        Some(tagged_file.properties().duration().as_millis() as u64).filter(|value| *value > 0);
     let cover_path = cache_cover(tag, cache_directory, path, source_size, source_modified_ms);
     let lyric_path = (kind == "audio").then(|| paired_lyric(path)).flatten();
-    let quality_label = (kind == "audio").then(|| quality_label(path, tagged_file.properties().sample_rate(), tagged_file.properties().bit_depth())).flatten();
-    TrackMetadata { title, artist, album, duration_ms: duration, lyric_cache: lyric_cache_for_path(lyric_path.as_ref()), lyric_path, cover_path, quality_label, media_kind: kind }
+    let quality_label = (kind == "audio")
+        .then(|| {
+            quality_label(
+                path,
+                tagged_file.properties().sample_rate(),
+                tagged_file.properties().bit_depth(),
+            )
+        })
+        .flatten();
+    TrackMetadata {
+        title,
+        artist,
+        album,
+        duration_ms: duration,
+        lyric_cache: lyric_cache_for_path(lyric_path.as_ref()),
+        lyric_path,
+        cover_path,
+        quality_label,
+        media_kind: kind,
+    }
 }
 
 // A conservative filename fallback makes a bare "Artist - Title.mp3" usable for
 // metadata matching without treating an arbitrary filename as a verified tag.
 fn filename_metadata(stem: &str) -> (String, String) {
-    let parts: Vec<_> = stem.split(" - ").map(str::trim).filter(|part| !part.is_empty()).collect();
-    if parts.len() >= 2 { (parts[0].to_string(), parts[1..].join(" - ")) }
-    else { ("未知艺术家".to_string(), stem.to_string()) }
+    let parts: Vec<_> = stem
+        .split(" - ")
+        .map(str::trim)
+        .filter(|part| !part.is_empty())
+        .collect();
+    if parts.len() >= 2 {
+        (parts[0].to_string(), parts[1..].join(" - "))
+    } else {
+        ("未知艺术家".to_string(), stem.to_string())
+    }
 }
 
 fn paired_lyric(path: &Path) -> Option<String> {
@@ -362,58 +579,134 @@ fn paired_lyric(path: &Path) -> Option<String> {
     let mut fuzzy_match = None;
     for entry in fs::read_dir(parent).ok()?.filter_map(Result::ok) {
         let candidate = entry.path();
-        if !candidate.is_file() || !candidate.extension().and_then(|value| value.to_str()).is_some_and(|value| value.eq_ignore_ascii_case("lrc")) { continue; }
-        let Some(candidate_stem) = candidate.file_stem() else { continue; };
+        if !candidate.is_file()
+            || !candidate
+                .extension()
+                .and_then(|value| value.to_str())
+                .is_some_and(|value| value.eq_ignore_ascii_case("lrc"))
+        {
+            continue;
+        }
+        let Some(candidate_stem) = candidate.file_stem() else {
+            continue;
+        };
         let candidate_stem = candidate_stem.to_string_lossy();
-        if candidate_stem.eq_ignore_ascii_case(&stem) { return Some(normalized_path_string(&candidate)); }
+        if candidate_stem.eq_ignore_ascii_case(&stem) {
+            return Some(normalized_path_string(&candidate));
+        }
         let normalized_candidate = lyric_match_key(&candidate_stem);
-        if normalized_candidate == normalized_stem { return Some(normalized_path_string(&candidate)); }
+        if normalized_candidate == normalized_stem {
+            return Some(normalized_path_string(&candidate));
+        }
         // Conservative fallback for files such as "Artist - Song [Live].m4a" and "Song.lrc".
-        if normalized_candidate.len() >= 6 && normalized_stem.len() >= 6 && (normalized_candidate.contains(&normalized_stem) || normalized_stem.contains(&normalized_candidate)) {
+        if normalized_candidate.len() >= 6
+            && normalized_stem.len() >= 6
+            && (normalized_candidate.contains(&normalized_stem)
+                || normalized_stem.contains(&normalized_candidate))
+        {
             let score = normalized_candidate.len().abs_diff(normalized_stem.len());
-            let replace = fuzzy_match.as_ref().map(|(best, _)| score < *best).unwrap_or(true);
-            if replace { fuzzy_match = Some((score, normalized_path_string(&candidate))); }
+            let replace = fuzzy_match
+                .as_ref()
+                .map(|(best, _)| score < *best)
+                .unwrap_or(true);
+            if replace {
+                fuzzy_match = Some((score, normalized_path_string(&candidate)));
+            }
         }
     }
     fuzzy_match.map(|(_, path)| path)
 }
 
 fn lyric_match_key(value: &str) -> String {
-    value.chars().filter(|character| character.is_alphanumeric()).flat_map(char::to_lowercase).collect()
+    value
+        .chars()
+        .filter(|character| character.is_alphanumeric())
+        .flat_map(char::to_lowercase)
+        .collect()
 }
 
 fn file_modified_ms(metadata: &fs::Metadata) -> i64 {
-    metadata.modified().ok().and_then(|time| time.duration_since(UNIX_EPOCH).ok()).map(|duration| duration.as_millis() as i64).unwrap_or(0)
+    metadata
+        .modified()
+        .ok()
+        .and_then(|time| time.duration_since(UNIX_EPOCH).ok())
+        .map(|duration| duration.as_millis() as i64)
+        .unwrap_or(0)
 }
 
-fn scan_root(root: &Path, known: &HashMap<String, (i64, i64, bool, bool)>, cache_directory: &Path) -> Vec<ScannedTrack> {
-    WalkDir::new(root).follow_links(false).into_iter().filter_map(Result::ok).filter_map(|entry| {
-        let path = entry.path();
-        if !entry.file_type().is_file() || !supported_media(path) { return None; }
-        let filesystem_metadata = fs::metadata(path).ok()?;
-        let path_string = normalized_path_string(path);
-        let file_size = filesystem_metadata.len() as i64;
-        let modified_ms = file_modified_ms(&filesystem_metadata);
-        let unchanged = known.get(&path_string).is_some_and(|(known_size, known_modified, lyrics_cached, quality_profiled)| *known_size == file_size && *known_modified == modified_ms && *lyrics_cached && *quality_profiled);
-        let metadata = (!unchanged).then(|| metadata_from_path(path, cache_directory, file_size, modified_ms));
-        Some(ScannedTrack {
-            path: path_string, file_size, file_modified_ms: modified_ms, metadata,
+fn scan_root(
+    root: &Path,
+    known: &HashMap<String, (i64, i64, bool, bool)>,
+    cache_directory: &Path,
+) -> Vec<ScannedTrack> {
+    WalkDir::new(root)
+        .follow_links(false)
+        .into_iter()
+        .filter_map(Result::ok)
+        .filter_map(|entry| {
+            let path = entry.path();
+            if !entry.file_type().is_file() || !supported_media(path) {
+                return None;
+            }
+            let filesystem_metadata = fs::metadata(path).ok()?;
+            let path_string = normalized_path_string(path);
+            let file_size = filesystem_metadata.len() as i64;
+            let modified_ms = file_modified_ms(&filesystem_metadata);
+            let unchanged = known.get(&path_string).is_some_and(
+                |(known_size, known_modified, lyrics_cached, quality_profiled)| {
+                    *known_size == file_size
+                        && *known_modified == modified_ms
+                        && *lyrics_cached
+                        && *quality_profiled
+                },
+            );
+            let metadata = (!unchanged)
+                .then(|| metadata_from_path(path, cache_directory, file_size, modified_ms));
+            Some(ScannedTrack {
+                path: path_string,
+                file_size,
+                file_modified_ms: modified_ms,
+                metadata,
+            })
         })
-    }).collect()
+        .collect()
 }
 
-fn sync_root(connection: &mut Connection, root: &Path, cache_directory: &Path) -> Result<(), String> {
+fn sync_root(
+    connection: &mut Connection,
+    root: &Path,
+    cache_directory: &Path,
+) -> Result<(), String> {
     let root_path = normalized_path_string(root);
     let known = {
         let mut statement = connection.prepare("SELECT path, file_size, file_modified_ms, lyric_path, lyric_cache, quality_profiled FROM library_tracks WHERE library_root=?1").map_err(|error| error.to_string())?;
-        let rows = statement.query_map(params![&root_path], |row| { let lyric_path = row.get::<_, Option<String>>(3)?; let lyric_cache = row.get::<_, Option<String>>(4)?; Ok((row.get::<_, String>(0)?, (row.get::<_, Option<i64>>(1)?.unwrap_or(-1), row.get::<_, Option<i64>>(2)?.unwrap_or(-1), lyric_path.is_none() || lyric_cache.is_some(), row.get::<_, i64>(5)? != 0))) }).map_err(|error| error.to_string())?;
-        rows.collect::<Result<HashMap<_, _>, _>>().map_err(|error| error.to_string())?
+        let rows = statement
+            .query_map(params![&root_path], |row| {
+                let lyric_path = row.get::<_, Option<String>>(3)?;
+                let lyric_cache = row.get::<_, Option<String>>(4)?;
+                Ok((
+                    row.get::<_, String>(0)?,
+                    (
+                        row.get::<_, Option<i64>>(1)?.unwrap_or(-1),
+                        row.get::<_, Option<i64>>(2)?.unwrap_or(-1),
+                        lyric_path.is_none() || lyric_cache.is_some(),
+                        row.get::<_, i64>(5)? != 0,
+                    ),
+                ))
+            })
+            .map_err(|error| error.to_string())?;
+        rows.collect::<Result<HashMap<_, _>, _>>()
+            .map_err(|error| error.to_string())?
     };
     let scanned = scan_root(root, &known, cache_directory);
     let discovered: HashSet<String> = scanned.iter().map(|track| track.path.clone()).collect();
-    let transaction = connection.transaction().map_err(|error| error.to_string())?;
+    let transaction = connection
+        .transaction()
+        .map_err(|error| error.to_string())?;
     for track in scanned {
-        let Some(metadata) = track.metadata else { continue; };
+        let Some(metadata) = track.metadata else {
+            continue;
+        };
         transaction.execute(
             "INSERT INTO library_tracks (path, library_root, title, artist, album, cover_path, duration_ms, lyric_path, lyric_cache, quality_label, media_kind, quality_profiled, file_size, file_modified_ms, indexed_at_ms, added_at_ms)
              VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, 1, ?12, ?13, ?14, ?15)
@@ -422,7 +715,9 @@ fn sync_root(connection: &mut Connection, root: &Path, cache_directory: &Path) -
         ).map_err(|error| error.to_string())?;
     }
     for path in known.into_keys().filter(|path| !discovered.contains(path)) {
-        transaction.execute("DELETE FROM library_tracks WHERE path=?1", params![path]).map_err(|error| error.to_string())?;
+        transaction
+            .execute("DELETE FROM library_tracks WHERE path=?1", params![path])
+            .map_err(|error| error.to_string())?;
     }
     transaction.commit().map_err(|error| error.to_string())?;
     Ok(())
@@ -439,55 +734,114 @@ fn query_tracks(connection: &Connection) -> Result<Vec<LibraryTrack>, String> {
                 track.duration_ms, track.lyric_path, track.favorite, track.play_count, track.progress_ms, track.last_played_ms, track.added_at_ms, track.favorite_at_ms, track.quality_label, track.media_kind
          FROM library_tracks AS track ORDER BY track.title COLLATE NOCASE, track.artist COLLATE NOCASE, track.path COLLATE NOCASE"
     ).map_err(|error| error.to_string())?;
-    let rows = statement.query_map([], |row| Ok(LibraryTrack {
-        path: row.get(0)?, title: row.get(1)?, artist: row.get(2)?, album: row.get(3)?,
-        cover_path: row.get(4)?, duration_ms: row.get::<_, Option<i64>>(5)?.map(|value| value.max(0) as u64), lyric_path: row.get(6)?,
-        favorite: row.get::<_, i64>(7)? != 0, play_count: row.get::<_, i64>(8)?.max(0) as u32, progress_ms: row.get::<_, i64>(9)?.max(0) as u64, last_played_ms: row.get(10)?, added_at_ms: row.get(11)?, favorite_at_ms: row.get(12)?, quality_label: row.get(13)?, media_kind: row.get(14)?,
-    })).map_err(|error| error.to_string())?;
-    rows.collect::<Result<Vec<_>, _>>().map_err(|error| error.to_string())
+    let rows = statement
+        .query_map([], |row| {
+            Ok(LibraryTrack {
+                path: row.get(0)?,
+                title: row.get(1)?,
+                artist: row.get(2)?,
+                album: row.get(3)?,
+                cover_path: row.get(4)?,
+                duration_ms: row
+                    .get::<_, Option<i64>>(5)?
+                    .map(|value| value.max(0) as u64),
+                lyric_path: row.get(6)?,
+                favorite: row.get::<_, i64>(7)? != 0,
+                play_count: row.get::<_, i64>(8)?.max(0) as u32,
+                progress_ms: row.get::<_, i64>(9)?.max(0) as u64,
+                last_played_ms: row.get(10)?,
+                added_at_ms: row.get(11)?,
+                favorite_at_ms: row.get(12)?,
+                quality_label: row.get(13)?,
+                media_kind: row.get(14)?,
+            })
+        })
+        .map_err(|error| error.to_string())?;
+    rows.collect::<Result<Vec<_>, _>>()
+        .map_err(|error| error.to_string())
 }
 
 fn folder_paths(connection: &Connection) -> Result<Vec<String>, String> {
-    let mut statement = connection.prepare("SELECT path FROM library_folders ORDER BY added_at_ms").map_err(|error| error.to_string())?;
-    let rows = statement.query_map([], |row| row.get(0)).map_err(|error| error.to_string())?;
-    rows.collect::<Result<Vec<_>, _>>().map_err(|error| error.to_string())
+    let mut statement = connection
+        .prepare("SELECT path FROM library_folders ORDER BY added_at_ms")
+        .map_err(|error| error.to_string())?;
+    let rows = statement
+        .query_map([], |row| row.get(0))
+        .map_err(|error| error.to_string())?;
+    rows.collect::<Result<Vec<_>, _>>()
+        .map_err(|error| error.to_string())
 }
 
 fn normalized_root(directory: String) -> Result<PathBuf, String> {
     let root = fs::canonicalize(directory).map_err(|_| "选择的路径不是可读取的目录".to_string())?;
-    root.is_dir().then_some(PathBuf::from(normalized_path_string(&root))).ok_or_else(|| "选择的路径不是可读取的目录".to_string())
+    root.is_dir()
+        .then_some(PathBuf::from(normalized_path_string(&root)))
+        .ok_or_else(|| "选择的路径不是可读取的目录".to_string())
 }
 
 fn decode_lyric(bytes: &[u8]) -> String {
-    if bytes.starts_with(&[0xef, 0xbb, 0xbf]) { return String::from_utf8_lossy(&bytes[3..]).into_owned(); }
+    if bytes.starts_with(&[0xef, 0xbb, 0xbf]) {
+        return String::from_utf8_lossy(&bytes[3..]).into_owned();
+    }
     if bytes.starts_with(&[0xff, 0xfe]) || bytes.starts_with(&[0xfe, 0xff]) {
         let little_endian = bytes.starts_with(&[0xff, 0xfe]);
-        let values: Vec<u16> = bytes[2..].chunks_exact(2).map(|chunk| if little_endian { u16::from_le_bytes([chunk[0], chunk[1]]) } else { u16::from_be_bytes([chunk[0], chunk[1]]) }).collect();
-        return String::from_utf16(&values).unwrap_or_else(|_| String::from_utf8_lossy(bytes).into_owned());
+        let values: Vec<u16> = bytes[2..]
+            .chunks_exact(2)
+            .map(|chunk| {
+                if little_endian {
+                    u16::from_le_bytes([chunk[0], chunk[1]])
+                } else {
+                    u16::from_be_bytes([chunk[0], chunk[1]])
+                }
+            })
+            .collect();
+        return String::from_utf16(&values)
+            .unwrap_or_else(|_| String::from_utf8_lossy(bytes).into_owned());
     }
-    if let Ok(text) = std::str::from_utf8(bytes) { return text.to_string(); }
+    if let Ok(text) = std::str::from_utf8(bytes) {
+        return text.to_string();
+    }
     let (text, _, _) = GBK.decode(bytes);
     text.into_owned()
 }
 
 #[tauri::command]
-pub fn list_library(app: AppHandle) -> Result<Vec<LibraryTrack>, String> { query_tracks(&database(&app)?) }
-
-#[tauri::command]
-pub fn list_media_directories(app: AppHandle) -> Result<Vec<LibraryFolder>, String> {
-    folder_paths(&database(&app)?)?.into_iter().map(|path| Ok(LibraryFolder { available: Path::new(&path).is_dir(), path })).collect()
+pub fn list_library(app: AppHandle) -> Result<Vec<LibraryTrack>, String> {
+    query_tracks(&database(&app)?)
 }
 
 #[tauri::command]
-pub async fn scan_media_directory(app: AppHandle, directory: String) -> Result<Vec<LibraryTrack>, String> {
+pub fn list_media_directories(app: AppHandle) -> Result<Vec<LibraryFolder>, String> {
+    folder_paths(&database(&app)?)?
+        .into_iter()
+        .map(|path| {
+            Ok(LibraryFolder {
+                available: Path::new(&path).is_dir(),
+                path,
+            })
+        })
+        .collect()
+}
+
+#[tauri::command]
+pub async fn scan_media_directory(
+    app: AppHandle,
+    directory: String,
+) -> Result<Vec<LibraryTrack>, String> {
     run_blocking(move || {
         let root = normalized_root(directory)?;
         let root_path = normalized_path_string(&root);
         let mut connection = database(&app)?;
-        connection.execute("INSERT OR IGNORE INTO library_folders (path, added_at_ms) VALUES (?1, ?2)", params![root_path, now_ms()]).map_err(|error| error.to_string())?;
+        connection
+            .execute(
+                "INSERT OR IGNORE INTO library_folders (path, added_at_ms) VALUES (?1, ?2)",
+                params![root_path, now_ms()],
+            )
+            .map_err(|error| error.to_string())?;
         sync_root(&mut connection, &root, &cover_cache_directory(&app)?)?;
         query_tracks(&connection)
-    }).await
+    })
+    .await
 }
 
 #[tauri::command]
@@ -497,18 +851,40 @@ pub async fn sync_media_library(app: AppHandle) -> Result<Vec<LibraryTrack>, Str
         let cache_directory = cover_cache_directory(&app)?;
         for root_path in folder_paths(&connection)? {
             let root = PathBuf::from(&root_path);
-            if root.is_dir() { sync_root(&mut connection, &root, &cache_directory)?; }
-            else { connection.execute("DELETE FROM library_tracks WHERE library_root=?1", params![root_path]).map_err(|error| error.to_string())?; }
+            if root.is_dir() {
+                sync_root(&mut connection, &root, &cache_directory)?;
+            } else {
+                connection
+                    .execute(
+                        "DELETE FROM library_tracks WHERE library_root=?1",
+                        params![root_path],
+                    )
+                    .map_err(|error| error.to_string())?;
+            }
         }
         query_tracks(&connection)
-    }).await
+    })
+    .await
 }
 
 #[tauri::command]
-pub fn remove_media_directory(app: AppHandle, directory: String) -> Result<Vec<LibraryTrack>, String> {
+pub fn remove_media_directory(
+    app: AppHandle,
+    directory: String,
+) -> Result<Vec<LibraryTrack>, String> {
     let connection = database(&app)?;
-    connection.execute("DELETE FROM library_folders WHERE path=?1", params![&directory]).map_err(|error| error.to_string())?;
-    connection.execute("DELETE FROM library_tracks WHERE library_root=?1", params![directory]).map_err(|error| error.to_string())?;
+    connection
+        .execute(
+            "DELETE FROM library_folders WHERE path=?1",
+            params![&directory],
+        )
+        .map_err(|error| error.to_string())?;
+    connection
+        .execute(
+            "DELETE FROM library_tracks WHERE library_root=?1",
+            params![directory],
+        )
+        .map_err(|error| error.to_string())?;
     query_tracks(&connection)
 }
 
@@ -516,13 +892,22 @@ pub fn remove_media_directory(app: AppHandle, directory: String) -> Result<Vec<L
 pub async fn load_track_lyrics(app: AppHandle, path: String) -> Result<Option<String>, String> {
     run_blocking(move || {
         let connection = database(&app)?;
-        let lyric_cache: Option<String> = connection.query_row("SELECT lyric_cache FROM library_tracks WHERE path=?1", params![path], |row| row.get(0)).unwrap_or(None);
+        let lyric_cache: Option<String> = connection
+            .query_row(
+                "SELECT lyric_cache FROM library_tracks WHERE path=?1",
+                params![path],
+                |row| row.get(0),
+            )
+            .unwrap_or(None);
         Ok(lyric_cache)
-    }).await
+    })
+    .await
 }
 
 #[derive(Deserialize)]
-struct MusicBrainzSearch { recordings: Vec<MusicBrainzRecording> }
+struct MusicBrainzSearch {
+    recordings: Vec<MusicBrainzRecording>,
+}
 
 #[derive(Deserialize)]
 struct MusicBrainzRecording {
@@ -535,115 +920,267 @@ struct MusicBrainzRecording {
 }
 
 #[derive(Deserialize)]
-struct MusicBrainzArtistCredit { name: Option<String>, artist: Option<MusicBrainzArtist> }
+struct MusicBrainzArtistCredit {
+    name: Option<String>,
+    artist: Option<MusicBrainzArtist>,
+}
 
 #[derive(Deserialize)]
-struct MusicBrainzArtist { name: String }
+struct MusicBrainzArtist {
+    name: String,
+}
 
 #[derive(Deserialize)]
-struct MusicBrainzRelease { id: String, title: String }
+struct MusicBrainzRelease {
+    id: String,
+    title: String,
+}
 
-struct OnlineCandidate { recording_id: String, release_id: Option<String>, album: Option<String> }
+struct OnlineCandidate {
+    recording_id: String,
+    release_id: Option<String>,
+    album: Option<String>,
+}
 
-fn online_key(value: &str) -> String { value.chars().filter(|character| character.is_alphanumeric()).flat_map(char::to_lowercase).collect() }
+fn online_key(value: &str) -> String {
+    value
+        .chars()
+        .filter(|character| character.is_alphanumeric())
+        .flat_map(char::to_lowercase)
+        .collect()
+}
 
-fn known_artist(value: &str) -> bool { !value.trim().is_empty() && value != "未知艺术家" }
+fn known_artist(value: &str) -> bool {
+    !value.trim().is_empty() && value != "未知艺术家"
+}
 
 fn artist_name(recording: &MusicBrainzRecording) -> Option<String> {
-    let names: Vec<_> = recording.artist_credit.as_ref()?.iter().filter_map(|credit| credit.name.clone().or_else(|| credit.artist.as_ref().map(|artist| artist.name.clone()))).collect();
+    let names: Vec<_> = recording
+        .artist_credit
+        .as_ref()?
+        .iter()
+        .filter_map(|credit| {
+            credit
+                .name
+                .clone()
+                .or_else(|| credit.artist.as_ref().map(|artist| artist.name.clone()))
+        })
+        .collect();
     (!names.is_empty()).then(|| names.join(" / "))
 }
 
-fn high_confidence_candidate(title: &str, artist: &str, recording: &MusicBrainzRecording) -> Option<OnlineCandidate> {
+fn high_confidence_candidate(
+    title: &str,
+    artist: &str,
+    recording: &MusicBrainzRecording,
+) -> Option<OnlineCandidate> {
     // Do not bind a title-only result: remasters and same-name Chinese songs are common.
-    if !known_artist(artist) || online_key(title) != online_key(&recording.title) || recording.score.unwrap_or(0) < 90 { return None; }
+    if !known_artist(artist)
+        || online_key(title) != online_key(&recording.title)
+        || recording.score.unwrap_or(0) < 90
+    {
+        return None;
+    }
     let remote_artist = artist_name(recording)?;
     let local_artist = online_key(artist);
     let remote_artist_key = online_key(&remote_artist);
-    if local_artist != remote_artist_key && !remote_artist_key.contains(&local_artist) && !local_artist.contains(&remote_artist_key) { return None; }
-    let release = recording.releases.as_ref().and_then(|releases| releases.first());
+    if local_artist != remote_artist_key
+        && !remote_artist_key.contains(&local_artist)
+        && !local_artist.contains(&remote_artist_key)
+    {
+        return None;
+    }
+    let release = recording
+        .releases
+        .as_ref()
+        .and_then(|releases| releases.first());
     Some(OnlineCandidate {
-        recording_id: recording.id.clone(), release_id: release.map(|value| value.id.clone()),
+        recording_id: recording.id.clone(),
+        release_id: release.map(|value| value.id.clone()),
         album: release.map(|value| value.title.clone()),
     })
 }
 
-async fn lookup_musicbrainz(client: &reqwest::Client, title: &str, artist: &str) -> Option<OnlineCandidate> {
+async fn lookup_musicbrainz(
+    client: &reqwest::Client,
+    title: &str,
+    artist: &str,
+) -> Option<OnlineCandidate> {
     let mut url = reqwest::Url::parse("https://musicbrainz.org/ws/2/recording/").ok()?;
-    let query = format!("recording:\"{}\" AND artist:\"{}\"", title.replace('"', ""), artist.replace('"', ""));
-    url.query_pairs_mut().append_pair("query", &query).append_pair("fmt", "json").append_pair("limit", "5");
-    let response = client.get(url).header(reqwest::header::USER_AGENT, "NanoMusic/0.1 (local metadata enrichment)").send().await.ok()?;
-    if !response.status().is_success() { return None; }
+    let query = format!(
+        "recording:\"{}\" AND artist:\"{}\"",
+        title.replace('"', ""),
+        artist.replace('"', "")
+    );
+    url.query_pairs_mut()
+        .append_pair("query", &query)
+        .append_pair("fmt", "json")
+        .append_pair("limit", "5");
+    let response = client
+        .get(url)
+        .header(
+            reqwest::header::USER_AGENT,
+            "NanoMusic/0.1 (local metadata enrichment)",
+        )
+        .send()
+        .await
+        .ok()?;
+    if !response.status().is_success() {
+        return None;
+    }
     let found: MusicBrainzSearch = response.json().await.ok()?;
-    found.recordings.iter().find_map(|recording| high_confidence_candidate(title, artist, recording))
+    found
+        .recordings
+        .iter()
+        .find_map(|recording| high_confidence_candidate(title, artist, recording))
 }
 
-fn online_cover_cache_path(app: &AppHandle, release_id: &str, content_type: Option<&str>, bytes: &[u8]) -> Result<PathBuf, String> {
-    let extension = match content_type.unwrap_or_default() { value if value.contains("png") => "png", value if value.contains("webp") => "webp", _ => "jpg" };
+fn online_cover_cache_path(
+    app: &AppHandle,
+    release_id: &str,
+    content_type: Option<&str>,
+    bytes: &[u8],
+) -> Result<PathBuf, String> {
+    let extension = match content_type.unwrap_or_default() {
+        value if value.contains("png") => "png",
+        value if value.contains("webp") => "webp",
+        _ => "jpg",
+    };
     let mut hasher = std::collections::hash_map::DefaultHasher::new();
-    release_id.hash(&mut hasher); bytes.len().hash(&mut hasher);
+    release_id.hash(&mut hasher);
+    bytes.len().hash(&mut hasher);
     Ok(cover_cache_directory(app)?.join(format!("online-{:016x}.{extension}", hasher.finish())))
 }
 
-async fn download_cover(client: &reqwest::Client, app: &AppHandle, release_id: &str) -> Option<String> {
-    let response = client.get(format!("https://coverartarchive.org/release/{release_id}/front-250"))
-        .header(reqwest::header::USER_AGENT, "NanoMusic/0.1 (local metadata enrichment)").send().await.ok()?;
-    if !response.status().is_success() { return None; }
-    let content_type = response.headers().get(reqwest::header::CONTENT_TYPE).and_then(|value| value.to_str().ok()).map(str::to_string);
+async fn download_cover(
+    client: &reqwest::Client,
+    app: &AppHandle,
+    release_id: &str,
+) -> Option<String> {
+    let response = client
+        .get(format!(
+            "https://coverartarchive.org/release/{release_id}/front-250"
+        ))
+        .header(
+            reqwest::header::USER_AGENT,
+            "NanoMusic/0.1 (local metadata enrichment)",
+        )
+        .send()
+        .await
+        .ok()?;
+    if !response.status().is_success() {
+        return None;
+    }
+    let content_type = response
+        .headers()
+        .get(reqwest::header::CONTENT_TYPE)
+        .and_then(|value| value.to_str().ok())
+        .map(str::to_string);
     let bytes = response.bytes().await.ok()?;
-    if bytes.len() < 64 || bytes.len() > 10 * 1024 * 1024 { return None; }
+    if bytes.len() < 64 || bytes.len() > 10 * 1024 * 1024 {
+        return None;
+    }
     let app = app.clone();
     let release_id = release_id.to_string();
     run_blocking(move || {
         let path = online_cover_cache_path(&app, &release_id, content_type.as_deref(), &bytes)?;
-        if !path.is_file() { fs::write(&path, &bytes).map_err(|error| error.to_string())?; }
+        if !path.is_file() {
+            fs::write(&path, &bytes).map_err(|error| error.to_string())?;
+        }
         Ok(normalized_path_string(&path))
-    }).await.ok()
+    })
+    .await
+    .ok()
 }
 
 #[derive(Deserialize)]
-struct DeezerArtistSearch { data: Vec<DeezerArtist> }
+struct DeezerArtistSearch {
+    data: Vec<DeezerArtist>,
+}
 #[derive(Deserialize)]
-struct DeezerArtist { name: String, picture_medium: Option<String>, picture_big: Option<String> }
+struct DeezerArtist {
+    name: String,
+    picture_medium: Option<String>,
+    picture_big: Option<String>,
+}
 
 #[derive(Deserialize)]
-struct LastFmArtistResponse { artist: LastFmArtist }
+struct LastFmArtistResponse {
+    artist: LastFmArtist,
+}
 #[derive(Deserialize)]
-struct LastFmArtist { image: Vec<LastFmImage> }
+struct LastFmArtist {
+    image: Vec<LastFmImage>,
+}
 #[derive(Deserialize)]
-struct LastFmImage { #[serde(rename = "#text")] url: String, size: String }
+struct LastFmImage {
+    #[serde(rename = "#text")]
+    url: String,
+    size: String,
+}
 
 #[derive(Deserialize)]
-struct MusicBrainzArtistSearch { artists: Vec<MusicBrainzArtistProfile> }
+struct MusicBrainzArtistSearch {
+    artists: Vec<MusicBrainzArtistProfile>,
+}
 #[derive(Deserialize)]
-struct MusicBrainzArtistProfile { id: String, name: String, aliases: Option<Vec<MusicBrainzArtistAlias>> }
+struct MusicBrainzArtistProfile {
+    id: String,
+    name: String,
+    aliases: Option<Vec<MusicBrainzArtistAlias>>,
+}
 #[derive(Deserialize)]
-struct MusicBrainzArtistAlias { name: String }
+struct MusicBrainzArtistAlias {
+    name: String,
+}
 
 #[derive(Deserialize)]
-struct FanartArtistImages { artistthumb: Option<Vec<FanartImage>>, artistbackground: Option<Vec<FanartImage>> }
+struct FanartArtistImages {
+    artistthumb: Option<Vec<FanartImage>>,
+    artistbackground: Option<Vec<FanartImage>>,
+}
 #[derive(Deserialize)]
-struct FanartImage { url: String }
+struct FanartImage {
+    url: String,
+}
 
 fn artist_cache_directory(app: &AppHandle) -> Result<PathBuf, String> {
-    let directory = app.path().app_data_dir().map_err(|error| error.to_string())?.join("artist-cache");
+    let directory = app
+        .path()
+        .app_data_dir()
+        .map_err(|error| error.to_string())?
+        .join("artist-cache");
     fs::create_dir_all(&directory).map_err(|error| error.to_string())?;
     Ok(directory)
 }
 
-fn primary_artist_name(value: &str) -> &str { value.split(['/', '&', ';', ',']).next().unwrap_or(value).trim() }
+fn primary_artist_name(value: &str) -> &str {
+    value
+        .split(['/', '&', ';', ','])
+        .next()
+        .unwrap_or(value)
+        .trim()
+}
 
 fn artist_aliases(value: &str) -> Vec<String> {
     let primary = primary_artist_name(value).trim();
     let mut aliases = vec![primary.to_string()];
-    let base = primary.split(['(', '（', '[', '【']).next().unwrap_or(primary).trim();
-    if !base.is_empty() { aliases.push(base.to_string()); }
+    let base = primary
+        .split(['(', '（', '[', '【'])
+        .next()
+        .unwrap_or(primary)
+        .trim();
+    if !base.is_empty() {
+        aliases.push(base.to_string());
+    }
     for (open, close) in [("(", ")"), ("（", "）"), ("[", "]"), ("【", "】")] {
         if let Some(start) = primary.find(open) {
             let content = &primary[start + open.len()..];
             if let Some(end) = content.find(close) {
                 let alias = content[..end].trim();
-                if !alias.is_empty() { aliases.push(alias.to_string()); }
+                if !alias.is_empty() {
+                    aliases.push(alias.to_string());
+                }
             }
         }
     }
@@ -657,15 +1194,43 @@ fn name_matches_artist_alias(name: &str, aliases: &[String]) -> bool {
     aliases.iter().any(|alias| online_key(alias) == key)
 }
 
-async fn lookup_lastfm_artist_photo(client: &reqwest::Client, aliases: &[String], api_key: &str) -> Option<String> {
-    if api_key.trim().is_empty() { return None; }
+async fn lookup_lastfm_artist_photo(
+    client: &reqwest::Client,
+    aliases: &[String],
+    api_key: &str,
+) -> Option<String> {
+    if api_key.trim().is_empty() {
+        return None;
+    }
     for artist in aliases {
         let mut url = reqwest::Url::parse("https://ws.audioscrobbler.com/2.0/").ok()?;
-        url.query_pairs_mut().append_pair("method", "artist.getinfo").append_pair("artist", artist).append_pair("api_key", api_key.trim()).append_pair("autocorrect", "1").append_pair("format", "json");
-        let response = client.get(url).header(reqwest::header::USER_AGENT, "NanoMusic/0.1 (artist image cache)").send().await.ok()?;
-        if !response.status().is_success() { continue; }
-        let Ok(result) = response.json::<LastFmArtistResponse>().await else { continue; };
-        if let Some(image) = result.artist.image.into_iter().rev().find(|image| !image.url.trim().is_empty() && matches!(image.size.as_str(), "mega" | "extralarge" | "large")) { return Some(image.url); }
+        url.query_pairs_mut()
+            .append_pair("method", "artist.getinfo")
+            .append_pair("artist", artist)
+            .append_pair("api_key", api_key.trim())
+            .append_pair("autocorrect", "1")
+            .append_pair("format", "json");
+        let response = client
+            .get(url)
+            .header(
+                reqwest::header::USER_AGENT,
+                "NanoMusic/0.1 (artist image cache)",
+            )
+            .send()
+            .await
+            .ok()?;
+        if !response.status().is_success() {
+            continue;
+        }
+        let Ok(result) = response.json::<LastFmArtistResponse>().await else {
+            continue;
+        };
+        if let Some(image) = result.artist.image.into_iter().rev().find(|image| {
+            !image.url.trim().is_empty()
+                && matches!(image.size.as_str(), "mega" | "extralarge" | "large")
+        }) {
+            return Some(image.url);
+        }
     }
     None
 }
@@ -676,117 +1241,306 @@ fn throttle_musicbrainz_request() {
     let mut last = guard.lock().expect("musicbrainz throttle lock poisoned");
     if let Some(previous) = *last {
         let elapsed = previous.elapsed();
-        if elapsed < Duration::from_millis(1100) { std::thread::sleep(Duration::from_millis(1100) - elapsed); }
+        if elapsed < Duration::from_millis(1100) {
+            std::thread::sleep(Duration::from_millis(1100) - elapsed);
+        }
     }
     *last = Some(Instant::now());
 }
 
-async fn lookup_fanart_artist_photo(client: &reqwest::Client, aliases: &[String], api_key: &str) -> Option<String> {
-    if api_key.trim().is_empty() { return None; }
+async fn lookup_fanart_artist_photo(
+    client: &reqwest::Client,
+    aliases: &[String],
+    api_key: &str,
+) -> Option<String> {
+    if api_key.trim().is_empty() {
+        return None;
+    }
     let mut mbid = None;
     for artist in aliases {
-        run_blocking(|| { throttle_musicbrainz_request(); Ok(()) }).await.ok()?;
+        run_blocking(|| {
+            throttle_musicbrainz_request();
+            Ok(())
+        })
+        .await
+        .ok()?;
         let mut url = reqwest::Url::parse("https://musicbrainz.org/ws/2/artist/").ok()?;
-        url.query_pairs_mut().append_pair("query", &format!("artist:\"{}\"", artist.replace('"', ""))).append_pair("fmt", "json").append_pair("limit", "5");
-        let response = client.get(url).header(reqwest::header::USER_AGENT, "NanoMusic/0.1 (https://github.com/NanoMusic)").send().await.ok()?;
-        if !response.status().is_success() { continue; }
-        let Ok(result) = response.json::<MusicBrainzArtistSearch>().await else { continue; };
-        if let Some(found) = result.artists.into_iter().find(|candidate| name_matches_artist_alias(&candidate.name, aliases) || candidate.aliases.as_ref().is_some_and(|items| items.iter().any(|alias| name_matches_artist_alias(&alias.name, aliases)))) { mbid = Some(found.id); break; }
+        url.query_pairs_mut()
+            .append_pair("query", &format!("artist:\"{}\"", artist.replace('"', "")))
+            .append_pair("fmt", "json")
+            .append_pair("limit", "5");
+        let response = client
+            .get(url)
+            .header(
+                reqwest::header::USER_AGENT,
+                "NanoMusic/0.1 (https://github.com/NanoMusic)",
+            )
+            .send()
+            .await
+            .ok()?;
+        if !response.status().is_success() {
+            continue;
+        }
+        let Ok(result) = response.json::<MusicBrainzArtistSearch>().await else {
+            continue;
+        };
+        if let Some(found) = result.artists.into_iter().find(|candidate| {
+            name_matches_artist_alias(&candidate.name, aliases)
+                || candidate.aliases.as_ref().is_some_and(|items| {
+                    items
+                        .iter()
+                        .any(|alias| name_matches_artist_alias(&alias.name, aliases))
+                })
+        }) {
+            mbid = Some(found.id);
+            break;
+        }
     }
     let mbid = mbid?;
-    let url = format!("https://webservice.fanart.tv/v3.2/music/{mbid}?api_key={}", api_key.trim());
-    let response = client.get(url).header(reqwest::header::USER_AGENT, "NanoMusic/0.1 (artist image cache)").send().await.ok()?;
-    if !response.status().is_success() { return None; }
+    let url = format!(
+        "https://webservice.fanart.tv/v3.2/music/{mbid}?api_key={}",
+        api_key.trim()
+    );
+    let response = client
+        .get(url)
+        .header(
+            reqwest::header::USER_AGENT,
+            "NanoMusic/0.1 (artist image cache)",
+        )
+        .send()
+        .await
+        .ok()?;
+    if !response.status().is_success() {
+        return None;
+    }
     let result: FanartArtistImages = response.json().await.ok()?;
-    result.artistthumb.into_iter().flatten().chain(result.artistbackground.into_iter().flatten()).find_map(|image| (!image.url.trim().is_empty()).then_some(image.url))
+    result
+        .artistthumb
+        .into_iter()
+        .flatten()
+        .chain(result.artistbackground.into_iter().flatten())
+        .find_map(|image| (!image.url.trim().is_empty()).then_some(image.url))
 }
 
-async fn lookup_deezer_artist_photo(client: &reqwest::Client, aliases: &[String]) -> Option<String> {
+async fn lookup_deezer_artist_photo(
+    client: &reqwest::Client,
+    aliases: &[String],
+) -> Option<String> {
     for artist in aliases {
         let mut url = reqwest::Url::parse("https://api.deezer.com/search/artist").ok()?;
-        url.query_pairs_mut().append_pair("q", artist).append_pair("limit", "5");
-        let response = client.get(url).header(reqwest::header::USER_AGENT, "NanoMusic/0.1 (artist image cache)").send().await.ok()?;
-        if !response.status().is_success() { continue; }
-        let Ok(results) = response.json::<DeezerArtistSearch>().await else { continue; };
-        if let Some(image) = results.data.into_iter().find(|candidate| name_matches_artist_alias(&candidate.name, aliases)).and_then(|candidate| candidate.picture_big.or(candidate.picture_medium)).filter(|url| !url.contains("/artist//")) { return Some(image); }
+        url.query_pairs_mut()
+            .append_pair("q", artist)
+            .append_pair("limit", "5");
+        let response = client
+            .get(url)
+            .header(
+                reqwest::header::USER_AGENT,
+                "NanoMusic/0.1 (artist image cache)",
+            )
+            .send()
+            .await
+            .ok()?;
+        if !response.status().is_success() {
+            continue;
+        }
+        let Ok(results) = response.json::<DeezerArtistSearch>().await else {
+            continue;
+        };
+        if let Some(image) = results
+            .data
+            .into_iter()
+            .find(|candidate| name_matches_artist_alias(&candidate.name, aliases))
+            .and_then(|candidate| candidate.picture_big.or(candidate.picture_medium))
+            .filter(|url| !url.contains("/artist//"))
+        {
+            return Some(image);
+        }
     }
     None
 }
 
 fn artist_lookup_context(lastfm_api_key: Option<&str>, fanart_api_key: Option<&str>) -> String {
-    let digest = |value: Option<&str>| { let mut hasher = std::collections::hash_map::DefaultHasher::new(); value.unwrap_or_default().trim().hash(&mut hasher); format!("{:016x}", hasher.finish()) };
-    format!("artist-v3:{}:{}", digest(lastfm_api_key), digest(fanart_api_key))
+    let digest = |value: Option<&str>| {
+        let mut hasher = std::collections::hash_map::DefaultHasher::new();
+        value.unwrap_or_default().trim().hash(&mut hasher);
+        format!("{:016x}", hasher.finish())
+    };
+    format!(
+        "artist-v3:{}:{}",
+        digest(lastfm_api_key),
+        digest(fanart_api_key)
+    )
 }
 
-async fn download_artist_photo(client: &reqwest::Client, app: &AppHandle, artist: &str, url: String) -> Option<String> {
-    let response = client.get(url).header(reqwest::header::USER_AGENT, "NanoMusic/0.1 (artist image cache)").send().await.ok()?;
-    if !response.status().is_success() { return None; }
-    let content_type = response.headers().get(reqwest::header::CONTENT_TYPE).and_then(|value| value.to_str().ok()).unwrap_or_default().to_string();
+async fn download_artist_photo(
+    client: &reqwest::Client,
+    app: &AppHandle,
+    artist: &str,
+    url: String,
+) -> Option<String> {
+    let response = client
+        .get(url)
+        .header(
+            reqwest::header::USER_AGENT,
+            "NanoMusic/0.1 (artist image cache)",
+        )
+        .send()
+        .await
+        .ok()?;
+    if !response.status().is_success() {
+        return None;
+    }
+    let content_type = response
+        .headers()
+        .get(reqwest::header::CONTENT_TYPE)
+        .and_then(|value| value.to_str().ok())
+        .unwrap_or_default()
+        .to_string();
     let bytes = response.bytes().await.ok()?;
     // Deezer may return a tiny generic silhouette for artists without a portrait.
     // Rejecting it is preferable to presenting a false "photo" in the artist card.
-    if bytes.len() < 16 * 1024 || bytes.len() > 5 * 1024 * 1024 { return None; }
-    let app = app.clone(); let artist = artist.to_string();
+    if bytes.len() < 16 * 1024 || bytes.len() > 5 * 1024 * 1024 {
+        return None;
+    }
+    let app = app.clone();
+    let artist = artist.to_string();
     run_blocking(move || {
-        let extension = if content_type.contains("png") { "png" } else if content_type.contains("webp") { "webp" } else { "jpg" };
-        let mut hasher = std::collections::hash_map::DefaultHasher::new(); artist.hash(&mut hasher); bytes.len().hash(&mut hasher);
-        let path = artist_cache_directory(&app)?.join(format!("artist-{:016x}.{extension}", hasher.finish()));
-        if !path.is_file() { fs::write(&path, &bytes).map_err(|error| error.to_string())?; }
+        let extension = if content_type.contains("png") {
+            "png"
+        } else if content_type.contains("webp") {
+            "webp"
+        } else {
+            "jpg"
+        };
+        let mut hasher = std::collections::hash_map::DefaultHasher::new();
+        artist.hash(&mut hasher);
+        bytes.len().hash(&mut hasher);
+        let path = artist_cache_directory(&app)?
+            .join(format!("artist-{:016x}.{extension}", hasher.finish()));
+        if !path.is_file() {
+            fs::write(&path, &bytes).map_err(|error| error.to_string())?;
+        }
         Ok(normalized_path_string(&path))
-    }).await.ok()
+    })
+    .await
+    .ok()
 }
 
 #[tauri::command]
-pub async fn enrich_artist_image(app: AppHandle, artist: String, last_fm_api_key: Option<String>, fanart_api_key: Option<String>) -> Result<ArtistProfile, String> {
+pub async fn enrich_artist_image(
+    app: AppHandle,
+    artist: String,
+    last_fm_api_key: Option<String>,
+    fanart_api_key: Option<String>,
+) -> Result<ArtistProfile, String> {
     let artist = artist.trim().to_string();
-    if !known_artist(&artist) { return Ok(ArtistProfile { artist, image_path: None, source: None }); }
+    if !known_artist(&artist) {
+        return Ok(ArtistProfile {
+            artist,
+            image_path: None,
+            source: None,
+        });
+    }
     let context = artist_lookup_context(last_fm_api_key.as_deref(), fanart_api_key.as_deref());
-    let query_artist = artist.clone(); let query_app = app.clone();
+    let query_artist = artist.clone();
+    let query_app = app.clone();
     let cached: Option<(Option<String>, i64, Option<String>, Option<String>)> = run_blocking(move || {
         let connection = database(&query_app)?;
         connection.query_row("SELECT image_path, lookup_attempted_ms, lookup_context, source FROM artist_images WHERE artist=?1", params![query_artist], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?))).optional().map_err(|error| error.to_string())
     }).await?;
     if let Some((image_path, attempted, cached_context, source)) = cached {
-        if cached_context.as_deref() == Some(&context) && (image_path.is_some() || now_ms().saturating_sub(attempted) < 7 * 86_400_000) { return Ok(ArtistProfile { artist, image_path, source }); }
+        if cached_context.as_deref() == Some(&context)
+            && (image_path.is_some() || now_ms().saturating_sub(attempted) < 7 * 86_400_000)
+        {
+            return Ok(ArtistProfile {
+                artist,
+                image_path,
+                source,
+            });
+        }
     }
-    let client = reqwest::Client::builder().timeout(std::time::Duration::from_secs(8)).build().map_err(|error| error.to_string())?;
+    let client = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(8))
+        .build()
+        .map_err(|error| error.to_string())?;
     let aliases = artist_aliases(&artist);
-    let photo = if let Some(url) = lookup_lastfm_artist_photo(&client, &aliases, last_fm_api_key.as_deref().unwrap_or_default()).await {
+    let photo = if let Some(url) = lookup_lastfm_artist_photo(
+        &client,
+        &aliases,
+        last_fm_api_key.as_deref().unwrap_or_default(),
+    )
+    .await
+    {
         Some((url, "lastfm"))
-    } else if let Some(url) = lookup_fanart_artist_photo(&client, &aliases, fanart_api_key.as_deref().unwrap_or_default()).await {
+    } else if let Some(url) = lookup_fanart_artist_photo(
+        &client,
+        &aliases,
+        fanart_api_key.as_deref().unwrap_or_default(),
+    )
+    .await
+    {
         Some((url, "fanart"))
     } else {
-        lookup_deezer_artist_photo(&client, &aliases).await.map(|url| (url, "deezer"))
+        lookup_deezer_artist_photo(&client, &aliases)
+            .await
+            .map(|url| (url, "deezer"))
     };
     let (image_path, source) = match photo {
-        Some((url, source)) => { let image_path = download_artist_photo(&client, &app, &artist, url).await; let source = image_path.as_ref().map(|_| source.to_string()); (image_path, source) }
+        Some((url, source)) => {
+            let image_path = download_artist_photo(&client, &app, &artist, url).await;
+            let source = image_path.as_ref().map(|_| source.to_string());
+            (image_path, source)
+        }
         None => (None, None),
     };
-    let store_artist = artist.clone(); let store_path = image_path.clone(); let store_context = context; let store_source = source.clone();
+    let store_artist = artist.clone();
+    let store_path = image_path.clone();
+    let store_context = context;
+    let store_source = source.clone();
     run_blocking(move || {
         let connection = database(&app)?;
         connection.execute("INSERT INTO artist_images (artist, image_path, lookup_attempted_ms, lookup_context, source) VALUES (?1, ?2, ?3, ?4, ?5) ON CONFLICT(artist) DO UPDATE SET image_path=excluded.image_path, lookup_attempted_ms=excluded.lookup_attempted_ms, lookup_context=excluded.lookup_context, source=excluded.source", params![store_artist, store_path, now_ms(), store_context, store_source]).map_err(|error| error.to_string())?;
         Ok(())
     }).await?;
-    Ok(ArtistProfile { artist, image_path, source })
+    Ok(ArtistProfile {
+        artist,
+        image_path,
+        source,
+    })
 }
 
 // This is intentionally per-track and only called when playback selects a song
 // that has no local cover. It never walks the existing library or prompts users.
 #[tauri::command]
-pub async fn enrich_track_metadata(app: AppHandle, path: String) -> Result<Option<LibraryTrack>, String> {
+pub async fn enrich_track_metadata(
+    app: AppHandle,
+    path: String,
+) -> Result<Option<LibraryTrack>, String> {
     let lookup_app = app.clone();
     let lookup_path = path.clone();
     let (title, artist, _album, cover_path, last_attempt): (String, String, Option<String>, Option<String>, Option<i64>) = run_blocking(move || {
         let connection = database(&lookup_app)?;
         connection.query_row("SELECT title, artist, album, cover_path, metadata_lookup_attempted_ms FROM library_tracks WHERE path=?1", params![lookup_path], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?, row.get(4)?))).map_err(|_| "歌曲不在本地媒体库中".to_string())
     }).await?;
-    if cover_path.is_some() || !known_artist(&artist) { return Ok(None); }
+    if cover_path.is_some() || !known_artist(&artist) {
+        return Ok(None);
+    }
     // A no-result lookup is cached for a week, so repeat playback never causes a request storm.
-    if last_attempt.is_some_and(|value| now_ms().saturating_sub(value) < 7 * 86_400_000) { return Ok(None); }
-    let client = reqwest::Client::builder().timeout(std::time::Duration::from_secs(8)).build().map_err(|error| error.to_string())?;
+    if last_attempt.is_some_and(|value| now_ms().saturating_sub(value) < 7 * 86_400_000) {
+        return Ok(None);
+    }
+    let client = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(8))
+        .build()
+        .map_err(|error| error.to_string())?;
     let candidate = lookup_musicbrainz(&client, &title, &artist).await;
-    let cover = match candidate.as_ref().and_then(|value| value.release_id.as_deref()) { Some(release_id) => download_cover(&client, &app, release_id).await, None => None };
+    let cover = match candidate
+        .as_ref()
+        .and_then(|value| value.release_id.as_deref())
+    {
+        Some(release_id) => download_cover(&client, &app, release_id).await,
+        None => None,
+    };
     run_blocking(move || {
         let connection = database(&app)?;
         if let Some(candidate) = candidate {
@@ -803,8 +1557,9 @@ pub async fn enrich_track_metadata(app: AppHandle, path: String) -> Result<Optio
 
 #[tauri::command]
 pub fn set_favorite(app: AppHandle, path: String, favorite: bool) -> Result<(), String> {
-    database(&app)?.execute(
-        "UPDATE library_tracks
+    database(&app)?
+        .execute(
+            "UPDATE library_tracks
          SET favorite=?2,
              favorite_at_ms=CASE
                WHEN ?2=0 THEN NULL
@@ -812,47 +1567,70 @@ pub fn set_favorite(app: AppHandle, path: String, favorite: bool) -> Result<(), 
                ELSE favorite_at_ms
              END
          WHERE path=?1",
-        params![path, favorite as i64, now_ms()],
-    ).map_err(|error| error.to_string())?;
+            params![path, favorite as i64, now_ms()],
+        )
+        .map_err(|error| error.to_string())?;
     Ok(())
 }
 
 #[tauri::command]
 pub fn record_playback(app: AppHandle, path: String) -> Result<(), String> {
     let mut connection = database(&app)?;
-    let transaction = connection.transaction().map_err(|error| error.to_string())?;
+    let transaction = connection
+        .transaction()
+        .map_err(|error| error.to_string())?;
     let now = now_ms();
-    transaction.execute("UPDATE library_tracks SET play_count=play_count+1, last_played_ms=?2 WHERE path=?1", params![path, now]).map_err(|error| error.to_string())?;
-    let duration_ms: i64 = transaction.query_row(
-        "SELECT COALESCE(duration_ms, 0) FROM library_tracks WHERE path=?1",
-        params![path],
-        |row| row.get(0),
-    ).unwrap_or(0);
-    transaction.execute("INSERT INTO play_history (track_path, played_at_ms, duration_ms) VALUES (?1, ?2, ?3)", params![path, now, duration_ms]).map_err(|error| error.to_string())?;
+    transaction
+        .execute(
+            "UPDATE library_tracks SET play_count=play_count+1, last_played_ms=?2 WHERE path=?1",
+            params![path, now],
+        )
+        .map_err(|error| error.to_string())?;
+    let duration_ms: i64 = transaction
+        .query_row(
+            "SELECT COALESCE(duration_ms, 0) FROM library_tracks WHERE path=?1",
+            params![path],
+            |row| row.get(0),
+        )
+        .unwrap_or(0);
+    transaction
+        .execute(
+            "INSERT INTO play_history (track_path, played_at_ms, duration_ms) VALUES (?1, ?2, ?3)",
+            params![path, now, duration_ms],
+        )
+        .map_err(|error| error.to_string())?;
     transaction.commit().map_err(|error| error.to_string())?;
     Ok(())
 }
 
 #[tauri::command]
-pub fn get_playback_stats(app: AppHandle, start_ms: i64, end_ms: i64) -> Result<PlaybackStats, String> {
+pub fn get_playback_stats(
+    app: AppHandle,
+    start_ms: i64,
+    end_ms: i64,
+) -> Result<PlaybackStats, String> {
     let connection = database(&app)?;
 
-    let (total_plays, total_listening_time_ms, unique_tracks): (i64, i64, i64) = connection.query_row(
-        "SELECT COUNT(*), COALESCE(SUM(duration_ms), 0), COUNT(DISTINCT track_path)
+    let (total_plays, total_listening_time_ms, unique_tracks): (i64, i64, i64) = connection
+        .query_row(
+            "SELECT COUNT(*), COALESCE(SUM(duration_ms), 0), COUNT(DISTINCT track_path)
          FROM play_history
          WHERE played_at_ms >= ?1 AND played_at_ms < ?2",
-        params![start_ms, end_ms],
-        |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
-    ).map_err(|error| error.to_string())?;
+            params![start_ms, end_ms],
+            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+        )
+        .map_err(|error| error.to_string())?;
 
-    let unique_artists: i64 = connection.query_row(
-        "SELECT COUNT(DISTINCT track.artist)
+    let unique_artists: i64 = connection
+        .query_row(
+            "SELECT COUNT(DISTINCT track.artist)
          FROM play_history AS history
          JOIN library_tracks AS track ON track.path = history.track_path
          WHERE history.played_at_ms >= ?1 AND history.played_at_ms < ?2",
-        params![start_ms, end_ms],
-        |row| row.get(0),
-    ).map_err(|error| error.to_string())?;
+            params![start_ms, end_ms],
+            |row| row.get(0),
+        )
+        .map_err(|error| error.to_string())?;
 
     let mut daily_statement = connection.prepare(
         "SELECT (played_at_ms / 86400000) * 86400000 AS day, COUNT(*) AS plays, COALESCE(SUM(duration_ms), 0) AS listening_time_ms
@@ -861,9 +1639,15 @@ pub fn get_playback_stats(app: AppHandle, start_ms: i64, end_ms: i64) -> Result<
          GROUP BY day
          ORDER BY day"
     ).map_err(|error| error.to_string())?;
-    let daily_rows = daily_statement.query_map(params![start_ms, end_ms], |row| {
-        Ok((row.get::<_, i64>(0)?, row.get::<_, i64>(1)?, row.get::<_, i64>(2)?))
-    }).map_err(|error| error.to_string())?;
+    let daily_rows = daily_statement
+        .query_map(params![start_ms, end_ms], |row| {
+            Ok((
+                row.get::<_, i64>(0)?,
+                row.get::<_, i64>(1)?,
+                row.get::<_, i64>(2)?,
+            ))
+        })
+        .map_err(|error| error.to_string())?;
     let mut daily_map = std::collections::BTreeMap::<i64, (i64, i64)>::new();
     for row in daily_rows {
         let (day, plays, listening_time_ms) = row.map_err(|error| error.to_string())?;
@@ -873,31 +1657,41 @@ pub fn get_playback_stats(app: AppHandle, start_ms: i64, end_ms: i64) -> Result<
     let mut current = (start_ms / 86400000) * 86400000;
     while current < end_ms {
         let (plays, listening_time_ms) = daily_map.get(&current).copied().unwrap_or((0, 0));
-        daily_trend.push(PlaybackDailyTrend { day_key: current, plays, listening_time_ms });
+        daily_trend.push(PlaybackDailyTrend {
+            day_key: current,
+            plays,
+            listening_time_ms,
+        });
         current += 86400000;
     }
 
-    let mut top_tracks_statement = connection.prepare(
-        "SELECT track.path, track.title, track.artist, track.cover_path,
+    let mut top_tracks_statement = connection
+        .prepare(
+            "SELECT track.path, track.title, track.artist, track.cover_path,
                 COUNT(*) AS plays, COALESCE(SUM(history.duration_ms), 0) AS listening_time_ms
          FROM play_history AS history
          JOIN library_tracks AS track ON track.path = history.track_path
          WHERE history.played_at_ms >= ?1 AND history.played_at_ms < ?2
          GROUP BY history.track_path
          ORDER BY plays DESC, track.title COLLATE NOCASE
-         LIMIT 20"
-    ).map_err(|error| error.to_string())?;
-    let top_tracks_rows = top_tracks_statement.query_map(params![start_ms, end_ms], |row| {
-        Ok(PlaybackTopTrack {
-            path: row.get(0)?,
-            title: row.get(1)?,
-            artist: row.get(2)?,
-            cover_path: row.get(3)?,
-            plays: row.get::<_, i64>(4)?,
-            listening_time_ms: row.get::<_, i64>(5)?,
+         LIMIT 20",
+        )
+        .map_err(|error| error.to_string())?;
+    let top_tracks_rows = top_tracks_statement
+        .query_map(params![start_ms, end_ms], |row| {
+            Ok(PlaybackTopTrack {
+                path: row.get(0)?,
+                title: row.get(1)?,
+                artist: row.get(2)?,
+                cover_path: row.get(3)?,
+                plays: row.get::<_, i64>(4)?,
+                listening_time_ms: row.get::<_, i64>(5)?,
+            })
         })
-    }).map_err(|error| error.to_string())?;
-    let top_tracks = top_tracks_rows.collect::<Result<Vec<_>, _>>().map_err(|error| error.to_string())?;
+        .map_err(|error| error.to_string())?;
+    let top_tracks = top_tracks_rows
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(|error| error.to_string())?;
 
     let mut top_artists_statement = connection.prepare(
         "SELECT track.artist, COUNT(*) AS plays, COALESCE(SUM(history.duration_ms), 0) AS listening_time_ms
@@ -908,14 +1702,18 @@ pub fn get_playback_stats(app: AppHandle, start_ms: i64, end_ms: i64) -> Result<
          ORDER BY plays DESC, track.artist COLLATE NOCASE
          LIMIT 20"
     ).map_err(|error| error.to_string())?;
-    let top_artists_rows = top_artists_statement.query_map(params![start_ms, end_ms], |row| {
-        Ok(PlaybackTopArtist {
-            artist: row.get(0)?,
-            plays: row.get::<_, i64>(1)?,
-            listening_time_ms: row.get::<_, i64>(2)?,
+    let top_artists_rows = top_artists_statement
+        .query_map(params![start_ms, end_ms], |row| {
+            Ok(PlaybackTopArtist {
+                artist: row.get(0)?,
+                plays: row.get::<_, i64>(1)?,
+                listening_time_ms: row.get::<_, i64>(2)?,
+            })
         })
-    }).map_err(|error| error.to_string())?;
-    let top_artists = top_artists_rows.collect::<Result<Vec<_>, _>>().map_err(|error| error.to_string())?;
+        .map_err(|error| error.to_string())?;
+    let top_artists = top_artists_rows
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(|error| error.to_string())?;
 
     Ok(PlaybackStats {
         total_plays,
@@ -936,36 +1734,78 @@ fn query_playlists(connection: &Connection) -> Result<Vec<LibraryPlaylist>, Stri
          GROUP BY playlist.id
          ORDER BY playlist.created_at_ms DESC"
     ).map_err(|error| error.to_string())?;
-    let rows = statement.query_map([], |row| Ok(LibraryPlaylist {
-        id: row.get(0)?, title: row.get(1)?, description: row.get(2)?, cover_path: row.get(3)?, track_count: row.get::<_, i64>(4)?.max(0) as u32,
-    })).map_err(|error| error.to_string())?;
-    rows.collect::<Result<Vec<_>, _>>().map_err(|error| error.to_string())
+    let rows = statement
+        .query_map([], |row| {
+            Ok(LibraryPlaylist {
+                id: row.get(0)?,
+                title: row.get(1)?,
+                description: row.get(2)?,
+                cover_path: row.get(3)?,
+                track_count: row.get::<_, i64>(4)?.max(0) as u32,
+            })
+        })
+        .map_err(|error| error.to_string())?;
+    rows.collect::<Result<Vec<_>, _>>()
+        .map_err(|error| error.to_string())
 }
 
-fn copy_playlist_cover(app: &AppHandle, source_path: Option<String>) -> Result<Option<String>, String> {
-    let Some(source_path) = source_path else { return Ok(None); };
+fn copy_playlist_cover(
+    app: &AppHandle,
+    source_path: Option<String>,
+) -> Result<Option<String>, String> {
+    let Some(source_path) = source_path else {
+        return Ok(None);
+    };
     let source = PathBuf::from(source_path);
-    if !source.is_file() { return Err("选择的歌单封面文件不可读取".to_string()); }
-    let extension = source.extension().and_then(|value| value.to_str()).map(|value| value.to_ascii_lowercase()).filter(|value| matches!(value.as_str(), "jpg" | "jpeg" | "png" | "gif" | "bmp")).ok_or_else(|| "歌单封面仅支持 JPG、PNG、GIF 或 BMP 图片".to_string())?;
-    let size = fs::metadata(&source).map_err(|error| error.to_string())?.len();
-    if size > 20 * 1024 * 1024 { return Err("歌单封面不能超过 20 MB".to_string()); }
-    let destination = playlist_cover_cache_directory(app)?.join(format!("playlist-{}-{size}.{extension}", now_ms()));
+    if !source.is_file() {
+        return Err("选择的歌单封面文件不可读取".to_string());
+    }
+    let extension = source
+        .extension()
+        .and_then(|value| value.to_str())
+        .map(|value| value.to_ascii_lowercase())
+        .filter(|value| matches!(value.as_str(), "jpg" | "jpeg" | "png" | "gif" | "bmp"))
+        .ok_or_else(|| "歌单封面仅支持 JPG、PNG、GIF 或 BMP 图片".to_string())?;
+    let size = fs::metadata(&source)
+        .map_err(|error| error.to_string())?
+        .len();
+    if size > 20 * 1024 * 1024 {
+        return Err("歌单封面不能超过 20 MB".to_string());
+    }
+    let destination = playlist_cover_cache_directory(app)?
+        .join(format!("playlist-{}-{size}.{extension}", now_ms()));
     fs::copy(source, &destination).map_err(|error| error.to_string())?;
     Ok(Some(normalized_path_string(&destination)))
 }
 
 #[tauri::command]
-pub fn list_playlists(app: AppHandle) -> Result<Vec<LibraryPlaylist>, String> { query_playlists(&database(&app)?) }
+pub fn list_playlists(app: AppHandle) -> Result<Vec<LibraryPlaylist>, String> {
+    query_playlists(&database(&app)?)
+}
 
 #[tauri::command]
-pub fn create_playlist(app: AppHandle, title: String, description: String, cover_source_path: Option<String>, track_paths: Vec<String>) -> Result<Vec<LibraryPlaylist>, String> {
+pub fn create_playlist(
+    app: AppHandle,
+    title: String,
+    description: String,
+    cover_source_path: Option<String>,
+    track_paths: Vec<String>,
+) -> Result<Vec<LibraryPlaylist>, String> {
     let title = title.trim();
-    if title.is_empty() { return Err("请填写歌单名称".to_string()); }
-    if title.chars().count() > 60 { return Err("歌单名称不能超过 60 个字符".to_string()); }
-    if description.chars().count() > 240 { return Err("歌单描述不能超过 240 个字符".to_string()); }
+    if title.is_empty() {
+        return Err("请填写歌单名称".to_string());
+    }
+    if title.chars().count() > 60 {
+        return Err("歌单名称不能超过 60 个字符".to_string());
+    }
+    if description.chars().count() > 240 {
+        return Err("歌单描述不能超过 240 个字符".to_string());
+    }
     let cover_path = copy_playlist_cover(&app, cover_source_path)?;
     let mut connection = database(&app)?;
-    let transaction = connection.transaction().map_err(|error| error.to_string())?;
+    let transaction = connection
+        .transaction()
+        .map_err(|error| error.to_string())?;
     transaction.execute("INSERT INTO library_playlists (title, description, cover_path, created_at_ms) VALUES (?1, ?2, ?3, ?4)", params![title, description.trim(), cover_path, now_ms()]).map_err(|error| error.to_string())?;
     let playlist_id = transaction.last_insert_rowid();
     for (position, path) in track_paths.into_iter().enumerate() {
@@ -976,31 +1816,66 @@ pub fn create_playlist(app: AppHandle, title: String, description: String, cover
 }
 
 #[tauri::command]
-pub fn update_playlist(app: AppHandle, playlist_id: i64, title: String, description: String, cover_source_path: Option<String>) -> Result<Vec<LibraryPlaylist>, String> {
+pub fn update_playlist(
+    app: AppHandle,
+    playlist_id: i64,
+    title: String,
+    description: String,
+    cover_source_path: Option<String>,
+) -> Result<Vec<LibraryPlaylist>, String> {
     let title = title.trim();
-    if title.is_empty() { return Err("请填写歌单名称".to_string()); }
-    if title.chars().count() > 60 { return Err("歌单名称不能超过 60 个字符".to_string()); }
-    if description.chars().count() > 240 { return Err("歌单描述不能超过 240 个字符".to_string()); }
+    if title.is_empty() {
+        return Err("请填写歌单名称".to_string());
+    }
+    if title.chars().count() > 60 {
+        return Err("歌单名称不能超过 60 个字符".to_string());
+    }
+    if description.chars().count() > 240 {
+        return Err("歌单描述不能超过 240 个字符".to_string());
+    }
     let new_cover_path = copy_playlist_cover(&app, cover_source_path)?;
     let connection = database(&app)?;
     let changed = connection.execute(
         "UPDATE library_playlists SET title=?2, description=?3, cover_path=COALESCE(?4, cover_path) WHERE id=?1",
         params![playlist_id, title, description.trim(), new_cover_path],
     ).map_err(|error| error.to_string())?;
-    if changed == 0 { return Err("未找到要编辑的歌单".to_string()); }
+    if changed == 0 {
+        return Err("未找到要编辑的歌单".to_string());
+    }
     query_playlists(&connection)
 }
 
 #[tauri::command]
-pub fn replace_playlist_tracks(app: AppHandle, playlist_id: i64, track_paths: Vec<String>) -> Result<Vec<LibraryPlaylist>, String> {
+pub fn replace_playlist_tracks(
+    app: AppHandle,
+    playlist_id: i64,
+    track_paths: Vec<String>,
+) -> Result<Vec<LibraryPlaylist>, String> {
     let mut connection = database(&app)?;
-    let transaction = connection.transaction().map_err(|error| error.to_string())?;
-    let exists: bool = transaction.query_row("SELECT EXISTS(SELECT 1 FROM library_playlists WHERE id=?1)", params![playlist_id], |row| row.get(0)).map_err(|error| error.to_string())?;
-    if !exists { return Err("未找到要编辑的歌单".to_string()); }
-    transaction.execute("DELETE FROM library_playlist_tracks WHERE playlist_id=?1", params![playlist_id]).map_err(|error| error.to_string())?;
+    let transaction = connection
+        .transaction()
+        .map_err(|error| error.to_string())?;
+    let exists: bool = transaction
+        .query_row(
+            "SELECT EXISTS(SELECT 1 FROM library_playlists WHERE id=?1)",
+            params![playlist_id],
+            |row| row.get(0),
+        )
+        .map_err(|error| error.to_string())?;
+    if !exists {
+        return Err("未找到要编辑的歌单".to_string());
+    }
+    transaction
+        .execute(
+            "DELETE FROM library_playlist_tracks WHERE playlist_id=?1",
+            params![playlist_id],
+        )
+        .map_err(|error| error.to_string())?;
     let mut seen = HashSet::new();
     for (position, path) in track_paths.into_iter().enumerate() {
-        if !seen.insert(path.clone()) { continue; }
+        if !seen.insert(path.clone()) {
+            continue;
+        }
         transaction.execute(
             "INSERT OR IGNORE INTO library_playlist_tracks (playlist_id, track_path, position) SELECT ?1, path, ?2 FROM library_tracks WHERE path=?3",
             params![playlist_id, position as i64, path],
@@ -1013,10 +1888,24 @@ pub fn replace_playlist_tracks(app: AppHandle, playlist_id: i64, track_paths: Ve
 #[tauri::command]
 pub fn delete_playlist(app: AppHandle, playlist_id: i64) -> Result<Vec<LibraryPlaylist>, String> {
     let mut connection = database(&app)?;
-    let transaction = connection.transaction().map_err(|error| error.to_string())?;
-    transaction.execute("DELETE FROM library_playlist_tracks WHERE playlist_id=?1", params![playlist_id]).map_err(|error| error.to_string())?;
-    let changed = transaction.execute("DELETE FROM library_playlists WHERE id=?1", params![playlist_id]).map_err(|error| error.to_string())?;
-    if changed == 0 { return Err("未找到要删除的歌单".to_string()); }
+    let transaction = connection
+        .transaction()
+        .map_err(|error| error.to_string())?;
+    transaction
+        .execute(
+            "DELETE FROM library_playlist_tracks WHERE playlist_id=?1",
+            params![playlist_id],
+        )
+        .map_err(|error| error.to_string())?;
+    let changed = transaction
+        .execute(
+            "DELETE FROM library_playlists WHERE id=?1",
+            params![playlist_id],
+        )
+        .map_err(|error| error.to_string())?;
+    if changed == 0 {
+        return Err("未找到要删除的歌单".to_string());
+    }
     transaction.commit().map_err(|error| error.to_string())?;
     query_playlists(&connection)
 }
@@ -1036,45 +1925,103 @@ pub fn get_playlist_tracks(app: AppHandle, playlist_id: i64) -> Result<Vec<Libra
          JOIN library_tracks AS track ON track.path = member.track_path
          WHERE member.playlist_id = ?1 ORDER BY member.position"
     ).map_err(|error| error.to_string())?;
-    let rows = statement.query_map(params![playlist_id], |row| Ok(LibraryTrack {
-        path: row.get(0)?, title: row.get(1)?, artist: row.get(2)?, album: row.get(3)?, cover_path: row.get(4)?,
-        duration_ms: row.get::<_, Option<i64>>(5)?.map(|value| value.max(0) as u64), lyric_path: row.get(6)?, favorite: row.get::<_, i64>(7)? != 0,
-        play_count: row.get::<_, i64>(8)?.max(0) as u32, progress_ms: row.get::<_, i64>(9)?.max(0) as u64, last_played_ms: row.get(10)?, added_at_ms: row.get(11)?, favorite_at_ms: row.get(12)?, quality_label: row.get(13)?, media_kind: row.get(14)?,
-    })).map_err(|error| error.to_string())?;
-    rows.collect::<Result<Vec<_>, _>>().map_err(|error| error.to_string())
+    let rows = statement
+        .query_map(params![playlist_id], |row| {
+            Ok(LibraryTrack {
+                path: row.get(0)?,
+                title: row.get(1)?,
+                artist: row.get(2)?,
+                album: row.get(3)?,
+                cover_path: row.get(4)?,
+                duration_ms: row
+                    .get::<_, Option<i64>>(5)?
+                    .map(|value| value.max(0) as u64),
+                lyric_path: row.get(6)?,
+                favorite: row.get::<_, i64>(7)? != 0,
+                play_count: row.get::<_, i64>(8)?.max(0) as u32,
+                progress_ms: row.get::<_, i64>(9)?.max(0) as u64,
+                last_played_ms: row.get(10)?,
+                added_at_ms: row.get(11)?,
+                favorite_at_ms: row.get(12)?,
+                quality_label: row.get(13)?,
+                media_kind: row.get(14)?,
+            })
+        })
+        .map_err(|error| error.to_string())?;
+    rows.collect::<Result<Vec<_>, _>>()
+        .map_err(|error| error.to_string())
 }
 
-fn tracks_in_order(connection: &Connection, paths: Vec<String>) -> Result<Vec<LibraryTrack>, String> {
-    let mut tracks: HashMap<String, LibraryTrack> = query_tracks(connection)?.into_iter().map(|track| (track.path.clone(), track)).collect();
-    Ok(paths.into_iter().filter_map(|path| tracks.remove(&path)).collect())
+fn tracks_in_order(
+    connection: &Connection,
+    paths: Vec<String>,
+) -> Result<Vec<LibraryTrack>, String> {
+    let mut tracks: HashMap<String, LibraryTrack> = query_tracks(connection)?
+        .into_iter()
+        .map(|track| (track.path.clone(), track))
+        .collect();
+    Ok(paths
+        .into_iter()
+        .filter_map(|path| tracks.remove(&path))
+        .collect())
 }
 
 #[tauri::command]
 pub fn get_daily_recommendations(app: AppHandle) -> Result<Vec<LibraryTrack>, String> {
     let connection = database(&app)?;
-    let total: i64 = connection.query_row("SELECT COUNT(*) FROM library_tracks", [], |row| row.get(0)).map_err(|error| error.to_string())?;
-    if total <= 10 { return Ok(Vec::new()); }
+    let total: i64 = connection
+        .query_row("SELECT COUNT(*) FROM library_tracks", [], |row| row.get(0))
+        .map_err(|error| error.to_string())?;
+    if total <= 10 {
+        return Ok(Vec::new());
+    }
     let day_key = now_ms() / 86_400_000;
     let mut paths = {
-        let mut statement = connection.prepare("SELECT track_path FROM daily_recommendations WHERE day_key=?1 ORDER BY position").map_err(|error| error.to_string())?;
-        let rows = statement.query_map(params![day_key], |row| row.get::<_, String>(0)).map_err(|error| error.to_string())?;
-        rows.collect::<Result<Vec<_>, _>>().map_err(|error| error.to_string())?
+        let mut statement = connection
+            .prepare(
+                "SELECT track_path FROM daily_recommendations WHERE day_key=?1 ORDER BY position",
+            )
+            .map_err(|error| error.to_string())?;
+        let rows = statement
+            .query_map(params![day_key], |row| row.get::<_, String>(0))
+            .map_err(|error| error.to_string())?;
+        rows.collect::<Result<Vec<_>, _>>()
+            .map_err(|error| error.to_string())?
     };
     if paths.is_empty() {
         let previous_key = day_key - 1;
         if total < 20 {
-            let mut statement = connection.prepare("SELECT path FROM library_tracks ORDER BY path COLLATE NOCASE").map_err(|error| error.to_string())?;
-            let all = statement.query_map([], |row| row.get::<_, String>(0)).map_err(|error| error.to_string())?.collect::<Result<Vec<_>, _>>().map_err(|error| error.to_string())?;
+            let mut statement = connection
+                .prepare("SELECT path FROM library_tracks ORDER BY path COLLATE NOCASE")
+                .map_err(|error| error.to_string())?;
+            let all = statement
+                .query_map([], |row| row.get::<_, String>(0))
+                .map_err(|error| error.to_string())?
+                .collect::<Result<Vec<_>, _>>()
+                .map_err(|error| error.to_string())?;
             let start = ((day_key.rem_euclid(total)) * 10).rem_euclid(total) as usize;
-            paths = (0..10).map(|offset| all[(start + offset) % all.len()].clone()).collect();
+            paths = (0..10)
+                .map(|offset| all[(start + offset) % all.len()].clone())
+                .collect();
         } else {
             let mut statement = connection.prepare(
                 "SELECT path FROM library_tracks WHERE path NOT IN (SELECT track_path FROM daily_recommendations WHERE day_key=?1) ORDER BY RANDOM() LIMIT 10"
             ).map_err(|error| error.to_string())?;
-            paths = statement.query_map(params![previous_key], |row| row.get::<_, String>(0)).map_err(|error| error.to_string())?.collect::<Result<Vec<_>, _>>().map_err(|error| error.to_string())?;
+            paths = statement
+                .query_map(params![previous_key], |row| row.get::<_, String>(0))
+                .map_err(|error| error.to_string())?
+                .collect::<Result<Vec<_>, _>>()
+                .map_err(|error| error.to_string())?;
         }
-        let transaction = connection.unchecked_transaction().map_err(|error| error.to_string())?;
-        transaction.execute("DELETE FROM daily_recommendations WHERE day_key < ?1", params![day_key - 2]).map_err(|error| error.to_string())?;
+        let transaction = connection
+            .unchecked_transaction()
+            .map_err(|error| error.to_string())?;
+        transaction
+            .execute(
+                "DELETE FROM daily_recommendations WHERE day_key < ?1",
+                params![day_key - 2],
+            )
+            .map_err(|error| error.to_string())?;
         for (position, path) in paths.iter().enumerate() {
             transaction.execute("INSERT OR REPLACE INTO daily_recommendations (day_key, track_path, position) VALUES (?1, ?2, ?3)", params![day_key, path, position as i64]).map_err(|error| error.to_string())?;
         }
