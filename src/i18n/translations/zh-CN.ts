@@ -337,7 +337,7 @@ export default {
   "settings.language": "界面语言",
   "settings.languageHint": "语言包将逐步扩展",
   "settings.about": "关于 NanoMusic",
-  "settings.version": "v0.1 Demo",
+  "settings.version": "v0.2",
   "settings.externalDisclaimerKicker": "第三方内容提示",
   "settings.externalDisclaimerTitle": "加载第三方视觉资源",
   "settings.externalDisclaimerText": "第三方资源效果由第三方提供。你知悉并确认，NanoMusic 不为其提供担保，也不为由此带来的后果负责。",

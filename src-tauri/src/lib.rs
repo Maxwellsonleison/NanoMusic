@@ -1,5 +1,6 @@
 mod library;
 mod scene_pkg;
+mod scene_tex;
 mod visuals;
 
 use tauri::{Manager, WebviewUrl, WebviewWindowBuilder};

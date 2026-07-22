@@ -27,6 +27,14 @@ export type PreparedSceneWallpaper = {
   sceneJsonPath?: string;
   previewPath?: string;
   manifestPath: string;
+  compatibility: SceneCompatibility;
+};
+
+export type SceneCompatibility = {
+  level: "full" | "partial" | "preview-only" | "failed";
+  supportedFeatures: string[];
+  unsupportedFeatures: string[];
+  warnings: { code: string; severity: "warning" | "error"; message: string }[];
 };
 
 export async function listVisualLibraries() {

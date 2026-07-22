@@ -97,6 +97,7 @@ export default function ExternalVisualTheme({ resource, analysisRef, text, playi
         : scenePreviewUrl
           ? <img className="external-visual-media scene-visual-preview" src={scenePreviewUrl} alt="" />
           : <div className="scene-visual-placeholder" role="status">{sceneError ? `Scene 加载失败：${sceneError}` : "正在解析 Scene 资源…"}</div>}
+    {resource.kind === "scene" && preparedScene && <div className="scene-visual-compatibility">{preparedScene.compatibility.level === "failed" ? "Scene 解析失败" : `Scene：${preparedScene.compatibility.level === "preview-only" ? "预览回退" : "部分兼容"} · ${preparedScene.compatibility.warnings.length} 项诊断`}</div>}
     <div className="external-visual-shade" />
     <div key={text} className="external-visual-lyric" aria-live="polite">{text}</div>
   </div>;

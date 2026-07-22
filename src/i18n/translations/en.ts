@@ -337,7 +337,7 @@ export default {
   "settings.language": "Interface Language",
   "settings.languageHint": "More language packs will be added over time",
   "settings.about": "About NanoMusic",
-  "settings.version": "v0.1 Demo",
+  "settings.version": "v0.2",
   "settings.externalDisclaimerKicker": "Third-Party Content",
   "settings.externalDisclaimerTitle": "Load Third-Party Visual Resources",
   "settings.externalDisclaimerText": "Third-party visual effects are provided by third parties. You acknowledge that NanoMusic does not warrant them and is not responsible for any consequences.",

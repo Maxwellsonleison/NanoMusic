@@ -15,9 +15,13 @@ use tauri::{http, AppHandle, Manager};
 use walkdir::WalkDir;
 
 use crate::library::database;
-use crate::scene_pkg::{extract_pkg, safe_output_path, PkgManifest};
+use crate::{
+    scene_pkg::{extract_pkg, safe_output_path, PkgManifest},
+    scene_tex::{inspect_tex, TextureDescriptor, TextureFormat},
+};
 
 const MANIFEST_LIMIT: u64 = 1024 * 1024;
+const SCENE_MANIFEST_VERSION: u32 = 2;
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -60,14 +64,73 @@ pub struct PreparedScene {
     scene_json_path: Option<String>,
     preview_path: Option<String>,
     manifest_path: String,
+    compatibility: SceneCompatibility,
 }
 
-#[derive(Deserialize, Serialize)]
+#[derive(Clone, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 struct CachedSceneManifest {
+    #[serde(default)]
+    manifest_version: u32,
     cache_key: String,
     package: PkgManifest,
     scene_json_path: Option<String>,
+    source: SceneSource,
+    assets: Vec<SceneAsset>,
+    capabilities: SceneCapabilities,
+    compatibility: SceneCompatibility,
+}
+
+#[derive(Clone, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct SceneSource {
+    package_hash: String,
+    package_version: String,
+    project_id: Option<String>,
+    scene_version: Option<u64>,
+}
+
+#[derive(Clone, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct SceneAsset {
+    path: String,
+    kind: String,
+    size: u64,
+    texture: Option<TextureDescriptor>,
+}
+
+#[derive(Clone, Default, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct SceneCapabilities {
+    image_layers: u32,
+    text_layers: u32,
+    particle_layers: u32,
+    model_layers: u32,
+    audio_layers: u32,
+    has_timeline_animations: bool,
+    has_scene_scripts: bool,
+    has_custom_shaders: bool,
+    has_video_textures: bool,
+    has_post_processing: bool,
+    texture_formats: Vec<String>,
+    blend_modes: Vec<String>,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct SceneCompatibility {
+    level: String,
+    supported_features: Vec<String>,
+    unsupported_features: Vec<String>,
+    warnings: Vec<SceneDiagnostic>,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct SceneDiagnostic {
+    code: String,
+    severity: String,
+    message: String,
 }
 
 fn now_ms() -> i64 {
@@ -436,6 +499,219 @@ fn find_scene_json(root: &Path, package: &PkgManifest) -> Option<PathBuf> {
     })
 }
 
+fn texture_format_name(format: &TextureFormat) -> String {
+    match format {
+        TextureFormat::EmbeddedImage => "embedded-image".to_string(),
+        TextureFormat::Bc1 => "bc1".to_string(),
+        TextureFormat::Bc3 => "bc3".to_string(),
+        TextureFormat::Rg88 => "rg88".to_string(),
+        TextureFormat::R8 => "r8".to_string(),
+        TextureFormat::Unknown(value) => format!("unknown-{value}"),
+    }
+}
+
+fn push_unique(values: &mut Vec<String>, value: impl Into<String>) {
+    let value = value.into();
+    if !values.iter().any(|current| current == &value) {
+        values.push(value);
+    }
+}
+
+fn inspect_scene_value(value: &Value, capabilities: &mut SceneCapabilities) {
+    match value {
+        Value::Array(values) => values
+            .iter()
+            .for_each(|value| inspect_scene_value(value, capabilities)),
+        Value::Object(values) => {
+            if let Some(kind) = values.get("type").and_then(Value::as_str) {
+                match kind.to_ascii_lowercase().as_str() {
+                    "image" | "sprite" | "imageeffect" => capabilities.image_layers += 1,
+                    "text" | "textlayer" => capabilities.text_layers += 1,
+                    "particle" | "particles" | "particleemitter" => {
+                        capabilities.particle_layers += 1
+                    }
+                    "model" | "model3d" => capabilities.model_layers += 1,
+                    "audio" | "sound" => capabilities.audio_layers += 1,
+                    _ => {}
+                }
+            }
+            for (key, child) in values {
+                let key = key.to_ascii_lowercase();
+                capabilities.has_timeline_animations |=
+                    key.contains("timeline") || key.contains("animation");
+                capabilities.has_scene_scripts |= key.contains("script");
+                capabilities.has_custom_shaders |= key.contains("shader");
+                capabilities.has_post_processing |=
+                    key.contains("postprocess") || key.contains("post-processing");
+                if key.contains("blend") {
+                    if let Some(value) = child.as_str() {
+                        push_unique(&mut capabilities.blend_modes, value.to_ascii_lowercase());
+                    }
+                }
+                inspect_scene_value(child, capabilities);
+            }
+        }
+        _ => {}
+    }
+}
+
+fn asset_kind(path: &str) -> &'static str {
+    match Path::new(path)
+        .extension()
+        .and_then(|value| value.to_str())
+        .unwrap_or("")
+        .to_ascii_lowercase()
+        .as_str()
+    {
+        "tex" => "texture",
+        "png" | "jpg" | "jpeg" | "gif" | "webp" => "image",
+        "mp4" | "webm" | "ogv" => "video",
+        "mdl" | "obj" | "fbx" => "model",
+        "js" | "ts" | "lua" => "script",
+        "json" => "json",
+        "wav" | "mp3" | "ogg" => "audio",
+        _ => "other",
+    }
+}
+
+fn build_scene_manifest(
+    root: &Path,
+    cache_key: String,
+    package: PkgManifest,
+) -> CachedSceneManifest {
+    let mut capabilities = SceneCapabilities::default();
+    let mut diagnostics = Vec::new();
+    let mut assets = Vec::with_capacity(package.entries.len());
+    for entry in &package.entries {
+        let kind = asset_kind(&entry.path);
+        let texture = if kind == "texture" {
+            match safe_output_path(root, &entry.path)
+                .ok()
+                .and_then(|path| fs::read(path).ok())
+                .map(|bytes| inspect_tex(&bytes))
+            {
+                Some(Ok(descriptor)) => {
+                    push_unique(
+                        &mut capabilities.texture_formats,
+                        texture_format_name(&descriptor.format),
+                    );
+                    Some(descriptor)
+                }
+                Some(Err(error)) => {
+                    diagnostics.push(SceneDiagnostic {
+                        code: "TextureMetadataUnreadable".to_string(),
+                        severity: "warning".to_string(),
+                        message: format!("无法读取纹理 {} 的 TEX 元数据：{error}", entry.path),
+                    });
+                    None
+                }
+                None => {
+                    diagnostics.push(SceneDiagnostic {
+                        code: "TextureAssetMissing".to_string(),
+                        severity: "warning".to_string(),
+                        message: format!("无法读取已解包纹理：{}", entry.path),
+                    });
+                    None
+                }
+            }
+        } else {
+            None
+        };
+        capabilities.has_video_textures |= kind == "video";
+        assets.push(SceneAsset {
+            path: entry.path.clone(),
+            kind: kind.to_string(),
+            size: entry.size,
+            texture,
+        });
+    }
+    let scene_json = find_scene_json(root, &package);
+    let mut scene_version = None;
+    if let Some(path) = &scene_json {
+        match fs::read(path)
+            .ok()
+            .and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok())
+        {
+            Some(scene) => {
+                scene_version = scene.get("version").and_then(Value::as_u64);
+                inspect_scene_value(&scene, &mut capabilities);
+            }
+            None => diagnostics.push(SceneDiagnostic {
+                code: "SceneJsonUnreadable".to_string(),
+                severity: "error".to_string(),
+                message: "scene.json 不是可解析的 JSON".to_string(),
+            }),
+        }
+    } else {
+        diagnostics.push(SceneDiagnostic {
+            code: "SceneJsonMissing".to_string(),
+            severity: "error".to_string(),
+            message: "PKG 中未找到 scene.json".to_string(),
+        });
+    }
+    let project = fs::read(root.join("project.json"))
+        .ok()
+        .and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok())
+        .unwrap_or(Value::Null);
+    let project_id = ["workshopid", "workshopId", "id"]
+        .into_iter()
+        .find_map(|key| project.get(key))
+        .and_then(|value| {
+            value
+                .as_str()
+                .map(str::to_owned)
+                .or_else(|| value.as_u64().map(|value| value.to_string()))
+        });
+    let mut unsupported_features = vec![
+        "Static Scene renderer is not enabled yet; preview fallback remains active".to_string(),
+    ];
+    if capabilities.has_scene_scripts {
+        unsupported_features.push("SceneScript".to_string());
+    }
+    if capabilities.has_custom_shaders {
+        unsupported_features.push("Custom shaders".to_string());
+    }
+    if capabilities.particle_layers > 0 {
+        unsupported_features.push("Particle layers".to_string());
+    }
+    if capabilities.model_layers > 0 {
+        unsupported_features.push("3D model layers".to_string());
+    }
+    if capabilities.has_video_textures {
+        unsupported_features.push("Video textures".to_string());
+    }
+    let level = if scene_json.is_some() {
+        "preview-only"
+    } else {
+        "failed"
+    }
+    .to_string();
+    CachedSceneManifest {
+        manifest_version: SCENE_MANIFEST_VERSION,
+        source: SceneSource {
+            package_hash: cache_key.clone(),
+            package_version: package.magic.clone(),
+            project_id,
+            scene_version,
+        },
+        scene_json_path: scene_json.map(|path| normalized_path(&path)),
+        cache_key,
+        package,
+        assets,
+        capabilities,
+        compatibility: SceneCompatibility {
+            level,
+            supported_features: vec![
+                "PKG extraction".to_string(),
+                "Asset inventory".to_string(),
+                "TEX metadata inspection".to_string(),
+            ],
+            unsupported_features,
+            warnings: diagnostics,
+        },
+    }
+}
+
 fn copy_scene_metadata(project: &Path, destination: &Path) -> Result<Option<PathBuf>, String> {
     let project_json = project.join("project.json");
     let manifest = fs::read(&project_json)
@@ -475,7 +751,12 @@ fn prepare_scene_sync(
     let final_dir = cache_base.join(&cache_key);
     let manifest_path = final_dir.join("scene-manifest.json");
 
-    if !manifest_path.is_file() {
+    let cache_is_current = fs::read(&manifest_path)
+        .ok()
+        .and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok())
+        .and_then(|manifest| manifest.get("manifestVersion").and_then(Value::as_u64))
+        .is_some_and(|version| version == SCENE_MANIFEST_VERSION as u64);
+    if !cache_is_current {
         fs::create_dir_all(&cache_base)
             .map_err(|error| format!("无法创建场景缓存目录：{error}"))?;
         let temporary_dir = cache_base.join(format!(".{cache_key}.extracting"));
@@ -486,13 +767,7 @@ fn prepare_scene_sync(
         let result = (|| -> Result<(), String> {
             let package = extract_pkg(&package_path, &temporary_dir)?;
             copy_scene_metadata(&project, &temporary_dir)?;
-            let scene_json_path =
-                find_scene_json(&temporary_dir, &package).map(|path| normalized_path(&path));
-            let cache_manifest = CachedSceneManifest {
-                cache_key: cache_key.clone(),
-                package,
-                scene_json_path,
-            };
+            let cache_manifest = build_scene_manifest(&temporary_dir, cache_key.clone(), package);
             let file = File::create(temporary_dir.join("scene-manifest.json"))
                 .map_err(|error| format!("无法创建场景清单：{error}"))?;
             serde_json::to_writer_pretty(BufWriter::new(file), &cache_manifest)
@@ -526,6 +801,7 @@ fn prepare_scene_sync(
         scene_json_path: package.scene_json_path,
         preview_path,
         manifest_path: normalized_path(&manifest_path),
+        compatibility: package.compatibility,
     })
 }
 
@@ -710,5 +986,44 @@ mod tests {
 
         fs::remove_dir_all(scene).unwrap();
         fs::remove_dir_all(unsafe_project).unwrap();
+    }
+
+    #[test]
+    fn compatibility_manifest_reports_scene_capabilities_and_texture_diagnostics() {
+        let root = fixture("compatibility");
+        fs::write(
+            root.join("scene.json"),
+            r#"{"version":2,"objects":[{"id":"cover","type":"image"}],"script":"ignored"}"#,
+        )
+        .unwrap();
+        fs::write(root.join("materials.tex"), b"not a tex container").unwrap();
+        let package = PkgManifest {
+            magic: "PKGV0022".to_string(),
+            entries: vec![
+                crate::scene_pkg::PkgEntry {
+                    path: "scene.json".to_string(),
+                    offset: 0,
+                    size: 1,
+                },
+                crate::scene_pkg::PkgEntry {
+                    path: "materials.tex".to_string(),
+                    offset: 1,
+                    size: 1,
+                },
+            ],
+        };
+
+        let manifest = build_scene_manifest(&root, "test-hash".to_string(), package);
+        assert_eq!(manifest.manifest_version, SCENE_MANIFEST_VERSION);
+        assert_eq!(manifest.source.scene_version, Some(2));
+        assert_eq!(manifest.capabilities.image_layers, 1);
+        assert!(manifest.capabilities.has_scene_scripts);
+        assert!(manifest
+            .compatibility
+            .warnings
+            .iter()
+            .any(|warning| warning.code == "TextureMetadataUnreadable"));
+
+        fs::remove_dir_all(root).unwrap();
     }
 }
