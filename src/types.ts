@@ -1,5 +1,14 @@
 export type ThemeId = "spatial" | "ocean" | "wave" | "particles" | "spectrum" | "tunnel" | "earth" | "rain";
 
+export type SceneAudioIntensity = "off" | "subtle" | "balanced" | "strong";
+
+export const SCENE_AUDIO_INTENSITY_SCALE: Record<SceneAudioIntensity, number> = {
+  off: 0,
+  subtle: 0.5,
+  balanced: 1,
+  strong: 1.6,
+};
+
 export type LyricLine = {
   time: number;
   text: string;

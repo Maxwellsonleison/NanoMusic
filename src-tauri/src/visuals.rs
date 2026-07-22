@@ -24,7 +24,7 @@ use crate::{
 };
 
 const MANIFEST_LIMIT: u64 = 1024 * 1024;
-const SCENE_MANIFEST_VERSION: u32 = 4;
+const SCENE_MANIFEST_VERSION: u32 = 7;
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -1197,6 +1197,13 @@ fn build_scene_manifest(
                 "Orthographic projection".to_string(),
                 "Basic transforms and blend modes".to_string(),
                 "Node-level effect fallback".to_string(),
+                "Typed timeline evaluation".to_string(),
+                "Sprite-sheet sequences".to_string(),
+                "Safe built-in effect mapping".to_string(),
+                "NanoMusic 64-bin Audio Bridge".to_string(),
+                "Audio-reactive base layer mapping".to_string(),
+                "User-controlled Scene audio intensity".to_string(),
+                "Safe foliage sway and luminance adapters".to_string(),
             ],
             unsupported_features,
             warnings: diagnostics,

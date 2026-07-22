@@ -1,18 +1,26 @@
 import { useEffect, useRef, useState } from "react";
+import type { RefObject } from "react";
 import type { PreparedSceneWallpaper } from "../lib/visualLibrary";
 import { sceneCacheFileUrl } from "../lib/visualLibrary";
 import { parseSceneIr } from "../lib/scene/sceneIr";
 import { SceneRuntime } from "../lib/scene/sceneRuntime";
+import { SceneAudioBridge } from "../lib/scene/sceneAudioBridge";
+import { SCENE_AUDIO_INTENSITY_SCALE } from "../types";
+import type { AnalysisFrame, SceneAudioIntensity } from "../types";
 
 type Props = {
   scene: PreparedSceneWallpaper;
+  analysisRef: RefObject<AnalysisFrame>;
+  playing: boolean;
+  audioIntensity: SceneAudioIntensity;
   onReady: (renderedNodes: number) => void;
   onFailure: (message: string) => void;
 };
 
-export default function StaticSceneCanvas({ scene, onReady, onFailure }: Props) {
+export default function StaticSceneCanvas({ scene, analysisRef, playing, audioIntensity, onReady, onFailure }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const runtimeRef = useRef<SceneRuntime | null>(null);
+  const audioBridgeRef = useRef<SceneAudioBridge | null>(null);
   const [debug, setDebug] = useState(false);
   const [summary, setSummary] = useState("");
 
@@ -23,6 +31,11 @@ export default function StaticSceneCanvas({ scene, onReady, onFailure }: Props) 
       return;
     }
     const runtime = new SceneRuntime(canvas);
+    const audioBridge = new SceneAudioBridge();
+    audioBridgeRef.current = audioBridge;
+    runtime.setAudioIntensity(SCENE_AUDIO_INTENSITY_SCALE[audioIntensity]);
+    runtime.setAudioProvider((deltaSeconds) => audioBridge.update(analysisRef.current, deltaSeconds, true));
+    runtime.setPlaying(playing);
     runtimeRef.current = runtime;
     const ir = parseSceneIr(scene.scene, scene.manifest);
     const artifacts = new Map<string, { id: string; url: string; colorSpace: string }>();
@@ -54,10 +67,19 @@ export default function StaticSceneCanvas({ scene, onReady, onFailure }: Props) 
       observer.disconnect();
       runtime.dispose();
       runtimeRef.current = null;
+      audioBridgeRef.current = null;
     };
-  }, [onFailure, onReady, scene]);
+  }, [analysisRef, onFailure, onReady, scene]);
 
   useEffect(() => runtimeRef.current?.setDebug(debug), [debug]);
+  useEffect(() => {
+    if (!playing) audioBridgeRef.current?.reset();
+    runtimeRef.current?.setPlaying(playing);
+  }, [playing]);
+  useEffect(() => {
+    if (audioIntensity === "off") audioBridgeRef.current?.reset();
+    runtimeRef.current?.setAudioIntensity(SCENE_AUDIO_INTENSITY_SCALE[audioIntensity]);
+  }, [audioIntensity]);
 
   return <div className="static-scene-runtime">
     <canvas ref={canvasRef} className="external-visual-media static-scene-canvas" aria-label="Static Scene Runtime" />

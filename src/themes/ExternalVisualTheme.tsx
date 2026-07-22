@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { RefObject } from "react";
 import type { ExternalVisualResource, PreparedSceneWallpaper } from "../lib/visualLibrary";
 import { prepareSceneWallpaper, visualFileUrl } from "../lib/visualLibrary";
-import type { AnalysisFrame } from "../types";
+import type { AnalysisFrame, SceneAudioIntensity } from "../types";
 import TextureInspector from "./TextureInspector";
 import StaticSceneCanvas from "./StaticSceneCanvas";
 
@@ -11,6 +11,7 @@ type Props = {
   analysisRef: RefObject<AnalysisFrame>;
   text: string;
   playing: boolean;
+  sceneAudioIntensity: SceneAudioIntensity;
   track: { title: string; artist: string };
   position: number;
   duration: number;
@@ -33,7 +34,7 @@ function stereoSpectrum(frame: AnalysisFrame) {
   return result;
 }
 
-export default function ExternalVisualTheme({ resource, analysisRef, text, playing, track, position, duration, coverUrl }: Props) {
+export default function ExternalVisualTheme({ resource, analysisRef, text, playing, sceneAudioIntensity, track, position, duration, coverUrl }: Props) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const [preparedScene, setPreparedScene] = useState<PreparedSceneWallpaper>();
@@ -114,10 +115,10 @@ export default function ExternalVisualTheme({ resource, analysisRef, text, playi
             ? <img className="external-visual-media scene-visual-preview" src={scenePreviewUrl} alt="" />
             : <div className="scene-visual-placeholder" role="status">{sceneError ? `Scene 加载失败：${sceneError}` : "正在解析 Scene 资源…"}</div>}
           {preparedScene?.compatibility.level === "partial" && <div className={`static-scene-host ${sceneRuntimeNodes > 0 ? "is-ready" : ""}`}>
-            <StaticSceneCanvas scene={preparedScene} onReady={handleSceneReady} onFailure={handleSceneFailure} />
+            <StaticSceneCanvas scene={preparedScene} analysisRef={analysisRef} playing={playing} audioIntensity={sceneAudioIntensity} onReady={handleSceneReady} onFailure={handleSceneFailure} />
           </div>}
         </>}
-    {resource.kind === "scene" && preparedScene && <div className="scene-visual-compatibility">{preparedScene.compatibility.level === "failed" ? "Scene 解析失败" : sceneRuntimeNodes > 0 ? `Scene：静态运行时 · ${sceneRuntimeNodes} 层 · ${preparedScene.compatibility.warnings.length} 项诊断` : `Scene：预览回退 · ${sceneRuntimeError ?? `${preparedScene.compatibility.warnings.length} 项诊断`}`}</div>}
+    {resource.kind === "scene" && preparedScene && <div className="scene-visual-compatibility">{preparedScene.compatibility.level === "failed" ? "Scene 解析失败" : sceneRuntimeNodes > 0 ? `Scene：${sceneAudioIntensity === "off" ? "时间轴播放" : "音乐响应"} · ${sceneRuntimeNodes} 层 · ${preparedScene.compatibility.warnings.length} 项诊断` : `Scene：预览回退 · ${sceneRuntimeError ?? `${preparedScene.compatibility.warnings.length} 项诊断`}`}</div>}
     {import.meta.env.DEV && resource.kind === "scene" && preparedScene && <TextureInspector scene={preparedScene} />}
     <div className="external-visual-shade" />
     <div key={text} className="external-visual-lyric" aria-live="polite">{text}</div>
