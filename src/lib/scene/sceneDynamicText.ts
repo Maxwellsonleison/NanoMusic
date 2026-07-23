@@ -1,0 +1,253 @@
+export type DynamicTextBindingIR =
+  | {
+    kind: "clock";
+    use24Hour: boolean;
+    showSeconds: boolean;
+    delimiter: string;
+    layout: "inline" | "lines";
+    leadingZero: boolean;
+    prefix: string;
+    suffixBeforeSeconds: string;
+    refreshMs: 1_000 | 60_000;
+  }
+  | {
+    kind: "calendar-date";
+    monthFormat: "numeric" | "short" | "long";
+    weekdayFormat: "short" | "long";
+    showWeekday: boolean;
+    alignWeekdayVertical: boolean;
+    delimiter: string;
+    refreshMs: 60_000;
+  }
+  | { kind: "weekday"; locale: "zh-short" | "en-short" | "en-long"; vertical: boolean; refreshMs: 60_000 }
+  | { kind: "ymd-vertical"; refreshMs: 60_000 }
+  | { kind: "lunar-zh-vertical"; refreshMs: 60_000 }
+  | { kind: "solar-term"; vertical: boolean; dates: Record<string, string>; refreshMs: 60_000 };
+
+type JsonRecord = Record<string, unknown>;
+
+function isRecord(value: unknown): value is JsonRecord {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function booleanProperty(properties: JsonRecord, name: string, fallback: boolean) {
+  return typeof properties[name] === "boolean" ? properties[name] : fallback;
+}
+
+function stringProperty(properties: JsonRecord, name: string, fallback: string) {
+  const value = properties[name];
+  if (typeof value !== "string" && typeof value !== "number") return fallback;
+  return String(value).replace(/[\u0000-\u001f\u007f]/g, "").slice(0, 8);
+}
+
+/**
+ * Recognizes a deliberately small, declarative subset of common Wallpaper Engine
+ * date/time text scripts. The source is inspected as text and is never executed.
+ */
+export function recognizeDynamicTextBinding(scriptSource: unknown, scriptProperties: unknown): DynamicTextBindingIR | undefined {
+  if (typeof scriptSource !== "string" || scriptSource.length === 0 || scriptSource.length > 65_536) return undefined;
+  if (!/\bnew\s+Date\s*\(/.test(scriptSource) || !/\bfunction\s+update\s*\(/.test(scriptSource)) return undefined;
+  const properties = isRecord(scriptProperties) ? scriptProperties : {};
+  const has = (method: string) => scriptSource.includes(`.${method}(`);
+
+  if (scriptSource.includes("getFullLunarDate") && scriptSource.includes("getGanZhiHour")
+    && scriptSource.includes("calculateKe") && scriptSource.includes("createTwoColumns")) {
+    return { kind: "lunar-zh-vertical", refreshMs: 60_000 };
+  }
+
+  if (scriptSource.includes("getCurrentSolarTermOrFestival") && scriptSource.includes("solarTerms")
+    && has("getFullYear") && has("getMonth") && has("getDate")) {
+    return {
+      kind: "solar-term",
+      vertical: /formatVertical\s*\(\s*event\s*\)/.test(scriptSource),
+      dates: extractSolarTermDates(scriptSource),
+      refreshMs: 60_000,
+    };
+  }
+
+  if (has("getHours") && has("getMinutes") && !has("getFullYear") && !has("getMonth") && !has("getDate") && !has("getDay")) {
+    const use24Hour = booleanProperty(properties, "use24hFormat", true);
+    const showSeconds = has("getSeconds") && booleanProperty(properties, "showSeconds", false);
+    const vertical = /\$\{hours\}\\n\$\{minutes\}/.test(scriptSource);
+    const wrapped = /value\s*=\s*["']-["']\s*\+\s*hours/.test(scriptSource) && /minutes\s*\+\s*["']-["']/.test(scriptSource);
+    return {
+      kind: "clock",
+      use24Hour,
+      showSeconds,
+      delimiter: stringProperty(properties, "delimiter", ":"),
+      layout: vertical ? "lines" : "inline",
+      leadingZero: /padStart\s*\(\s*2|slice\s*\(\s*-2/.test(scriptSource),
+      prefix: wrapped ? "-" : "",
+      suffixBeforeSeconds: wrapped ? "-" : "",
+      refreshMs: showSeconds ? 1_000 : 60_000,
+    };
+  }
+
+  if (has("getFullYear") && has("getMonth") && has("getDate")
+    && scriptSource.includes("yearVertical") && scriptSource.includes("monthVertical") && scriptSource.includes("dayVertical")) {
+    return { kind: "ymd-vertical", refreshMs: 60_000 };
+  }
+
+  if (has("getDay") && !has("getFullYear") && !has("getMonth") && !has("getDate")
+    && (scriptSource.includes("weekdays") || scriptSource.includes("days"))) {
+    const chinese = scriptSource.includes("周") || /[日一二三四五六]/.test(scriptSource);
+    const vertical = /split\s*\(\s*["']{2}\s*\)\s*\.join\s*\(\s*["']\\n["']\s*\)/.test(scriptSource);
+    const longEnglish = /Sunday/.test(scriptSource);
+    return { kind: "weekday", locale: chinese ? "zh-short" : longEnglish ? "en-long" : "en-short", vertical, refreshMs: 60_000 };
+  }
+
+  if (has("getFullYear") && has("getMonth") && has("getDate") && scriptSource.includes("scriptProperties.monthFormat")) {
+    const monthValue = stringProperty(properties, "monthFormat", "1");
+    return {
+      kind: "calendar-date",
+      monthFormat: monthValue === "3" ? "long" : monthValue === "2" ? "short" : "numeric",
+      weekdayFormat: stringProperty(properties, "dayFormat", "1") === "2" ? "long" : "short",
+      showWeekday: has("getDay") && booleanProperty(properties, "showDay", false),
+      alignWeekdayVertical: booleanProperty(properties, "alignVertical", false),
+      delimiter: booleanProperty(properties, "useDelimiter", false) ? stringProperty(properties, "addDelimiter", "/") : " ",
+      refreshMs: 60_000,
+    };
+  }
+
+  return undefined;
+}
+
+const SHORT_MONTHS = [" JAN ", " FEB ", " MAR ", " APR ", " MAY ", " JUN ", " JUL ", " AUG ", " SEP ", " OCT ", " NOV ", " DEC "];
+const LONG_MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const SHORT_WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const LONG_WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const ZH_WEEKDAYS = ["日", "一", "二", "三", "四", "五", "六"];
+const HEAVENLY_STEMS = ["甲", "乙", "丙", "丁", "戊", "己", "庚", "辛", "壬", "癸"];
+const EARTHLY_BRANCHES = ["子", "丑", "寅", "卯", "辰", "巳", "午", "未", "申", "酉", "戌", "亥"];
+const SOLAR_TERM_NAMES = ["小寒", "大寒", "立春", "雨水", "惊蛰", "春分", "清明", "谷雨", "立夏", "小满", "芒种", "夏至", "小暑", "大暑", "立秋", "处暑", "白露", "秋分", "寒露", "霜降", "立冬", "小雪", "大雪", "冬至"] as const;
+const SOLAR_TERM_MINUTES = [0, 21208, 42467, 63836, 85337, 107014, 128867, 150921, 173149, 195551, 218072, 240693, 263343, 285989, 308563, 331033, 353350, 375494, 397447, 419210, 440795, 462224, 483532, 504758] as const;
+const SOLAR_TERM_SET = new Set<string>(SOLAR_TERM_NAMES);
+
+const pad2 = (value: number) => String(value).padStart(2, "0");
+
+function extractSolarTermDates(scriptSource: string) {
+  const dates: Record<string, string> = {};
+  const yearPattern = /["'](19\d{2}|20\d{2}|2100)["']\s*:\s*\{([^}]{1,6000})\}/g;
+  let yearCount = 0;
+  for (const match of scriptSource.matchAll(yearPattern)) {
+    if (yearCount >= 32) break;
+    const year = Number(match[1]);
+    if (year < 1900 || year > 2100) continue;
+    const termPattern = /["']([^"']{2})["']\s*:\s*["'](\d{2})-(\d{2})(?:\s+\d{2}:\d{2})?["']/g;
+    let termCount = 0;
+    for (const termMatch of match[2].matchAll(termPattern)) {
+      if (termCount >= 24 || !SOLAR_TERM_SET.has(termMatch[1])) continue;
+      const month = Number(termMatch[2]);
+      const day = Number(termMatch[3]);
+      const probe = new Date(year, month - 1, day);
+      if (probe.getFullYear() !== year || probe.getMonth() !== month - 1 || probe.getDate() !== day) continue;
+      dates[`${year}-${termMatch[2]}-${termMatch[3]}`] = termMatch[1];
+      termCount += 1;
+    }
+    yearCount += 1;
+  }
+  return dates;
+}
+
+function chineseDayName(day: number) {
+  const digits = ["", "一", "二", "三", "四", "五", "六", "七", "八", "九", "十"];
+  if (day <= 0 || day > 30) return String(day);
+  if (day <= 10) return `初${digits[day]}`;
+  if (day < 20) return `十${digits[day - 10]}`;
+  if (day === 20) return "二十";
+  if (day < 30) return `廿${digits[day - 20]}`;
+  return "三十";
+}
+
+function vertical(value: string) {
+  return value.split("").join("\n");
+}
+
+function twoColumns(left: string, right: string) {
+  const leftLines = left.split("\n");
+  const rightLines = right.split("\n");
+  const start = Math.floor((leftLines.length - rightLines.length) / 2);
+  return Array.from({ length: Math.max(leftLines.length, rightLines.length) }, (_, index) => {
+    const rightIndex = index - start;
+    return `${leftLines[index] ?? " "} ${rightIndex >= 0 && rightIndex < rightLines.length ? rightLines[rightIndex] : " "}`;
+  }).join("\n").trim();
+}
+
+function evaluateChineseLunar(date: Date) {
+  try {
+    const parts = new Intl.DateTimeFormat("zh-CN-u-ca-chinese", { year: "numeric", month: "long", day: "numeric" }).formatToParts(date);
+    const part = (type: string) => parts.find((candidate) => candidate.type === type)?.value;
+    const relatedYear = Number(part("relatedYear"));
+    const yearName = part("yearName") ?? (Number.isInteger(relatedYear)
+      ? `${HEAVENLY_STEMS[(relatedYear - 4) % 10]}${EARTHLY_BRANCHES[(relatedYear - 4) % 12]}`
+      : undefined);
+    const month = part("month");
+    const dayValue = part("day");
+    const day = dayValue && /^\d+$/.test(dayValue) ? chineseDayName(Number(dayValue)) : dayValue;
+    if (!yearName || !month || !day) throw new Error("Chinese calendar parts unavailable");
+    const dateColumn = `${vertical(`${yearName}年`)}\n${vertical(`${month}${day}`)}`;
+    const branch = EARTHLY_BRANCHES[Math.floor((date.getHours() + 1) / 2) % 12];
+    const totalMinutes = (date.getHours() % 2) * 60 + date.getMinutes();
+    const segment = totalMinutes < 60 ? "正" : "初";
+    const minuteInSegment = totalMinutes % 60;
+    const ke = minuteInSegment < 14.4 ? `${segment}初刻`
+      : minuteInSegment < 28.8 ? `${segment}一刻`
+        : minuteInSegment < 43.2 ? `${segment}二刻`
+          : minuteInSegment < 57.6 ? `${segment}三刻`
+            : "小刻";
+    return twoColumns(dateColumn, `${vertical(`${branch}时`)}\n${vertical(ke)}`);
+  } catch {
+    return " ";
+  }
+}
+
+function approximateSolarTerm(date: Date) {
+  const year = date.getFullYear();
+  if (year < 1900 || year > 2100) return undefined;
+  for (let index = 0; index < SOLAR_TERM_NAMES.length; index += 1) {
+    const milliseconds = Date.UTC(1900, 0, 6, 2, 5) + 31_556_925_974.7 * (year - 1900) + SOLAR_TERM_MINUTES[index] * 60_000;
+    const termDate = new Date(milliseconds);
+    if (termDate.getUTCMonth() === date.getMonth() && termDate.getUTCDate() === date.getDate()) return SOLAR_TERM_NAMES[index];
+  }
+  return undefined;
+}
+
+export function evaluateDynamicText(binding: DynamicTextBindingIR, date: Date) {
+  if (!Number.isFinite(date.getTime())) return "";
+  if (binding.kind === "clock") {
+    let hour = date.getHours();
+    if (!binding.use24Hour) hour = hour % 12 || 12;
+    const hourText = binding.leadingZero ? pad2(hour) : String(hour);
+    const minuteText = pad2(date.getMinutes());
+    const separator = binding.layout === "lines" ? "\n" : binding.delimiter;
+    let result = `${binding.prefix}${hourText}${separator}${minuteText}${binding.suffixBeforeSeconds}`;
+    if (binding.showSeconds) result += `${binding.delimiter}${pad2(date.getSeconds())}`;
+    return result;
+  }
+  if (binding.kind === "ymd-vertical") {
+    return `${String(date.getFullYear()).split("").join("\n")}\n\n${pad2(date.getMonth() + 1).split("").join("\n")}\n\n${pad2(date.getDate()).split("").join("\n")}`;
+  }
+  if (binding.kind === "lunar-zh-vertical") return evaluateChineseLunar(date);
+  if (binding.kind === "solar-term") {
+    const key = `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`;
+    const term = binding.dates[key] ?? approximateSolarTerm(date);
+    return term ? (binding.vertical ? vertical(term) : term) : " ";
+  }
+  if (binding.kind === "weekday") {
+    const value = binding.locale === "zh-short"
+      ? `周${ZH_WEEKDAYS[date.getDay()]}`
+      : binding.locale === "en-long"
+        ? LONG_WEEKDAYS[date.getDay()]
+        : SHORT_WEEKDAYS[date.getDay()];
+    return binding.vertical ? value.split("").join("\n") : value;
+  }
+  const month = binding.monthFormat === "long"
+    ? LONG_MONTHS[date.getMonth()]
+    : binding.monthFormat === "short"
+      ? SHORT_MONTHS[date.getMonth()]
+      : String(date.getMonth() + 1);
+  const dateText = `${date.getDate()}${binding.delimiter}${month}${binding.delimiter}${date.getFullYear()}`;
+  if (!binding.showWeekday) return dateText;
+  const weekday = binding.weekdayFormat === "long" ? LONG_WEEKDAYS[date.getDay()] : SHORT_WEEKDAYS[date.getDay()];
+  return `${weekday}${binding.alignWeekdayVertical ? "\n" : ""} ${dateText}`;
+}

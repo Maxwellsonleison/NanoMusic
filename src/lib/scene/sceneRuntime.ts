@@ -1,6 +1,7 @@
 import * as THREE from "three";
-import type { BuiltinEffectIR, ImageNodeIR, ParticleNodeIR, SceneIR, SceneDiagnostic } from "./sceneIr";
+import type { BuiltinEffectIR, GroupNodeIR, ImageNodeIR, ParticleNodeIR, SceneIR, SceneDiagnostic } from "./sceneIr";
 import { evaluateIrisOffset, evaluateProperty, isBuiltinEffectEnabled, partitionLocalShakeEffects, segmentOrderedLayerEffects } from "./sceneIr";
+import { evaluateDynamicText } from "./sceneDynamicText.ts";
 import type { SceneAudioFrame } from "./sceneAudioBridge";
 import { silentSceneAudioFrame } from "./sceneAudioBridge";
 
@@ -29,6 +30,7 @@ type ShakeLocalEffectIR = Extract<BuiltinEffectIR, { kind: "shake-local" }>;
 type GlitterEffectIR = Extract<BuiltinEffectIR, { kind: "glitter" }>;
 type GodRaysEffectIR = Extract<BuiltinEffectIR, { kind: "god-rays" }>;
 type BlurEffectIR = Extract<BuiltinEffectIR, { kind: "blur" }>;
+type BlurPreciseEffectIR = Extract<BuiltinEffectIR, { kind: "blur-precise" }>;
 type LayerDisplacementOrder =
   | { kind: "iris"; index: number }
   | { kind: "water-wave"; index: number }
@@ -39,13 +41,15 @@ type WaterFlowTextureBinding = { effect: WaterFlowEffectIR; flowMap: THREE.Textu
 type GlitterTextureBinding = { effect: GlitterEffectIR; effectIndex: number; mask?: THREE.Texture };
 type GodRaysTextureBinding = { effect: GodRaysEffectIR; effectIndex: number; mask?: THREE.Texture };
 type BlurTextureBinding = { effect: BlurEffectIR; effectIndex: number; mask?: THREE.Texture };
+type BlurPreciseTextureBinding = { effect: BlurPreciseEffectIR; effectIndex: number; mask?: THREE.Texture };
 type LayerPipelineSegment =
   | { kind: "shake"; bindings: ShakeTextureBinding[] }
   | { kind: "displacement"; order: LayerDisplacementOrder[] }
   | { kind: "water-flow"; binding: WaterFlowTextureBinding }
   | { kind: "glitter"; binding: GlitterTextureBinding }
   | { kind: "god-rays"; binding: GodRaysTextureBinding }
-  | { kind: "blur"; binding: BlurTextureBinding };
+  | { kind: "blur"; binding: BlurTextureBinding }
+  | { kind: "blur-precise"; binding: BlurPreciseTextureBinding };
 
 type RuntimeColorPass = {
   scene: THREE.Scene;
@@ -75,6 +79,7 @@ type RuntimeNode = {
   colorPasses: RuntimeColorPass[];
   animatedImage: boolean;
   audioPrimary: boolean;
+  dynamicText?: { lastValue: string; nextCheckAt: number };
 };
 
 type RuntimeParticleNode = {
@@ -88,9 +93,22 @@ type RuntimeParticleNode = {
   phases: Float32Array<ArrayBuffer>;
   frequencies: Float32Array<ArrayBuffer>;
   oscillationScales: Float32Array<ArrayBuffer>;
+  turbulenceSpeeds: Float32Array<ArrayBuffer>;
+  baseSizes: Float32Array<ArrayBuffer>;
+  rotations: Float32Array<ArrayBuffer>;
+  angularVelocities: Float32Array<ArrayBuffer>;
+  alphaFrequencies: Float32Array<ArrayBuffer>;
+  alphaPhases: Float32Array<ArrayBuffer>;
+  sizeFrequencies: Float32Array<ArrayBuffer>;
+  sizePhases: Float32Array<ArrayBuffer>;
+  frameSeeds: Float32Array<ArrayBuffer>;
+  frames: Float32Array<ArrayBuffer>;
+  stretches: Float32Array<ArrayBuffer>;
   activeCount: number;
   spawnAccumulator: number;
 };
+
+type RuntimeGroupNode = { source: GroupNodeIR; root: THREE.Object3D };
 
 export type SceneAudioProvider = (deltaSeconds: number) => SceneAudioFrame;
 export type SceneRuntimeOptions = { enableParticles?: boolean };
@@ -100,6 +118,7 @@ export class SceneRuntime {
   private readonly scene = new THREE.Scene();
   private readonly camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 20_000);
   private readonly nodes = new Map<string, RuntimeNode>();
+  private readonly groupNodes = new Map<string, RuntimeGroupNode>();
   private readonly particleNodes = new Map<string, RuntimeParticleNode>();
   private readonly textures = new Set<THREE.Texture>();
   private readonly renderTargets = new Set<THREE.WebGLRenderTarget>();
@@ -122,6 +141,21 @@ export class SceneRuntime {
   private userPropertyValues: Record<string, unknown> = {};
   private readonly enableParticles: boolean;
   private contextLost = false;
+  private readonly pointerWorld = new THREE.Vector3();
+  private pointerActive = false;
+  private readonly pointerMoveHandler = (event: PointerEvent) => {
+    const rect = this.renderer.domElement.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+    const x = THREE.MathUtils.clamp((event.clientX - rect.left) / rect.width, 0, 1);
+    const y = THREE.MathUtils.clamp((event.clientY - rect.top) / rect.height, 0, 1);
+    this.pointerWorld.set(
+      this.camera.left + x * (this.camera.right - this.camera.left),
+      this.camera.top - y * (this.camera.top - this.camera.bottom),
+      0,
+    );
+    this.pointerActive = true;
+  };
+  private readonly pointerLeaveHandler = () => { this.pointerActive = false; };
   private readonly contextLostHandler = (event: Event) => {
     event.preventDefault();
     this.contextLost = true;
@@ -149,6 +183,8 @@ export class SceneRuntime {
     canvas.addEventListener("webglcontextlost", this.contextLostHandler);
     canvas.addEventListener("webglcontextrestored", this.contextRestoredHandler);
     document.addEventListener("visibilitychange", this.visibilityHandler);
+    window.addEventListener("pointermove", this.pointerMoveHandler, { passive: true });
+    window.addEventListener("blur", this.pointerLeaveHandler);
   }
 
   hasUsableContext() {
@@ -169,6 +205,7 @@ export class SceneRuntime {
       .filter((node): node is ImageNodeIR => node.kind === "image")
       .slice(0, 512)
       .map((node) => ({ ...node, effects: node.effects.filter((effect) => isBuiltinEffectEnabled(effect, ir.userPropertyValues)) }));
+    const groupNodes = ir.nodes.filter((node): node is GroupNodeIR => node.kind === "group").slice(0, 512);
     const allParticleNodes = ir.nodes.filter((node) => node.kind === "particle").slice(0, 128);
     const sourceParticleNodes = this.enableParticles ? allParticleNodes : [];
     const particleNodes: ParticleNodeIR[] = [];
@@ -190,7 +227,7 @@ export class SceneRuntime {
     }
     const loader = new THREE.TextureLoader();
     const loadedByUrl = new Map<string, THREE.Texture>();
-    const loadMaskTexture = async (maskTextureId: string, nodeId: string, effectName: "Iris" | "WaterWave" | "FoliageSway" | "WaterRipple" | "Shake" | "Glitter" | "GodRays" | "Blur") => {
+    const loadMaskTexture = async (maskTextureId: string, nodeId: string, effectName: "Iris" | "WaterWave" | "FoliageSway" | "WaterRipple" | "Shake" | "Glitter" | "GodRays" | "Blur" | "BlurPrecise") => {
       const maskArtifact = artifacts.get(maskTextureId.toLocaleLowerCase());
       if (!maskArtifact) {
         diagnostics.push({ code: `${effectName}MaskArtifactMissing`, severity: "warning", nodeId, message: `${effectName} 遮罩 ${maskTextureId} 缺少转换文件，该局部效果已隔离。` });
@@ -238,27 +275,59 @@ export class SceneRuntime {
         return undefined;
       }
     };
+    for (const node of groupNodes) {
+      const root = new THREE.Object3D();
+      root.name = node.name ?? node.id;
+      root.visible = evaluateProperty(node.visible, 0, this.userPropertyValues);
+      const position = evaluateProperty(node.position, 0, this.userPropertyValues);
+      const scale = evaluateProperty(node.scale, 0, this.userPropertyValues);
+      const rotation = evaluateProperty(node.rotation, 0, this.userPropertyValues);
+      root.position.set(position[0], position[1], position[2]);
+      root.scale.set(scale[0], scale[1], scale[2]);
+      root.rotation.set(THREE.MathUtils.degToRad(rotation[0]), THREE.MathUtils.degToRad(rotation[1]), THREE.MathUtils.degToRad(rotation[2]));
+      this.groupNodes.set(node.id, { source: node, root });
+    }
     for (const node of imageNodes) {
-      const artifact = artifacts.get(node.textureId.toLocaleLowerCase());
-      if (!artifact) {
+      const artifact = node.rasterText ? undefined : artifacts.get(node.textureId.toLocaleLowerCase());
+      if (!node.rasterText && !artifact) {
         diagnostics.push({ code: "TextureArtifactMissing", severity: "warning", nodeId: node.id, message: `节点 ${node.name ?? node.id} 缺少可显示纹理。` });
         continue;
       }
-      let texture = loadedByUrl.get(artifact.url);
-      if (!texture) {
+      let texture: THREE.Texture | undefined;
+      let initialDynamicTextValue: string | undefined;
+      if (node.rasterText) {
         try {
-          texture = await loader.loadAsync(artifact.url);
-          texture.colorSpace = artifact.colorSpace === "linear" ? THREE.LinearSRGBColorSpace : THREE.SRGBColorSpace;
+          const fontArtifact = node.rasterText.fontPath ? artifacts.get(node.rasterText.fontPath.toLocaleLowerCase()) : undefined;
+          initialDynamicTextValue = node.rasterText.dynamicBinding
+            ? evaluateDynamicText(node.rasterText.dynamicBinding, new Date())
+            : node.rasterText.value;
+          texture = await createRasterTextTexture(node, fontArtifact, initialDynamicTextValue);
           texture.minFilter = THREE.LinearFilter;
           texture.magFilter = THREE.LinearFilter;
           texture.generateMipmaps = false;
-          loadedByUrl.set(artifact.url, texture);
           this.textures.add(texture);
         } catch (error) {
-          diagnostics.push({ code: "TextureLoadFailed", severity: "warning", nodeId: node.id, message: `纹理 ${node.textureId} 加载失败：${String(error)}` });
+          diagnostics.push({ code: "TextRasterFailed", severity: "warning", nodeId: node.id, message: `文本节点 ${node.name ?? node.id} 栅格化失败：${String(error)}` });
           continue;
         }
+      } else if (artifact) {
+        texture = loadedByUrl.get(artifact.url);
+        if (!texture) {
+          try {
+            texture = await loader.loadAsync(artifact.url);
+            texture.colorSpace = artifact.colorSpace === "linear" ? THREE.LinearSRGBColorSpace : THREE.SRGBColorSpace;
+            texture.minFilter = THREE.LinearFilter;
+            texture.magFilter = THREE.LinearFilter;
+            texture.generateMipmaps = false;
+            loadedByUrl.set(artifact.url, texture);
+            this.textures.add(texture);
+          } catch (error) {
+            diagnostics.push({ code: "TextureLoadFailed", severity: "warning", nodeId: node.id, message: `纹理 ${node.textureId} 加载失败：${String(error)}` });
+            continue;
+          }
+        }
       }
+      if (!texture) continue;
       let nodeTexture = texture;
       if (node.sequence) {
         nodeTexture = texture.clone();
@@ -346,6 +415,14 @@ export class SceneRuntime {
         if (effect.maskTextureId && !mask) continue;
         blurBindings.push({ effect, effectIndex, mask });
       }
+      const sourcePreciseBlurEntries = node.effects.flatMap((effect, effectIndex) => effect.kind === "blur-precise" ? [{ effect, effectIndex }] : []);
+      if (sourcePreciseBlurEntries.length > 2) diagnostics.push({ code: "BlurPreciseEffectLimit", severity: "warning", nodeId: node.id, message: "每图层最多启用 2 组 BlurPrecise，超出部分已隔离。" });
+      const preciseBlurBindings: BlurPreciseTextureBinding[] = [];
+      for (const { effect, effectIndex } of sourcePreciseBlurEntries.slice(0, 2)) {
+        const mask = effect.maskTextureId ? await loadMaskTexture(effect.maskTextureId, node.id, "BlurPrecise") : undefined;
+        if (effect.maskTextureId && !mask) continue;
+        preciseBlurBindings.push({ effect, effectIndex, mask });
+      }
       const shakePartition = partitionLocalShakeEffects(node.effects);
       const sourceShakeEntries = [...shakePartition.before, ...shakePartition.after].sort((left, right) => left.effectIndex - right.effectIndex);
       if (sourceShakeEntries.length > 5) {
@@ -382,7 +459,8 @@ export class SceneRuntime {
       const glitterByEffectIndex = new Map(glitterBindings.map((binding) => [binding.effectIndex, binding]));
       const godRaysByEffectIndex = new Map(godRaysBindings.map((binding) => [binding.effectIndex, binding]));
       const blurByEffectIndex = new Map(blurBindings.map((binding) => [binding.effectIndex, binding]));
-      const enabledEffectIndexes = new Set([...shakeByEffectIndex.keys(), ...displacementByEffectIndex.keys(), ...glitterByEffectIndex.keys(), ...godRaysByEffectIndex.keys(), ...blurByEffectIndex.keys()]);
+      const preciseBlurByEffectIndex = new Map(preciseBlurBindings.map((binding) => [binding.effectIndex, binding]));
+      const enabledEffectIndexes = new Set([...shakeByEffectIndex.keys(), ...displacementByEffectIndex.keys(), ...glitterByEffectIndex.keys(), ...godRaysByEffectIndex.keys(), ...blurByEffectIndex.keys(), ...preciseBlurByEffectIndex.keys()]);
       if (flowBinding && flowEffectIndex >= 0) enabledEffectIndexes.add(flowEffectIndex);
       const pipelineSegments: LayerPipelineSegment[] = [];
       for (const segment of segmentOrderedLayerEffects(node.effects, enabledEffectIndexes)) {
@@ -411,6 +489,9 @@ export class SceneRuntime {
         } else if (segment.kind === "blur") {
           const binding = blurByEffectIndex.get(segment.effectIndexes[0]);
           if (binding) pipelineSegments.push({ kind: "blur", binding });
+        } else if (segment.kind === "blur-precise") {
+          const binding = preciseBlurByEffectIndex.get(segment.effectIndexes[0]);
+          if (binding) pipelineSegments.push({ kind: "blur-precise", binding });
         } else if (flowBinding) {
           pipelineSegments.push({ kind: "water-flow", binding: flowBinding });
         }
@@ -424,7 +505,7 @@ export class SceneRuntime {
       const blurMaterials: THREE.ShaderMaterial[] = [];
       const animationMaterials: THREE.ShaderMaterial[] = [];
       const colorPasses: RuntimeColorPass[] = [];
-      const requiresPipeline = pipelineSegments.some((segment) => segment.kind === "shake" || segment.kind === "water-flow" || segment.kind === "glitter" || segment.kind === "god-rays" || segment.kind === "blur");
+      const requiresPipeline = pipelineSegments.some((segment) => segment.kind === "shake" || segment.kind === "water-flow" || segment.kind === "glitter" || segment.kind === "god-rays" || segment.kind === "blur" || segment.kind === "blur-precise");
       if (requiresPipeline) {
         const pipelineTargets: THREE.WebGLRenderTarget[] = [];
         const auxiliaryTargets: THREE.WebGLRenderTarget[] = [];
@@ -441,6 +522,7 @@ export class SceneRuntime {
             colorPasses.push(createRuntimeColorPass(passMaterial, target));
             layerInputTexture = target.texture;
             fullPassCount += 1;
+            return target;
           };
           for (const segment of pipelineSegments) {
             if (segment.kind === "shake") {
@@ -485,6 +567,17 @@ export class SceneRuntime {
               colorPasses.push(createRuntimeColorPass(blurHorizontalMaterial, halfTargetA));
               colorPasses.push(createRuntimeColorPass(blurVerticalMaterial, halfTargetB));
               appendPass(combineMaterial);
+            } else if (segment.kind === "blur-precise") {
+              const sourceTexture = layerInputTexture;
+              const horizontalMaterial = createGaussianBlurMaterial(sourceTexture, 0, 0, segment.binding.effect.kernel);
+              blurMaterials.push(horizontalMaterial);
+              const horizontalTarget = appendPass(horizontalMaterial);
+              horizontalMaterial.uniforms.uStep.value.set(segment.binding.effect.scale[0] / horizontalTarget.width, 0);
+              const verticalMaterial = segment.binding.mask || !segment.binding.effect.blurAlpha
+                ? createPreciseBlurMaterial(horizontalTarget.texture, sourceTexture, segment.binding.mask, 0, segment.binding.effect.scale[1] / horizontalTarget.height, segment.binding.effect.kernel, segment.binding.effect.blurAlpha)
+                : createGaussianBlurMaterial(horizontalTarget.texture, 0, segment.binding.effect.scale[1] / horizontalTarget.height, segment.binding.effect.kernel);
+              blurMaterials.push(verticalMaterial);
+              appendPass(verticalMaterial);
             } else {
               const sourceTexture = layerInputTexture;
               let quarterTargetA = auxiliaryTargets[2];
@@ -552,7 +645,8 @@ export class SceneRuntime {
       const position = evaluateProperty(node.position, 0, this.userPropertyValues);
       const scale = evaluateProperty(node.scale, 0, this.userPropertyValues);
       const rotation = evaluateProperty(node.rotation, 0, this.userPropertyValues);
-      root.position.set(position[0], position[1], position[2]);
+      const anchorOffset = textAnchorOffset(node);
+      root.position.set(position[0] + anchorOffset[0], position[1] + anchorOffset[1], position[2]);
       root.scale.set(scale[0], scale[1], scale[2]);
       root.rotation.set(
         THREE.MathUtils.degToRad(rotation[0]),
@@ -578,28 +672,78 @@ export class SceneRuntime {
         animationMaterials,
         waterFlowMaterial,
         colorPasses,
-        animatedImage: /embedded\.gif(?:$|[?#])/i.test(artifact.url),
+        animatedImage: artifact ? /embedded\.gif(?:$|[?#])/i.test(artifact.url) : false,
         audioPrimary: false,
+        dynamicText: node.rasterText?.dynamicBinding && initialDynamicTextValue !== undefined
+          ? { lastValue: initialDynamicTextValue, nextCheckAt: 0 }
+          : undefined,
       });
     }
     for (const node of particleNodes) {
       try {
-        this.particleNodes.set(node.id, this.createParticleNode(node));
+        let spriteTexture: THREE.Texture | undefined;
+        let skipParticle = false;
+        if (!node.textureId && node.fallbackShape === "skip") {
+          diagnostics.push({ code: "ParticleTextureRequiredMissing", severity: "warning", nodeId: node.id, message: `粒子节点 ${node.name ?? node.id} 未解析到纹理且没有可靠替代，已跳过。` });
+          skipParticle = true;
+        }
+        if (node.textureId) {
+          const artifact = artifacts.get(node.textureId.toLocaleLowerCase());
+          if (!artifact) {
+            if (node.fallbackShape === "skip") {
+              diagnostics.push({ code: "ParticleTextureRequiredMissing", severity: "warning", nodeId: node.id, message: `粒子纹理 ${node.textureId} 缺失且没有可靠替代，节点 ${node.name ?? node.id} 已跳过。` });
+              skipParticle = true;
+            } else {
+              const fallbackName = node.fallbackShape === "soft-trail" ? "柔边拖尾" : "柔光圆点";
+              diagnostics.push({ code: "ParticleTextureArtifactMissing", severity: "warning", nodeId: node.id, message: `粒子 Sprite ${node.textureId} 缺少转换文件，将使用${fallbackName}降级。` });
+            }
+          } else {
+            spriteTexture = loadedByUrl.get(artifact.url);
+            if (!spriteTexture) {
+              try {
+                spriteTexture = await loader.loadAsync(artifact.url);
+                spriteTexture.colorSpace = artifact.colorSpace === "linear" ? THREE.LinearSRGBColorSpace : THREE.SRGBColorSpace;
+                spriteTexture.minFilter = THREE.LinearFilter;
+                spriteTexture.magFilter = THREE.LinearFilter;
+                spriteTexture.generateMipmaps = false;
+                loadedByUrl.set(artifact.url, spriteTexture);
+                this.textures.add(spriteTexture);
+              } catch (error) {
+                if (node.fallbackShape === "skip") {
+                  diagnostics.push({ code: "ParticleTextureLoadFailed", severity: "warning", nodeId: node.id, message: `粒子 Sprite ${node.textureId} 加载失败且没有可靠替代，节点已跳过：${String(error)}` });
+                  skipParticle = true;
+                } else {
+                  diagnostics.push({ code: "ParticleTextureLoadFailed", severity: "warning", nodeId: node.id, message: `粒子 Sprite ${node.textureId} 加载失败，将使用语义化降级：${String(error)}` });
+                }
+              }
+            }
+          }
+        }
+        if (skipParticle) continue;
+        this.particleNodes.set(node.id, this.createParticleNode(node, spriteTexture));
       } catch (error) {
         diagnostics.push({ code: "ParticleRuntimeFailed", severity: "warning", nodeId: node.id, message: `粒子节点 ${node.name ?? node.id} 创建失败：${String(error)}` });
       }
     }
+    for (const node of groupNodes) {
+      const runtimeNode = this.groupNodes.get(node.id);
+      if (!runtimeNode) continue;
+      const parent = node.parentId ? this.groupNodes.get(node.parentId)?.root ?? this.nodes.get(node.parentId)?.root : undefined;
+      (parent ?? this.scene).add(runtimeNode.root);
+    }
     for (const node of imageNodes) {
       const runtimeNode = this.nodes.get(node.id);
       if (!runtimeNode) continue;
-      const parent = node.parentId ? this.nodes.get(node.parentId) : undefined;
-      (parent?.root ?? this.scene).add(runtimeNode.root);
+      const parent = node.parentId ? this.nodes.get(node.parentId)?.root ?? this.groupNodes.get(node.parentId)?.root : undefined;
+      (parent ?? this.scene).add(runtimeNode.root);
     }
     for (const node of particleNodes) {
       const runtimeNode = this.particleNodes.get(node.id);
       if (!runtimeNode) continue;
-      const imageParent = node.parentId ? this.nodes.get(node.parentId) : undefined;
-      (imageParent?.root ?? this.scene).add(runtimeNode.points);
+      const parent = node.parentId
+        ? this.nodes.get(node.parentId)?.root ?? this.groupNodes.get(node.parentId)?.root ?? this.particleNodes.get(node.parentId)?.points
+        : undefined;
+      (parent ?? this.scene).add(runtimeNode.points);
     }
     const primary = (ir.primaryLayerId ? this.nodes.get(ir.primaryLayerId) : undefined) ?? [...this.nodes.values()].sort((left, right) => {
       const leftArea = left.source.size[0] * left.source.size[1];
@@ -616,6 +760,7 @@ export class SceneRuntime {
     if (this.suppressImageLayers) this.scene.background = null;
     this.rebuildDebugOverlay();
     this.dynamicContent = this.particleNodes.size > 0 || (this.audioProvider !== undefined && this.audioIntensity > 0) || [...this.nodes.values()].some(({ source, animatedImage }) => animatedImage
+      || source.rasterText?.dynamicBinding !== undefined
       || source.sequence !== undefined
       || source.effects.length > 0
       || [source.visible, source.position, source.scale, source.rotation, source.opacity, source.color, source.brightness].some((property) => property.kind === "timeline"));
@@ -646,6 +791,7 @@ export class SceneRuntime {
   setAudioProvider(provider: SceneAudioProvider | undefined) {
     this.audioProvider = provider;
     this.dynamicContent = this.particleNodes.size > 0 || (provider !== undefined && this.audioIntensity > 0) || [...this.nodes.values()].some(({ source, animatedImage }) => animatedImage
+      || source.rasterText?.dynamicBinding !== undefined
       || source.sequence !== undefined
       || source.effects.length > 0
       || [source.visible, source.position, source.scale, source.rotation, source.opacity, source.color, source.brightness].some((property) => property.kind === "timeline"));
@@ -656,6 +802,7 @@ export class SceneRuntime {
     this.audioIntensity = THREE.MathUtils.clamp(Number.isFinite(intensity) ? intensity : 1, 0, 2);
     if (this.audioIntensity === 0) this.audioFrame = silentSceneAudioFrame();
     this.dynamicContent = this.particleNodes.size > 0 || (this.audioProvider !== undefined && this.audioIntensity > 0) || [...this.nodes.values()].some(({ source, animatedImage }) => animatedImage
+      || source.rasterText?.dynamicBinding !== undefined
       || source.sequence !== undefined
       || source.effects.length > 0
       || [source.visible, source.position, source.scale, source.rotation, source.opacity, source.color, source.brightness].some((property) => property.kind === "timeline"));
@@ -720,6 +867,8 @@ export class SceneRuntime {
   dispose() {
     this.stopLoop();
     document.removeEventListener("visibilitychange", this.visibilityHandler);
+    window.removeEventListener("pointermove", this.pointerMoveHandler);
+    window.removeEventListener("blur", this.pointerLeaveHandler);
     this.renderer.domElement.removeEventListener("webglcontextlost", this.contextLostHandler);
     this.renderer.domElement.removeEventListener("webglcontextrestored", this.contextRestoredHandler);
     this.audioProvider = undefined;
@@ -739,6 +888,8 @@ export class SceneRuntime {
       node.root.removeFromParent();
     }
     this.nodes.clear();
+    for (const node of this.groupNodes.values()) node.root.removeFromParent();
+    this.groupNodes.clear();
     this.suppressImageLayers = false;
     for (const node of this.particleNodes.values()) {
       node.points.geometry.dispose();
@@ -786,8 +937,33 @@ export class SceneRuntime {
   };
 
   private applyFrame(deltaSeconds = 0) {
+    for (const runtimeGroup of this.groupNodes.values()) {
+      const { source } = runtimeGroup;
+      const position = evaluateProperty(source.position, this.elapsedSeconds, this.userPropertyValues);
+      const scale = evaluateProperty(source.scale, this.elapsedSeconds, this.userPropertyValues);
+      const rotation = evaluateProperty(source.rotation, this.elapsedSeconds, this.userPropertyValues);
+      runtimeGroup.root.visible = evaluateProperty(source.visible, this.elapsedSeconds, this.userPropertyValues);
+      runtimeGroup.root.position.set(position[0], position[1], position[2]);
+      runtimeGroup.root.scale.set(scale[0], scale[1], scale[2]);
+      runtimeGroup.root.rotation.set(THREE.MathUtils.degToRad(rotation[0]), THREE.MathUtils.degToRad(rotation[1]), THREE.MathUtils.degToRad(rotation[2]));
+    }
     for (const runtimeNode of this.nodes.values()) {
       const node = runtimeNode.source;
+      if (runtimeNode.dynamicText && node.rasterText?.dynamicBinding) {
+        const now = Date.now();
+        if (now >= runtimeNode.dynamicText.nextCheckAt) {
+          const value = evaluateDynamicText(node.rasterText.dynamicBinding, new Date(now));
+          if (value !== runtimeNode.dynamicText.lastValue) {
+            const canvas = runtimeNode.texture.image;
+            if (canvas instanceof HTMLCanvasElement) {
+              drawRasterTextCanvas(node, canvas, value);
+              runtimeNode.texture.needsUpdate = true;
+              runtimeNode.dynamicText.lastValue = value;
+            }
+          }
+          runtimeNode.dynamicText.nextCheckAt = now + Math.min(1_000, node.rasterText.dynamicBinding.refreshMs);
+        }
+      }
       const position = evaluateProperty(node.position, this.elapsedSeconds, this.userPropertyValues);
       const scale = evaluateProperty(node.scale, this.elapsedSeconds, this.userPropertyValues);
       const rotation = evaluateProperty(node.rotation, this.elapsedSeconds, this.userPropertyValues);
@@ -820,7 +996,8 @@ export class SceneRuntime {
         }
       }
       runtimeNode.root.visible = !this.suppressImageLayers && evaluateProperty(node.visible, this.elapsedSeconds, this.userPropertyValues);
-      runtimeNode.root.position.set(position[0] + offsetX, position[1] + offsetY, position[2]);
+      const anchorOffset = textAnchorOffset(node);
+      runtimeNode.root.position.set(position[0] + anchorOffset[0] + offsetX, position[1] + anchorOffset[1] + offsetY, position[2]);
       runtimeNode.root.scale.set(scale[0] * scaleMultiplier, scale[1] * scaleMultiplier, scale[2]);
       runtimeNode.root.rotation.set(
         THREE.MathUtils.degToRad(rotation[0]),
@@ -865,6 +1042,11 @@ export class SceneRuntime {
         runtimeNode.texture.offset.set(column / node.sequence.columns, 1 - (row + 1) / node.sequence.rows);
       }
       if (runtimeNode.animatedImage) runtimeNode.texture.needsUpdate = true;
+    }
+    for (const runtimeParticle of this.particleNodes.values()) {
+      runtimeParticle.points.visible = evaluateProperty(runtimeParticle.source.visible, this.elapsedSeconds, this.userPropertyValues);
+      const position = evaluateProperty(runtimeParticle.source.position, this.elapsedSeconds, this.userPropertyValues);
+      runtimeParticle.points.position.set(position[0], position[1], position[2]);
     }
     if (deltaSeconds > 0) this.updateParticles(deltaSeconds);
   }
@@ -982,7 +1164,7 @@ export class SceneRuntime {
     return target;
   }
 
-  private createParticleNode(source: ParticleNodeIR): RuntimeParticleNode {
+  private createParticleNode(source: ParticleNodeIR, spriteTexture?: THREE.Texture): RuntimeParticleNode {
     const count = source.preset.maxCount;
     const positions = new Float32Array(count * 3);
     const basePositions = new Float32Array(count * 3);
@@ -995,52 +1177,105 @@ export class SceneRuntime {
     const phases = new Float32Array(count);
     const frequencies = new Float32Array(count);
     const oscillationScales = new Float32Array(count);
+    const turbulenceSpeeds = new Float32Array(count);
+    const baseSizes = new Float32Array(count);
+    const rotations = new Float32Array(count);
+    const angularVelocities = new Float32Array(count);
+    const alphaFrequencies = new Float32Array(count);
+    const alphaPhases = new Float32Array(count);
+    const sizeFrequencies = new Float32Array(count);
+    const sizePhases = new Float32Array(count);
+    const frameSeeds = new Float32Array(count);
+    const frames = new Float32Array(count);
+    const stretches = new Float32Array(count);
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
     geometry.setAttribute("particleColor", new THREE.BufferAttribute(colors, 3));
     geometry.setAttribute("particleSize", new THREE.BufferAttribute(sizes, 1));
     geometry.setAttribute("particleAlpha", new THREE.BufferAttribute(alphas, 1));
+    geometry.setAttribute("particleRotation", new THREE.BufferAttribute(rotations, 1));
+    geometry.setAttribute("particleFrame", new THREE.BufferAttribute(frames, 1));
+    geometry.setAttribute("particleStretch", new THREE.BufferAttribute(stretches, 1));
     const material = new THREE.ShaderMaterial({
       uniforms: {
         uViewportScale: { value: this.height / this.designSize[1] * this.renderer.getPixelRatio() },
         uBrightness: { value: 1 },
+        uMap: { value: spriteTexture ?? null },
+        uUseMap: { value: spriteTexture ? 1 : 0 },
+        uAtlasGrid: { value: new THREE.Vector2(source.sequence?.columns ?? 1, source.sequence?.rows ?? 1) },
+        uTrailMode: { value: source.preset.renderer.kind === "sprite-trail" ? 1 : 0 },
       },
       vertexShader: `
         attribute vec3 particleColor;
         attribute float particleSize;
         attribute float particleAlpha;
+        attribute float particleRotation;
+        attribute float particleFrame;
+        attribute float particleStretch;
         varying vec3 vColor;
         varying float vAlpha;
+        varying float vRotation;
+        varying float vFrame;
+        varying float vStretch;
         uniform float uViewportScale;
         void main() {
           vColor = particleColor;
           vAlpha = particleAlpha;
+          vRotation = particleRotation;
+          vFrame = particleFrame;
+          vStretch = particleStretch;
           gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-          gl_PointSize = clamp(particleSize * uViewportScale, 1.0, 96.0);
+          gl_PointSize = clamp(particleSize * max(1.0, particleStretch) * uViewportScale, 1.0, 192.0);
         }
       `,
       fragmentShader: `
         varying vec3 vColor;
         varying float vAlpha;
+        varying float vRotation;
+        varying float vFrame;
+        varying float vStretch;
         uniform float uBrightness;
+        uniform sampler2D uMap;
+        uniform float uUseMap;
+        uniform vec2 uAtlasGrid;
+        uniform float uTrailMode;
         void main() {
           float distanceToCenter = length(gl_PointCoord - vec2(0.5));
-          float softEdge = 1.0 - smoothstep(0.28, 0.5, distanceToCenter);
-          gl_FragColor = vec4(vColor * uBrightness, vAlpha * softEdge);
+          vec2 centered = gl_PointCoord - vec2(0.5);
+          float cosine = cos(vRotation);
+          float sine = sin(vRotation);
+          vec2 rotated = mat2(cosine, -sine, sine, cosine) * centered + vec2(0.5);
+          vec2 spriteUv = mix(rotated, vec2(rotated.x, (rotated.y - 0.5) * max(1.0, vStretch) + 0.5), uTrailMode);
+          if (uTrailMode > 0.5 && (spriteUv.x < 0.0 || spriteUv.x > 1.0 || spriteUv.y < 0.0 || spriteUv.y > 1.0)) discard;
+          float circleEdge = 1.0 - smoothstep(0.28, 0.5, distanceToCenter);
+          float trailSide = 1.0 - smoothstep(0.32, 0.5, abs(spriteUv.y - 0.5) * 2.0);
+          float trailEnds = 1.0 - smoothstep(0.38, 0.5, abs(spriteUv.x - 0.5));
+          float softEdge = mix(circleEdge, trailSide * trailEnds, uTrailMode);
+          float column = mod(floor(vFrame + 0.5), uAtlasGrid.x);
+          float row = floor(floor(vFrame + 0.5) / uAtlasGrid.x);
+          vec2 atlasUv = (vec2(spriteUv.x, 1.0 - spriteUv.y) + vec2(column, uAtlasGrid.y - row - 1.0)) / uAtlasGrid;
+          vec4 sprite = texture2D(uMap, atlasUv);
+          vec3 spriteColor = mix(vec3(1.0), sprite.rgb, uUseMap);
+          float spriteAlpha = mix(softEdge, sprite.a, uUseMap);
+          gl_FragColor = vec4(vColor * spriteColor * uBrightness, vAlpha * spriteAlpha);
         }
       `,
       transparent: true,
-      blending: THREE.AdditiveBlending,
       depthTest: false,
       depthWrite: false,
     });
+    configureBlendMode(material, source.blendMode);
     const points = new THREE.Points(geometry, material);
     points.name = source.name ?? source.id;
-    points.position.set(source.position[0], source.position[1], source.position[2]);
+    const position = evaluateProperty(source.position, 0, this.userPropertyValues);
+    points.position.set(position[0], position[1], position[2]);
+    points.visible = evaluateProperty(source.visible, 0, this.userPropertyValues);
     points.renderOrder = source.zIndex;
     points.frustumCulled = false;
     const averageLifetime = (source.preset.lifetime[0] + source.preset.lifetime[1]) / 2;
-    const activeCount = Math.min(count, Math.ceil(source.preset.rate * Math.min(source.preset.prewarmSeconds, averageLifetime)));
+    const activeCount = source.spawnMode === "event-follow"
+      ? 0
+      : Math.min(count, Math.ceil(source.preset.rate * Math.min(source.preset.prewarmSeconds, averageLifetime)));
     const runtime: RuntimeParticleNode = {
       source,
       points,
@@ -1052,6 +1287,17 @@ export class SceneRuntime {
       phases,
       frequencies,
       oscillationScales,
+      turbulenceSpeeds,
+      baseSizes,
+      rotations,
+      angularVelocities,
+      alphaFrequencies,
+      alphaPhases,
+      sizeFrequencies,
+      sizePhases,
+      frameSeeds,
+      frames,
+      stretches,
       activeCount,
       spawnAccumulator: 0,
     };
@@ -1067,9 +1313,19 @@ export class SceneRuntime {
     const offset = index * 3;
     const radius = randomBetween(preset.emitterDistance[0], preset.emitterDistance[1]);
     const angle = Math.random() * Math.PI * 2;
-    const emitterX = preset.emitterOrigin[0] + Math.cos(angle) * radius;
-    const emitterY = preset.emitterOrigin[1] + Math.sin(angle) * radius;
-    const emitterZ = preset.emitterOrigin[2];
+    let emitterX = preset.emitterOrigin[0] + (preset.emitterShape === "box" ? randomBetween(preset.emitterBox[0][0], preset.emitterBox[1][0]) : Math.cos(angle) * radius);
+    let emitterY = preset.emitterOrigin[1] + (preset.emitterShape === "box" ? randomBetween(preset.emitterBox[0][1], preset.emitterBox[1][1]) : Math.sin(angle) * radius);
+    let emitterZ = preset.emitterOrigin[2] + (preset.emitterShape === "box" ? randomBetween(preset.emitterBox[0][2], preset.emitterBox[1][2]) : 0);
+    if (node.source.spawnMode === "event-follow" && node.source.parentId) {
+      const parent = this.particleNodes.get(node.source.parentId);
+      if (parent && parent.activeCount > 0) {
+        const parentIndex = Math.min(parent.activeCount - 1, Math.floor(Math.random() * parent.activeCount));
+        const parentOffset = parentIndex * 3;
+        emitterX += parent.positions[parentOffset];
+        emitterY += parent.positions[parentOffset + 1];
+        emitterZ += parent.positions[parentOffset + 2];
+      }
+    }
     const lifetime = randomBetween(preset.lifetime[0], preset.lifetime[1]);
     const age = Math.min(initialAge, lifetime * 0.95);
     node.ages[index] = age;
@@ -1077,6 +1333,21 @@ export class SceneRuntime {
     node.phases[index] = Math.random() * Math.PI * 2;
     node.frequencies[index] = preset.oscillation ? randomBetween(preset.oscillation.frequency[0], preset.oscillation.frequency[1]) : 0;
     node.oscillationScales[index] = preset.oscillation ? randomBetween(preset.oscillation.scale[0], preset.oscillation.scale[1]) : 0;
+    node.turbulenceSpeeds[index] = preset.turbulence ? randomBetween(preset.turbulence.speed[0], preset.turbulence.speed[1]) : 0;
+    node.rotations[index] = randomBetween(preset.rotation[0], preset.rotation[1]);
+    node.angularVelocities[index] = randomBetween(preset.angularVelocity[0], preset.angularVelocity[1]);
+    node.alphaFrequencies[index] = preset.alphaOscillation ? randomBetween(preset.alphaOscillation.frequency[0], preset.alphaOscillation.frequency[1]) : 0;
+    node.alphaPhases[index] = Math.random() * Math.PI * 2;
+    node.sizeFrequencies[index] = preset.sizeOscillation ? randomBetween(preset.sizeOscillation.frequency[0], preset.sizeOscillation.frequency[1]) : 0;
+    node.sizePhases[index] = Math.random() * Math.PI * 2;
+    node.frameSeeds[index] = node.source.sequence ? Math.floor(Math.random() * node.source.sequence.frameCount) : 0;
+    node.frames[index] = node.frameSeeds[index];
+    node.stretches[index] = 1;
+    const hsv = preset.hsvColor ? hsvToRgb(
+      randomBetween(preset.hsvColor.hue[0], preset.hsvColor.hue[1]),
+      randomBetween(preset.hsvColor.saturation[0], preset.hsvColor.saturation[1]),
+      randomBetween(preset.hsvColor.value[0], preset.hsvColor.value[1]),
+    ) : undefined;
     for (let axis = 0; axis < 3; axis += 1) {
       const velocity = randomBetween(preset.velocity[0][axis], preset.velocity[1][axis]);
       node.velocities[offset + axis] = velocity;
@@ -1084,47 +1355,110 @@ export class SceneRuntime {
       node.basePositions[offset + axis] = emitter + velocity * age;
       node.positions[offset + axis] = node.basePositions[offset + axis];
       const colorAttribute = node.points.geometry.getAttribute("particleColor") as THREE.BufferAttribute;
-      colorAttribute.array[offset + axis] = randomBetween(preset.color[0][axis], preset.color[1][axis]) / 255;
+      colorAttribute.array[offset + axis] = hsv?.[axis] ?? randomBetween(preset.color[0][axis], preset.color[1][axis]) / 255;
     }
     const sizeAttribute = node.points.geometry.getAttribute("particleSize") as THREE.BufferAttribute;
     const alphaAttribute = node.points.geometry.getAttribute("particleAlpha") as THREE.BufferAttribute;
-    sizeAttribute.array[index] = randomBetween(preset.size[0], preset.size[1]);
+    const stretchAttribute = node.points.geometry.getAttribute("particleStretch") as THREE.BufferAttribute;
+    node.baseSizes[index] = randomBetween(preset.size[0], preset.size[1]);
+    sizeAttribute.array[index] = node.baseSizes[index];
     alphaAttribute.array[index] = 0;
+    stretchAttribute.array[index] = 1;
   }
 
   private updateParticles(deltaSeconds: number) {
     const motionRate = 1 + this.audioIntensity * this.audioFrame.energy * 0.12;
     for (const node of this.particleNodes.values()) {
       const { preset } = node.source;
+      if (!node.points.visible) continue;
+      let attractorTarget: THREE.Vector3 | undefined;
+      if (this.pointerActive && preset.attractor) {
+        node.points.updateWorldMatrix(true, false);
+        attractorTarget = node.points.worldToLocal(this.pointerWorld.clone()).add(new THREE.Vector3(...preset.attractor.origin));
+      }
       node.spawnAccumulator += preset.rate * deltaSeconds;
-      while (node.spawnAccumulator >= 1 && node.activeCount < preset.maxCount) {
+      const eventParent = node.source.spawnMode === "event-follow" && node.source.parentId
+        ? this.particleNodes.get(node.source.parentId)
+        : undefined;
+      const canSpawn = node.source.spawnMode !== "event-follow" || (eventParent !== undefined && eventParent.activeCount > 0);
+      if (!canSpawn) node.spawnAccumulator = Math.min(1, node.spawnAccumulator);
+      while (canSpawn && node.spawnAccumulator >= 1 && node.activeCount < preset.maxCount) {
         this.spawnParticle(node, node.activeCount);
         node.activeCount += 1;
         node.spawnAccumulator -= 1;
         node.points.geometry.setDrawRange(0, node.activeCount);
       }
       const alphaAttribute = node.points.geometry.getAttribute("particleAlpha") as THREE.BufferAttribute;
+      const sizeAttribute = node.points.geometry.getAttribute("particleSize") as THREE.BufferAttribute;
+      const rotationAttribute = node.points.geometry.getAttribute("particleRotation") as THREE.BufferAttribute;
+      const frameAttribute = node.points.geometry.getAttribute("particleFrame") as THREE.BufferAttribute;
+      const stretchAttribute = node.points.geometry.getAttribute("particleStretch") as THREE.BufferAttribute;
       for (let index = 0; index < node.activeCount; index += 1) {
         const offset = index * 3;
         node.ages[index] += deltaSeconds * motionRate;
         if (node.ages[index] >= node.lifetimes[index]) this.spawnParticle(node, index);
         const age = node.ages[index];
         const lifetime = node.lifetimes[index];
+        const dragFactor = Math.exp(-preset.drag * deltaSeconds);
+        if (attractorTarget && preset.attractor) {
+          const dx = attractorTarget.x - node.basePositions[offset];
+          const dy = attractorTarget.y - node.basePositions[offset + 1];
+          const dz = attractorTarget.z - node.basePositions[offset + 2];
+          const distance = Math.max(1, Math.hypot(dx, dy, dz));
+          if (preset.attractor.threshold <= 0 || distance <= preset.attractor.threshold) {
+            const direction = preset.attractor.scale <= 0 ? 1 : -1;
+            const acceleration = Math.min(500, Math.abs(preset.attractor.scale) / Math.max(32, distance));
+            node.velocities[offset] += dx / distance * acceleration * direction * deltaSeconds;
+            node.velocities[offset + 1] += dy / distance * acceleration * direction * deltaSeconds;
+            node.velocities[offset + 2] += dz / distance * acceleration * direction * deltaSeconds;
+          }
+        }
         for (let axis = 0; axis < 3; axis += 1) {
+          node.velocities[offset + axis] = (node.velocities[offset + axis] + preset.gravity[axis] * deltaSeconds) * dragFactor;
           node.basePositions[offset + axis] += node.velocities[offset + axis] * deltaSeconds * motionRate;
           const oscillation = preset.oscillation
             ? Math.sin(age * node.frequencies[index] * Math.PI * 2 + node.phases[index]) * node.oscillationScales[index] * preset.oscillation.mask[axis]
             : 0;
-          node.positions[offset + axis] = node.basePositions[offset + axis] + oscillation;
+          const turbulence = preset.turbulence
+            ? Math.sin(age * node.turbulenceSpeeds[index] * 0.1 + node.phases[index] + axis * 2.1 + preset.turbulence.offset) * preset.turbulence.scale * 20
+            : 0;
+          node.positions[offset + axis] = node.basePositions[offset + axis] + oscillation + turbulence;
         }
         const fadeIn = preset.fadeInTime > 0 ? Math.min(1, age / preset.fadeInTime) : 1;
-        const fadeOut = Math.min(1, Math.max(0, lifetime - age));
-        alphaAttribute.array[index] = fadeIn * fadeOut;
+        const fadeOut = preset.fadeOutTime > 0 ? Math.min(1, Math.max(0, (lifetime - age) / preset.fadeOutTime)) : 1;
+        const alphaOscillation = preset.alphaOscillation
+          ? randomWave(age, node.alphaFrequencies[index], node.alphaPhases[index], preset.alphaOscillation.scale)
+          : 1;
+        alphaAttribute.array[index] = fadeIn * fadeOut * alphaOscillation;
+        const sizeOscillation = preset.sizeOscillation
+          ? randomWave(age, node.sizeFrequencies[index], node.sizePhases[index], preset.sizeOscillation.scale)
+          : 1;
+        const sizeOverLife = preset.sizeOverLife ? Math.max(0, 1 - age / lifetime) : 1;
+        sizeAttribute.array[index] = node.baseSizes[index] * sizeOscillation * sizeOverLife;
+        if (preset.renderer.kind === "sprite-trail") {
+          const velocityX = node.velocities[offset];
+          const velocityY = node.velocities[offset + 1];
+          const speed = Math.hypot(velocityX, velocityY, node.velocities[offset + 2]);
+          node.rotations[index] = Math.hypot(velocityX, velocityY) > 0.001 ? Math.atan2(velocityY, velocityX) : -Math.PI / 2;
+          stretchAttribute.array[index] = THREE.MathUtils.clamp(speed * preset.renderer.length, preset.renderer.minLength, preset.renderer.maxLength);
+        } else {
+          node.rotations[index] += node.angularVelocities[index] * deltaSeconds * motionRate;
+          stretchAttribute.array[index] = 1;
+        }
+        rotationAttribute.array[index] = node.rotations[index];
+        if (node.source.sequence) {
+          frameAttribute.array[index] = node.source.sequence.mode === "random-frame"
+            ? node.frameSeeds[index]
+            : Math.floor(age * node.source.sequence.fps + node.frameSeeds[index]) % node.source.sequence.frameCount;
+        }
       }
       node.points.material.uniforms.uBrightness.value = 1 + this.audioIntensity * (this.audioFrame.treble * 0.2 + this.audioFrame.beat * 0.08);
       (node.points.geometry.getAttribute("position") as THREE.BufferAttribute).needsUpdate = true;
       (node.points.geometry.getAttribute("particleColor") as THREE.BufferAttribute).needsUpdate = true;
       (node.points.geometry.getAttribute("particleSize") as THREE.BufferAttribute).needsUpdate = true;
+      rotationAttribute.needsUpdate = true;
+      frameAttribute.needsUpdate = true;
+      stretchAttribute.needsUpdate = true;
       alphaAttribute.needsUpdate = true;
     }
   }
@@ -1166,6 +1500,70 @@ function createRuntimeColorPass(material: THREE.ShaderMaterial, target: THREE.We
   const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 2);
   camera.position.z = 1;
   return { scene, camera, geometry, material, target };
+}
+
+function textAnchorOffset(node: ImageNodeIR): [number, number] {
+  return node.rasterText?.anchor === "topleft" ? [node.size[0] / 2, -node.size[1] / 2] : [0, 0];
+}
+
+async function createRasterTextTexture(node: ImageNodeIR, fontArtifact?: TextureArtifact, value = node.rasterText?.value ?? "") {
+  if (!node.rasterText) throw new Error("缺少文本栅格描述。");
+  const safeWidth = Math.max(1, Math.min(16_384, node.size[0]));
+  const safeHeight = Math.max(1, Math.min(16_384, node.size[1]));
+  const maximumDimension = 2048;
+  const rasterScale = Math.min(1, maximumDimension / Math.max(safeWidth, safeHeight));
+  const width = Math.max(1, Math.floor(safeWidth * rasterScale));
+  const height = Math.max(1, Math.floor(safeHeight * rasterScale));
+  const pixels = width * height;
+  if (!Number.isSafeInteger(pixels) || pixels <= 0 || pixels > 4_194_304) throw new Error("文本纹理超过 4194304 像素上限。");
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const family = `NanoSceneText${node.id.replace(/[^a-zA-Z0-9_-]/g, "")}`;
+  if (fontArtifact && typeof FontFace !== "undefined") {
+    try {
+      const font = new FontFace(family, `url("${fontArtifact.url}")`);
+      await font.load();
+      document.fonts.add(font);
+    } catch {
+      // Font loading is optional; Canvas falls back to the local CJK/system stack.
+    }
+  }
+  drawRasterTextCanvas(node, canvas, value);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.name = `scene-text-${node.id}`;
+  return texture;
+}
+
+function drawRasterTextCanvas(node: ImageNodeIR, canvas: HTMLCanvasElement, value: string) {
+  if (!node.rasterText) throw new Error("缺少文本栅格描述。");
+  const context = canvas.getContext("2d");
+  if (!context) throw new Error("无法创建文本 Canvas 2D 上下文。");
+  const safeWidth = Math.max(1, Math.min(16_384, node.size[0]));
+  const safeHeight = Math.max(1, Math.min(16_384, node.size[1]));
+  const rasterScale = Math.min(1, 2048 / Math.max(safeWidth, safeHeight));
+  const width = canvas.width;
+  const height = canvas.height;
+  const family = `NanoSceneText${node.id.replace(/[^a-zA-Z0-9_-]/g, "")}`;
+  const fontSize = Math.max(1, node.rasterText.pointSize * rasterScale);
+  const lineHeight = fontSize * 1.2;
+  const lines = value.slice(0, 8192).split(/\r?\n/).slice(0, 256);
+  const paddingX = node.rasterText.padding[0] * rasterScale;
+  const paddingY = node.rasterText.padding[1] * rasterScale;
+  const contentHeight = lines.length * lineHeight;
+  const firstCenterY = node.rasterText.verticalAlign === "top"
+    ? paddingY + lineHeight / 2
+    : node.rasterText.verticalAlign === "bottom"
+      ? height - paddingY - contentHeight + lineHeight / 2
+      : (height - contentHeight) / 2 + lineHeight / 2;
+  context.clearRect(0, 0, width, height);
+  context.fillStyle = "#ffffff";
+  context.font = `${fontSize}px "${family}", "Microsoft YaHei", "PingFang SC", sans-serif`;
+  context.textBaseline = "middle";
+  context.textAlign = node.rasterText.horizontalAlign;
+  const x = node.rasterText.horizontalAlign === "left" ? paddingX : node.rasterText.horizontalAlign === "right" ? width - paddingX : width / 2;
+  lines.forEach((line, index) => context.fillText(line, x, firstCenterY + index * lineHeight, Math.max(1, width - paddingX * 2)));
 }
 
 function createShakeMaterial(
@@ -1482,18 +1880,22 @@ function createTextureCopyMaterial(map: THREE.Texture) {
   });
 }
 
-function createGaussianBlurMaterial(map: THREE.Texture, stepX: number, stepY: number, kernel: 3 | 7 | 13 = 7) {
+function gaussianBlurSamples(kernel: 3 | 7 | 13) {
   const weights = kernel === 3
     ? [0.25, 0.5, 0.25]
     : kernel === 13
       ? [0.018544, 0.034167, 0.056332, 0.083333, 0.109719, 0.129618, 0.136574, 0.129618, 0.109719, 0.083333, 0.056332, 0.034167, 0.018544]
       : [0.071303, 0.131514, 0.189879, 0.214607, 0.189879, 0.131514, 0.071303];
   const radius = Math.floor(weights.length / 2);
-  const samples = weights.map((weight, index) => {
+  return weights.map((weight, index) => {
     const offset = index - radius;
     const uv = offset === 0 ? "vUv" : `vUv + uStep * ${offset.toFixed(1)}`;
     return `${index === 0 ? "vec4 color =" : "color +="} texture2D(uMap, ${uv}) * ${weight.toFixed(6)};`;
   }).join("\n        ");
+}
+
+function createGaussianBlurMaterial(map: THREE.Texture, stepX: number, stepY: number, kernel: 3 | 7 | 13 = 7) {
+  const samples = gaussianBlurSamples(kernel);
   return new THREE.ShaderMaterial({
     uniforms: {
       uMap: { value: map },
@@ -1512,6 +1914,56 @@ function createGaussianBlurMaterial(map: THREE.Texture, stepX: number, stepY: nu
       varying vec2 vUv;
       void main() {
         ${samples}
+        gl_FragColor = color;
+      }
+    `,
+    transparent: false,
+    blending: THREE.NoBlending,
+    depthTest: false,
+    depthWrite: false,
+  });
+}
+
+function createPreciseBlurMaterial(
+  map: THREE.Texture,
+  previousMap: THREE.Texture,
+  mask: THREE.Texture | undefined,
+  stepX: number,
+  stepY: number,
+  kernel: 3 | 7 | 13,
+  blurAlpha: boolean,
+) {
+  const samples = gaussianBlurSamples(kernel);
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      uMap: { value: map },
+      uPreviousMap: { value: previousMap },
+      uMaskMap: { value: mask ?? previousMap },
+      uStep: { value: new THREE.Vector2(stepX, stepY) },
+      uHasMask: { value: mask ? 1 : 0 },
+      uBlurAlpha: { value: blurAlpha ? 1 : 0 },
+    },
+    vertexShader: `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: `
+      uniform sampler2D uMap;
+      uniform sampler2D uPreviousMap;
+      uniform sampler2D uMaskMap;
+      uniform vec2 uStep;
+      uniform float uHasMask;
+      uniform float uBlurAlpha;
+      varying vec2 vUv;
+      void main() {
+        ${samples}
+        vec4 previous = texture2D(uPreviousMap, vUv);
+        float amount = uHasMask > 0.5 ? texture2D(uMaskMap, vUv).r : 1.0;
+        color = mix(previous, color, clamp(amount, 0.0, 1.0));
+        if (uBlurAlpha < 0.5) color.a = previous.a;
         gl_FragColor = color;
       }
     `,
@@ -1889,6 +2341,25 @@ function hashPhase(value: string) {
 function randomBetween(left: number, right: number) {
   const minimum = Math.min(left, right);
   return minimum + Math.random() * Math.abs(right - left);
+}
+
+function randomWave(age: number, frequency: number, phase: number, scale: [number, number]) {
+  const amount = Math.sin(age * frequency * Math.PI * 2 + phase) * 0.5 + 0.5;
+  return scale[0] + (scale[1] - scale[0]) * amount;
+}
+
+function hsvToRgb(hue: number, saturation: number, value: number): [number, number, number] {
+  const h = ((hue % 1) + 1) % 1 * 6;
+  const chroma = value * saturation;
+  const x = chroma * (1 - Math.abs(h % 2 - 1));
+  const match = value - chroma;
+  const rgb = h < 1 ? [chroma, x, 0]
+    : h < 2 ? [x, chroma, 0]
+      : h < 3 ? [0, chroma, x]
+        : h < 4 ? [0, x, chroma]
+          : h < 5 ? [x, 0, chroma]
+            : [chroma, 0, x];
+  return rgb.map((channel) => Math.min(1, Math.max(0, channel + match))) as [number, number, number];
 }
 
 function fittedSize(boxWidth: number, boxHeight: number, imageWidth: number, imageHeight: number, mode: "cover" | "contain" | "stretch"): [number, number] {

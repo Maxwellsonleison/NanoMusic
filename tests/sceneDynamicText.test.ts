@@ -1,0 +1,135 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+
+import { evaluateDynamicText, recognizeDynamicTextBinding } from "../src/lib/scene/sceneDynamicText.ts";
+import { parseSceneIr } from "../src/lib/scene/sceneIr.ts";
+
+test("recognizes and formats a bounded Wallpaper Engine clock without executing its script", () => {
+  const source = `
+    export function update(value) {
+      let time = new Date();
+      var hours = time.getHours();
+      if (!scriptProperties.use24hFormat) hours %= 12;
+      hours = ("00" + hours).slice(-2);
+      let minutes = ("00" + time.getMinutes()).slice(-2);
+      value = "-" + hours + scriptProperties.delimiter + minutes + "-";
+      if (scriptProperties.showSeconds) value += scriptProperties.delimiter + time.getSeconds();
+      return value;
+    }
+  `;
+  const binding = recognizeDynamicTextBinding(source, { use24hFormat: false, showSeconds: true, delimiter: ":" });
+  assert.deepEqual(binding, {
+    kind: "clock",
+    use24Hour: false,
+    showSeconds: true,
+    delimiter: ":",
+    layout: "inline",
+    leadingZero: true,
+    prefix: "-",
+    suffixBeforeSeconds: "-",
+    refreshMs: 1_000,
+  });
+  assert.equal(binding && evaluateDynamicText(binding, new Date(2026, 6, 23, 0, 4, 9)), "-12:04-:09");
+});
+
+test("maps vertical date and Chinese weekday scripts to declarative bindings", () => {
+  const verticalDate = recognizeDynamicTextBinding(`
+    export function update(value) {
+      let time = new Date();
+      const year = time.getFullYear().toString();
+      const month = (time.getMonth() + 1).toString().padStart(2, '0');
+      const day = time.getDate().toString().padStart(2, '0');
+      const yearVertical = year.split('').join('\\n');
+      const monthVertical = month.split('').join('\\n');
+      const dayVertical = day.split('').join('\\n');
+      return yearVertical + '\\n\\n' + monthVertical + '\\n\\n' + dayVertical;
+    }
+  `, {});
+  assert.equal(verticalDate?.kind, "ymd-vertical");
+  assert.equal(verticalDate && evaluateDynamicText(verticalDate, new Date(2026, 6, 3, 12, 0, 0)), "2\n0\n2\n6\n\n0\n7\n\n0\n3");
+
+  const weekday = recognizeDynamicTextBinding(`
+    export function update() {
+      const now = new Date();
+      const weekdays = { "0": "日", "1": "一", "2": "二", "3": "三", "4": "四", "5": "五", "6": "六" };
+      const weekday = \`周\${weekdays[now.getDay()]}\`;
+      return weekday.split('').join('\\n');
+    }
+  `, {});
+  assert.deepEqual(weekday, { kind: "weekday", locale: "zh-short", vertical: true, refreshMs: 60_000 });
+  assert.equal(weekday && evaluateDynamicText(weekday, new Date(2026, 6, 23, 12, 0, 0)), "周\n四");
+});
+
+test("maps configurable day-month-year text and keeps unrelated scripts isolated", () => {
+  const dateScript = `
+    export function update(value) {
+      let date = new Date();
+      if (scriptProperties.monthFormat == 2) months = [' JAN ', ' FEB '];
+      return date.getDate() + scriptProperties.addDelimiter + months[date.getMonth()] + scriptProperties.addDelimiter + date.getFullYear();
+    }
+  `;
+  const binding = recognizeDynamicTextBinding(dateScript, {
+    monthFormat: "2",
+    dayFormat: "2",
+    showDay: false,
+    alignVertical: false,
+    useDelimiter: true,
+    addDelimiter: "",
+  });
+  assert.equal(binding?.kind, "calendar-date");
+  assert.equal(binding && evaluateDynamicText(binding, new Date(2026, 6, 23, 12, 0, 0)), "23 JUL 2026");
+
+  globalThis.__dynamicTextScriptExecuted = false;
+  const ir = parseSceneIr({ objects: [{
+    id: 26,
+    text: {
+      value: "12:34",
+      script: `globalThis.__dynamicTextScriptExecuted = true; ${dateScript}`,
+      scriptproperties: { monthFormat: "2", showDay: false },
+    },
+  }] });
+  assert.equal(globalThis.__dynamicTextScriptExecuted, false);
+  assert.equal(ir.nodes[0].kind === "image" ? ir.nodes[0].rasterText?.dynamicBinding?.kind : undefined, "calendar-date");
+  assert.ok(ir.diagnostics.some((item) => item.code === "TextDynamicBindingMapped"));
+
+  const unsupported = recognizeDynamicTextBinding("export function update() { return fetch('https://example.com'); }", {});
+  assert.equal(unsupported, undefined);
+});
+
+test("formats Chinese lunar columns through Intl without running the source data table", () => {
+  const binding = recognizeDynamicTextBinding(`
+    const lunarData = { malicious: (() => { throw new Error('must not run'); })() };
+    function getFullLunarDate(date) { return date.getFullYear(); }
+    function getGanZhiHour() {}
+    function calculateKe() {}
+    function createTwoColumns() {}
+    export function update() { const now = new Date(); return createTwoColumns(getFullLunarDate(now), getGanZhiHour()); }
+  `, {});
+  assert.deepEqual(binding, { kind: "lunar-zh-vertical", refreshMs: 60_000 });
+  const value = binding && evaluateDynamicText(binding, new Date(2026, 6, 23, 10, 37));
+  assert.deepEqual(value?.split("\n").map((line) => line.trimEnd()), ["丙", "午 巳", "年 时", "六 正", "月 二", "初 刻", "十"]);
+});
+
+test("extracts only bounded solar-term date literals and formats the event vertically", () => {
+  const binding = recognizeDynamicTextBinding(`
+    const solarTerms = {
+      "2026": { "小暑": "07-07 09:56", "大暑": "07-23 03:12", "恶意": "07-24 00:00" }
+    };
+    function getCurrentSolarTermOrFestival() {
+      const now = new Date();
+      now.getFullYear(); now.getMonth(); now.getDate();
+    }
+    function formatVertical(text) { return text.split('').join('\\n'); }
+    export function update() { const event = getCurrentSolarTermOrFestival(); return formatVertical(event); }
+  `, {});
+  assert.equal(binding?.kind, "solar-term");
+  if (!binding || binding.kind !== "solar-term") return;
+  assert.deepEqual(binding.dates, { "2026-07-07": "小暑", "2026-07-23": "大暑" });
+  assert.equal(evaluateDynamicText(binding, new Date(2026, 6, 23, 10, 37)), "大\n暑");
+  assert.equal(evaluateDynamicText(binding, new Date(2026, 6, 24, 10, 37)), " ");
+});
+
+declare global {
+  // Test sentinel proving source inspection never evaluates the script.
+  var __dynamicTextScriptExecuted: boolean;
+}

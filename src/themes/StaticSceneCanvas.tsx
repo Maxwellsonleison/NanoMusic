@@ -44,7 +44,7 @@ export default function StaticSceneCanvas({ scene, analysisRef, playing, audioIn
       onFailure("scene.json 未进入运行时");
       return;
     }
-    const runtime = new SceneRuntime(canvas, { enableParticles: false });
+    const runtime = new SceneRuntime(canvas, { enableParticles: true });
     const audioBridge = new SceneAudioBridge();
     audioBridgeRef.current = audioBridge;
     runtime.setAudioIntensity(SCENE_AUDIO_INTENSITY_SCALE[audioIntensity]);
@@ -61,6 +61,11 @@ export default function StaticSceneCanvas({ scene, analysisRef, playing, audioIn
       const rawR = asset.debugPreviews.find((path) => /(?:^|[\\/])r\.png$/i.test(path));
       const channelUrl = rawR ? sceneCacheFileUrl(scene.rootDir, rawR) : undefined;
       if (url) artifacts.set(asset.path.toLocaleLowerCase(), { id: asset.path, url, channelUrl, colorSpace: asset.texture.colorSpace });
+    }
+    for (const node of ir.nodes) {
+      if (node.kind !== "image" || !node.rasterText?.fontPath) continue;
+      const fontUrl = sceneCacheFileUrl(scene.rootDir, node.rasterText.fontPath);
+      if (fontUrl) artifacts.set(node.rasterText.fontPath.toLocaleLowerCase(), { id: node.rasterText.fontPath, url: fontUrl, colorSpace: "linear" });
     }
     let disposed = false;
     void runtime.load(ir, artifacts).then((result) => {
@@ -86,7 +91,7 @@ export default function StaticSceneCanvas({ scene, analysisRef, playing, audioIn
           onFailure("WebGL 上下文不可用，已保持 Scene 预览图回退");
           return;
         }
-        setSummary(`${result.renderedImageNodes} 图片 · 图层动画优先（粒子暂停） · ${result.diagnostics.length} 项节点诊断`);
+        setSummary(`${result.renderedImageNodes} 图片 · ${result.renderedParticleNodes} 粒子层 · ${result.diagnostics.length} 项节点诊断`);
         onReady(result.renderedNodes);
       });
     }).catch((error: unknown) => {

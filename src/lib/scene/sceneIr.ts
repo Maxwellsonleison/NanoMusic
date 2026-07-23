@@ -1,10 +1,13 @@
 import type { SceneManifest, SceneUserPropertyDefinition } from "../visualLibrary";
+import { recognizeDynamicTextBinding } from "./sceneDynamicText.ts";
+import type { DynamicTextBindingIR } from "./sceneDynamicText.ts";
 
 export type RuntimeProperty<T> =
   | { kind: "constant"; value: T }
   | { kind: "timeline"; defaultValue: T; tracks: TimelineTrack<T>[] }
   | { kind: "script"; defaultValue: T; scriptRef?: string }
-  | { kind: "user-property"; defaultValue: T; propertyName: string };
+  | { kind: "user-property"; defaultValue: T; propertyName: string }
+  | { kind: "user-condition"; defaultValue: T; inactiveValue: T; propertyName: string; condition: string };
 
 export type SceneDiagnostic = { code: string; severity: "warning" | "error"; message: string; nodeId?: string };
 
@@ -25,6 +28,7 @@ export type BuiltinEffectIR = (
   | { kind: "glitter"; speed: number; density: number; scale: number; opacity: number; color: [number, number, number]; maskTextureId?: string }
   | { kind: "god-rays"; threshold: number; noiseAmount: number; noiseScale: number; noiseSmoothness: number; noiseSpeed: number; center: [number, number]; rayLength: number; intensity: number; color: [number, number, number]; samples: 30 | 50; maskTextureId?: string }
   | { kind: "blur"; scale: [number, number]; kernel: 3 | 7 | 13; blurAlpha: boolean; maskTextureId?: string }
+  | { kind: "blur-precise"; scale: [number, number]; kernel: 3 | 7 | 13; blurAlpha: boolean; maskTextureId?: string }
 ) & { gate?: EffectGateIR };
 
 export function partitionLocalShakeEffects(effects: BuiltinEffectIR[]) {
@@ -37,7 +41,7 @@ export function partitionLocalShakeEffects(effects: BuiltinEffectIR[]) {
   };
 }
 
-export type OrderedLayerEffectSegment = { kind: "shake" | "displacement" | "water-flow" | "glitter" | "god-rays" | "blur"; effectIndexes: number[] };
+export type OrderedLayerEffectSegment = { kind: "shake" | "displacement" | "water-flow" | "glitter" | "god-rays" | "blur" | "blur-precise"; effectIndexes: number[] };
 
 export function segmentOrderedLayerEffects(effects: BuiltinEffectIR[], enabledEffectIndexes?: ReadonlySet<number>) {
   const segments: OrderedLayerEffectSegment[] = [];
@@ -54,6 +58,8 @@ export function segmentOrderedLayerEffects(effects: BuiltinEffectIR[], enabledEf
             ? "god-rays"
           : effect.kind === "blur"
             ? "blur"
+          : effect.kind === "blur-precise"
+            ? "blur-precise"
         : ["iris", "water-wave", "foliage-sway", "water-ripple"].includes(effect.kind)
           ? "displacement"
           : undefined;
@@ -66,16 +72,30 @@ export function segmentOrderedLayerEffects(effects: BuiltinEffectIR[], enabledEf
 }
 export type SpriteSequenceIR = { columns: number; rows: number; frameCount: number; fps: number; loop: boolean };
 export type ParticlePresetIR = {
+  renderer: { kind: "sprite" } | { kind: "sprite-trail"; length: number; minLength: number; maxLength: number };
   rate: number;
   maxCount: number;
   lifetime: [number, number];
   size: [number, number];
   velocity: [[number, number, number], [number, number, number]];
   color: [[number, number, number], [number, number, number]];
+  hsvColor?: { hue: [number, number]; saturation: [number, number]; value: [number, number] };
   emitterOrigin: [number, number, number];
   emitterDistance: [number, number];
+  emitterShape: "sphere" | "box";
+  emitterBox: [[number, number, number], [number, number, number]];
+  gravity: [number, number, number];
+  drag: number;
   oscillation?: { frequency: [number, number]; scale: [number, number]; mask: [number, number, number] };
+  alphaOscillation?: { frequency: [number, number]; scale: [number, number] };
+  sizeOscillation?: { frequency: [number, number]; scale: [number, number] };
+  turbulence?: { speed: [number, number]; scale: number; offset: number };
+  attractor?: { origin: [number, number, number]; scale: number; threshold: number };
+  rotation: [number, number];
+  angularVelocity: [number, number];
+  sizeOverLife: boolean;
   fadeInTime: number;
+  fadeOutTime: number;
   prewarmSeconds: number;
 };
 
@@ -99,6 +119,17 @@ export type ImageNodeIR = {
   compatibility: "fully-supported" | "supported-with-effect-fallback" | "base-layer-only";
   effects: BuiltinEffectIR[];
   sequence?: SpriteSequenceIR;
+  rasterText?: {
+    value: string;
+    fontPath?: string;
+    pointSize: number;
+    padding: [number, number];
+    horizontalAlign: "left" | "center" | "right";
+    verticalAlign: "top" | "center" | "bottom";
+    anchor: "none" | "topleft";
+    scripted: boolean;
+    dynamicBinding?: DynamicTextBindingIR;
+  };
 };
 
 export type UnsupportedNodeIR = { kind: "unsupported"; id: string; name?: string; sourceType: string; reason: string };
@@ -107,12 +138,29 @@ export type ParticleNodeIR = {
   id: string;
   name?: string;
   parentId?: string;
-  position: [number, number, number];
+  visible: RuntimeProperty<boolean>;
+  position: RuntimeProperty<[number, number, number]>;
   zIndex: number;
   presetPath: string;
+  textureId?: string;
+  fallbackShape: "soft-circle" | "soft-trail" | "skip";
+  blendMode: "normal" | "translucent" | "additive";
+  spawnMode: "independent" | "event-follow";
+  sequence?: { frameCount: number; columns: number; rows: number; fps: number; mode: "sequence" | "random-frame" };
   preset: ParticlePresetIR;
 };
-export type SceneNodeIR = ImageNodeIR | ParticleNodeIR | UnsupportedNodeIR;
+export type GroupNodeIR = {
+  kind: "group";
+  id: string;
+  name?: string;
+  parentId?: string;
+  visible: RuntimeProperty<boolean>;
+  position: RuntimeProperty<[number, number, number]>;
+  scale: RuntimeProperty<[number, number, number]>;
+  rotation: RuntimeProperty<[number, number, number]>;
+  zIndex: number;
+};
+export type SceneNodeIR = ImageNodeIR | ParticleNodeIR | GroupNodeIR | UnsupportedNodeIR;
 export type SceneIR = {
   version?: number;
   designSize: [number, number];
@@ -157,6 +205,17 @@ function runtimeProperty<T>(value: unknown, fallback: T, decode: (value: unknown
   if (typeof value.script === "string") return { kind: "script", defaultValue, scriptRef: value.script };
   const propertyName = typeof value.property === "string" ? value.property : typeof value.user === "string" ? value.user : undefined;
   if (propertyName) return { kind: "user-property", defaultValue, propertyName };
+  const conditionalUser = isRecord(value.user) ? value.user : undefined;
+  const conditionalName = typeof conditionalUser?.name === "string" ? conditionalUser.name : undefined;
+  if (conditionalName && typeof defaultValue === "boolean") {
+    return {
+      kind: "user-condition",
+      defaultValue,
+      inactiveValue: false as T,
+      propertyName: conditionalName,
+      condition: String(conditionalUser?.condition ?? "1"),
+    };
+  }
   return { kind: "constant", value: defaultValue };
 }
 
@@ -238,6 +297,7 @@ function builtinEffects(object: JsonRecord, nodeId: string, diagnostics: SceneDi
     const waterRipple = /(?:^|\/)waterripple(?:\/|$)/.test(file);
     const waterFlow = /(?:^|\/)waterflow(?:\/|$)/.test(file);
     const standardBlur = /(?:^|\/)blur(?:\/|$)/.test(file) && !/(?:^|\/)blurprecise(?:\/|$)/.test(file);
+    const preciseBlur = /(?:^|\/)blurprecise(?:\/|$)/.test(file);
     if (standardIris || movementIris) {
       const combos = isRecord(firstPass.combos) ? firstPass.combos : {};
       const followCursor = Math.floor(finite(combos.FOLLOWCURSOR ?? combos.followcursor, movementIris ? 1 : 0));
@@ -406,6 +466,25 @@ function builtinEffects(object: JsonRecord, nodeId: string, diagnostics: SceneDi
         color: vec3(combineConstants.color, [1, 1, 1]).map((channel) => Math.min(4, Math.max(0, channel))) as [number, number, number],
         maskTextureId: effectTextureId(combineTextures[2]),
       });
+    } else if (preciseBlur) {
+      const passes = Array.isArray(rawEffect.passes) ? rawEffect.passes : [];
+      const horizontalPass = isRecord(passes[0]) ? passes[0] : {};
+      const verticalPass = isRecord(passes[1]) ? passes[1] : {};
+      const horizontalConstants = isRecord(horizontalPass.constantshadervalues) ? horizontalPass.constantshadervalues : {};
+      const verticalConstants = isRecord(verticalPass.constantshadervalues) ? verticalPass.constantshadervalues : {};
+      const horizontalCombos = isRecord(horizontalPass.combos) ? horizontalPass.combos : {};
+      const verticalCombos = isRecord(verticalPass.combos) ? verticalPass.combos : {};
+      const verticalTextures = Array.isArray(verticalPass.textures) ? verticalPass.textures : [];
+      const kernelMode = Math.floor(finite(verticalCombos.KERNEL ?? verticalCombos.kernel ?? horizontalCombos.KERNEL ?? horizontalCombos.kernel, 0));
+      const horizontalScale = vec2(horizontalConstants.scale, [1, 1]);
+      const verticalScale = vec2(verticalConstants.scale, horizontalScale);
+      result.push({
+        kind: "blur-precise",
+        scale: [Math.min(2, Math.max(0.01, horizontalScale[0])), Math.min(2, Math.max(0.01, verticalScale[1]))],
+        kernel: kernelMode === 2 ? 3 : kernelMode === 1 ? 7 : 13,
+        blurAlpha: Math.floor(finite(verticalCombos.BLURALPHA ?? verticalCombos.bluralpha, 1)) !== 0,
+        maskTextureId: effectTextureId(verticalTextures[2]),
+      });
     } else if (standardBlur) {
       const passes = Array.isArray(rawEffect.passes) ? rawEffect.passes : [];
       const horizontalPass = isRecord(passes[1]) ? passes[1] : {};
@@ -501,6 +580,10 @@ function namedRecord(source: unknown, name: string) {
   return (Array.isArray(source) ? source : []).find((value) => isRecord(value) && String(value.name ?? "").toLowerCase() === name) as JsonRecord | undefined;
 }
 
+function namedRecords(source: unknown, name: string) {
+  return (Array.isArray(source) ? source : []).filter((value): value is JsonRecord => isRecord(value) && String(value.name ?? "").toLowerCase() === name);
+}
+
 function boundedPair(minimum: unknown, maximum: unknown, fallback: [number, number], lower: number, upper: number): [number, number] {
   const left = Math.min(upper, Math.max(lower, finite(minimum, fallback[0])));
   const right = Math.min(upper, Math.max(lower, finite(maximum, fallback[1])));
@@ -514,35 +597,104 @@ function boundedVec3(value: unknown, fallback: [number, number, number], limit: 
 
 function particlePreset(source: unknown): ParticlePresetIR | undefined {
   if (!isRecord(source)) return undefined;
-  const renderer = namedRecord(source.renderer, "sprite");
-  const emitter = namedRecord(source.emitter, "sphererandom");
+  const spriteRenderer = namedRecord(source.renderer, "sprite");
+  const trailRenderer = namedRecord(source.renderer, "spritetrail");
+  const renderer = spriteRenderer ?? trailRenderer;
+  const sphereEmitter = namedRecord(source.emitter, "sphererandom");
+  const boxEmitter = namedRecord(source.emitter, "boxrandom");
+  const emitter = sphereEmitter ?? boxEmitter;
   if (!renderer || !emitter) return undefined;
   const lifetime = namedRecord(source.initializer, "lifetimerandom");
   const size = namedRecord(source.initializer, "sizerandom");
   const velocity = namedRecord(source.initializer, "velocityrandom");
   const color = namedRecord(source.initializer, "colorrandom");
+  const hsvColor = namedRecord(source.initializer, "hsvcolorrandom");
+  const rotations = namedRecords(source.initializer, "rotationrandom");
+  const rotation = rotations.find((item) => item.min !== undefined || item.max !== undefined) ?? rotations[0];
+  const angularVelocity = namedRecord(source.initializer, "angularvelocityrandom");
+  const turbulence = namedRecord(source.initializer, "turbulentvelocityrandom");
+  const movement = namedRecord(source.operator, "movement");
   const oscillation = namedRecord(source.operator, "oscillateposition");
+  const alphaOscillation = namedRecord(source.operator, "oscillatealpha");
+  const sizeOscillation = namedRecord(source.operator, "oscillatesize");
+  const sizeChange = namedRecord(source.operator, "sizechange");
+  const attractor = namedRecord(source.operator, "controlpointattract");
+  const remappedVelocity = namedRecords(source.operator, "remapvalue").find((item) => String(item.output ?? "").toLowerCase() === "velocity"
+    && String(item.operation ?? "remap").toLowerCase() === "remap");
   const alphaFade = namedRecord(source.operator, "alphafade");
   const emitterDistance = boundedPair(emitter.distancemin, emitter.distancemax, [0, 100], 0, 20_000);
   const lifetimeRange = boundedPair(lifetime?.min, lifetime?.max, [4, 8], 0.1, 120);
   const sizeRange = boundedPair(size?.min, size?.max, [4, 12], 0.25, 512);
+  const velocityMin = velocity?.min ?? remappedVelocity?.outputrangemin;
+  const velocityMax = velocity?.max ?? remappedVelocity?.outputrangemax;
+  const boxDistance = boundedVec3(boxEmitter?.distancemax, [100, 100, 0], 20_000);
+  const trailMinimum = Math.min(64, Math.max(0.1, finite(trailRenderer?.minlength, 1)));
+  const trailMaximum = Math.min(64, Math.max(trailMinimum, finite(trailRenderer?.maxlength, Math.max(1, trailMinimum))));
   return {
+    renderer: trailRenderer ? {
+      kind: "sprite-trail",
+      length: Math.min(10, Math.max(0.0001, finite(trailRenderer.length, 0.01))),
+      minLength: trailMinimum,
+      maxLength: trailMaximum,
+    } : { kind: "sprite" },
     rate: Math.min(1_000, Math.max(0.01, finite(emitter.rate, 10))),
     maxCount: Math.min(2_048, Math.max(1, Math.floor(finite(source.maxcount, 256)))),
     lifetime: lifetimeRange,
     size: sizeRange,
-    velocity: [boundedVec3(velocity?.min, [0, -20, 0], 10_000), boundedVec3(velocity?.max, [0, -40, 0], 10_000)],
+    velocity: [boundedVec3(velocityMin, [0, -20, 0], 10_000), boundedVec3(velocityMax, [0, -40, 0], 10_000)],
     color: [boundedVec3(color?.min, [255, 255, 255], 255), boundedVec3(color?.max, [255, 255, 255], 255)],
+    hsvColor: hsvColor ? {
+      hue: boundedPair(hsvColor.huemin, hsvColor.huemax, [0, 1], 0, 1),
+      saturation: boundedPair(hsvColor.saturationmin, hsvColor.saturationmax, [1, 1], 0, 1),
+      value: boundedPair(hsvColor.valuemin, hsvColor.valuemax, [1, 1], 0, 2),
+    } : undefined,
     emitterOrigin: boundedVec3(emitter.origin, [0, 0, 0], 20_000),
     emitterDistance,
+    emitterShape: boxEmitter ? "box" : "sphere",
+    emitterBox: [
+      boundedVec3(boxEmitter?.min ?? boxEmitter?.boxmin, boxDistance.map((value) => value === 0 ? 0 : -Math.abs(value)) as [number, number, number], 20_000),
+      boundedVec3(boxEmitter?.max ?? boxEmitter?.boxmax, [Math.abs(boxDistance[0]), Math.abs(boxDistance[1]), Math.abs(boxDistance[2])], 20_000),
+    ],
+    gravity: boundedVec3(movement?.gravity, [0, 0, 0], 10_000),
+    drag: Math.min(100, Math.max(0, finite(movement?.drag, 0))),
     oscillation: oscillation ? {
       frequency: boundedPair(oscillation.frequencymin, oscillation.frequencymax, [0.5, 1], 0, 30),
       scale: boundedPair(oscillation.scalemin, oscillation.scalemax, [0, 0], 0, 2_000),
       mask: boundedVec3(oscillation.mask, [1, 1, 0], 2),
     } : undefined,
+    alphaOscillation: alphaOscillation ? {
+      frequency: boundedPair(alphaOscillation.frequencymin, alphaOscillation.frequencymax, [1, 2], 0, 60),
+      scale: boundedPair(alphaOscillation.scalemin, alphaOscillation.scalemax, [0.5, 1], 0, 2),
+    } : undefined,
+    sizeOscillation: sizeOscillation ? {
+      frequency: boundedPair(sizeOscillation.frequencymin, sizeOscillation.frequencymax, [1, 2], 0, 60),
+      scale: boundedPair(sizeOscillation.scalemin, sizeOscillation.scalemax, [0.75, 1.25], 0, 4),
+    } : undefined,
+    turbulence: turbulence ? {
+      speed: boundedPair(turbulence.speedmin, turbulence.speedmax, [0, 0], 0, 1_000),
+      scale: Math.min(100, Math.max(0, finite(turbulence.scale, 0))),
+      offset: Math.min(100, Math.max(-100, finite(turbulence.offset, 0))),
+    } : undefined,
+    attractor: attractor ? {
+      origin: boundedVec3(attractor.origin, [0, 0, 0], 20_000),
+      scale: Math.min(20_000, Math.max(-20_000, finite(attractor.scale, 0))),
+      threshold: Math.min(20_000, Math.max(0, finite(attractor.threshold, 0))),
+    } : undefined,
+    rotation: boundedPair(vec3(rotation?.min, [0, 0, 0])[2], vec3(rotation?.max, [0, 0, 0])[2], [0, 0], -Math.PI * 20, Math.PI * 20),
+    angularVelocity: boundedPair(vec3(angularVelocity?.min, [0, 0, 0])[2], vec3(angularVelocity?.max, [0, 0, 0])[2], [0, 0], -Math.PI * 20, Math.PI * 20),
+    sizeOverLife: sizeChange !== undefined,
     fadeInTime: Math.min(10, Math.max(0, finite(alphaFade?.fadeintime, 0.1))),
+    fadeOutTime: Math.min(10, Math.max(0, finite(alphaFade?.fadeouttime, 1))),
     prewarmSeconds: Math.min(60, Math.max(0, finite(source.starttime, 0))),
   };
+}
+
+function particleFallbackShape(textureId: string | undefined, preset: ParticlePresetIR): ParticleNodeIR["fallbackShape"] {
+  if (preset.renderer.kind === "sprite-trail") return "soft-trail";
+  const normalized = textureId?.toLowerCase() ?? "";
+  if (/(?:^|[/_\-])star(?:[/_\-.]|$)/.test(normalized)) return "skip";
+  if (/(?:halo|glow|chromaticdot|softdot|spark)/.test(normalized)) return "soft-circle";
+  return "skip";
 }
 
 function nodeType(object: JsonRecord) {
@@ -574,7 +726,13 @@ export function parseSceneIr(
   const clearColor: [number, number, number, number] = [clear[0], clear[1], clear[2], general.clearenabled === false ? 0 : 1];
   const dependencyByNode = new Map(manifest?.dependencies.nodes.map((node) => [node.id, node]) ?? []);
   const materialByPath = new Map(manifest?.dependencies.materials.map((material) => [material.path.toLocaleLowerCase(), material]) ?? []);
+  const textureAssetByPath = new Map((manifest?.assets ?? []).filter((asset) => asset.texture).map((asset) => [asset.path.toLocaleLowerCase(), asset]));
+  const particlePresetByPath = new Map(Object.entries(particlePresets).map(([path, preset]) => [path.replaceAll("\\", "/").toLowerCase(), preset]));
   const rawObjects = Array.isArray(source.objects) ? source.objects : [];
+  const referencedParentIds = new Set(rawObjects.flatMap((raw) => {
+    const object = isRecord(raw) ? raw : {};
+    return object.parent === undefined || object.parent === null ? [] : [String(object.parent)];
+  }));
   const primaryLayerId = rawObjects.reduce<{ id: string; area: number } | undefined>((best, raw, index) => {
     const object = isRecord(raw) ? raw : {};
     if (nodeType(object) !== "image") return best;
@@ -589,22 +747,122 @@ export function parseSceneIr(
     const name = typeof object.name === "string" ? object.name : undefined;
     if (sourceType === "particle") {
       const presetPath = String(object.particle ?? "").replaceAll("\\", "/");
-      const presetSource = Object.entries(particlePresets).find(([path]) => path.replaceAll("\\", "/").toLowerCase() === presetPath.toLowerCase())?.[1];
+      const presetSource = particlePresetByPath.get(presetPath.toLowerCase());
       const preset = particlePreset(presetSource);
       if (!preset) {
-        diagnostics.push({ code: "ParticlePresetUnsupported", severity: "warning", nodeId: id, message: `粒子节点 ${name ?? id} 不属于受限 Sprite 粒子适配范围。` });
+        diagnostics.push({ code: "ParticlePresetUnsupported", severity: "warning", nodeId: id, message: `粒子节点 ${name ?? id} 不属于受限 Sprite/SpriteTrail 粒子适配范围。` });
         return { kind: "unsupported", id, name, sourceType, reason: "Particle preset is unavailable or unsupported." };
       }
-      diagnostics.push({ code: "ParticlePresetMapped", severity: "warning", nodeId: id, message: `粒子节点 ${name ?? id} 已映射为受限 Sprite 粒子。` });
+      diagnostics.push({
+        code: preset.renderer.kind === "sprite-trail" ? "ParticleSpriteTrailMapped" : "ParticlePresetMapped",
+        severity: "warning",
+        nodeId: id,
+        message: `粒子节点 ${name ?? id} 已映射为受限 ${preset.renderer.kind === "sprite-trail" ? "SpriteTrail" : "Sprite"} 粒子。`,
+      });
+      const presetRecord = isRecord(presetSource) ? presetSource : {};
+      if (preset.renderer.kind === "sprite-trail" && namedRecords(presetRecord.operator, "remapvalue").some((item) => String(item.output ?? "").toLowerCase() === "velocity")) {
+        diagnostics.push({ code: "ParticleVelocityRemapApproximated", severity: "warning", nodeId: id, message: `粒子节点 ${name ?? id} 的显式速度 Remap 已按有界随机初速度近似。` });
+      }
+      const materialPath = typeof presetRecord.material === "string" ? presetRecord.material.replaceAll("\\", "/").replace(/^\/+/, "") : undefined;
+      const particleMaterial = materialPath ? materialByPath.get(materialPath.toLocaleLowerCase()) : undefined;
+      const textureId = particleMaterial?.textures.find((texture) => !texture.slot.startsWith("node:"))?.path;
+      const textureAsset = textureId ? textureAssetByPath.get(textureId.toLocaleLowerCase()) : undefined;
+      const animationMode = String(presetRecord.animationmode ?? "").toLowerCase();
+      const frameMatch = textureId?.match(/(?:spritesheet|sheet)[-_]?(\d+)|[-_](\d+)[a-z]*\.tex$/i);
+      const frameCount = Math.min(128, Math.max(1, Math.floor(finite(frameMatch?.[1] ?? frameMatch?.[2], 1))));
+      const textureWidth = textureAsset?.texture?.width ?? 0;
+      const textureHeight = textureAsset?.texture?.height ?? 0;
+      const sequence = (animationMode === "sequence" || animationMode === "randomframe") && frameCount > 1 && textureWidth > 0 && textureHeight > 0
+        ? {
+          frameCount,
+          columns: textureWidth >= textureHeight ? frameCount : 1,
+          rows: textureWidth >= textureHeight ? 1 : frameCount,
+          fps: Math.min(60, Math.max(0.1, finite(presetRecord.sequencemultiplier, 10))),
+          mode: animationMode === "randomframe" ? "random-frame" as const : "sequence" as const,
+        }
+        : undefined;
+      if (!textureId) diagnostics.push({ code: "ParticleTextureUnresolved", severity: "warning", nodeId: id, message: `粒子节点 ${name ?? id} 未解析到 Sprite TEX，将使用软圆点降级。` });
       return {
         kind: "particle",
         id,
         name,
         parentId: object.parent === undefined || object.parent === null ? undefined : String(object.parent),
-        position: vec3(object.origin ?? object.position, [designSize[0] / 2, designSize[1], 0]),
+        visible: runtimeProperty(object.visible, true, (value, fallback) => typeof value === "boolean" ? value : fallback),
+        position: runtimeProperty(object.position ?? object.origin, vec3(object.origin ?? object.position, [designSize[0] / 2, designSize[1], 0]), vec3),
         zIndex: index,
         presetPath,
+        textureId,
+        fallbackShape: particleFallbackShape(textureId, preset),
+        blendMode: particleMaterial?.blendMode === "additive" ? "additive" : particleMaterial?.blendMode === "translucent" ? "translucent" : "normal",
+        spawnMode: "independent",
+        sequence,
         preset,
+      };
+    }
+    if (sourceType === "text") {
+      const textSource = isRecord(object.text) ? object.text : {};
+      const size = vec2(isRecord(object.size) ? object.size.value : object.size, [512, 128]);
+      const origin = vec3(isRecord(object.origin) ? object.origin.value : object.origin ?? object.position, [designSize[0] / 2, designSize[1] / 2, 0]);
+      const padding = vec2(object.padding, [finite(object.padding, 0), finite(object.padding, 0)]);
+      const horizontalAlign = String(object.horizontalalign ?? "left").toLowerCase();
+      const verticalAlign = String(object.verticalalign ?? "center").toLowerCase();
+      const anchor = String(object.anchor ?? "none").toLowerCase();
+      const scripted = typeof textSource.script === "string";
+      const dynamicBinding = recognizeDynamicTextBinding(textSource.script, textSource.scriptproperties);
+      diagnostics.push({
+        code: dynamicBinding ? "TextDynamicBindingMapped" : scripted ? "TextScriptStaticFallback" : "TextRasterMapped",
+        severity: "warning",
+        nodeId: id,
+        message: dynamicBinding
+          ? `文本节点 ${name ?? id} 已映射为受限 ${dynamicBinding.kind} 动态绑定；原 SceneScript 未执行。`
+          : scripted
+          ? `文本节点 ${name ?? id} 已使用静态值栅格化；SceneScript 保持隔离。`
+          : `文本节点 ${name ?? id} 已映射为安全栅格文本。`,
+      });
+      return {
+        kind: "image",
+        id,
+        name,
+        parentId: object.parent === undefined || object.parent === null ? undefined : String(object.parent),
+        visible: runtimeProperty(object.visible, true, (value, fallback) => typeof value === "boolean" ? value : fallback),
+        position: runtimeProperty(object.position ?? object.origin, origin, vec3),
+        scale: runtimeProperty(object.scale, [1, 1, 1], vec3),
+        rotation: runtimeProperty(object.angles ?? object.rotation, [0, 0, 0], vec3),
+        opacity: runtimeProperty(object.alpha ?? object.opacity, 1, (value, fallback) => finite(value, fallback)),
+        color: runtimeProperty(object.color, [1, 1, 1], vec3),
+        brightness: runtimeProperty(object.brightness, 1, (value, fallback) => finite(value, fallback)),
+        size: [Math.max(1, size[0]), Math.max(1, size[1])],
+        zIndex: index,
+        textureId: `runtime-text:${id}`,
+        blendMode: "translucent",
+        fitMode: "stretch",
+        compatibility: scripted ? "supported-with-effect-fallback" : "fully-supported",
+        effects: builtinEffects(object, id, diagnostics),
+        rasterText: {
+          value: String(textSource.value ?? ""),
+          fontPath: typeof object.font === "string" ? object.font.replaceAll("\\", "/").replace(/^\/+/, "") : undefined,
+          pointSize: Math.min(512, Math.max(1, finite(object.pointsize, 32))),
+          padding: [Math.max(0, padding[0]), Math.max(0, padding[1])],
+          horizontalAlign: horizontalAlign === "right" ? "right" : horizontalAlign === "center" ? "center" : "left",
+          verticalAlign: verticalAlign === "top" ? "top" : verticalAlign === "bottom" ? "bottom" : "center",
+          anchor: anchor === "topleft" ? "topleft" : "none",
+          scripted,
+          dynamicBinding,
+        },
+      };
+    }
+    if (referencedParentIds.has(id)) {
+      diagnostics.push({ code: "TransformGroupMapped", severity: "warning", nodeId: id, message: `节点 ${name ?? id} 已映射为安全变换组。` });
+      return {
+        kind: "group",
+        id,
+        name,
+        parentId: object.parent === undefined || object.parent === null ? undefined : String(object.parent),
+        visible: runtimeProperty(object.visible, true, (value, fallback) => typeof value === "boolean" ? value : fallback),
+        position: runtimeProperty(object.position ?? object.origin, vec3(object.origin ?? object.position, [0, 0, 0]), vec3),
+        scale: runtimeProperty(object.scale, [1, 1, 1], vec3),
+        rotation: runtimeProperty(object.angles ?? object.rotation, [0, 0, 0], vec3),
+        zIndex: index,
       };
     }
     if (sourceType !== "image") {
@@ -666,7 +924,97 @@ export function parseSceneIr(
       sequence: spriteSequence(object),
     };
   });
-  return { version: typeof source.version === "number" ? source.version : undefined, designSize, clearColor, primaryLayerId, nodes, diagnostics, userProperties, userPropertyValues };
+  const expandedNodes = [...nodes];
+  const maximumParticleChildDepth = 4;
+  const maximumParticleChildSystems = 64;
+  let particleChildSystems = 0;
+  let particleChildLimitReported = false;
+  const appendParticleChildren = (parent: ParticleNodeIR, presetRecord: JsonRecord, depth: number, ancestry: ReadonlySet<string>) => {
+    const children = Array.isArray(presetRecord.children) ? presetRecord.children.filter(isRecord) : [];
+    if (children.length === 0) return;
+    if (depth > maximumParticleChildDepth) {
+      diagnostics.push({ code: "ParticleChildDepthLimit", severity: "warning", nodeId: parent.id, message: `粒子节点 ${parent.name ?? parent.id} 的子系统超过 ${maximumParticleChildDepth} 层，剩余层级已忽略。` });
+      return;
+    }
+    children.forEach((childRecord, childIndex) => {
+      if (particleChildSystems >= maximumParticleChildSystems) {
+        if (!particleChildLimitReported) {
+          diagnostics.push({ code: "ParticleChildSystemLimit", severity: "warning", nodeId: parent.id, message: `粒子子系统达到全场 ${maximumParticleChildSystems} 个上限，超出部分已忽略。` });
+          particleChildLimitReported = true;
+        }
+        return;
+      }
+      const childPath = typeof childRecord.name === "string" ? childRecord.name.replaceAll("\\", "/").replace(/^\/+/, "") : "";
+      const relation = String(childRecord.type ?? "static").toLowerCase();
+      if (!childPath || (relation !== "static" && relation !== "eventfollow")) {
+        diagnostics.push({ code: "ParticleChildRelationUnsupported", severity: "warning", nodeId: parent.id, message: `粒子节点 ${parent.name ?? parent.id} 包含无法安全映射的子系统关系 ${relation || "unknown"}。` });
+        return;
+      }
+      const normalizedPath = childPath.toLowerCase();
+      if (ancestry.has(normalizedPath)) {
+        diagnostics.push({ code: "ParticleChildCycle", severity: "warning", nodeId: parent.id, message: `粒子子系统 ${childPath} 形成循环引用，已停止展开。` });
+        return;
+      }
+      const childPresetSource = particlePresetByPath.get(normalizedPath);
+      const childPresetRecord = isRecord(childPresetSource) ? childPresetSource : undefined;
+      const childPreset = particlePreset(childPresetRecord);
+      if (!childPresetRecord || !childPreset) {
+        diagnostics.push({ code: "ParticleChildPresetUnsupported", severity: "warning", nodeId: parent.id, message: `粒子子系统 ${childPath} 缺失或不属于受限 Sprite/SpriteTrail 适配范围。` });
+        return;
+      }
+      const materialPath = typeof childPresetRecord.material === "string" ? childPresetRecord.material.replaceAll("\\", "/").replace(/^\/+/, "") : undefined;
+      const particleMaterial = materialPath ? materialByPath.get(materialPath.toLocaleLowerCase()) : undefined;
+      const textureId = particleMaterial?.textures.find((texture) => !texture.slot.startsWith("node:"))?.path;
+      const textureAsset = textureId ? textureAssetByPath.get(textureId.toLocaleLowerCase()) : undefined;
+      const animationMode = String(childPresetRecord.animationmode ?? "").toLowerCase();
+      const frameMatch = textureId?.match(/(?:spritesheet|sheet)[-_]?(\d+)|[-_](\d+)[a-z]*\.tex$/i);
+      const frameCount = Math.min(128, Math.max(1, Math.floor(finite(frameMatch?.[1] ?? frameMatch?.[2], 1))));
+      const textureWidth = textureAsset?.texture?.width ?? 0;
+      const textureHeight = textureAsset?.texture?.height ?? 0;
+      const sequence = (animationMode === "sequence" || animationMode === "randomframe") && frameCount > 1 && textureWidth > 0 && textureHeight > 0
+        ? {
+          frameCount,
+          columns: textureWidth >= textureHeight ? frameCount : 1,
+          rows: textureWidth >= textureHeight ? 1 : frameCount,
+          fps: Math.min(60, Math.max(0.1, finite(childPresetRecord.sequencemultiplier, 10))),
+          mode: animationMode === "randomframe" ? "random-frame" as const : "sequence" as const,
+        }
+        : undefined;
+      const childId = `${parent.id}:particle-child:${depth}:${childIndex}`;
+      const childName = childPath.split("/").at(-1)?.replace(/\.json$/i, "") ?? childId;
+      const child: ParticleNodeIR = {
+        kind: "particle",
+        id: childId,
+        name: `${parent.name ?? parent.id} / ${childName}`,
+        parentId: parent.id,
+        visible: parent.visible,
+        position: { kind: "constant", value: [0, 0, 0] },
+        zIndex: parent.zIndex + (childIndex + 1) / 1_000,
+        presetPath: childPath,
+        textureId,
+        fallbackShape: particleFallbackShape(textureId, childPreset),
+        blendMode: particleMaterial?.blendMode === "additive" ? "additive" : particleMaterial?.blendMode === "translucent" ? "translucent" : "normal",
+        spawnMode: relation === "eventfollow" ? "event-follow" : "independent",
+        sequence,
+        preset: childPreset,
+      };
+      particleChildSystems += 1;
+      expandedNodes.push(child);
+      diagnostics.push({ code: "ParticleChildSystemMapped", severity: "warning", nodeId: child.id, message: `粒子子系统 ${childPath} 已按 ${child.spawnMode === "event-follow" ? "EventFollow 近似" : "静态继承"} 映射。` });
+      if (child.spawnMode === "event-follow") {
+        diagnostics.push({ code: "ParticleEventFollowApproximated", severity: "warning", nodeId: child.id, message: `粒子子系统 ${childPath} 按预设 rate 在父粒子当前位置附近发射，不执行原生事件脚本。` });
+      }
+      const nextAncestry = new Set(ancestry);
+      nextAncestry.add(normalizedPath);
+      appendParticleChildren(child, childPresetRecord, depth + 1, nextAncestry);
+    });
+  };
+  for (const node of nodes) {
+    if (node.kind !== "particle") continue;
+    const presetRecord = particlePresetByPath.get(node.presetPath.toLowerCase());
+    if (isRecord(presetRecord)) appendParticleChildren(node, presetRecord, 1, new Set([node.presetPath.toLowerCase()]));
+  }
+  return { version: typeof source.version === "number" ? source.version : undefined, designSize, clearColor, primaryLayerId, nodes: expandedNodes, diagnostics, userProperties, userPropertyValues };
 }
 
 export function isBuiltinEffectEnabled(effect: BuiltinEffectIR, userPropertyValues: Readonly<Record<string, unknown>>) {
@@ -683,6 +1031,14 @@ export function evaluateProperty<T>(property: RuntimeProperty<T>, timeSeconds = 
     return Object.prototype.hasOwnProperty.call(userPropertyValues, property.propertyName)
       ? userPropertyValues[property.propertyName] as T
       : property.defaultValue;
+  }
+  if (property.kind === "user-condition") {
+    if (!Object.prototype.hasOwnProperty.call(userPropertyValues, property.propertyName)) return property.defaultValue;
+    const actual = userPropertyValues[property.propertyName];
+    const matches = String(actual) === property.condition
+      || (property.condition === "1" && actual === true)
+      || (property.condition === "0" && actual === false);
+    return matches ? property.defaultValue : property.inactiveValue;
   }
   if (property.kind !== "timeline" || property.tracks.length === 0) return property.defaultValue;
   const track = property.tracks[0];
