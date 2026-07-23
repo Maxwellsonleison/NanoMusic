@@ -145,11 +145,12 @@ export class SceneRuntime {
   private audioIntensity = 1;
   private audioFrame = silentSceneAudioFrame();
   private userPropertyValues: Record<string, unknown> = {};
-  private readonly scriptCore = new SceneScriptCoreRuntime();
+  private readonly scriptCore = new SceneScriptCoreRuntime({ clockMode: "render-synchronized" });
   private mediaSnapshot = createSceneScriptMediaSnapshot({});
   private readonly enableParticles: boolean;
   private contextLost = false;
   private readonly pointerWorld = new THREE.Vector3();
+  private readonly pointerScreen = new THREE.Vector2();
   private pointerActive = false;
   private pointerInsideCanvas = false;
   private updatePointerPosition(event: PointerEvent) {
@@ -158,6 +159,7 @@ export class SceneRuntime {
     this.pointerInsideCanvas = event.clientX >= rect.left && event.clientX <= rect.right && event.clientY >= rect.top && event.clientY <= rect.bottom;
     const x = THREE.MathUtils.clamp((event.clientX - rect.left) / rect.width, 0, 1);
     const y = THREE.MathUtils.clamp((event.clientY - rect.top) / rect.height, 0, 1);
+    this.pointerScreen.set(x * this.designSize[0], y * this.designSize[1]);
     this.pointerWorld.set(
       this.camera.left + x * (this.camera.right - this.camera.left),
       this.camera.top - y * (this.camera.top - this.camera.bottom),
@@ -168,8 +170,10 @@ export class SceneRuntime {
   }
   private readonly pointerMoveHandler = (event: PointerEvent) => {
     if (!this.updatePointerPosition(event)) return;
-    const hoverChanged = this.scriptCore.pointerHover(this.pointerInsideCanvas ? this.hoverableNodeAtPointer() : undefined);
-    const dragChanged = this.scriptCore.pointerMove([this.pointerWorld.x, this.pointerWorld.y, this.pointerWorld.z], this.designSize);
+    const world = [this.pointerWorld.x, this.pointerWorld.y, this.pointerWorld.z] as const;
+    const screen = [this.pointerScreen.x, this.pointerScreen.y] as const;
+    const hoverChanged = this.scriptCore.pointerHover(this.pointerInsideCanvas ? this.hoverableNodeAtPointer() : undefined, world, screen);
+    const dragChanged = this.scriptCore.pointerMove(world, this.designSize, screen);
     if (hoverChanged || dragChanged) {
       this.applyFrame();
       this.render();
@@ -178,22 +182,39 @@ export class SceneRuntime {
   private readonly pointerDownHandler = (event: PointerEvent) => {
     if (event.button !== 0 || !this.updatePointerPosition(event)) return;
     const clickNodeId = this.clickableNodeAtPointer();
-    const clickAction = clickNodeId ? this.scriptCore.pointerClick(clickNodeId, event.timeStamp / 1_000) : undefined;
+    const clickAction = clickNodeId ? this.scriptCore.pointerClick(
+      clickNodeId,
+      event.timeStamp / 1_000,
+      [this.pointerWorld.x, this.pointerWorld.y, this.pointerWorld.z],
+      [this.pointerScreen.x, this.pointerScreen.y],
+    ) : undefined;
     if (clickAction?.kind === "toggle-scene-audio") this.toggleSceneAudio(clickAction.layerName);
     const dragNodeId = this.draggableNodeAtPointer();
-    if (dragNodeId && this.scriptCore.pointerDown(dragNodeId, [this.pointerWorld.x, this.pointerWorld.y, this.pointerWorld.z])) {
+    const inputHandled = dragNodeId && this.scriptCore.pointerDown(
+      dragNodeId,
+      [this.pointerWorld.x, this.pointerWorld.y, this.pointerWorld.z],
+      [this.pointerScreen.x, this.pointerScreen.y],
+      event.button,
+    );
+    if (inputHandled) {
       event.preventDefault();
       this.renderer.domElement.setPointerCapture?.(event.pointerId);
     }
+    if (inputHandled || clickAction?.kind === "input-updated") { this.applyFrame(); this.render(); }
   };
   private readonly pointerUpHandler = (event: PointerEvent) => {
-    this.scriptCore.pointerUp();
+    const changed = this.scriptCore.pointerUp(
+      [this.pointerWorld.x, this.pointerWorld.y, this.pointerWorld.z],
+      [this.pointerScreen.x, this.pointerScreen.y],
+      event.button,
+    );
     if (this.renderer.domElement.hasPointerCapture?.(event.pointerId)) this.renderer.domElement.releasePointerCapture(event.pointerId);
+    if (changed) { this.applyFrame(); this.render(); }
   };
   private readonly pointerLeaveHandler = () => {
     this.pointerActive = false;
     this.pointerInsideCanvas = false;
-    if (this.scriptCore.pointerHover(undefined)) { this.applyFrame(); this.render(); }
+    if (this.scriptCore.pointerHover(undefined, [this.pointerWorld.x, this.pointerWorld.y, this.pointerWorld.z], [this.pointerScreen.x, this.pointerScreen.y])) { this.applyFrame(); this.render(); }
   };
   private readonly contextLostHandler = (event: Event) => {
     event.preventDefault();
@@ -292,17 +313,17 @@ export class SceneRuntime {
     ])).filter((registration) => registration !== undefined);
     const mappedScripts = scriptRegistrations.filter((registration) => registration.status === "mapped");
     const mappedAudioScripts = mappedScripts.filter((registration) => registration.profile === "audio-response-16");
-    const mappedInputScripts = mappedScripts.filter((registration) => registration.profile === "origin-drag");
+    const mappedInputScripts = mappedScripts.filter((registration) => registration.profile === "origin-drag" || registration.profile === "input-event-vm");
     const mappedHoverScripts = mappedScripts.filter((registration) => registration.profile === "hover-scale");
-    const mappedMediaScripts = mappedScripts.filter((registration) => registration.profile === "media-text" || registration.profile === "media-playback" || registration.profile === "media-timeline");
+    const mappedMediaScripts = mappedScripts.filter((registration) => registration.profile === "media-text" || registration.profile === "media-playback" || registration.profile === "media-timeline" || registration.profile === "media-event-vm");
     const mappedAudioClickScripts = mappedScripts.filter((registration) => registration.profile === "double-click-audio");
     const deferredScripts = scriptRegistrations.filter((registration) => registration.status === "deferred");
     const rejectedScripts = scriptRegistrations.filter((registration) => registration.status === "rejected");
-    if (mappedScripts.length > 0) diagnostics.push({ code: "SceneScriptCoreMapped", severity: "warning", message: `已将 ${mappedScripts.length} 个属性绑定映射到受限 SceneScript Core；采用固定时钟、Shadow State 和绑定级写回。` });
+    if (mappedScripts.length > 0) diagnostics.push({ code: "SceneScriptCoreMapped", severity: "warning", message: `已将 ${mappedScripts.length} 个属性绑定映射到受限 SceneScript Core；生产渲染采用帧同步时钟，并保留 Shadow State 和绑定级写回。` });
     if (mappedAudioScripts.length > 0) diagnostics.push({ code: "SceneScriptAudioMapped", severity: "warning", message: `其中 ${mappedAudioScripts.length} 个绑定使用受限 16-band Audio Response profile，由 NanoMusic 频谱桥提供数据。` });
-    if (mappedInputScripts.length > 0) diagnostics.push({ code: "SceneScriptInputMapped", severity: "warning", message: `其中 ${mappedInputScripts.length} 个 origin 绑定使用受限拖拽 profile；仅命中所属图层时捕获主指针。` });
+    if (mappedInputScripts.length > 0) diagnostics.push({ code: "SceneScriptInputMapped", severity: "warning", message: `其中 ${mappedInputScripts.length} 个绑定使用受限拖拽或输入事件 VM；仅命中所属图层时分发指针事件，thisLayer/input 保持只读。` });
     if (mappedHoverScripts.length > 0) diagnostics.push({ code: "SceneScriptHoverMapped", severity: "warning", message: `其中 ${mappedHoverScripts.length} 个 scale 绑定使用受限 WEMath 悬停插值 profile。` });
-    if (mappedMediaScripts.length > 0) diagnostics.push({ code: "SceneScriptMediaMapped", severity: "warning", message: `其中 ${mappedMediaScripts.length} 个文本绑定使用 NanoMusic 应用内媒体快照，不读取系统媒体会话。` });
+    if (mappedMediaScripts.length > 0) diagnostics.push({ code: "SceneScriptMediaMapped", severity: "warning", message: `其中 ${mappedMediaScripts.length} 个媒体绑定使用 NanoMusic 应用内媒体快照与受限事件，不读取系统媒体会话。` });
     if (mappedAudioClickScripts.length > 0) diagnostics.push({ code: "SceneScriptAudioClickMapped", severity: "warning", message: `其中 ${mappedAudioClickScripts.length} 个双击绑定可切换独立 Scene 音效；该音效不会进入 NanoMusic 音乐频谱。` });
     if (deferredScripts.length > 0) diagnostics.push({ code: "SceneScriptCoreDeferred", severity: "warning", message: `${deferredScripts.length} 个脚本绑定超出首版 Core 语法或 Host API 白名单，继续使用静态值。` });
     if (rejectedScripts.length > 0) diagnostics.push({ code: "SceneScriptCoreRejected", severity: "warning", message: `${rejectedScripts.length} 个脚本绑定命中拒绝策略，未进入执行器。` });
@@ -1106,7 +1127,7 @@ export class SceneRuntime {
   };
 
   private applyFrame(deltaSeconds = 0) {
-    this.scriptCore.advance(this.elapsedSeconds, new Date(), this.audioFrame, this.audioIntensity);
+    this.scriptCore.advance(this.elapsedSeconds, new Date(), this.audioFrame, this.audioIntensity, deltaSeconds);
     for (const runtimeGroup of this.groupNodes.values()) {
       const { source } = runtimeGroup;
       const position = evaluateProperty(source.position, this.elapsedSeconds, this.userPropertyValues);

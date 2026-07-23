@@ -6,12 +6,14 @@ import { createSceneScriptMediaSnapshot, validateSceneScriptMutations } from "./
 import type { SceneScriptMediaSnapshot } from "./sceneScriptCompatibility.ts";
 import { fingerprintSceneScript } from "./sceneScriptInventory.ts";
 import type { SceneScriptBindingInventory, SceneScriptInventory } from "./sceneScriptInventory.ts";
+import { cloneBoundedModuleState, compileBoundedScriptModule, createBoundedModuleState, invokeBoundedScript } from "./sceneScriptVm.ts";
+import type { BoundedScriptModule } from "./sceneScriptVm.ts";
 
 type AstNode = { type: string; [key: string]: any };
 type CoreValue = number | boolean | string | null | undefined | CoreValue[] | SafeDate | SafeObject;
 type SafeObject = { readonly kind: "engine" | "script-properties" | "math"; readonly values?: Readonly<Record<string, unknown>> };
 type SafeDate = { readonly kind: "date"; readonly value: Date };
-type CoreProgram = { body: AstNode[] };
+type CoreProgram = { body: AstNode[]; vm?: BoundedScriptModule };
 type CoreEntry = {
   mode: "core";
   binding: SceneScriptBindingInventory;
@@ -21,6 +23,35 @@ type CoreEntry = {
   lastTick: number;
   faults: number;
   disabled: boolean;
+  moduleState: Record<string, unknown>;
+};
+type MediaEventHandler = "mediaStatusChanged" | "mediaPlaybackChanged" | "mediaPlaybackStateChanged" | "mediaPropertiesChanged" | "mediaTimelineChanged";
+type MediaEventEntry = {
+  mode: "media-event-vm";
+  binding: SceneScriptBindingInventory;
+  property: Extract<RuntimeProperty<unknown>, { kind: "script" }>;
+  program: CoreProgram;
+  shadowValue: unknown;
+  lastTick: number;
+  faults: number;
+  disabled: boolean;
+  moduleState: Record<string, unknown>;
+  handlerFaults: Partial<Record<MediaEventHandler, number>>;
+};
+type InputEventHandler = "cursorEnter" | "cursorLeave" | "cursorMove" | "cursorDown" | "cursorUp" | "cursorClick";
+type InputEventVmEntry = {
+  mode: "input-event-vm";
+  binding: SceneScriptBindingInventory;
+  property: Extract<RuntimeProperty<unknown>, { kind: "script" }>;
+  program: CoreProgram;
+  shadowValue: unknown;
+  lastTick: number;
+  faults: number;
+  disabled: boolean;
+  moduleState: Record<string, unknown>;
+  handlerFaults: Partial<Record<InputEventHandler | "init", number>>;
+  hovered: boolean;
+  pressed: boolean;
 };
 type AudioEntry = {
   mode: "audio-response";
@@ -60,11 +91,13 @@ type AudioClickEntry = {
   layerName: string;
   lastClickSeconds: number;
 };
-type RuntimeEntry = CoreEntry | AudioEntry | InputEntry | HoverEntry | MediaEntry | AudioClickEntry;
+type RuntimeEntry = CoreEntry | MediaEventEntry | InputEventVmEntry | AudioEntry | InputEntry | HoverEntry | MediaEntry | AudioClickEntry;
+
+export type SceneScriptClockMode = "fixed-deterministic" | "render-synchronized";
 
 export type SceneScriptCoreRegistration = {
   status: "mapped" | "translated" | "deferred" | "rejected";
-  profile?: "core" | "audio-response-16" | "origin-drag" | "hover-scale" | "media-text" | "media-playback" | "media-timeline" | "double-click-audio";
+  profile?: "core" | "media-event-vm" | "input-event-vm" | "audio-response-16" | "origin-drag" | "hover-scale" | "media-text" | "media-playback" | "media-timeline" | "double-click-audio";
   bindingId?: string;
   reason?: string;
 };
@@ -86,6 +119,14 @@ const DATE_METHODS = new Set(["getSeconds", "getMinutes", "getHours", "getDay", 
 const STRING_METHODS = new Set(["slice", "substring", "split", "padStart", "padEnd", "toUpperCase", "toLowerCase", "trim", "toString"]);
 const ARRAY_METHODS = new Set(["join", "slice"]);
 const MATH_METHODS = new Set(["abs", "min", "max", "floor", "ceil", "round", "sin", "cos", "tan", "pow", "sqrt"]);
+const MEDIA_EVENT_HANDLERS = [
+  "mediaStatusChanged",
+  "mediaPlaybackChanged",
+  "mediaPlaybackStateChanged",
+  "mediaPropertiesChanged",
+  "mediaTimelineChanged",
+] as const satisfies readonly MediaEventHandler[];
+const INPUT_EVENT_HANDLERS = ["cursorEnter", "cursorLeave", "cursorMove", "cursorDown", "cursorUp", "cursorClick"] as const satisfies readonly InputEventHandler[];
 
 class CoreFault extends Error {}
 
@@ -186,6 +227,11 @@ function validateAst(root: AstNode) {
 }
 
 export function compileSceneScriptCore(source: string): { program?: CoreProgram; reason?: string } {
+  const lowered = compileBoundedScriptModule(source);
+  if (!lowered.module) return { reason: lowered.reason ?? "VM lowering failed" };
+  if (!lowered.module.functions.update) return { reason: "export function update(value) was not found" };
+  return { program: { body: [], vm: lowered.module } };
+  /* Legacy AST compiler retained temporarily as a diagnostic fallback reference.
   try {
     if (source.length === 0 || source.length > 65_536) throw new CoreFault("source length is outside the Core limit");
     const program = parse(source, { ecmaVersion: "latest", sourceType: "module" }) as unknown as AstNode;
@@ -205,6 +251,7 @@ export function compileSceneScriptCore(source: string): { program?: CoreProgram;
   } catch (error) {
     return { reason: error instanceof Error ? error.message : String(error) };
   }
+  */
 }
 
 export function recognizeSceneScriptAudioResponse(source: string) {
@@ -302,6 +349,10 @@ function formatMediaTime(seconds: number) {
   return hours > 0 ? `${hours}:${String(minutes).padStart(2, "0")}:${String(remainder).padStart(2, "0")}` : `${minutes}:${String(remainder).padStart(2, "0")}`;
 }
 
+function sameMediaLyrics(left: SceneScriptMediaSnapshot["lyrics"], right: SceneScriptMediaSnapshot["lyrics"]) {
+  return left.length === right.length && left.every((line, index) => line.timeSeconds === right[index]?.timeSeconds && line.text === right[index]?.text);
+}
+
 export function recognizeSceneScriptDoubleClickAudio(source: string) {
   if (source.length === 0 || source.length > 65_536) return undefined;
   try { parse(source, { ecmaVersion: "latest", sourceType: "module" }); } catch { return undefined; }
@@ -333,7 +384,16 @@ function vectorIndex(name: string) {
   return ({ x: 0, y: 1, z: 2, w: 3 } as Record<string, number>)[name];
 }
 
-function executeCore(program: CoreProgram, initialValue: unknown, runtimeSeconds: number, date: Date, scriptProperties: Readonly<Record<string, unknown>>) {
+function executeCore(program: CoreProgram, initialValue: unknown, runtimeSeconds: number, frameTimeSeconds: number, date: Date, scriptProperties: Readonly<Record<string, unknown>>, moduleState: Record<string, unknown>, thisLayer: Readonly<Record<string, unknown>> = {}, input: Readonly<Record<string, unknown>> = {}) {
+  if (program.vm) return invokeBoundedScript(program.vm, "update", {
+    value: initialValue,
+    runtimeSeconds,
+    frameTimeSeconds,
+    date,
+    scriptProperties,
+    thisLayer,
+    input,
+  }, moduleState).value;
   let operations = 0;
   const env = new Map<string, CoreValue>([
     ["value", cloneValue(initialValue) as CoreValue],
@@ -483,15 +543,206 @@ function executeCore(program: CoreProgram, initialValue: unknown, runtimeSeconds
 export class SceneScriptCoreRuntime {
   private inventory: SceneScriptInventory = { schemaVersion: 1, bindings: [], truncated: false, summary: { total: 0, translated: 0, coreCandidates: 0, deferred: 0, rejected: 0, capabilities: {} } };
   private readonly entries = new Map<RuntimeProperty<unknown>, RuntimeEntry>();
+  private readonly nodeHosts = new Map<string, Record<string, unknown>>();
   private userPropertyValues: Readonly<Record<string, unknown>> = {};
   private activeDrag: InputEntry | undefined;
   private mediaSnapshot = createSceneScriptMediaSnapshot({});
+  private readonly clockMode: SceneScriptClockMode;
+  private frameSequence = 0;
+  private latestRuntimeSeconds = 0;
+  private latestFrameTimeSeconds = 1 / FIXED_HZ;
+  private latestDate = new Date(0);
+  private cursorWorldPosition: [number, number, number] = [0, 0, 0];
+  private cursorScreenPosition: [number, number] = [0, 0];
+  private pointerButtons = 0;
+
+  constructor(options: { clockMode?: SceneScriptClockMode } = {}) {
+    this.clockMode = options.clockMode ?? "fixed-deterministic";
+  }
 
   reset(inventory: SceneScriptInventory, userPropertyValues: Readonly<Record<string, unknown>> = {}) {
     this.entries.clear();
+    this.nodeHosts.clear();
     this.inventory = inventory;
     this.userPropertyValues = userPropertyValues;
     this.activeDrag = undefined;
+    this.frameSequence = 0;
+    this.latestRuntimeSeconds = 0;
+    this.latestFrameTimeSeconds = 1 / FIXED_HZ;
+    this.latestDate = new Date(0);
+    this.cursorWorldPosition = [0, 0, 0];
+    this.cursorScreenPosition = [0, 0];
+    this.pointerButtons = 0;
+  }
+
+  private syncNodeHost(nodeId: string, propertyName: string, value: unknown) {
+    const host = this.nodeHosts.get(nodeId) ?? Object.create(null) as Record<string, unknown>;
+    const copy = cloneValue(value);
+    host[propertyName] = copy;
+    if (propertyName === "position" || propertyName === "origin") { host.position = copy; host.origin = copy; }
+    if (propertyName === "angles" || propertyName === "rotation") { host.angles = copy; host.rotation = copy; }
+    if (propertyName === "alpha" || propertyName === "opacity") { host.alpha = copy; host.opacity = copy; }
+    this.nodeHosts.set(nodeId, host);
+  }
+
+  private captureNodeProperty(nodeId: string, bindingPaths: readonly string[], property: RuntimeProperty<unknown>) {
+    const value = property.kind === "constant" ? property.value : property.defaultValue;
+    for (const path of bindingPaths) if (/^[A-Za-z_$][\w$]*$/.test(path)) this.syncNodeHost(nodeId, path, value);
+  }
+
+  private layerHost(entry: CoreEntry | MediaEventEntry | InputEventVmEntry) {
+    const value = cloneValue(entry.shadowValue);
+    const target = entry.binding.targetProperty;
+    const host: Record<string, unknown> = {
+      ...(cloneValue(this.nodeHosts.get(entry.binding.nodeId) ?? {}) as Record<string, unknown>),
+      id: entry.binding.nodeId,
+      name: entry.binding.nodeName ?? "",
+      [target]: value,
+    };
+    if (target === "position" || target === "origin") { host.position = value; host.origin = value; }
+    if (target === "angles" || target === "rotation") { host.angles = value; host.rotation = value; }
+    return host;
+  }
+
+  private inputHost() {
+    return {
+      cursorWorldPosition: this.cursorWorldPosition,
+      cursorScreenPosition: this.cursorScreenPosition,
+      buttons: this.pointerButtons,
+    };
+  }
+
+  private applyVmUpdate(entry: CoreEntry | MediaEventEntry | InputEventVmEntry, runtimeSeconds: number, frameTimeSeconds: number, date: Date) {
+    const output = executeCore(
+      entry.program,
+      cloneValue(entry.shadowValue),
+      runtimeSeconds,
+      frameTimeSeconds,
+      date,
+      this.effectiveScriptProperties(entry.property),
+      entry.moduleState,
+      this.layerHost(entry),
+      this.inputHost(),
+    );
+    const batch = validateSceneScriptMutations(this.inventory, [{ bindingId: entry.binding.id, value: output }]);
+    if (batch.accepted.length !== 1) throw new CoreFault(batch.rejected[0]?.reason ?? "mutation was rejected");
+    entry.shadowValue = cloneValue(batch.accepted[0].value);
+    entry.property.defaultValue = cloneValue(batch.accepted[0].value);
+    this.syncNodeHost(entry.binding.nodeId, entry.binding.targetProperty, batch.accepted[0].value);
+  }
+
+  private dispatchMediaHandler(entry: MediaEventEntry, handler: MediaEventHandler, event: Readonly<Record<string, unknown>>) {
+    const fn = entry.program.vm?.functions[handler];
+    if (!fn || (entry.handlerFaults[handler] ?? 0) >= 3) return false;
+    const before = cloneBoundedModuleState(entry.moduleState);
+    const argumentName = fn.parameters[0];
+    try {
+      invokeBoundedScript(entry.program.vm!, handler, {
+        runtimeSeconds: this.latestRuntimeSeconds,
+        frameTimeSeconds: this.latestFrameTimeSeconds,
+        date: this.latestDate,
+        scriptProperties: this.effectiveScriptProperties(entry.property),
+        arguments: argumentName ? { [argumentName]: event } : undefined,
+        thisLayer: this.layerHost(entry),
+        input: this.inputHost(),
+      }, entry.moduleState);
+      entry.handlerFaults[handler] = 0;
+      return true;
+    } catch {
+      for (const key of Object.keys(entry.moduleState)) delete entry.moduleState[key];
+      Object.assign(entry.moduleState, before);
+      entry.handlerFaults[handler] = (entry.handlerFaults[handler] ?? 0) + 1;
+      return false;
+    }
+  }
+
+  private dispatchMediaEvents(entry: MediaEventEntry, previous: SceneScriptMediaSnapshot | undefined, current: SceneScriptMediaSnapshot) {
+    const initial = previous === undefined;
+    let dispatched = false;
+    if (initial) dispatched = this.dispatchMediaHandler(entry, "mediaStatusChanged", { enabled: true, source: "nanomusic-current-media" }) || dispatched;
+    if (initial || previous.title !== current.title || previous.artist !== current.artist || previous.album !== current.album
+      || previous.currentLyric !== current.currentLyric || !sameMediaLyrics(previous.lyrics, current.lyrics)) {
+      dispatched = this.dispatchMediaHandler(entry, "mediaPropertiesChanged", {
+        title: current.title,
+        trackTitle: current.title,
+        artist: current.artist,
+        album: current.album,
+        albumTitle: current.album,
+        currentLyric: current.currentLyric,
+        lyrics: current.lyrics.slice(0, 128),
+        source: "nanomusic-current-media",
+      }) || dispatched;
+    }
+    if (initial || previous.playing !== current.playing) {
+      const event = {
+        state: current.playing ? 1 : 2,
+        playbackState: current.playing ? "playing" : "paused",
+        playing: current.playing,
+        source: "nanomusic-current-media",
+      };
+      dispatched = this.dispatchMediaHandler(entry, "mediaPlaybackChanged", event) || dispatched;
+      dispatched = this.dispatchMediaHandler(entry, "mediaPlaybackStateChanged", event) || dispatched;
+    }
+    if (initial || previous.durationSeconds !== current.durationSeconds || Math.abs(previous.positionSeconds - current.positionSeconds) >= 0.1) {
+      dispatched = this.dispatchMediaHandler(entry, "mediaTimelineChanged", {
+        position: current.positionSeconds,
+        duration: current.durationSeconds,
+        positionSeconds: current.positionSeconds,
+        durationSeconds: current.durationSeconds,
+        source: "nanomusic-current-media",
+      }) || dispatched;
+    }
+    return dispatched;
+  }
+
+  private dispatchInputHandler(entry: InputEventVmEntry, handler: InputEventHandler | "init", event?: Readonly<Record<string, unknown>>) {
+    const fn = entry.program.vm?.functions[handler];
+    if (!fn || (entry.handlerFaults[handler] ?? 0) >= 3) return false;
+    const before = cloneBoundedModuleState(entry.moduleState);
+    const argumentName = fn.parameters[0];
+    try {
+      invokeBoundedScript(entry.program.vm!, handler, {
+        value: handler === "init" ? entry.shadowValue : undefined,
+        runtimeSeconds: this.latestRuntimeSeconds,
+        frameTimeSeconds: this.latestFrameTimeSeconds,
+        date: this.latestDate,
+        scriptProperties: this.effectiveScriptProperties(entry.property),
+        arguments: argumentName ? { [argumentName]: handler === "init" ? entry.shadowValue : event ?? {} } : undefined,
+        thisLayer: this.layerHost(entry),
+        input: this.inputHost(),
+      }, entry.moduleState);
+      entry.handlerFaults[handler] = 0;
+      return true;
+    } catch {
+      for (const key of Object.keys(entry.moduleState)) delete entry.moduleState[key];
+      Object.assign(entry.moduleState, before);
+      entry.handlerFaults[handler] = (entry.handlerFaults[handler] ?? 0) + 1;
+      return false;
+    }
+  }
+
+  private inputEvent(button = 0) {
+    return {
+      worldPosition: [...this.cursorWorldPosition],
+      screenPosition: [...this.cursorScreenPosition],
+      button,
+      buttons: this.pointerButtons,
+      isPrimary: true,
+    };
+  }
+
+  private applyInputHandler(entry: InputEventVmEntry, handler: InputEventHandler, button = 0) {
+    if (!this.dispatchInputHandler(entry, handler, this.inputEvent(button)) || entry.disabled) return false;
+    try {
+      const before = JSON.stringify(entry.property.defaultValue);
+      this.applyVmUpdate(entry, this.latestRuntimeSeconds, this.latestFrameTimeSeconds, this.latestDate);
+      entry.faults = 0;
+      return before !== JSON.stringify(entry.property.defaultValue);
+    } catch {
+      entry.faults += 1;
+      if (entry.faults >= 3) entry.disabled = true;
+      return false;
+    }
   }
 
   private applyMediaEntry(entry: MediaEntry) {
@@ -507,6 +758,7 @@ export class SceneScriptCoreRuntime {
     const batch = validateSceneScriptMutations(this.inventory, [{ bindingId: entry.binding.id, value }]);
     if (batch.accepted.length !== 1) return false;
     entry.property.defaultValue = cloneValue(batch.accepted[0].value);
+    this.syncNodeHost(entry.binding.nodeId, entry.binding.targetProperty, batch.accepted[0].value);
     return true;
   }
 
@@ -519,6 +771,7 @@ export class SceneScriptCoreRuntime {
   }
 
   register<T>(nodeId: string, bindingPaths: readonly string[], property: RuntimeProperty<T>): SceneScriptCoreRegistration | undefined {
+    this.captureNodeProperty(nodeId, bindingPaths, property as RuntimeProperty<unknown>);
     if (property.kind !== "script" || typeof property.scriptRef !== "string") return undefined;
     const fingerprint = fingerprintSceneScript(property.scriptRef);
     const binding = this.inventory.bindings.find((candidate) => candidate.nodeId === nodeId
@@ -568,7 +821,10 @@ export class SceneScriptCoreRuntime {
         const position = [properties.weizhix, properties.weizhiy, properties.weizhiz];
         if (position.every((value) => typeof value === "number" && Number.isFinite(value))) {
           const batch = validateSceneScriptMutations(this.inventory, [{ bindingId: binding.id, value: position }]);
-          if (batch.accepted.length === 1) entry.property.defaultValue = cloneValue(batch.accepted[0].value);
+          if (batch.accepted.length === 1) {
+            entry.property.defaultValue = cloneValue(batch.accepted[0].value);
+            this.syncNodeHost(entry.binding.nodeId, entry.binding.targetProperty, batch.accepted[0].value);
+          }
         }
       }
       return {
@@ -636,6 +892,70 @@ export class SceneScriptCoreRuntime {
         return { status: "mapped", profile: "double-click-audio", bindingId: binding.id, reason: `mapped to isolated Scene audio layer ${layerName}` };
       }
     }
+    const exportedInputHandlers = INPUT_EVENT_HANDLERS.filter((name) => binding.exports.includes(name));
+    if (exportedInputHandlers.length > 0 && binding.imports.length === 0 && !binding.capabilities.includes("script-dynamic-scene")) {
+      const lowered = compileBoundedScriptModule(property.scriptRef);
+      if (!lowered.module) return { status: "deferred", bindingId: binding.id, reason: `input event VM lowering failed: ${lowered.reason ?? "unknown error"}` };
+      if (!lowered.module.functions.update) return { status: "deferred", bindingId: binding.id, reason: "input event VM requires export function update" };
+      const entry: InputEventVmEntry = {
+        mode: "input-event-vm",
+        binding,
+        property: property as Extract<RuntimeProperty<unknown>, { kind: "script" }>,
+        program: { body: [], vm: lowered.module },
+        shadowValue: cloneValue(property.defaultValue),
+        lastTick: -1,
+        faults: 0,
+        disabled: false,
+        moduleState: createBoundedModuleState(lowered.module),
+        handlerFaults: {},
+        hovered: false,
+        pressed: false,
+      };
+      this.entries.set(property as RuntimeProperty<unknown>, entry);
+      this.dispatchInputHandler(entry, "init");
+      try {
+        this.applyVmUpdate(entry, this.latestRuntimeSeconds, this.latestFrameTimeSeconds, this.latestDate);
+      } catch {
+        entry.faults = 1;
+      }
+      return {
+        status: "mapped",
+        profile: "input-event-vm",
+        bindingId: binding.id,
+        reason: `mapped ${exportedInputHandlers.length} bounded input event handler(s) with read-only thisLayer/input hosts`,
+      };
+    }
+    const exportedMediaHandlers = MEDIA_EVENT_HANDLERS.filter((name) => binding.exports.includes(name));
+    if (exportedMediaHandlers.length > 0 && binding.imports.length === 0 && !binding.capabilities.includes("script-dynamic-scene")) {
+      const lowered = compileBoundedScriptModule(property.scriptRef);
+      if (!lowered.module) return { status: "deferred", bindingId: binding.id, reason: `media event VM lowering failed: ${lowered.reason ?? "unknown error"}` };
+      if (!lowered.module.functions.update) return { status: "deferred", bindingId: binding.id, reason: "media event VM requires export function update" };
+      const entry: MediaEventEntry = {
+        mode: "media-event-vm",
+        binding,
+        property: property as Extract<RuntimeProperty<unknown>, { kind: "script" }>,
+        program: { body: [], vm: lowered.module },
+        shadowValue: cloneValue(property.defaultValue),
+        lastTick: -1,
+        faults: 0,
+        disabled: false,
+        moduleState: createBoundedModuleState(lowered.module),
+        handlerFaults: {},
+      };
+      this.entries.set(property as RuntimeProperty<unknown>, entry);
+      this.dispatchMediaEvents(entry, undefined, this.mediaSnapshot);
+      try {
+        this.applyVmUpdate(entry, this.latestRuntimeSeconds, this.latestFrameTimeSeconds, this.latestDate);
+      } catch {
+        entry.faults = 1;
+      }
+      return {
+        status: "mapped",
+        profile: "media-event-vm",
+        bindingId: binding.id,
+        reason: `mapped ${exportedMediaHandlers.length} bounded media event handler(s) to NanoMusic current media`,
+      };
+    }
     if (binding.compatibility !== "core-candidate") return { status: "deferred", bindingId: binding.id, reason: binding.reasons.join("; ") };
     const compiled = compileSceneScriptCore(property.scriptRef);
     if (!compiled.program) return { status: "deferred", bindingId: binding.id, reason: compiled.reason ?? "Core compilation failed" };
@@ -648,14 +968,20 @@ export class SceneScriptCoreRuntime {
       lastTick: -1,
       faults: 0,
       disabled: false,
+      moduleState: createBoundedModuleState(compiled.program.vm!),
     });
     return { status: "mapped", profile: "core", bindingId: binding.id };
   }
 
-  advance(runtimeSeconds: number, date = new Date(), audioFrame?: Readonly<SceneAudioFrame>, audioGain = 1) {
+  advance(runtimeSeconds: number, date = new Date(), audioFrame?: Readonly<SceneAudioFrame>, audioGain = 1, frameTimeSeconds = 1 / FIXED_HZ) {
     const safeRuntime = Math.max(0, Number.isFinite(runtimeSeconds) ? runtimeSeconds : 0);
-    const tick = Math.floor(safeRuntime * FIXED_HZ + 1e-6);
-    const fixedRuntime = tick / FIXED_HZ;
+    const safeFrameTime = Math.min(0.1, Math.max(0, Number.isFinite(frameTimeSeconds) ? frameTimeSeconds : 1 / FIXED_HZ));
+    const tick = this.clockMode === "fixed-deterministic" ? Math.floor(safeRuntime * FIXED_HZ + 1e-6) : this.frameSequence++;
+    const effectiveRuntime = this.clockMode === "fixed-deterministic" ? tick / FIXED_HZ : safeRuntime;
+    const effectiveFrameTime = this.clockMode === "fixed-deterministic" ? 1 / FIXED_HZ : safeFrameTime;
+    this.latestRuntimeSeconds = effectiveRuntime;
+    this.latestFrameTimeSeconds = effectiveFrameTime;
+    this.latestDate = new Date(date.getTime());
     for (const entry of this.entries.values()) {
       if (entry.mode === "origin-drag" || entry.mode === "media-text" || entry.mode === "double-click-audio") continue;
       if (entry.mode === "hover-scale") {
@@ -667,7 +993,10 @@ export class SceneScriptCoreRuntime {
         const target = entry.initialScale.map((value) => value * (entry.hovered ? hoverScale : 1));
         const output = current.slice(0, 3).map((value, index) => Number(value) + (target[index] - Number(value)) * speed);
         const batch = validateSceneScriptMutations(this.inventory, [{ bindingId: entry.binding.id, value: output }]);
-        if (batch.accepted.length === 1) entry.property.defaultValue = cloneValue(batch.accepted[0].value);
+        if (batch.accepted.length === 1) {
+          entry.property.defaultValue = cloneValue(batch.accepted[0].value);
+          this.syncNodeHost(entry.binding.nodeId, entry.binding.targetProperty, batch.accepted[0].value);
+        }
         continue;
       }
       if (entry.disabled || entry.lastTick === tick) continue;
@@ -689,19 +1018,21 @@ export class SceneScriptCoreRuntime {
             average /= Math.max(1, Math.min(samples.length, end) - start);
           }
           average = Math.min(1, Math.max(0, average * Math.min(2, Math.max(0, Number.isFinite(audioGain) ? audioGain : 1))));
-          entry.smoothValue += (average - entry.smoothValue) * Math.min(1, 1 / FIXED_HZ * smoothing);
+          entry.smoothValue += (average - entry.smoothValue) * Math.min(1, effectiveFrameTime * smoothing);
           entry.smoothValue = Math.min(1, Math.max(0, entry.smoothValue));
           const scalar = entry.initialScalar * (entry.smoothValue * (maximum - minimum) + minimum);
           output = entry.binding.targetProperty === "scale" && Array.isArray(entry.property.defaultValue)
             ? entry.property.defaultValue.map(() => scalar)
             : scalar;
         } else {
-          output = executeCore(entry.program, cloneValue(entry.shadowValue), fixedRuntime, date, this.effectiveScriptProperties(entry.property));
+          this.applyVmUpdate(entry, effectiveRuntime, effectiveFrameTime, date);
+          entry.faults = 0;
+          continue;
         }
         const batch = validateSceneScriptMutations(this.inventory, [{ bindingId: entry.binding.id, value: output }]);
         if (batch.accepted.length !== 1) throw new CoreFault(batch.rejected[0]?.reason ?? "mutation was rejected");
-        if (entry.mode === "core") entry.shadowValue = cloneValue(batch.accepted[0].value);
         entry.property.defaultValue = cloneValue(batch.accepted[0].value);
+        this.syncNodeHost(entry.binding.nodeId, entry.binding.targetProperty, batch.accepted[0].value);
         entry.faults = 0;
       } catch {
         entry.faults += 1;
@@ -719,57 +1050,94 @@ export class SceneScriptCoreRuntime {
   }
 
   hasInputBinding(nodeId: string) {
-    return [...this.entries.values()].some((entry) => entry.mode === "origin-drag" && entry.binding.nodeId === nodeId);
+    return [...this.entries.values()].some((entry) => entry.binding.nodeId === nodeId && (entry.mode === "origin-drag"
+      || entry.mode === "input-event-vm" && ["cursorDown", "cursorMove", "cursorUp"].some((name) => entry.program.vm?.functions[name])));
   }
 
   hasHoverBinding(nodeId: string) {
-    return [...this.entries.values()].some((entry) => entry.mode === "hover-scale" && entry.binding.nodeId === nodeId);
+    return [...this.entries.values()].some((entry) => entry.binding.nodeId === nodeId && (entry.mode === "hover-scale"
+      || entry.mode === "input-event-vm" && ["cursorEnter", "cursorLeave", "cursorMove"].some((name) => entry.program.vm?.functions[name])));
   }
 
   hasClickBinding(nodeId: string) {
-    return [...this.entries.values()].some((entry) => entry.mode === "double-click-audio" && entry.binding.nodeId === nodeId);
+    return [...this.entries.values()].some((entry) => entry.binding.nodeId === nodeId && (entry.mode === "double-click-audio"
+      || entry.mode === "input-event-vm" && entry.program.vm?.functions.cursorClick !== undefined));
   }
 
-  pointerClick(nodeId: string, eventSeconds: number) {
-    const entry = [...this.entries.values()].find((candidate): candidate is AudioClickEntry => candidate.mode === "double-click-audio" && candidate.binding.nodeId === nodeId);
-    if (!entry) return undefined;
-    const now = Number.isFinite(eventSeconds) ? Math.max(0, eventSeconds) : 0;
-    if (now - entry.lastClickSeconds <= 0.5) {
-      entry.lastClickSeconds = Number.NEGATIVE_INFINITY;
-      return { kind: "toggle-scene-audio" as const, layerName: entry.layerName };
+  pointerClick(nodeId: string, eventSeconds: number, worldPosition?: readonly [number, number, number], screenPosition?: readonly [number, number]) {
+    if (worldPosition) this.cursorWorldPosition = [...worldPosition];
+    if (screenPosition) this.cursorScreenPosition = [...screenPosition];
+    let inputUpdated = false;
+    for (const candidate of this.entries.values()) {
+      if (candidate.binding.nodeId !== nodeId) continue;
+      if (candidate.mode === "input-event-vm" && candidate.program.vm?.functions.cursorClick) {
+        this.applyInputHandler(candidate, "cursorClick");
+        inputUpdated = true;
+      }
+      if (candidate.mode !== "double-click-audio") continue;
+      const now = Number.isFinite(eventSeconds) ? Math.max(0, eventSeconds) : 0;
+      if (now - candidate.lastClickSeconds <= 0.5) {
+        candidate.lastClickSeconds = Number.NEGATIVE_INFINITY;
+        return { kind: "toggle-scene-audio" as const, layerName: candidate.layerName };
+      }
+      candidate.lastClickSeconds = now;
     }
-    entry.lastClickSeconds = now;
-    return undefined;
+    return inputUpdated ? { kind: "input-updated" as const } : undefined;
   }
 
-  pointerHover(nodeId: string | undefined) {
+  pointerHover(nodeId: string | undefined, worldPosition?: readonly [number, number, number], screenPosition?: readonly [number, number]) {
+    if (worldPosition) this.cursorWorldPosition = [...worldPosition];
+    if (screenPosition) this.cursorScreenPosition = [...screenPosition];
     let changed = false;
     for (const entry of this.entries.values()) {
-      if (entry.mode !== "hover-scale") continue;
+      if (entry.mode !== "hover-scale" && entry.mode !== "input-event-vm") continue;
       const hovered = entry.binding.nodeId === nodeId;
-      if (entry.hovered !== hovered) { entry.hovered = hovered; changed = true; }
+      if (entry.hovered === hovered) continue;
+      entry.hovered = hovered;
+      changed = true;
+      if (entry.mode === "input-event-vm") this.applyInputHandler(entry, hovered ? "cursorEnter" : "cursorLeave");
     }
     return changed;
   }
 
-  pointerDown(nodeId: string, worldPosition: readonly [number, number, number]) {
-    const entry = [...this.entries.values()].find((candidate): candidate is InputEntry => candidate.mode === "origin-drag" && candidate.binding.nodeId === nodeId);
-    if (!entry) return false;
-    const properties = this.effectiveScriptProperties(entry.property);
-    if (entry.gateProperty && properties[entry.gateProperty] !== true) return false;
-    const origin = entry.property.defaultValue;
-    if (!Array.isArray(origin) || origin.length < 3) return false;
-    entry.dragOffset = [Number(origin[0]) - worldPosition[0], Number(origin[1]) - worldPosition[1], Number(origin[2]) - worldPosition[2]];
-    entry.dragging = true;
-    this.activeDrag = entry;
-    return true;
+  pointerDown(nodeId: string, worldPosition: readonly [number, number, number], screenPosition?: readonly [number, number], button = 0) {
+    this.cursorWorldPosition = [...worldPosition];
+    if (screenPosition) this.cursorScreenPosition = [...screenPosition];
+    this.pointerButtons = 1;
+    let handled = false;
+    for (const entry of this.entries.values()) {
+      if (entry.binding.nodeId !== nodeId) continue;
+      if (entry.mode === "input-event-vm" && ["cursorDown", "cursorMove", "cursorUp"].some((name) => entry.program.vm?.functions[name])) {
+        entry.pressed = true;
+        if (entry.program.vm?.functions.cursorDown) this.applyInputHandler(entry, "cursorDown", button);
+        handled = true;
+      }
+      if (entry.mode !== "origin-drag") continue;
+      const properties = this.effectiveScriptProperties(entry.property);
+      if (entry.gateProperty && properties[entry.gateProperty] !== true) continue;
+      const origin = entry.property.defaultValue;
+      if (!Array.isArray(origin) || origin.length < 3) continue;
+      entry.dragOffset = [Number(origin[0]) - worldPosition[0], Number(origin[1]) - worldPosition[1], Number(origin[2]) - worldPosition[2]];
+      entry.dragging = true;
+      this.activeDrag = entry;
+      handled = true;
+    }
+    return handled;
   }
 
-  pointerMove(worldPosition: readonly [number, number, number], designSize: readonly [number, number]) {
+  pointerMove(worldPosition: readonly [number, number, number], designSize: readonly [number, number], screenPosition?: readonly [number, number]) {
+    this.cursorWorldPosition = [...worldPosition];
+    if (screenPosition) this.cursorScreenPosition = [...screenPosition];
+    let changed = false;
+    for (const candidate of this.entries.values()) {
+      if (candidate.mode === "input-event-vm" && (candidate.hovered || candidate.pressed) && candidate.program.vm?.functions.cursorMove) {
+        changed = this.applyInputHandler(candidate, "cursorMove") || changed;
+      }
+    }
     const entry = this.activeDrag;
-    if (!entry?.dragging) return false;
+    if (!entry?.dragging) return changed;
     const properties = this.effectiveScriptProperties(entry.property);
-    if (entry.gateProperty && properties[entry.gateProperty] !== true) { this.pointerUp(); return false; }
+    if (entry.gateProperty && properties[entry.gateProperty] !== true) { this.pointerUp(); return changed; }
     const width = Math.max(1, designSize[0]);
     const height = Math.max(1, designSize[1]);
     const value = [
@@ -778,8 +1146,9 @@ export class SceneScriptCoreRuntime {
       Math.min(20_000, Math.max(-20_000, worldPosition[2] + entry.dragOffset[2])),
     ];
     const batch = validateSceneScriptMutations(this.inventory, [{ bindingId: entry.binding.id, value }]);
-    if (batch.accepted.length !== 1) return false;
+    if (batch.accepted.length !== 1) return changed;
     entry.property.defaultValue = cloneValue(batch.accepted[0].value);
+    this.syncNodeHost(entry.binding.nodeId, entry.binding.targetProperty, batch.accepted[0].value);
     if (entry.property.scriptProperties) {
       entry.property.scriptProperties.weizhix = value[0];
       entry.property.scriptProperties.weizhiy = value[1];
@@ -788,15 +1157,40 @@ export class SceneScriptCoreRuntime {
     return true;
   }
 
-  pointerUp() {
+  pointerUp(worldPosition?: readonly [number, number, number], screenPosition?: readonly [number, number], button = 0) {
+    if (worldPosition) this.cursorWorldPosition = [...worldPosition];
+    if (screenPosition) this.cursorScreenPosition = [...screenPosition];
+    this.pointerButtons = 0;
+    let changed = false;
+    for (const entry of this.entries.values()) {
+      if (entry.mode !== "input-event-vm" || !entry.pressed) continue;
+      entry.pressed = false;
+      changed = this.applyInputHandler(entry, "cursorUp", button) || changed;
+    }
     if (this.activeDrag) this.activeDrag.dragging = false;
     this.activeDrag = undefined;
+    return changed;
   }
 
   setMediaSnapshot(snapshot: Partial<SceneScriptMediaSnapshot>) {
-    this.mediaSnapshot = createSceneScriptMediaSnapshot(snapshot);
+    const previous = this.mediaSnapshot;
+    this.mediaSnapshot = createSceneScriptMediaSnapshot({ ...previous, ...snapshot });
     let changed = false;
-    for (const entry of this.entries.values()) if (entry.mode === "media-text") changed = this.applyMediaEntry(entry) || changed;
+    for (const entry of this.entries.values()) {
+      if (entry.mode === "media-text") changed = this.applyMediaEntry(entry) || changed;
+      if (entry.mode !== "media-event-vm") continue;
+      const dispatched = this.dispatchMediaEvents(entry, previous, this.mediaSnapshot);
+      if (!dispatched || entry.disabled) continue;
+      try {
+        const before = cloneValue(entry.property.defaultValue);
+        this.applyVmUpdate(entry, this.latestRuntimeSeconds, this.latestFrameTimeSeconds, this.latestDate);
+        entry.faults = 0;
+        changed = JSON.stringify(before) !== JSON.stringify(entry.property.defaultValue) || changed;
+      } catch {
+        entry.faults += 1;
+        if (entry.faults >= 3) entry.disabled = true;
+      }
+    }
     return changed;
   }
 

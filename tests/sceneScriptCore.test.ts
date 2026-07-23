@@ -104,9 +104,9 @@ test("evaluates generic date text with bounded arrays and string methods", () =>
   assert.equal(property.defaultValue, "2026 | 07 | 23 | 星期四");
 });
 
-test("rejects control flow and arbitrary calls outside the Core whitelist", () => {
+test("accepts bounded if/else while rejecting arbitrary calls", () => {
   const branch = compileSceneScriptCore("export function update(value) { if (value) return 1; return 0; }");
-  assert.match(branch.reason ?? "", /IfStatement/);
+  assert.ok(branch.program, branch.reason);
   const call = compileSceneScriptCore("export function update(value) { return fetch('/data'); }");
   assert.match(call.reason ?? "", /call fetch is not allowed/);
 });
@@ -265,6 +265,86 @@ test("maps the real WEMath hover scale profile without resolving or executing th
   assert.deepEqual(property.defaultValue, [1.045, 2.09, 3.135]);
 });
 
+test("maps generic cursor events to persistent VM state and bounded vector updates", () => {
+  const source = `
+    let initial = [1, 1, 1];
+    let hovered = false;
+    export function init(value) { initial = value; return value; }
+    export function cursorEnter(event) { hovered = event.worldPosition.x > 0; }
+    export function cursorLeave(event) { hovered = false; }
+    export function update(value) {
+      if (hovered) return initial.multiply(2);
+      return initial;
+    }
+  `;
+  const property: RuntimeProperty<[number, number, number]> = { kind: "script", defaultValue: [1, 2, 3], scriptRef: source };
+  const runtime = runtimeFor("generic-hover", "scale", property);
+  assert.equal(runtime.register("generic-hover", ["scale"], property)?.profile, "input-event-vm");
+  assert.equal(runtime.hasHoverBinding("generic-hover"), true);
+  runtime.pointerHover("generic-hover", [10, 20, 0], [100, 200]);
+  assert.deepEqual(property.defaultValue, [2, 4, 6]);
+  runtime.pointerHover(undefined, [10, 20, 0], [100, 200]);
+  assert.deepEqual(property.defaultValue, [1, 2, 3]);
+});
+
+test("exposes bounded cursor coordinates while keeping thisLayer writes rejected", () => {
+  const source = `
+    let cursorX = 0;
+    export function cursorMove(event) { cursorX = event.worldPosition.x; }
+    export function update(value) { return cursorX / 100; }
+  `;
+  const property: RuntimeProperty<number> = { kind: "script", defaultValue: 0, scriptRef: source };
+  const runtime = runtimeFor("cursor-position", "opacity", property);
+  assert.equal(runtime.register("cursor-position", ["opacity"], property)?.profile, "input-event-vm");
+  runtime.pointerHover("cursor-position", [25, 0, 0], [250, 100]);
+  runtime.pointerMove([25, 0, 0], [1920, 1080], [250, 100]);
+  assert.equal(property.defaultValue, 0.25);
+
+  const rejectedSource = `
+    export function cursorClick(event) { thisLayer.visible = false; }
+    export function update(value) { return value; }
+  `;
+  const rejected: RuntimeProperty<boolean> = { kind: "script", defaultValue: true, scriptRef: rejectedSource };
+  const rejectedRuntime = runtimeFor("host-write", "visible", rejected);
+  const registration = rejectedRuntime.register("host-write", ["visible"], rejected);
+  assert.equal(registration?.status, "deferred");
+  assert.match(registration?.reason ?? "", /assignment target|read-only/);
+});
+
+test("provides a synchronized read-only snapshot of sibling node properties", () => {
+  const source = "export function update(value) { return thisLayer.scale.x / 10; }";
+  const opacity: RuntimeProperty<number> = { kind: "script", defaultValue: 0, scriptRef: source };
+  const runtime = runtimeFor("layer-snapshot", "opacity", opacity);
+  const scale: RuntimeProperty<[number, number, number]> = { kind: "constant", value: [2, 3, 4] };
+  runtime.register("layer-snapshot", ["scale"], scale);
+  assert.equal(runtime.register("layer-snapshot", ["opacity"], opacity)?.profile, "core");
+  runtime.advance(0);
+  assert.equal(opacity.defaultValue, 0.2);
+});
+
+test("isolates a failed cursor handler from sibling input handlers", () => {
+  const source = `
+    let active = false;
+    let cursorX = 0;
+    export function cursorEnter(event) {
+      cursorX = event.worldPosition.x;
+      cursorX = cursorX.unsupportedMethod();
+    }
+    export function cursorClick(event) { active = true; }
+    export function update(value) {
+      if (active) return 1;
+      return cursorX;
+    }
+  `;
+  const property: RuntimeProperty<number> = { kind: "script", defaultValue: 0, scriptRef: source };
+  const runtime = runtimeFor("isolated-input", "opacity", property);
+  assert.equal(runtime.register("isolated-input", ["opacity"], property)?.profile, "input-event-vm");
+  runtime.pointerHover("isolated-input", [50, 0, 0], [500, 0]);
+  assert.equal(property.defaultValue, 0);
+  assert.deepEqual(runtime.pointerClick("isolated-input", 1), { kind: "input-updated" });
+  assert.equal(property.defaultValue, 1);
+});
+
 test("maps media text to the bounded NanoMusic in-app snapshot", () => {
   const source = "export function update(value) { return engine.nanoMusic.currentLyric; }";
   const property: RuntimeProperty<string> = { kind: "script", defaultValue: "fallback", scriptRef: source };
@@ -281,6 +361,64 @@ test("maps media text to the bounded NanoMusic in-app snapshot", () => {
   assert.equal(property.defaultValue, "应用内歌词");
   runtime.setMediaSnapshot({ currentLyric: "下一句" });
   assert.equal(property.defaultValue, "下一句");
+});
+
+test("dispatches bounded media events with shared state and preserves partial snapshots", () => {
+  const source = `
+    let title = "fallback";
+    let playing = false;
+    export function mediaPropertiesChanged(event) { title = event.title; }
+    export function mediaPlaybackChanged(event) { playing = event.playing; }
+    export function update(value) {
+      if (playing) return title;
+      return value;
+    }
+  `;
+  const property: RuntimeProperty<string> = { kind: "script", defaultValue: "idle", scriptRef: source };
+  const runtime = runtimeFor("event-title", "text", property);
+  assert.equal(runtime.register("event-title", ["text"], property)?.profile, "media-event-vm");
+  runtime.setMediaSnapshot({ title: "NanoMusic 当前曲目", artist: "应用内歌手" });
+  assert.equal(property.defaultValue, "idle");
+  runtime.setMediaSnapshot({ playing: true });
+  assert.equal(property.defaultValue, "NanoMusic 当前曲目");
+});
+
+test("uses deterministic clocks in tests and render-synchronized frame time in production mode", () => {
+  const source = "export function update(value) { return engine.frametime; }";
+  const fixedProperty: RuntimeProperty<number> = { kind: "script", defaultValue: 0, scriptRef: source };
+  const fixed = runtimeFor("fixed-clock", "opacity", fixedProperty);
+  fixed.register("fixed-clock", ["opacity"], fixedProperty);
+  fixed.advance(1, new Date(), undefined, 1, 0.05);
+  assert.equal(fixedProperty.defaultValue, 1 / 60);
+
+  const renderProperty: RuntimeProperty<number> = { kind: "script", defaultValue: 0, scriptRef: source };
+  const scene = { objects: [{ id: "render-clock", opacity: { value: 0, script: source } }] };
+  const render = new SceneScriptCoreRuntime({ clockMode: "render-synchronized" });
+  render.reset(scanSceneScriptInventory(scene));
+  render.register("render-clock", ["opacity"], renderProperty);
+  render.advance(1, new Date(), undefined, 1, 0.05);
+  assert.equal(renderProperty.defaultValue, 0.05);
+});
+
+test("rolls back a failed media handler without blocking sibling handlers", () => {
+  const source = `
+    let title = "safe";
+    let playing = false;
+    export function mediaPropertiesChanged(event) {
+      title = event.title;
+      title = title.unsupportedMethod();
+    }
+    export function mediaPlaybackChanged(event) { playing = event.playing; }
+    export function update(value) {
+      if (playing) return 1;
+      return 0;
+    }
+  `;
+  const property: RuntimeProperty<number> = { kind: "script", defaultValue: 0, scriptRef: source };
+  const runtime = runtimeFor("isolated-events", "opacity", property);
+  assert.equal(runtime.register("isolated-events", ["opacity"], property)?.profile, "media-event-vm");
+  runtime.setMediaSnapshot({ title: "must roll back", playing: true });
+  assert.equal(property.defaultValue, 1);
 });
 
 test("maps the Wallpaper Engine media-properties title listener to NanoMusic title", () => {
