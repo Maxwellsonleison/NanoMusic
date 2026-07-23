@@ -5,7 +5,31 @@ use serde::{Deserialize, Serialize};
 const MAX_TEXTURE_DIMENSION: u32 = 16_384;
 const MAX_TEXTURE_PAYLOAD: u64 = 512 * 1024 * 1024;
 const MAX_DEBUG_PREVIEW_BYTES: u64 = 512 * 1024 * 1024;
-pub const DECODER_SCHEMA_VERSION: u32 = 3;
+const MAX_TEXTURE_ANIMATION_FRAMES: u32 = 4_096;
+const MAX_TEXTURE_FRAME_DURATION: f32 = 60.0;
+const MAX_TEXTURE_ANIMATION_DURATION: f32 = 3_600.0;
+pub const DECODER_SCHEMA_VERSION: u32 = 4;
+
+#[derive(Debug, Clone, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TextureAnimationFrame {
+    pub image_index: u32,
+    pub duration: f32,
+    pub x: f32,
+    pub y: f32,
+    pub width: f32,
+    pub height: f32,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TextureAnimationDescriptor {
+    pub version: String,
+    pub frame_width: u32,
+    pub frame_height: u32,
+    pub total_duration: f32,
+    pub frames: Vec<TextureAnimationFrame>,
+}
 
 #[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -28,6 +52,10 @@ pub struct TextureDescriptor {
     pub color_space: String,
     pub alpha_mode: String,
     pub origin: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub animation: Option<TextureAnimationDescriptor>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub animation_diagnostic: Option<String>,
 }
 
 #[derive(Debug, Clone)]
@@ -57,6 +85,14 @@ fn read_u32(bytes: &[u8], offset: &mut usize, field: &str) -> Result<u32, String
         .ok_or_else(|| format!("TEX 缺少 {field}"))?;
     *offset = end;
     Ok(u32::from_le_bytes(value.try_into().unwrap()))
+}
+
+fn read_f32(bytes: &[u8], offset: &mut usize, field: &str) -> Result<f32, String> {
+    let value = f32::from_bits(read_u32(bytes, offset, field)?);
+    if !value.is_finite() {
+        return Err(format!("{field} 不是有限浮点数"));
+    }
+    Ok(value)
 }
 
 fn read_version(bytes: &[u8], offset: &mut usize, field: &str) -> Result<String, String> {
@@ -91,6 +127,128 @@ fn texture_format(value: u32) -> TextureFormat {
         9 => TextureFormat::R8,
         value => TextureFormat::Unknown(value),
     }
+}
+
+fn parse_texture_animation(
+    bytes: &[u8],
+    mut offset: usize,
+    image_count: u32,
+    texture_width: u32,
+    texture_height: u32,
+) -> Result<Option<TextureAnimationDescriptor>, String> {
+    let Some(marker) = bytes.get(offset..offset.saturating_add(4)) else {
+        return Ok(None);
+    };
+    if marker != b"TEXS" {
+        return Ok(None);
+    }
+
+    let version = read_version(bytes, &mut offset, "TEXS")?;
+    if !matches!(version.as_str(), "TEXS0001" | "TEXS0002" | "TEXS0003") {
+        return Err(format!("不支持的 TEX 动画头：{version}"));
+    }
+    skip(&mut offset, 1, bytes.len(), "TEXS 分隔符")?;
+    let frame_count = read_u32(bytes, &mut offset, "TEXS 帧数")?;
+    if frame_count == 0 || frame_count > MAX_TEXTURE_ANIMATION_FRAMES {
+        return Err(format!("TEXS 帧数不合法：{frame_count}"));
+    }
+
+    let declared_size = if version == "TEXS0003" {
+        Some((
+            read_u32(bytes, &mut offset, "TEXS 帧宽")?,
+            read_u32(bytes, &mut offset, "TEXS 帧高")?,
+        ))
+    } else {
+        None
+    };
+    let records_size = (frame_count as usize)
+        .checked_mul(32)
+        .ok_or_else(|| "TEXS 帧表大小溢出".to_string())?;
+    let records_end = offset
+        .checked_add(records_size)
+        .ok_or_else(|| "TEXS 帧表偏移溢出".to_string())?;
+    if records_end > bytes.len() {
+        return Err("TEXS 帧表超出文件范围".to_string());
+    }
+
+    let mut frames = Vec::with_capacity(frame_count as usize);
+    let mut total_duration = 0.0_f32;
+    for frame_index in 0..frame_count {
+        let image_index = read_u32(bytes, &mut offset, "TEXS 图像索引")?;
+        if image_count > 0 && image_index >= image_count {
+            return Err(format!(
+                "TEXS 第 {frame_index} 帧引用越界图像：{image_index}/{image_count}"
+            ));
+        }
+        let duration = read_f32(bytes, &mut offset, "TEXS 帧时长")?;
+        if duration <= 0.0 || duration > MAX_TEXTURE_FRAME_DURATION {
+            return Err(format!("TEXS 第 {frame_index} 帧时长不合法：{duration}"));
+        }
+        let read_coordinate = |bytes: &[u8], offset: &mut usize, field: &str| {
+            if version == "TEXS0001" {
+                read_u32(bytes, offset, field).map(|value| value as f32)
+            } else {
+                read_f32(bytes, offset, field)
+            }
+        };
+        let x = read_coordinate(bytes, &mut offset, "TEXS 帧 X")?;
+        let y = read_coordinate(bytes, &mut offset, "TEXS 帧 Y")?;
+        let width = read_coordinate(bytes, &mut offset, "TEXS 帧宽度")?;
+        let _secondary_width = read_coordinate(bytes, &mut offset, "TEXS 次要宽度")?;
+        let _secondary_height = read_coordinate(bytes, &mut offset, "TEXS 次要高度")?;
+        let height = read_coordinate(bytes, &mut offset, "TEXS 帧高度")?;
+        if x < 0.0 || y < 0.0 || width <= 0.0 || height <= 0.0 {
+            return Err(format!(
+                "TEXS 第 {frame_index} 帧矩形不合法：{x},{y} {width}×{height}"
+            ));
+        }
+        let right = x + width;
+        let bottom = y + height;
+        if !right.is_finite()
+            || !bottom.is_finite()
+            || right > texture_width as f32 + 0.5
+            || bottom > texture_height as f32 + 0.5
+        {
+            return Err(format!(
+                "TEXS 第 {frame_index} 帧超出纹理范围：{x},{y} {width}×{height} / {texture_width}×{texture_height}"
+            ));
+        }
+        total_duration += duration;
+        if !total_duration.is_finite() || total_duration > MAX_TEXTURE_ANIMATION_DURATION {
+            return Err("TEXS 总时长超过 1 小时限制".to_string());
+        }
+        frames.push(TextureAnimationFrame {
+            image_index,
+            duration,
+            x,
+            y,
+            width,
+            height,
+        });
+    }
+
+    let first = frames
+        .first()
+        .ok_or_else(|| "TEXS 没有可用帧".to_string())?;
+    let (frame_width, frame_height) =
+        declared_size.unwrap_or((first.width.round() as u32, first.height.round() as u32));
+    if frame_width == 0
+        || frame_height == 0
+        || frame_width > texture_width
+        || frame_height > texture_height
+    {
+        return Err(format!(
+            "TEXS 帧尺寸不合法：{frame_width}×{frame_height} / {texture_width}×{texture_height}"
+        ));
+    }
+
+    Ok(Some(TextureAnimationDescriptor {
+        version,
+        frame_width,
+        frame_height,
+        total_duration,
+        frames,
+    }))
 }
 
 /// Inspects the untrusted Wallpaper Engine TEX container without decoding pixels.
@@ -180,6 +338,11 @@ fn parse_tex(bytes: &[u8]) -> Result<(TextureDescriptor, usize), String> {
             "unknown".to_string(),
         ),
     };
+    let (animation, animation_diagnostic) =
+        match parse_texture_animation(bytes, payload_end, image_count, width, height) {
+            Ok(animation) => (animation, None),
+            Err(error) => (None, Some(error)),
+        };
     Ok((
         TextureDescriptor {
             container_version,
@@ -200,6 +363,8 @@ fn parse_tex(bytes: &[u8]) -> Result<(TextureDescriptor, usize), String> {
             color_space,
             alpha_mode,
             origin: "top-left".to_string(),
+            animation,
+            animation_diagnostic,
         },
         offset,
     ))
@@ -440,6 +605,29 @@ mod tests {
         bytes
     }
 
+    fn append_texs_v3(
+        bytes: &mut Vec<u8>,
+        frame_width: u32,
+        frame_height: u32,
+        frames: &[(u32, f32, f32, f32, f32, f32)],
+    ) {
+        bytes.extend_from_slice(b"TEXS0003");
+        bytes.push(0);
+        bytes.extend_from_slice(&(frames.len() as u32).to_le_bytes());
+        bytes.extend_from_slice(&frame_width.to_le_bytes());
+        bytes.extend_from_slice(&frame_height.to_le_bytes());
+        for &(image_index, duration, x, y, width, height) in frames {
+            bytes.extend_from_slice(&image_index.to_le_bytes());
+            bytes.extend_from_slice(&duration.to_le_bytes());
+            bytes.extend_from_slice(&x.to_le_bytes());
+            bytes.extend_from_slice(&y.to_le_bytes());
+            bytes.extend_from_slice(&width.to_le_bytes());
+            bytes.extend_from_slice(&0_f32.to_le_bytes());
+            bytes.extend_from_slice(&0_f32.to_le_bytes());
+            bytes.extend_from_slice(&height.to_le_bytes());
+        }
+    }
+
     #[test]
     fn reads_bc3_metadata_without_decoding_the_payload() {
         let descriptor = inspect_tex(&tex_bytes(4, b"TEXB0004", 1920, 1080, &[0; 32])).unwrap();
@@ -513,5 +701,44 @@ mod tests {
         };
         assert_eq!(pixels, payload);
         assert_eq!(descriptor.channel_layout, "rgba");
+    }
+
+    #[test]
+    fn reads_texs_v3_frame_rectangles_and_variable_durations() {
+        let mut bytes = tex_bytes(9, b"TEXB0004", 8, 2, &[0; 16]);
+        append_texs_v3(
+            &mut bytes,
+            4,
+            2,
+            &[(0, 0.03, 0.0, 0.0, 4.0, 2.0), (0, 0.07, 4.0, 0.0, 4.0, 2.0)],
+        );
+        let descriptor = inspect_tex(&bytes).unwrap();
+        let animation = descriptor.animation.expect("TEXS animation");
+        assert_eq!(animation.version, "TEXS0003");
+        assert_eq!((animation.frame_width, animation.frame_height), (4, 2));
+        assert_eq!(animation.frames.len(), 2);
+        assert!((animation.total_duration - 0.1).abs() < 0.0001);
+        assert_eq!(
+            (animation.frames[1].x, animation.frames[1].width),
+            (4.0, 4.0)
+        );
+        assert_eq!(animation.frames[1].duration, 0.07);
+        assert!(descriptor.animation_diagnostic.is_none());
+    }
+
+    #[test]
+    fn isolates_a_malformed_texs_tail_without_invalidating_base_texture() {
+        let mut bytes = tex_bytes(9, b"TEXB0004", 2, 2, &[0; 4]);
+        append_texs_v3(&mut bytes, 2, 2, &[(0, 0.03, 1.0, 0.0, 2.0, 2.0)]);
+        let (descriptor, decoded) = decode_tex(&bytes).unwrap();
+        assert!(descriptor.animation.is_none());
+        assert!(descriptor
+            .animation_diagnostic
+            .as_deref()
+            .is_some_and(|message| message.contains("超出纹理范围")));
+        assert!(matches!(
+            decoded,
+            DecodedTexture::Channels { channels: 1, .. }
+        ));
     }
 }

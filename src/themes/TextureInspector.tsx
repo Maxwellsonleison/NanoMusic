@@ -56,6 +56,12 @@ export default function TextureInspector({ scene }: Props) {
           <span>Alpha：{selected.texture?.alphaMode}</span>
           <span>原点：{selected.texture?.origin}</span>
           <span>LZ4：{selected.texture?.lz4Compressed ? "是" : "否"}</span>
+          {selected.texture?.animation && <>
+            <span>动画：{selected.texture.animation.version}</span>
+            <span>帧：{selected.texture.animation.frames.length} · {selected.texture.animation.totalDuration.toFixed(3)}s</span>
+            <span>帧尺寸：{selected.texture.animation.frameWidth} × {selected.texture.animation.frameHeight}</span>
+            <span>帧时长：{Math.min(...selected.texture.animation.frames.map((frame) => frame.duration)).toFixed(3)}–{Math.max(...selected.texture.animation.frames.map((frame) => frame.duration)).toFixed(3)}s</span>
+          </>}
         </div>
         <div className="texture-inspector-controls">
           <label><input type="checkbox" checked={flipY} onChange={(event) => setFlipY(event.target.checked)} /> Y Flip</label>
@@ -77,7 +83,9 @@ export default function TextureInspector({ scene }: Props) {
         </div>
         <div className="texture-inspector-diagnostics">
           <strong>解码诊断</strong>
-          {diagnostics.length ? diagnostics.map((diagnostic) => <div key={`${diagnostic.code}-${diagnostic.message}`}>{diagnostic.code}：{diagnostic.message}</div>) : <small>无</small>}
+          {selected.texture?.animationDiagnostic && <div>TEXS：{selected.texture.animationDiagnostic}</div>}
+          {diagnostics.map((diagnostic) => <div key={`${diagnostic.code}-${diagnostic.message}`}>{diagnostic.code}：{diagnostic.message}</div>)}
+          {!selected.texture?.animationDiagnostic && diagnostics.length === 0 && <small>无</small>}
         </div>
       </> : <p>清单中没有 TEX。</p>}
     </section>}

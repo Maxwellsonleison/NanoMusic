@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { evaluateProperty } from "../src/lib/scene/sceneIr.ts";
 import type { RuntimeProperty } from "../src/lib/scene/sceneIr.ts";
 import { buildSceneScriptCoverageReport, compileSceneScriptCore, SceneScriptCoreRuntime } from "../src/lib/scene/sceneScriptCore.ts";
 import { scanSceneScriptInventory } from "../src/lib/scene/sceneScriptInventory.ts";
@@ -64,6 +65,78 @@ test("executes a real runtime-driven rotation through the bounded Core interpret
   assert.equal(runtime.register("rotation", ["angles"], property)?.status, "mapped");
   runtime.advance(2.5, new Date(2026, 6, 23));
   assert.deepEqual(property.defaultValue, [0, 0, 90]);
+});
+
+test("evaluates Timeline before SceneScript and resets only composed bindings each frame", () => {
+  const source = "export function update(value) { return value + 10; }";
+  const property: RuntimeProperty<number> = {
+    kind: "script",
+    defaultValue: 0,
+    scriptRef: source,
+    timeline: {
+      defaultValue: 0,
+      tracks: [{
+        keyframes: [
+          { time: 0, value: 0, easing: "linear" },
+          { time: 1, value: 100, easing: "linear" },
+        ],
+        duration: 1,
+        loop: false,
+        pingPong: false,
+      }],
+    },
+  };
+  const runtime = runtimeFor("composed", "opacity", property);
+  assert.equal(evaluateProperty(property, 0.5), 50);
+  assert.equal(runtime.register("composed", ["opacity"], property)?.status, "mapped");
+  runtime.advance(0.5);
+  assert.equal(property.defaultValue, 60);
+  assert.equal(evaluateProperty(property, 0.5), 60);
+  runtime.advance(1);
+  assert.equal(property.defaultValue, 110);
+
+  const scriptOnly: RuntimeProperty<number> = { kind: "script", defaultValue: 0, scriptRef: source };
+  const scriptOnlyRuntime = runtimeFor("script-only", "opacity", scriptOnly);
+  assert.equal(scriptOnlyRuntime.register("script-only", ["opacity"], scriptOnly)?.status, "mapped");
+  scriptOnlyRuntime.advance(0);
+  scriptOnlyRuntime.advance(1 / 60);
+  assert.equal(scriptOnly.defaultValue, 20);
+
+  runtime.reset(scanSceneScriptInventory({ objects: [] }));
+  assert.equal(property.scriptMapped, false);
+  assert.equal(evaluateProperty(property, 0.5), 50);
+});
+
+test("falls back to the current Timeline frame when a composed script faults", () => {
+  const source = "export function update(value) { return value.unsupportedMethod(); }";
+  const property: RuntimeProperty<number> = {
+    kind: "script",
+    defaultValue: 0,
+    scriptRef: source,
+    timeline: {
+      defaultValue: 0,
+      tracks: [{
+        keyframes: [
+          { time: 0, value: 0, easing: "linear" },
+          { time: 1, value: 1, easing: "linear" },
+        ],
+        duration: 1,
+        loop: false,
+        pingPong: false,
+      }],
+    },
+  };
+  const runtime = runtimeFor("composed-fault", "opacity", property);
+  assert.equal(runtime.register("composed-fault", ["opacity"], property)?.status, "mapped");
+  runtime.advance(0);
+  assert.equal(property.defaultValue, 0);
+  runtime.advance(0.5);
+  assert.equal(property.defaultValue, 0.5);
+  runtime.advance(1);
+  assert.equal(property.defaultValue, 1);
+  assert.equal(runtime.runtimeHealth.disabledBindings, 1);
+  runtime.advance(2);
+  assert.equal(property.defaultValue, 1);
 });
 
 test("uses a controlled Date and a fixed 60 Hz scheduler for vector shadow state", () => {
@@ -349,6 +422,53 @@ test("initializes the movable-origin profile from bounded position properties", 
   const runtime = runtimeFor("positioned", "origin", property);
   assert.equal(runtime.register("positioned", ["origin"], property)?.profile, "origin-drag");
   assert.deepEqual(property.defaultValue, [960, 540, -2]);
+});
+
+test("maps the real movable-origin writeback pattern on top of a Timeline base", () => {
+  const source = `${ORIGIN_DRAG_SOURCE.replace(
+    "if (isDragging) thisLayer.origin = event.worldPosition.add(dragOffset);",
+    `if (isDragging) {
+      thisLayer.origin = event.worldPosition.add(dragOffset);
+      scriptProperties.weizhix = thisLayer.origin.x;
+      scriptProperties.weizhiy = thisLayer.origin.y;
+      scriptProperties.weizhiz = thisLayer.origin.z;
+    }`,
+  )}
+    export function update(value) {
+      value.x = scriptProperties.weizhix;
+      value.y = scriptProperties.weizhiy;
+      value.z = scriptProperties.weizhiz;
+      return value;
+    }
+  `;
+  const property: RuntimeProperty<[number, number, number]> = {
+    kind: "script",
+    defaultValue: [1450, 540, 0],
+    scriptRef: source,
+    scriptProperties: { gifMove: true, weizhix: 960, weizhiy: 540, weizhiz: 0 },
+    timeline: {
+      defaultValue: [1450, 540, 0],
+      tracks: [{
+        keyframes: [
+          { time: 0, value: [1450, 540, 0], easing: "linear" },
+          { time: 1, value: [1500, 540, 0], easing: "linear" },
+        ],
+        duration: 1,
+        loop: false,
+        pingPong: false,
+      }],
+    },
+  };
+  const runtime = runtimeFor("real-positioned", "origin", property);
+  const registration = runtime.register("real-positioned", ["origin"], property);
+  assert.equal(registration?.status, "mapped");
+  assert.equal(registration?.profile, "origin-drag");
+  runtime.advance(0);
+  assert.deepEqual(property.defaultValue, [960, 540, 0]);
+  assert.equal(runtime.pointerDown("real-positioned", [950, 530, 0]), true);
+  assert.equal(runtime.pointerMove([1000, 600, 0], [1920, 1080]), true);
+  assert.deepEqual(property.defaultValue, [1010, 610, 0]);
+  assert.deepEqual(property.scriptProperties, { gifMove: true, weizhix: 1010, weizhiy: 610, weizhiz: 0 });
 });
 
 test("keeps click handlers outside the origin-drag profile deferred", () => {

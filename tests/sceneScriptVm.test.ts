@@ -187,6 +187,32 @@ test("queues only explicitly owned thisLayer mutations without changing the host
   assert.match(unrelated.reason ?? "", /owned binding whitelist/);
 });
 
+test("allows only explicitly owned invocation-local scriptProperties writes", () => {
+  const source = `
+    export function update(value) {
+      scriptProperties.weizhix = 42;
+      return scriptProperties.weizhix;
+    }
+  `;
+  assert.match(compileBoundedScriptModule(source).reason ?? "", /owned binding whitelist/);
+  const compiled = compileBoundedScriptModule(source, { writableScriptProperties: ["weizhix"] });
+  assert.ok(compiled.module, compiled.reason);
+  const scriptProperties = { weizhix: 10 };
+  const result = invokeBoundedScript(compiled.module!, "update", {
+    ...context(0),
+    scriptProperties,
+  }, createBoundedModuleState(compiled.module!));
+  assert.equal(result.value, 42);
+  assert.equal(result.trace.hostWrites, 1);
+  assert.deepEqual(scriptProperties, { weizhix: 10 });
+
+  const unrelated = compileBoundedScriptModule(
+    "export function update(value) { scriptProperties.other = 42; return value; }",
+    { writableScriptProperties: ["weizhix"] },
+  );
+  assert.match(unrelated.reason ?? "", /owned binding whitelist/);
+});
+
 test("exposes bounded NanoMusic media aliases as read-only VM Host snapshots", () => {
   const compiled = compileBoundedScriptModule(`
     export function update(value) {

@@ -64,6 +64,21 @@ export type SceneTextureDescriptor = {
   colorSpace: string;
   alphaMode: string;
   origin: string;
+  animation?: {
+    version: string;
+    frameWidth: number;
+    frameHeight: number;
+    totalDuration: number;
+    frames: {
+      imageIndex: number;
+      duration: number;
+      x: number;
+      y: number;
+      width: number;
+      height: number;
+    }[];
+  };
+  animationDiagnostic?: string;
 };
 
 export type SceneMaterialDependency = {

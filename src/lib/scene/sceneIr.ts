@@ -1,4 +1,4 @@
-import type { SceneManifest, SceneUserPropertyDefinition } from "../visualLibrary";
+import type { SceneManifest, SceneTextureDescriptor, SceneUserPropertyDefinition } from "../visualLibrary";
 import { recognizeDynamicTextBinding } from "./sceneDynamicText.ts";
 import type { DynamicTextBindingIR } from "./sceneDynamicText.ts";
 import { scanSceneScriptInventory } from "./sceneScriptInventory.ts";
@@ -7,7 +7,15 @@ import type { SceneScriptInventory } from "./sceneScriptInventory.ts";
 export type RuntimeProperty<T> =
   | { kind: "constant"; value: T }
   | { kind: "timeline"; defaultValue: T; tracks: TimelineTrack<T>[] }
-  | { kind: "script"; defaultValue: T; scriptRef?: string; scriptProperties?: Record<string, unknown>; scriptPropertyLinks?: Record<string, string> }
+  | {
+    kind: "script";
+    defaultValue: T;
+    scriptRef?: string;
+    scriptProperties?: Record<string, unknown>;
+    scriptPropertyLinks?: Record<string, string>;
+    timeline?: { defaultValue: T; tracks: TimelineTrack<T>[] };
+    scriptMapped?: boolean;
+  }
   | { kind: "user-property"; defaultValue: T; propertyName: string }
   | { kind: "user-condition"; defaultValue: T; inactiveValue: T; propertyName: string; condition: string };
 
@@ -74,7 +82,17 @@ export function segmentOrderedLayerEffects(effects: BuiltinEffectIR[], enabledEf
   }
   return segments;
 }
-export type SpriteSequenceIR = { columns: number; rows: number; frameCount: number; fps: number; loop: boolean };
+export type SpriteSequenceFrameIR = { imageIndex: number; duration: number; x: number; y: number; width: number; height: number };
+export type SpriteSequenceIR = {
+  columns: number;
+  rows: number;
+  frameCount: number;
+  fps: number;
+  loop: boolean;
+  textureSize?: [number, number];
+  totalDuration?: number;
+  frames?: SpriteSequenceFrameIR[];
+};
 export type ParticlePresetIR = {
   renderer: { kind: "sprite" } | { kind: "sprite-trail"; length: number; minLength: number; maxLength: number };
   rate: number;
@@ -220,6 +238,8 @@ function vector(value: unknown, length: number, fallback: number[]) {
     ? value
     : typeof value === "string"
       ? value.trim().split(/[\s,]+/)
+      : typeof value === "number" && Number.isFinite(value)
+        ? Array.from({ length }, () => value)
       : [];
   return Array.from({ length }, (_, index) => finite(source[index], fallback[index] ?? 0));
 }
@@ -232,21 +252,32 @@ function vec2(value: unknown, fallback: [number, number]): [number, number] {
   return vector(value, 2, fallback) as [number, number];
 }
 
+function decodeUserPropertyValue<T>(value: unknown, fallback: T): T {
+  if (Array.isArray(fallback) && fallback.every((component) => typeof component === "number" && Number.isFinite(component))) {
+    return vector(value, fallback.length, fallback) as T;
+  }
+  if (typeof fallback === "number") return finite(value, fallback) as T;
+  if (typeof fallback === "boolean") return (typeof value === "boolean" ? value : fallback) as T;
+  if (typeof fallback === "string") return (typeof value === "string" ? value : fallback) as T;
+  return fallback;
+}
+
 function runtimeProperty<T>(value: unknown, fallback: T, decode: (value: unknown, fallback: T) => T): RuntimeProperty<T> {
   if (!isRecord(value)) return { kind: "constant", value: decode(value, fallback) };
   const defaultValue = decode(value.value, fallback);
   const tracks = parseTimeline(value.timeline ?? value.animation, defaultValue, decode);
-  if (tracks.length > 0) return { kind: "timeline", defaultValue, tracks };
   if (typeof value.script === "string") {
     const metadata = safeScriptProperties(value.scriptproperties);
     return {
       kind: "script",
-      defaultValue,
+      defaultValue: tracks.length > 0 ? evaluateTimelineTracks(defaultValue, tracks, 0) : defaultValue,
       scriptRef: value.script,
       scriptProperties: metadata.values,
       ...(Object.keys(metadata.links).length > 0 ? { scriptPropertyLinks: metadata.links } : {}),
+      ...(tracks.length > 0 ? { timeline: { defaultValue, tracks } } : {}),
     };
   }
+  if (tracks.length > 0) return { kind: "timeline", defaultValue, tracks };
   const propertyName = typeof value.property === "string" ? value.property : typeof value.user === "string" ? value.user : undefined;
   if (propertyName) return { kind: "user-property", defaultValue, propertyName };
   const conditionalUser = isRecord(value.user) ? value.user : undefined;
@@ -760,6 +791,76 @@ function inferredMaterialSpriteSequence(
   return { columns, rows, frameCount, fps: 30, loop: true };
 }
 
+function textureAnimationSequence(
+  nodeId: string,
+  nodeName: string | undefined,
+  texture: SceneTextureDescriptor,
+  diagnostics: SceneDiagnostic[],
+): SpriteSequenceIR | undefined {
+  const animation = texture.animation;
+  if (!animation || animation.frames.length <= 1 || animation.frames.length > 4_096) return undefined;
+  if (animation.frames.some((frame) => frame.imageIndex !== 0)) {
+    diagnostics.push({
+      code: "SpriteSheetMultiImageUnsupported",
+      severity: "warning",
+      nodeId,
+      message: `节点 ${nodeName ?? nodeId} 的 ${animation.version} 引用了多个 TEX 图像，当前仅支持单图集帧序列。`,
+    });
+    return undefined;
+  }
+  const frames = animation.frames.flatMap((frame): SpriteSequenceFrameIR[] => {
+    const values = [frame.duration, frame.x, frame.y, frame.width, frame.height];
+    if (values.some((value) => !Number.isFinite(value)) || frame.duration <= 0 || frame.width <= 0 || frame.height <= 0) return [];
+    if (frame.x < 0 || frame.y < 0 || frame.x + frame.width > texture.width + 0.5 || frame.y + frame.height > texture.height + 0.5) return [];
+    return [{ ...frame }];
+  });
+  if (frames.length !== animation.frames.length) return undefined;
+  const totalDuration = frames.reduce((total, frame) => total + frame.duration, 0);
+  if (!Number.isFinite(totalDuration) || totalDuration <= 0 || totalDuration > 3_600) return undefined;
+  const columns = Math.max(1, Math.round(texture.width / Math.max(1, animation.frameWidth)));
+  const rows = Math.max(1, Math.round(texture.height / Math.max(1, animation.frameHeight)));
+  diagnostics.push({
+    code: "SpriteSheetMetadataMapped",
+    severity: "warning",
+    nodeId,
+    message: `节点 ${nodeName ?? nodeId} 已按 ${animation.version} 的 ${frames.length} 帧、${totalDuration.toFixed(3)} 秒真实时序映射。`,
+  });
+  return {
+    columns,
+    rows,
+    frameCount: frames.length,
+    fps: frames.length / totalDuration,
+    loop: true,
+    textureSize: [texture.width, texture.height],
+    totalDuration,
+    frames,
+  };
+}
+
+export function evaluateSpriteSequenceFrame(sequence: SpriteSequenceIR, timeSeconds: number) {
+  const safeTime = Math.max(0, Number.isFinite(timeSeconds) ? timeSeconds : 0);
+  if (sequence.frames?.length === sequence.frameCount && sequence.frames.length > 0) {
+    const totalDuration = sequence.totalDuration ?? sequence.frames.reduce((total, frame) => total + frame.duration, 0);
+    if (Number.isFinite(totalDuration) && totalDuration > 0) {
+      const localTime = sequence.loop
+        ? ((safeTime % totalDuration) + totalDuration) % totalDuration
+        : Math.min(safeTime, totalDuration);
+      if (!sequence.loop && localTime >= totalDuration) {
+        const index = sequence.frames.length - 1;
+        return { index, frame: sequence.frames[index] };
+      }
+      let cursor = 0;
+      for (let index = 0; index < sequence.frames.length; index += 1) {
+        cursor += sequence.frames[index].duration;
+        if (localTime < cursor || index === sequence.frames.length - 1) return { index, frame: sequence.frames[index] };
+      }
+    }
+  }
+  const rawFrame = Math.floor(safeTime * sequence.fps);
+  const index = sequence.loop ? rawFrame % sequence.frameCount : Math.min(rawFrame, sequence.frameCount - 1);
+  return { index, frame: undefined };
+}
+
 function namedRecord(source: unknown, name: string) {
   return (Array.isArray(source) ? source : []).find((value) => isRecord(value) && String(value.name ?? "").toLowerCase() === name) as JsonRecord | undefined;
 }
@@ -917,7 +1018,7 @@ export function parseSceneIr(
     Math.max(1, finite(projection.width, 1920)),
     Math.max(1, finite(projection.height, 1080)),
   ];
-  const clear = vec3(general.clearcolor, [0, 0, 0]);
+  const clear = evaluateProperty(runtimeProperty(general.clearcolor, [0, 0, 0], vec3), 0, userPropertyValues);
   const clearColor: [number, number, number, number] = [clear[0], clear[1], clear[2], general.clearenabled === false ? 0 : 1];
   const dependencyByNode = new Map(manifest?.dependencies.nodes.map((node) => [node.id, node]) ?? []);
   const materialByPath = new Map(manifest?.dependencies.materials.map((material) => [material.path.toLocaleLowerCase(), material]) ?? []);
@@ -943,10 +1044,10 @@ export function parseSceneIr(
     const conflictingProperties = Object.entries(object).slice(0, 128).flatMap(([propertyName, value]) => componentTimelineWithScript(value) ? [propertyName] : []);
     if (conflictingProperties.length > 0) {
       diagnostics.push({
-        code: "TimelineScriptCompositionDeferred",
+        code: "TimelineScriptCompositionMapped",
         severity: "warning",
         nodeId: id,
-        message: `节点 ${name ?? id} 的 ${conflictingProperties.join(", ")} 同时包含分通道 Timeline 与 SceneScript；当前由 Timeline 驱动，脚本输入叠加留待组合运行时。`,
+        message: `节点 ${name ?? id} 的 ${conflictingProperties.join(", ")} 已保留 Timeline → SceneScript 逐帧组合；脚本未映射或故障时回退到当前 Timeline 帧。`,
       });
     }
     if (sourceType === "particle") {
@@ -1110,8 +1211,18 @@ export function parseSceneIr(
     let sequence = spriteSequence(object);
     if (!sequence && baseMaterial?.spriteSheet) {
       const texture = textureAssetByPath.get(textureId.toLocaleLowerCase())?.texture;
+      if (texture?.animationDiagnostic) {
+        diagnostics.push({
+          code: "SpriteSheetMetadataInvalid",
+          severity: "warning",
+          nodeId: id,
+          message: `节点 ${name ?? id} 的 TEXS 元数据已隔离：${texture.animationDiagnostic}`,
+        });
+      }
       sequence = texture
-        ? inferredMaterialSpriteSequence(id, name, size, texture.width, texture.height, diagnostics)
+        ? texture.animation
+          ? textureAnimationSequence(id, name, texture, diagnostics)
+          : inferredMaterialSpriteSequence(id, name, size, texture.width, texture.height, diagnostics)
         : undefined;
       if (!sequence) {
         return { kind: "unsupported", id, name, sourceType, reason: "SpriteSheet grid could not be inferred safely." };
@@ -1278,7 +1389,7 @@ export function evaluateProperty<T>(property: RuntimeProperty<T>, timeSeconds = 
   if (property.kind === "constant") return property.value;
   if (property.kind === "user-property") {
     return Object.prototype.hasOwnProperty.call(userPropertyValues, property.propertyName)
-      ? userPropertyValues[property.propertyName] as T
+      ? decodeUserPropertyValue(userPropertyValues[property.propertyName], property.defaultValue)
       : property.defaultValue;
   }
   if (property.kind === "user-condition") {
@@ -1289,9 +1400,25 @@ export function evaluateProperty<T>(property: RuntimeProperty<T>, timeSeconds = 
       || (property.condition === "0" && actual === false);
     return matches ? property.defaultValue : property.inactiveValue;
   }
-  if (property.kind !== "timeline" || property.tracks.length === 0) return property.defaultValue;
-  const track = property.tracks[0];
-  if (track.keyframes.length === 1 || track.duration <= 0) return track.keyframes[0]?.value ?? property.defaultValue;
+  if (property.kind === "script") {
+    if (property.timeline && property.scriptMapped !== true) {
+      return evaluateTimelineTracks(property.timeline.defaultValue, property.timeline.tracks, timeSeconds);
+    }
+    return property.defaultValue;
+  }
+  return evaluateTimelineTracks(property.defaultValue, property.tracks, timeSeconds);
+}
+
+export function evaluateScriptTimelineBase<T>(property: Extract<RuntimeProperty<T>, { kind: "script" }>, timeSeconds = 0): T {
+  return property.timeline
+    ? evaluateTimelineTracks(property.timeline.defaultValue, property.timeline.tracks, timeSeconds)
+    : property.defaultValue;
+}
+
+function evaluateTimelineTracks<T>(defaultValue: T, tracks: TimelineTrack<T>[], timeSeconds: number): T {
+  if (tracks.length === 0) return defaultValue;
+  const track = tracks[0];
+  if (track.keyframes.length === 1 || track.duration <= 0) return track.keyframes[0]?.value ?? defaultValue;
   let localTime = Math.max(0, timeSeconds);
   if (track.loop) {
     const period = track.pingPong ? track.duration * 2 : track.duration;
@@ -1301,8 +1428,8 @@ export function evaluateProperty<T>(property: RuntimeProperty<T>, timeSeconds = 
     localTime = Math.min(localTime, track.duration);
   }
   const nextIndex = track.keyframes.findIndex((frame) => frame.time >= localTime);
-  if (nextIndex <= 0) return track.keyframes[0]?.value ?? property.defaultValue;
-  if (nextIndex < 0) return track.keyframes.at(-1)?.value ?? property.defaultValue;
+  if (nextIndex <= 0) return track.keyframes[0]?.value ?? defaultValue;
+  if (nextIndex < 0) return track.keyframes.at(-1)?.value ?? defaultValue;
   const previous = track.keyframes[nextIndex - 1];
   const next = track.keyframes[nextIndex];
   const span = Math.max(Number.EPSILON, next.time - previous.time);

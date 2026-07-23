@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import type { AudioNodeIR, BuiltinEffectIR, GroupNodeIR, ImageNodeIR, ParticleNodeIR, RuntimeProperty, SceneIR, SceneDiagnostic } from "./sceneIr";
-import { evaluateIrisOffset, evaluateProperty, evaluateScrollUv, isBuiltinEffectEnabled, partitionLocalShakeEffects, segmentOrderedLayerEffects } from "./sceneIr";
+import { evaluateIrisOffset, evaluateProperty, evaluateScrollUv, evaluateSpriteSequenceFrame, isBuiltinEffectEnabled, partitionLocalShakeEffects, segmentOrderedLayerEffects } from "./sceneIr";
 import { evaluateDynamicText } from "./sceneDynamicText.ts";
 import type { SceneAudioFrame } from "./sceneAudioBridge";
 import { silentSceneAudioFrame } from "./sceneAudioBridge";
@@ -529,7 +529,16 @@ export class SceneRuntime {
       if (node.sequence || scrollEffects.length > 0) {
         nodeTexture = texture.clone();
         nodeTexture.needsUpdate = true;
-        if (node.sequence) nodeTexture.repeat.set(1 / node.sequence.columns, 1 / node.sequence.rows);
+        if (node.sequence) {
+          const initialFrame = evaluateSpriteSequenceFrame(node.sequence, 0).frame;
+          const textureSize = node.sequence.textureSize;
+          if (initialFrame && textureSize) {
+            nodeTexture.repeat.set(initialFrame.width / textureSize[0], initialFrame.height / textureSize[1]);
+            nodeTexture.offset.set(initialFrame.x / textureSize[0], 1 - (initialFrame.y + initialFrame.height) / textureSize[1]);
+          } else {
+            nodeTexture.repeat.set(1 / node.sequence.columns, 1 / node.sequence.rows);
+          }
+        }
         if (scrollEffects.length > 0) {
           nodeTexture.wrapS = THREE.RepeatWrapping;
           nodeTexture.wrapT = THREE.RepeatWrapping;
@@ -537,8 +546,9 @@ export class SceneRuntime {
         this.textures.add(nodeTexture);
       }
       const image = nodeTexture.image as { width?: number; height?: number } | undefined;
-      const imageWidth = (image?.width || node.size[0]) / (node.sequence?.columns ?? 1);
-      const imageHeight = (image?.height || node.size[1]) / (node.sequence?.rows ?? 1);
+      const firstSequenceFrame = node.sequence ? evaluateSpriteSequenceFrame(node.sequence, 0).frame : undefined;
+      const imageWidth = firstSequenceFrame?.width ?? (image?.width || node.size[0]) / (node.sequence?.columns ?? 1);
+      const imageHeight = firstSequenceFrame?.height ?? (image?.height || node.size[1]) / (node.sequence?.rows ?? 1);
       const [planeWidth, planeHeight] = fittedSize(node.size[0], node.size[1], imageWidth, imageHeight, node.fitMode);
       const geometry = new THREE.PlaneGeometry(planeWidth, planeHeight);
       const color = evaluateProperty(node.color, 0, this.userPropertyValues);
@@ -970,7 +980,7 @@ export class SceneRuntime {
       || source.rasterText?.dynamicBinding !== undefined
       || source.sequence !== undefined
       || source.effects.length > 0
-      || [source.visible, source.position, source.scale, source.rotation, source.opacity, source.color, source.brightness].some((property) => property.kind === "timeline"));
+      || [source.visible, source.position, source.scale, source.rotation, source.opacity, source.color, source.brightness].some((property) => property.kind === "timeline" || (property.kind === "script" && property.timeline !== undefined)));
     this.applyFrame();
     this.resize(this.width, this.height);
     this.startLoop();
@@ -1035,6 +1045,14 @@ export class SceneRuntime {
 
   setUserPropertyValues(values: Readonly<Record<string, unknown>>) {
     this.userPropertyValues = { ...values };
+    this.syncSceneScriptNodeHosts();
+    if (this.scriptCore.setUserPropertyValues(this.userPropertyValues)) {
+      this.applyFrame();
+      this.render();
+    }
+  }
+
+  private syncSceneScriptNodeHosts() {
     for (const { source } of this.nodes.values()) this.scriptCore.registerNodeIdentity(source.id, source.name, {
       visible: evaluateProperty(source.visible, this.elapsedSeconds, this.userPropertyValues),
       origin: evaluateProperty(source.position, this.elapsedSeconds, this.userPropertyValues),
@@ -1054,10 +1072,6 @@ export class SceneRuntime {
       visible: evaluateProperty(source.visible, this.elapsedSeconds, this.userPropertyValues),
       origin: evaluateProperty(source.position, this.elapsedSeconds, this.userPropertyValues),
     }, source.kind);
-    if (this.scriptCore.setUserPropertyValues(this.userPropertyValues)) {
-      this.applyFrame();
-      this.render();
-    }
   }
 
   resize(width: number, height: number) {
@@ -1246,6 +1260,7 @@ export class SceneRuntime {
   };
 
   private applyFrame(deltaSeconds = 0) {
+    this.syncSceneScriptNodeHosts();
     this.scriptCore.advance(this.elapsedSeconds, new Date(), this.audioFrame, this.audioIntensity, deltaSeconds);
     for (const runtimeGroup of this.groupNodes.values()) {
       const { source } = runtimeGroup;
@@ -1365,21 +1380,31 @@ export class SceneRuntime {
       }
       let frameOffsetX = 0;
       let frameOffsetY = 0;
+      let frameRepeatX = 1;
+      let frameRepeatY = 1;
       if (node.sequence) {
-        const rawFrame = Math.floor(this.elapsedSeconds * node.sequence.fps);
-        const frame = node.sequence.loop ? rawFrame % node.sequence.frameCount : Math.min(rawFrame, node.sequence.frameCount - 1);
-        const column = frame % node.sequence.columns;
-        const row = Math.floor(frame / node.sequence.columns);
-        frameOffsetX = column / node.sequence.columns;
-        frameOffsetY = 1 - (row + 1) / node.sequence.rows;
+        const selected = evaluateSpriteSequenceFrame(node.sequence, this.elapsedSeconds);
+        if (selected.frame && node.sequence.textureSize) {
+          const [textureWidth, textureHeight] = node.sequence.textureSize;
+          frameRepeatX = selected.frame.width / textureWidth;
+          frameRepeatY = selected.frame.height / textureHeight;
+          frameOffsetX = selected.frame.x / textureWidth;
+          frameOffsetY = 1 - (selected.frame.y + selected.frame.height) / textureHeight;
+        } else {
+          const column = selected.index % node.sequence.columns;
+          const row = Math.floor(selected.index / node.sequence.columns);
+          frameRepeatX = 1 / node.sequence.columns;
+          frameRepeatY = 1 / node.sequence.rows;
+          frameOffsetX = column / node.sequence.columns;
+          frameOffsetY = 1 - (row + 1) / node.sequence.rows;
+        }
+        runtimeNode.texture.repeat.set(frameRepeatX, frameRepeatY);
         runtimeNode.texture.offset.set(frameOffsetX, frameOffsetY);
       }
       if (runtimeNode.scrollEffect) {
         const scroll = evaluateScrollUv(runtimeNode.scrollEffect, this.elapsedSeconds, this.userPropertyValues);
-        const columns = node.sequence?.columns ?? 1;
-        const rows = node.sequence?.rows ?? 1;
-        runtimeNode.texture.repeat.set(scroll.repeat[0] / columns, scroll.repeat[1] / rows);
-        runtimeNode.texture.offset.set(frameOffsetX + scroll.offset[0] / columns, frameOffsetY + scroll.offset[1] / rows);
+        runtimeNode.texture.repeat.set(scroll.repeat[0] * frameRepeatX, scroll.repeat[1] * frameRepeatY);
+        runtimeNode.texture.offset.set(frameOffsetX + scroll.offset[0] * frameRepeatX, frameOffsetY + scroll.offset[1] * frameRepeatY);
       }
       for (const animationMaterial of runtimeNode.animationMaterials) {
         animationMaterial.uniforms.uUvRepeat?.value.set(runtimeNode.texture.repeat.x, runtimeNode.texture.repeat.y);

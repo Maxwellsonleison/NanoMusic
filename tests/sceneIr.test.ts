@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { evaluateIrisOffset, evaluateProperty, evaluateScrollUv, isBuiltinEffectEnabled, parseSceneIr, partitionLocalShakeEffects, segmentOrderedLayerEffects } from "../src/lib/scene/sceneIr.ts";
+import { evaluateIrisOffset, evaluateProperty, evaluateScrollUv, evaluateSpriteSequenceFrame, isBuiltinEffectEnabled, parseSceneIr, partitionLocalShakeEffects, segmentOrderedLayerEffects } from "../src/lib/scene/sceneIr.ts";
 
 const manifest = {
   dependencies: {
@@ -46,7 +46,7 @@ test("evaluates looping typed timelines with interpolation", () => {
   assert.equal(evaluateProperty(node.opacity, 2.5), 0.25);
 });
 
-test("maps bounded Wallpaper Engine component timelines and reports script composition", () => {
+test("preserves bounded component timelines as the input stage of SceneScript composition", () => {
   const ir = parseSceneIr({
     objects: [{
       id: 16,
@@ -67,12 +67,14 @@ test("maps bounded Wallpaper Engine component timelines and reports script compo
   const node = ir.nodes[0];
   assert.equal(node.kind, "image");
   if (node.kind !== "image") return;
-  assert.equal(node.position.kind, "timeline");
+  assert.equal(node.position.kind, "script");
+  if (node.position.kind !== "script") return;
+  assert.equal(node.position.timeline?.tracks.length, 1);
   assert.deepEqual(evaluateProperty(node.position, 0), [1450, 540, 0]);
   assert.deepEqual(evaluateProperty(node.position, 1.5), [1205, 540, 0]);
   assert.deepEqual(evaluateProperty(node.position, 3), [960, 540, 0]);
   assert.deepEqual(evaluateProperty(node.position, 4), [960, 540, 0]);
-  assert.ok(ir.diagnostics.some((diagnostic) => diagnostic.code === "TimelineScriptCompositionDeferred" && diagnostic.nodeId === "16"));
+  assert.ok(ir.diagnostics.some((diagnostic) => diagnostic.code === "TimelineScriptCompositionMapped" && diagnostic.nodeId === "16"));
 });
 
 test("maps standard Scroll with user-controlled speed and visibility", () => {
@@ -174,6 +176,46 @@ test("infers a material-declared Puppet sprite sheet only from an exact texture 
   assert.deepEqual(node.sequence, { columns: 10, rows: 8, frameCount: 80, fps: 30, loop: true });
   assert.equal(node.puppetPath, "models/c010_idle00_puppet.mdl");
   assert.ok(ir.diagnostics.some((diagnostic) => diagnostic.code === "PuppetSpriteSheetFallback"));
+});
+
+test("prefers TEXS frame rectangles and variable durations over grid FPS inference", () => {
+  const texsManifest = {
+    assets: [{ path: "materials/c010_idle00.tex", texture: {
+      width: 12,
+      height: 4,
+      animation: {
+        version: "TEXS0003",
+        frameWidth: 4,
+        frameHeight: 4,
+        totalDuration: 0.12,
+        frames: [
+          { imageIndex: 0, duration: 0.03, x: 0, y: 0, width: 4, height: 4 },
+          { imageIndex: 0, duration: 0.07, x: 4, y: 0, width: 4, height: 4 },
+          { imageIndex: 0, duration: 0.02, x: 8, y: 0, width: 4, height: 4 },
+        ],
+      },
+    } }],
+    dependencies: {
+      nodes: [{ id: "13", materials: ["materials/c010_idle00.json"], compatibility: "supported-with-effect-fallback" }],
+      materials: [{
+        path: "materials/c010_idle00.json", blendMode: "translucent", spriteSheet: true,
+        textures: [{ path: "materials/c010_idle00.tex", slot: "pass0[0]" }], shaders: [], referencedByNodes: ["13"],
+      }],
+    },
+  } as never;
+  const ir = parseSceneIr({ objects: [{ id: 13, image: "models/c010_idle00.json", size: "4 4" }] }, texsManifest);
+  const node = ir.nodes[0];
+  assert.equal(node.kind, "image");
+  if (node.kind !== "image" || !node.sequence) return;
+  assert.equal(node.sequence.frameCount, 3);
+  assert.equal(node.sequence.totalDuration, 0.12000000000000001);
+  assert.deepEqual(node.sequence.textureSize, [12, 4]);
+  assert.equal(evaluateSpriteSequenceFrame(node.sequence, 0.029).index, 0);
+  assert.equal(evaluateSpriteSequenceFrame(node.sequence, 0.03).index, 1);
+  assert.equal(evaluateSpriteSequenceFrame(node.sequence, 0.099).index, 1);
+  assert.equal(evaluateSpriteSequenceFrame(node.sequence, 0.1).index, 2);
+  assert.equal(evaluateSpriteSequenceFrame(node.sequence, 0.121).index, 0);
+  assert.ok(ir.diagnostics.some((diagnostic) => diagnostic.code === "SpriteSheetMetadataMapped"));
 });
 
 test("isolates a declared sprite sheet whose texture is not an exact node-sized grid", () => {
@@ -386,6 +428,29 @@ test("resolves node runtime properties from project user-property values", () =>
   if (node.kind !== "image") return;
   assert.deepEqual(node.visible, { kind: "user-property", defaultValue: false, propertyName: "layer" });
   assert.equal(evaluateProperty(node.visible, 0, ir.userPropertyValues), true);
+});
+
+test("decodes Wallpaper Engine scalar and string user properties into typed vectors", () => {
+  const ir = parseSceneIr({
+    general: { clearcolor: { user: "schemeColor", value: "0 0 0" }, clearenabled: true },
+    objects: [{
+    id: 16,
+    image: "models/character.json",
+    size: "419 900",
+    scale: { user: "characterScale", value: "1 1 1" },
+    color: { user: "backgroundColor", value: "1 1 1" },
+    }],
+  }, manifest, {}, {
+    characterScale: { type: "slider", value: 0.75 },
+    backgroundColor: { type: "color", value: "0.25 0.5 0.75" },
+    schemeColor: { type: "color", value: "0.5 0.125 0.25" },
+  });
+  const node = ir.nodes[0];
+  assert.equal(node.kind, "image");
+  if (node.kind !== "image") return;
+  assert.deepEqual(evaluateProperty(node.scale, 0, ir.userPropertyValues), [0.75, 0.75, 0.75]);
+  assert.deepEqual(evaluateProperty(node.color, 0, ir.userPropertyValues), [0.25, 0.5, 0.75]);
+  assert.deepEqual(ir.clearColor, [0.5, 0.125, 0.25, 1]);
 });
 
 test("preserves safe script-property values and user-property links for input profiles", () => {

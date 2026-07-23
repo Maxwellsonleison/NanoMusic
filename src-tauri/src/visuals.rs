@@ -968,6 +968,13 @@ fn build_scene_manifest(
                 .and_then(|path| fs::read(path).ok());
             match source.as_deref().map(inspect_tex) {
                 Some(Ok(descriptor)) => {
+                    if let Some(error) = &descriptor.animation_diagnostic {
+                        diagnostics.push(SceneDiagnostic {
+                            code: "TextureAnimationMetadataUnreadable".to_string(),
+                            severity: "warning".to_string(),
+                            message: format!("无法读取 {} 的 TEXS 动画元数据：{error}", entry.path),
+                        });
+                    }
                     push_unique(
                         &mut capabilities.texture_formats,
                         texture_format_name(&descriptor.format),
@@ -1793,6 +1800,21 @@ mod tests {
             .materials
             .iter()
             .any(|material| !material.shaders.is_empty()));
+        if let Some(texture) = manifest
+            .assets
+            .iter()
+            .find(|asset| asset.path.ends_with("c010_idle00.tex"))
+            .and_then(|asset| asset.texture.as_ref())
+        {
+            let animation = texture
+                .animation
+                .as_ref()
+                .expect("c010 TEXS animation metadata");
+            assert_eq!(animation.version, "TEXS0003");
+            assert_eq!((animation.frame_width, animation.frame_height), (419, 900));
+            assert_eq!(animation.frames.len(), 80);
+            assert!((animation.total_duration - 2.4).abs() < 0.001);
+        }
 
         fs::remove_dir_all(output).unwrap();
     }

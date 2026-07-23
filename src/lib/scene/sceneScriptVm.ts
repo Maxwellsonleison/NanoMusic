@@ -9,6 +9,7 @@ export type ScriptOpcode =
   | { kind: "store"; scope: Exclude<Scope, "host">; name: string; operator: string }
   | { kind: "store-shared-member"; name: string; operator: string }
   | { kind: "store-this-layer-member"; name: "origin" | "position"; operator: string }
+  | { kind: "store-script-property"; name: string; operator: string }
   | { kind: "array"; length: number }
   | { kind: "member"; name?: string; computed: boolean }
   | { kind: "store-value-member"; name: "x" | "y" | "z" | "w"; operator: string }
@@ -88,6 +89,7 @@ export type ScriptVmResult = { value: unknown; trace: ScriptVmTrace; hostMutatio
 
 export type CompileBoundedScriptOptions = {
   writableThisLayerMembers?: readonly ("origin" | "position")[];
+  writableScriptProperties?: readonly string[];
   allowSceneAudioActions?: boolean;
 };
 
@@ -210,7 +212,14 @@ function collectLocals(statementValue: unknown, result = new Set<string>()) {
   return result;
 }
 
-function compileFunction(nodeValue: unknown, moduleNames: ReadonlySet<string>, hostNames: ReadonlySet<string>, writableThisLayerMembers: ReadonlySet<string>, budget: { nodes: number }): BoundedScriptFunction {
+function compileFunction(
+  nodeValue: unknown,
+  moduleNames: ReadonlySet<string>,
+  hostNames: ReadonlySet<string>,
+  writableThisLayerMembers: ReadonlySet<string>,
+  writableScriptProperties: ReadonlySet<string>,
+  budget: { nodes: number },
+): BoundedScriptFunction {
   const declaration = ast(nodeValue);
   const identifier = ast(declaration.id);
   if (identifier.type !== "Identifier") throw new VmFault("anonymous exports are not supported");
@@ -362,6 +371,12 @@ function compileFunction(nodeValue: unknown, moduleNames: ReadonlySet<string>, h
         emit({ kind: "store-this-layer-member", name, operator: String(assignment.operator) });
         return;
       }
+      if (target.type === "MemberExpression" && ast(target.object).type === "Identifier" && ast(target.object).name === "scriptProperties") {
+        const name = staticMemberName(target);
+        if (!name || FORBIDDEN_MEMBERS.has(name) || !writableScriptProperties.has(name)) throw new VmFault("scriptProperties assignment is outside the owned binding whitelist");
+        emit({ kind: "store-script-property", name, operator: String(assignment.operator) });
+        return;
+      }
       throw new VmFault("assignment target is not allowed");
     }
     if (item.type === "IfStatement") {
@@ -397,6 +412,7 @@ export function compileBoundedScriptModule(source: string, options: CompileBound
     const declarations: AstNode[] = [];
     const hostNames = new Set(HOST_NAMES);
     const writableThisLayerMembers = new Set(options.writableThisLayerMembers ?? []);
+    const writableScriptProperties = new Set((options.writableScriptProperties ?? []).filter((name) => /^[A-Za-z_$][\w$]*$/.test(name) && !FORBIDDEN_MEMBERS.has(name)).slice(0, 16));
     const weMathBindings: string[] = [];
     for (const statementValue of root.body as unknown[]) {
       const statement = ast(statementValue);
@@ -429,7 +445,7 @@ export function compileBoundedScriptModule(source: string, options: CompileBound
     const budget = { nodes: 0 };
     const functions: Record<string, BoundedScriptFunction> = Object.create(null);
     for (const declaration of declarations) {
-      const compiled = compileFunction(declaration, moduleNames, hostNames, writableThisLayerMembers, budget);
+      const compiled = compileFunction(declaration, moduleNames, hostNames, writableThisLayerMembers, writableScriptProperties, budget);
       functions[compiled.name] = compiled;
     }
     if (Object.keys(functions).length === 0) throw new VmFault("no exported handler was found");
@@ -681,6 +697,10 @@ export function invokeBoundedScript(module: BoundedScriptModule, exportName: str
       const value = cloneValue(combine(opcode.operator, layer[opcode.name], pop()));
       layer[opcode.name] = value;
       hostMutations.push({ target: "thisLayer", property: opcode.name, value });
+    } else if (opcode.kind === "store-script-property") {
+      if (++trace.hostWrites > 16) throw new VmFault("host mutation budget exceeded");
+      const properties = hosts.scriptProperties as Record<string, unknown>;
+      properties[opcode.name] = cloneValue(combine(opcode.operator, properties[opcode.name], pop()));
     } else if (opcode.kind === "array") stack.push(cloneValue(stack.splice(stack.length - opcode.length, opcode.length)));
     else if (opcode.kind === "member") {
       const name = opcode.computed ? String(pop()) : String(opcode.name);

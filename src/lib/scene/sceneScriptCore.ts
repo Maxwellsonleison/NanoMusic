@@ -1,5 +1,6 @@
 import { parse } from "acorn";
 
+import { evaluateScriptTimelineBase } from "./sceneIr.ts";
 import type { RuntimeProperty } from "./sceneIr.ts";
 import type { SceneAudioFrame } from "./sceneAudioBridge.ts";
 import { createSceneScriptMediaSnapshot, validateSceneScriptMutations } from "./sceneScriptCompatibility.ts";
@@ -687,6 +688,9 @@ export class SceneScriptCoreRuntime {
   }
 
   reset(inventory: SceneScriptInventory, userPropertyValues: Readonly<Record<string, unknown>> = {}) {
+    for (const property of this.entries.keys()) {
+      if (property.kind === "script") property.scriptMapped = false;
+    }
     this.entries.clear();
     this.nodeHosts.clear();
     this.nodeNames.clear();
@@ -790,6 +794,20 @@ export class SceneScriptCoreRuntime {
   private captureNodeProperty(nodeId: string, bindingPaths: readonly string[], property: RuntimeProperty<unknown>) {
     const value = property.kind === "constant" ? property.value : property.defaultValue;
     for (const path of bindingPaths) if (/^[A-Za-z_$][\w$]*$/.test(path)) this.syncNodeHost(nodeId, path, value);
+  }
+
+  private activateEntry<T>(property: Extract<RuntimeProperty<T>, { kind: "script" }>, entry: RuntimeEntry) {
+    property.scriptMapped = true;
+    this.entries.set(property as RuntimeProperty<unknown>, entry);
+  }
+
+  private resetTimelineFrameBase(entry: RuntimeEntry, runtimeSeconds: number) {
+    if (!entry.property.timeline) return false;
+    const frameBase = evaluateScriptTimelineBase(entry.property, runtimeSeconds);
+    entry.shadowValue = cloneValue(frameBase);
+    entry.property.defaultValue = cloneValue(frameBase);
+    this.syncNodeHost(entry.binding.nodeId, entry.binding.targetProperty, frameBase);
+    return true;
   }
 
   private layerHost(entry: CoreEntry | MediaEventEntry | InputEventVmEntry) {
@@ -1205,7 +1223,7 @@ export class SceneScriptCoreRuntime {
         moduleState: createBoundedModuleState(lowered.module),
         lifecycleFaults: 0,
       };
-      this.entries.set(property as RuntimeProperty<unknown>, entry);
+      this.activateEntry(property, entry);
       this.dispatchInit(entry);
       this.dispatchUserProperties(entry, this.userPropertyEvent({}, this.userPropertyValues, true));
       return {
@@ -1224,7 +1242,16 @@ export class SceneScriptCoreRuntime {
       if (!Array.isArray(property.defaultValue) || property.defaultValue.length < 3 || !property.defaultValue.every((value) => typeof value === "number" && Number.isFinite(value))) {
         return { status: "deferred", bindingId: binding.id, reason: "origin drag requires a finite Vec3 binding" };
       }
-      const lowered = compileBoundedScriptModule(property.scriptRef, { writableThisLayerMembers: ["origin"] });
+      const writablePositionProperties = drag.initializesFromPositionProperties
+        ? ["weizhix", "weizhiy", "weizhiz"].filter((name) => Object.prototype.hasOwnProperty.call(property.scriptProperties ?? {}, name))
+        : [];
+      if (drag.initializesFromPositionProperties && writablePositionProperties.length !== 3) {
+        return { status: "deferred", bindingId: binding.id, reason: "origin drag position properties are incomplete" };
+      }
+      const lowered = compileBoundedScriptModule(property.scriptRef, {
+        writableThisLayerMembers: ["origin"],
+        writableScriptProperties: writablePositionProperties,
+      });
       if (!lowered.module) return { status: "deferred", bindingId: binding.id, reason: `origin-drag VM lowering failed: ${lowered.reason ?? "unknown error"}` };
       if (!lowered.module.functions.cursorDown || !lowered.module.functions.cursorMove || !lowered.module.functions.cursorUp
         || !lowered.module.hostCapabilities.writableThisLayerMembers.includes("origin")) {
@@ -1248,7 +1275,7 @@ export class SceneScriptCoreRuntime {
         hovered: false,
         pressed: false,
       };
-      this.entries.set(property as RuntimeProperty<unknown>, entry);
+      this.activateEntry(property, entry);
       this.dispatchInit(entry);
       this.dispatchUserProperties(entry, this.userPropertyEvent({}, this.userPropertyValues, true));
       if (lowered.module.functions.update) {
@@ -1291,7 +1318,7 @@ export class SceneScriptCoreRuntime {
         hovered: false,
         pressed: false,
       };
-      this.entries.set(property as RuntimeProperty<unknown>, entry);
+      this.activateEntry(property, entry);
       this.dispatchInit(entry);
       this.dispatchUserProperties(entry, this.userPropertyEvent({}, this.userPropertyValues, true));
       return { status: "mapped", profile: "hover-scale", bindingId: binding.id, compatibilityDomain, compileSource: "profile-fast-compiler", executionRuntime: "opcode-vm", reason: "WEMath.mix lowered to bounded VM intrinsic" };
@@ -1317,7 +1344,7 @@ export class SceneScriptCoreRuntime {
           lifecycleFaults: 0,
           mediaUpdatePolicy: "snapshot",
         };
-        this.entries.set(property as RuntimeProperty<unknown>, entry);
+        this.activateEntry(property, entry);
         this.dispatchInit(entry);
         this.dispatchUserProperties(entry, this.userPropertyEvent({}, this.userPropertyValues, true));
         try { this.applyVmUpdate(entry, this.latestRuntimeSeconds, this.latestFrameTimeSeconds, this.latestDate); }
@@ -1366,7 +1393,7 @@ export class SceneScriptCoreRuntime {
           hovered: false,
           pressed: false,
         };
-        this.entries.set(property as RuntimeProperty<unknown>, entry);
+        this.activateEntry(property, entry);
         return { status: "mapped", profile: "double-click-audio", bindingId: binding.id, compatibilityDomain, compileSource: "profile-fast-compiler", executionRuntime: "opcode-vm", reason: `double-click state and ${layerName} action lowered to Input Event VM` };
       }
     }
@@ -1391,7 +1418,7 @@ export class SceneScriptCoreRuntime {
         hovered: false,
         pressed: false,
       };
-      this.entries.set(property as RuntimeProperty<unknown>, entry);
+      this.activateEntry(property, entry);
       this.dispatchInit(entry);
       this.dispatchUserProperties(entry, this.userPropertyEvent({}, this.userPropertyValues, true));
       try {
@@ -1429,7 +1456,7 @@ export class SceneScriptCoreRuntime {
         lifecycleFaults: 0,
         mediaUpdatePolicy: "event-handlers",
       };
-      this.entries.set(property as RuntimeProperty<unknown>, entry);
+      this.activateEntry(property, entry);
       this.dispatchInit(entry);
       this.dispatchUserProperties(entry, this.userPropertyEvent({}, this.userPropertyValues, true));
       this.dispatchMediaEvents(entry, undefined, this.mediaSnapshot);
@@ -1464,7 +1491,7 @@ export class SceneScriptCoreRuntime {
       moduleState: createBoundedModuleState(compiled.program.vm!),
       lifecycleFaults: 0,
     };
-    this.entries.set(property as RuntimeProperty<unknown>, entry);
+    this.activateEntry(property, entry);
     this.dispatchInit(entry);
     this.dispatchUserProperties(entry, this.userPropertyEvent({}, this.userPropertyValues, true));
     return { status: "mapped", profile: "core", bindingId: binding.id, compatibilityDomain, compileSource: "generic-ast", executionRuntime: "opcode-vm" };
@@ -1480,6 +1507,7 @@ export class SceneScriptCoreRuntime {
     this.latestFrameTimeSeconds = effectiveFrameTime;
     this.latestDate = new Date(date.getTime());
     const vmAudioBuffers = createVmAudioBuffers(audioFrame, audioGain);
+    for (const entry of this.entries.values()) this.resetTimelineFrameBase(entry, effectiveRuntime);
     for (const entry of this.entries.values()) {
       if (entry.mode === "media-event-vm" && entry.mediaUpdatePolicy === "snapshot") continue;
       if (entry.mode === "input-event-vm" && !entry.program.vm?.functions.update) continue;
@@ -1613,6 +1641,7 @@ export class SceneScriptCoreRuntime {
     let changed = false;
     for (const entry of this.entries.values()) {
       if (entry.mode !== "media-event-vm") continue;
+      this.resetTimelineFrameBase(entry, this.latestRuntimeSeconds);
       if (entry.mediaUpdatePolicy === "snapshot") {
         if (entry.disabled) continue;
         try {
@@ -1652,6 +1681,7 @@ export class SceneScriptCoreRuntime {
     let changed = false;
     for (const entry of this.entries.values()) {
       if (entry.mode !== "core" && entry.mode !== "media-event-vm" && entry.mode !== "input-event-vm") continue;
+      this.resetTimelineFrameBase(entry, this.latestRuntimeSeconds);
       if (!this.dispatchUserProperties(entry, event) || entry.disabled) continue;
       try {
         const before = JSON.stringify(entry.property.defaultValue);
