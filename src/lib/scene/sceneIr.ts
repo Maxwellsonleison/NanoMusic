@@ -1,11 +1,13 @@
 import type { SceneManifest, SceneUserPropertyDefinition } from "../visualLibrary";
 import { recognizeDynamicTextBinding } from "./sceneDynamicText.ts";
 import type { DynamicTextBindingIR } from "./sceneDynamicText.ts";
+import { scanSceneScriptInventory } from "./sceneScriptInventory.ts";
+import type { SceneScriptInventory } from "./sceneScriptInventory.ts";
 
 export type RuntimeProperty<T> =
   | { kind: "constant"; value: T }
   | { kind: "timeline"; defaultValue: T; tracks: TimelineTrack<T>[] }
-  | { kind: "script"; defaultValue: T; scriptRef?: string }
+  | { kind: "script"; defaultValue: T; scriptRef?: string; scriptProperties?: Record<string, unknown>; scriptPropertyLinks?: Record<string, string> }
   | { kind: "user-property"; defaultValue: T; propertyName: string }
   | { kind: "user-condition"; defaultValue: T; inactiveValue: T; propertyName: string; condition: string };
 
@@ -14,6 +16,7 @@ export type SceneDiagnostic = { code: string; severity: "warning" | "error"; mes
 export type TimelineKeyframe<T> = { time: number; value: T; easing: "linear" | "step" | "smooth" | "ease-in" | "ease-out" };
 export type TimelineTrack<T> = { keyframes: TimelineKeyframe<T>[]; duration: number; loop: boolean; pingPong: boolean };
 export type EffectGateIR = { propertyName: string; defaultValue: boolean };
+export type EffectScriptBindingIR = { bindingPath: string; targetProperty: string; value: RuntimeProperty<number> };
 export type BuiltinEffectIR = (
   | { kind: "shake"; speed: number; strength: number }
   | { kind: "shake-local"; speed: number; strength: number; friction: [number, number]; bounds: [number, number]; direction: 0 | 1 | 2; flowTextureId: string; opacityTextureId?: string }
@@ -29,7 +32,7 @@ export type BuiltinEffectIR = (
   | { kind: "god-rays"; threshold: number; noiseAmount: number; noiseScale: number; noiseSmoothness: number; noiseSpeed: number; center: [number, number]; rayLength: number; intensity: number; color: [number, number, number]; samples: 30 | 50; maskTextureId?: string }
   | { kind: "blur"; scale: [number, number]; kernel: 3 | 7 | 13; blurAlpha: boolean; maskTextureId?: string }
   | { kind: "blur-precise"; scale: [number, number]; kernel: 3 | 7 | 13; blurAlpha: boolean; maskTextureId?: string }
-) & { gate?: EffectGateIR };
+) & { gate?: EffectGateIR; scriptBindings?: EffectScriptBindingIR[] };
 
 export function partitionLocalShakeEffects(effects: BuiltinEffectIR[]) {
   const waterFlowIndex = effects.findIndex((effect) => effect.kind === "water-flow");
@@ -129,6 +132,7 @@ export type ImageNodeIR = {
     anchor: "none" | "topleft";
     scripted: boolean;
     dynamicBinding?: DynamicTextBindingIR;
+    valueProperty: RuntimeProperty<string>;
   };
 };
 
@@ -160,7 +164,16 @@ export type GroupNodeIR = {
   rotation: RuntimeProperty<[number, number, number]>;
   zIndex: number;
 };
-export type SceneNodeIR = ImageNodeIR | ParticleNodeIR | GroupNodeIR | UnsupportedNodeIR;
+export type AudioNodeIR = {
+  kind: "audio";
+  id: string;
+  name?: string;
+  sourcePaths: string[];
+  volume: number;
+  startSilent: boolean;
+  loop: boolean;
+};
+export type SceneNodeIR = ImageNodeIR | ParticleNodeIR | GroupNodeIR | AudioNodeIR | UnsupportedNodeIR;
 export type SceneIR = {
   version?: number;
   designSize: [number, number];
@@ -168,12 +181,32 @@ export type SceneIR = {
   primaryLayerId?: string;
   nodes: SceneNodeIR[];
   diagnostics: SceneDiagnostic[];
+  scriptInventory: SceneScriptInventory;
   userProperties: Record<string, SceneUserPropertyDefinition>;
   userPropertyValues: Record<string, unknown>;
 };
 
 type JsonRecord = Record<string, unknown>;
 const isRecord = (value: unknown): value is JsonRecord => typeof value === "object" && value !== null && !Array.isArray(value);
+
+function safeScriptProperties(value: unknown) {
+  if (!isRecord(value)) return { values: {}, links: {} };
+  const entries: [string, unknown][] = [];
+  const links: [string, string][] = [];
+  for (const [name, candidate] of Object.entries(value).slice(0, 128)) {
+    if (typeof candidate === "string") entries.push([name, candidate.slice(0, 8_192)]);
+    else if (typeof candidate === "number" && Number.isFinite(candidate)) entries.push([name, candidate]);
+    else if (typeof candidate === "boolean") entries.push([name, candidate]);
+    else if (isRecord(candidate)) {
+      const nested = candidate.value;
+      if (typeof nested === "string") entries.push([name, nested.slice(0, 8_192)]);
+      else if (typeof nested === "number" && Number.isFinite(nested)) entries.push([name, nested]);
+      else if (typeof nested === "boolean") entries.push([name, nested]);
+      if (typeof candidate.user === "string") links.push([name, candidate.user]);
+    }
+  }
+  return { values: Object.fromEntries(entries), links: Object.fromEntries(links) };
+}
 
 function finite(value: unknown, fallback: number) {
   const parsed = typeof value === "number" ? value : Number.parseFloat(String(value));
@@ -202,7 +235,16 @@ function runtimeProperty<T>(value: unknown, fallback: T, decode: (value: unknown
   const defaultValue = decode(value.value, fallback);
   const tracks = parseTimeline(value.timeline ?? value.animation, defaultValue, decode);
   if (tracks.length > 0) return { kind: "timeline", defaultValue, tracks };
-  if (typeof value.script === "string") return { kind: "script", defaultValue, scriptRef: value.script };
+  if (typeof value.script === "string") {
+    const metadata = safeScriptProperties(value.scriptproperties);
+    return {
+      kind: "script",
+      defaultValue,
+      scriptRef: value.script,
+      scriptProperties: metadata.values,
+      ...(Object.keys(metadata.links).length > 0 ? { scriptPropertyLinks: metadata.links } : {}),
+    };
+  }
   const propertyName = typeof value.property === "string" ? value.property : typeof value.user === "string" ? value.user : undefined;
   if (propertyName) return { kind: "user-property", defaultValue, propertyName };
   const conditionalUser = isRecord(value.user) ? value.user : undefined;
@@ -273,9 +315,18 @@ function effectTextureId(value: unknown) {
   return path;
 }
 
+function numericEffectScriptBinding(value: unknown, bindingPath: string, targetProperty: string, fallback: number): EffectScriptBindingIR | undefined {
+  if (!isRecord(value) || typeof value.script !== "string") return undefined;
+  return {
+    bindingPath,
+    targetProperty,
+    value: runtimeProperty(value, fallback, (candidate, defaultValue) => finite(candidate, defaultValue)),
+  };
+}
+
 function builtinEffects(object: JsonRecord, nodeId: string, diagnostics: SceneDiagnostic[]): BuiltinEffectIR[] {
   const result: BuiltinEffectIR[] = [];
-  for (const rawEffect of Array.isArray(object.effects) ? object.effects : []) {
+  for (const [effectIndex, rawEffect] of (Array.isArray(object.effects) ? object.effects : []).entries()) {
     if (!isRecord(rawEffect)) continue;
     const visibility = isRecord(rawEffect.visible) ? rawEffect.visible : undefined;
     const propertyName = typeof visibility?.user === "string"
@@ -340,15 +391,19 @@ function builtinEffects(object: JsonRecord, nodeId: string, diagnostics: SceneDi
         diagnostics.push({ code: "WaterWaveMaskMissing", severity: "warning", nodeId, message: `节点 ${nodeId} 的 WaterWaves 缺少 R8 遮罩，已隔离该效果。` });
         continue;
       }
-      const rawDirection = finite(constants.direction, 0);
+      const rawDirection = finite(isRecord(constants.direction) ? constants.direction.value : constants.direction, 0);
+      const directionBinding = numericEffectScriptBinding(constants.direction, `effects[${effectIndex}].passes[0].constantshadervalues.direction`, "direction", rawDirection);
+      const rawStrength = finite(isRecord(constants.strength) ? constants.strength.value : constants.strength, 0.1);
+      const strengthBinding = numericEffectScriptBinding(constants.strength, `effects[${effectIndex}].passes[0].constantshadervalues.strength`, "strength", rawStrength);
       result.push({
         kind: "water-wave",
         speed: Math.min(50, Math.max(0.01, finite(constants.speed, 5))),
         scale: Math.min(1_000, Math.max(0, finite(constants.scale, 200))),
         exponent: Math.min(4, Math.max(0.51, finite(constants.exponent, 1))),
-        strength: Math.min(1, Math.max(0, finite(constants.strength, 0.1))),
+        strength: Math.min(1, Math.max(0, rawStrength)),
         direction: Math.atan2(Math.sin(rawDirection), Math.cos(rawDirection)),
         maskTextureId,
+        scriptBindings: [directionBinding, strengthBinding].filter((binding): binding is EffectScriptBindingIR => binding !== undefined),
       });
     } else if (foliageSway) {
       const combos = isRecord(firstPass.combos) ? firstPass.combos : {};
@@ -701,7 +756,7 @@ function nodeType(object: JsonRecord) {
   if (typeof object.image === "string") return "image";
   if (object.text !== undefined) return "text";
   if (typeof object.particle === "string") return "particle";
-  if (typeof object.sound === "string") return "audio";
+  if (typeof object.sound === "string" || Array.isArray(object.sound)) return "audio";
   return String(object.type ?? "unknown").toLowerCase();
 }
 
@@ -712,9 +767,20 @@ export function parseSceneIr(
   userProperties: Record<string, SceneUserPropertyDefinition> = {},
 ): SceneIR {
   const diagnostics: SceneDiagnostic[] = [];
+  const scriptInventory = scanSceneScriptInventory(source);
   const userPropertyValues = Object.fromEntries(Object.entries(userProperties).map(([name, definition]) => [name, definition.value]));
   if (!isRecord(source)) {
-    return { designSize: [1920, 1080], clearColor: [0, 0, 0, 1], nodes: [], diagnostics: [{ code: "SceneRootInvalid", severity: "error", message: "Scene root is not an object." }], userProperties, userPropertyValues };
+    return { designSize: [1920, 1080], clearColor: [0, 0, 0, 1], nodes: [], diagnostics: [{ code: "SceneRootInvalid", severity: "error", message: "Scene root is not an object." }], scriptInventory, userProperties, userPropertyValues };
+  }
+  if (scriptInventory.summary.total > 0) {
+    diagnostics.push({
+      code: "SceneScriptInventory",
+      severity: "warning",
+      message: `已清点 ${scriptInventory.summary.total} 个 SceneScript 绑定：${scriptInventory.summary.translated} 个声明式映射、${scriptInventory.summary.coreCandidates} 个 Core 候选、${scriptInventory.summary.deferred} 个待适配、${scriptInventory.summary.rejected} 个拒绝；脚本源码未执行。`,
+    });
+  }
+  if (scriptInventory.truncated) {
+    diagnostics.push({ code: "SceneScriptInventoryTruncated", severity: "warning", message: "SceneScript 清点达到数量或源码总量上限，超出部分已忽略。" });
   }
   const general = isRecord(source.general) ? source.general : {};
   const projection = isRecord(general.orthogonalprojection) ? general.orthogonalprojection : {};
@@ -840,6 +906,7 @@ export function parseSceneIr(
         effects: builtinEffects(object, id, diagnostics),
         rasterText: {
           value: String(textSource.value ?? ""),
+          valueProperty: runtimeProperty(textSource, String(textSource.value ?? ""), (value, fallback) => typeof value === "string" ? value : fallback),
           fontPath: typeof object.font === "string" ? object.font.replaceAll("\\", "/").replace(/^\/+/, "") : undefined,
           pointSize: Math.min(512, Math.max(1, finite(object.pointsize, 32))),
           padding: [Math.max(0, padding[0]), Math.max(0, padding[1])],
@@ -849,6 +916,29 @@ export function parseSceneIr(
           scripted,
           dynamicBinding,
         },
+      };
+    }
+    if (sourceType === "audio") {
+      const rawSounds = Array.isArray(object.sound) ? object.sound : [object.sound];
+      const sourcePaths = rawSounds.flatMap((value) => {
+        if (typeof value !== "string") return [];
+        const normalized = value.replaceAll("\\", "/").replace(/^\/+/, "");
+        if (!normalized || normalized.includes("..") || !/\.(?:mp3|ogg|wav|m4a|aac|flac)$/i.test(normalized)) return [];
+        return [normalized];
+      }).slice(0, 8);
+      if (sourcePaths.length === 0) {
+        diagnostics.push({ code: "AudioLayerResourceMissing", severity: "warning", nodeId: id, message: `音频节点 ${name ?? id} 没有可安全解析的资源，已隔离。` });
+        return { kind: "unsupported", id, name, sourceType, reason: "Audio layer has no safe resource path." };
+      }
+      diagnostics.push({ code: "AudioLayerMapped", severity: "warning", nodeId: id, message: `音频节点 ${name ?? id} 已映射为用户手势触发的独立 Scene 音效；不会进入音乐频谱采样。` });
+      return {
+        kind: "audio",
+        id,
+        name,
+        sourcePaths,
+        volume: Math.min(1, Math.max(0, finite(object.volume, 1))),
+        startSilent: object.startsilent !== false,
+        loop: String(object.playbackmode ?? "single").toLowerCase() === "loop",
       };
     }
     if (referencedParentIds.has(id)) {
@@ -1014,7 +1104,7 @@ export function parseSceneIr(
     const presetRecord = particlePresetByPath.get(node.presetPath.toLowerCase());
     if (isRecord(presetRecord)) appendParticleChildren(node, presetRecord, 1, new Set([node.presetPath.toLowerCase()]));
   }
-  return { version: typeof source.version === "number" ? source.version : undefined, designSize, clearColor, primaryLayerId, nodes: expandedNodes, diagnostics, userProperties, userPropertyValues };
+  return { version: typeof source.version === "number" ? source.version : undefined, designSize, clearColor, primaryLayerId, nodes: expandedNodes, diagnostics, scriptInventory, userProperties, userPropertyValues };
 }
 
 export function isBuiltinEffectEnabled(effect: BuiltinEffectIR, userPropertyValues: Readonly<Record<string, unknown>>) {

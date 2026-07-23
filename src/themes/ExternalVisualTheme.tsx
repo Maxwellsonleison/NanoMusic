@@ -2,7 +2,8 @@ import { Component, useCallback, useEffect, useMemo, useRef, useState } from "re
 import type { ErrorInfo, ReactNode, RefObject } from "react";
 import type { ExternalVisualResource, PreparedSceneWallpaper } from "../lib/visualLibrary";
 import { prepareSceneWallpaper, visualFileUrl } from "../lib/visualLibrary";
-import type { AnalysisFrame, SceneAudioIntensity } from "../types";
+import type { AnalysisFrame, LyricLine, SceneAudioIntensity } from "../types";
+import { createSceneScriptMediaSnapshot } from "../lib/scene/sceneScriptCompatibility";
 import TextureInspector from "./TextureInspector";
 import StaticSceneCanvas from "./StaticSceneCanvas";
 
@@ -15,6 +16,7 @@ type Props = {
   track: { title: string; artist: string };
   position: number;
   duration: number;
+  lyrics: LyricLine[];
   coverUrl?: string;
 };
 
@@ -54,7 +56,7 @@ function stereoSpectrum(frame: AnalysisFrame) {
   return result;
 }
 
-export default function ExternalVisualTheme({ resource, analysisRef, text, playing, sceneAudioIntensity, track, position, duration, coverUrl }: Props) {
+export default function ExternalVisualTheme({ resource, analysisRef, text, playing, sceneAudioIntensity, track, position, duration, lyrics, coverUrl }: Props) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const [preparedScene, setPreparedScene] = useState<PreparedSceneWallpaper>();
@@ -63,6 +65,16 @@ export default function ExternalVisualTheme({ resource, analysisRef, text, playi
   const [sceneRuntimeError, setSceneRuntimeError] = useState<string>();
   const mediaUrl = useMemo(() => resource.kind === "video" ? visualFileUrl(resource.entryPath) : undefined, [resource.entryPath, resource.kind]);
   const scenePreviewUrl = useMemo(() => visualFileUrl(preparedScene?.previewPath), [preparedScene?.previewPath]);
+  const sceneMedia = useMemo(() => createSceneScriptMediaSnapshot({
+    title: track.title,
+    artist: track.artist,
+    album: "",
+    playing,
+    positionSeconds: position,
+    durationSeconds: duration,
+    currentLyric: text,
+    lyrics: lyrics.map((line) => ({ timeSeconds: line.time, text: line.text })),
+  }), [duration, lyrics, playing, position, text, track.artist, track.title]);
 
   useEffect(() => {
     if (resource.kind !== "scene") { setPreparedScene(undefined); setSceneError(undefined); setSceneRuntimeNodes(0); setSceneRuntimeError(undefined); return; }
@@ -136,7 +148,7 @@ export default function ExternalVisualTheme({ resource, analysisRef, text, playi
             : <div className="scene-visual-placeholder" role="status">{sceneError ? `Scene 加载失败：${sceneError}` : "正在解析 Scene 资源…"}</div>}
           {preparedScene?.compatibility.level === "partial" && <div className={`static-scene-host ${sceneRuntimeNodes > 0 ? "is-ready" : ""}`}>
             <SceneRuntimeBoundary cacheKey={preparedScene.cacheKey}>
-              <StaticSceneCanvas scene={preparedScene} analysisRef={analysisRef} playing={playing} audioIntensity={sceneAudioIntensity} onReady={handleSceneReady} onFailure={handleSceneFailure} />
+              <StaticSceneCanvas scene={preparedScene} analysisRef={analysisRef} playing={playing} audioIntensity={sceneAudioIntensity} media={sceneMedia} onReady={handleSceneReady} onFailure={handleSceneFailure} />
             </SceneRuntimeBoundary>
           </div>}
         </>}

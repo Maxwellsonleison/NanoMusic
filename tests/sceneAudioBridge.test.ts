@@ -2,11 +2,12 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { SceneAudioBridge } from "../src/lib/scene/sceneAudioBridge.ts";
+import type { AnalysisFrame } from "../src/types.ts";
 
-function analysis(fill: (frequency: Uint8Array) => void) {
+function analysis(fill: (frequency: Uint8Array) => void): AnalysisFrame {
   const frequency = new Uint8Array(1024);
   fill(frequency);
-  return { frequency, timeDomain: new Uint8Array(1024), energy: 0, bass: 0, mid: 0, treble: 0, beat: 0 };
+  return { source: "nanomusic-current-media", sourceActive: true, frequency, timeDomain: new Uint8Array(1024), energy: 0, bass: 0, mid: 0, treble: 0, beat: 0 };
 }
 
 test("emits mirrored 64-bin channels with bounded metrics", () => {
@@ -49,4 +50,14 @@ test("detects bass transients with a cooldown", () => {
   const immediate = bridge.update(bassHit, 1 / 60, true).beat;
   assert.ok(first > 0);
   assert.ok(immediate <= first);
+});
+
+test("rejects untrusted or inactive audio sources", () => {
+  const bridge = new SceneAudioBridge();
+  const source = analysis((frequency) => frequency.fill(255));
+  source.source = "none";
+  assert.equal(bridge.update(source, 1 / 60, true).energy, 0);
+  source.source = "nanomusic-current-media";
+  source.sourceActive = false;
+  assert.equal(bridge.update(source, 1 / 60, true).energy, 0);
 });

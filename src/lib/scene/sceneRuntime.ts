@@ -1,9 +1,12 @@
 import * as THREE from "three";
-import type { BuiltinEffectIR, GroupNodeIR, ImageNodeIR, ParticleNodeIR, SceneIR, SceneDiagnostic } from "./sceneIr";
+import type { AudioNodeIR, BuiltinEffectIR, GroupNodeIR, ImageNodeIR, ParticleNodeIR, RuntimeProperty, SceneIR, SceneDiagnostic } from "./sceneIr";
 import { evaluateIrisOffset, evaluateProperty, isBuiltinEffectEnabled, partitionLocalShakeEffects, segmentOrderedLayerEffects } from "./sceneIr";
 import { evaluateDynamicText } from "./sceneDynamicText.ts";
 import type { SceneAudioFrame } from "./sceneAudioBridge";
 import { silentSceneAudioFrame } from "./sceneAudioBridge";
+import { SceneScriptCoreRuntime } from "./sceneScriptCore.ts";
+import { createSceneScriptMediaSnapshot } from "./sceneScriptCompatibility.ts";
+import type { SceneScriptMediaSnapshot } from "./sceneScriptCompatibility.ts";
 
 export type TextureArtifact = {
   id: string;
@@ -80,6 +83,7 @@ type RuntimeNode = {
   animatedImage: boolean;
   audioPrimary: boolean;
   dynamicText?: { lastValue: string; nextCheckAt: number };
+  scriptText?: { property: RuntimeProperty<string>; lastValue: string };
 };
 
 type RuntimeParticleNode = {
@@ -109,6 +113,7 @@ type RuntimeParticleNode = {
 };
 
 type RuntimeGroupNode = { source: GroupNodeIR; root: THREE.Object3D };
+type RuntimeAudioNode = { source: AudioNodeIR; audio: HTMLAudioElement };
 
 export type SceneAudioProvider = (deltaSeconds: number) => SceneAudioFrame;
 export type SceneRuntimeOptions = { enableParticles?: boolean };
@@ -120,6 +125,7 @@ export class SceneRuntime {
   private readonly nodes = new Map<string, RuntimeNode>();
   private readonly groupNodes = new Map<string, RuntimeGroupNode>();
   private readonly particleNodes = new Map<string, RuntimeParticleNode>();
+  private readonly audioNodes = new Map<string, RuntimeAudioNode>();
   private readonly textures = new Set<THREE.Texture>();
   private readonly renderTargets = new Set<THREE.WebGLRenderTarget>();
   private atlasPixels = 0;
@@ -139,13 +145,17 @@ export class SceneRuntime {
   private audioIntensity = 1;
   private audioFrame = silentSceneAudioFrame();
   private userPropertyValues: Record<string, unknown> = {};
+  private readonly scriptCore = new SceneScriptCoreRuntime();
+  private mediaSnapshot = createSceneScriptMediaSnapshot({});
   private readonly enableParticles: boolean;
   private contextLost = false;
   private readonly pointerWorld = new THREE.Vector3();
   private pointerActive = false;
-  private readonly pointerMoveHandler = (event: PointerEvent) => {
+  private pointerInsideCanvas = false;
+  private updatePointerPosition(event: PointerEvent) {
     const rect = this.renderer.domElement.getBoundingClientRect();
-    if (rect.width <= 0 || rect.height <= 0) return;
+    if (rect.width <= 0 || rect.height <= 0) return false;
+    this.pointerInsideCanvas = event.clientX >= rect.left && event.clientX <= rect.right && event.clientY >= rect.top && event.clientY <= rect.bottom;
     const x = THREE.MathUtils.clamp((event.clientX - rect.left) / rect.width, 0, 1);
     const y = THREE.MathUtils.clamp((event.clientY - rect.top) / rect.height, 0, 1);
     this.pointerWorld.set(
@@ -154,8 +164,37 @@ export class SceneRuntime {
       0,
     );
     this.pointerActive = true;
+    return true;
+  }
+  private readonly pointerMoveHandler = (event: PointerEvent) => {
+    if (!this.updatePointerPosition(event)) return;
+    const hoverChanged = this.scriptCore.pointerHover(this.pointerInsideCanvas ? this.hoverableNodeAtPointer() : undefined);
+    const dragChanged = this.scriptCore.pointerMove([this.pointerWorld.x, this.pointerWorld.y, this.pointerWorld.z], this.designSize);
+    if (hoverChanged || dragChanged) {
+      this.applyFrame();
+      this.render();
+    }
   };
-  private readonly pointerLeaveHandler = () => { this.pointerActive = false; };
+  private readonly pointerDownHandler = (event: PointerEvent) => {
+    if (event.button !== 0 || !this.updatePointerPosition(event)) return;
+    const clickNodeId = this.clickableNodeAtPointer();
+    const clickAction = clickNodeId ? this.scriptCore.pointerClick(clickNodeId, event.timeStamp / 1_000) : undefined;
+    if (clickAction?.kind === "toggle-scene-audio") this.toggleSceneAudio(clickAction.layerName);
+    const dragNodeId = this.draggableNodeAtPointer();
+    if (dragNodeId && this.scriptCore.pointerDown(dragNodeId, [this.pointerWorld.x, this.pointerWorld.y, this.pointerWorld.z])) {
+      event.preventDefault();
+      this.renderer.domElement.setPointerCapture?.(event.pointerId);
+    }
+  };
+  private readonly pointerUpHandler = (event: PointerEvent) => {
+    this.scriptCore.pointerUp();
+    if (this.renderer.domElement.hasPointerCapture?.(event.pointerId)) this.renderer.domElement.releasePointerCapture(event.pointerId);
+  };
+  private readonly pointerLeaveHandler = () => {
+    this.pointerActive = false;
+    this.pointerInsideCanvas = false;
+    if (this.scriptCore.pointerHover(undefined)) { this.applyFrame(); this.render(); }
+  };
   private readonly contextLostHandler = (event: Event) => {
     event.preventDefault();
     this.contextLost = true;
@@ -184,6 +223,10 @@ export class SceneRuntime {
     canvas.addEventListener("webglcontextrestored", this.contextRestoredHandler);
     document.addEventListener("visibilitychange", this.visibilityHandler);
     window.addEventListener("pointermove", this.pointerMoveHandler, { passive: true });
+    canvas.addEventListener("pointerdown", this.pointerDownHandler);
+    canvas.addEventListener("pointerleave", this.pointerLeaveHandler);
+    window.addEventListener("pointerup", this.pointerUpHandler);
+    window.addEventListener("pointercancel", this.pointerUpHandler);
     window.addEventListener("blur", this.pointerLeaveHandler);
   }
 
@@ -207,6 +250,7 @@ export class SceneRuntime {
       .map((node) => ({ ...node, effects: node.effects.filter((effect) => isBuiltinEffectEnabled(effect, ir.userPropertyValues)) }));
     const groupNodes = ir.nodes.filter((node): node is GroupNodeIR => node.kind === "group").slice(0, 512);
     const allParticleNodes = ir.nodes.filter((node) => node.kind === "particle").slice(0, 128);
+    const audioNodes = ir.nodes.filter((node): node is AudioNodeIR => node.kind === "audio").slice(0, 32);
     const sourceParticleNodes = this.enableParticles ? allParticleNodes : [];
     const particleNodes: ParticleNodeIR[] = [];
     let particleBudget = 8_192;
@@ -225,8 +269,61 @@ export class SceneRuntime {
     if (imageNodes.length < ir.nodes.filter((node) => node.kind === "image").length) {
       diagnostics.push({ code: "SceneNodeLimit", severity: "warning", message: "静态图层超过 512 个，超出部分已忽略。" });
     }
+    this.scriptCore.reset(ir.scriptInventory, ir.userPropertyValues);
+    this.scriptCore.setMediaSnapshot(this.mediaSnapshot);
+    const scriptRegistrations = imageNodes.flatMap((node) => [
+      this.scriptCore.register(node.id, ["visible"], node.visible),
+      this.scriptCore.register(node.id, ["position", "origin"], node.position),
+      this.scriptCore.register(node.id, ["scale"], node.scale),
+      this.scriptCore.register(node.id, ["angles", "rotation"], node.rotation),
+      this.scriptCore.register(node.id, ["alpha", "opacity"], node.opacity),
+      this.scriptCore.register(node.id, ["color"], node.color),
+      this.scriptCore.register(node.id, ["brightness"], node.brightness),
+      node.rasterText ? this.scriptCore.register(node.id, ["text"], node.rasterText.valueProperty) : undefined,
+      ...node.effects.flatMap((effect) => (effect.scriptBindings ?? []).map((binding) => this.scriptCore.register(node.id, [binding.bindingPath], binding.value))),
+    ]).concat(groupNodes.flatMap((node) => [
+      this.scriptCore.register(node.id, ["visible"], node.visible),
+      this.scriptCore.register(node.id, ["position", "origin"], node.position),
+      this.scriptCore.register(node.id, ["scale"], node.scale),
+      this.scriptCore.register(node.id, ["angles", "rotation"], node.rotation),
+    ]), particleNodes.flatMap((node) => [
+      this.scriptCore.register(node.id, ["visible"], node.visible),
+      this.scriptCore.register(node.id, ["position", "origin"], node.position),
+    ])).filter((registration) => registration !== undefined);
+    const mappedScripts = scriptRegistrations.filter((registration) => registration.status === "mapped");
+    const mappedAudioScripts = mappedScripts.filter((registration) => registration.profile === "audio-response-16");
+    const mappedInputScripts = mappedScripts.filter((registration) => registration.profile === "origin-drag");
+    const mappedHoverScripts = mappedScripts.filter((registration) => registration.profile === "hover-scale");
+    const mappedMediaScripts = mappedScripts.filter((registration) => registration.profile === "media-text" || registration.profile === "media-playback" || registration.profile === "media-timeline");
+    const mappedAudioClickScripts = mappedScripts.filter((registration) => registration.profile === "double-click-audio");
+    const deferredScripts = scriptRegistrations.filter((registration) => registration.status === "deferred");
+    const rejectedScripts = scriptRegistrations.filter((registration) => registration.status === "rejected");
+    if (mappedScripts.length > 0) diagnostics.push({ code: "SceneScriptCoreMapped", severity: "warning", message: `已将 ${mappedScripts.length} 个属性绑定映射到受限 SceneScript Core；采用固定时钟、Shadow State 和绑定级写回。` });
+    if (mappedAudioScripts.length > 0) diagnostics.push({ code: "SceneScriptAudioMapped", severity: "warning", message: `其中 ${mappedAudioScripts.length} 个绑定使用受限 16-band Audio Response profile，由 NanoMusic 频谱桥提供数据。` });
+    if (mappedInputScripts.length > 0) diagnostics.push({ code: "SceneScriptInputMapped", severity: "warning", message: `其中 ${mappedInputScripts.length} 个 origin 绑定使用受限拖拽 profile；仅命中所属图层时捕获主指针。` });
+    if (mappedHoverScripts.length > 0) diagnostics.push({ code: "SceneScriptHoverMapped", severity: "warning", message: `其中 ${mappedHoverScripts.length} 个 scale 绑定使用受限 WEMath 悬停插值 profile。` });
+    if (mappedMediaScripts.length > 0) diagnostics.push({ code: "SceneScriptMediaMapped", severity: "warning", message: `其中 ${mappedMediaScripts.length} 个文本绑定使用 NanoMusic 应用内媒体快照，不读取系统媒体会话。` });
+    if (mappedAudioClickScripts.length > 0) diagnostics.push({ code: "SceneScriptAudioClickMapped", severity: "warning", message: `其中 ${mappedAudioClickScripts.length} 个双击绑定可切换独立 Scene 音效；该音效不会进入 NanoMusic 音乐频谱。` });
+    if (deferredScripts.length > 0) diagnostics.push({ code: "SceneScriptCoreDeferred", severity: "warning", message: `${deferredScripts.length} 个脚本绑定超出首版 Core 语法或 Host API 白名单，继续使用静态值。` });
+    if (rejectedScripts.length > 0) diagnostics.push({ code: "SceneScriptCoreRejected", severity: "warning", message: `${rejectedScripts.length} 个脚本绑定命中拒绝策略，未进入执行器。` });
+    this.scriptCore.advance(0, new Date(), this.audioFrame, this.audioIntensity);
+    for (const node of imageNodes) applyEffectScriptBindings(node, 0, this.userPropertyValues);
     const loader = new THREE.TextureLoader();
     const loadedByUrl = new Map<string, THREE.Texture>();
+    for (const node of audioNodes) {
+      const path = node.sourcePaths[0];
+      const artifact = artifacts.get(path.toLocaleLowerCase());
+      if (!artifact) {
+        diagnostics.push({ code: "SceneAudioArtifactMissing", severity: "warning", nodeId: node.id, message: `Scene 音效 ${path} 缺少缓存资源，已跳过。` });
+        continue;
+      }
+      const audio = new Audio(artifact.url);
+      audio.preload = "none";
+      audio.volume = node.volume;
+      audio.loop = node.loop;
+      this.audioNodes.set(node.id, { source: node, audio });
+      if (!node.startSilent) diagnostics.push({ code: "SceneAudioAutoplaySuppressed", severity: "warning", nodeId: node.id, message: `Scene 音效 ${node.name ?? node.id} 的自动播放已禁用，仅允许用户手势触发。` });
+    }
     const loadMaskTexture = async (maskTextureId: string, nodeId: string, effectName: "Iris" | "WaterWave" | "FoliageSway" | "WaterRipple" | "Shake" | "Glitter" | "GodRays" | "Blur" | "BlurPrecise") => {
       const maskArtifact = artifacts.get(maskTextureId.toLocaleLowerCase());
       if (!maskArtifact) {
@@ -300,7 +397,7 @@ export class SceneRuntime {
           const fontArtifact = node.rasterText.fontPath ? artifacts.get(node.rasterText.fontPath.toLocaleLowerCase()) : undefined;
           initialDynamicTextValue = node.rasterText.dynamicBinding
             ? evaluateDynamicText(node.rasterText.dynamicBinding, new Date())
-            : node.rasterText.value;
+            : evaluateProperty(node.rasterText.valueProperty, 0, this.userPropertyValues);
           texture = await createRasterTextTexture(node, fontArtifact, initialDynamicTextValue);
           texture.minFilter = THREE.LinearFilter;
           texture.magFilter = THREE.LinearFilter;
@@ -677,6 +774,9 @@ export class SceneRuntime {
         dynamicText: node.rasterText?.dynamicBinding && initialDynamicTextValue !== undefined
           ? { lastValue: initialDynamicTextValue, nextCheckAt: 0 }
           : undefined,
+        scriptText: node.rasterText && this.scriptCore.isMapped(node.rasterText.valueProperty) && initialDynamicTextValue !== undefined
+          ? { property: node.rasterText.valueProperty, lastValue: initialDynamicTextValue }
+          : undefined,
       });
     }
     for (const node of particleNodes) {
@@ -759,7 +859,7 @@ export class SceneRuntime {
     const overlayOnly = this.suppressImageLayers && this.particleNodes.size > 0;
     if (this.suppressImageLayers) this.scene.background = null;
     this.rebuildDebugOverlay();
-    this.dynamicContent = this.particleNodes.size > 0 || (this.audioProvider !== undefined && this.audioIntensity > 0) || [...this.nodes.values()].some(({ source, animatedImage }) => animatedImage
+    this.dynamicContent = this.scriptCore.animatedBindings > 0 || this.particleNodes.size > 0 || (this.audioProvider !== undefined && this.audioIntensity > 0) || [...this.nodes.values()].some(({ source, animatedImage }) => animatedImage
       || source.rasterText?.dynamicBinding !== undefined
       || source.sequence !== undefined
       || source.effects.length > 0
@@ -790,7 +890,7 @@ export class SceneRuntime {
 
   setAudioProvider(provider: SceneAudioProvider | undefined) {
     this.audioProvider = provider;
-    this.dynamicContent = this.particleNodes.size > 0 || (provider !== undefined && this.audioIntensity > 0) || [...this.nodes.values()].some(({ source, animatedImage }) => animatedImage
+    this.dynamicContent = this.scriptCore.animatedBindings > 0 || this.particleNodes.size > 0 || (provider !== undefined && this.audioIntensity > 0) || [...this.nodes.values()].some(({ source, animatedImage }) => animatedImage
       || source.rasterText?.dynamicBinding !== undefined
       || source.sequence !== undefined
       || source.effects.length > 0
@@ -801,7 +901,7 @@ export class SceneRuntime {
   setAudioIntensity(intensity: number) {
     this.audioIntensity = THREE.MathUtils.clamp(Number.isFinite(intensity) ? intensity : 1, 0, 2);
     if (this.audioIntensity === 0) this.audioFrame = silentSceneAudioFrame();
-    this.dynamicContent = this.particleNodes.size > 0 || (this.audioProvider !== undefined && this.audioIntensity > 0) || [...this.nodes.values()].some(({ source, animatedImage }) => animatedImage
+    this.dynamicContent = this.scriptCore.animatedBindings > 0 || this.particleNodes.size > 0 || (this.audioProvider !== undefined && this.audioIntensity > 0) || [...this.nodes.values()].some(({ source, animatedImage }) => animatedImage
       || source.rasterText?.dynamicBinding !== undefined
       || source.sequence !== undefined
       || source.effects.length > 0
@@ -810,6 +910,14 @@ export class SceneRuntime {
     else this.stopLoop();
     this.applyFrame();
     this.render();
+  }
+
+  setMediaSnapshot(snapshot: Partial<SceneScriptMediaSnapshot>) {
+    this.mediaSnapshot = createSceneScriptMediaSnapshot(snapshot);
+    if (this.scriptCore.setMediaSnapshot(this.mediaSnapshot)) {
+      this.applyFrame();
+      this.render();
+    }
   }
 
   resize(width: number, height: number) {
@@ -868,6 +976,10 @@ export class SceneRuntime {
     this.stopLoop();
     document.removeEventListener("visibilitychange", this.visibilityHandler);
     window.removeEventListener("pointermove", this.pointerMoveHandler);
+    this.renderer.domElement.removeEventListener("pointerdown", this.pointerDownHandler);
+    this.renderer.domElement.removeEventListener("pointerleave", this.pointerLeaveHandler);
+    window.removeEventListener("pointerup", this.pointerUpHandler);
+    window.removeEventListener("pointercancel", this.pointerUpHandler);
     window.removeEventListener("blur", this.pointerLeaveHandler);
     this.renderer.domElement.removeEventListener("webglcontextlost", this.contextLostHandler);
     this.renderer.domElement.removeEventListener("webglcontextrestored", this.contextRestoredHandler);
@@ -897,6 +1009,12 @@ export class SceneRuntime {
       node.points.removeFromParent();
     }
     this.particleNodes.clear();
+    for (const node of this.audioNodes.values()) {
+      node.audio.pause();
+      node.audio.removeAttribute("src");
+      node.audio.load();
+    }
+    this.audioNodes.clear();
     for (const target of this.renderTargets) target.dispose();
     this.renderTargets.clear();
     this.atlasPixels = 0;
@@ -905,6 +1023,57 @@ export class SceneRuntime {
     this.textures.clear();
     this.dynamicContent = this.audioProvider !== undefined && this.audioIntensity > 0;
     this.clearDebugOverlay();
+  }
+
+  private draggableNodeAtPointer() {
+    const point = this.pointerWorld;
+    return [...this.nodes.values()]
+      .filter((node) => node.root.visible && this.scriptCore.hasInputBinding(node.id))
+      .flatMap((node) => {
+        const bounds = new THREE.Box3().setFromObject(node.root);
+        return point.x >= bounds.min.x && point.x <= bounds.max.x && point.y >= bounds.min.y && point.y <= bounds.max.y
+          ? [node]
+          : [];
+      })
+      .sort((left, right) => right.source.zIndex - left.source.zIndex)[0]?.id;
+  }
+
+  private hoverableNodeAtPointer() {
+    const point = this.pointerWorld;
+    return [...this.nodes.values()]
+      .filter((node) => node.root.visible && this.scriptCore.hasHoverBinding(node.id))
+      .flatMap((node) => {
+        const bounds = new THREE.Box3().setFromObject(node.root);
+        return point.x >= bounds.min.x && point.x <= bounds.max.x && point.y >= bounds.min.y && point.y <= bounds.max.y ? [node] : [];
+      })
+      .sort((left, right) => right.source.zIndex - left.source.zIndex)[0]?.id;
+  }
+
+  private clickableNodeAtPointer() {
+    const point = this.pointerWorld;
+    return [...this.nodes.values()]
+      .filter((node) => node.root.visible && this.scriptCore.hasClickBinding(node.id))
+      .flatMap((node) => {
+        const bounds = new THREE.Box3().setFromObject(node.root);
+        return point.x >= bounds.min.x && point.x <= bounds.max.x && point.y >= bounds.min.y && point.y <= bounds.max.y ? [node] : [];
+      })
+      .sort((left, right) => right.source.zIndex - left.source.zIndex)[0]?.id;
+  }
+
+  private toggleSceneAudio(layerName: string) {
+    const normalized = layerName.toLocaleLowerCase();
+    const node = [...this.audioNodes.values()].find(({ source }) => source.id.toLocaleLowerCase() === normalized
+      || source.name?.toLocaleLowerCase() === normalized
+      || source.sourcePaths.some((path) => path.split("/").at(-1)?.toLocaleLowerCase() === normalized));
+    if (!node) return false;
+    if (node.audio.paused || node.audio.ended) {
+      node.audio.currentTime = 0;
+      void node.audio.play().catch(() => undefined);
+    } else {
+      node.audio.pause();
+      node.audio.currentTime = 0;
+    }
+    return true;
   }
 
   private startLoop() {
@@ -937,6 +1106,7 @@ export class SceneRuntime {
   };
 
   private applyFrame(deltaSeconds = 0) {
+    this.scriptCore.advance(this.elapsedSeconds, new Date(), this.audioFrame, this.audioIntensity);
     for (const runtimeGroup of this.groupNodes.values()) {
       const { source } = runtimeGroup;
       const position = evaluateProperty(source.position, this.elapsedSeconds, this.userPropertyValues);
@@ -949,6 +1119,7 @@ export class SceneRuntime {
     }
     for (const runtimeNode of this.nodes.values()) {
       const node = runtimeNode.source;
+      applyEffectScriptBindings(node, this.elapsedSeconds, this.userPropertyValues);
       if (runtimeNode.dynamicText && node.rasterText?.dynamicBinding) {
         const now = Date.now();
         if (now >= runtimeNode.dynamicText.nextCheckAt) {
@@ -962,6 +1133,17 @@ export class SceneRuntime {
             }
           }
           runtimeNode.dynamicText.nextCheckAt = now + Math.min(1_000, node.rasterText.dynamicBinding.refreshMs);
+        }
+      }
+      if (runtimeNode.scriptText) {
+        const value = evaluateProperty(runtimeNode.scriptText.property, this.elapsedSeconds, this.userPropertyValues);
+        if (value !== runtimeNode.scriptText.lastValue) {
+          const canvas = runtimeNode.texture.image;
+          if (canvas instanceof HTMLCanvasElement) {
+            drawRasterTextCanvas(node, canvas, value);
+            runtimeNode.texture.needsUpdate = true;
+            runtimeNode.scriptText.lastValue = value;
+          }
         }
       }
       const position = evaluateProperty(node.position, this.elapsedSeconds, this.userPropertyValues);
@@ -1028,6 +1210,13 @@ export class SceneRuntime {
         animationMaterial.uniforms.uTime.value = this.elapsedSeconds;
         animationMaterial.uniforms.uIrisOffset0.value.set(firstOffset[0], firstOffset[1]);
         animationMaterial.uniforms.uIrisOffset1.value.set(secondOffset[0], secondOffset[1]);
+        for (let index = 0; index < Math.min(8, runtimeNode.waterWaveEffects.length); index += 1) {
+          const wave = runtimeNode.waterWaveEffects[index];
+          const motion = animationMaterial.uniforms[`uWaveMotion${index}`]?.value as THREE.Vector4 | undefined;
+          const shape = animationMaterial.uniforms[`uWaveShape${index}`]?.value as THREE.Vector2 | undefined;
+          motion?.set(-Math.sin(wave.direction), Math.cos(wave.direction), wave.speed, wave.scale);
+          shape?.set(wave.exponent, wave.strength);
+        }
       }
       if (runtimeNode.waterFlowMaterial) runtimeNode.waterFlowMaterial.uniforms.uTime.value = this.elapsedSeconds;
       if (runtimeNode.mesh.material instanceof THREE.MeshBasicMaterial) {
@@ -1500,6 +1689,17 @@ function createRuntimeColorPass(material: THREE.ShaderMaterial, target: THREE.We
   const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 2);
   camera.position.z = 1;
   return { scene, camera, geometry, material, target };
+}
+
+function applyEffectScriptBindings(node: ImageNodeIR, timeSeconds: number, userPropertyValues: Readonly<Record<string, unknown>>) {
+  for (const effect of node.effects) {
+    for (const binding of effect.scriptBindings ?? []) {
+      const value = evaluateProperty(binding.value, timeSeconds, userPropertyValues);
+      if (!Number.isFinite(value)) continue;
+      if (effect.kind === "water-wave" && binding.targetProperty === "direction") effect.direction = Math.atan2(Math.sin(value), Math.cos(value));
+      else if (effect.kind === "water-wave" && binding.targetProperty === "strength") effect.strength = THREE.MathUtils.clamp(value, 0, 1);
+    }
+  }
 }
 
 function textAnchorOffset(node: ImageNodeIR): [number, number] {

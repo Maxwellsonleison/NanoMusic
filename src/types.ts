@@ -15,6 +15,8 @@ export type LyricLine = {
 };
 
 export type AnalysisFrame = {
+  source: "none" | "nanomusic-current-media";
+  sourceActive: boolean;
   frequency: Uint8Array<ArrayBuffer>;
   timeDomain: Uint8Array<ArrayBuffer>;
   energy: number;

@@ -38,7 +38,7 @@ export class SceneAudioBridge {
     const delta = Math.min(0.1, Math.max(1 / 240, Number.isFinite(deltaSeconds) ? deltaSeconds : 1 / 60));
     this.targets.fill(0);
     let peak = 0;
-    if (active && source?.frequency.length) {
+    if (active && source?.source === "nanomusic-current-media" && source.sourceActive && source.frequency.length) {
       const usable = Math.max(1, Math.min(source.frequency.length, 512));
       for (let band = 0; band < BIN_COUNT; band += 1) {
         const start = Math.min(usable - 1, Math.floor((band / BIN_COUNT) ** 1.7 * usable));

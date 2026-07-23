@@ -11,19 +11,20 @@
     "tauri": "tauri"
   },
   "dependencies": {
-    "@vitejs/plugin-react": "latest",
     "@tauri-apps/api": "latest",
     "@tauri-apps/plugin-dialog": "latest",
+    "@vitejs/plugin-react": "latest",
+    "acorn": "^8.17.0",
+    "react": "latest",
+    "react-dom": "latest",
     "three": "latest",
     "typescript": "latest",
-    "vite": "latest",
-    "react": "latest",
-    "react-dom": "latest"
+    "vite": "latest"
   },
   "devDependencies": {
     "@types/react": "latest",
     "@types/react-dom": "latest",
-    "@types/three": "latest"
-    ,"@tauri-apps/cli": "latest"
+    "@types/three": "latest",
+    "@tauri-apps/cli": "latest"
   }
 }

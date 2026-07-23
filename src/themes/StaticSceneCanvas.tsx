@@ -7,17 +7,19 @@ import { SceneRuntime } from "../lib/scene/sceneRuntime";
 import { SceneAudioBridge } from "../lib/scene/sceneAudioBridge";
 import { SCENE_AUDIO_INTENSITY_SCALE } from "../types";
 import type { AnalysisFrame, SceneAudioIntensity } from "../types";
+import type { SceneScriptMediaSnapshot } from "../lib/scene/sceneScriptCompatibility";
 
 type Props = {
   scene: PreparedSceneWallpaper;
   analysisRef: RefObject<AnalysisFrame>;
   playing: boolean;
   audioIntensity: SceneAudioIntensity;
+  media: SceneScriptMediaSnapshot;
   onReady: (renderedNodes: number) => void;
   onFailure: (message: string) => void;
 };
 
-export default function StaticSceneCanvas({ scene, analysisRef, playing, audioIntensity, onReady, onFailure }: Props) {
+export default function StaticSceneCanvas({ scene, analysisRef, playing, audioIntensity, media, onReady, onFailure }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const runtimeRef = useRef<SceneRuntime | null>(null);
   const audioBridgeRef = useRef<SceneAudioBridge | null>(null);
@@ -49,12 +51,19 @@ export default function StaticSceneCanvas({ scene, analysisRef, playing, audioIn
     audioBridgeRef.current = audioBridge;
     runtime.setAudioIntensity(SCENE_AUDIO_INTENSITY_SCALE[audioIntensity]);
     runtime.setAudioProvider((deltaSeconds) => audioBridge.update(analysisRef.current, deltaSeconds, true));
+    runtime.setMediaSnapshot(media);
     runtime.setPlaying(playing);
     runtimeRef.current = runtime;
     const ir = parseSceneIr(scene.scene, scene.manifest, scene.particlePresets, effectiveProjectProperties);
     const artifacts = new Map<string, { id: string; url: string; channelUrl?: string; colorSpace: string }>();
     for (const asset of scene.manifest.assets) {
-      if (!asset.texture) continue;
+      if (!asset.texture) {
+        if (/\.(?:mp3|ogg|wav|m4a|aac|flac)$/i.test(asset.path)) {
+          const url = sceneCacheFileUrl(scene.rootDir, asset.path);
+          if (url) artifacts.set(asset.path.toLocaleLowerCase(), { id: asset.path, url, colorSpace: "linear" });
+        }
+        continue;
+      }
       const display = asset.debugPreviews.find((path) => /(?:display\.png|embedded\.(?:png|jpe?g|gif))$/i.test(path));
       if (!display) continue;
       const url = sceneCacheFileUrl(scene.rootDir, display);
@@ -119,6 +128,7 @@ export default function StaticSceneCanvas({ scene, analysisRef, playing, audioIn
     if (audioIntensity === "off") audioBridgeRef.current?.reset();
     runtimeRef.current?.setAudioIntensity(SCENE_AUDIO_INTENSITY_SCALE[audioIntensity]);
   }, [audioIntensity]);
+  useEffect(() => runtimeRef.current?.setMediaSnapshot(media), [media]);
 
   return <div className="static-scene-runtime">
     <canvas ref={canvasRef} className="external-visual-media static-scene-canvas" aria-label="Static Scene Runtime" />

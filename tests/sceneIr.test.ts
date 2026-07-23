@@ -198,6 +198,12 @@ test("maps BlurPrecise on a safe raster-text fallback without executing SceneScr
   if (node.kind !== "image") return;
   assert.deepEqual(node.rasterText, {
     value: "12:34",
+    valueProperty: {
+      kind: "script",
+      defaultValue: "12:34",
+      scriptRef: "throw new Error('must not run')",
+      scriptProperties: {},
+    },
     fontPath: "fonts/workshop/clock.otf",
     pointSize: 32,
     padding: [32, 32],
@@ -252,6 +258,31 @@ test("resolves node runtime properties from project user-property values", () =>
   if (node.kind !== "image") return;
   assert.deepEqual(node.visible, { kind: "user-property", defaultValue: false, propertyName: "layer" });
   assert.equal(evaluateProperty(node.visible, 0, ir.userPropertyValues), true);
+});
+
+test("preserves safe script-property values and user-property links for input profiles", () => {
+  const script = `
+    let dragOffset;
+    export function cursorDown(event) { dragOffset = thisLayer.origin.subtract(event.worldPosition); }
+    export function cursorMove(event) { thisLayer.origin = event.worldPosition.add(dragOffset); }
+    export function cursorUp(event) {}
+  `;
+  const ir = parseSceneIr({ objects: [{
+    id: 16,
+    image: "models/bg.json",
+    origin: {
+      value: "10 20 0",
+      script,
+      scriptproperties: { gifMove: { user: "dragEnabled", value: false }, weizhix: 10 },
+    },
+  }] }, manifest, {}, { dragEnabled: { type: "bool", value: true } });
+  const node = ir.nodes[0];
+  assert.equal(node.kind, "image");
+  if (node.kind !== "image") return;
+  assert.equal(node.position.kind, "script");
+  if (node.position.kind !== "script") return;
+  assert.deepEqual(node.position.scriptProperties, { gifMove: false, weizhix: 10 });
+  assert.deepEqual(node.position.scriptPropertyLinks, { gifMove: "dragEnabled" });
 });
 
 test("maps bounded non-perspective WaterRipple with mask and normal textures", () => {
@@ -400,6 +431,48 @@ test("maps bounded single-wave WaterWaves and rejects advanced combo modes", () 
   assert.ok(Math.abs(wave.direction - -2.4754357) < 1e-6);
   assert.equal(wave.maskTextureId, "materials/masks/waterwaves_mask_70660db8.tex");
   assert.ok(ir.diagnostics.some((item) => item.code === "WaterWaveModeUnsupported"));
+});
+
+test("preserves supported WaterWaves audio constants as script bindings", () => {
+  const audioScript = `
+    const audioBuffer = engine.registerAudioBuffers(engine.AUDIO_RESOLUTION_16);
+    let smoothValue = 0; let initialValue;
+    export function update() {
+      const valueDelta = scriptProperties.maxvalue - scriptProperties.minvalue;
+      const audioDelta = audioBuffer.average[scriptProperties.frequency] - smoothValue;
+      smoothValue += audioDelta * Math.min(1.0, engine.frametime * scriptProperties.smoothing);
+      smoothValue = Math.min(1.0, smoothValue);
+      return initialValue * (smoothValue * valueDelta + scriptProperties.minvalue);
+    }
+    export function init(value) { initialValue = (typeof value === 'number') ? value : value.x; }
+  `;
+  const ir = parseSceneIr({ objects: [{
+    id: 16,
+    image: "models/bg.json",
+    size: "1920 1080",
+    effects: [{
+      file: "effects/waterwaves/effect.json",
+      passes: [{
+        textures: ["", "masks/wave-mask"],
+        constantshadervalues: {
+          direction: { value: Math.PI / 2, script: audioScript, scriptproperties: { frequency: 0, smoothing: 15, minvalue: 0.8, maxvalue: 1.2 } },
+          strength: { value: 0.1, script: audioScript, scriptproperties: { frequency: 1, smoothing: 15, minvalue: 0.1, maxvalue: 1 } },
+        },
+      }],
+    }],
+  }] }, manifest);
+  const node = ir.nodes[0];
+  assert.equal(node.kind, "image");
+  if (node.kind !== "image") return;
+  const effect = node.effects.find((candidate) => candidate.kind === "water-wave");
+  assert.equal(effect?.kind, "water-wave");
+  if (!effect || effect.kind !== "water-wave") return;
+  assert.ok(Math.abs(effect.direction - Math.PI / 2) < 1e-6);
+  assert.equal(effect.strength, 0.1);
+  assert.deepEqual(effect.scriptBindings?.map((binding) => [binding.targetProperty, binding.bindingPath]), [
+    ["direction", "effects[0].passes[0].constantshadervalues.direction"],
+    ["strength", "effects[0].passes[0].constantshadervalues.strength"],
+  ]);
 });
 
 test("maps a bounded sprite snow particle preset", () => {
@@ -702,4 +775,24 @@ test("maps Wallpaper Engine flare color blend modes without opaque black backgro
   assert.equal(ir.nodes[0]?.kind === "image" ? ir.nodes[0].blendMode : undefined, "translucent");
   assert.equal(ir.nodes[1]?.kind === "image" ? ir.nodes[1].blendMode : undefined, "screen");
   assert.equal(ir.nodes[2]?.kind === "image" ? ir.nodes[2].blendMode : undefined, "additive");
+});
+
+test("maps bounded Scene audio layers without treating them as music analysis input", () => {
+  const ir = parseSceneIr({
+    objects: [{
+      id: 102,
+      name: "voice.mp3",
+      sound: ["sounds/voice.mp3"],
+      playbackmode: "single",
+      startsilent: true,
+      volume: 0.75,
+    }],
+  });
+  const node = ir.nodes[0];
+  assert.equal(node.kind, "audio");
+  if (node.kind !== "audio") return;
+  assert.deepEqual(node.sourcePaths, ["sounds/voice.mp3"]);
+  assert.equal(node.volume, 0.75);
+  assert.equal(node.startSilent, true);
+  assert.equal(node.loop, false);
 });

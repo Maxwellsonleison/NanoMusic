@@ -33,6 +33,8 @@ const themes: Array<{ id: ThemeId; detail: string }> = [
 ];
 
 const createFrame = (): AnalysisFrame => ({
+  source: "none",
+  sourceActive: false,
   frequency: new Uint8Array(1024),
   timeDomain: new Uint8Array(1024),
   energy: 0,
@@ -193,6 +195,8 @@ export default function App() {
       analyserRef.current = analyser;
       sourceRef.current = source;
       analysisRef.current = {
+        source: "nanomusic-current-media",
+        sourceActive: false,
         frequency: new Uint8Array(analyser.frequencyBinCount),
         timeDomain: new Uint8Array(analyser.frequencyBinCount),
         energy: 0,
@@ -516,7 +520,11 @@ export default function App() {
     let lastUiUpdate = 0;
     const tick = (now: number) => {
       const analyser = analyserRef.current;
-      if (analyser) {
+      const currentAudio = audioRef.current;
+      const sourceActive = Boolean(analyser && currentAudio && hasAudio && !activeIsVideo && !currentAudio.paused && !currentAudio.ended);
+      analysisRef.current.source = analyser ? "nanomusic-current-media" : "none";
+      analysisRef.current.sourceActive = sourceActive;
+      if (analyser && sourceActive) {
         analyser.getByteFrequencyData(analysisRef.current.frequency);
         analyser.getByteTimeDomainData(analysisRef.current.timeDomain);
         analyser.getByteTimeDomainData(analysisRef.current.timeDomain);
@@ -537,6 +545,8 @@ export default function App() {
         frame.energy += (((bassRaw * 0.56) + (midRaw * 0.3) + (trebleRaw * 0.14)) - frame.energy) * 0.15;
         frame.beat = Math.max(frame.beat * 0.83, Math.min(1, transient * 3.8));
       } else {
+        analysisRef.current.frequency.fill(0);
+        analysisRef.current.timeDomain.fill(128);
         analysisRef.current.energy *= 0.92;
         analysisRef.current.bass *= 0.88;
         analysisRef.current.mid *= 0.9;
@@ -938,7 +948,7 @@ export default function App() {
   const progress = duration ? Math.min(position / duration, 1) : 0;
   const effectiveTheme = reduceMotion ? "wave" : theme;
   const showTheme = () => {
-    if (!reduceMotion && activeExternalVisual) return <ExternalVisualTheme resource={activeExternalVisual} analysisRef={analysisRef} text={currentLyric} playing={playing} sceneAudioIntensity={sceneAudioIntensity} track={track} position={position} duration={duration} coverUrl={library.find((item) => item.id === activeTrackId)?.coverUrl} />;
+    if (!reduceMotion && activeExternalVisual) return <ExternalVisualTheme resource={activeExternalVisual} analysisRef={analysisRef} text={currentLyric} playing={playing} sceneAudioIntensity={sceneAudioIntensity} track={track} position={position} duration={duration} lyrics={lyrics} coverUrl={library.find((item) => item.id === activeTrackId)?.coverUrl} />;
     if (effectiveTheme === "spatial") return <SpatialLyricsTheme analysisRef={analysisRef} lyrics={lyrics} lyricIndex={lyricIndex} />;
     if (effectiveTheme === "ocean") return <OceanGridTheme analysisRef={analysisRef} playing={playing} />;
     if (effectiveTheme === "wave") return <WaveTheme analysisRef={analysisRef} playing={playing} />;
