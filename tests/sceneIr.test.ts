@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { evaluateIrisOffset, evaluateProperty, isBuiltinEffectEnabled, parseSceneIr, partitionLocalShakeEffects, segmentOrderedLayerEffects } from "../src/lib/scene/sceneIr.ts";
+import { evaluateIrisOffset, evaluateProperty, evaluateScrollUv, isBuiltinEffectEnabled, parseSceneIr, partitionLocalShakeEffects, segmentOrderedLayerEffects } from "../src/lib/scene/sceneIr.ts";
 
 const manifest = {
   dependencies: {
@@ -46,6 +46,89 @@ test("evaluates looping typed timelines with interpolation", () => {
   assert.equal(evaluateProperty(node.opacity, 2.5), 0.25);
 });
 
+test("maps bounded Wallpaper Engine component timelines and reports script composition", () => {
+  const ir = parseSceneIr({
+    objects: [{
+      id: 16,
+      image: "models/bg.json",
+      origin: {
+        value: "960 540 0",
+        animation: {
+          c0: [{ frame: 0, value: 490, front: { enabled: true } }, { frame: 180, value: 0 }],
+          c1: [{ frame: 0, value: 0 }, { frame: 180, value: 0 }],
+          c2: [{ frame: 0, value: 0 }, { frame: 180, value: 0 }],
+          options: { fps: 60, length: 180, mode: "single" },
+          relative: true,
+        },
+        script: "export function cursorMove(event) { thisLayer.origin = event.worldPosition; }",
+      },
+    }],
+  }, manifest);
+  const node = ir.nodes[0];
+  assert.equal(node.kind, "image");
+  if (node.kind !== "image") return;
+  assert.equal(node.position.kind, "timeline");
+  assert.deepEqual(evaluateProperty(node.position, 0), [1450, 540, 0]);
+  assert.deepEqual(evaluateProperty(node.position, 1.5), [1205, 540, 0]);
+  assert.deepEqual(evaluateProperty(node.position, 3), [960, 540, 0]);
+  assert.deepEqual(evaluateProperty(node.position, 4), [960, 540, 0]);
+  assert.ok(ir.diagnostics.some((diagnostic) => diagnostic.code === "TimelineScriptCompositionDeferred" && diagnostic.nodeId === "16"));
+});
+
+test("maps standard Scroll with user-controlled speed and visibility", () => {
+  const ir = parseSceneIr({
+    objects: [{
+      id: 16,
+      image: "models/bg.json",
+      effects: [{
+        file: "effects/scroll/effect.json",
+        visible: { user: "scrollEnabled", value: true },
+        passes: [{ constantshadervalues: {
+          repeat: "2 3",
+          speedx: { user: "sdx", value: 0.1 },
+          speedy: { user: "sdy", value: 0 },
+        } }],
+      }],
+    }],
+  }, manifest, {}, {
+    scrollEnabled: { type: "bool", value: true },
+    sdx: { type: "slider", value: 0.25 },
+    sdy: { type: "slider", value: 0.125 },
+  } as never);
+  const node = ir.nodes[0];
+  assert.equal(node.kind, "image");
+  if (node.kind !== "image") return;
+  const scroll = node.effects.find((effect) => effect.kind === "scroll");
+  assert.equal(scroll?.kind, "scroll");
+  if (!scroll || scroll.kind !== "scroll") return;
+  assert.deepEqual(evaluateScrollUv(scroll, 2, ir.userPropertyValues), { offset: [0.5, 0.75], repeat: [2, 3] });
+  assert.deepEqual(evaluateScrollUv(scroll, 2, { ...ir.userPropertyValues, scrollEnabled: false }), { offset: [0, 0], repeat: [1, 1] });
+});
+
+test("preserves Scroll audio speed as a bounded SceneScript effect binding", () => {
+  const audioScript = `
+    const audioBuffer = engine.registerAudioBuffers(engine.AUDIO_RESOLUTION_16);
+    export function update() { return audioBuffer.average[0] * 0.1; }
+  `;
+  const ir = parseSceneIr({ objects: [{
+    id: 16,
+    image: "models/bg.json",
+    effects: [{ file: "effects/scroll/effect.json", passes: [{ constantshadervalues: {
+      speedx: 0,
+      speedy: { value: 0.1, script: audioScript },
+    } }] }],
+  }] }, manifest);
+  const node = ir.nodes[0];
+  assert.equal(node.kind, "image");
+  if (node.kind !== "image") return;
+  const scroll = node.effects.find((effect) => effect.kind === "scroll");
+  assert.equal(scroll?.kind, "scroll");
+  if (!scroll || scroll.kind !== "scroll") return;
+  assert.equal(scroll.speedY.kind, "script");
+  assert.equal(scroll.scriptBindings?.[0]?.bindingPath, "effects[0].passes[0].constantshadervalues.speedy");
+  assert.equal(scroll.scriptBindings?.[0]?.value, scroll.speedY);
+});
+
 test("maps safe effects and sprite-sheet metadata without executing scripts", () => {
   const ir = parseSceneIr({
     objects: [{
@@ -62,6 +145,51 @@ test("maps safe effects and sprite-sheet metadata without executing scripts", ()
   assert.deepEqual(node.sequence, { columns: 4, rows: 2, frameCount: 8, fps: 12, loop: true });
   assert.deepEqual(node.effects, [{ kind: "shake-local", speed: 2, strength: 0.1, friction: [1, 1], bounds: [0, 1], direction: 0, flowTextureId: "materials/masks/shake-flow.tex", opacityTextureId: undefined }]);
   assert.equal(evaluateProperty(node.opacity, 100), 0.7);
+});
+
+test("infers a material-declared Puppet sprite sheet only from an exact texture grid", () => {
+  const puppetManifest = {
+    assets: [{ path: "materials/c010_idle00.tex", texture: { width: 4190, height: 7200 } }],
+    dependencies: {
+      nodes: [{
+        id: "13",
+        materials: ["materials/c010_idle00.json"],
+        puppetPath: "models/c010_idle00_puppet.mdl",
+        compatibility: "supported-with-effect-fallback",
+      }],
+      materials: [{
+        path: "materials/c010_idle00.json",
+        blendMode: "translucent",
+        spriteSheet: true,
+        textures: [{ path: "materials/c010_idle00.tex", slot: "pass0[0]" }],
+        shaders: [],
+        referencedByNodes: ["13"],
+      }],
+    },
+  } as never;
+  const ir = parseSceneIr({ objects: [{ id: 13, image: "models/c010_idle00.json", size: "419 900" }] }, puppetManifest);
+  const node = ir.nodes[0];
+  assert.equal(node.kind, "image");
+  if (node.kind !== "image") return;
+  assert.deepEqual(node.sequence, { columns: 10, rows: 8, frameCount: 80, fps: 30, loop: true });
+  assert.equal(node.puppetPath, "models/c010_idle00_puppet.mdl");
+  assert.ok(ir.diagnostics.some((diagnostic) => diagnostic.code === "PuppetSpriteSheetFallback"));
+});
+
+test("isolates a declared sprite sheet whose texture is not an exact node-sized grid", () => {
+  const invalidManifest = {
+    assets: [{ path: "materials/atlas.tex", texture: { width: 1000, height: 700 } }],
+    dependencies: {
+      nodes: [{ id: "atlas", materials: ["materials/atlas.json"], compatibility: "supported-with-effect-fallback" }],
+      materials: [{
+        path: "materials/atlas.json", blendMode: "translucent", spriteSheet: true,
+        textures: [{ path: "materials/atlas.tex", slot: "pass0[0]" }], shaders: [], referencedByNodes: ["atlas"],
+      }],
+    },
+  } as never;
+  const ir = parseSceneIr({ objects: [{ id: "atlas", image: "models/atlas.json", size: "333 350" }] }, invalidManifest);
+  assert.equal(ir.nodes[0].kind, "unsupported");
+  assert.ok(ir.diagnostics.some((diagnostic) => diagnostic.code === "SpriteSheetGridUnsupported"));
 });
 
 test("keeps local Shake groups on their original sides of WaterFlow", () => {

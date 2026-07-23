@@ -32,6 +32,7 @@ export type BuiltinEffectIR = (
   | { kind: "god-rays"; threshold: number; noiseAmount: number; noiseScale: number; noiseSmoothness: number; noiseSpeed: number; center: [number, number]; rayLength: number; intensity: number; color: [number, number, number]; samples: 30 | 50; maskTextureId?: string }
   | { kind: "blur"; scale: [number, number]; kernel: 3 | 7 | 13; blurAlpha: boolean; maskTextureId?: string }
   | { kind: "blur-precise"; scale: [number, number]; kernel: 3 | 7 | 13; blurAlpha: boolean; maskTextureId?: string }
+  | { kind: "scroll"; speedX: RuntimeProperty<number>; speedY: RuntimeProperty<number>; repeat: [number, number] }
 ) & { gate?: EffectGateIR; scriptBindings?: EffectScriptBindingIR[] };
 
 export function partitionLocalShakeEffects(effects: BuiltinEffectIR[]) {
@@ -122,6 +123,7 @@ export type ImageNodeIR = {
   compatibility: "fully-supported" | "supported-with-effect-fallback" | "base-layer-only";
   effects: BuiltinEffectIR[];
   sequence?: SpriteSequenceIR;
+  puppetPath?: string;
   rasterText?: {
     value: string;
     fontPath?: string;
@@ -263,6 +265,8 @@ function runtimeProperty<T>(value: unknown, fallback: T, decode: (value: unknown
 
 function parseTimeline<T>(source: unknown, fallback: T, decode: (value: unknown, fallback: T) => T): TimelineTrack<T>[] {
   if (source === undefined || source === null) return [];
+  const componentTrack = parseComponentTimeline(source, fallback, decode);
+  if (componentTrack) return [componentTrack];
   const candidates = Array.isArray(source) && source.some((item) => isRecord(item) && (Array.isArray(item.keyframes) || Array.isArray(item.frames)))
     ? source
     : [source];
@@ -307,6 +311,68 @@ function parseTimeline<T>(source: unknown, fallback: T, decode: (value: unknown,
   return tracks;
 }
 
+function parseComponentTimeline<T>(source: unknown, fallback: T, decode: (value: unknown, fallback: T) => T): TimelineTrack<T> | undefined {
+  if (!isRecord(source) || !Array.isArray(fallback)) return undefined;
+  const componentCount = Math.min(4, fallback.length);
+  const channelFrames = Array.from({ length: componentCount }, (_, channel) => {
+    const rawFrames = source[`c${channel}`];
+    if (!Array.isArray(rawFrames)) return [];
+    return rawFrames.slice(0, 1_024).flatMap((raw, index) => {
+      if (!isRecord(raw)) return [];
+      const frame = Math.max(0, finite(raw.frame, index));
+      if (!Number.isFinite(frame) || frame > 1_000_000) return [];
+      const front = isRecord(raw.front) ? raw.front : undefined;
+      const back = isRecord(raw.back) ? raw.back : undefined;
+      const smooth = (front !== undefined && front.enabled !== false) || (back !== undefined && back.enabled !== false);
+      return [{ frame, value: finite(raw.value ?? raw.data, 0), smooth }];
+    }).sort((left, right) => left.frame - right.frame);
+  });
+  if (!channelFrames.some((frames) => frames.length > 0)) return undefined;
+  const options = isRecord(source.options) ? source.options : {};
+  const fps = Math.min(240, Math.max(1, finite(options.fps ?? source.fps, 30)));
+  const frames = [...new Set(channelFrames.flatMap((items) => items.map((item) => item.frame)))].sort((left, right) => left - right).slice(0, 4_096);
+  if (frames.length === 0) return undefined;
+  const relative = source.relative === true;
+  const componentAt = (channel: number, frame: number) => {
+    const items = channelFrames[channel];
+    if (items.length === 0) return relative ? 0 : finite(fallback[channel], 0);
+    const nextIndex = items.findIndex((item) => item.frame >= frame);
+    if (nextIndex <= 0) return items[0].value;
+    if (nextIndex < 0) return items.at(-1)?.value ?? 0;
+    const previous = items[nextIndex - 1];
+    const next = items[nextIndex];
+    const amount = (frame - previous.frame) / Math.max(Number.EPSILON, next.frame - previous.frame);
+    const eased = previous.smooth ? amount * amount * (3 - 2 * amount) : amount;
+    return previous.value + (next.value - previous.value) * eased;
+  };
+  const keyframes = frames.map((frame): TimelineKeyframe<T> => {
+    const values = fallback.map((component, channel) => {
+      if (channel >= componentCount) return component;
+      const value = componentAt(channel, frame);
+      return relative ? finite(component, 0) + value : value;
+    });
+    const smooth = channelFrames.some((items) => {
+      const previous = [...items].reverse().find((item) => item.frame <= frame);
+      return previous?.smooth === true;
+    });
+    return { time: frame / fps, value: decode(values, fallback), easing: smooth ? "smooth" : "linear" };
+  });
+  const declaredLength = Math.max(0, finite(options.length ?? source.length, 0)) / fps;
+  const mode = String(options.mode ?? source.mode ?? "loop").toLowerCase();
+  return {
+    keyframes,
+    duration: Math.max(keyframes.at(-1)?.time ?? 0, declaredLength),
+    loop: !["single", "once", "clamp"].includes(mode),
+    pingPong: ["mirror", "pingpong", "ping-pong"].includes(mode),
+  };
+}
+
+function componentTimelineWithScript(value: unknown) {
+  if (!isRecord(value) || typeof value.script !== "string") return false;
+  const animation = isRecord(value.animation) ? value.animation : isRecord(value.timeline) ? value.timeline : undefined;
+  return animation !== undefined && [0, 1, 2, 3].some((channel) => Array.isArray(animation[`c${channel}`]));
+}
+
 function effectTextureId(value: unknown) {
   if (typeof value !== "string" || value.trim() === "") return undefined;
   let path = value.trim().replaceAll("\\", "/").replace(/^\/+/, "");
@@ -349,7 +415,22 @@ function builtinEffects(object: JsonRecord, nodeId: string, diagnostics: SceneDi
     const waterFlow = /(?:^|\/)waterflow(?:\/|$)/.test(file);
     const standardBlur = /(?:^|\/)blur(?:\/|$)/.test(file) && !/(?:^|\/)blurprecise(?:\/|$)/.test(file);
     const preciseBlur = /(?:^|\/)blurprecise(?:\/|$)/.test(file);
-    if (standardIris || movementIris) {
+    const standardScroll = /(?:^|\/)scroll(?:\/|$)/.test(file);
+    if (standardScroll) {
+      const repeat = vec2(isRecord(constants.repeat) ? constants.repeat.value : constants.repeat, [1, 1]);
+      const speedX = runtimeProperty(constants.speedx ?? constants.speedX, 0, (value, defaultValue) => Math.min(10, Math.max(-10, finite(value, defaultValue))));
+      const speedY = runtimeProperty(constants.speedy ?? constants.speedY, 0, (value, defaultValue) => Math.min(10, Math.max(-10, finite(value, defaultValue))));
+      const scrollScriptBindings: EffectScriptBindingIR[] = [];
+      if (speedX.kind === "script") scrollScriptBindings.push({ bindingPath: `effects[${effectIndex}].passes[0].constantshadervalues.speedx`, targetProperty: "speedX", value: speedX });
+      if (speedY.kind === "script") scrollScriptBindings.push({ bindingPath: `effects[${effectIndex}].passes[0].constantshadervalues.speedy`, targetProperty: "speedY", value: speedY });
+      result.push({
+        kind: "scroll",
+        speedX,
+        speedY,
+        repeat: [Math.min(100, Math.max(0.001, repeat[0])), Math.min(100, Math.max(0.001, repeat[1]))],
+        ...(scrollScriptBindings.length > 0 ? { scriptBindings: scrollScriptBindings } : {}),
+      });
+    } else if (standardIris || movementIris) {
       const combos = isRecord(firstPass.combos) ? firstPass.combos : {};
       const followCursor = Math.floor(finite(combos.FOLLOWCURSOR ?? combos.followcursor, movementIris ? 1 : 0));
       const manualControl = Math.floor(finite(combos.MANUALCONTROL ?? combos.manualcontrol, 0));
@@ -621,6 +702,19 @@ export function evaluateIrisOffset(effect: Extract<BuiltinEffectIR, { kind: "iri
   return [x * effect.scale[0] * 0.001, y * effect.scale[1] * 0.001];
 }
 
+export function evaluateScrollUv(
+  effect: Extract<BuiltinEffectIR, { kind: "scroll" }>,
+  timeSeconds: number,
+  userPropertyValues: Readonly<Record<string, unknown>> = {},
+) {
+  if (!isBuiltinEffectEnabled(effect, userPropertyValues)) return { offset: [0, 0] as [number, number], repeat: [1, 1] as [number, number] };
+  const time = Math.max(0, Number.isFinite(timeSeconds) ? timeSeconds : 0);
+  const speedX = Math.min(10, Math.max(-10, finite(evaluateProperty(effect.speedX, time, userPropertyValues), 0)));
+  const speedY = Math.min(10, Math.max(-10, finite(evaluateProperty(effect.speedY, time, userPropertyValues), 0)));
+  const wrap = (value: number) => ((value % 1) + 1) % 1;
+  return { offset: [wrap(time * speedX), wrap(-time * speedY)] as [number, number], repeat: effect.repeat };
+}
+
 function spriteSequence(object: JsonRecord): SpriteSequenceIR | undefined {
   const source = isRecord(object.sequence) ? object.sequence : isRecord(object.animation) ? object.animation : undefined;
   if (!source) return undefined;
@@ -629,6 +723,41 @@ function spriteSequence(object: JsonRecord): SpriteSequenceIR | undefined {
   const frameCount = Math.min(4096, Math.max(1, Math.floor(finite(source.frameCount ?? source.frames, columns * rows))));
   if (frameCount <= 1) return undefined;
   return { columns, rows, frameCount: Math.min(frameCount, columns * rows), fps: Math.min(240, Math.max(0.1, finite(source.fps ?? source.rate, 30))), loop: source.loop !== false };
+}
+
+function inferredMaterialSpriteSequence(
+  nodeId: string,
+  nodeName: string | undefined,
+  size: [number, number],
+  textureWidth: number,
+  textureHeight: number,
+  diagnostics: SceneDiagnostic[],
+): SpriteSequenceIR | undefined {
+  const rawColumns = textureWidth / size[0];
+  const rawRows = textureHeight / size[1];
+  const columns = Math.round(rawColumns);
+  const rows = Math.round(rawRows);
+  const exactGrid = columns >= 1
+    && rows >= 1
+    && Math.abs(rawColumns - columns) < 0.001
+    && Math.abs(rawRows - rows) < 0.001;
+  const frameCount = columns * rows;
+  if (!exactGrid || frameCount <= 1 || frameCount > 4_096) {
+    diagnostics.push({
+      code: "SpriteSheetGridUnsupported",
+      severity: "warning",
+      nodeId,
+      message: `节点 ${nodeName ?? nodeId} 声明了 SpriteSheet，但纹理 ${textureWidth}×${textureHeight} 无法按节点 ${size[0]}×${size[1]} 安全推导规则网格，已隔离该节点。`,
+    });
+    return undefined;
+  }
+  diagnostics.push({
+    code: "SpriteSheetGridInferred",
+    severity: "warning",
+    nodeId,
+    message: `节点 ${nodeName ?? nodeId} 的 SpriteSheet 已按 ${columns}×${rows}、${frameCount} 帧安全映射；MDLV 网格变形仍保持隔离。`,
+  });
+  return { columns, rows, frameCount, fps: 30, loop: true };
 }
 
 function namedRecord(source: unknown, name: string) {
@@ -811,6 +940,15 @@ export function parseSceneIr(
     const sourceType = nodeType(object);
     const id = String(object.id ?? object.name ?? `node-${index}`);
     const name = typeof object.name === "string" ? object.name : undefined;
+    const conflictingProperties = Object.entries(object).slice(0, 128).flatMap(([propertyName, value]) => componentTimelineWithScript(value) ? [propertyName] : []);
+    if (conflictingProperties.length > 0) {
+      diagnostics.push({
+        code: "TimelineScriptCompositionDeferred",
+        severity: "warning",
+        nodeId: id,
+        message: `节点 ${name ?? id} 的 ${conflictingProperties.join(", ")} 同时包含分通道 Timeline 与 SceneScript；当前由 Timeline 驱动，脚本输入叠加留待组合运行时。`,
+      });
+    }
     if (sourceType === "particle") {
       const presetPath = String(object.particle ?? "").replaceAll("\\", "/");
       const presetSource = particlePresetByPath.get(presetPath.toLowerCase());
@@ -967,6 +1105,28 @@ export function parseSceneIr(
       diagnostics.push({ code: "NodeTextureUnresolved", severity: "warning", nodeId: id, message: `节点 ${name ?? id} 无法解析基础纹理，已隔离。` });
       return { kind: "unsupported", id, name, sourceType, reason: "Base texture could not be resolved." };
     }
+    const origin = vec3(isRecord(object.origin) ? object.origin.value : object.origin ?? object.position, [designSize[0] / 2, designSize[1] / 2, 0]);
+    const size = vec2(isRecord(object.size) ? object.size.value : object.size, designSize).map((value) => Math.max(1, value)) as [number, number];
+    let sequence = spriteSequence(object);
+    if (!sequence && baseMaterial?.spriteSheet) {
+      const texture = textureAssetByPath.get(textureId.toLocaleLowerCase())?.texture;
+      sequence = texture
+        ? inferredMaterialSpriteSequence(id, name, size, texture.width, texture.height, diagnostics)
+        : undefined;
+      if (!sequence) {
+        return { kind: "unsupported", id, name, sourceType, reason: "SpriteSheet grid could not be inferred safely." };
+      }
+    }
+    if (dependency?.puppetPath) {
+      diagnostics.push({
+        code: sequence ? "PuppetSpriteSheetFallback" : "PuppetStaticFallback",
+        severity: "warning",
+        nodeId: id,
+        message: sequence
+          ? `节点 ${name ?? id} 的 Puppet 使用规则帧序列降级；尚未执行 ${dependency.puppetPath} 的 MDLV 网格变形。`
+          : `节点 ${name ?? id} 的 Puppet 使用静态基础纹理降级；尚未执行 ${dependency.puppetPath} 的 MDLV 网格变形。`,
+      });
+    }
     if (dependency?.compatibility === "unsupported") {
       diagnostics.push({ code: "NodeCompositionBaseFallback", severity: "warning", nodeId: id, message: `节点 ${name ?? id} 的 Composition/全屏 Shader 已隔离，改为渲染高清基础纹理。` });
     }
@@ -989,8 +1149,6 @@ export function parseSceneIr(
     if (compatibility !== "fully-supported") {
       diagnostics.push({ code: "NodeEffectFallback", severity: "warning", nodeId: id, message: `节点 ${name ?? id} 将仅渲染基础图片层。` });
     }
-    const origin = vec3(isRecord(object.origin) ? object.origin.value : object.origin ?? object.position, [designSize[0] / 2, designSize[1] / 2, 0]);
-    const size = vec2(isRecord(object.size) ? object.size.value : object.size, designSize);
     const fit = String(object.fit ?? object.fillmode ?? "stretch").toLowerCase();
     return {
       kind: "image",
@@ -1004,14 +1162,15 @@ export function parseSceneIr(
       opacity: runtimeProperty(object.alpha ?? object.opacity, 1, (value, fallback) => finite(value, fallback)),
       color: runtimeProperty(object.color, [1, 1, 1], vec3),
       brightness: runtimeProperty(object.brightness, 1, (value, fallback) => finite(value, fallback)),
-      size: [Math.max(1, size[0]), Math.max(1, size[1])],
+      size,
       zIndex: index,
       textureId,
       blendMode,
       fitMode: fit === "cover" ? "cover" : fit === "contain" ? "contain" : "stretch",
       compatibility,
       effects: builtinEffects(object, id, diagnostics),
-      sequence: spriteSequence(object),
+      sequence,
+      puppetPath: dependency?.puppetPath,
     };
   });
   const expandedNodes = [...nodes];

@@ -99,7 +99,8 @@ export default function StaticSceneCanvas({ scene, analysisRef, playing, audioIn
           return;
         }
         runtime.setPlaying(false);
-        onFailure("关键背景层需要 Composition Shader，已保持完整预览回退");
+        const primaryFailure = result.diagnostics.find((diagnostic) => diagnostic.code.startsWith("Primary"));
+        onFailure(primaryFailure?.message ?? "关键背景层不可渲染，已保持完整预览回退");
         return;
       }
       requestAnimationFrame(() => {

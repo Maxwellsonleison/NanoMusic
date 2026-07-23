@@ -69,6 +69,7 @@ export type SceneTextureDescriptor = {
 export type SceneMaterialDependency = {
   path: string;
   blendMode: string;
+  spriteSheet?: boolean;
   textures: { path: string; slot: string }[];
   shaders: { path: string; source: "package" | "external" | "builtin"; role: string }[];
   referencedByNodes: string[];
@@ -92,6 +93,7 @@ export type SceneManifest = {
       id: string;
       name: string;
       resourcePath?: string;
+      puppetPath?: string;
       materials: string[];
       shaders: string[];
       compatibility: "fully-supported" | "supported-with-effect-fallback" | "base-layer-only" | "unsupported";

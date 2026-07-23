@@ -24,7 +24,7 @@ use crate::{
 };
 
 const MANIFEST_LIMIT: u64 = 1024 * 1024;
-const SCENE_MANIFEST_VERSION: u32 = 8;
+const SCENE_MANIFEST_VERSION: u32 = 9;
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -124,6 +124,8 @@ struct SceneDependencies {
 struct MaterialDependency {
     path: String,
     blend_mode: String,
+    #[serde(default)]
+    sprite_sheet: bool,
     textures: Vec<TextureReference>,
     shaders: Vec<ShaderReference>,
     referenced_by_nodes: Vec<String>,
@@ -150,6 +152,8 @@ struct NodeDependency {
     id: String,
     name: String,
     resource_path: Option<String>,
+    #[serde(default)]
+    puppet_path: Option<String>,
     materials: Vec<String>,
     shaders: Vec<String>,
     compatibility: String,
@@ -674,7 +678,10 @@ fn canonical_asset_path(
     } else {
         format!("{prefix}{normalized}")
     };
-    if Path::new(&candidate).extension().is_none() {
+    if let Some(path) = assets.get(&candidate.to_ascii_lowercase()) {
+        return path.clone();
+    }
+    if !candidate.to_ascii_lowercase().ends_with(extension) {
         candidate.push_str(extension);
     }
     assets
@@ -728,6 +735,23 @@ fn analyze_dependencies(
             .and_then(Value::as_str)
             .unwrap_or("normal")
             .to_ascii_lowercase();
+        let sprite_sheet = material
+            .get("passes")
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+            .any(|pass| {
+                pass.get("combos")
+                    .and_then(|combos| {
+                        combos
+                            .get("SPRITESHEET")
+                            .or_else(|| combos.get("spritesheet"))
+                    })
+                    .is_some_and(|value| {
+                        value.as_u64().is_some_and(|value| value != 0)
+                            || value.as_bool() == Some(true)
+                    })
+            });
         for (pass_index, pass) in material
             .get("passes")
             .and_then(Value::as_array)
@@ -773,6 +797,7 @@ fn analyze_dependencies(
         materials.push(MaterialDependency {
             path: entry.path.clone(),
             blend_mode,
+            sprite_sheet,
             textures,
             shaders,
             referenced_by_nodes: Vec::new(),
@@ -807,11 +832,16 @@ fn analyze_dependencies(
             .unwrap_or(&id)
             .to_string();
         let resource_path = node.get("image").and_then(Value::as_str).map(str::to_owned);
-        let mut node_materials = Vec::new();
-        if let Some(resource) = resource_path
+        let resource = resource_path
             .as_deref()
-            .and_then(|path| json_asset(root, path))
-        {
+            .and_then(|path| json_asset(root, path));
+        let puppet_path = resource
+            .as_ref()
+            .and_then(|resource| resource.get("puppet"))
+            .and_then(Value::as_str)
+            .map(|path| canonical_asset_path(&asset_paths, path, "models/", ".mdl"));
+        let mut node_materials = Vec::new();
+        if let Some(resource) = resource.as_ref() {
             if let Some(material) = resource.get("material").and_then(Value::as_str) {
                 push_unique_string(
                     &mut node_materials,
@@ -901,7 +931,7 @@ fn analyze_dependencies(
                 })
         }) {
             "base-layer-only"
-        } else if roles.contains("ignorable-effect") {
+        } else if puppet_path.is_some() || roles.contains("ignorable-effect") {
             "supported-with-effect-fallback"
         } else {
             "fully-supported"
@@ -910,6 +940,7 @@ fn analyze_dependencies(
             id,
             name,
             resource_path,
+            puppet_path,
             materials: node_materials,
             shaders: node_shaders,
             compatibility: compatibility.to_string(),
@@ -1627,6 +1658,79 @@ mod tests {
         );
         assert!(!scene_cache_is_current(stale.as_bytes()));
         assert!(!scene_cache_is_current(b"{}"));
+    }
+
+    #[test]
+    fn canonicalizes_dotted_texture_basenames_before_treating_them_as_extensions() {
+        let assets = HashMap::from([(
+            "materials/swiper4_right_bg.c057a0f3.tex".to_string(),
+            "materials/swiper4_right_bg.c057a0f3.tex".to_string(),
+        )]);
+        assert_eq!(
+            canonical_asset_path(&assets, "swiper4_right_bg.c057a0f3", "materials/", ".tex"),
+            "materials/swiper4_right_bg.c057a0f3.tex"
+        );
+    }
+
+    #[test]
+    fn manifests_puppet_and_material_sprite_sheet_dependencies() {
+        let root = fixture("puppet-dependencies");
+        fs::create_dir_all(root.join("models")).unwrap();
+        fs::create_dir_all(root.join("materials")).unwrap();
+        fs::write(
+            root.join("models/rapi.json"),
+            r#"{"material":"materials/rapi.json","puppet":"models/rapi_puppet.mdl"}"#,
+        )
+        .unwrap();
+        fs::write(
+            root.join("materials/rapi.json"),
+            r#"{"passes":[{"combos":{"SPRITESHEET":1},"textures":["rapi.frame01"]}]}"#,
+        )
+        .unwrap();
+        fs::write(root.join("materials/rapi.frame01.tex"), []).unwrap();
+        fs::write(root.join("models/rapi_puppet.mdl"), []).unwrap();
+        let package = PkgManifest {
+            magic: "PKGV0018".to_string(),
+            entries: vec![
+                crate::scene_pkg::PkgEntry {
+                    path: "models/rapi.json".to_string(),
+                    offset: 0,
+                    size: 1,
+                },
+                crate::scene_pkg::PkgEntry {
+                    path: "models/rapi_puppet.mdl".to_string(),
+                    offset: 1,
+                    size: 1,
+                },
+                crate::scene_pkg::PkgEntry {
+                    path: "materials/rapi.json".to_string(),
+                    offset: 2,
+                    size: 1,
+                },
+                crate::scene_pkg::PkgEntry {
+                    path: "materials/rapi.frame01.tex".to_string(),
+                    offset: 3,
+                    size: 1,
+                },
+            ],
+        };
+        let scene =
+            serde_json::json!({"objects":[{"id":13,"name":"Rapi","image":"models/rapi.json"}]});
+        let dependencies = analyze_dependencies(&root, &root, &package, Some(&scene));
+        assert_eq!(
+            dependencies.nodes[0].puppet_path.as_deref(),
+            Some("models/rapi_puppet.mdl")
+        );
+        assert_eq!(
+            dependencies.nodes[0].compatibility,
+            "supported-with-effect-fallback"
+        );
+        assert!(dependencies.materials[0].sprite_sheet);
+        assert_eq!(
+            dependencies.materials[0].textures[0].path,
+            "materials/rapi.frame01.tex"
+        );
+        fs::remove_dir_all(root).unwrap();
     }
 
     #[test]

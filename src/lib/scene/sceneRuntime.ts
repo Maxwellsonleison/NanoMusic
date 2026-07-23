@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import type { AudioNodeIR, BuiltinEffectIR, GroupNodeIR, ImageNodeIR, ParticleNodeIR, RuntimeProperty, SceneIR, SceneDiagnostic } from "./sceneIr";
-import { evaluateIrisOffset, evaluateProperty, isBuiltinEffectEnabled, partitionLocalShakeEffects, segmentOrderedLayerEffects } from "./sceneIr";
+import { evaluateIrisOffset, evaluateProperty, evaluateScrollUv, isBuiltinEffectEnabled, partitionLocalShakeEffects, segmentOrderedLayerEffects } from "./sceneIr";
 import { evaluateDynamicText } from "./sceneDynamicText.ts";
 import type { SceneAudioFrame } from "./sceneAudioBridge";
 import { silentSceneAudioFrame } from "./sceneAudioBridge";
@@ -37,6 +37,7 @@ type GlitterEffectIR = Extract<BuiltinEffectIR, { kind: "glitter" }>;
 type GodRaysEffectIR = Extract<BuiltinEffectIR, { kind: "god-rays" }>;
 type BlurEffectIR = Extract<BuiltinEffectIR, { kind: "blur" }>;
 type BlurPreciseEffectIR = Extract<BuiltinEffectIR, { kind: "blur-precise" }>;
+type ScrollEffectIR = Extract<BuiltinEffectIR, { kind: "scroll" }>;
 type LayerDisplacementOrder =
   | { kind: "iris"; index: number }
   | { kind: "water-wave"; index: number }
@@ -71,6 +72,7 @@ type RuntimeNode = {
   root: THREE.Object3D;
   mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial | THREE.ShaderMaterial>;
   texture: THREE.Texture;
+  scrollEffect?: ScrollEffectIR;
   irisEffects: IrisEffectIR[];
   waterWaveEffects: WaterWaveEffectIR[];
   foliageSwayEffect?: FoliageSwayEffectIR;
@@ -271,7 +273,7 @@ export class SceneRuntime {
     const imageNodes: ImageNodeIR[] = ir.nodes
       .filter((node): node is ImageNodeIR => node.kind === "image")
       .slice(0, 512)
-      .map((node) => ({ ...node, effects: node.effects.filter((effect) => isBuiltinEffectEnabled(effect, ir.userPropertyValues)) }));
+      .map((node) => ({ ...node, effects: node.effects.filter((effect) => effect.kind === "scroll" || isBuiltinEffectEnabled(effect, ir.userPropertyValues)) }));
     const groupNodes = ir.nodes.filter((node): node is GroupNodeIR => node.kind === "group").slice(0, 512);
     const allParticleNodes = ir.nodes.filter((node) => node.kind === "particle").slice(0, 128);
     const audioNodes = ir.nodes.filter((node): node is AudioNodeIR => node.kind === "audio").slice(0, 32);
@@ -467,7 +469,15 @@ export class SceneRuntime {
     for (const node of imageNodes) {
       const artifact = node.rasterText ? undefined : artifacts.get(node.textureId.toLocaleLowerCase());
       if (!node.rasterText && !artifact) {
-        diagnostics.push({ code: "TextureArtifactMissing", severity: "warning", nodeId: node.id, message: `节点 ${node.name ?? node.id} 缺少可显示纹理。` });
+        const primary = node.id === ir.primaryLayerId;
+        diagnostics.push({
+          code: primary ? "PrimaryTextureArtifactMissing" : "TextureArtifactMissing",
+          severity: "warning",
+          nodeId: node.id,
+          message: primary
+            ? `主背景节点 ${node.name ?? node.id} 的纹理 ${node.textureId} 未生成可显示缓存，已保持项目预览回退。`
+            : `节点 ${node.name ?? node.id} 缺少可显示纹理。`,
+        });
         continue;
       }
       let texture: THREE.Texture | undefined;
@@ -499,22 +509,36 @@ export class SceneRuntime {
             loadedByUrl.set(artifact.url, texture);
             this.textures.add(texture);
           } catch (error) {
-            diagnostics.push({ code: "TextureLoadFailed", severity: "warning", nodeId: node.id, message: `纹理 ${node.textureId} 加载失败：${String(error)}` });
+            const primary = node.id === ir.primaryLayerId;
+            diagnostics.push({
+              code: primary ? "PrimaryTextureLoadFailed" : "TextureLoadFailed",
+              severity: "warning",
+              nodeId: node.id,
+              message: `${primary ? "主背景" : ""}纹理 ${node.textureId} 加载失败：${String(error)}`,
+            });
             continue;
           }
         }
       }
       if (!texture) continue;
+      const scrollEffects = node.effects.filter((effect): effect is ScrollEffectIR => effect.kind === "scroll");
+      if (scrollEffects.length > 1) {
+        diagnostics.push({ code: "ScrollEffectChainLimit", severity: "warning", nodeId: node.id, message: `节点 ${node.name ?? node.id} 包含 ${scrollEffects.length} 个 Scroll；当前仅执行第一组。` });
+      }
       let nodeTexture = texture;
-      if (node.sequence) {
+      if (node.sequence || scrollEffects.length > 0) {
         nodeTexture = texture.clone();
         nodeTexture.needsUpdate = true;
-        nodeTexture.repeat.set(1 / node.sequence.columns, 1 / node.sequence.rows);
+        if (node.sequence) nodeTexture.repeat.set(1 / node.sequence.columns, 1 / node.sequence.rows);
+        if (scrollEffects.length > 0) {
+          nodeTexture.wrapS = THREE.RepeatWrapping;
+          nodeTexture.wrapT = THREE.RepeatWrapping;
+        }
         this.textures.add(nodeTexture);
       }
       const image = nodeTexture.image as { width?: number; height?: number } | undefined;
-      const imageWidth = image?.width || node.size[0];
-      const imageHeight = image?.height || node.size[1];
+      const imageWidth = (image?.width || node.size[0]) / (node.sequence?.columns ?? 1);
+      const imageHeight = (image?.height || node.size[1]) / (node.sequence?.rows ?? 1);
       const [planeWidth, planeHeight] = fittedSize(node.size[0], node.size[1], imageWidth, imageHeight, node.fitMode);
       const geometry = new THREE.PlaneGeometry(planeWidth, planeHeight);
       const color = evaluateProperty(node.color, 0, this.userPropertyValues);
@@ -837,6 +861,7 @@ export class SceneRuntime {
         root,
         mesh,
         texture: nodeTexture,
+        scrollEffect: scrollEffects[0],
         irisEffects: irisBindings.map(({ effect }) => effect),
         waterWaveEffects: waterWaveBindings.map(({ effect }) => effect),
         foliageSwayEffect: foliageBinding?.effect,
@@ -934,7 +959,9 @@ export class SceneRuntime {
     const hasPrimaryLayer = ir.primaryLayerId
       ? this.nodes.has(ir.primaryLayerId)
       : [...this.nodes.values()].some(({ source }) => source.size[0] >= this.designSize[0] * 0.7 && source.size[1] >= this.designSize[1] * 0.7);
-    if (!hasPrimaryLayer) diagnostics.push({ code: "PrimaryVisualLayerMissing", severity: "warning", message: "缺少可覆盖画布的基础图片层，保持项目预览回退。" });
+    if (!hasPrimaryLayer && !diagnostics.some((diagnostic) => diagnostic.code === "PrimaryTextureArtifactMissing" || diagnostic.code === "PrimaryTextureLoadFailed")) {
+      diagnostics.push({ code: "PrimaryVisualLayerMissing", severity: "warning", message: "缺少可覆盖画布的基础图片层，保持项目预览回退。" });
+    }
     this.suppressImageLayers = !hasPrimaryLayer;
     const overlayOnly = this.suppressImageLayers && this.particleNodes.size > 0;
     if (this.suppressImageLayers) this.scene.background = null;
@@ -1336,12 +1363,27 @@ export class SceneRuntime {
         runtimeNode.mesh.material.color.setRGB(color[0] * brightness, color[1] * brightness, color[2] * brightness);
         runtimeNode.mesh.material.opacity = opacity;
       }
+      let frameOffsetX = 0;
+      let frameOffsetY = 0;
       if (node.sequence) {
         const rawFrame = Math.floor(this.elapsedSeconds * node.sequence.fps);
         const frame = node.sequence.loop ? rawFrame % node.sequence.frameCount : Math.min(rawFrame, node.sequence.frameCount - 1);
         const column = frame % node.sequence.columns;
         const row = Math.floor(frame / node.sequence.columns);
-        runtimeNode.texture.offset.set(column / node.sequence.columns, 1 - (row + 1) / node.sequence.rows);
+        frameOffsetX = column / node.sequence.columns;
+        frameOffsetY = 1 - (row + 1) / node.sequence.rows;
+        runtimeNode.texture.offset.set(frameOffsetX, frameOffsetY);
+      }
+      if (runtimeNode.scrollEffect) {
+        const scroll = evaluateScrollUv(runtimeNode.scrollEffect, this.elapsedSeconds, this.userPropertyValues);
+        const columns = node.sequence?.columns ?? 1;
+        const rows = node.sequence?.rows ?? 1;
+        runtimeNode.texture.repeat.set(scroll.repeat[0] / columns, scroll.repeat[1] / rows);
+        runtimeNode.texture.offset.set(frameOffsetX + scroll.offset[0] / columns, frameOffsetY + scroll.offset[1] / rows);
+      }
+      for (const animationMaterial of runtimeNode.animationMaterials) {
+        animationMaterial.uniforms.uUvRepeat?.value.set(runtimeNode.texture.repeat.x, runtimeNode.texture.repeat.y);
+        animationMaterial.uniforms.uUvOffset?.value.set(runtimeNode.texture.offset.x, runtimeNode.texture.offset.y);
       }
       if (runtimeNode.animatedImage) runtimeNode.texture.needsUpdate = true;
     }
@@ -2435,6 +2477,8 @@ function createLayerAnimationMaterial(
       uTime: { value: 0 },
       uTint: { value: tint.clone() },
       uOpacity: { value: opacity },
+      uUvRepeat: { value: map.repeat.clone() },
+      uUvOffset: { value: map.offset.clone() },
     },
     vertexShader: `
       varying vec2 vUv;
@@ -2482,6 +2526,8 @@ function createLayerAnimationMaterial(
       uniform float uTime;
       uniform vec3 uTint;
       uniform float uOpacity;
+      uniform vec2 uUvRepeat;
+      uniform vec2 uUvOffset;
       varying vec2 vUv;
       vec2 applyWaterWave(vec2 sourceUv, float maskValue, vec4 motion, vec2 shape) {
         float distanceValue = uTime * motion.z + dot(sourceUv, motion.xy) * motion.w;
@@ -2546,7 +2592,7 @@ function createLayerAnimationMaterial(
       void main() {
         vec2 displacedUv = vUv;
         ${orderedUvOperations}
-        vec4 color = texture2D(uMap, displacedUv);
+        vec4 color = texture2D(uMap, displacedUv * uUvRepeat + uUvOffset);
         gl_FragColor = vec4(color.rgb * uTint, color.a * uOpacity);
         ${offscreen ? "" : "#include <tonemapping_fragment>\n#include <colorspace_fragment>"}
       }

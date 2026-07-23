@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 const MAX_TEXTURE_DIMENSION: u32 = 16_384;
 const MAX_TEXTURE_PAYLOAD: u64 = 512 * 1024 * 1024;
 const MAX_DEBUG_PREVIEW_BYTES: u64 = 512 * 1024 * 1024;
-pub const DECODER_SCHEMA_VERSION: u32 = 2;
+pub const DECODER_SCHEMA_VERSION: u32 = 3;
 
 #[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -110,11 +110,20 @@ fn parse_tex(bytes: &[u8]) -> Result<(TextureDescriptor, usize), String> {
     skip(&mut offset, 1, bytes.len(), "TEXI 分隔符")?;
     let format = texture_format(read_u32(bytes, &mut offset, "纹理格式")?);
     skip(&mut offset, 4, bytes.len(), "纹理保留字段")?;
-    let width = read_u32(bytes, &mut offset, "纹理宽度")?;
-    let height = read_u32(bytes, &mut offset, "纹理高度")?;
-    if width == 0 || height == 0 || width > MAX_TEXTURE_DIMENSION || height > MAX_TEXTURE_DIMENSION
+    // TEXI stores the allocated backing extent. TEXB stores the logical image
+    // extent. Older TEXB0003 containers commonly use a power-of-two backing
+    // image around a smaller embedded PNG, so treating TEXI as logical made
+    // valid PKGV0018 textures look cropped or corrupt.
+    let storage_width = read_u32(bytes, &mut offset, "纹理存储宽度")?;
+    let storage_height = read_u32(bytes, &mut offset, "纹理存储高度")?;
+    if storage_width == 0
+        || storage_height == 0
+        || storage_width > MAX_TEXTURE_DIMENSION
+        || storage_height > MAX_TEXTURE_DIMENSION
     {
-        return Err(format!("纹理尺寸不合法：{width}×{height}"));
+        return Err(format!(
+            "纹理存储尺寸不合法：{storage_width}×{storage_height}"
+        ));
     }
     skip(&mut offset, 12, bytes.len(), "纹理尺寸保留字段")?;
     let block_version = read_version(bytes, &mut offset, "TEXB")?;
@@ -128,12 +137,12 @@ fn parse_tex(bytes: &[u8]) -> Result<(TextureDescriptor, usize), String> {
         .ends_with('4')
         .then(|| read_u32(bytes, &mut offset, "mipmap 数量"))
         .transpose()?;
-    let storage_width = read_u32(bytes, &mut offset, "存储宽度")?;
-    let storage_height = read_u32(bytes, &mut offset, "存储高度")?;
-    if storage_width == 0
-        || storage_height == 0
-        || storage_width > MAX_TEXTURE_DIMENSION
-        || storage_height > MAX_TEXTURE_DIMENSION
+    let width = read_u32(bytes, &mut offset, "纹理逻辑宽度")?;
+    let height = read_u32(bytes, &mut offset, "纹理逻辑高度")?;
+    if width == 0
+        || height == 0
+        || width > MAX_TEXTURE_DIMENSION
+        || height > MAX_TEXTURE_DIMENSION
         || width > storage_width
         || height > storage_height
     {
@@ -393,6 +402,18 @@ mod tests {
         height: u32,
         payload: &[u8],
     ) -> Vec<u8> {
+        tex_bytes_with_extents(format, block_version, width, height, width, height, payload)
+    }
+
+    fn tex_bytes_with_extents(
+        format: u32,
+        block_version: &[u8; 8],
+        storage_width: u32,
+        storage_height: u32,
+        width: u32,
+        height: u32,
+        payload: &[u8],
+    ) -> Vec<u8> {
         let mut bytes = Vec::new();
         bytes.extend_from_slice(b"TEXV0005");
         bytes.push(0);
@@ -400,8 +421,8 @@ mod tests {
         bytes.push(0);
         bytes.extend_from_slice(&format.to_le_bytes());
         bytes.extend_from_slice(&[0; 4]);
-        bytes.extend_from_slice(&width.to_le_bytes());
-        bytes.extend_from_slice(&height.to_le_bytes());
+        bytes.extend_from_slice(&storage_width.to_le_bytes());
+        bytes.extend_from_slice(&storage_height.to_le_bytes());
         bytes.extend_from_slice(&[0; 12]);
         bytes.extend_from_slice(block_version);
         bytes.push(0);
@@ -443,6 +464,19 @@ mod tests {
         };
         assert_eq!(bytes, payload);
         assert_eq!(mime, "image/png");
+    }
+
+    #[test]
+    fn accepts_legacy_embedded_images_with_a_smaller_logical_extent() {
+        let payload = [0x89, b'P', b'N', b'G', 13, 10, 26, 10, 1, 2, 3];
+        let bytes = tex_bytes_with_extents(0, b"TEXB0003", 2048, 2048, 1920, 1280, &payload);
+        let (descriptor, decoded) = decode_tex(&bytes).unwrap();
+        assert_eq!((descriptor.width, descriptor.height), (1920, 1280));
+        assert_eq!(
+            (descriptor.storage_width, descriptor.storage_height),
+            (2048, 2048)
+        );
+        assert!(matches!(decoded, DecodedTexture::Embedded { .. }));
     }
 
     #[test]
