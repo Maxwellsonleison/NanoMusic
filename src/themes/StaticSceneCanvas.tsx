@@ -8,6 +8,8 @@ import { SceneAudioBridge } from "../lib/scene/sceneAudioBridge";
 import { SCENE_AUDIO_INTENSITY_SCALE } from "../types";
 import type { AnalysisFrame, SceneAudioIntensity } from "../types";
 import type { SceneScriptMediaSnapshot } from "../lib/scene/sceneScriptCompatibility";
+import type { SceneScriptCoverageReport, SceneScriptRuntimeHealthReport } from "../lib/scene/sceneScriptCore";
+import SceneScriptInspector from "./SceneScriptInspector";
 
 type Props = {
   scene: PreparedSceneWallpaper;
@@ -25,6 +27,7 @@ export default function StaticSceneCanvas({ scene, analysisRef, playing, audioIn
   const audioBridgeRef = useRef<SceneAudioBridge | null>(null);
   const [debug, setDebug] = useState(false);
   const [summary, setSummary] = useState("");
+  const [scriptInspector, setScriptInspector] = useState<{ coverage: SceneScriptCoverageReport; health: SceneScriptRuntimeHealthReport } | null>(null);
   const [propertyState, setPropertyState] = useState<{ cacheKey: string; values: Record<string, unknown> }>(() => ({ cacheKey: scene.cacheKey, values: {} }));
   const propertyOverrides = propertyState.cacheKey === scene.cacheKey ? propertyState.values : {};
   const effectiveProjectProperties = useMemo(() => Object.fromEntries(
@@ -48,6 +51,7 @@ export default function StaticSceneCanvas({ scene, analysisRef, playing, audioIn
       return;
     }
     const runtime = new SceneRuntime(canvas, { enableParticles: true });
+    setScriptInspector(null);
     const audioBridge = new SceneAudioBridge();
     audioBridgeRef.current = audioBridge;
     runtime.setAudioIntensity(SCENE_AUDIO_INTENSITY_SCALE[audioIntensity]);
@@ -80,6 +84,7 @@ export default function StaticSceneCanvas({ scene, analysisRef, playing, audioIn
     let disposed = false;
     void runtime.load(ir, artifacts).then((result) => {
       if (disposed) return;
+      setScriptInspector({ coverage: result.scriptCoverage, health: result.scriptHealth });
       const scriptSummary = result.scriptCoverage.inventoryBindings > 0
         ? ` · 脚本 ${result.scriptCoverage.mappedBindings}/${result.scriptCoverage.inventoryBindings}`
         : "";
@@ -113,9 +118,14 @@ export default function StaticSceneCanvas({ scene, analysisRef, playing, audioIn
     const observer = new ResizeObserver(([entry]) => {
       if (entry) runtime.resize(entry.contentRect.width, entry.contentRect.height);
     });
+    const healthTimer = import.meta.env.DEV ? window.setInterval(() => {
+      if (disposed) return;
+      setScriptInspector((current) => current ? { ...current, health: runtime.getSceneScriptHealth() } : current);
+    }, 750) : undefined;
     observer.observe(canvas);
     return () => {
       disposed = true;
+      if (healthTimer !== undefined) window.clearInterval(healthTimer);
       observer.disconnect();
       runtime.dispose();
       runtimeRef.current = null;
@@ -146,5 +156,10 @@ export default function StaticSceneCanvas({ scene, analysisRef, playing, audioIn
         {definition.text ?? name}：{definition.value ? "开" : "关"}
       </button>)}
     </div>}
+    {import.meta.env.DEV && scriptInspector && <SceneScriptInspector
+      source={scene.cacheKey}
+      coverage={scriptInspector.coverage}
+      health={scriptInspector.health}
+    />}
   </div>;
 }
