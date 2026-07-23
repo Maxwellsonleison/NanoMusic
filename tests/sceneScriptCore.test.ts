@@ -123,6 +123,57 @@ test("keeps the previous shadow value when a mutation becomes non-finite", () =>
   assert.deepEqual(property.defaultValue, [4, 5, 6]);
 });
 
+test("reports bounded runtime health and disables a binding after three consecutive update faults", () => {
+  const source = "export function update(value) { return value.unsupportedMethod(); }";
+  const property: RuntimeProperty<number> = { kind: "script", defaultValue: 0.5, scriptRef: source };
+  const runtime = runtimeFor("fault-health", "opacity", property);
+  assert.equal(runtime.register("fault-health", ["opacity"], property)?.executionRuntime, "opcode-vm");
+  runtime.advance(0);
+  runtime.advance(1 / 60);
+  runtime.advance(2 / 60);
+  const health = runtime.runtimeHealth;
+  assert.equal(health.schemaVersion, 1);
+  assert.equal(health.status, "isolated");
+  assert.equal(health.activeBindings, 1);
+  assert.equal(health.disabledBindings, 1);
+  assert.equal(health.faultedBindings, 1);
+  assert.equal(health.totalFaultEvents, 3);
+  assert.equal(health.recentFaults.length, 3);
+  assert.equal(health.recentFaults.at(-1)?.occurrence, 3);
+  assert.equal(health.recentFaults.at(-1)?.domain, "update");
+  assert.match(health.recentFaults.at(-1)?.message ?? "", /unsupportedMethod|not callable/);
+  assert.ok(health.budgets.opcodeCount.used > 0);
+  assert.equal(health.budgets.activeBindings.limit, 128);
+  assert.equal(health.budgets.sharedStateKeys.limit, 64);
+
+  runtime.reset(scanSceneScriptInventory({ objects: [] }));
+  assert.deepEqual({
+    status: runtime.runtimeHealth.status,
+    bindings: runtime.runtimeHealth.activeBindings,
+    faults: runtime.runtimeHealth.totalFaultEvents,
+    recent: runtime.runtimeHealth.recentFaults.length,
+  }, { status: "healthy", bindings: 0, faults: 0, recent: 0 });
+});
+
+test("caps runtime fault detail history while preserving aggregate RC telemetry", () => {
+  const source = "export function update(value) { return value.unsupportedMethod(); }";
+  const properties = Array.from({ length: 40 }, () => ({ kind: "script", defaultValue: 0.5, scriptRef: source } as RuntimeProperty<number>));
+  const scene = { objects: properties.map((property, index) => ({
+    id: `fault-${index}`,
+    opacity: { value: property.defaultValue, script: property.scriptRef },
+  })) };
+  const runtime = new SceneScriptCoreRuntime();
+  runtime.reset(scanSceneScriptInventory(scene));
+  properties.forEach((property, index) => runtime.register(`fault-${index}`, ["opacity"], property));
+  runtime.advance(0);
+  const health = runtime.runtimeHealth;
+  assert.equal(health.totalFaultEvents, 40);
+  assert.equal(health.faultedBindings, 40);
+  assert.equal(health.recentFaults.length, 32);
+  assert.equal(health.budgets.activeBindings.used, 40);
+  assert.ok(health.recentFaults.every((fault) => fault.message.length <= 512 && fault.occurrence === 1));
+});
+
 test("maps the official 16-band audio response profile to uniform scale", () => {
   const property: RuntimeProperty<[number, number, number]> = {
     kind: "script",
@@ -440,10 +491,18 @@ test("isolates a failed cursor handler from sibling input handlers", () => {
   const property: RuntimeProperty<number> = { kind: "script", defaultValue: 0, scriptRef: source };
   const runtime = runtimeFor("isolated-input", "opacity", property);
   assert.equal(runtime.register("isolated-input", ["opacity"], property)?.profile, "input-event-vm");
-  runtime.pointerHover("isolated-input", [50, 0, 0], [500, 0]);
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    runtime.pointerHover("isolated-input", [50, 0, 0], [500, 0]);
+    runtime.pointerHover(undefined, [50, 0, 0], [500, 0]);
+  }
   assert.equal(property.defaultValue, 0);
   assert.deepEqual(runtime.pointerClick("isolated-input", 1), { kind: "input-updated" });
   assert.equal(property.defaultValue, 1);
+  assert.equal(runtime.runtimeHealth.status, "isolated");
+  assert.equal(runtime.runtimeHealth.disabledBindings, 0);
+  assert.equal(runtime.runtimeHealth.isolatedHandlers, 1);
+  assert.equal(runtime.runtimeHealth.totalFaultEvents, 3);
+  assert.equal(runtime.runtimeHealth.recentFaults.at(-1)?.handler, "cursorEnter");
 });
 
 test("dispatches initial and incremental applyUserProperties events", () => {
@@ -694,12 +753,35 @@ test("maps the real double-click handler to one isolated Scene audio action", ()
   `;
   const property: RuntimeProperty<boolean> = { kind: "script", defaultValue: true, scriptRef: source };
   const runtime = runtimeFor("speaker", "visible", property);
-  assert.equal(runtime.register("speaker", ["visible"], property)?.profile, "double-click-audio");
+  runtime.registerNodeIdentity("voice-audio", "voice.mp3", {}, "audio");
+  const registration = runtime.register("speaker", ["visible"], property);
+  assert.equal(registration?.profile, "double-click-audio");
+  assert.equal(registration?.compileSource, "profile-fast-compiler");
+  assert.equal(registration?.executionRuntime, "opcode-vm");
+  assert.equal(runtime.animatedBindings, 0);
+  assert.equal(runtime.runtimeHealth.capabilities.sceneAudioActionBindings, 1);
   assert.equal(runtime.hasClickBinding("speaker"), true);
   assert.equal(runtime.pointerClick("speaker", 10), undefined);
   assert.deepEqual(runtime.pointerClick("speaker", 10.4), { kind: "toggle-scene-audio", layerName: "voice.mp3" });
   assert.equal(runtime.pointerClick("speaker", 12), undefined);
   assert.equal(runtime.pointerClick("speaker", 12.6), undefined);
+});
+
+test("defers a double-click audio action when its named Scene audio layer is unavailable", () => {
+  const source = `
+    export function cursorClick(event) {
+      if (Date.now() - 500 < Date.now()) {
+        thisScene.getLayer("missing.mp3").play();
+        thisScene.getLayer("missing.mp3").stop();
+      }
+    }
+  `;
+  const property: RuntimeProperty<boolean> = { kind: "script", defaultValue: true, scriptRef: source };
+  const runtime = runtimeFor("missing-speaker", "visible", property);
+  const registration = runtime.register("missing-speaker", ["visible"], property);
+  assert.equal(registration?.status, "deferred");
+  assert.match(registration?.reason ?? "", /not a named Scene audio layer/);
+  assert.equal(runtime.hasClickBinding("missing-speaker"), false);
 });
 
 test("maps bounded NanoMusic playback state and timeline fields", () => {

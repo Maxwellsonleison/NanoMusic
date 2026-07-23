@@ -5,7 +5,7 @@ import { evaluateDynamicText } from "./sceneDynamicText.ts";
 import type { SceneAudioFrame } from "./sceneAudioBridge";
 import { silentSceneAudioFrame } from "./sceneAudioBridge";
 import { buildSceneScriptCoverageReport, SceneScriptCoreRuntime } from "./sceneScriptCore.ts";
-import type { SceneScriptCoverageReport } from "./sceneScriptCore.ts";
+import type { SceneScriptCoverageReport, SceneScriptRuntimeHealthReport } from "./sceneScriptCore.ts";
 import { createSceneScriptMediaSnapshot } from "./sceneScriptCompatibility.ts";
 import type { SceneScriptMediaSnapshot } from "./sceneScriptCompatibility.ts";
 
@@ -23,6 +23,7 @@ export type RuntimeLoadResult = {
   hasPrimaryLayer: boolean;
   overlayOnly: boolean;
   scriptCoverage: SceneScriptCoverageReport;
+  scriptHealth: SceneScriptRuntimeHealthReport;
   diagnostics: SceneDiagnostic[];
 };
 
@@ -356,7 +357,7 @@ export class SceneRuntime {
     if (mappedInputScripts.length > 0) diagnostics.push({ code: "SceneScriptInputMapped", severity: "warning", message: `其中 ${mappedInputScripts.length} 个绑定使用受限拖拽或输入事件 VM；仅命中所属图层时分发指针事件，thisLayer 写入仅能进入绑定所有权队列。` });
     if (mappedHoverScripts.length > 0) diagnostics.push({ code: "SceneScriptHoverMapped", severity: "warning", message: `其中 ${mappedHoverScripts.length} 个 scale 绑定已将 WEMath 悬停插值编译为 Opcode VM Intrinsic。` });
     if (mappedMediaScripts.length > 0) diagnostics.push({ code: "SceneScriptMediaMapped", severity: "warning", message: `其中 ${mappedMediaScripts.length} 个媒体绑定通过只读 Media Host 与事件进入 Opcode VM，仅使用 NanoMusic 应用内媒体快照，不读取系统媒体会话。` });
-    if (mappedAudioClickScripts.length > 0) diagnostics.push({ code: "SceneScriptAudioClickMapped", severity: "warning", message: `其中 ${mappedAudioClickScripts.length} 个双击绑定可切换独立 Scene 音效；该音效不会进入 NanoMusic 音乐频谱。` });
+    if (mappedAudioClickScripts.length > 0) diagnostics.push({ code: "SceneScriptAudioClickMapped", severity: "warning", message: `其中 ${mappedAudioClickScripts.length} 个双击绑定通过 Input Event VM Action Queue 切换独立 Scene 音效；该音效不会进入 NanoMusic 音乐频谱。` });
     if (deferredScripts.length > 0) diagnostics.push({ code: "SceneScriptCoreDeferred", severity: "warning", message: `${deferredScripts.length} 个脚本绑定超出首版 Core 语法或 Host API 白名单，继续使用静态值。` });
     if (rejectedScripts.length > 0) diagnostics.push({ code: "SceneScriptCoreRejected", severity: "warning", message: `${rejectedScripts.length} 个脚本绑定命中拒绝策略，未进入执行器。` });
     if (scriptCoverage.inventoryBindings > 0) diagnostics.push({
@@ -376,6 +377,16 @@ export class SceneRuntime {
       message: `SceneScript 图层查询限制为前 ${sceneQueryDiagnostics.indexedLayers} 层，共 ${sceneQueryDiagnostics.totalLayers} 层；超出部分不暴露给脚本。`,
     });
     this.scriptCore.advance(0, new Date(), this.audioFrame, this.audioIntensity);
+    const scriptHealth = this.scriptCore.runtimeHealth;
+    if (scriptHealth.status !== "healthy") {
+      const latest = scriptHealth.recentFaults.at(-1);
+      diagnostics.push({
+        code: scriptHealth.status === "isolated" ? "SceneScriptRuntimeIsolated" : "SceneScriptRuntimeDegraded",
+        severity: "warning",
+        nodeId: latest?.nodeId,
+        message: `SceneScript 运行健康度 ${scriptHealth.status}：${scriptHealth.faultedBindings} 个绑定累计 ${scriptHealth.totalFaultEvents} 次故障，${scriptHealth.disabledBindings} 个绑定禁用，${scriptHealth.isolatedHandlers} 个处理器隔离${latest ? `；最近故障 ${latest.domain}/${latest.handler ?? "unknown"}: ${latest.message}` : ""}。`,
+      });
+    }
     for (const node of imageNodes) applyEffectScriptBindings(node, 0, this.userPropertyValues);
     const loader = new THREE.TextureLoader();
     const loadedByUrl = new Map<string, THREE.Texture>();
@@ -943,8 +954,13 @@ export class SceneRuntime {
       hasPrimaryLayer,
       overlayOnly,
       scriptCoverage,
+      scriptHealth,
       diagnostics,
     };
+  }
+
+  getSceneScriptHealth() {
+    return this.scriptCore.runtimeHealth;
   }
 
   setPlaying(playing: boolean) {

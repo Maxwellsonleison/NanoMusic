@@ -207,3 +207,42 @@ test("exposes bounded NanoMusic media aliases as read-only VM Host snapshots", (
     /assignment target/,
   );
 });
+
+test("queues Scene audio actions only for current named audio layer handles", () => {
+  const source = `export function cursorClick(event) { return thisScene.getLayer("voice.mp3").toggleAudio(); }`;
+  const restricted = compileBoundedScriptModule(source);
+  assert.ok(restricted.module, restricted.reason);
+  const thisScene = {
+    __vmKind: "scene",
+    sceneGeneration: 7,
+    layerCount: 1,
+    layersByName: {
+      "voice.mp3": { __vmKind: "layer-handle", sceneGeneration: 7, nodeId: "audio-1", name: "voice.mp3", type: "audio", index: 0, visible: true, exists: true },
+    },
+    layersByIndex: [],
+  };
+  assert.throws(() => invokeBoundedScript(restricted.module!, "cursorClick", {
+    ...context(undefined, 0, { event: { timeSeconds: 1 } }),
+    thisScene,
+  }, createBoundedModuleState(restricted.module!)), /capability whitelist/);
+
+  const allowed = compileBoundedScriptModule(source, { allowSceneAudioActions: true });
+  assert.ok(allowed.module, allowed.reason);
+  assert.equal(allowed.module!.hostCapabilities.sceneAudioActions, true);
+  const result = invokeBoundedScript(allowed.module!, "cursorClick", {
+    ...context(undefined, 0, { event: { timeSeconds: 1 } }),
+    thisScene,
+  }, createBoundedModuleState(allowed.module!));
+  assert.equal(result.trace.hostActions, 1);
+  assert.equal(result.hostActions.length, 1);
+  assert.deepEqual({ ...result.hostActions[0] }, { kind: "toggle-scene-audio", nodeId: "audio-1", layerName: "voice.mp3" });
+
+  const nonAudioScene = {
+    ...thisScene,
+    layersByName: { "voice.mp3": { ...thisScene.layersByName["voice.mp3"], type: "image" } },
+  };
+  assert.throws(() => invokeBoundedScript(allowed.module!, "cursorClick", {
+    ...context(undefined),
+    thisScene: nonAudioScene,
+  }, createBoundedModuleState(allowed.module!)), /requires a named audio layer/);
+});

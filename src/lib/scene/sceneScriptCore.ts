@@ -7,7 +7,7 @@ import type { SceneScriptMediaSnapshot } from "./sceneScriptCompatibility.ts";
 import { fingerprintSceneScript } from "./sceneScriptInventory.ts";
 import type { SceneScriptBindingInventory, SceneScriptInventory } from "./sceneScriptInventory.ts";
 import { cloneBoundedModuleState, compileBoundedScriptModule, createBoundedModuleState, invokeBoundedScript } from "./sceneScriptVm.ts";
-import type { BoundedScriptModule, ScriptVmAudioBuffer, ScriptVmHostMutation } from "./sceneScriptVm.ts";
+import type { BoundedScriptModule, ScriptVmAudioBuffer, ScriptVmHostAction, ScriptVmHostMutation } from "./sceneScriptVm.ts";
 
 type AstNode = { type: string; [key: string]: any };
 type CoreValue = number | boolean | string | null | undefined | CoreValue[] | SafeDate | SafeObject;
@@ -61,14 +61,7 @@ type InputEventVmEntry = {
   pressed: boolean;
 };
 type MediaHostField = "title" | "artist" | "album" | "currentLyric" | "playbackState" | "positionText" | "durationText" | "playing" | "progress";
-type AudioClickEntry = {
-  mode: "double-click-audio";
-  binding: SceneScriptBindingInventory;
-  property: Extract<RuntimeProperty<unknown>, { kind: "script" }>;
-  layerName: string;
-  lastClickSeconds: number;
-};
-type RuntimeEntry = CoreEntry | MediaEventEntry | InputEventVmEntry | AudioClickEntry;
+type RuntimeEntry = CoreEntry | MediaEventEntry | InputEventVmEntry;
 
 export type SceneScriptClockMode = "fixed-deterministic" | "render-synchronized";
 
@@ -102,12 +95,49 @@ export type SceneScriptCoverageReport = {
   deferredReasons: Record<string, number>;
 };
 
+export type SceneScriptFaultDomain = "lifecycle" | "update" | "media-event" | "input-event" | "input-commit" | "user-properties";
+
+export type SceneScriptRuntimeFault = {
+  bindingId: string;
+  nodeId: string;
+  targetProperty: string;
+  domain: SceneScriptFaultDomain;
+  handler?: string;
+  message: string;
+  occurrence: number;
+  runtimeSeconds: number;
+  disabled: boolean;
+};
+
+export type SceneScriptRuntimeHealthReport = {
+  schemaVersion: 1;
+  status: "healthy" | "degraded" | "isolated";
+  activeBindings: number;
+  disabledBindings: number;
+  isolatedHandlers: number;
+  faultedBindings: number;
+  totalFaultEvents: number;
+  budgets: {
+    activeBindings: { used: number; limit: number };
+    opcodeCount: { used: number; limit: number };
+    moduleStateKeys: { used: number; limit: number };
+    sharedStateKeys: { used: number; limit: number };
+    sceneQueryLayers: { used: number; limit: number };
+  };
+  capabilities: {
+    audioHostBindings: number;
+    sceneAudioActionBindings: number;
+    writableLayerBindings: number;
+  };
+  recentFaults: SceneScriptRuntimeFault[];
+};
+
 export function buildSceneScriptCoverageReport(
   inventory: SceneScriptInventory,
   registrations: readonly SceneScriptCoreRegistration[],
 ): SceneScriptCoverageReport {
   const mapped = registrations.filter((registration) => registration.status === "mapped");
-  const vmProfiles = new Set(["core", "media-event-vm", "input-event-vm", "audio-host-vm", "media-text", "media-playback", "media-timeline"]);
+  const vmProfiles = new Set(["core", "media-event-vm", "input-event-vm", "audio-host-vm", "media-text", "media-playback", "media-timeline", "double-click-audio"]);
   const executionRuntime = (registration: SceneScriptCoreRegistration) => registration.executionRuntime
     ?? (registration.profile && vmProfiles.has(registration.profile) ? "opcode-vm" : "legacy-profile-runtime");
   const compileSource = (registration: SceneScriptCoreRegistration) => registration.compileSource
@@ -147,6 +177,11 @@ export function buildSceneScriptCoverageReport(
 
 const FIXED_HZ = 60;
 const MAX_ACTIVE_BINDINGS = 128;
+const MAX_VM_OPCODES_PER_BINDING = 4_096;
+const MAX_VM_STATE_KEYS_PER_BINDING = 64;
+const MAX_SHARED_STATE_KEYS = 64;
+const MAX_SCENE_QUERY_LAYERS = 64;
+const MAX_RECENT_RUNTIME_FAULTS = 32;
 const MAX_AST_NODES = 1_024;
 const MAX_AST_DEPTH = 32;
 const MAX_OPERATIONS_PER_UPDATE = 2_048;
@@ -431,6 +466,19 @@ export function recognizeSceneScriptDoubleClickAudio(source: string) {
   return names.size === 1 && methods.has("play") && methods.has("stop") ? [...names][0] : undefined;
 }
 
+function compileDoubleClickAudioBinding(layerName: string) {
+  return compileBoundedScriptModule(`
+    let lastClickSeconds = -1;
+    export function cursorClick(event) {
+      if (lastClickSeconds >= 0 && event.timeSeconds - lastClickSeconds <= 0.5) {
+        lastClickSeconds = -1;
+        return thisScene.getLayer(${JSON.stringify(layerName)}).toggleAudio();
+      }
+      lastClickSeconds = event.timeSeconds;
+    }
+  `, { allowSceneAudioActions: true });
+}
+
 function cloneValue(value: unknown): unknown {
   return Array.isArray(value) ? value.map(cloneValue) : value;
 }
@@ -630,6 +678,9 @@ export class SceneScriptCoreRuntime {
   private cursorWorldPosition: [number, number, number] = [0, 0, 0];
   private cursorScreenPosition: [number, number] = [0, 0];
   private pointerButtons = 0;
+  private totalFaultEvents = 0;
+  private readonly faultCounts = new Map<string, number>();
+  private readonly recentFaults: Omit<SceneScriptRuntimeFault, "disabled">[] = [];
 
   constructor(options: { clockMode?: SceneScriptClockMode } = {}) {
     this.clockMode = options.clockMode ?? "fixed-deterministic";
@@ -653,6 +704,64 @@ export class SceneScriptCoreRuntime {
     this.cursorWorldPosition = [0, 0, 0];
     this.cursorScreenPosition = [0, 0];
     this.pointerButtons = 0;
+    this.totalFaultEvents = 0;
+    this.faultCounts.clear();
+    this.recentFaults.length = 0;
+  }
+
+  private recordFault(entry: RuntimeEntry, domain: SceneScriptFaultDomain, error: unknown, handler?: string) {
+    const bindingId = entry.binding.id;
+    const occurrence = (this.faultCounts.get(bindingId) ?? 0) + 1;
+    this.faultCounts.set(bindingId, occurrence);
+    this.totalFaultEvents += 1;
+    const raw = error instanceof Error ? error.message : String(error);
+    const message = (raw || "unknown runtime fault").replace(/\s+/g, " ").slice(0, 512);
+    this.recentFaults.push({
+      bindingId,
+      nodeId: entry.binding.nodeId,
+      targetProperty: entry.binding.targetProperty,
+      domain,
+      handler,
+      message,
+      occurrence,
+      runtimeSeconds: this.latestRuntimeSeconds,
+    });
+    if (this.recentFaults.length > MAX_RECENT_RUNTIME_FAULTS) this.recentFaults.shift();
+  }
+
+  get runtimeHealth(): SceneScriptRuntimeHealthReport {
+    const entries = [...this.entries.values()];
+    const byBinding = new Map(entries.map((entry) => [entry.binding.id, entry]));
+    const disabledBindings = entries.filter((entry) => entry.disabled).length;
+    const isolatedHandlers = entries.reduce((total, entry) => {
+      const handlerFaults = "handlerFaults" in entry ? Object.values(entry.handlerFaults).filter((faults) => (faults ?? 0) >= 3).length : 0;
+      return total + handlerFaults + (entry.lifecycleFaults >= 3 ? 1 : 0);
+    }, 0);
+    const opcodeCount = entries.reduce((total, entry) => total + (entry.program.vm?.opcodeCount ?? 0), 0);
+    const moduleStateKeys = entries.reduce((total, entry) => total + Object.keys(entry.moduleState).length, 0);
+    const status = disabledBindings > 0 || isolatedHandlers > 0 ? "isolated" : this.totalFaultEvents > 0 ? "degraded" : "healthy";
+    return {
+      schemaVersion: 1,
+      status,
+      activeBindings: entries.length,
+      disabledBindings,
+      isolatedHandlers,
+      faultedBindings: this.faultCounts.size,
+      totalFaultEvents: this.totalFaultEvents,
+      budgets: {
+        activeBindings: { used: entries.length, limit: MAX_ACTIVE_BINDINGS },
+        opcodeCount: { used: opcodeCount, limit: entries.length * MAX_VM_OPCODES_PER_BINDING },
+        moduleStateKeys: { used: moduleStateKeys, limit: entries.length * MAX_VM_STATE_KEYS_PER_BINDING },
+        sharedStateKeys: { used: Object.keys(this.sharedState).length, limit: MAX_SHARED_STATE_KEYS },
+        sceneQueryLayers: { used: Math.min(this.nodeHosts.size, MAX_SCENE_QUERY_LAYERS), limit: MAX_SCENE_QUERY_LAYERS },
+      },
+      capabilities: {
+        audioHostBindings: entries.filter((entry) => (entry.program.vm?.hostCapabilities.audioBufferResolutions.length ?? 0) > 0).length,
+        sceneAudioActionBindings: entries.filter((entry) => entry.program.vm?.hostCapabilities.sceneAudioActions === true).length,
+        writableLayerBindings: entries.filter((entry) => (entry.program.vm?.hostCapabilities.writableThisLayerMembers.length ?? 0) > 0).length,
+      },
+      recentFaults: this.recentFaults.map((fault) => ({ ...fault, disabled: byBinding.get(fault.bindingId)?.disabled === true })),
+    };
   }
 
   registerNodeIdentity(nodeId: string, nodeName?: string, properties: Readonly<Record<string, unknown>> = {}, nodeType = "unknown") {
@@ -790,12 +899,13 @@ export class SceneScriptCoreRuntime {
       }
       entry.lifecycleFaults = 0;
       return true;
-    } catch {
+    } catch (error) {
       for (const key of Object.keys(entry.moduleState)) delete entry.moduleState[key];
       Object.assign(entry.moduleState, beforeModuleState);
       for (const key of Object.keys(this.sharedState)) delete this.sharedState[key];
       Object.assign(this.sharedState, beforeSharedState);
       entry.lifecycleFaults += 1;
+      this.recordFault(entry, "lifecycle", error, "init");
       return false;
     }
   }
@@ -856,10 +966,11 @@ export class SceneScriptCoreRuntime {
       }, entry.moduleState);
       entry.handlerFaults[handler] = 0;
       return true;
-    } catch {
+    } catch (error) {
       for (const key of Object.keys(entry.moduleState)) delete entry.moduleState[key];
       Object.assign(entry.moduleState, before);
       entry.handlerFaults[handler] = (entry.handlerFaults[handler] ?? 0) + 1;
+      this.recordFault(entry, "media-event", error, handler);
       return false;
     }
   }
@@ -923,21 +1034,23 @@ export class SceneScriptCoreRuntime {
       }, entry.moduleState);
       entry.handlerFaults[handler] = 0;
       return result;
-    } catch {
+    } catch (error) {
       for (const key of Object.keys(entry.moduleState)) delete entry.moduleState[key];
       Object.assign(entry.moduleState, before);
       entry.handlerFaults[handler] = (entry.handlerFaults[handler] ?? 0) + 1;
+      this.recordFault(entry, "input-event", error, handler);
       return undefined;
     }
   }
 
-  private inputEvent(button = 0) {
+  private inputEvent(button = 0, timeSeconds?: number) {
     return {
       worldPosition: [...this.cursorWorldPosition],
       screenPosition: [...this.cursorScreenPosition],
       button,
       buttons: this.pointerButtons,
       isPrimary: true,
+      timeSeconds: Number.isFinite(timeSeconds) ? Math.max(0, timeSeconds!) : 0,
     };
   }
 
@@ -975,25 +1088,30 @@ export class SceneScriptCoreRuntime {
     return { ok: true, changed };
   }
 
-  private applyInputHandler(entry: InputEventVmEntry, handler: InputEventHandler, button = 0, designSize?: readonly [number, number]) {
+  private applyInputHandler(entry: InputEventVmEntry, handler: InputEventHandler, button = 0, designSize?: readonly [number, number], timeSeconds?: number, actionSink?: ScriptVmHostAction[]) {
     const beforeModuleState = cloneBoundedModuleState(entry.moduleState);
     const beforeSharedState = cloneValue(this.sharedState) as Record<string, unknown>;
     const beforeShadow = cloneValue(entry.shadowValue);
     const beforeProperty = cloneValue(entry.property.defaultValue);
-    const result = this.dispatchInputHandler(entry, handler, this.inputEvent(button));
+    const result = this.dispatchInputHandler(entry, handler, this.inputEvent(button, timeSeconds));
     if (!result || entry.disabled) return false;
     try {
       const committed = this.commitInputHostMutations(entry, result.hostMutations, designSize);
       if (!committed.ok) throw new CoreFault("input handler attempted a mutation outside its owned binding");
+      if (result.hostActions.some((action) => this.nodeTypes.get(action.nodeId) !== "audio" || this.nodeNames.get(action.nodeId) !== action.layerName)) {
+        throw new CoreFault("input handler attempted an action outside a current Scene audio layer");
+      }
       if (entry.inputUpdatePolicy === "handler-mutations-only" || entry.inputUpdatePolicy === "next-frame" || !entry.program.vm?.functions.update) {
         entry.faults = 0;
+        actionSink?.push(...result.hostActions);
         return true;
       }
       const before = JSON.stringify(entry.property.defaultValue);
       this.applyVmUpdate(entry, this.latestRuntimeSeconds, this.latestFrameTimeSeconds, this.latestDate);
       entry.faults = 0;
+      actionSink?.push(...result.hostActions);
       return committed.changed || before !== JSON.stringify(entry.property.defaultValue);
-    } catch {
+    } catch (error) {
       for (const key of Object.keys(entry.moduleState)) delete entry.moduleState[key];
       Object.assign(entry.moduleState, beforeModuleState);
       for (const key of Object.keys(this.sharedState)) delete this.sharedState[key];
@@ -1003,6 +1121,7 @@ export class SceneScriptCoreRuntime {
       this.syncNodeHost(entry.binding.nodeId, entry.binding.targetProperty, beforeProperty);
       entry.faults += 1;
       if (entry.faults >= 3) entry.disabled = true;
+      this.recordFault(entry, "input-commit", error, handler);
       return false;
     }
   }
@@ -1026,8 +1145,9 @@ export class SceneScriptCoreRuntime {
       }, entry.moduleState);
       entry.lifecycleFaults = 0;
       return true;
-    } catch {
+    } catch (error) {
       entry.lifecycleFaults += 1;
+      this.recordFault(entry, "user-properties", error, "applyUserProperties");
       return false;
     }
   }
@@ -1133,7 +1253,7 @@ export class SceneScriptCoreRuntime {
       this.dispatchUserProperties(entry, this.userPropertyEvent({}, this.userPropertyValues, true));
       if (lowered.module.functions.update) {
         try { this.applyVmUpdate(entry, this.latestRuntimeSeconds, this.latestFrameTimeSeconds, this.latestDate); }
-        catch { entry.faults = 1; }
+        catch (error) { entry.faults = 1; this.recordFault(entry, "update", error, "registration"); }
       }
       return {
         status: "mapped",
@@ -1201,7 +1321,7 @@ export class SceneScriptCoreRuntime {
         this.dispatchInit(entry);
         this.dispatchUserProperties(entry, this.userPropertyEvent({}, this.userPropertyValues, true));
         try { this.applyVmUpdate(entry, this.latestRuntimeSeconds, this.latestFrameTimeSeconds, this.latestDate); }
-        catch { entry.faults = 1; }
+        catch (error) { entry.faults = 1; this.recordFault(entry, "update", error, "registration"); }
         const profile = binding.targetProperty === "text" ? "media-text" : field === "playing" ? "media-playback" : "media-timeline";
         return {
           status: "mapped",
@@ -1222,14 +1342,32 @@ export class SceneScriptCoreRuntime {
     if (binding.capabilities.includes("script-input")) {
       const layerName = recognizeSceneScriptDoubleClickAudio(property.scriptRef);
       if (layerName) {
-        this.entries.set(property as RuntimeProperty<unknown>, {
-          mode: "double-click-audio",
+        const nodeId = this.firstNodeByName.get(layerName);
+        if (!nodeId || this.nodeTypes.get(nodeId) !== "audio") {
+          return { status: "deferred", bindingId: binding.id, reason: `double-click audio target ${layerName} is not a named Scene audio layer` };
+        }
+        const lowered = compileDoubleClickAudioBinding(layerName);
+        if (!lowered.module?.functions.cursorClick || !lowered.module.hostCapabilities.sceneAudioActions) {
+          return { status: "deferred", bindingId: binding.id, reason: `double-click audio VM lowering failed: ${lowered.reason ?? "missing cursorClick action capability"}` };
+        }
+        const entry: InputEventVmEntry = {
+          mode: "input-event-vm",
           binding,
           property: property as Extract<RuntimeProperty<unknown>, { kind: "script" }>,
-          layerName,
-          lastClickSeconds: Number.NEGATIVE_INFINITY,
-        });
-        return { status: "mapped", profile: "double-click-audio", bindingId: binding.id, compatibilityDomain, compileSource: "profile-fast-compiler", executionRuntime: "legacy-profile-runtime", reason: `mapped to isolated Scene audio layer ${layerName}` };
+          program: { body: [], vm: lowered.module },
+          shadowValue: cloneValue(property.defaultValue),
+          lastTick: -1,
+          faults: 0,
+          disabled: false,
+          moduleState: createBoundedModuleState(lowered.module),
+          handlerFaults: {},
+          lifecycleFaults: 0,
+          inputUpdatePolicy: "handler-mutations-only",
+          hovered: false,
+          pressed: false,
+        };
+        this.entries.set(property as RuntimeProperty<unknown>, entry);
+        return { status: "mapped", profile: "double-click-audio", bindingId: binding.id, compatibilityDomain, compileSource: "profile-fast-compiler", executionRuntime: "opcode-vm", reason: `double-click state and ${layerName} action lowered to Input Event VM` };
       }
     }
     const exportedInputHandlers = INPUT_EVENT_HANDLERS.filter((name) => binding.exports.includes(name));
@@ -1258,8 +1396,9 @@ export class SceneScriptCoreRuntime {
       this.dispatchUserProperties(entry, this.userPropertyEvent({}, this.userPropertyValues, true));
       try {
         this.applyVmUpdate(entry, this.latestRuntimeSeconds, this.latestFrameTimeSeconds, this.latestDate);
-      } catch {
+      } catch (error) {
         entry.faults = 1;
+        this.recordFault(entry, "update", error, "registration");
       }
       return {
         status: "mapped",
@@ -1296,8 +1435,9 @@ export class SceneScriptCoreRuntime {
       this.dispatchMediaEvents(entry, undefined, this.mediaSnapshot);
       try {
         this.applyVmUpdate(entry, this.latestRuntimeSeconds, this.latestFrameTimeSeconds, this.latestDate);
-      } catch {
+      } catch (error) {
         entry.faults = 1;
+        this.recordFault(entry, "update", error, "registration");
       }
       return {
         status: "mapped",
@@ -1341,7 +1481,6 @@ export class SceneScriptCoreRuntime {
     this.latestDate = new Date(date.getTime());
     const vmAudioBuffers = createVmAudioBuffers(audioFrame, audioGain);
     for (const entry of this.entries.values()) {
-      if (entry.mode === "double-click-audio") continue;
       if (entry.mode === "media-event-vm" && entry.mediaUpdatePolicy === "snapshot") continue;
       if (entry.mode === "input-event-vm" && !entry.program.vm?.functions.update) continue;
       if (entry.disabled || entry.lastTick === tick) continue;
@@ -1349,9 +1488,10 @@ export class SceneScriptCoreRuntime {
       try {
         this.applyVmUpdate(entry, effectiveRuntime, effectiveFrameTime, date, vmAudioBuffers);
         entry.faults = 0;
-      } catch {
+      } catch (error) {
         entry.faults += 1;
         if (entry.faults >= 3) entry.disabled = true;
+        this.recordFault(entry, "update", error, "update");
       }
     }
   }
@@ -1361,8 +1501,7 @@ export class SceneScriptCoreRuntime {
   }
 
   get animatedBindings() {
-    return [...this.entries.values()].filter((entry) => entry.mode !== "double-click-audio"
-      && !(entry.mode === "media-event-vm" && entry.mediaUpdatePolicy === "snapshot")
+    return [...this.entries.values()].filter((entry) => !(entry.mode === "media-event-vm" && entry.mediaUpdatePolicy === "snapshot")
       && !(entry.mode === "input-event-vm" && !entry.program.vm?.functions.update)).length;
   }
 
@@ -1377,27 +1516,23 @@ export class SceneScriptCoreRuntime {
   }
 
   hasClickBinding(nodeId: string) {
-    return [...this.entries.values()].some((entry) => entry.binding.nodeId === nodeId && (entry.mode === "double-click-audio"
-      || entry.mode === "input-event-vm" && entry.program.vm?.functions.cursorClick !== undefined));
+    return [...this.entries.values()].some((entry) => entry.binding.nodeId === nodeId
+      && entry.mode === "input-event-vm" && entry.program.vm?.functions.cursorClick !== undefined);
   }
 
   pointerClick(nodeId: string, eventSeconds: number, worldPosition?: readonly [number, number, number], screenPosition?: readonly [number, number]) {
     if (worldPosition) this.cursorWorldPosition = [...worldPosition];
     if (screenPosition) this.cursorScreenPosition = [...screenPosition];
     let inputUpdated = false;
+    const now = Number.isFinite(eventSeconds) ? Math.max(0, eventSeconds) : 0;
     for (const candidate of this.entries.values()) {
       if (candidate.binding.nodeId !== nodeId) continue;
       if (candidate.mode === "input-event-vm" && candidate.program.vm?.functions.cursorClick) {
-        this.applyInputHandler(candidate, "cursorClick");
-        inputUpdated = true;
+        const actions: ScriptVmHostAction[] = [];
+        const applied = this.applyInputHandler(candidate, "cursorClick", 0, undefined, now, actions);
+        if (actions[0]) return { kind: "toggle-scene-audio" as const, layerName: actions[0].layerName };
+        if (candidate.inputUpdatePolicy !== "handler-mutations-only") inputUpdated = applied || inputUpdated;
       }
-      if (candidate.mode !== "double-click-audio") continue;
-      const now = Number.isFinite(eventSeconds) ? Math.max(0, eventSeconds) : 0;
-      if (now - candidate.lastClickSeconds <= 0.5) {
-        candidate.lastClickSeconds = Number.NEGATIVE_INFINITY;
-        return { kind: "toggle-scene-audio" as const, layerName: candidate.layerName };
-      }
-      candidate.lastClickSeconds = now;
     }
     return inputUpdated ? { kind: "input-updated" as const } : undefined;
   }
@@ -1485,9 +1620,10 @@ export class SceneScriptCoreRuntime {
           this.applyVmUpdate(entry, this.latestRuntimeSeconds, this.latestFrameTimeSeconds, this.latestDate);
           entry.faults = 0;
           changed = before !== JSON.stringify(entry.property.defaultValue) || changed;
-        } catch {
+        } catch (error) {
           entry.faults += 1;
           if (entry.faults >= 3) entry.disabled = true;
+          this.recordFault(entry, "update", error, "mediaSnapshot");
         }
         continue;
       }
@@ -1498,9 +1634,10 @@ export class SceneScriptCoreRuntime {
         this.applyVmUpdate(entry, this.latestRuntimeSeconds, this.latestFrameTimeSeconds, this.latestDate);
         entry.faults = 0;
         changed = JSON.stringify(before) !== JSON.stringify(entry.property.defaultValue) || changed;
-      } catch {
+      } catch (error) {
         entry.faults += 1;
         if (entry.faults >= 3) entry.disabled = true;
+        this.recordFault(entry, "update", error, "afterMediaEvent");
       }
     }
     return changed;
@@ -1521,9 +1658,10 @@ export class SceneScriptCoreRuntime {
         this.applyVmUpdate(entry, this.latestRuntimeSeconds, this.latestFrameTimeSeconds, this.latestDate);
         entry.faults = 0;
         changed = before !== JSON.stringify(entry.property.defaultValue) || changed;
-      } catch {
+      } catch (error) {
         entry.faults += 1;
         if (entry.faults >= 3) entry.disabled = true;
+        this.recordFault(entry, "update", error, "afterUserProperties");
       }
     }
     return changed;

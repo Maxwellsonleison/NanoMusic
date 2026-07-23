@@ -37,6 +37,7 @@ export type BoundedScriptModule = {
     audioBufferResolutions: Array<16 | 32 | 64>;
     weMathBindings: string[];
     writableThisLayerMembers: Array<"origin" | "position">;
+    sceneAudioActions: boolean;
   };
 };
 
@@ -44,6 +45,12 @@ export type ScriptVmHostMutation = {
   target: "thisLayer";
   property: "origin" | "position";
   value: unknown;
+};
+
+export type ScriptVmHostAction = {
+  kind: "toggle-scene-audio";
+  nodeId: string;
+  layerName: string;
 };
 
 export type ScriptVmAudioBuffer = {
@@ -73,13 +80,15 @@ export type ScriptVmTrace = {
   transitions: number;
   stateWrites: number;
   hostWrites: number;
+  hostActions: number;
   returned: boolean;
 };
 
-export type ScriptVmResult = { value: unknown; trace: ScriptVmTrace; hostMutations: ScriptVmHostMutation[] };
+export type ScriptVmResult = { value: unknown; trace: ScriptVmTrace; hostMutations: ScriptVmHostMutation[]; hostActions: ScriptVmHostAction[] };
 
 export type CompileBoundedScriptOptions = {
   writableThisLayerMembers?: readonly ("origin" | "position")[];
+  allowSceneAudioActions?: boolean;
 };
 
 const MAX_SOURCE_LENGTH = 65_536;
@@ -435,6 +444,7 @@ export function compileBoundedScriptModule(source: string, options: CompileBound
       audioBufferResolutions,
       weMathBindings: [...new Set(weMathBindings)],
       writableThisLayerMembers: [...writableThisLayerMembers] as Array<"origin" | "position">,
+      sceneAudioActions: options.allowSceneAudioActions === true,
     } } };
   } catch (error) {
     return { reason: error instanceof Error ? error.message : String(error) };
@@ -516,7 +526,11 @@ function readMember(object: unknown, name: string, sceneGeneration?: number, aud
   return undefined;
 }
 
-function callMember(object: unknown, name: string, args: unknown[]) {
+function callMember(object: unknown, name: string, args: unknown[], actionContext?: {
+  allowSceneAudioActions: boolean;
+  sceneGeneration: number;
+  hostActions: ScriptVmHostAction[];
+}) {
   if (object && typeof object === "object" && (object as Record<string, unknown>).__vmKind === "wemath") {
     if (name !== "mix" || args.length !== 3) throw new VmFault(`WEMath.${name} is not allowed`);
     const factor = finite(args[2]);
@@ -532,6 +546,18 @@ function callMember(object: unknown, name: string, args: unknown[]) {
     const resolution = args[0];
     if (resolution !== 16 && resolution !== 32 && resolution !== 64) throw new VmFault("registerAudioBuffers requires a supported resolution");
     return { __vmKind: "audio-buffer", resolution };
+  }
+  if (object && typeof object === "object" && (object as Record<string, unknown>).__vmKind === "layer-handle") {
+    const handle = object as Record<string, unknown>;
+    if (name !== "toggleAudio" || args.length !== 0) throw new VmFault(`layer.${name} is not allowed`);
+    if (!actionContext?.allowSceneAudioActions) throw new VmFault("Scene audio actions are outside the Host capability whitelist");
+    if (handle.sceneGeneration !== actionContext.sceneGeneration) throw new VmFault("layer handle belongs to a stale scene generation");
+    if (handle.type !== "audio" || typeof handle.nodeId !== "string" || typeof handle.name !== "string" || handle.name.length === 0) {
+      throw new VmFault("Scene audio action requires a named audio layer handle");
+    }
+    if (actionContext.hostActions.length >= 8) throw new VmFault("Scene audio action budget exceeded");
+    actionContext.hostActions.push({ kind: "toggle-scene-audio", nodeId: handle.nodeId, layerName: handle.name });
+    return true;
   }
   if (object && typeof object === "object" && (object as Record<string, unknown>).__vmKind === "scene") {
     const scene = object as { layersByName?: Record<string, unknown>; layersByIndex?: unknown[]; layerCount?: number };
@@ -600,6 +626,7 @@ export function invokeBoundedScript(module: BoundedScriptModule, exportName: str
   const stateDraft = cloneBoundedModuleState(moduleState);
   const sharedDraft = cloneValue(context.shared ?? {}) as Record<string, unknown>;
   const hostMutations: ScriptVmHostMutation[] = [];
+  const hostActions: ScriptVmHostAction[] = [];
   fn.locals.forEach((name) => locals.set(name, undefined));
   locals.set("value", cloneValue(context.value));
   fn.parameters.forEach((name) => locals.set(name, cloneValue(name === "value" ? context.value : context.arguments?.[name])));
@@ -624,7 +651,7 @@ export function invokeBoundedScript(module: BoundedScriptModule, exportName: str
   };
   for (const binding of module.hostCapabilities.weMathBindings) hosts[binding] = { __vmKind: "wemath" };
   const stack: unknown[] = [];
-  const trace: ScriptVmTrace = { exportName, operations: 0, transitions: 0, stateWrites: 0, hostWrites: 0, returned: false };
+  const trace: ScriptVmTrace = { exportName, operations: 0, transitions: 0, stateWrites: 0, hostWrites: 0, hostActions: 0, returned: false };
   let pc = 0;
   const pop = () => {
     if (stack.length === 0) throw new VmFault("VM stack underflow");
@@ -676,7 +703,12 @@ export function invokeBoundedScript(module: BoundedScriptModule, exportName: str
       stack.push(Array.from({ length }, (_, index) => args[index] ?? 0));
     } else if (opcode.kind === "call-member") {
       const args = stack.splice(stack.length - opcode.arguments, opcode.arguments);
-      stack.push(callMember(pop(), opcode.name, args));
+      stack.push(callMember(pop(), opcode.name, args, {
+        allowSceneAudioActions: module.hostCapabilities.sceneAudioActions,
+        sceneGeneration: Number((hosts.thisScene as Record<string, unknown>).sceneGeneration),
+        hostActions,
+      }));
+      trace.hostActions = hostActions.length;
     } else if (opcode.kind === "has-own-property") {
       const key = String(pop());
       const object = pop();
@@ -697,7 +729,12 @@ export function invokeBoundedScript(module: BoundedScriptModule, exportName: str
         for (const key of Object.keys(context.shared)) delete context.shared[key];
         Object.assign(context.shared, sharedDraft);
       }
-      return { value, trace, hostMutations: cloneValue(hostMutations) as ScriptVmHostMutation[] };
+      return {
+        value,
+        trace,
+        hostMutations: cloneValue(hostMutations) as ScriptVmHostMutation[],
+        hostActions: cloneValue(hostActions) as ScriptVmHostAction[],
+      };
     }
   }
   const value = cloneValue(locals.get("value"));
@@ -707,5 +744,10 @@ export function invokeBoundedScript(module: BoundedScriptModule, exportName: str
     for (const key of Object.keys(context.shared)) delete context.shared[key];
     Object.assign(context.shared, sharedDraft);
   }
-  return { value, trace, hostMutations: cloneValue(hostMutations) as ScriptVmHostMutation[] };
+  return {
+    value,
+    trace,
+    hostMutations: cloneValue(hostMutations) as ScriptVmHostMutation[],
+    hostActions: cloneValue(hostActions) as ScriptVmHostAction[],
+  };
 }
