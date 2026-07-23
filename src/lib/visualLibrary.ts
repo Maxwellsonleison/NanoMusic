@@ -31,6 +31,18 @@ export type PreparedSceneWallpaper = {
   manifest: SceneManifest;
   scene?: unknown;
   particlePresets?: Record<string, unknown>;
+  projectProperties?: Record<string, SceneUserPropertyDefinition>;
+};
+
+export type SceneUserPropertyDefinition = {
+  type: string;
+  text?: string;
+  value: unknown;
+  min?: number;
+  max?: number;
+  step?: number;
+  order?: number;
+  index?: number;
 };
 
 export type SceneTextureDescriptor = {

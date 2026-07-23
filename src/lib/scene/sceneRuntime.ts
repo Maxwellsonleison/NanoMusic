@@ -1,12 +1,13 @@
 import * as THREE from "three";
-import type { ImageNodeIR, ParticleNodeIR, SceneIR, SceneDiagnostic } from "./sceneIr";
-import { evaluateProperty } from "./sceneIr";
+import type { BuiltinEffectIR, ImageNodeIR, ParticleNodeIR, SceneIR, SceneDiagnostic } from "./sceneIr";
+import { evaluateIrisOffset, evaluateProperty, isBuiltinEffectEnabled, partitionLocalShakeEffects, segmentOrderedLayerEffects } from "./sceneIr";
 import type { SceneAudioFrame } from "./sceneAudioBridge";
 import { silentSceneAudioFrame } from "./sceneAudioBridge";
 
 export type TextureArtifact = {
   id: string;
   url: string;
+  channelUrl?: string;
   colorSpace: string;
 };
 
@@ -19,12 +20,59 @@ export type RuntimeLoadResult = {
   diagnostics: SceneDiagnostic[];
 };
 
+type IrisEffectIR = Extract<BuiltinEffectIR, { kind: "iris" }>;
+type WaterWaveEffectIR = Extract<BuiltinEffectIR, { kind: "water-wave" }>;
+type FoliageSwayEffectIR = Extract<BuiltinEffectIR, { kind: "foliage-sway" }>;
+type WaterRippleEffectIR = Extract<BuiltinEffectIR, { kind: "water-ripple" }>;
+type WaterFlowEffectIR = Extract<BuiltinEffectIR, { kind: "water-flow" }>;
+type ShakeLocalEffectIR = Extract<BuiltinEffectIR, { kind: "shake-local" }>;
+type GlitterEffectIR = Extract<BuiltinEffectIR, { kind: "glitter" }>;
+type GodRaysEffectIR = Extract<BuiltinEffectIR, { kind: "god-rays" }>;
+type BlurEffectIR = Extract<BuiltinEffectIR, { kind: "blur" }>;
+type LayerDisplacementOrder =
+  | { kind: "iris"; index: number }
+  | { kind: "water-wave"; index: number }
+  | { kind: "foliage-sway" }
+  | { kind: "water-ripple" };
+type ShakeTextureBinding = { effect: ShakeLocalEffectIR; effectIndex: number; flowMap: THREE.Texture; opacityMask?: THREE.Texture };
+type WaterFlowTextureBinding = { effect: WaterFlowEffectIR; flowMap: THREE.Texture; phase: THREE.Texture };
+type GlitterTextureBinding = { effect: GlitterEffectIR; effectIndex: number; mask?: THREE.Texture };
+type GodRaysTextureBinding = { effect: GodRaysEffectIR; effectIndex: number; mask?: THREE.Texture };
+type BlurTextureBinding = { effect: BlurEffectIR; effectIndex: number; mask?: THREE.Texture };
+type LayerPipelineSegment =
+  | { kind: "shake"; bindings: ShakeTextureBinding[] }
+  | { kind: "displacement"; order: LayerDisplacementOrder[] }
+  | { kind: "water-flow"; binding: WaterFlowTextureBinding }
+  | { kind: "glitter"; binding: GlitterTextureBinding }
+  | { kind: "god-rays"; binding: GodRaysTextureBinding }
+  | { kind: "blur"; binding: BlurTextureBinding };
+
+type RuntimeColorPass = {
+  scene: THREE.Scene;
+  camera: THREE.OrthographicCamera;
+  geometry: THREE.PlaneGeometry;
+  material: THREE.ShaderMaterial;
+  target: THREE.WebGLRenderTarget;
+};
+
 type RuntimeNode = {
   id: string;
   source: ImageNodeIR;
   root: THREE.Object3D;
-  mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
+  mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial | THREE.ShaderMaterial>;
   texture: THREE.Texture;
+  irisEffects: IrisEffectIR[];
+  waterWaveEffects: WaterWaveEffectIR[];
+  foliageSwayEffect?: FoliageSwayEffectIR;
+  waterRippleEffect?: WaterRippleEffectIR;
+  waterFlowEffect?: WaterFlowEffectIR;
+  shakeEffects: ShakeLocalEffectIR[];
+  shakeMaterials: THREE.ShaderMaterial[];
+  glitterMaterials: THREE.ShaderMaterial[];
+  godRaysMaterials: THREE.ShaderMaterial[];
+  animationMaterials: THREE.ShaderMaterial[];
+  waterFlowMaterial?: THREE.ShaderMaterial;
+  colorPasses: RuntimeColorPass[];
   animatedImage: boolean;
   audioPrimary: boolean;
 };
@@ -45,6 +93,7 @@ type RuntimeParticleNode = {
 };
 
 export type SceneAudioProvider = (deltaSeconds: number) => SceneAudioFrame;
+export type SceneRuntimeOptions = { enableParticles?: boolean };
 
 export class SceneRuntime {
   private readonly renderer: THREE.WebGLRenderer;
@@ -53,6 +102,9 @@ export class SceneRuntime {
   private readonly nodes = new Map<string, RuntimeNode>();
   private readonly particleNodes = new Map<string, RuntimeParticleNode>();
   private readonly textures = new Set<THREE.Texture>();
+  private readonly renderTargets = new Set<THREE.WebGLRenderTarget>();
+  private atlasPixels = 0;
+  private colorPassPixels = 0;
   private designSize: [number, number] = [1920, 1080];
   private width = 1;
   private height = 1;
@@ -67,12 +119,26 @@ export class SceneRuntime {
   private audioProvider: SceneAudioProvider | undefined;
   private audioIntensity = 1;
   private audioFrame = silentSceneAudioFrame();
+  private userPropertyValues: Record<string, unknown> = {};
+  private readonly enableParticles: boolean;
+  private contextLost = false;
+  private readonly contextLostHandler = (event: Event) => {
+    event.preventDefault();
+    this.contextLost = true;
+    this.stopLoop();
+  };
+  private readonly contextRestoredHandler = () => {
+    this.contextLost = false;
+    this.render();
+    this.startLoop();
+  };
   private readonly visibilityHandler = () => {
     if (document.hidden) this.stopLoop();
     else this.startLoop();
   };
 
-  constructor(canvas: HTMLCanvasElement) {
+  constructor(canvas: HTMLCanvasElement, options: SceneRuntimeOptions = {}) {
+    this.enableParticles = options.enableParticles !== false;
     this.renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: "high-performance" });
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.NoToneMapping;
@@ -80,7 +146,13 @@ export class SceneRuntime {
     this.camera.position.set(0, 0, 10_000);
     this.camera.lookAt(0, 0, 0);
     this.scene.add(this.debugRoot);
+    canvas.addEventListener("webglcontextlost", this.contextLostHandler);
+    canvas.addEventListener("webglcontextrestored", this.contextRestoredHandler);
     document.addEventListener("visibilitychange", this.visibilityHandler);
+  }
+
+  hasUsableContext() {
+    return !this.contextLost && !this.renderer.getContext().isContextLost();
   }
 
   async load(ir: SceneIR, artifacts: Map<string, TextureArtifact>): Promise<RuntimeLoadResult> {
@@ -88,12 +160,17 @@ export class SceneRuntime {
     this.stopLoop();
     this.elapsedSeconds = 0;
     this.designSize = ir.designSize;
+    this.userPropertyValues = { ...ir.userPropertyValues };
     this.scene.background = ir.clearColor[3] > 0
       ? new THREE.Color(ir.clearColor[0], ir.clearColor[1], ir.clearColor[2])
       : null;
     const diagnostics = [...ir.diagnostics];
-    const imageNodes = ir.nodes.filter((node) => node.kind === "image").slice(0, 512);
-    const sourceParticleNodes = ir.nodes.filter((node) => node.kind === "particle").slice(0, 128);
+    const imageNodes: ImageNodeIR[] = ir.nodes
+      .filter((node): node is ImageNodeIR => node.kind === "image")
+      .slice(0, 512)
+      .map((node) => ({ ...node, effects: node.effects.filter((effect) => isBuiltinEffectEnabled(effect, ir.userPropertyValues)) }));
+    const allParticleNodes = ir.nodes.filter((node) => node.kind === "particle").slice(0, 128);
+    const sourceParticleNodes = this.enableParticles ? allParticleNodes : [];
     const particleNodes: ParticleNodeIR[] = [];
     let particleBudget = 8_192;
     for (const node of sourceParticleNodes) {
@@ -105,11 +182,62 @@ export class SceneRuntime {
     if (particleNodes.length < sourceParticleNodes.length || particleBudget === 0) {
       diagnostics.push({ code: "SceneParticleLimit", severity: "warning", message: "粒子数量达到全场 8192 个上限，超出部分已忽略。" });
     }
+    if (!this.enableParticles && allParticleNodes.length > 0) {
+      diagnostics.push({ code: "SceneParticlesDeferred", severity: "warning", message: `当前图层动画阶段已暂停 ${allParticleNodes.length} 个粒子节点。` });
+    }
     if (imageNodes.length < ir.nodes.filter((node) => node.kind === "image").length) {
       diagnostics.push({ code: "SceneNodeLimit", severity: "warning", message: "静态图层超过 512 个，超出部分已忽略。" });
     }
     const loader = new THREE.TextureLoader();
     const loadedByUrl = new Map<string, THREE.Texture>();
+    const loadMaskTexture = async (maskTextureId: string, nodeId: string, effectName: "Iris" | "WaterWave" | "FoliageSway" | "WaterRipple" | "Shake" | "Glitter" | "GodRays" | "Blur") => {
+      const maskArtifact = artifacts.get(maskTextureId.toLocaleLowerCase());
+      if (!maskArtifact) {
+        diagnostics.push({ code: `${effectName}MaskArtifactMissing`, severity: "warning", nodeId, message: `${effectName} 遮罩 ${maskTextureId} 缺少转换文件，该局部效果已隔离。` });
+        return undefined;
+      }
+      const maskUrl = maskArtifact.channelUrl ?? maskArtifact.url;
+      let mask = loadedByUrl.get(maskUrl);
+      if (mask) return mask;
+      try {
+        mask = await loader.loadAsync(maskUrl);
+        mask.colorSpace = THREE.LinearSRGBColorSpace;
+        mask.minFilter = THREE.LinearFilter;
+        mask.magFilter = THREE.LinearFilter;
+        mask.generateMipmaps = false;
+        loadedByUrl.set(maskUrl, mask);
+        this.textures.add(mask);
+        return mask;
+      } catch (error) {
+        diagnostics.push({ code: `${effectName}MaskLoadFailed`, severity: "warning", nodeId, message: `${effectName} 遮罩 ${maskTextureId} 加载失败：${String(error)}` });
+        return undefined;
+      }
+    };
+    const loadEffectTexture = async (textureId: string, nodeId: string, effectName: string, repeat = true) => {
+      const artifact = artifacts.get(textureId.toLocaleLowerCase());
+      if (!artifact) {
+        diagnostics.push({ code: `${effectName}TextureArtifactMissing`, severity: "warning", nodeId, message: `${effectName} 纹理 ${textureId} 缺少转换文件，该局部效果已隔离。` });
+        return undefined;
+      }
+      const cacheKey = `effect-data:${repeat ? "repeat" : "clamp"}:${artifact.url}`;
+      let texture = loadedByUrl.get(cacheKey);
+      if (texture) return texture;
+      try {
+        texture = await loader.loadAsync(artifact.url);
+        texture.colorSpace = THREE.NoColorSpace;
+        texture.wrapS = repeat ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping;
+        texture.wrapT = repeat ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping;
+        texture.minFilter = THREE.LinearFilter;
+        texture.magFilter = THREE.LinearFilter;
+        texture.generateMipmaps = false;
+        loadedByUrl.set(cacheKey, texture);
+        this.textures.add(texture);
+        return texture;
+      } catch (error) {
+        diagnostics.push({ code: `${effectName}TextureLoadFailed`, severity: "warning", nodeId, message: `${effectName} 纹理 ${textureId} 加载失败：${String(error)}` });
+        return undefined;
+      }
+    };
     for (const node of imageNodes) {
       const artifact = artifacts.get(node.textureId.toLocaleLowerCase());
       if (!artifact) {
@@ -143,36 +271,287 @@ export class SceneRuntime {
       const imageHeight = image?.height || node.size[1];
       const [planeWidth, planeHeight] = fittedSize(node.size[0], node.size[1], imageWidth, imageHeight, node.fitMode);
       const geometry = new THREE.PlaneGeometry(planeWidth, planeHeight);
-      const color = evaluateProperty(node.color);
-      const brightness = Math.max(0, evaluateProperty(node.brightness));
-      const material = new THREE.MeshBasicMaterial({
-        map: nodeTexture,
-        color: new THREE.Color(color[0] * brightness, color[1] * brightness, color[2] * brightness),
-        opacity: THREE.MathUtils.clamp(evaluateProperty(node.opacity), 0, 1),
-        transparent: true,
-        blending: node.blendMode === "additive" ? THREE.AdditiveBlending : THREE.NormalBlending,
-        depthTest: false,
-        depthWrite: false,
-        side: THREE.DoubleSide,
-      });
-      if (node.blendMode === "screen") {
-        material.premultipliedAlpha = true;
-        material.blending = THREE.CustomBlending;
-        material.blendEquation = THREE.AddEquation;
-        material.blendSrc = THREE.OneMinusDstColorFactor;
-        material.blendDst = THREE.OneFactor;
-        material.blendEquationAlpha = THREE.AddEquation;
-        material.blendSrcAlpha = THREE.OneFactor;
-        material.blendDstAlpha = THREE.OneMinusSrcAlphaFactor;
+      const color = evaluateProperty(node.color, 0, this.userPropertyValues);
+      const brightness = Math.max(0, evaluateProperty(node.brightness, 0, this.userPropertyValues));
+      const sourceIrisEffects = node.effects.filter((effect): effect is IrisEffectIR => effect.kind === "iris");
+      if (sourceIrisEffects.length > 2) {
+        diagnostics.push({ code: "IrisEffectChainLimit", severity: "warning", nodeId: node.id, message: `节点 ${node.name ?? node.id} 的遮罩位移超过 2 层，超出部分已隔离。` });
       }
+      const irisBindings: { effect: IrisEffectIR; mask: THREE.Texture }[] = [];
+      for (const irisEffect of sourceIrisEffects.slice(0, 2)) {
+        const mask = await loadMaskTexture(irisEffect.maskTextureId, node.id, "Iris");
+        if (mask) irisBindings.push({ effect: irisEffect, mask });
+      }
+      const sourceWaterWaveEffects = node.effects.filter((effect): effect is WaterWaveEffectIR => effect.kind === "water-wave");
+      if (sourceWaterWaveEffects.length > 8) {
+        diagnostics.push({ code: "WaterWaveEffectChainLimit", severity: "warning", nodeId: node.id, message: `节点 ${node.name ?? node.id} 包含 ${sourceWaterWaveEffects.length} 组 WaterWaves；当前兼容上限为 8 组。` });
+      }
+      const waterWaveBindings: { effect: WaterWaveEffectIR; mask: THREE.Texture }[] = [];
+      for (const waveEffect of sourceWaterWaveEffects.slice(0, 8)) {
+        const mask = await loadMaskTexture(waveEffect.maskTextureId, node.id, "WaterWave");
+        if (mask) waterWaveBindings.push({ effect: waveEffect, mask });
+      }
+      const waterWaveTargets: THREE.WebGLRenderTarget[] = [];
+      if (waterWaveBindings.length > 0) {
+        try {
+          for (let offset = 0; offset < waterWaveBindings.length; offset += 4) {
+            waterWaveTargets.push(this.createMaskAtlas(waterWaveBindings.slice(offset, offset + 4).map(({ mask }) => mask)));
+          }
+        } catch (error) {
+          for (const target of waterWaveTargets) {
+            this.renderTargets.delete(target);
+            this.atlasPixels -= target.width * target.height;
+            target.dispose();
+          }
+          waterWaveBindings.length = 0;
+          waterWaveTargets.length = 0;
+          diagnostics.push({ code: "WaterWaveAtlasFailed", severity: "warning", nodeId: node.id, message: `WaterWaves 遮罩打包失败，已隔离该节点的波动效果：${String(error)}` });
+        }
+      }
+      if (waterWaveTargets.length > 0) {
+        diagnostics.push({ code: "WaterWaveAtlasPacked", severity: "warning", nodeId: node.id, message: `已将 ${waterWaveBindings.length} 组 WaterWaves 遮罩打包为 ${waterWaveTargets.length} 张 RGBA 图集。` });
+      }
+      const sourceFoliageEffects = node.effects.filter((effect): effect is FoliageSwayEffectIR => effect.kind === "foliage-sway");
+      if (sourceFoliageEffects.length > 1) diagnostics.push({ code: "FoliageSwayEffectLimit", severity: "warning", nodeId: node.id, message: "每图层仅启用首个 FoliageSway UV 效果。" });
+      const foliageEffect = sourceFoliageEffects[0];
+      const foliageMask = foliageEffect ? await loadMaskTexture(foliageEffect.maskTextureId, node.id, "FoliageSway") : undefined;
+      const foliageBinding = foliageEffect && foliageMask ? { effect: foliageEffect, mask: foliageMask } : undefined;
+      const sourceRippleEffects = node.effects.filter((effect): effect is WaterRippleEffectIR => effect.kind === "water-ripple");
+      if (sourceRippleEffects.length > 1) diagnostics.push({ code: "WaterRippleEffectLimit", severity: "warning", nodeId: node.id, message: "每图层仅启用首个 WaterRipple 效果。" });
+      const rippleEffect = sourceRippleEffects[0];
+      const rippleMask = rippleEffect ? await loadMaskTexture(rippleEffect.maskTextureId, node.id, "WaterRipple") : undefined;
+      const rippleNormal = rippleEffect ? await loadEffectTexture(rippleEffect.normalTextureId, node.id, "WaterRippleNormal") : undefined;
+      const rippleBinding = rippleEffect && rippleMask && rippleNormal ? { effect: rippleEffect, mask: rippleMask, normal: rippleNormal } : undefined;
+      const sourceGlitterEntries = node.effects.flatMap((effect, effectIndex) => effect.kind === "glitter" ? [{ effect, effectIndex }] : []);
+      if (sourceGlitterEntries.length > 4) diagnostics.push({ code: "GlitterEffectLimit", severity: "warning", nodeId: node.id, message: "每图层最多启用 4 组 Glitter，超出部分已隔离。" });
+      const glitterBindings: GlitterTextureBinding[] = [];
+      for (const { effect, effectIndex } of sourceGlitterEntries.slice(0, 4)) {
+        const mask = effect.maskTextureId ? await loadMaskTexture(effect.maskTextureId, node.id, "Glitter") : undefined;
+        if (effect.maskTextureId && !mask) continue;
+        glitterBindings.push({ effect, effectIndex, mask });
+      }
+      const sourceGodRaysEntries = node.effects.flatMap((effect, effectIndex) => effect.kind === "god-rays" ? [{ effect, effectIndex }] : []);
+      if (sourceGodRaysEntries.length > 2) diagnostics.push({ code: "GodRaysEffectLimit", severity: "warning", nodeId: node.id, message: "每图层最多启用 2 组 GodRays，超出部分已隔离。" });
+      const godRaysBindings: GodRaysTextureBinding[] = [];
+      for (const { effect, effectIndex } of sourceGodRaysEntries.slice(0, 2)) {
+        const mask = effect.maskTextureId ? await loadMaskTexture(effect.maskTextureId, node.id, "GodRays") : undefined;
+        if (effect.maskTextureId && !mask) continue;
+        godRaysBindings.push({ effect, effectIndex, mask });
+      }
+      const sourceBlurEntries = node.effects.flatMap((effect, effectIndex) => effect.kind === "blur" ? [{ effect, effectIndex }] : []);
+      if (sourceBlurEntries.length > 2) diagnostics.push({ code: "BlurEffectLimit", severity: "warning", nodeId: node.id, message: "每图层最多启用 2 组标准 Blur，超出部分已隔离。" });
+      const blurBindings: BlurTextureBinding[] = [];
+      for (const { effect, effectIndex } of sourceBlurEntries.slice(0, 2)) {
+        const mask = effect.maskTextureId ? await loadMaskTexture(effect.maskTextureId, node.id, "Blur") : undefined;
+        if (effect.maskTextureId && !mask) continue;
+        blurBindings.push({ effect, effectIndex, mask });
+      }
+      const shakePartition = partitionLocalShakeEffects(node.effects);
+      const sourceShakeEntries = [...shakePartition.before, ...shakePartition.after].sort((left, right) => left.effectIndex - right.effectIndex);
+      if (sourceShakeEntries.length > 5) {
+        diagnostics.push({ code: "ShakeEffectChainLimit", severity: "warning", nodeId: node.id, message: `节点 ${node.name ?? node.id} 包含 ${sourceShakeEntries.length} 组 Shake；当前局部位移上限为 5 组。` });
+      }
+      const shakeBindings: ShakeTextureBinding[] = [];
+      for (const { effect: shakeEffect, effectIndex } of sourceShakeEntries.slice(0, 5)) {
+        const flowMap = await loadEffectTexture(shakeEffect.flowTextureId, node.id, "ShakeFlowMap", false);
+        if (!flowMap) continue;
+        let opacityMask: THREE.Texture | undefined;
+        if (shakeEffect.opacityTextureId) {
+          opacityMask = await loadMaskTexture(shakeEffect.opacityTextureId, node.id, "Shake");
+          if (!opacityMask) continue;
+        }
+        shakeBindings.push({ effect: shakeEffect, effectIndex, flowMap, opacityMask });
+      }
+      const sourceFlowEffects = node.effects.filter((effect): effect is WaterFlowEffectIR => effect.kind === "water-flow");
+      if (sourceFlowEffects.length > 1) diagnostics.push({ code: "WaterFlowEffectLimit", severity: "warning", nodeId: node.id, message: "每图层仅启用首个 WaterFlow 颜色 Pass。" });
+      const flowEffect = sourceFlowEffects[0];
+      const flowMap = flowEffect ? await loadEffectTexture(flowEffect.flowTextureId, node.id, "WaterFlowMap", false) : undefined;
+      const flowPhase = flowEffect ? await loadEffectTexture(flowEffect.phaseTextureId, node.id, "WaterFlowPhase") : undefined;
+      const flowBinding = flowEffect && flowMap && flowPhase ? { effect: flowEffect, flowMap, phase: flowPhase } : undefined;
+      const flowEffectIndex = shakePartition.waterFlowIndex;
+      const tint = new THREE.Color(color[0] * brightness, color[1] * brightness, color[2] * brightness);
+      const opacity = THREE.MathUtils.clamp(evaluateProperty(node.opacity, 0, this.userPropertyValues), 0, 1);
+      const hasDisplacementEffects = irisBindings.length > 0 || waterWaveBindings.length > 0 || foliageBinding !== undefined || rippleBinding !== undefined;
+      const displacementByEffectIndex = new Map<number, LayerDisplacementOrder>();
+      irisBindings.forEach(({ effect }, index) => displacementByEffectIndex.set(node.effects.indexOf(effect), { kind: "iris", index }));
+      waterWaveBindings.forEach(({ effect }, index) => displacementByEffectIndex.set(node.effects.indexOf(effect), { kind: "water-wave", index }));
+      if (foliageBinding) displacementByEffectIndex.set(node.effects.indexOf(foliageBinding.effect), { kind: "foliage-sway" });
+      if (rippleBinding) displacementByEffectIndex.set(node.effects.indexOf(rippleBinding.effect), { kind: "water-ripple" });
+      const allDisplacementOrder = [...displacementByEffectIndex.entries()].sort(([left], [right]) => left - right).map(([, order]) => order);
+      const shakeByEffectIndex = new Map(shakeBindings.map((binding) => [binding.effectIndex, binding]));
+      const glitterByEffectIndex = new Map(glitterBindings.map((binding) => [binding.effectIndex, binding]));
+      const godRaysByEffectIndex = new Map(godRaysBindings.map((binding) => [binding.effectIndex, binding]));
+      const blurByEffectIndex = new Map(blurBindings.map((binding) => [binding.effectIndex, binding]));
+      const enabledEffectIndexes = new Set([...shakeByEffectIndex.keys(), ...displacementByEffectIndex.keys(), ...glitterByEffectIndex.keys(), ...godRaysByEffectIndex.keys(), ...blurByEffectIndex.keys()]);
+      if (flowBinding && flowEffectIndex >= 0) enabledEffectIndexes.add(flowEffectIndex);
+      const pipelineSegments: LayerPipelineSegment[] = [];
+      for (const segment of segmentOrderedLayerEffects(node.effects, enabledEffectIndexes)) {
+        if (segment.kind === "shake") {
+          const bindings = segment.effectIndexes.flatMap((effectIndex) => {
+            const binding = shakeByEffectIndex.get(effectIndex);
+            return binding ? [binding] : [];
+          }).filter((binding, index) => {
+            if (index === 0 || !binding.opacityMask) return true;
+            diagnostics.push({ code: "ShakeOpacitySamplerLimit", severity: "warning", nodeId: node.id, message: "连续 Shake 分段仅首组支持独立不透明度混合，后续带遮罩效果已隔离。" });
+            return false;
+          });
+          if (bindings.length > 0) pipelineSegments.push({ kind: "shake", bindings });
+        } else if (segment.kind === "displacement") {
+          const order = segment.effectIndexes.flatMap((effectIndex) => {
+            const displacement = displacementByEffectIndex.get(effectIndex);
+            return displacement ? [displacement] : [];
+          });
+          if (order.length > 0) pipelineSegments.push({ kind: "displacement", order });
+        } else if (segment.kind === "glitter") {
+          const binding = glitterByEffectIndex.get(segment.effectIndexes[0]);
+          if (binding) pipelineSegments.push({ kind: "glitter", binding });
+        } else if (segment.kind === "god-rays") {
+          const binding = godRaysByEffectIndex.get(segment.effectIndexes[0]);
+          if (binding) pipelineSegments.push({ kind: "god-rays", binding });
+        } else if (segment.kind === "blur") {
+          const binding = blurByEffectIndex.get(segment.effectIndexes[0]);
+          if (binding) pipelineSegments.push({ kind: "blur", binding });
+        } else if (flowBinding) {
+          pipelineSegments.push({ kind: "water-flow", binding: flowBinding });
+        }
+      }
+      const mappedShakeBindings = pipelineSegments.flatMap((segment) => segment.kind === "shake" ? segment.bindings : []);
+      let material: THREE.MeshBasicMaterial | THREE.ShaderMaterial | undefined;
+      let waterFlowMaterial: THREE.ShaderMaterial | undefined;
+      const shakeMaterials: THREE.ShaderMaterial[] = [];
+      const glitterMaterials: THREE.ShaderMaterial[] = [];
+      const godRaysMaterials: THREE.ShaderMaterial[] = [];
+      const blurMaterials: THREE.ShaderMaterial[] = [];
+      const animationMaterials: THREE.ShaderMaterial[] = [];
+      const colorPasses: RuntimeColorPass[] = [];
+      const requiresPipeline = pipelineSegments.some((segment) => segment.kind === "shake" || segment.kind === "water-flow" || segment.kind === "glitter" || segment.kind === "god-rays" || segment.kind === "blur");
+      if (requiresPipeline) {
+        const pipelineTargets: THREE.WebGLRenderTarget[] = [];
+        const auxiliaryTargets: THREE.WebGLRenderTarget[] = [];
+        try {
+          let layerInputTexture = nodeTexture;
+          let fullPassCount = 0;
+          const appendPass = (passMaterial: THREE.ShaderMaterial) => {
+            const targetIndex = fullPassCount % 2;
+            let target = pipelineTargets[targetIndex];
+            if (!target) {
+              target = this.createColorPassTarget(imageWidth, imageHeight);
+              pipelineTargets[targetIndex] = target;
+            }
+            colorPasses.push(createRuntimeColorPass(passMaterial, target));
+            layerInputTexture = target.texture;
+            fullPassCount += 1;
+          };
+          for (const segment of pipelineSegments) {
+            if (segment.kind === "shake") {
+              const shakeMaterial = createShakeMaterial(layerInputTexture, segment.bindings);
+              shakeMaterials.push(shakeMaterial);
+              appendPass(shakeMaterial);
+            } else if (segment.kind === "displacement") {
+              const animationMaterial = createLayerAnimationMaterial(layerInputTexture, irisBindings.map(({ mask }) => mask), waterWaveBindings.map(({ effect }) => effect), waterWaveTargets.map(({ texture: atlas }) => atlas), foliageBinding, rippleBinding, imageWidth / imageHeight, segment.order, new THREE.Color(1, 1, 1), 1, true);
+              animationMaterials.push(animationMaterial);
+              appendPass(animationMaterial);
+            } else if (segment.kind === "water-flow") {
+              waterFlowMaterial = createWaterFlowMaterial(layerInputTexture, segment.binding.flowMap, segment.binding.phase, segment.binding.effect, new THREE.Color(1, 1, 1), 1, true);
+              appendPass(waterFlowMaterial);
+            } else if (segment.kind === "glitter") {
+              const glitterMaterial = createGlitterMaterial(layerInputTexture, segment.binding.effect, segment.binding.mask, imageWidth / imageHeight);
+              glitterMaterials.push(glitterMaterial);
+              appendPass(glitterMaterial);
+            } else if (segment.kind === "god-rays") {
+              const sourceTexture = layerInputTexture;
+              let halfTargetA = auxiliaryTargets[0];
+              let halfTargetB = auxiliaryTargets[1];
+              if (!halfTargetA) {
+                halfTargetA = this.createColorPassTarget(imageWidth / 2, imageHeight / 2);
+                auxiliaryTargets[0] = halfTargetA;
+              }
+              if (!halfTargetB) {
+                halfTargetB = this.createColorPassTarget(imageWidth / 2, imageHeight / 2);
+                auxiliaryTargets[1] = halfTargetB;
+              }
+              const prepareMaterial = createGodRaysPrepareMaterial(sourceTexture, segment.binding.effect, segment.binding.mask);
+              godRaysMaterials.push(prepareMaterial);
+              const castMaterial = createGodRaysCastMaterial(halfTargetA.texture, segment.binding.effect);
+              godRaysMaterials.push(castMaterial);
+              const blurHorizontalMaterial = createGaussianBlurMaterial(halfTargetB.texture, 1 / halfTargetB.width, 0);
+              godRaysMaterials.push(blurHorizontalMaterial);
+              const blurVerticalMaterial = createGaussianBlurMaterial(halfTargetA.texture, 0, 1 / halfTargetA.height);
+              godRaysMaterials.push(blurVerticalMaterial);
+              const combineMaterial = createGodRaysCombineMaterial(sourceTexture, halfTargetB.texture);
+              godRaysMaterials.push(combineMaterial);
+              colorPasses.push(createRuntimeColorPass(prepareMaterial, halfTargetA));
+              colorPasses.push(createRuntimeColorPass(castMaterial, halfTargetB));
+              colorPasses.push(createRuntimeColorPass(blurHorizontalMaterial, halfTargetA));
+              colorPasses.push(createRuntimeColorPass(blurVerticalMaterial, halfTargetB));
+              appendPass(combineMaterial);
+            } else {
+              const sourceTexture = layerInputTexture;
+              let quarterTargetA = auxiliaryTargets[2];
+              let quarterTargetB = auxiliaryTargets[3];
+              if (!quarterTargetA) {
+                quarterTargetA = this.createColorPassTarget(imageWidth / 4, imageHeight / 4);
+                auxiliaryTargets[2] = quarterTargetA;
+              }
+              if (!quarterTargetB) {
+                quarterTargetB = this.createColorPassTarget(imageWidth / 4, imageHeight / 4);
+                auxiliaryTargets[3] = quarterTargetB;
+              }
+              const copyMaterial = createTextureCopyMaterial(sourceTexture);
+              const blurHorizontalMaterial = createGaussianBlurMaterial(quarterTargetA.texture, segment.binding.effect.scale[0] / quarterTargetA.width, 0, segment.binding.effect.kernel);
+              const blurVerticalMaterial = createGaussianBlurMaterial(quarterTargetB.texture, 0, segment.binding.effect.scale[1] / quarterTargetB.height, segment.binding.effect.kernel);
+              const combineMaterial = createBlurCombineMaterial(sourceTexture, quarterTargetA.texture, segment.binding.mask, segment.binding.effect.blurAlpha);
+              blurMaterials.push(copyMaterial, blurHorizontalMaterial, blurVerticalMaterial, combineMaterial);
+              colorPasses.push(createRuntimeColorPass(copyMaterial, quarterTargetA));
+              colorPasses.push(createRuntimeColorPass(blurHorizontalMaterial, quarterTargetB));
+              colorPasses.push(createRuntimeColorPass(blurVerticalMaterial, quarterTargetA));
+              appendPass(combineMaterial);
+            }
+          }
+          material = new THREE.MeshBasicMaterial({ map: layerInputTexture, color: tint, opacity, transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide });
+          const auxiliaryTargetCount = auxiliaryTargets.filter(Boolean).length;
+          diagnostics.push({ code: "OrderedLayerEffectPipelineMapped", severity: "warning", nodeId: node.id, message: `已按原始顺序映射 ${pipelineSegments.length} 个图层动画分段，共用 ${pipelineTargets.length} 张全分辨率及 ${auxiliaryTargetCount} 张半/四分之一分辨率辅助目标。` });
+        } catch (error) {
+          for (const pass of colorPasses) {
+            pass.geometry.dispose();
+          }
+          const failedMaterials = new Set<THREE.ShaderMaterial>(shakeMaterials);
+          for (const glitterMaterial of glitterMaterials) failedMaterials.add(glitterMaterial);
+          for (const godRaysMaterial of godRaysMaterials) failedMaterials.add(godRaysMaterial);
+          for (const blurMaterial of blurMaterials) failedMaterials.add(blurMaterial);
+          for (const animationMaterial of animationMaterials) failedMaterials.add(animationMaterial);
+          if (waterFlowMaterial) failedMaterials.add(waterFlowMaterial);
+          for (const failedMaterial of failedMaterials) failedMaterial.dispose();
+          colorPasses.length = 0;
+          for (const target of [...pipelineTargets, ...auxiliaryTargets].filter((candidate): candidate is THREE.WebGLRenderTarget => candidate !== undefined)) {
+            this.renderTargets.delete(target);
+            this.colorPassPixels -= target.width * target.height;
+            target.dispose();
+          }
+          shakeMaterials.length = 0;
+          glitterMaterials.length = 0;
+          godRaysMaterials.length = 0;
+          animationMaterials.length = 0;
+          waterFlowMaterial = undefined;
+          material = undefined;
+          diagnostics.push({ code: "LayerAnimationPipelineFailed", severity: "warning", nodeId: node.id, message: `图层动画 Ping-Pong Pass 创建失败，已回退安全基础动画：${String(error)}` });
+        }
+      }
+      if (!material) {
+        material = hasDisplacementEffects
+          ? createLayerAnimationMaterial(nodeTexture, irisBindings.map(({ mask }) => mask), waterWaveBindings.map(({ effect }) => effect), waterWaveTargets.map(({ texture: atlas }) => atlas), foliageBinding, rippleBinding, imageWidth / imageHeight, allDisplacementOrder, tint, opacity, false)
+          : new THREE.MeshBasicMaterial({ map: nodeTexture, color: tint, opacity, transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide });
+        if (material instanceof THREE.ShaderMaterial) animationMaterials.push(material);
+      }
+      configureBlendMode(material, node.blendMode);
       const mesh = new THREE.Mesh(geometry, material);
       mesh.renderOrder = node.zIndex;
       const root = new THREE.Object3D();
       root.name = node.name ?? node.id;
-      root.visible = evaluateProperty(node.visible);
-      const position = evaluateProperty(node.position);
-      const scale = evaluateProperty(node.scale);
-      const rotation = evaluateProperty(node.rotation);
+      root.visible = evaluateProperty(node.visible, 0, this.userPropertyValues);
+      const position = evaluateProperty(node.position, 0, this.userPropertyValues);
+      const scale = evaluateProperty(node.scale, 0, this.userPropertyValues);
+      const rotation = evaluateProperty(node.rotation, 0, this.userPropertyValues);
       root.position.set(position[0], position[1], position[2]);
       root.scale.set(scale[0], scale[1], scale[2]);
       root.rotation.set(
@@ -181,7 +560,27 @@ export class SceneRuntime {
         THREE.MathUtils.degToRad(rotation[2]),
       );
       root.add(mesh);
-      this.nodes.set(node.id, { id: node.id, source: node, root, mesh, texture: nodeTexture, animatedImage: /embedded\.gif(?:$|[?#])/i.test(artifact.url), audioPrimary: false });
+      this.nodes.set(node.id, {
+        id: node.id,
+        source: node,
+        root,
+        mesh,
+        texture: nodeTexture,
+        irisEffects: irisBindings.map(({ effect }) => effect),
+        waterWaveEffects: waterWaveBindings.map(({ effect }) => effect),
+        foliageSwayEffect: foliageBinding?.effect,
+        waterRippleEffect: rippleBinding?.effect,
+        waterFlowEffect: flowBinding?.effect,
+        shakeEffects: mappedShakeBindings.map(({ effect }) => effect),
+        shakeMaterials,
+        glitterMaterials,
+        godRaysMaterials,
+        animationMaterials,
+        waterFlowMaterial,
+        colorPasses,
+        animatedImage: /embedded\.gif(?:$|[?#])/i.test(artifact.url),
+        audioPrimary: false,
+      });
     }
     for (const node of particleNodes) {
       try {
@@ -300,28 +699,43 @@ export class SceneRuntime {
   }
 
   render() {
+    if (!this.hasUsableContext()) return;
     if (this.debug) {
       this.debugRoot.traverse((object) => {
         if (object instanceof THREE.BoxHelper) object.update();
       });
     }
+    const previousTarget = this.renderer.getRenderTarget();
+    for (const node of this.nodes.values()) {
+      for (const colorPass of node.colorPasses) {
+        this.renderer.setRenderTarget(colorPass.target);
+        this.renderer.clear(true, false, false);
+        this.renderer.render(colorPass.scene, colorPass.camera);
+      }
+    }
+    this.renderer.setRenderTarget(previousTarget);
     this.renderer.render(this.scene, this.camera);
   }
 
   dispose() {
     this.stopLoop();
     document.removeEventListener("visibilitychange", this.visibilityHandler);
+    this.renderer.domElement.removeEventListener("webglcontextlost", this.contextLostHandler);
+    this.renderer.domElement.removeEventListener("webglcontextrestored", this.contextRestoredHandler);
     this.audioProvider = undefined;
     this.audioFrame = silentSceneAudioFrame();
     this.clearScene();
     this.renderer.dispose();
-    this.renderer.forceContextLoss();
   }
 
   private clearScene() {
     for (const node of this.nodes.values()) {
       node.mesh.geometry.dispose();
       node.mesh.material.dispose();
+      for (const colorPass of node.colorPasses) {
+        colorPass.geometry.dispose();
+        colorPass.material.dispose();
+      }
       node.root.removeFromParent();
     }
     this.nodes.clear();
@@ -332,6 +746,10 @@ export class SceneRuntime {
       node.points.removeFromParent();
     }
     this.particleNodes.clear();
+    for (const target of this.renderTargets) target.dispose();
+    this.renderTargets.clear();
+    this.atlasPixels = 0;
+    this.colorPassPixels = 0;
     for (const texture of this.textures) texture.dispose();
     this.textures.clear();
     this.dynamicContent = this.audioProvider !== undefined && this.audioIntensity > 0;
@@ -370,9 +788,9 @@ export class SceneRuntime {
   private applyFrame(deltaSeconds = 0) {
     for (const runtimeNode of this.nodes.values()) {
       const node = runtimeNode.source;
-      const position = evaluateProperty(node.position, this.elapsedSeconds);
-      const scale = evaluateProperty(node.scale, this.elapsedSeconds);
-      const rotation = evaluateProperty(node.rotation, this.elapsedSeconds);
+      const position = evaluateProperty(node.position, this.elapsedSeconds, this.userPropertyValues);
+      const scale = evaluateProperty(node.scale, this.elapsedSeconds, this.userPropertyValues);
+      const rotation = evaluateProperty(node.rotation, this.elapsedSeconds, this.userPropertyValues);
       let offsetX = 0;
       let offsetY = 0;
       let scaleMultiplier = 1;
@@ -401,7 +819,7 @@ export class SceneRuntime {
           effectBrightness *= 1 + Math.sin(phase) * Math.min(effect.amount, 0.25) * audioAmount;
         }
       }
-      runtimeNode.root.visible = !this.suppressImageLayers && evaluateProperty(node.visible, this.elapsedSeconds);
+      runtimeNode.root.visible = !this.suppressImageLayers && evaluateProperty(node.visible, this.elapsedSeconds, this.userPropertyValues);
       runtimeNode.root.position.set(position[0] + offsetX, position[1] + offsetY, position[2]);
       runtimeNode.root.scale.set(scale[0] * scaleMultiplier, scale[1] * scaleMultiplier, scale[2]);
       runtimeNode.root.rotation.set(
@@ -409,12 +827,36 @@ export class SceneRuntime {
         THREE.MathUtils.degToRad(rotation[1]),
         THREE.MathUtils.degToRad(rotation[2] + rotationOffsetZ),
       );
-      const color = evaluateProperty(node.color, this.elapsedSeconds);
+      const color = evaluateProperty(node.color, this.elapsedSeconds, this.userPropertyValues);
       const audioBrightness = runtimeNode.audioPrimary ? 1 + this.audioIntensity * (this.audioFrame.energy * 0.08 + this.audioFrame.beat * 0.025) : 1;
-      const brightness = Math.max(0, evaluateProperty(node.brightness, this.elapsedSeconds)) * audioBrightness * effectBrightness;
-      runtimeNode.mesh.material.color.setRGB(color[0] * brightness, color[1] * brightness, color[2] * brightness);
+      const brightness = Math.max(0, evaluateProperty(node.brightness, this.elapsedSeconds, this.userPropertyValues)) * audioBrightness * effectBrightness;
       const additiveAudio = node.blendMode === "additive" ? 1 + this.audioIntensity * (-0.28 + this.audioFrame.highMid * 0.28 + this.audioFrame.beat * 0.12) : 1;
-      runtimeNode.mesh.material.opacity = THREE.MathUtils.clamp(evaluateProperty(node.opacity, this.elapsedSeconds) * additiveAudio, 0, 1);
+      const opacity = THREE.MathUtils.clamp(evaluateProperty(node.opacity, this.elapsedSeconds, this.userPropertyValues) * additiveAudio, 0, 1);
+      for (const shakeMaterial of runtimeNode.shakeMaterials) shakeMaterial.uniforms.uTime.value = this.elapsedSeconds;
+      for (const glitterMaterial of runtimeNode.glitterMaterials) glitterMaterial.uniforms.uTime.value = this.elapsedSeconds;
+      for (const godRaysMaterial of runtimeNode.godRaysMaterials) {
+        if (godRaysMaterial.uniforms.uTime) godRaysMaterial.uniforms.uTime.value = this.elapsedSeconds;
+      }
+      const firstEffect = runtimeNode.irisEffects[0];
+      const firstOffset = firstEffect ? evaluateIrisOffset(firstEffect, this.elapsedSeconds) : [0, 0];
+      const secondEffect = runtimeNode.irisEffects[1];
+      const secondOffset = secondEffect ? evaluateIrisOffset(secondEffect, this.elapsedSeconds) : [0, 0];
+      for (const animationMaterial of runtimeNode.animationMaterials) {
+        animationMaterial.uniforms.uTint.value.setRGB(
+          runtimeNode.colorPasses.length > 0 ? 1 : color[0] * brightness,
+          runtimeNode.colorPasses.length > 0 ? 1 : color[1] * brightness,
+          runtimeNode.colorPasses.length > 0 ? 1 : color[2] * brightness,
+        );
+        animationMaterial.uniforms.uOpacity.value = runtimeNode.colorPasses.length > 0 ? 1 : opacity;
+        animationMaterial.uniforms.uTime.value = this.elapsedSeconds;
+        animationMaterial.uniforms.uIrisOffset0.value.set(firstOffset[0], firstOffset[1]);
+        animationMaterial.uniforms.uIrisOffset1.value.set(secondOffset[0], secondOffset[1]);
+      }
+      if (runtimeNode.waterFlowMaterial) runtimeNode.waterFlowMaterial.uniforms.uTime.value = this.elapsedSeconds;
+      if (runtimeNode.mesh.material instanceof THREE.MeshBasicMaterial) {
+        runtimeNode.mesh.material.color.setRGB(color[0] * brightness, color[1] * brightness, color[2] * brightness);
+        runtimeNode.mesh.material.opacity = opacity;
+      }
       if (node.sequence) {
         const rawFrame = Math.floor(this.elapsedSeconds * node.sequence.fps);
         const frame = node.sequence.loop ? rawFrame % node.sequence.frameCount : Math.min(rawFrame, node.sequence.frameCount - 1);
@@ -425,6 +867,119 @@ export class SceneRuntime {
       if (runtimeNode.animatedImage) runtimeNode.texture.needsUpdate = true;
     }
     if (deltaSeconds > 0) this.updateParticles(deltaSeconds);
+  }
+
+  private createColorPassTarget(sourceWidth: number, sourceHeight: number) {
+    const safeWidth = Math.max(1, Number.isFinite(sourceWidth) ? sourceWidth : 1);
+    const safeHeight = Math.max(1, Number.isFinite(sourceHeight) ? sourceHeight : 1);
+    const maximumDimension = Math.min(2048, this.renderer.capabilities.maxTextureSize);
+    const scale = Math.min(1, maximumDimension / Math.max(safeWidth, safeHeight));
+    const width = Math.max(1, Math.floor(safeWidth * scale));
+    const height = Math.max(1, Math.floor(safeHeight * scale));
+    const pixels = width * height;
+    const maximumColorPassPixels = 8_388_608;
+    if (!Number.isSafeInteger(pixels) || pixels <= 0 || this.colorPassPixels + pixels > maximumColorPassPixels) {
+      throw new Error(`颜色 Pass 超过 ${maximumColorPassPixels} 像素的全场上限。`);
+    }
+    const target = new THREE.WebGLRenderTarget(width, height, {
+      format: THREE.RGBAFormat,
+      type: THREE.UnsignedByteType,
+      depthBuffer: false,
+      stencilBuffer: false,
+      minFilter: THREE.LinearFilter,
+      magFilter: THREE.LinearFilter,
+      generateMipmaps: false,
+    });
+    target.texture.colorSpace = THREE.NoColorSpace;
+    target.texture.name = `scene-color-pass-${this.renderTargets.size}`;
+    this.renderTargets.add(target);
+    this.colorPassPixels += pixels;
+    return target;
+  }
+
+  private createMaskAtlas(masks: THREE.Texture[]) {
+    if (masks.length === 0 || masks.length > 4) throw new Error("遮罩打包 Pass 仅接受 1 至 4 张纹理。");
+    const dimensions = masks.map((mask) => mask.image as { width?: number; height?: number } | undefined);
+    const maxTextureSize = Math.min(4096, this.renderer.capabilities.maxTextureSize);
+    const width = Math.min(maxTextureSize, Math.max(1, ...dimensions.map((image) => image?.width ?? 1)));
+    const height = Math.min(maxTextureSize, Math.max(1, ...dimensions.map((image) => image?.height ?? 1)));
+    const pixels = width * height;
+    const maximumAtlasPixels = 16_777_216;
+    if (!Number.isSafeInteger(pixels) || pixels <= 0 || this.atlasPixels + pixels > maximumAtlasPixels) {
+      throw new Error(`遮罩图集超过 ${maximumAtlasPixels} 像素的全场上限。`);
+    }
+    const fallback = masks[0];
+    const target = new THREE.WebGLRenderTarget(width, height, {
+      format: THREE.RGBAFormat,
+      type: THREE.UnsignedByteType,
+      depthBuffer: false,
+      stencilBuffer: false,
+      minFilter: THREE.LinearFilter,
+      magFilter: THREE.LinearFilter,
+      generateMipmaps: false,
+    });
+    target.texture.colorSpace = THREE.NoColorSpace;
+    target.texture.name = `scene-mask-atlas-${this.renderTargets.size}`;
+    const material = new THREE.ShaderMaterial({
+      uniforms: {
+        uMask0: { value: masks[0] ?? fallback },
+        uMask1: { value: masks[1] ?? fallback },
+        uMask2: { value: masks[2] ?? fallback },
+        uMask3: { value: masks[3] ?? fallback },
+        uMaskCount: { value: masks.length },
+      },
+      vertexShader: `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = vec4(position.xy, 0.0, 1.0);
+        }
+      `,
+      fragmentShader: `
+        uniform sampler2D uMask0;
+        uniform sampler2D uMask1;
+        uniform sampler2D uMask2;
+        uniform sampler2D uMask3;
+        uniform float uMaskCount;
+        varying vec2 vUv;
+        void main() {
+          float r = texture2D(uMask0, vUv).r;
+          float g = uMaskCount > 1.5 ? texture2D(uMask1, vUv).r : 0.0;
+          float b = uMaskCount > 2.5 ? texture2D(uMask2, vUv).r : 0.0;
+          float a = uMaskCount > 3.5 ? texture2D(uMask3, vUv).r : 0.0;
+          gl_FragColor = vec4(r, g, b, a);
+        }
+      `,
+      depthTest: false,
+      depthWrite: false,
+    });
+    const geometry = new THREE.PlaneGeometry(2, 2);
+    const atlasScene = new THREE.Scene();
+    atlasScene.add(new THREE.Mesh(geometry, material));
+    const atlasCamera = new THREE.Camera();
+    const previousTarget = this.renderer.getRenderTarget();
+    const previousAutoClear = this.renderer.autoClear;
+    const previousClearColor = this.renderer.getClearColor(new THREE.Color());
+    const previousClearAlpha = this.renderer.getClearAlpha();
+    try {
+      this.renderer.autoClear = true;
+      this.renderer.setRenderTarget(target);
+      this.renderer.setClearColor(0x000000, 0);
+      this.renderer.clear(true, false, false);
+      this.renderer.render(atlasScene, atlasCamera);
+    } catch (error) {
+      target.dispose();
+      throw error;
+    } finally {
+      this.renderer.setRenderTarget(previousTarget);
+      this.renderer.autoClear = previousAutoClear;
+      this.renderer.setClearColor(previousClearColor, previousClearAlpha);
+      geometry.dispose();
+      material.dispose();
+    }
+    this.renderTargets.add(target);
+    this.atlasPixels += pixels;
+    return target;
   }
 
   private createParticleNode(source: ParticleNodeIR): RuntimeParticleNode {
@@ -602,6 +1157,727 @@ export class SceneRuntime {
     });
     this.debugRoot.clear();
   }
+}
+
+function createRuntimeColorPass(material: THREE.ShaderMaterial, target: THREE.WebGLRenderTarget): RuntimeColorPass {
+  const geometry = new THREE.PlaneGeometry(2, 2);
+  const scene = new THREE.Scene();
+  scene.add(new THREE.Mesh(geometry, material));
+  const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 2);
+  camera.position.z = 1;
+  return { scene, camera, geometry, material, target };
+}
+
+function createShakeMaterial(
+  map: THREE.Texture,
+  bindings: { effect: ShakeLocalEffectIR; flowMap: THREE.Texture; opacityMask?: THREE.Texture }[],
+) {
+  if (bindings.length === 0 || bindings.length > 5) throw new Error("Shake Pass 仅接受 1 至 5 组局部位移。");
+  const fallback = bindings[0];
+  const at = (index: number) => bindings[index] ?? fallback;
+  const motion = (index: number) => {
+    const effect = at(index).effect;
+    return new THREE.Vector4(effect.speed, effect.strength, effect.bounds[0], effect.bounds[1]);
+  };
+  const friction = (index: number) => new THREE.Vector2(...at(index).effect.friction);
+  const direction = (index: number) => at(index).effect.direction;
+  const opacityMask = bindings[0].opacityMask ?? fallback.flowMap;
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      uMap: { value: map },
+      uFlowMap0: { value: at(0).flowMap },
+      uFlowMap1: { value: at(1).flowMap },
+      uFlowMap2: { value: at(2).flowMap },
+      uFlowMap3: { value: at(3).flowMap },
+      uFlowMap4: { value: at(4).flowMap },
+      uOpacityMask: { value: opacityMask },
+      uShakeMotion0: { value: motion(0) },
+      uShakeMotion1: { value: motion(1) },
+      uShakeMotion2: { value: motion(2) },
+      uShakeMotion3: { value: motion(3) },
+      uShakeMotion4: { value: motion(4) },
+      uShakeFriction0: { value: friction(0) },
+      uShakeFriction1: { value: friction(1) },
+      uShakeFriction2: { value: friction(2) },
+      uShakeFriction3: { value: friction(3) },
+      uShakeFriction4: { value: friction(4) },
+      uShakeDirection0: { value: direction(0) },
+      uShakeDirection1: { value: direction(1) },
+      uShakeDirection2: { value: direction(2) },
+      uShakeDirection3: { value: direction(3) },
+      uShakeDirection4: { value: direction(4) },
+      uShakeCount: { value: bindings.length },
+      uOpacityEnabled: { value: bindings[0].opacityMask ? 1 : 0 },
+      uTime: { value: 0 },
+    },
+    vertexShader: `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: `
+      uniform sampler2D uMap;
+      uniform sampler2D uFlowMap0;
+      uniform sampler2D uFlowMap1;
+      uniform sampler2D uFlowMap2;
+      uniform sampler2D uFlowMap3;
+      uniform sampler2D uFlowMap4;
+      uniform sampler2D uOpacityMask;
+      uniform vec4 uShakeMotion0;
+      uniform vec4 uShakeMotion1;
+      uniform vec4 uShakeMotion2;
+      uniform vec4 uShakeMotion3;
+      uniform vec4 uShakeMotion4;
+      uniform vec2 uShakeFriction0;
+      uniform vec2 uShakeFriction1;
+      uniform vec2 uShakeFriction2;
+      uniform vec2 uShakeFriction3;
+      uniform vec2 uShakeFriction4;
+      uniform float uShakeDirection0;
+      uniform float uShakeDirection1;
+      uniform float uShakeDirection2;
+      uniform float uShakeDirection3;
+      uniform float uShakeDirection4;
+      uniform float uShakeCount;
+      uniform float uOpacityEnabled;
+      uniform float uTime;
+      varying vec2 vUv;
+      vec2 applyShake(vec2 sourceUv, vec2 encodedFlow, vec4 motion, vec2 friction, float directionMode) {
+        float phase = motion.x * uTime;
+        float offsetValue = sin(fract(phase / 1.57079632679) * 1.57079632679) * 0.498 + 0.5;
+        float directionBranch = step(0.0, cos(phase));
+        float easedDown = 1.0 - pow(max(0.0, 1.0 - offsetValue), friction.x);
+        float easedUp = pow(max(0.0, offsetValue), friction.y);
+        offsetValue = mix(easedDown, easedUp, directionBranch);
+        offsetValue = clamp((offsetValue - motion.z) / max(0.0001, motion.w - motion.z), 0.0, 1.0);
+        if (directionMode < 0.5) offsetValue = offsetValue * 2.0 - 1.0;
+        else if (directionMode > 1.5) offsetValue -= 1.0;
+        vec2 flowVector = (encodedFlow - vec2(0.498)) * 2.0;
+        return clamp(sourceUv + flowVector * offsetValue * motion.y * motion.y, vec2(0.0), vec2(1.0));
+      }
+      void main() {
+        vec2 displacedUv = vUv;
+        if (uShakeCount > 4.5) displacedUv = applyShake(displacedUv, texture2D(uFlowMap4, displacedUv).ra, uShakeMotion4, uShakeFriction4, uShakeDirection4);
+        if (uShakeCount > 3.5) displacedUv = applyShake(displacedUv, texture2D(uFlowMap3, displacedUv).ra, uShakeMotion3, uShakeFriction3, uShakeDirection3);
+        if (uShakeCount > 2.5) displacedUv = applyShake(displacedUv, texture2D(uFlowMap2, displacedUv).ra, uShakeMotion2, uShakeFriction2, uShakeDirection2);
+        if (uShakeCount > 1.5) displacedUv = applyShake(displacedUv, texture2D(uFlowMap1, displacedUv).ra, uShakeMotion1, uShakeFriction1, uShakeDirection1);
+        if (uShakeCount > 0.5) {
+          vec2 baseUv = displacedUv;
+          vec2 shiftedUv = applyShake(baseUv, texture2D(uFlowMap0, baseUv).ra, uShakeMotion0, uShakeFriction0, uShakeDirection0);
+          if (uOpacityEnabled > 0.5) {
+            float maskValue = texture2D(uOpacityMask, shiftedUv).r;
+            gl_FragColor = mix(texture2D(uMap, baseUv), texture2D(uMap, shiftedUv), maskValue);
+            return;
+          }
+          displacedUv = shiftedUv;
+        }
+        gl_FragColor = texture2D(uMap, displacedUv);
+      }
+    `,
+    transparent: false,
+    blending: THREE.NoBlending,
+    depthTest: false,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+  });
+}
+
+function createGlitterMaterial(
+  map: THREE.Texture,
+  effect: GlitterEffectIR,
+  mask: THREE.Texture | undefined,
+  baseAspect: number,
+) {
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      uMap: { value: map },
+      uMask: { value: mask ?? map },
+      uMaskEnabled: { value: mask ? 1 : 0 },
+      uGlitterParams: { value: new THREE.Vector4(effect.speed, effect.density, effect.scale, effect.opacity) },
+      uGlitterColor: { value: new THREE.Color(effect.color[0], effect.color[1], effect.color[2]) },
+      uBaseAspect: { value: Number.isFinite(baseAspect) && baseAspect > 0 ? baseAspect : 1 },
+      uTime: { value: 0 },
+    },
+    vertexShader: `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: `
+      uniform sampler2D uMap;
+      uniform sampler2D uMask;
+      uniform float uMaskEnabled;
+      uniform vec4 uGlitterParams;
+      uniform vec3 uGlitterColor;
+      uniform float uBaseAspect;
+      uniform float uTime;
+      varying vec2 vUv;
+      float randomValue(vec2 position) {
+        return fract(sin(dot(position, vec2(127.1, 311.7))) * 43758.5453123);
+      }
+      float smoothNoise(vec2 position) {
+        vec2 cell = floor(position);
+        vec2 local = fract(position);
+        local = local * local * (3.0 - 2.0 * local);
+        float a = randomValue(cell);
+        float b = randomValue(cell + vec2(1.0, 0.0));
+        float c = randomValue(cell + vec2(0.0, 1.0));
+        float d = randomValue(cell + vec2(1.0, 1.0));
+        return mix(mix(a, b, local.x), mix(c, d, local.x), local.y);
+      }
+      void main() {
+        vec4 albedo = texture2D(uMap, vUv);
+        vec2 glitterCoords = vec2(vUv.x * uBaseAspect, vUv.y) * uGlitterParams.z * 5.0;
+        float noiseR = smoothNoise(glitterCoords);
+        float noiseG = smoothNoise(glitterCoords + vec2(37.17, 91.53));
+        noiseR *= 1.0 - noiseG;
+        float density = uGlitterParams.y * uGlitterParams.y;
+        float timer = fract(noiseR * 100.0 + uTime * uGlitterParams.x * density);
+        float halfWidth = max(0.0001, density * 0.5);
+        float glitter = smoothstep(0.5 - halfWidth, 0.5, timer) * (1.0 - smoothstep(0.5, 0.5 + halfWidth, timer));
+        glitter = smoothstep(0.5, 1.0, glitter);
+        glitter *= glitter;
+        float maskValue = uMaskEnabled > 0.5 ? texture2D(uMask, vUv).r : 1.0;
+        vec3 glitterColor = uGlitterColor * glitter;
+        vec3 screenColor = vec3(1.0) - (vec3(1.0) - albedo.rgb) * (vec3(1.0) - glitterColor);
+        albedo.rgb = mix(albedo.rgb, screenColor, uGlitterParams.w * maskValue);
+        gl_FragColor = albedo;
+      }
+    `,
+    transparent: false,
+    blending: THREE.NoBlending,
+    depthTest: false,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+  });
+}
+
+function createGodRaysPrepareMaterial(map: THREE.Texture, effect: GodRaysEffectIR, mask: THREE.Texture | undefined) {
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      uMap: { value: map },
+      uMask: { value: mask ?? map },
+      uMaskEnabled: { value: mask ? 1 : 0 },
+      uThresholdNoise: { value: new THREE.Vector4(effect.threshold, effect.noiseAmount, effect.noiseScale, effect.noiseSmoothness) },
+      uNoiseSpeed: { value: effect.noiseSpeed },
+      uTime: { value: 0 },
+    },
+    vertexShader: `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: `
+      uniform sampler2D uMap;
+      uniform sampler2D uMask;
+      uniform float uMaskEnabled;
+      uniform vec4 uThresholdNoise;
+      uniform float uNoiseSpeed;
+      uniform float uTime;
+      varying vec2 vUv;
+      float randomValue(vec2 position) {
+        return fract(sin(dot(position, vec2(127.1, 311.7))) * 43758.5453123);
+      }
+      float smoothNoise(vec2 position) {
+        vec2 cell = floor(position);
+        vec2 local = fract(position);
+        local = local * local * (3.0 - 2.0 * local);
+        float a = randomValue(cell);
+        float b = randomValue(cell + vec2(1.0, 0.0));
+        float c = randomValue(cell + vec2(0.0, 1.0));
+        float d = randomValue(cell + vec2(1.0, 1.0));
+        return mix(mix(a, b, local.x), mix(c, d, local.x), local.y);
+      }
+      void main() {
+        vec4 sourceColor = texture2D(uMap, vUv);
+        float maskValue = uMaskEnabled > 0.5 ? texture2D(uMask, vUv).r : 1.0;
+        vec2 timeOffset = vec2(uTime, -uTime * 0.5) * uNoiseSpeed;
+        float noise0 = smoothNoise((vUv + timeOffset) * uThresholdNoise.z);
+        float noise1 = smoothNoise((vec2(vUv.y, -vUv.x) + timeOffset.yx) * uThresholdNoise.z * 0.633);
+        float noiseValue = mix(sourceColor.a, sourceColor.a * noise0 * noise1, uThresholdNoise.y);
+        float noiseAlpha = smoothstep(0.5 - uThresholdNoise.w, 0.5 + uThresholdNoise.w, noiseValue);
+        float luminance = dot(vec3(0.11, 0.59, 0.3), sourceColor.rgb * sourceColor.a);
+        float active = step(uThresholdNoise.x, luminance) * maskValue;
+        gl_FragColor = vec4(sourceColor.rgb * sourceColor.a * active, active * noiseAlpha);
+      }
+    `,
+    transparent: false,
+    blending: THREE.NoBlending,
+    depthTest: false,
+    depthWrite: false,
+  });
+}
+
+function createGodRaysCastMaterial(map: THREE.Texture, effect: GodRaysEffectIR) {
+  const sampleCount = effect.samples;
+  const sampleDrop = sampleCount - 1;
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      uMap: { value: map },
+      uCenterLength: { value: new THREE.Vector3(effect.center[0], effect.center[1], effect.rayLength) },
+      uRayColor: { value: new THREE.Color(effect.color[0], effect.color[1], effect.color[2]) },
+      uIntensity: { value: effect.intensity },
+    },
+    vertexShader: `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: `
+      uniform sampler2D uMap;
+      uniform vec3 uCenterLength;
+      uniform vec3 uRayColor;
+      uniform float uIntensity;
+      varying vec2 vUv;
+      void main() {
+        vec2 directionVector = uCenterLength.xy - vUv;
+        float distanceValue = length(directionVector);
+        vec2 direction = directionVector / max(0.00001, distanceValue);
+        float rayDistance = distanceValue * uCenterLength.z;
+        vec2 sampleUv = vUv + direction * rayDistance;
+        vec2 sampleStep = direction * rayDistance / ${sampleDrop.toFixed(1)};
+        vec4 rays = vec4(0.0);
+        for (int index = 0; index < ${sampleCount}; index += 1) {
+          rays += texture2D(uMap, clamp(sampleUv, vec2(0.0), vec2(1.0))) * (float(index) / ${sampleDrop.toFixed(1)});
+          sampleUv -= sampleStep;
+        }
+        float scale = uIntensity * ${sampleCount === 50 ? "0.06" : "0.1"};
+        gl_FragColor = vec4(rays.rgb * uRayColor * scale, clamp(rays.a * scale, 0.0, 1.0));
+      }
+    `,
+    transparent: false,
+    blending: THREE.NoBlending,
+    depthTest: false,
+    depthWrite: false,
+  });
+}
+
+function createTextureCopyMaterial(map: THREE.Texture) {
+  return new THREE.ShaderMaterial({
+    uniforms: { uMap: { value: map } },
+    vertexShader: `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: `
+      uniform sampler2D uMap;
+      varying vec2 vUv;
+      void main() { gl_FragColor = texture2D(uMap, vUv); }
+    `,
+    transparent: false,
+    blending: THREE.NoBlending,
+    depthTest: false,
+    depthWrite: false,
+  });
+}
+
+function createGaussianBlurMaterial(map: THREE.Texture, stepX: number, stepY: number, kernel: 3 | 7 | 13 = 7) {
+  const weights = kernel === 3
+    ? [0.25, 0.5, 0.25]
+    : kernel === 13
+      ? [0.018544, 0.034167, 0.056332, 0.083333, 0.109719, 0.129618, 0.136574, 0.129618, 0.109719, 0.083333, 0.056332, 0.034167, 0.018544]
+      : [0.071303, 0.131514, 0.189879, 0.214607, 0.189879, 0.131514, 0.071303];
+  const radius = Math.floor(weights.length / 2);
+  const samples = weights.map((weight, index) => {
+    const offset = index - radius;
+    const uv = offset === 0 ? "vUv" : `vUv + uStep * ${offset.toFixed(1)}`;
+    return `${index === 0 ? "vec4 color =" : "color +="} texture2D(uMap, ${uv}) * ${weight.toFixed(6)};`;
+  }).join("\n        ");
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      uMap: { value: map },
+      uStep: { value: new THREE.Vector2(stepX, stepY) },
+    },
+    vertexShader: `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: `
+      uniform sampler2D uMap;
+      uniform vec2 uStep;
+      varying vec2 vUv;
+      void main() {
+        ${samples}
+        gl_FragColor = color;
+      }
+    `,
+    transparent: false,
+    blending: THREE.NoBlending,
+    depthTest: false,
+    depthWrite: false,
+  });
+}
+
+function createBlurCombineMaterial(map: THREE.Texture, blurMap: THREE.Texture, mask: THREE.Texture | undefined, blurAlpha: boolean) {
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      uMap: { value: map },
+      uBlurMap: { value: blurMap },
+      uMaskMap: { value: mask ?? map },
+      uHasMask: { value: mask ? 1 : 0 },
+      uBlurAlpha: { value: blurAlpha ? 1 : 0 },
+    },
+    vertexShader: `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: `
+      uniform sampler2D uMap;
+      uniform sampler2D uBlurMap;
+      uniform sampler2D uMaskMap;
+      uniform float uHasMask;
+      uniform float uBlurAlpha;
+      varying vec2 vUv;
+      void main() {
+        vec4 source = texture2D(uMap, vUv);
+        vec4 blurred = texture2D(uBlurMap, vUv);
+        if (uBlurAlpha < 0.5) blurred.a = source.a;
+        float amount = uHasMask > 0.5 ? texture2D(uMaskMap, vUv).r : 1.0;
+        gl_FragColor = mix(source, blurred, clamp(amount, 0.0, 1.0));
+      }
+    `,
+    transparent: false,
+    blending: THREE.NoBlending,
+    depthTest: false,
+    depthWrite: false,
+  });
+}
+
+function createGodRaysCombineMaterial(map: THREE.Texture, raysMap: THREE.Texture) {
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      uMap: { value: map },
+      uRaysMap: { value: raysMap },
+    },
+    vertexShader: `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: `
+      uniform sampler2D uMap;
+      uniform sampler2D uRaysMap;
+      varying vec2 vUv;
+      void main() {
+        vec4 albedo = texture2D(uMap, vUv);
+        vec4 rays = texture2D(uRaysMap, vUv);
+        vec3 screenColor = vec3(1.0) - (vec3(1.0) - albedo.rgb) * (vec3(1.0) - clamp(rays.rgb, 0.0, 1.0));
+        albedo.rgb = mix(albedo.rgb, screenColor, clamp(rays.a, 0.0, 1.0));
+        albedo.a = clamp(albedo.a + rays.a, 0.0, 1.0);
+        gl_FragColor = albedo;
+      }
+    `,
+    transparent: false,
+    blending: THREE.NoBlending,
+    depthTest: false,
+    depthWrite: false,
+  });
+}
+
+function createLayerAnimationMaterial(
+  map: THREE.Texture,
+  irisMaskMaps: THREE.Texture[],
+  waterWaves: WaterWaveEffectIR[],
+  waterWaveAtlases: THREE.Texture[],
+  foliage: { effect: FoliageSwayEffectIR; mask: THREE.Texture } | undefined,
+  ripple: { effect: WaterRippleEffectIR; mask: THREE.Texture; normal: THREE.Texture } | undefined,
+  baseAspect: number,
+  effectOrder: LayerDisplacementOrder[],
+  tint: THREE.Color,
+  opacity: number,
+  offscreen: boolean,
+) {
+  const fallbackMask = irisMaskMaps[0] ?? waterWaveAtlases[0] ?? foliage?.mask ?? ripple?.mask;
+  const firstMask = irisMaskMaps[0] ?? fallbackMask;
+  const secondMask = irisMaskMaps[1] ?? firstMask;
+  const waveAt = (index: number) => waterWaves[index] ?? waterWaves[0];
+  const waveMotion = (effect?: WaterWaveEffectIR) => {
+    const direction = effect?.direction ?? 0;
+    return new THREE.Vector4(-Math.sin(direction), Math.cos(direction), effect?.speed ?? 0, effect?.scale ?? 0);
+  };
+  const waveShape = (effect?: WaterWaveEffectIR) => new THREE.Vector2(effect?.exponent ?? 1, effect?.strength ?? 0);
+  const waveChannels = ["r", "g", "b", "a"];
+  const orderedUvOperations = [...effectOrder].reverse().map((effect, operationIndex) => {
+    if (effect.kind === "iris") {
+      const index = Math.min(1, Math.max(0, effect.index));
+      return `float irisMask${operationIndex} = texture2D(uMaskMap${index}, displacedUv).r;\n        displacedUv = clamp(displacedUv + uIrisOffset${index} * irisMask${operationIndex}, vec2(0.0), vec2(1.0));`;
+    }
+    if (effect.kind === "water-wave") {
+      const index = Math.min(7, Math.max(0, effect.index));
+      const atlas = Math.floor(index / 4);
+      const channel = waveChannels[index % 4];
+      return `displacedUv = applyWaterWave(displacedUv, texture2D(uWaveAtlas${atlas}, displacedUv).${channel}, uWaveMotion${index}, uWaveShape${index});`;
+    }
+    if (effect.kind === "foliage-sway") return "displacedUv = applyFoliageSway(displacedUv);";
+    return "displacedUv = applyWaterRipple(displacedUv);";
+  }).join("\n        ");
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      uMap: { value: map },
+      uMaskMap0: { value: firstMask },
+      uMaskMap1: { value: secondMask },
+      uIrisOffset0: { value: new THREE.Vector2() },
+      uIrisOffset1: { value: new THREE.Vector2() },
+      uIrisCount: { value: irisMaskMaps.length },
+      uWaveAtlas0: { value: waterWaveAtlases[0] ?? fallbackMask },
+      uWaveAtlas1: { value: waterWaveAtlases[1] ?? waterWaveAtlases[0] ?? fallbackMask },
+      uWaveMotion0: { value: waveMotion(waveAt(0)) },
+      uWaveMotion1: { value: waveMotion(waveAt(1)) },
+      uWaveMotion2: { value: waveMotion(waveAt(2)) },
+      uWaveMotion3: { value: waveMotion(waveAt(3)) },
+      uWaveMotion4: { value: waveMotion(waveAt(4)) },
+      uWaveMotion5: { value: waveMotion(waveAt(5)) },
+      uWaveMotion6: { value: waveMotion(waveAt(6)) },
+      uWaveMotion7: { value: waveMotion(waveAt(7)) },
+      uWaveShape0: { value: waveShape(waveAt(0)) },
+      uWaveShape1: { value: waveShape(waveAt(1)) },
+      uWaveShape2: { value: waveShape(waveAt(2)) },
+      uWaveShape3: { value: waveShape(waveAt(3)) },
+      uWaveShape4: { value: waveShape(waveAt(4)) },
+      uWaveShape5: { value: waveShape(waveAt(5)) },
+      uWaveShape6: { value: waveShape(waveAt(6)) },
+      uWaveShape7: { value: waveShape(waveAt(7)) },
+      uWaveCount: { value: waterWaves.length },
+      uFoliageMask: { value: foliage?.mask ?? fallbackMask },
+      uFoliageEnabled: { value: foliage ? 1 : 0 },
+      uFoliageMotion: { value: new THREE.Vector4(foliage?.effect.speed ?? 0, foliage?.effect.strength ?? 0, foliage?.effect.phase ?? 0, foliage?.effect.power ?? 1) },
+      uFoliageSpace: { value: new THREE.Vector4(foliage?.effect.noiseScale ?? 0, foliage?.effect.ratio ?? 1, foliage?.effect.direction ?? 0, 0) },
+      uRippleMask: { value: ripple?.mask ?? fallbackMask },
+      uRippleNormal: { value: ripple?.normal ?? fallbackMask },
+      uRippleEnabled: { value: ripple ? 1 : 0 },
+      uRippleMotion: { value: new THREE.Vector4(ripple?.effect.animationSpeed ?? 0, ripple?.effect.scale ?? 1, ripple?.effect.scrollSpeed ?? 0, ripple?.effect.direction ?? 0) },
+      uRippleShape: { value: new THREE.Vector2(ripple?.effect.ratio ?? 1, ripple?.effect.strength ?? 0) },
+      uBaseAspect: { value: Number.isFinite(baseAspect) && baseAspect > 0 ? baseAspect : 1 },
+      uTime: { value: 0 },
+      uTint: { value: tint.clone() },
+      uOpacity: { value: opacity },
+    },
+    vertexShader: `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: `
+      uniform sampler2D uMap;
+      uniform sampler2D uMaskMap0;
+      uniform sampler2D uMaskMap1;
+      uniform vec2 uIrisOffset0;
+      uniform vec2 uIrisOffset1;
+      uniform float uIrisCount;
+      uniform sampler2D uWaveAtlas0;
+      uniform sampler2D uWaveAtlas1;
+      uniform vec4 uWaveMotion0;
+      uniform vec4 uWaveMotion1;
+      uniform vec4 uWaveMotion2;
+      uniform vec4 uWaveMotion3;
+      uniform vec4 uWaveMotion4;
+      uniform vec4 uWaveMotion5;
+      uniform vec4 uWaveMotion6;
+      uniform vec4 uWaveMotion7;
+      uniform vec2 uWaveShape0;
+      uniform vec2 uWaveShape1;
+      uniform vec2 uWaveShape2;
+      uniform vec2 uWaveShape3;
+      uniform vec2 uWaveShape4;
+      uniform vec2 uWaveShape5;
+      uniform vec2 uWaveShape6;
+      uniform vec2 uWaveShape7;
+      uniform float uWaveCount;
+      uniform sampler2D uFoliageMask;
+      uniform float uFoliageEnabled;
+      uniform vec4 uFoliageMotion;
+      uniform vec4 uFoliageSpace;
+      uniform sampler2D uRippleMask;
+      uniform sampler2D uRippleNormal;
+      uniform float uRippleEnabled;
+      uniform vec4 uRippleMotion;
+      uniform vec2 uRippleShape;
+      uniform float uBaseAspect;
+      uniform float uTime;
+      uniform vec3 uTint;
+      uniform float uOpacity;
+      varying vec2 vUv;
+      vec2 applyWaterWave(vec2 sourceUv, float maskValue, vec4 motion, vec2 shape) {
+        float distanceValue = uTime * motion.z + dot(sourceUv, motion.xy) * motion.w;
+        float wave = sin(distanceValue);
+        float signedWave = sign(wave) * pow(abs(wave), shape.x);
+        vec2 perpendicular = vec2(motion.y, -motion.x);
+        return clamp(sourceUv + signedWave * perpendicular * shape.y * shape.y * maskValue, vec2(0.0), vec2(1.0));
+      }
+      vec2 rotateVector(vec2 value, float angle) {
+        float sine = sin(angle);
+        float cosine = cos(angle);
+        return vec2(value.x * cosine - value.y * sine, value.x * sine + value.y * cosine);
+      }
+      float signedPower(float value, float powerValue) {
+        return sign(value) * pow(abs(value), powerValue);
+      }
+      float randomValue(vec2 position) {
+        return fract(sin(dot(position, vec2(127.1, 311.7))) * 43758.5453123);
+      }
+      float smoothNoise(vec2 position) {
+        vec2 cell = floor(position);
+        vec2 local = fract(position);
+        local = local * local * (3.0 - 2.0 * local);
+        float a = randomValue(cell);
+        float b = randomValue(cell + vec2(1.0, 0.0));
+        float c = randomValue(cell + vec2(0.0, 1.0));
+        float d = randomValue(cell + vec2(1.0, 1.0));
+        return mix(mix(a, b, local.x), mix(c, d, local.x), local.y);
+      }
+      vec2 applyFoliageSway(vec2 sourceUv) {
+        float maskValue = texture2D(uFoliageMask, sourceUv).r;
+        float amplitude = uFoliageMotion.y * uFoliageMotion.y * 0.005 * maskValue;
+        float noiseValue = smoothNoise(sourceUv * max(0.001, uFoliageSpace.x) * 16.0);
+        vec2 rotatedUv = rotateVector(sourceUv, uFoliageSpace.z);
+        float phaseValue = (noiseValue * 6.28318530718 + rotatedUv.x * 10.0 + rotatedUv.y * 5.0) * uFoliageMotion.z;
+        float timeValue = uFoliageMotion.x * uTime;
+        float sineSum = signedPower(sin(phaseValue + timeValue), uFoliageMotion.w)
+          + signedPower(sin(phaseValue - timeValue * 0.16161616), uFoliageMotion.w)
+          + signedPower(sin(phaseValue + timeValue * 0.0083333), uFoliageMotion.w)
+          + signedPower(sin(phaseValue - timeValue * 0.00019841), uFoliageMotion.w);
+        float cosineSum = signedPower(sin(0.4 + phaseValue - timeValue * 0.5), uFoliageMotion.w)
+          + signedPower(sin(0.4 + phaseValue + timeValue * 0.041666666), uFoliageMotion.w)
+          + signedPower(sin(0.4 + phaseValue - timeValue * 0.0013888889), uFoliageMotion.w)
+          + signedPower(sin(0.4 + phaseValue + timeValue * 0.000024801587), uFoliageMotion.w);
+        float aspect = max(0.001, uBaseAspect * uFoliageSpace.y);
+        vec2 directionScale = rotateVector(vec2(1.0 / aspect, aspect), uFoliageSpace.z);
+        return clamp(sourceUv + vec2(directionScale.x * sineSum, directionScale.y * cosineSum) * amplitude, vec2(0.0), vec2(1.0));
+      }
+      vec2 applyWaterRipple(vec2 sourceUv) {
+        float maskValue = texture2D(uRippleMask, sourceUv).r;
+        float animation = uTime * uRippleMotion.x * uRippleMotion.x;
+        vec2 scroll = rotateVector(vec2(0.0, 1.0), uRippleMotion.w) * uRippleMotion.z * uRippleMotion.z * uTime;
+        vec2 rippleUv0 = (sourceUv + vec2(animation) + scroll) * uRippleMotion.y;
+        vec2 rippleUv1 = (sourceUv * 1.333 - vec2(animation) + scroll) * uRippleMotion.y;
+        rippleUv0 *= vec2(uBaseAspect, uRippleShape.x);
+        rippleUv1 *= vec2(uBaseAspect, uRippleShape.x);
+        vec3 normal0 = texture2D(uRippleNormal, rippleUv0).xyz * 2.0 - 1.0;
+        vec3 normal1 = texture2D(uRippleNormal, rippleUv1).xyz * 2.0 - 1.0;
+        vec3 rippleNormal = normalize(vec3(normal0.xy + normal1.xy, normal0.z));
+        return clamp(sourceUv + rippleNormal.xy * uRippleShape.y * uRippleShape.y * maskValue, vec2(0.0), vec2(1.0));
+      }
+      void main() {
+        vec2 displacedUv = vUv;
+        ${orderedUvOperations}
+        vec4 color = texture2D(uMap, displacedUv);
+        gl_FragColor = vec4(color.rgb * uTint, color.a * uOpacity);
+        ${offscreen ? "" : "#include <tonemapping_fragment>\n#include <colorspace_fragment>"}
+      }
+    `,
+    transparent: !offscreen,
+    blending: offscreen ? THREE.NoBlending : THREE.NormalBlending,
+    depthTest: false,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+  });
+}
+
+function createWaterFlowMaterial(
+  map: THREE.Texture,
+  flowMap: THREE.Texture,
+  phaseMap: THREE.Texture,
+  effect: WaterFlowEffectIR,
+  tint: THREE.Color,
+  opacity: number,
+  offscreen = false,
+) {
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      uMap: { value: map },
+      uFlowMap: { value: flowMap },
+      uPhaseMap: { value: phaseMap },
+      uFlowParams: { value: new THREE.Vector4(effect.speed, effect.feather, effect.phaseScale, effect.strength) },
+      uTime: { value: 0 },
+      uTint: { value: tint.clone() },
+      uOpacity: { value: opacity },
+    },
+    vertexShader: `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: `
+      uniform sampler2D uMap;
+      uniform sampler2D uFlowMap;
+      uniform sampler2D uPhaseMap;
+      uniform vec4 uFlowParams;
+      uniform float uTime;
+      uniform vec3 uTint;
+      uniform float uOpacity;
+      varying vec2 vUv;
+      void main() {
+        float cycle0Raw = fract(uTime * uFlowParams.x);
+        float cycle1Raw = fract(uTime * uFlowParams.x + 0.5);
+        float cycle2Raw = fract(0.25 + uTime * uFlowParams.x);
+        float cycle3Raw = fract(0.75 + uTime * uFlowParams.x);
+        vec2 smoothRange = vec2(0.5 - uFlowParams.y, 0.5 + uFlowParams.y);
+        float blend0 = smoothstep(smoothRange.x, smoothRange.y, 2.0 * abs(cycle0Raw - 0.5));
+        float blend1 = smoothstep(smoothRange.x, smoothRange.y, 2.0 * abs(cycle2Raw - 0.5));
+        vec2 encodedFlow = texture2D(uFlowMap, vUv).ra;
+        vec2 flowVector = (encodedFlow - vec2(0.498)) * 2.0;
+        float flowAmount = length(flowVector);
+        vec2 baseOffset = flowVector * uFlowParams.w * 0.1;
+        vec4 albedo = texture2D(uMap, vUv);
+        vec4 flow0 = mix(
+          texture2D(uMap, clamp(vUv + baseOffset * (cycle0Raw - 0.5), vec2(0.0), vec2(1.0))),
+          texture2D(uMap, clamp(vUv + baseOffset * (cycle1Raw - 0.5), vec2(0.0), vec2(1.0))),
+          blend0
+        );
+        vec4 flow1 = mix(
+          texture2D(uMap, clamp(vUv + baseOffset * (cycle2Raw - 0.5), vec2(0.0), vec2(1.0))),
+          texture2D(uMap, clamp(vUv + baseOffset * (cycle3Raw - 0.5), vec2(0.0), vec2(1.0))),
+          blend1
+        );
+        float phase = texture2D(uPhaseMap, vUv * uFlowParams.z).r;
+        vec4 flowed = mix(flow0, flow1, smoothstep(0.2, 0.8, phase));
+        vec4 color = mix(albedo, flowed, flowAmount);
+        gl_FragColor = vec4(color.rgb * uTint, color.a * uOpacity);
+        ${offscreen ? "" : "#include <tonemapping_fragment>\n#include <colorspace_fragment>"}
+      }
+    `,
+    transparent: !offscreen,
+    blending: offscreen ? THREE.NoBlending : THREE.NormalBlending,
+    depthTest: false,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+  });
+}
+
+function configureBlendMode(material: THREE.Material, blendMode: ImageNodeIR["blendMode"]) {
+  material.blending = blendMode === "additive" ? THREE.AdditiveBlending : THREE.NormalBlending;
+  if (blendMode !== "screen") return;
+  material.premultipliedAlpha = true;
+  material.blending = THREE.CustomBlending;
+  material.blendEquation = THREE.AddEquation;
+  material.blendSrc = THREE.OneMinusDstColorFactor;
+  material.blendDst = THREE.OneFactor;
+  material.blendEquationAlpha = THREE.AddEquation;
+  material.blendSrcAlpha = THREE.OneFactor;
+  material.blendDstAlpha = THREE.OneMinusSrcAlphaFactor;
 }
 
 function hashPhase(value: string) {

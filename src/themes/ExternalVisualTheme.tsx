@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { RefObject } from "react";
+import { Component, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { ErrorInfo, ReactNode, RefObject } from "react";
 import type { ExternalVisualResource, PreparedSceneWallpaper } from "../lib/visualLibrary";
 import { prepareSceneWallpaper, visualFileUrl } from "../lib/visualLibrary";
 import type { AnalysisFrame, SceneAudioIntensity } from "../types";
@@ -17,6 +17,26 @@ type Props = {
   duration: number;
   coverUrl?: string;
 };
+
+class SceneRuntimeBoundary extends Component<{ cacheKey: string; children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  componentDidCatch(error: Error, info: ErrorInfo) {
+    console.error("[NanoMusic Scene Runtime]", error, info);
+  }
+
+  componentDidUpdate(previous: Readonly<{ cacheKey: string; children: ReactNode }>) {
+    if (previous.cacheKey !== this.props.cacheKey && this.state.failed) this.setState({ failed: false });
+  }
+
+  render() {
+    return this.state.failed ? null : this.props.children;
+  }
+}
 
 function stereoSpectrum(frame: AnalysisFrame) {
   const result = new Array<number>(128).fill(0);
@@ -115,7 +135,9 @@ export default function ExternalVisualTheme({ resource, analysisRef, text, playi
             ? <img className="external-visual-media scene-visual-preview" src={scenePreviewUrl} alt="" />
             : <div className="scene-visual-placeholder" role="status">{sceneError ? `Scene 加载失败：${sceneError}` : "正在解析 Scene 资源…"}</div>}
           {preparedScene?.compatibility.level === "partial" && <div className={`static-scene-host ${sceneRuntimeNodes > 0 ? "is-ready" : ""}`}>
-            <StaticSceneCanvas scene={preparedScene} analysisRef={analysisRef} playing={playing} audioIntensity={sceneAudioIntensity} onReady={handleSceneReady} onFailure={handleSceneFailure} />
+            <SceneRuntimeBoundary cacheKey={preparedScene.cacheKey}>
+              <StaticSceneCanvas scene={preparedScene} analysisRef={analysisRef} playing={playing} audioIntensity={sceneAudioIntensity} onReady={handleSceneReady} onFailure={handleSceneFailure} />
+            </SceneRuntimeBoundary>
           </div>}
         </>}
     {resource.kind === "scene" && preparedScene && <div className="scene-visual-compatibility">{preparedScene.compatibility.level === "failed" ? "Scene 解析失败" : sceneRuntimeNodes > 0 ? `Scene：${sceneAudioIntensity === "off" ? "时间轴播放" : "音乐响应"} · ${sceneRuntimeNodes} 层 · ${preparedScene.compatibility.warnings.length} 项诊断` : `Scene：预览回退 · ${sceneRuntimeError ?? `${preparedScene.compatibility.warnings.length} 项诊断`}`}</div>}

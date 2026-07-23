@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { evaluateProperty, parseSceneIr } from "../src/lib/scene/sceneIr.ts";
+import { evaluateIrisOffset, evaluateProperty, isBuiltinEffectEnabled, parseSceneIr, partitionLocalShakeEffects, segmentOrderedLayerEffects } from "../src/lib/scene/sceneIr.ts";
 
 const manifest = {
   dependencies: {
@@ -52,7 +52,7 @@ test("maps safe effects and sprite-sheet metadata without executing scripts", ()
       id: 16,
       image: "models/bg.json",
       sequence: { columns: 4, rows: 2, frames: 8, fps: 12 },
-      effects: [{ file: "effects/shake/effect.json", passes: [{ constantshadervalues: { speed: 2, strength: 0.1 } }] }],
+      effects: [{ file: "effects/shake/effect.json", passes: [{ constantshadervalues: { speed: 2, strength: 0.1, friction: "1 1", bounds: "0 1" }, textures: [null, "masks/shake-flow"] }] }],
       opacity: { value: 0.7, script: "throw new Error('must not run')" },
     }],
   }, manifest);
@@ -60,19 +60,59 @@ test("maps safe effects and sprite-sheet metadata without executing scripts", ()
   assert.equal(node.kind, "image");
   if (node.kind !== "image") return;
   assert.deepEqual(node.sequence, { columns: 4, rows: 2, frameCount: 8, fps: 12, loop: true });
-  assert.deepEqual(node.effects, [{ kind: "shake", speed: 2, strength: 0.1 }]);
+  assert.deepEqual(node.effects, [{ kind: "shake-local", speed: 2, strength: 0.1, friction: [1, 1], bounds: [0, 1], direction: 0, flowTextureId: "materials/masks/shake-flow.tex", opacityTextureId: undefined }]);
   assert.equal(evaluateProperty(node.opacity, 100), 0.7);
 });
 
-test("maps foliage and luminance adapters while leaving unknown shaders isolated", () => {
+test("keeps local Shake groups on their original sides of WaterFlow", () => {
+  const shake = (speed: number) => ({
+    kind: "shake-local", speed, strength: 0.1, friction: [1, 1], bounds: [0, 1], direction: 0,
+    flowTextureId: `materials/masks/shake-${speed}.tex`,
+  });
+  const partition = partitionLocalShakeEffects([
+    { kind: "iris" }, shake(1), { kind: "water-wave" }, shake(2),
+    { kind: "water-flow" }, { kind: "water-wave" }, shake(3), shake(4), { kind: "foliage-sway" }, shake(5),
+  ] as never);
+  assert.equal(partition.waterFlowIndex, 4);
+  assert.deepEqual(partition.before.map(({ effect }) => effect.speed), [1, 2]);
+  assert.deepEqual(partition.after.map(({ effect }) => effect.speed), [3, 4, 5]);
+});
+
+test("segments mapped UV effects in their original Wallpaper Engine order", () => {
+  const displacement = (kind: "iris" | "water-wave" | "foliage-sway" | "water-ripple") => ({ kind });
+  const shake = { kind: "shake-local" };
+  const effects = [
+    displacement("iris"), shake,
+    displacement("water-wave"), displacement("water-wave"), displacement("water-wave"), shake,
+    { kind: "water-flow" },
+    displacement("water-wave"), displacement("water-wave"), shake, shake,
+    displacement("foliage-sway"), shake,
+    { kind: "glitter" }, { kind: "god-rays" },
+    displacement("water-ripple"), displacement("water-wave"), displacement("water-wave"), displacement("iris"),
+  ] as never;
+  const segments = segmentOrderedLayerEffects(effects);
+  assert.deepEqual(segments.map(({ kind, effectIndexes }) => [kind, effectIndexes.length]), [
+    ["displacement", 1], ["shake", 1], ["displacement", 3], ["shake", 1], ["water-flow", 1],
+    ["displacement", 2], ["shake", 2], ["displacement", 1], ["shake", 1], ["glitter", 1], ["god-rays", 1], ["displacement", 4],
+  ]);
+});
+
+test("maps masked foliage, Glitter, and GodRays fallback while honoring effect visibility", () => {
   const ir = parseSceneIr({
     objects: [{
       id: 16,
       image: "models/bg.json",
       effects: [
-        { file: "effects/foliagesway/effect.json", passes: [{ constantshadervalues: { speeduv: 6.49, strength: 0.35 } }] },
-        { file: "effects/glitter/effect.json", passes: [{ constantshadervalues: { speed: 0.69, density: 0.19 } }] },
-        { file: "effects/godrays/effect.json", passes: [{ constantshadervalues: { noisespeed: 0.53, noiseamount: 0.5 } }] },
+        { file: "effects/foliagesway/effect.json", passes: [{ constantshadervalues: { speeduv: 6.49, strength: 0.35, phase: 0.69, power: 1.42, scale: 0.14, ratio: 0.3, scrolldirection: -0.90296964 }, textures: [null, "masks/foliage"] }] },
+        { file: "effects/glitter/effect.json", passes: [
+          { constantshadervalues: { speed: 0.69, density: 0.19 } },
+          { constantshadervalues: { alpha: 0.71, color: "1 0.5 0.25", scale: 2.88 }, textures: [null, null, "masks/glitter"] },
+        ] },
+        { file: "effects/glitter/effect.json", visible: { user: "disabled", value: false }, passes: [{ constantshadervalues: { speed: 2, density: 1 } }] },
+        { file: "effects/godrays/effect.json", passes: [
+          { constantshadervalues: { raythreshold: 0.06, noisespeed: 0.53, noiseamount: 0.5, noisescale: 4.47, noisesmoothness: 0.205 }, textures: [null, "masks/godrays"] },
+          { constantshadervalues: { center: "0.5 0.5", color: "1 1 1", rayintensity: 0.55, raylength: 0.01 } },
+        ] },
         { file: "effects/waterwaves/effect.json", passes: [{ constantshadervalues: { speed: 100 } }] },
       ],
     }],
@@ -80,12 +120,212 @@ test("maps foliage and luminance adapters while leaving unknown shaders isolated
   const node = ir.nodes[0];
   assert.equal(node.kind, "image");
   if (node.kind !== "image") return;
-  assert.deepEqual(node.effects, [
-    { kind: "sway", speed: 6.49, amount: 0.35 },
-    { kind: "luminance", speed: 0.69, amount: 0.0228 },
-    { kind: "luminance", speed: 0.53, amount: 0.03 },
+  const activeEffects = node.effects.filter((effect) => isBuiltinEffectEnabled(effect, ir.userPropertyValues));
+  assert.deepEqual(activeEffects, [
+    { kind: "foliage-sway", speed: 6.49, strength: 0.35, phase: 0.69, power: 1.42, noiseScale: 0.14, ratio: 0.3, direction: -0.90296964, maskTextureId: "materials/masks/foliage.tex" },
+    { kind: "glitter", speed: 0.69, density: 0.19, scale: 2.88, opacity: 0.71, color: [1, 0.5, 0.25], maskTextureId: "materials/masks/glitter.tex" },
+    { kind: "god-rays", threshold: 0.06, noiseAmount: 0.5, noiseScale: 4.47, noiseSmoothness: 0.205, noiseSpeed: 0.53, center: [0.5, 0.5], rayLength: 0.01, intensity: 0.55, color: [1, 1, 1], samples: 30, maskTextureId: "materials/masks/godrays.tex" },
   ]);
-  assert.match(ir.diagnostics.find((item) => item.code === "BuiltinEffectMapped")?.message ?? "", /sway, luminance/);
+  const gatedEffect = node.effects.find((effect) => effect.gate?.propertyName === "disabled");
+  assert.equal(gatedEffect?.kind, "glitter");
+  assert.equal(gatedEffect ? isBuiltinEffectEnabled(gatedEffect, ir.userPropertyValues) : true, false);
+  assert.match(ir.diagnostics.find((item) => item.code === "BuiltinEffectMapped")?.message ?? "", /foliage-sway, glitter, god-rays/);
+});
+
+test("maps standard Blur and resolves its Wallpaper Engine user-property gate", () => {
+  const source = { objects: [{
+    id: 16,
+    image: "models/bg.json",
+    effects: [{
+      file: "effects/blur/effect.json",
+      visible: { user: "rain", value: false },
+      passes: [
+        { id: 1 },
+        { constantshadervalues: { scale: "0.8 1.2" }, combos: { KERNEL: 0 } },
+        { constantshadervalues: { scale: "0.8 1.2" }, combos: { VERTICAL: 1 } },
+        { combos: { BLURALPHA: 1 }, textures: [null, "masks/blur"] },
+      ],
+    }],
+  }] };
+  const disabled = parseSceneIr(source, manifest, {}, { rain: { type: "bool", text: "雨滴", value: false } });
+  const disabledNode = disabled.nodes[0];
+  assert.equal(disabledNode.kind, "image");
+  if (disabledNode.kind !== "image") return;
+  assert.deepEqual(disabledNode.effects[0], {
+    kind: "blur",
+    scale: [0.8, 1.2],
+    kernel: 13,
+    blurAlpha: true,
+    maskTextureId: "materials/masks/blur.tex",
+    gate: { propertyName: "rain", defaultValue: false },
+  });
+  assert.equal(isBuiltinEffectEnabled(disabledNode.effects[0], disabled.userPropertyValues), false);
+
+  const enabled = parseSceneIr(source, manifest, {}, { rain: { type: "bool", text: "雨滴", value: true } });
+  const enabledNode = enabled.nodes[0];
+  assert.equal(enabledNode.kind, "image");
+  if (enabledNode.kind !== "image") return;
+  assert.equal(isBuiltinEffectEnabled(enabledNode.effects[0], enabled.userPropertyValues), true);
+  assert.deepEqual(segmentOrderedLayerEffects(enabledNode.effects).map(({ kind }) => kind), ["blur"]);
+});
+
+test("resolves node runtime properties from project user-property values", () => {
+  const ir = parseSceneIr({ objects: [{ id: 16, image: "models/bg.json", visible: { user: "layer", value: false } }] }, manifest, {}, {
+    layer: { type: "bool", value: true },
+  });
+  const node = ir.nodes[0];
+  assert.equal(node.kind, "image");
+  if (node.kind !== "image") return;
+  assert.deepEqual(node.visible, { kind: "user-property", defaultValue: false, propertyName: "layer" });
+  assert.equal(evaluateProperty(node.visible, 0, ir.userPropertyValues), true);
+});
+
+test("maps bounded non-perspective WaterRipple with mask and normal textures", () => {
+  const ir = parseSceneIr({ objects: [{
+    id: 16,
+    image: "models/bg.json",
+    effects: [{ file: "effects/waterripple/effect.json", passes: [{
+      constantshadervalues: { animationspeed: 0.12, ratio: 1, ripplestrength: 0.07, scale: 1, scrolldirection: -1.2876644, scrollspeed: 0 },
+      textures: [null, "masks/ripple", "effects/waterripplenormal"],
+    }] }],
+  }] }, manifest);
+  const node = ir.nodes[0];
+  assert.equal(node.kind, "image");
+  if (node.kind !== "image") return;
+  assert.deepEqual(node.effects[0], {
+    kind: "water-ripple",
+    animationSpeed: 0.12,
+    scale: 1,
+    scrollSpeed: 0,
+    direction: -1.2876644,
+    ratio: 1,
+    strength: 0.07,
+    maskTextureId: "materials/masks/ripple.tex",
+    normalTextureId: "materials/effects/waterripplenormal.tex",
+  });
+});
+
+test("maps bounded Center-mode WaterFlow with RG flow and phase textures", () => {
+  const ir = parseSceneIr({ objects: [{
+    id: 16,
+    image: "models/bg.json",
+    effects: [{ file: "effects/waterflow/effect.json", passes: [{
+      constantshadervalues: { feather: 0.4, phasescale: 2, speed: 0.3, strength: 0.7 },
+      textures: [null, "masks/waterflow_mask_db533cd8", "effects/waterflowphase"],
+    }] }],
+  }] }, manifest);
+  const node = ir.nodes[0];
+  assert.equal(node.kind, "image");
+  if (node.kind !== "image") return;
+  assert.deepEqual(node.effects[0], {
+    kind: "water-flow",
+    speed: 0.3,
+    feather: 0.4,
+    phaseScale: 2,
+    strength: 0.7,
+    flowTextureId: "materials/masks/waterflow_mask_db533cd8.tex",
+    phaseTextureId: "materials/effects/waterflowphase.tex",
+  });
+});
+
+test("maps an Iris layer effect to a bounded R8 mask displacement", () => {
+  const ir = parseSceneIr({
+    objects: [{
+      id: 16,
+      image: "models/bg.json",
+      effects: [{
+        file: "effects/iris/effect.json",
+        passes: [{
+          constantshadervalues: { speed: 0.81, rough: 0.82, noiseamount: 0.5, scale: "1.34 1", phase: 0 },
+          textures: [null, "masks/iris_mask_ec8c7ecc"],
+        }],
+      }],
+    }],
+  }, manifest);
+  const node = ir.nodes[0];
+  assert.equal(node.kind, "image");
+  if (node.kind !== "image") return;
+  const effect = node.effects[0];
+  assert.deepEqual(effect, {
+    kind: "iris",
+    profile: "standard",
+    speed: 0.81,
+    roughness: 0.82,
+    noiseAmount: 0.5,
+    scale: [1.34, 1],
+    phase: 0,
+    maskTextureId: "materials/masks/iris_mask_ec8c7ecc.tex",
+  });
+  assert.ok(effect?.kind === "iris");
+  if (effect?.kind !== "iris") return;
+  const offset = evaluateIrisOffset(effect, 1.25);
+  assert.ok(offset.every((value) => Number.isFinite(value) && Math.abs(value) < 0.01));
+});
+
+test("maps noise-only Iris Movement+ with multiplied scale and rejects pointer modes", () => {
+  const ir = parseSceneIr({
+    objects: [{
+      id: 16,
+      image: "models/bg.json",
+      effects: [{
+        file: "effects/workshop/2973943998/iris_movement__/effect.json",
+        passes: [{
+          combos: { FOLLOWCURSOR: 0 },
+          constantshadervalues: { speed: 0.8, rough: 1, noiseamount: 3, scale: "1.2 1.2", scalemultiplier: "1.5 2", phase: -0.31 },
+          textures: [null, "masks/iris_movement___mask_bc79a2d7"],
+        }],
+      }, {
+        file: "effects/workshop/2973943998/iris_movement__/effect.json",
+        passes: [{ combos: { FOLLOWCURSOR: 1 }, textures: [null, "masks/pointer"] }],
+      }],
+    }],
+  }, manifest);
+  const node = ir.nodes[0];
+  assert.equal(node.kind, "image");
+  if (node.kind !== "image") return;
+  assert.deepEqual(node.effects, [{
+    kind: "iris",
+    profile: "movement-noise",
+    speed: 0.8,
+    roughness: 1,
+    noiseAmount: 3,
+    scale: [1.8, 2.4],
+    phase: -0.31,
+    maskTextureId: "materials/masks/iris_movement___mask_bc79a2d7.tex",
+  }]);
+  assert.ok(ir.diagnostics.some((item) => item.code === "IrisMovementModeUnsupported"));
+});
+
+test("maps bounded single-wave WaterWaves and rejects advanced combo modes", () => {
+  const ir = parseSceneIr({
+    objects: [{
+      id: 16,
+      image: "models/bg.json",
+      effects: [{
+        file: "effects/waterwaves/effect.json",
+        passes: [{
+          constantshadervalues: { direction: -2.4754357, exponent: 1, scale: 23, speed: 0.8, strength: 0.1 },
+          textures: [null, "masks/waterwaves_mask_70660db8"],
+        }],
+      }, {
+        file: "effects/waterwaves/effect.json",
+        passes: [{ combos: { DUALWAVES: 1 }, textures: [null, "masks/dual"] }],
+      }],
+    }],
+  }, manifest);
+  const node = ir.nodes[0];
+  assert.equal(node.kind, "image");
+  if (node.kind !== "image") return;
+  const wave = node.effects.find((effect) => effect.kind === "water-wave");
+  assert.ok(wave?.kind === "water-wave");
+  if (wave?.kind !== "water-wave") return;
+  assert.equal(wave.speed, 0.8);
+  assert.equal(wave.scale, 23);
+  assert.equal(wave.exponent, 1);
+  assert.equal(wave.strength, 0.1);
+  assert.ok(Math.abs(wave.direction - -2.4754357) < 1e-6);
+  assert.equal(wave.maskTextureId, "materials/masks/waterwaves_mask_70660db8.tex");
+  assert.ok(ir.diagnostics.some((item) => item.code === "WaterWaveModeUnsupported"));
 });
 
 test("maps a bounded sprite snow particle preset", () => {

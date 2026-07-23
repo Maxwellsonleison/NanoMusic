@@ -71,6 +71,7 @@ pub struct PreparedScene {
     manifest: CachedSceneManifest,
     scene: Option<Value>,
     particle_presets: HashMap<String, Value>,
+    project_properties: HashMap<String, Value>,
 }
 
 #[derive(Clone, Deserialize, Serialize)]
@@ -1364,6 +1365,13 @@ fn prepare_scene_sync(
             .and_then(|bytes| serde_json::from_slice(&bytes).ok())
     });
     let particle_presets = load_particle_presets(&final_dir, scene.as_ref());
+    let project_properties = fs::read(final_dir.join("project.json"))
+        .ok()
+        .and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok())
+        .and_then(|project| project.pointer("/general/properties").cloned())
+        .and_then(|properties| properties.as_object().cloned())
+        .map(|properties| properties.into_iter().collect())
+        .unwrap_or_default();
     Ok(PreparedScene {
         cache_key,
         root_dir: normalized_path(&final_dir),
@@ -1381,6 +1389,7 @@ fn prepare_scene_sync(
         manifest: package,
         scene,
         particle_presets,
+        project_properties,
     })
 }
 

@@ -1,4 +1,4 @@
-import type { SceneManifest } from "../visualLibrary";
+import type { SceneManifest, SceneUserPropertyDefinition } from "../visualLibrary";
 
 export type RuntimeProperty<T> =
   | { kind: "constant"; value: T }
@@ -10,11 +10,60 @@ export type SceneDiagnostic = { code: string; severity: "warning" | "error"; mes
 
 export type TimelineKeyframe<T> = { time: number; value: T; easing: "linear" | "step" | "smooth" | "ease-in" | "ease-out" };
 export type TimelineTrack<T> = { keyframes: TimelineKeyframe<T>[]; duration: number; loop: boolean; pingPong: boolean };
-export type BuiltinEffectIR =
+export type EffectGateIR = { propertyName: string; defaultValue: boolean };
+export type BuiltinEffectIR = (
   | { kind: "shake"; speed: number; strength: number }
+  | { kind: "shake-local"; speed: number; strength: number; friction: [number, number]; bounds: [number, number]; direction: 0 | 1 | 2; flowTextureId: string; opacityTextureId?: string }
   | { kind: "pulse"; speed: number; amount: number }
   | { kind: "sway"; speed: number; amount: number }
-  | { kind: "luminance"; speed: number; amount: number };
+  | { kind: "luminance"; speed: number; amount: number }
+  | { kind: "iris"; profile: "standard" | "movement-noise"; speed: number; roughness: number; noiseAmount: number; scale: [number, number]; phase: number; maskTextureId: string }
+  | { kind: "water-wave"; speed: number; scale: number; exponent: number; strength: number; direction: number; maskTextureId: string }
+  | { kind: "foliage-sway"; speed: number; strength: number; phase: number; power: number; noiseScale: number; ratio: number; direction: number; maskTextureId: string }
+  | { kind: "water-ripple"; animationSpeed: number; scale: number; scrollSpeed: number; direction: number; ratio: number; strength: number; maskTextureId: string; normalTextureId: string }
+  | { kind: "water-flow"; speed: number; feather: number; phaseScale: number; strength: number; flowTextureId: string; phaseTextureId: string }
+  | { kind: "glitter"; speed: number; density: number; scale: number; opacity: number; color: [number, number, number]; maskTextureId?: string }
+  | { kind: "god-rays"; threshold: number; noiseAmount: number; noiseScale: number; noiseSmoothness: number; noiseSpeed: number; center: [number, number]; rayLength: number; intensity: number; color: [number, number, number]; samples: 30 | 50; maskTextureId?: string }
+  | { kind: "blur"; scale: [number, number]; kernel: 3 | 7 | 13; blurAlpha: boolean; maskTextureId?: string }
+) & { gate?: EffectGateIR };
+
+export function partitionLocalShakeEffects(effects: BuiltinEffectIR[]) {
+  const waterFlowIndex = effects.findIndex((effect) => effect.kind === "water-flow");
+  const entries = effects.flatMap((effect, effectIndex) => effect.kind === "shake-local" ? [{ effect, effectIndex }] : []);
+  return {
+    waterFlowIndex,
+    before: entries.filter(({ effectIndex }) => waterFlowIndex < 0 || effectIndex < waterFlowIndex),
+    after: entries.filter(({ effectIndex }) => waterFlowIndex >= 0 && effectIndex > waterFlowIndex),
+  };
+}
+
+export type OrderedLayerEffectSegment = { kind: "shake" | "displacement" | "water-flow" | "glitter" | "god-rays" | "blur"; effectIndexes: number[] };
+
+export function segmentOrderedLayerEffects(effects: BuiltinEffectIR[], enabledEffectIndexes?: ReadonlySet<number>) {
+  const segments: OrderedLayerEffectSegment[] = [];
+  for (let effectIndex = 0; effectIndex < effects.length; effectIndex += 1) {
+    if (enabledEffectIndexes && !enabledEffectIndexes.has(effectIndex)) continue;
+    const effect = effects[effectIndex];
+    const kind = effect.kind === "shake-local"
+      ? "shake"
+      : effect.kind === "water-flow"
+        ? "water-flow"
+        : effect.kind === "glitter"
+          ? "glitter"
+          : effect.kind === "god-rays"
+            ? "god-rays"
+          : effect.kind === "blur"
+            ? "blur"
+        : ["iris", "water-wave", "foliage-sway", "water-ripple"].includes(effect.kind)
+          ? "displacement"
+          : undefined;
+    if (!kind) continue;
+    const previous = segments[segments.length - 1];
+    if ((kind === "shake" || kind === "displacement") && previous?.kind === kind) previous.effectIndexes.push(effectIndex);
+    else segments.push({ kind, effectIndexes: [effectIndex] });
+  }
+  return segments;
+}
 export type SpriteSequenceIR = { columns: number; rows: number; frameCount: number; fps: number; loop: boolean };
 export type ParticlePresetIR = {
   rate: number;
@@ -71,6 +120,8 @@ export type SceneIR = {
   primaryLayerId?: string;
   nodes: SceneNodeIR[];
   diagnostics: SceneDiagnostic[];
+  userProperties: Record<string, SceneUserPropertyDefinition>;
+  userPropertyValues: Record<string, unknown>;
 };
 
 type JsonRecord = Record<string, unknown>;
@@ -104,7 +155,8 @@ function runtimeProperty<T>(value: unknown, fallback: T, decode: (value: unknown
   const tracks = parseTimeline(value.timeline ?? value.animation, defaultValue, decode);
   if (tracks.length > 0) return { kind: "timeline", defaultValue, tracks };
   if (typeof value.script === "string") return { kind: "script", defaultValue, scriptRef: value.script };
-  if (typeof value.property === "string") return { kind: "user-property", defaultValue, propertyName: value.property };
+  const propertyName = typeof value.property === "string" ? value.property : typeof value.user === "string" ? value.user : undefined;
+  if (propertyName) return { kind: "user-property", defaultValue, propertyName };
   return { kind: "constant", value: defaultValue };
 }
 
@@ -154,22 +206,256 @@ function parseTimeline<T>(source: unknown, fallback: T, decode: (value: unknown,
   return tracks;
 }
 
+function effectTextureId(value: unknown) {
+  if (typeof value !== "string" || value.trim() === "") return undefined;
+  let path = value.trim().replaceAll("\\", "/").replace(/^\/+/, "");
+  if (!path.toLowerCase().startsWith("materials/")) path = `materials/${path}`;
+  if (!path.toLowerCase().endsWith(".tex")) path += ".tex";
+  return path;
+}
+
 function builtinEffects(object: JsonRecord, nodeId: string, diagnostics: SceneDiagnostic[]): BuiltinEffectIR[] {
   const result: BuiltinEffectIR[] = [];
   for (const rawEffect of Array.isArray(object.effects) ? object.effects : []) {
-    if (!isRecord(rawEffect) || rawEffect.visible === false) continue;
+    if (!isRecord(rawEffect)) continue;
+    const visibility = isRecord(rawEffect.visible) ? rawEffect.visible : undefined;
+    const propertyName = typeof visibility?.user === "string"
+      ? visibility.user
+      : typeof visibility?.property === "string"
+        ? visibility.property
+        : undefined;
+    const effectVisibility = visibility ? visibility.value : rawEffect.visible;
+    if (effectVisibility === false && !propertyName) continue;
+    const gate = propertyName ? { propertyName, defaultValue: effectVisibility !== false } : undefined;
+    const resultStart = result.length;
     const file = String(rawEffect.file ?? "").replaceAll("\\", "/").toLowerCase();
     const firstPass = Array.isArray(rawEffect.passes) && isRecord(rawEffect.passes[0]) ? rawEffect.passes[0] : {};
     const constants = isRecord(firstPass.constantshadervalues) ? firstPass.constantshadervalues : {};
-    if (/(?:^|\/)shake(?:\/|$)/.test(file)) {
-      result.push({ kind: "shake", speed: Math.max(0.01, finite(constants.speed, 1)), strength: Math.max(0, finite(constants.strength, 0.05)) });
+    const standardIris = /(?:^|\/)iris(?:\/|$)/.test(file);
+    const movementIris = /(?:^|\/)iris_movement__(?:\/|$)/.test(file);
+    const waterWave = /(?:^|\/)waterwaves(?:\/|$)/.test(file);
+    const foliageSway = /(?:^|\/)foliagesway(?:\/|$)/.test(file);
+    const waterRipple = /(?:^|\/)waterripple(?:\/|$)/.test(file);
+    const waterFlow = /(?:^|\/)waterflow(?:\/|$)/.test(file);
+    const standardBlur = /(?:^|\/)blur(?:\/|$)/.test(file) && !/(?:^|\/)blurprecise(?:\/|$)/.test(file);
+    if (standardIris || movementIris) {
+      const combos = isRecord(firstPass.combos) ? firstPass.combos : {};
+      const followCursor = Math.floor(finite(combos.FOLLOWCURSOR ?? combos.followcursor, movementIris ? 1 : 0));
+      const manualControl = Math.floor(finite(combos.MANUALCONTROL ?? combos.manualcontrol, 0));
+      if (movementIris && (followCursor !== 0 || manualControl !== 0)) {
+        diagnostics.push({ code: "IrisMovementModeUnsupported", severity: "warning", nodeId, message: `节点 ${nodeId} 的 Iris Movement+ 使用鼠标跟随或手动控制，已隔离该效果。` });
+        continue;
+      }
+      const maskTextureId = effectTextureId(Array.isArray(firstPass.textures) ? firstPass.textures[1] : undefined);
+      if (!maskTextureId) {
+        diagnostics.push({ code: "IrisMaskMissing", severity: "warning", nodeId, message: `节点 ${nodeId} 的 Iris 效果缺少 R8 遮罩，已隔离该效果。` });
+        continue;
+      }
+      const scale = vec2(constants.scale, [1, 1]);
+      const scaleMultiplier = movementIris ? vec2(constants.scalemultiplier, [1, 1]) : [1, 1];
+      result.push({
+        kind: "iris",
+        profile: movementIris ? "movement-noise" : "standard",
+        speed: Math.min(30, Math.max(0.01, finite(constants.speed, 1))),
+        roughness: Math.min(1, Math.max(0.001, finite(constants.rough, 1))),
+        noiseAmount: Math.min(10, Math.max(0, finite(constants.noiseamount, 0))),
+        scale: [
+          Number(Math.min(100, Math.max(-100, scale[0] * scaleMultiplier[0])).toFixed(6)),
+          Number(Math.min(100, Math.max(-100, scale[1] * scaleMultiplier[1])).toFixed(6)),
+        ],
+        phase: Math.min(10_000, Math.max(-10_000, finite(constants.phase, 0))),
+        maskTextureId,
+      });
+    } else if (waterWave) {
+      const combos = isRecord(firstPass.combos) ? firstPass.combos : {};
+      const perspective = Math.floor(finite(combos.PERSPECTIVE ?? combos.perspective, 0));
+      const dualWaves = Math.floor(finite(combos.DUALWAVES ?? combos.dualwaves, 0));
+      const timeOffset = Math.floor(finite(combos.TIMEOFFSET ?? combos.timeoffset, 0));
+      if (perspective !== 0 || dualWaves !== 0 || timeOffset !== 0) {
+        diagnostics.push({ code: "WaterWaveModeUnsupported", severity: "warning", nodeId, message: `节点 ${nodeId} 的 WaterWaves 使用透视、双波或时间偏移，已隔离该效果。` });
+        continue;
+      }
+      const maskTextureId = effectTextureId(Array.isArray(firstPass.textures) ? firstPass.textures[1] : undefined);
+      if (!maskTextureId) {
+        diagnostics.push({ code: "WaterWaveMaskMissing", severity: "warning", nodeId, message: `节点 ${nodeId} 的 WaterWaves 缺少 R8 遮罩，已隔离该效果。` });
+        continue;
+      }
+      const rawDirection = finite(constants.direction, 0);
+      result.push({
+        kind: "water-wave",
+        speed: Math.min(50, Math.max(0.01, finite(constants.speed, 5))),
+        scale: Math.min(1_000, Math.max(0, finite(constants.scale, 200))),
+        exponent: Math.min(4, Math.max(0.51, finite(constants.exponent, 1))),
+        strength: Math.min(1, Math.max(0, finite(constants.strength, 0.1))),
+        direction: Math.atan2(Math.sin(rawDirection), Math.cos(rawDirection)),
+        maskTextureId,
+      });
+    } else if (foliageSway) {
+      const combos = isRecord(firstPass.combos) ? firstPass.combos : {};
+      const mode = Math.floor(finite(combos.MODE ?? combos.mode, 0));
+      if (mode !== 0) {
+        diagnostics.push({ code: "FoliageSwayModeUnsupported", severity: "warning", nodeId, message: `节点 ${nodeId} 的 FoliageSway 使用顶点模式，已隔离该效果。` });
+        continue;
+      }
+      const maskTextureId = effectTextureId(Array.isArray(firstPass.textures) ? firstPass.textures[1] : undefined);
+      if (!maskTextureId) {
+        diagnostics.push({ code: "FoliageSwayMaskMissing", severity: "warning", nodeId, message: `节点 ${nodeId} 的 FoliageSway 缺少 R8 遮罩，已隔离该效果。` });
+        continue;
+      }
+      const rawDirection = finite(constants.scrolldirection, 0);
+      result.push({
+        kind: "foliage-sway",
+        speed: Math.min(20, Math.max(0.01, finite(constants.speeduv, 5))),
+        strength: Math.min(1, Math.max(0, finite(constants.strength, 0.4))),
+        phase: Math.min(2, Math.max(0, finite(constants.phase, 0.5))),
+        power: Math.min(2, Math.max(0.01, finite(constants.power, 1))),
+        noiseScale: Math.min(1, Math.max(0, finite(constants.scale, 0.05))),
+        ratio: Math.min(10, Math.max(0.01, finite(constants.ratio, 0.3))),
+        direction: Math.atan2(Math.sin(rawDirection), Math.cos(rawDirection)),
+        maskTextureId,
+      });
+    } else if (waterRipple) {
+      const combos = isRecord(firstPass.combos) ? firstPass.combos : {};
+      const perspective = Math.floor(finite(combos.PERSPECTIVE ?? combos.perspective, 0));
+      const specular = Math.floor(finite(combos.SPECULAR ?? combos.specular, 0));
+      if (perspective !== 0 || specular !== 0) {
+        diagnostics.push({ code: "WaterRippleModeUnsupported", severity: "warning", nodeId, message: `节点 ${nodeId} 的 WaterRipple 使用透视或高光分支，已隔离该效果。` });
+        continue;
+      }
+      const textures = Array.isArray(firstPass.textures) ? firstPass.textures : [];
+      const maskTextureId = effectTextureId(textures[1]);
+      const normalTextureId = effectTextureId(textures[2]);
+      if (!maskTextureId || !normalTextureId) {
+        diagnostics.push({ code: "WaterRippleTextureMissing", severity: "warning", nodeId, message: `节点 ${nodeId} 的 WaterRipple 缺少遮罩或法线纹理，已隔离该效果。` });
+        continue;
+      }
+      const rawDirection = finite(constants.scrolldirection, 0);
+      result.push({
+        kind: "water-ripple",
+        animationSpeed: Math.min(0.5, Math.max(0, finite(constants.animationspeed, 0.15))),
+        scale: Math.min(10, Math.max(0, finite(constants.scale, 1))),
+        scrollSpeed: Math.min(0.5, Math.max(0, finite(constants.scrollspeed, 0))),
+        direction: Math.atan2(Math.sin(rawDirection), Math.cos(rawDirection)),
+        ratio: Math.min(10, Math.max(0, finite(constants.ratio, 1))),
+        strength: Math.min(1, Math.max(0, finite(constants.ripplestrength, 0.1))),
+        maskTextureId,
+        normalTextureId,
+      });
+    } else if (waterFlow) {
+      const combos = isRecord(firstPass.combos) ? firstPass.combos : {};
+      const positionMode = Math.floor(finite(combos.POSITION ?? combos.position, 0));
+      if (positionMode !== 0) {
+        diagnostics.push({ code: "WaterFlowPositionModeUnsupported", severity: "warning", nodeId, message: `节点 ${nodeId} 的 WaterFlow 使用 Pre/Post 定位模式，已隔离该效果。` });
+        continue;
+      }
+      const textures = Array.isArray(firstPass.textures) ? firstPass.textures : [];
+      const flowTextureId = effectTextureId(textures[1]);
+      const phaseTextureId = effectTextureId(textures[2]);
+      if (!flowTextureId || !phaseTextureId) {
+        diagnostics.push({ code: "WaterFlowTextureMissing", severity: "warning", nodeId, message: `节点 ${nodeId} 的 WaterFlow 缺少 RG 流向图或相位纹理，已隔离该效果。` });
+        continue;
+      }
+      result.push({
+        kind: "water-flow",
+        speed: Math.min(2, Math.max(0.01, finite(constants.speed, 1))),
+        feather: Math.min(0.5, Math.max(0.1, finite(constants.feather, 0.4))),
+        phaseScale: Math.min(10, Math.max(0.01, finite(constants.phasescale, 2))),
+        strength: Math.min(2, Math.max(0.01, finite(constants.strength, 1))),
+        flowTextureId,
+        phaseTextureId,
+      });
+    } else if (/(?:^|\/)shake(?:\/|$)/.test(file)) {
+      const combos = isRecord(firstPass.combos) ? firstPass.combos : {};
+      const audioProcessing = Math.floor(finite(combos.AUDIOPROCESSING ?? combos.audioprocessing, 0));
+      const noise = Math.floor(finite(combos.NOISE ?? combos.noise, 0));
+      const timeOffset = Math.floor(finite(combos.TIMEOFFSET ?? combos.timeoffset, 0));
+      if (audioProcessing !== 0 || noise !== 0 || timeOffset !== 0) {
+        diagnostics.push({ code: "ShakeModeUnsupported", severity: "warning", nodeId, message: `节点 ${nodeId} 的 Shake 使用音频、噪声或时间偏移分支，已隔离该效果。` });
+        continue;
+      }
+      const textures = Array.isArray(firstPass.textures) ? firstPass.textures : [];
+      const flowTextureId = effectTextureId(textures[1]);
+      if (!flowTextureId) {
+        diagnostics.push({ code: "ShakeFlowMapMissing", severity: "warning", nodeId, message: `节点 ${nodeId} 的 Shake 缺少 RG 流向图，已隔离该效果。` });
+        continue;
+      }
+      const friction = vec2(constants.friction, [1, 1]);
+      const bounds = vec2(constants.bounds, [0, 1]);
+      const rawDirection = Math.floor(finite(combos.DIRECTION ?? combos.direction, 0));
+      result.push({
+        kind: "shake-local",
+        speed: Math.min(10, Math.max(0, finite(constants.speed, 1))),
+        strength: Math.min(0.5, Math.max(0.01, finite(constants.strength, 0.1))),
+        friction: [Math.min(10, Math.max(0.01, friction[0])), Math.min(10, Math.max(0.01, friction[1]))],
+        bounds: [Math.min(1, Math.max(0, bounds[0])), Math.min(1, Math.max(0.0001, bounds[1]))],
+        direction: (rawDirection === 1 ? 1 : rawDirection === 2 ? 2 : 0),
+        flowTextureId,
+        opacityTextureId: effectTextureId(textures[3]),
+      });
+    } else if (/(?:^|\/)glitter(?:\/|$)/.test(file)) {
+      const passes = Array.isArray(rawEffect.passes) ? rawEffect.passes : [];
+      const combinePass = isRecord(passes[1]) ? passes[1] : {};
+      const combineConstants = isRecord(combinePass.constantshadervalues) ? combinePass.constantshadervalues : {};
+      const combineTextures = Array.isArray(combinePass.textures) ? combinePass.textures : [];
+      result.push({
+        kind: "glitter",
+        speed: Math.min(2, Math.max(0, finite(constants.speed, 1))),
+        density: Math.min(1, Math.max(0.01, finite(constants.density, 0.5))),
+        scale: Math.min(5, Math.max(0.1, finite(combineConstants.scale, 1))),
+        opacity: Math.min(5, Math.max(0, finite(combineConstants.alpha, 1))),
+        color: vec3(combineConstants.color, [1, 1, 1]).map((channel) => Math.min(4, Math.max(0, channel))) as [number, number, number],
+        maskTextureId: effectTextureId(combineTextures[2]),
+      });
+    } else if (standardBlur) {
+      const passes = Array.isArray(rawEffect.passes) ? rawEffect.passes : [];
+      const horizontalPass = isRecord(passes[1]) ? passes[1] : {};
+      const combinePass = isRecord(passes[3]) ? passes[3] : {};
+      const blurConstants = isRecord(horizontalPass.constantshadervalues) ? horizontalPass.constantshadervalues : {};
+      const blurCombos = isRecord(horizontalPass.combos) ? horizontalPass.combos : {};
+      const combineCombos = isRecord(combinePass.combos) ? combinePass.combos : {};
+      const combineTextures = Array.isArray(combinePass.textures) ? combinePass.textures : [];
+      const kernelMode = Math.floor(finite(blurCombos.KERNEL ?? blurCombos.kernel, 0));
+      const scale = vec2(blurConstants.scale, [1, 1]);
+      result.push({
+        kind: "blur",
+        scale: [Math.min(8, Math.max(0, scale[0])), Math.min(8, Math.max(0, scale[1]))],
+        kernel: kernelMode === 2 ? 3 : kernelMode === 1 ? 7 : 13,
+        blurAlpha: Math.floor(finite(combineCombos.BLURALPHA ?? combineCombos.bluralpha, 1)) !== 0,
+        maskTextureId: effectTextureId(combineTextures[1]),
+      });
     } else if (/(?:pulse|pulsate|breath)/.test(file)) {
       result.push({ kind: "pulse", speed: Math.max(0.01, finite(constants.speed, 1)), amount: Math.max(0, finite(constants.strength ?? constants.amount, 0.03)) });
-    } else if (/(?:^|\/)foliagesway(?:\/|$)/.test(file)) {
-      result.push({ kind: "sway", speed: Math.max(0.01, finite(constants.speed ?? constants.speeduv, 1)), amount: Math.max(0, finite(constants.strength, 0.2)) });
-    } else if (/(?:^|\/)(?:glitter|godrays)(?:\/|$)/.test(file)) {
-      const sourceAmount = /glitter/.test(file) ? finite(constants.density, 0.2) * 0.12 : finite(constants.noiseamount, 0.5) * 0.06;
-      result.push({ kind: "luminance", speed: Math.max(0.01, finite(constants.speed ?? constants.noisespeed, 0.5)), amount: Math.max(0, sourceAmount) });
+    } else if (/(?:^|\/)godrays(?:\/|$)/.test(file)) {
+      const passes = Array.isArray(rawEffect.passes) ? rawEffect.passes : [];
+      const castPass = isRecord(passes[1]) ? passes[1] : {};
+      const castConstants = isRecord(castPass.constantshadervalues) ? castPass.constantshadervalues : {};
+      const castCombos = isRecord(castPass.combos) ? castPass.combos : {};
+      const caster = Math.floor(finite(castCombos.CASTER ?? castCombos.caster, 0));
+      if (caster !== 0) {
+        diagnostics.push({ code: "GodRaysCasterUnsupported", severity: "warning", nodeId, message: `节点 ${nodeId} 的 GodRays 使用方向投射模式，已隔离该效果。` });
+        continue;
+      }
+      const textures = Array.isArray(firstPass.textures) ? firstPass.textures : [];
+      const center = vec2(castConstants.center, [0.5, 0.5]);
+      const color = vec3(castConstants.color, [1, 1, 1]);
+      const sampleMode = Math.floor(finite(castCombos.SAMPLES ?? castCombos.samples, 0));
+      result.push({
+        kind: "god-rays",
+        threshold: Math.min(1, Math.max(0, finite(constants.raythreshold, 0.5))),
+        noiseAmount: Math.min(1, Math.max(0, finite(constants.noiseamount, 0.4))),
+        noiseScale: Math.min(10, Math.max(0.01, finite(constants.noisescale, 3))),
+        noiseSmoothness: Math.min(0.5, Math.max(0.01, finite(constants.noisesmoothness, 0.2))),
+        noiseSpeed: Math.min(1, Math.max(0.01, finite(constants.noisespeed, 0.15))),
+        center: [Math.min(3, Math.max(-2, center[0])), Math.min(3, Math.max(-2, center[1]))],
+        rayLength: Math.min(1, Math.max(0.01, finite(castConstants.raylength, 0.5))),
+        intensity: Math.min(2, Math.max(0.01, finite(castConstants.rayintensity, 1))),
+        color: color.map((channel) => Math.min(4, Math.max(0, channel))) as [number, number, number],
+        samples: sampleMode === 1 ? 50 : 30,
+        maskTextureId: effectTextureId(textures[1]),
+      });
+    }
+    if (gate && result.length > resultStart) {
+      for (let index = resultStart; index < result.length; index += 1) result[index] = { ...result[index], gate };
     }
   }
   if (result.length > 0) {
@@ -177,6 +463,28 @@ function builtinEffects(object: JsonRecord, nodeId: string, diagnostics: SceneDi
     diagnostics.push({ code: "BuiltinEffectMapped", severity: "warning", nodeId, message: `节点 ${nodeId} 已映射 ${result.length} 个安全内置效果：${kinds}。` });
   }
   return result;
+}
+
+export function evaluateIrisOffset(effect: Extract<BuiltinEffectIR, { kind: "iris" }>, timeSeconds: number): [number, number] {
+  const time = Math.max(0, Number.isFinite(timeSeconds) ? timeSeconds : 0) * effect.speed + effect.phase;
+  const lowTime = Math.floor(time);
+  const motion2: [number, number] = [Math.sin(1.9 * lowTime), Math.sin(1.9 * (lowTime + 1))];
+  const motion4: [number, number, number, number] = [
+    Math.sin(2.5 * lowTime + 1),
+    Math.sin(2.5 * lowTime + 2),
+    Math.sin(2.5 * (lowTime + 1) + 1),
+    Math.sin(2.5 * (lowTime + 1) + 2),
+  ];
+  const moveStart: [number, number] = [motion2[0] + motion4[0], motion2[0] + motion4[1]];
+  const moveEnd: [number, number] = [motion2[1] + motion4[2], motion2[1] + motion4[3]];
+  const fraction = time - lowTime;
+  const rawBlend = Math.cos(fraction * Math.PI) * -0.5 + 0.5;
+  const edge = 1 - effect.roughness;
+  const normalized = Math.min(1, Math.max(0, (rawBlend - edge) / Math.max(0.001, 1 - edge)));
+  const blend = normalized * normalized * (3 - 2 * normalized);
+  const x = moveStart[0] + (moveEnd[0] - moveStart[0]) * blend + Math.sin(time) * effect.noiseAmount;
+  const y = moveStart[1] + (moveEnd[1] - moveStart[1]) * blend + Math.cos(time) * effect.noiseAmount;
+  return [x * effect.scale[0] * 0.001, y * effect.scale[1] * 0.001];
 }
 
 function spriteSequence(object: JsonRecord): SpriteSequenceIR | undefined {
@@ -245,10 +553,16 @@ function nodeType(object: JsonRecord) {
   return String(object.type ?? "unknown").toLowerCase();
 }
 
-export function parseSceneIr(source: unknown, manifest?: SceneManifest, particlePresets: Record<string, unknown> = {}): SceneIR {
+export function parseSceneIr(
+  source: unknown,
+  manifest?: SceneManifest,
+  particlePresets: Record<string, unknown> = {},
+  userProperties: Record<string, SceneUserPropertyDefinition> = {},
+): SceneIR {
   const diagnostics: SceneDiagnostic[] = [];
+  const userPropertyValues = Object.fromEntries(Object.entries(userProperties).map(([name, definition]) => [name, definition.value]));
   if (!isRecord(source)) {
-    return { designSize: [1920, 1080], clearColor: [0, 0, 0, 1], nodes: [], diagnostics: [{ code: "SceneRootInvalid", severity: "error", message: "Scene root is not an object." }] };
+    return { designSize: [1920, 1080], clearColor: [0, 0, 0, 1], nodes: [], diagnostics: [{ code: "SceneRootInvalid", severity: "error", message: "Scene root is not an object." }], userProperties, userPropertyValues };
   }
   const general = isRecord(source.general) ? source.general : {};
   const projection = isRecord(general.orthogonalprojection) ? general.orthogonalprojection : {};
@@ -352,11 +666,24 @@ export function parseSceneIr(source: unknown, manifest?: SceneManifest, particle
       sequence: spriteSequence(object),
     };
   });
-  return { version: typeof source.version === "number" ? source.version : undefined, designSize, clearColor, primaryLayerId, nodes, diagnostics };
+  return { version: typeof source.version === "number" ? source.version : undefined, designSize, clearColor, primaryLayerId, nodes, diagnostics, userProperties, userPropertyValues };
 }
 
-export function evaluateProperty<T>(property: RuntimeProperty<T>, timeSeconds = 0): T {
+export function isBuiltinEffectEnabled(effect: BuiltinEffectIR, userPropertyValues: Readonly<Record<string, unknown>>) {
+  if (!effect.gate) return true;
+  const value = Object.prototype.hasOwnProperty.call(userPropertyValues, effect.gate.propertyName)
+    ? userPropertyValues[effect.gate.propertyName]
+    : effect.gate.defaultValue;
+  return typeof value === "boolean" ? value : effect.gate.defaultValue;
+}
+
+export function evaluateProperty<T>(property: RuntimeProperty<T>, timeSeconds = 0, userPropertyValues: Readonly<Record<string, unknown>> = {}): T {
   if (property.kind === "constant") return property.value;
+  if (property.kind === "user-property") {
+    return Object.prototype.hasOwnProperty.call(userPropertyValues, property.propertyName)
+      ? userPropertyValues[property.propertyName] as T
+      : property.defaultValue;
+  }
   if (property.kind !== "timeline" || property.tracks.length === 0) return property.defaultValue;
   const track = property.tracks[0];
   if (track.keyframes.length === 1 || track.duration <= 0) return track.keyframes[0]?.value ?? property.defaultValue;
