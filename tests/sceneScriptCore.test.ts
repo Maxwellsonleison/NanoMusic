@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import type { RuntimeProperty } from "../src/lib/scene/sceneIr.ts";
-import { compileSceneScriptCore, SceneScriptCoreRuntime } from "../src/lib/scene/sceneScriptCore.ts";
+import { buildSceneScriptCoverageReport, compileSceneScriptCore, SceneScriptCoreRuntime } from "../src/lib/scene/sceneScriptCore.ts";
 import { scanSceneScriptInventory } from "../src/lib/scene/sceneScriptInventory.ts";
 import type { SceneAudioFrame } from "../src/lib/scene/sceneAudioBridge.ts";
 
@@ -132,7 +132,15 @@ test("maps the official 16-band audio response profile to uniform scale", () => 
   };
   const runtime = runtimeFor("audio-scale", "scale", property);
   const registration = runtime.register("audio-scale", ["scale"], property);
-  assert.deepEqual(registration, { status: "mapped", profile: "audio-response-16", bindingId: registration?.bindingId });
+  assert.deepEqual(registration, {
+    status: "mapped",
+    profile: "audio-host-vm",
+    bindingId: registration?.bindingId,
+    compatibilityDomain: "wallpaper-standard",
+    compileSource: "profile-fast-compiler",
+    executionRuntime: "opcode-vm",
+    reason: "profile-fast-compiler lowered 16-band audio to Opcode VM",
+  });
   runtime.advance(0, new Date(2026, 6, 23), audioFrame(0), 1);
   assert.deepEqual(property.defaultValue, [0.7885, 0.7885, 0.7885]);
   runtime.advance(1 / 60, new Date(2026, 6, 23), audioFrame(1), 1);
@@ -147,12 +155,12 @@ test("writes audio response output to a supported numeric effect constant", () =
     scriptProperties: { frequency: 4, smoothing: 60, minvalue: 0.8, maxvalue: 1.2 },
   };
   const runtime = runtimeFor("audio-wave", "effects[0].passes[0].constantshadervalues.direction", property);
-  assert.equal(runtime.register("audio-wave", ["effects[0].passes[0].constantshadervalues.direction"], property)?.profile, "audio-response-16");
+  assert.equal(runtime.register("audio-wave", ["effects[0].passes[0].constantshadervalues.direction"], property)?.profile, "audio-host-vm");
   runtime.advance(0, new Date(2026, 6, 23), audioFrame(1), 1);
   assert.ok(Math.abs(property.defaultValue - Math.PI * 0.6) < 1e-12);
 });
 
-test("keeps non-standard audio scripts deferred", () => {
+test("runs bounded custom audio scripts through the generic Audio Host VM", () => {
   const source = `
     const audioBuffer = engine.registerAudioBuffers(engine.AUDIO_RESOLUTION_16);
     export function update() { return audioBuffer.average[0]; }
@@ -160,8 +168,31 @@ test("keeps non-standard audio scripts deferred", () => {
   const property: RuntimeProperty<number> = { kind: "script", defaultValue: 1, scriptRef: source };
   const runtime = runtimeFor("custom-audio", "opacity", property);
   const registration = runtime.register("custom-audio", ["opacity"], property);
-  assert.equal(registration?.status, "deferred");
-  assert.match(registration?.reason ?? "", /outside the Audio Response 16/);
+  assert.equal(registration?.profile, "audio-host-vm");
+  assert.equal(registration?.executionRuntime, "opcode-vm");
+  runtime.advance(0, new Date(2026, 6, 23), audioFrame(0.4), 1);
+  assert.ok(Math.abs(property.defaultValue - 0.4) < 1e-6);
+});
+
+test("keeps Audio Host VM output equivalent to the removed legacy profile over time", () => {
+  const properties = { frequency: 5, smoothing: 18, minvalue: 0.75, maxvalue: 1.35 };
+  const property: RuntimeProperty<number> = {
+    kind: "script",
+    defaultValue: 1.2,
+    scriptRef: AUDIO_RESPONSE_SOURCE,
+    scriptProperties: properties,
+  };
+  const runtime = runtimeFor("audio-shadow-equivalence", "opacity", property);
+  assert.equal(runtime.register("audio-shadow-equivalence", ["opacity"], property)?.executionRuntime, "opcode-vm");
+  let legacySmooth = 0;
+  for (let frame = 0; frame < 180; frame += 1) {
+    const sample = Math.max(0, Math.min(1, 0.45 + Math.sin(frame * 0.17) * 0.4));
+    legacySmooth += (sample - legacySmooth) * Math.min(1, properties.smoothing / 60);
+    legacySmooth = Math.min(1, legacySmooth);
+    const legacyOutput = 1.2 * (legacySmooth * (properties.maxvalue - properties.minvalue) + properties.minvalue);
+    runtime.advance(frame / 60, new Date(2026, 6, 23), audioFrame(sample), 1);
+    assert.ok(Math.abs(property.defaultValue - legacyOutput) < 1e-6, `frame ${frame}`);
+  }
 });
 
 const ORIGIN_DRAG_SOURCE = `
@@ -191,7 +222,10 @@ test("maps gated origin dragging with bounded pointer coordinates", () => {
 
   const enabledProperty = { ...property, defaultValue: [100, 200, 3] as [number, number, number] };
   const enabled = runtimeFor("drag", "origin", enabledProperty, { dragEnabled: true });
-  assert.equal(enabled.register("drag", ["origin"], enabledProperty)?.profile, "origin-drag");
+  const registration = enabled.register("drag", ["origin"], enabledProperty);
+  assert.equal(registration?.profile, "origin-drag");
+  assert.equal(registration?.compileSource, "profile-fast-compiler");
+  assert.equal(registration?.executionRuntime, "opcode-vm");
   assert.equal(enabled.animatedBindings, 0);
   assert.equal(enabled.pointerDown("drag", [90, 190, 0]), true);
   assert.equal(enabled.pointerMove([150, 160, 0], [1920, 1080]), true);
@@ -200,6 +234,50 @@ test("maps gated origin dragging with bounded pointer coordinates", () => {
   assert.deepEqual(enabledProperty.defaultValue, [3840, -1080, 20_000]);
   enabled.pointerUp();
   assert.equal(enabled.pointerMove([0, 0, 0], [1920, 1080]), false);
+});
+
+test("keeps Origin Drag VM equivalent to the removed drag runtime over repeated bounded events", () => {
+  const property: RuntimeProperty<[number, number, number]> = {
+    kind: "script",
+    defaultValue: [100, 200, 3],
+    scriptRef: ORIGIN_DRAG_SOURCE,
+    scriptProperties: { gifMove: true },
+  };
+  const runtime = runtimeFor("drag-equivalence", "origin", property);
+  assert.equal(runtime.register("drag-equivalence", ["origin"], property)?.executionRuntime, "opcode-vm");
+  const down: [number, number, number] = [90, 190, 0];
+  const offset = [10, 10, 3];
+  assert.equal(runtime.pointerDown("drag-equivalence", down), true);
+  for (let step = 0; step < 120; step += 1) {
+    const pointer = [Math.sin(step * 0.2) * 5_000, Math.cos(step * 0.13) * 3_000, step * 500 - 25_000] as const;
+    runtime.pointerMove(pointer, [1920, 1080]);
+    const expected = [
+      Math.min(3840, Math.max(-1920, pointer[0] + offset[0])),
+      Math.min(2160, Math.max(-1080, pointer[1] + offset[1])),
+      Math.min(20_000, Math.max(-20_000, pointer[2] + offset[2])),
+    ];
+    property.defaultValue.forEach((value, index) => assert.ok(Math.abs(value - expected[index]) < 1e-9, `step ${step}, component ${index}`));
+  }
+  runtime.pointerUp();
+});
+
+test("ends an active Origin Drag transaction when its user-property gate closes", () => {
+  const property: RuntimeProperty<[number, number, number]> = {
+    kind: "script",
+    defaultValue: [100, 200, 3],
+    scriptRef: ORIGIN_DRAG_SOURCE,
+    scriptProperties: { gifMove: true },
+    scriptPropertyLinks: { gifMove: "dragEnabled" },
+  };
+  const runtime = runtimeFor("gated-drag", "origin", property, { dragEnabled: true });
+  runtime.register("gated-drag", ["origin"], property);
+  assert.equal(runtime.pointerDown("gated-drag", [90, 190, 0]), true);
+  runtime.setUserPropertyValues({ dragEnabled: false });
+  assert.equal(runtime.pointerMove([200, 300, 0], [1920, 1080]), false);
+  assert.deepEqual(property.defaultValue, [100, 200, 3]);
+  runtime.setUserPropertyValues({ dragEnabled: true });
+  assert.equal(runtime.pointerMove([300, 400, 0], [1920, 1080]), false);
+  assert.deepEqual(property.defaultValue, [100, 200, 3]);
 });
 
 test("initializes the movable-origin profile from bounded position properties", () => {
@@ -247,7 +325,7 @@ const HOVER_SCALE_SOURCE = `
   }
 `;
 
-test("maps the real WEMath hover scale profile without resolving or executing the module", () => {
+test("lowers the real WEMath hover scale compiler profile to the Opcode VM", () => {
   const property: RuntimeProperty<[number, number, number]> = {
     kind: "script",
     defaultValue: [1, 2, 3],
@@ -255,7 +333,10 @@ test("maps the real WEMath hover scale profile without resolving or executing th
     scriptProperties: { hoScale: 1.5, speed: 10 },
   };
   const runtime = runtimeFor("hover", "scale", property);
-  assert.equal(runtime.register("hover", ["scale"], property)?.profile, "hover-scale");
+  const registration = runtime.register("hover", ["scale"], property);
+  assert.equal(registration?.profile, "hover-scale");
+  assert.equal(registration?.compileSource, "profile-fast-compiler");
+  assert.equal(registration?.executionRuntime, "opcode-vm");
   assert.equal(runtime.hasHoverBinding("hover"), true);
   assert.equal(runtime.pointerHover("hover"), true);
   runtime.advance(1 / 60);
@@ -263,6 +344,26 @@ test("maps the real WEMath hover scale profile without resolving or executing th
   assert.equal(runtime.pointerHover(undefined), true);
   runtime.advance(2 / 60);
   assert.deepEqual(property.defaultValue, [1.045, 2.09, 3.135]);
+});
+
+test("keeps Hover Scale VM equivalent to the removed legacy interpolation over repeated events", () => {
+  const property: RuntimeProperty<[number, number, number]> = {
+    kind: "script",
+    defaultValue: [0.8, 1.2, 1.6],
+    scriptRef: HOVER_SCALE_SOURCE,
+    scriptProperties: { hoScale: 1.75, speed: 13 },
+  };
+  const runtime = runtimeFor("hover-equivalence", "scale", property);
+  assert.equal(runtime.register("hover-equivalence", ["scale"], property)?.executionRuntime, "opcode-vm");
+  let legacy = [0.8, 1.2, 1.6];
+  for (let frame = 1; frame <= 180; frame += 1) {
+    const hovered = Math.floor((frame - 1) / 30) % 2 === 0;
+    if (frame === 1 || frame % 30 === 1) runtime.pointerHover(hovered ? "hover-equivalence" : undefined);
+    const target = [0.8, 1.2, 1.6].map((value) => value * (hovered ? 1.75 : 1));
+    legacy = legacy.map((value, index) => value + (target[index] - value) * 0.13);
+    runtime.advance(frame / 60);
+    property.defaultValue.forEach((value, index) => assert.ok(Math.abs(value - legacy[index]) < 1e-9, `frame ${frame}, component ${index}`));
+  }
 });
 
 test("maps generic cursor events to persistent VM state and bounded vector updates", () => {
@@ -308,7 +409,7 @@ test("exposes bounded cursor coordinates while keeping thisLayer writes rejected
   const rejectedRuntime = runtimeFor("host-write", "visible", rejected);
   const registration = rejectedRuntime.register("host-write", ["visible"], rejected);
   assert.equal(registration?.status, "deferred");
-  assert.match(registration?.reason ?? "", /assignment target|read-only/);
+  assert.match(registration?.reason ?? "", /assignment target|read-only|owned binding whitelist/);
 });
 
 test("provides a synchronized read-only snapshot of sibling node properties", () => {
@@ -345,11 +446,136 @@ test("isolates a failed cursor handler from sibling input handlers", () => {
   assert.equal(property.defaultValue, 1);
 });
 
+test("dispatches initial and incremental applyUserProperties events", () => {
+  const source = `
+    let level = 0;
+    export function applyUserProperties(changed) {
+      if (changed.hasOwnProperty("level")) {
+        if (changed.level === null) level = -1;
+        else level = changed.level;
+      }
+      if (changed.hasOwnProperty("untouched")) level = 99;
+    }
+    export function update(value) { return level; }
+  `;
+  const property: RuntimeProperty<number> = { kind: "script", defaultValue: 0, scriptRef: source };
+  const runtime = runtimeFor("user-lifecycle", "opacity", property, { level: 0.25 });
+  assert.equal(runtime.register("user-lifecycle", ["opacity"], property)?.profile, "core");
+  runtime.advance(0);
+  assert.equal(property.defaultValue, 0.25);
+  assert.equal(runtime.setUserPropertyValues({ level: 0.75 }), true);
+  assert.equal(property.defaultValue, 0.75);
+  assert.equal(runtime.setUserPropertyValues({ level: null }), true);
+  assert.equal(property.defaultValue, -1);
+});
+
+test("shares a bounded in-memory namespace across script bindings", () => {
+  const writerSource = `
+    export function applyUserProperties(changed) {
+      if (changed.hasOwnProperty("level")) shared.level = changed.level;
+    }
+    export function update(value) { return shared.level; }
+  `;
+  const readerSource = "export function update(value) { return shared.level * 2; }";
+  const writer: RuntimeProperty<number> = { kind: "script", defaultValue: 0, scriptRef: writerSource };
+  const reader: RuntimeProperty<number> = { kind: "script", defaultValue: 0, scriptRef: readerSource };
+  const scene = { objects: [
+    { id: "shared-writer", opacity: { value: 0, script: writerSource } },
+    { id: "shared-reader", brightness: { value: 0, script: readerSource } },
+  ] };
+  const runtime = new SceneScriptCoreRuntime();
+  runtime.reset(scanSceneScriptInventory(scene), { level: 0.2 });
+  assert.equal(runtime.register("shared-writer", ["opacity"], writer)?.profile, "core");
+  assert.equal(runtime.register("shared-reader", ["brightness"], reader)?.profile, "core");
+  runtime.advance(0);
+  assert.equal(writer.defaultValue, 0.2);
+  assert.equal(reader.defaultValue, 0.4);
+  runtime.setUserPropertyValues({ level: 0.4 });
+  runtime.advance(1 / 60);
+  assert.equal(reader.defaultValue, 0.8);
+});
+
+test("resolves thisScene layers by custom name and stable index through read-only handles", () => {
+  const source = "export function update(value) { return thisScene.getLayer(0).name + ':' + thisScene.getLayerCount(); }";
+  const property: RuntimeProperty<string> = { kind: "script", defaultValue: "", scriptRef: source };
+  const scene = { objects: [{ id: "reader", text: { value: "", script: source } }] };
+  const runtime = new SceneScriptCoreRuntime();
+  runtime.reset(scanSceneScriptInventory(scene));
+  runtime.registerNodeIdentity("background", "Background", {}, "image");
+  runtime.register("background", ["opacity"], { kind: "constant", value: 0.65 });
+  runtime.registerNodeIdentity("reader", "Reader", {}, "text");
+  assert.equal(runtime.register("reader", ["text"], property)?.profile, "core");
+  runtime.advance(0);
+  assert.equal(property.defaultValue, "Background:2");
+
+  const internalIdSource = "export function update(value) { return thisScene.getLayer('background') === null ? 'hidden' : 'leaked'; }";
+  const internalIdProperty: RuntimeProperty<string> = { kind: "script", defaultValue: "", scriptRef: internalIdSource };
+  const internalIdScene = { objects: [{ id: "internal-id-reader", text: { value: "", script: internalIdSource } }] };
+  const internalIdRuntime = new SceneScriptCoreRuntime();
+  internalIdRuntime.reset(scanSceneScriptInventory(internalIdScene));
+  internalIdRuntime.registerNodeIdentity("background", "Background");
+  internalIdRuntime.registerNodeIdentity("internal-id-reader", "Reader");
+  assert.equal(internalIdRuntime.register("internal-id-reader", ["text"], internalIdProperty)?.profile, "core");
+  internalIdRuntime.advance(0);
+  assert.equal(internalIdProperty.defaultValue, "hidden");
+
+  const rejected = compileSceneScriptCore("export function update(value) { thisScene.getLayer('Background').visible = false; return value; }");
+  assert.match(rejected.reason ?? "", /assignment target/);
+});
+
+test("orders lifecycle handlers as init, initial user properties, media events, then update", () => {
+  const source = `
+    let order = "";
+    export function init(value) { order += "I"; return value; }
+    export function applyUserProperties(changed) {
+      if (changed.hasOwnProperty("theme")) order += "U";
+    }
+    export function mediaPropertiesChanged(event) { order += "M"; }
+    export function update(value) { return order; }
+  `;
+  const property: RuntimeProperty<string> = { kind: "script", defaultValue: "", scriptRef: source };
+  const runtime = runtimeFor("lifecycle-order", "text", property, { theme: "dark" });
+  assert.equal(runtime.register("lifecycle-order", ["text"], property)?.profile, "media-event-vm");
+  assert.equal(property.defaultValue, "IUM");
+});
+
+test("reports VM, profile, extension, deferred, and unreached SceneScript coverage separately", () => {
+  const inventory = scanSceneScriptInventory({ objects: [
+    { id: "vm", opacity: { value: 0, script: "export function update(value) { return value; }" } },
+    { id: "extension", text: { value: "", script: "export function update(value) { return engine.nanoMusic.title; }" } },
+    { id: "deferred", opacity: { value: 0, script: "import x from 'module'; export function update(value) { return value; }" } },
+    { id: "unreached", opacity: { value: 0, script: "export function update(value) { return value + 1; }" } },
+  ] });
+  const report = buildSceneScriptCoverageReport(inventory, [
+    { status: "mapped", profile: "core", bindingId: inventory.bindings[0].id, compatibilityDomain: "wallpaper-standard" },
+    { status: "mapped", profile: "media-text", bindingId: inventory.bindings[1].id, compatibilityDomain: "nanomusic-extension" },
+    { status: "deferred", bindingId: inventory.bindings[2].id, reason: "module resolver required" },
+  ]);
+  assert.deepEqual({
+    inventory: report.inventoryBindings,
+    registered: report.registeredBindings,
+    mapped: report.mappedBindings,
+    vm: report.opcodeVmBindings,
+    profile: report.profileFastPathBindings,
+    deferred: report.deferredBindings,
+    unreached: report.unreachedBindings,
+    nodes: report.affectedNodes,
+    standard: report.wallpaperStandardMapped,
+    extension: report.nanoMusicExtensionMapped,
+    legacy: report.legacyRuntimeBindings,
+    genericCompiler: report.genericAstBindings,
+    profileCompiler: report.profileFastCompilerBindings,
+  }, { inventory: 4, registered: 3, mapped: 2, vm: 2, profile: 0, deferred: 2, unreached: 1, nodes: 2, standard: 1, extension: 1, legacy: 0, genericCompiler: 1, profileCompiler: 1 });
+});
+
 test("maps media text to the bounded NanoMusic in-app snapshot", () => {
   const source = "export function update(value) { return engine.nanoMusic.currentLyric; }";
   const property: RuntimeProperty<string> = { kind: "script", defaultValue: "fallback", scriptRef: source };
   const runtime = runtimeFor("lyric", "text", property);
-  assert.equal(runtime.register("lyric", ["text"], property)?.profile, "media-text");
+  const registration = runtime.register("lyric", ["text"], property);
+  assert.equal(registration?.profile, "media-text");
+  assert.equal(registration?.compileSource, "generic-ast");
+  assert.equal(registration?.executionRuntime, "opcode-vm");
   runtime.setMediaSnapshot({
     title: "Nano Track",
     artist: "Nano Artist",
@@ -429,9 +655,24 @@ test("maps the Wallpaper Engine media-properties title listener to NanoMusic tit
   `;
   const property: RuntimeProperty<string> = { kind: "script", defaultValue: "fallback", scriptRef: source };
   const runtime = runtimeFor("title", "text", property);
-  assert.equal(runtime.register("title", ["text"], property)?.profile, "media-text");
+  const registration = runtime.register("title", ["text"], property);
+  assert.equal(registration?.profile, "media-text");
+  assert.equal(registration?.compileSource, "profile-fast-compiler");
+  assert.equal(registration?.executionRuntime, "opcode-vm");
   runtime.setMediaSnapshot({ title: "程序当前曲目" });
   assert.equal(property.defaultValue, "程序当前曲目");
+});
+
+test("preserves bounded direct media expressions in the Opcode VM", () => {
+  const source = "export function update(value) { return engine.nanoMusic.title.trim().toUpperCase(); }";
+  const property: RuntimeProperty<string> = { kind: "script", defaultValue: "fallback", scriptRef: source };
+  const runtime = runtimeFor("formatted-title", "text", property);
+  const registration = runtime.register("formatted-title", ["text"], property);
+  assert.equal(registration?.profile, "media-text");
+  assert.equal(registration?.compileSource, "generic-ast");
+  assert.equal(registration?.executionRuntime, "opcode-vm");
+  runtime.setMediaSnapshot({ title: "  Nano Track  " });
+  assert.equal(property.defaultValue, "NANO TRACK");
 });
 
 test("maps the real double-click handler to one isolated Scene audio action", () => {
@@ -465,14 +706,18 @@ test("maps bounded NanoMusic playback state and timeline fields", () => {
   const visibleSource = "export function update(value) { return engine.nanoMusic.playing; }";
   const visible: RuntimeProperty<boolean> = { kind: "script", defaultValue: false, scriptRef: visibleSource };
   const visibleRuntime = runtimeFor("playing", "visible", visible);
-  assert.equal(visibleRuntime.register("playing", ["visible"], visible)?.profile, "media-playback");
+  const visibleRegistration = visibleRuntime.register("playing", ["visible"], visible);
+  assert.equal(visibleRegistration?.profile, "media-playback");
+  assert.equal(visibleRegistration?.executionRuntime, "opcode-vm");
   visibleRuntime.setMediaSnapshot({ playing: true });
   assert.equal(visible.defaultValue, true);
 
   const progressSource = "export function update(value) { return engine.nanoMusic.progress; }";
   const opacity: RuntimeProperty<number> = { kind: "script", defaultValue: 0, scriptRef: progressSource };
   const progressRuntime = runtimeFor("progress", "opacity", opacity);
-  assert.equal(progressRuntime.register("progress", ["opacity"], opacity)?.profile, "media-timeline");
+  const progressRegistration = progressRuntime.register("progress", ["opacity"], opacity);
+  assert.equal(progressRegistration?.profile, "media-timeline");
+  assert.equal(progressRegistration?.executionRuntime, "opcode-vm");
   progressRuntime.setMediaSnapshot({ positionSeconds: 45, durationSeconds: 180 });
   assert.equal(opacity.defaultValue, 0.25);
 

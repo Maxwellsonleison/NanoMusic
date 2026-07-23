@@ -8,6 +8,7 @@ export type ScriptOpcode =
   | { kind: "load"; scope: Scope; name: string }
   | { kind: "store"; scope: Exclude<Scope, "host">; name: string; operator: string }
   | { kind: "store-shared-member"; name: string; operator: string }
+  | { kind: "store-this-layer-member"; name: "origin" | "position"; operator: string }
   | { kind: "array"; length: number }
   | { kind: "member"; name?: string; computed: boolean }
   | { kind: "store-value-member"; name: "x" | "y" | "z" | "w"; operator: string }
@@ -15,6 +16,7 @@ export type ScriptOpcode =
   | { kind: "unary"; operator: string }
   | { kind: "call"; name: "Vec2" | "Vec3"; arguments: number }
   | { kind: "call-member"; name: string; arguments: number }
+  | { kind: "has-own-property" }
   | { kind: "new-date" }
   | { kind: "jump"; target: number }
   | { kind: "jump-if-false"; target: number }
@@ -31,6 +33,23 @@ export type BoundedScriptModule = {
   initialState: Record<string, unknown>;
   functions: Record<string, BoundedScriptFunction>;
   opcodeCount: number;
+  hostCapabilities: {
+    audioBufferResolutions: Array<16 | 32 | 64>;
+    weMathBindings: string[];
+    writableThisLayerMembers: Array<"origin" | "position">;
+  };
+};
+
+export type ScriptVmHostMutation = {
+  target: "thisLayer";
+  property: "origin" | "position";
+  value: unknown;
+};
+
+export type ScriptVmAudioBuffer = {
+  average: readonly number[];
+  left: readonly number[];
+  right: readonly number[];
 };
 
 export type ScriptVmContext = {
@@ -44,6 +63,8 @@ export type ScriptVmContext = {
   input?: Readonly<Record<string, unknown>>;
   shared?: Record<string, unknown>;
   thisScene?: Readonly<Record<string, unknown>>;
+  audioBuffers?: Readonly<Record<string, ScriptVmAudioBuffer>>;
+  media?: Readonly<Record<string, unknown>>;
 };
 
 export type ScriptVmTrace = {
@@ -51,10 +72,15 @@ export type ScriptVmTrace = {
   operations: number;
   transitions: number;
   stateWrites: number;
+  hostWrites: number;
   returned: boolean;
 };
 
-export type ScriptVmResult = { value: unknown; trace: ScriptVmTrace };
+export type ScriptVmResult = { value: unknown; trace: ScriptVmTrace; hostMutations: ScriptVmHostMutation[] };
+
+export type CompileBoundedScriptOptions = {
+  writableThisLayerMembers?: readonly ("origin" | "position")[];
+};
 
 const MAX_SOURCE_LENGTH = 65_536;
 const MAX_AST_DEPTH = 32;
@@ -135,6 +161,28 @@ function staticInitializer(value: unknown): unknown {
   throw new VmFault("module initializer must be a literal or bounded array");
 }
 
+function staticModuleInitializer(value: unknown): unknown {
+  if (!value) return undefined;
+  const node = ast(value);
+  if (node.type === "CallExpression" && Array.isArray(node.arguments) && node.arguments.length === 1) {
+    const callee = ast(node.callee);
+    const argument = ast(node.arguments[0]);
+    const calleeObject = callee.type === "MemberExpression" ? ast(callee.object) : undefined;
+    const argumentObject = argument.type === "MemberExpression" ? ast(argument.object) : undefined;
+    const resolutionName = argument.type === "MemberExpression" ? staticMemberName(argument) : undefined;
+    const resolution = resolutionName === "AUDIO_RESOLUTION_16" ? 16
+      : resolutionName === "AUDIO_RESOLUTION_32" ? 32
+        : resolutionName === "AUDIO_RESOLUTION_64" ? 64
+          : undefined;
+    if (callee.type === "MemberExpression" && staticMemberName(callee) === "registerAudioBuffers"
+      && calleeObject?.type === "Identifier" && calleeObject.name === "engine"
+      && argumentObject?.type === "Identifier" && argumentObject.name === "engine" && resolution) {
+      return { __vmKind: "audio-buffer", resolution };
+    }
+  }
+  return staticInitializer(value);
+}
+
 function collectLocals(statementValue: unknown, result = new Set<string>()) {
   const statement = ast(statementValue);
   if (statement.type === "VariableDeclaration") {
@@ -153,7 +201,7 @@ function collectLocals(statementValue: unknown, result = new Set<string>()) {
   return result;
 }
 
-function compileFunction(nodeValue: unknown, moduleNames: ReadonlySet<string>, budget: { nodes: number }): BoundedScriptFunction {
+function compileFunction(nodeValue: unknown, moduleNames: ReadonlySet<string>, hostNames: ReadonlySet<string>, writableThisLayerMembers: ReadonlySet<string>, budget: { nodes: number }): BoundedScriptFunction {
   const declaration = ast(nodeValue);
   const identifier = ast(declaration.id);
   if (identifier.type !== "Identifier") throw new VmFault("anonymous exports are not supported");
@@ -180,7 +228,7 @@ function compileFunction(nodeValue: unknown, moduleNames: ReadonlySet<string>, b
   const scopeFor = (name: string): Scope => {
     if (localNames.has(name) || name === "value") return "local";
     if (moduleNames.has(name)) return "module";
-    if (HOST_NAMES.has(name)) return "host";
+    if (hostNames.has(name)) return "host";
     throw new VmFault(`identifier ${name} is not available`);
   };
   const expression = (value: unknown, depth: number): void => {
@@ -236,6 +284,13 @@ function compileFunction(nodeValue: unknown, moduleNames: ReadonlySet<string>, b
       if (callee.type !== "MemberExpression") throw new VmFault("call target is not allowed");
       const name = staticMemberName(callee);
       if (!name || FORBIDDEN_MEMBERS.has(name)) throw new VmFault("dynamic method calls are not allowed");
+      if (name === "hasOwnProperty") {
+        if (item.arguments.length !== 1) throw new VmFault("hasOwnProperty requires exactly one key");
+        expression(callee.object, depth + 1);
+        expression(item.arguments[0], depth + 1);
+        emit({ kind: "has-own-property" });
+        return;
+      }
       expression(callee.object, depth + 1);
       item.arguments.forEach((argument: unknown) => expression(argument, depth + 1));
       emit({ kind: "call-member", name, arguments: item.arguments.length });
@@ -243,9 +298,16 @@ function compileFunction(nodeValue: unknown, moduleNames: ReadonlySet<string>, b
     }
     if (item.type === "NewExpression") {
       const callee = ast(item.callee);
-      if (callee.type !== "Identifier" || callee.name !== "Date" || item.arguments.length !== 0) throw new VmFault("only new Date() is allowed");
-      emit({ kind: "new-date" });
-      return;
+      if (callee.type === "Identifier" && callee.name === "Date" && item.arguments.length === 0) {
+        emit({ kind: "new-date" });
+        return;
+      }
+      if (callee.type === "Identifier" && (callee.name === "Vec2" || callee.name === "Vec3") && item.arguments.length <= 4) {
+        item.arguments.forEach((argument: unknown) => expression(argument, depth + 1));
+        emit({ kind: "call", name: callee.name, arguments: item.arguments.length });
+        return;
+      }
+      throw new VmFault("only bounded Date, Vec2, and Vec3 constructors are allowed");
     }
     throw new VmFault(`expression ${item.type} is not supported`);
   };
@@ -285,6 +347,12 @@ function compileFunction(nodeValue: unknown, moduleNames: ReadonlySet<string>, b
         emit({ kind: "store-shared-member", name, operator: String(assignment.operator) });
         return;
       }
+      if (target.type === "MemberExpression" && ast(target.object).type === "Identifier" && ast(target.object).name === "thisLayer") {
+        const name = staticMemberName(target);
+        if (!name || !writableThisLayerMembers.has(name) || (name !== "origin" && name !== "position")) throw new VmFault("thisLayer assignment is outside the owned binding whitelist");
+        emit({ kind: "store-this-layer-member", name, operator: String(assignment.operator) });
+        return;
+      }
       throw new VmFault("assignment target is not allowed");
     }
     if (item.type === "IfStatement") {
@@ -312,14 +380,28 @@ function compileFunction(nodeValue: unknown, moduleNames: ReadonlySet<string>, b
   return { name: String(identifier.name), parameters, locals: [...localNames], code };
 }
 
-export function compileBoundedScriptModule(source: string): { module?: BoundedScriptModule; reason?: string } {
+export function compileBoundedScriptModule(source: string, options: CompileBoundedScriptOptions = {}): { module?: BoundedScriptModule; reason?: string } {
   try {
     if (source.length === 0 || source.length > MAX_SOURCE_LENGTH) throw new VmFault("source length is outside the VM limit");
     const root = parse(source, { ecmaVersion: "latest", sourceType: "module" }) as unknown as AstNode;
     const initialState: Record<string, unknown> = Object.create(null);
     const declarations: AstNode[] = [];
+    const hostNames = new Set(HOST_NAMES);
+    const writableThisLayerMembers = new Set(options.writableThisLayerMembers ?? []);
+    const weMathBindings: string[] = [];
     for (const statementValue of root.body as unknown[]) {
       const statement = ast(statementValue);
+      if (statement.type === "ImportDeclaration") {
+        const sourceName = typeof statement.source?.value === "string" ? statement.source.value : "";
+        const specifiers = Array.isArray(statement.specifiers) ? statement.specifiers.map(ast) : [];
+        const namespace = specifiers.length === 1 && specifiers[0].type === "ImportNamespaceSpecifier" ? ast(specifiers[0].local) : undefined;
+        if (sourceName !== "WEMath" || namespace?.type !== "Identifier") throw new VmFault(`module import ${sourceName || "unknown"} is not available`);
+        const binding = String(namespace.name);
+        if (weMathBindings.length >= 4) throw new VmFault("WEMath import limit exceeded");
+        weMathBindings.push(binding);
+        hostNames.add(binding);
+        continue;
+      }
       const declaration = statement.type === "ExportNamedDeclaration" && statement.declaration ? ast(statement.declaration) : statement;
       if (declaration.type === "FunctionDeclaration") {
         if (statement.type === "ExportNamedDeclaration") declarations.push(declaration);
@@ -331,20 +413,29 @@ export function compileBoundedScriptModule(source: string): { module?: BoundedSc
         const identifier = ast(item.id);
         if (identifier.type !== "Identifier") throw new VmFault("destructured module state is not supported");
         if (Object.keys(initialState).length >= MAX_STATE_KEYS) throw new VmFault("module state key limit exceeded");
-        initialState[String(identifier.name)] = staticInitializer(item.init);
+        initialState[String(identifier.name)] = staticModuleInitializer(item.init);
       }
     }
     const moduleNames = new Set(Object.keys(initialState));
     const budget = { nodes: 0 };
     const functions: Record<string, BoundedScriptFunction> = Object.create(null);
     for (const declaration of declarations) {
-      const compiled = compileFunction(declaration, moduleNames, budget);
+      const compiled = compileFunction(declaration, moduleNames, hostNames, writableThisLayerMembers, budget);
       functions[compiled.name] = compiled;
     }
     if (Object.keys(functions).length === 0) throw new VmFault("no exported handler was found");
     const opcodeCount = Object.values(functions).reduce((total, item) => total + item.code.length, 0);
     if (opcodeCount > MAX_OPCODES) throw new VmFault("module opcode budget exceeded");
-    return { module: { initialState, functions, opcodeCount } };
+    const audioBufferResolutions = [...new Set(Object.values(initialState).flatMap((value) => {
+      if (!value || typeof value !== "object" || (value as Record<string, unknown>).__vmKind !== "audio-buffer") return [];
+      const resolution = (value as Record<string, unknown>).resolution;
+      return resolution === 16 || resolution === 32 || resolution === 64 ? [resolution] : [];
+    }))].sort((left, right) => left - right) as Array<16 | 32 | 64>;
+    return { module: { initialState, functions, opcodeCount, hostCapabilities: {
+      audioBufferResolutions,
+      weMathBindings: [...new Set(weMathBindings)],
+      writableThisLayerMembers: [...writableThisLayerMembers] as Array<"origin" | "position">,
+    } } };
   } catch (error) {
     return { reason: error instanceof Error ? error.message : String(error) };
   }
@@ -369,13 +460,50 @@ function combine(operator: string, left: unknown, right: unknown) {
   if (operator === ">=") return (left as any) >= (right as any);
   if (operator === "&&") return left && right;
   if (operator === "||") return left || right;
-  if (operator === "!=" || operator === "!==") return left !== right;
-  if (operator === "==" || operator === "===") return left === right;
+  const handleIdentity = (value: unknown) => {
+    if (!value || typeof value !== "object") return undefined;
+    const handle = value as Record<string, unknown>;
+    if (handle.__vmKind === "audio-buffer") return `audio-buffer:${String(handle.resolution)}`;
+    if (handle.__vmKind === "audio-channel") return `audio-channel:${String(handle.resolution)}:${String(handle.channel)}`;
+    if (handle.__vmKind === "layer-handle") return `layer:${String(handle.sceneGeneration)}:${String(handle.nodeId)}`;
+    return undefined;
+  };
+  if (operator === "!=" || operator === "!==") {
+    const leftHandle = handleIdentity(left); const rightHandle = handleIdentity(right);
+    return leftHandle !== undefined || rightHandle !== undefined ? leftHandle !== rightHandle : left !== right;
+  }
+  if (operator === "==" || operator === "===") {
+    const leftHandle = handleIdentity(left); const rightHandle = handleIdentity(right);
+    return leftHandle !== undefined || rightHandle !== undefined ? leftHandle === rightHandle : left === right;
+  }
   throw new VmFault(`operator ${operator} is not executable`);
 }
 
-function readMember(object: unknown, name: string) {
+function readMember(object: unknown, name: string, sceneGeneration?: number, audioBuffers?: Readonly<Record<string, ScriptVmAudioBuffer>>) {
   if (FORBIDDEN_MEMBERS.has(name)) throw new VmFault(`member ${name} is forbidden`);
+  if (object && typeof object === "object" && (object as Record<string, unknown>).__vmKind === "layer-handle") {
+    const handle = object as Record<string, unknown>;
+    if (handle.sceneGeneration !== sceneGeneration) throw new VmFault("layer handle belongs to a stale scene generation");
+    if (name === "name" || name === "type" || name === "index" || name === "visible" || name === "exists") return cloneValue(handle[name]);
+    return undefined;
+  }
+  if (object && typeof object === "object" && (object as Record<string, unknown>).__vmKind === "audio-buffer") {
+    const resolution = (object as Record<string, unknown>).resolution;
+    if (resolution !== 16 && resolution !== 32 && resolution !== 64) throw new VmFault("audio buffer resolution is invalid");
+    if (name !== "average" && name !== "left" && name !== "right") return undefined;
+    return { __vmKind: "audio-channel", resolution, channel: name };
+  }
+  if (object && typeof object === "object" && (object as Record<string, unknown>).__vmKind === "audio-channel") {
+    const handle = object as Record<string, unknown>;
+    const resolution = handle.resolution;
+    const channel = handle.channel;
+    if ((resolution !== 16 && resolution !== 32 && resolution !== 64)
+      || (channel !== "average" && channel !== "left" && channel !== "right")) throw new VmFault("audio channel handle is invalid");
+    if (name === "length") return resolution;
+    const index = Number(name);
+    if (!Number.isInteger(index) || index < 0 || index >= resolution) return undefined;
+    return finite(audioBuffers?.[String(resolution)]?.[channel]?.[index] ?? 0);
+  }
   if (Array.isArray(object)) {
     if (name === "length") return object.length;
     const component = ({ x: 0, y: 1, z: 2, w: 3 } as Record<string, number>)[name];
@@ -389,12 +517,33 @@ function readMember(object: unknown, name: string) {
 }
 
 function callMember(object: unknown, name: string, args: unknown[]) {
+  if (object && typeof object === "object" && (object as Record<string, unknown>).__vmKind === "wemath") {
+    if (name !== "mix" || args.length !== 3) throw new VmFault(`WEMath.${name} is not allowed`);
+    const factor = finite(args[2]);
+    if (typeof args[0] === "number" && typeof args[1] === "number") return finite(args[0] + (args[1] - args[0]) * factor);
+    const left = args[0]; const right = args[1];
+    if (Array.isArray(left) && Array.isArray(right) && left.length === right.length && left.length >= 2 && left.length <= 4) {
+      return cloneValue(left.map((value, index) => finite(value) + (finite(right[index]) - finite(value)) * factor));
+    }
+    throw new VmFault("WEMath.mix requires bounded matching numbers or vectors");
+  }
+  if (object && typeof object === "object" && (object as Record<string, unknown>).__vmKind === "engine") {
+    if (name !== "registerAudioBuffers" || args.length !== 1) throw new VmFault(`engine.${name} is not allowed`);
+    const resolution = args[0];
+    if (resolution !== 16 && resolution !== 32 && resolution !== 64) throw new VmFault("registerAudioBuffers requires a supported resolution");
+    return { __vmKind: "audio-buffer", resolution };
+  }
   if (object && typeof object === "object" && (object as Record<string, unknown>).__vmKind === "scene") {
-    if (name !== "getLayer") throw new VmFault(`thisScene.${name} is not allowed`);
-    const layerName = String(args[0] ?? "");
-    if (layerName.length > 512) throw new VmFault("layer name is outside the VM limit");
-    const layers = (object as { layers?: Record<string, unknown> }).layers ?? {};
-    return cloneValue(layers[layerName] ?? null);
+    const scene = object as { layersByName?: Record<string, unknown>; layersByIndex?: unknown[]; layerCount?: number };
+    if (name === "getLayerCount") {
+      if (args.length !== 0) throw new VmFault("getLayerCount does not accept arguments");
+      return finite(scene.layerCount ?? 0);
+    }
+    if (name !== "getLayer" || args.length !== 1) throw new VmFault(`thisScene.${name} is not allowed`);
+    const selector = args[0];
+    if (typeof selector === "number") return cloneValue(Number.isInteger(selector) && selector >= 0 ? scene.layersByIndex?.[selector] ?? null : null);
+    if (typeof selector !== "string" || selector.length > 512) throw new VmFault("layer selector must be a bounded name or integer index");
+    return cloneValue(scene.layersByName?.[selector] ?? null);
   }
   if (object && typeof object === "object" && (object as Record<string, unknown>).__vmKind === "date") {
     if (!DATE_METHODS.has(name)) throw new VmFault(`Date.${name} is not allowed`);
@@ -450,11 +599,22 @@ export function invokeBoundedScript(module: BoundedScriptModule, exportName: str
   const locals = new Map<string, unknown>();
   const stateDraft = cloneBoundedModuleState(moduleState);
   const sharedDraft = cloneValue(context.shared ?? {}) as Record<string, unknown>;
+  const hostMutations: ScriptVmHostMutation[] = [];
   fn.locals.forEach((name) => locals.set(name, undefined));
   locals.set("value", cloneValue(context.value));
   fn.parameters.forEach((name) => locals.set(name, cloneValue(name === "value" ? context.value : context.arguments?.[name])));
+  const media = cloneValue(context.media ?? {}) as Record<string, unknown>;
   const hosts: Record<string, unknown> = {
-    engine: Object.assign(Object.create(null), { runtime: finite(context.runtimeSeconds), frametime: finite(context.frameTimeSeconds) }),
+    engine: Object.assign(Object.create(null), {
+      __vmKind: "engine",
+      runtime: finite(context.runtimeSeconds),
+      frametime: finite(context.frameTimeSeconds),
+      AUDIO_RESOLUTION_16: 16,
+      AUDIO_RESOLUTION_32: 32,
+      AUDIO_RESOLUTION_64: 64,
+      nanoMusic: media,
+      mediaPlaybackState: media,
+    }),
     scriptProperties: cloneValue(context.scriptProperties),
     Math: { __vmKind: "math" },
     thisLayer: cloneValue(context.thisLayer ?? {}),
@@ -462,8 +622,9 @@ export function invokeBoundedScript(module: BoundedScriptModule, exportName: str
     shared: sharedDraft,
     thisScene: cloneValue(context.thisScene ?? { __vmKind: "scene", layers: {} }),
   };
+  for (const binding of module.hostCapabilities.weMathBindings) hosts[binding] = { __vmKind: "wemath" };
   const stack: unknown[] = [];
-  const trace: ScriptVmTrace = { exportName, operations: 0, transitions: 0, stateWrites: 0, returned: false };
+  const trace: ScriptVmTrace = { exportName, operations: 0, transitions: 0, stateWrites: 0, hostWrites: 0, returned: false };
   let pc = 0;
   const pop = () => {
     if (stack.length === 0) throw new VmFault("VM stack underflow");
@@ -487,10 +648,16 @@ export function invokeBoundedScript(module: BoundedScriptModule, exportName: str
       if (++trace.stateWrites > MAX_STATE_WRITES) throw new VmFault("state write budget exceeded");
       if (!Object.prototype.hasOwnProperty.call(sharedDraft, opcode.name) && Object.keys(sharedDraft).length >= MAX_STATE_KEYS) throw new VmFault("shared state key limit exceeded");
       sharedDraft[opcode.name] = combine(opcode.operator, sharedDraft[opcode.name], pop());
+    } else if (opcode.kind === "store-this-layer-member") {
+      if (++trace.hostWrites > 16) throw new VmFault("host mutation budget exceeded");
+      const layer = hosts.thisLayer as Record<string, unknown>;
+      const value = cloneValue(combine(opcode.operator, layer[opcode.name], pop()));
+      layer[opcode.name] = value;
+      hostMutations.push({ target: "thisLayer", property: opcode.name, value });
     } else if (opcode.kind === "array") stack.push(cloneValue(stack.splice(stack.length - opcode.length, opcode.length)));
     else if (opcode.kind === "member") {
       const name = opcode.computed ? String(pop()) : String(opcode.name);
-      stack.push(readMember(pop(), name));
+      stack.push(readMember(pop(), name, Number((hosts.thisScene as Record<string, unknown>).sceneGeneration), context.audioBuffers));
     } else if (opcode.kind === "store-value-member") {
       const right = pop();
       const value = locals.get("value");
@@ -503,12 +670,17 @@ export function invokeBoundedScript(module: BoundedScriptModule, exportName: str
       const value = pop();
       stack.push(opcode.operator === "!" ? !value : opcode.operator === "-" ? -finite(value) : opcode.operator === "+" ? finite(value) : typeof value);
     } else if (opcode.kind === "call") {
-      const args = stack.splice(stack.length - opcode.arguments, opcode.arguments).map(finite);
+      const rawArgs = stack.splice(stack.length - opcode.arguments, opcode.arguments);
+      const args = rawArgs.length === 1 && Array.isArray(rawArgs[0]) ? rawArgs[0].map(finite) : rawArgs.map(finite);
       const length = opcode.name === "Vec2" ? 2 : 3;
       stack.push(Array.from({ length }, (_, index) => args[index] ?? 0));
     } else if (opcode.kind === "call-member") {
       const args = stack.splice(stack.length - opcode.arguments, opcode.arguments);
       stack.push(callMember(pop(), opcode.name, args));
+    } else if (opcode.kind === "has-own-property") {
+      const key = String(pop());
+      const object = pop();
+      stack.push(object !== null && typeof object === "object" && Object.prototype.hasOwnProperty.call(object, key));
     } else if (opcode.kind === "new-date") stack.push({ __vmKind: "date", value: new Date(context.date.getTime()) });
     else if (opcode.kind === "jump") {
       if (++trace.transitions > MAX_TRANSITIONS) throw new VmFault("transition budget exceeded");
@@ -525,7 +697,7 @@ export function invokeBoundedScript(module: BoundedScriptModule, exportName: str
         for (const key of Object.keys(context.shared)) delete context.shared[key];
         Object.assign(context.shared, sharedDraft);
       }
-      return { value, trace };
+      return { value, trace, hostMutations: cloneValue(hostMutations) as ScriptVmHostMutation[] };
     }
   }
   const value = cloneValue(locals.get("value"));
@@ -535,5 +707,5 @@ export function invokeBoundedScript(module: BoundedScriptModule, exportName: str
     for (const key of Object.keys(context.shared)) delete context.shared[key];
     Object.assign(context.shared, sharedDraft);
   }
-  return { value, trace };
+  return { value, trace, hostMutations: cloneValue(hostMutations) as ScriptVmHostMutation[] };
 }

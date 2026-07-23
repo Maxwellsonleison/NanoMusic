@@ -39,6 +39,7 @@ export default function StaticSceneCanvas({ scene, analysisRef, playing, audioIn
   const booleanProperties = useMemo(() => Object.entries(effectiveProjectProperties)
     .filter(([, definition]) => definition.type === "bool" && typeof definition.value === "boolean")
     .sort(([, left], [, right]) => (left.order ?? left.index ?? 0) - (right.order ?? right.index ?? 0)), [effectiveProjectProperties]);
+  const effectiveUserPropertyValues = useMemo(() => Object.fromEntries(Object.entries(effectiveProjectProperties).map(([name, definition]) => [name, definition.value])), [effectiveProjectProperties]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -79,13 +80,16 @@ export default function StaticSceneCanvas({ scene, analysisRef, playing, audioIn
     let disposed = false;
     void runtime.load(ir, artifacts).then((result) => {
       if (disposed) return;
+      const scriptSummary = result.scriptCoverage.inventoryBindings > 0
+        ? ` · 脚本 ${result.scriptCoverage.mappedBindings}/${result.scriptCoverage.inventoryBindings}`
+        : "";
       if (result.renderedNodes === 0) {
         onFailure("没有可渲染的静态图片图层");
         return;
       }
       if (!result.hasPrimaryLayer) {
         if (result.overlayOnly) {
-          setSummary(`预览回退 · ${result.renderedParticleNodes} 粒子效果 · ${result.diagnostics.length} 项诊断`);
+          setSummary(`预览回退 · ${result.renderedParticleNodes} 粒子效果${scriptSummary} · ${result.diagnostics.length} 项诊断`);
           onReady(result.renderedParticleNodes);
           return;
         }
@@ -100,7 +104,7 @@ export default function StaticSceneCanvas({ scene, analysisRef, playing, audioIn
           onFailure("WebGL 上下文不可用，已保持 Scene 预览图回退");
           return;
         }
-        setSummary(`${result.renderedImageNodes} 图片 · ${result.renderedParticleNodes} 粒子层 · ${result.diagnostics.length} 项节点诊断`);
+        setSummary(`${result.renderedImageNodes} 图片 · ${result.renderedParticleNodes} 粒子层${scriptSummary} · ${result.diagnostics.length} 项节点诊断`);
         onReady(result.renderedNodes);
       });
     }).catch((error: unknown) => {
@@ -129,6 +133,7 @@ export default function StaticSceneCanvas({ scene, analysisRef, playing, audioIn
     runtimeRef.current?.setAudioIntensity(SCENE_AUDIO_INTENSITY_SCALE[audioIntensity]);
   }, [audioIntensity]);
   useEffect(() => runtimeRef.current?.setMediaSnapshot(media), [media]);
+  useEffect(() => runtimeRef.current?.setUserPropertyValues(effectiveUserPropertyValues), [effectiveUserPropertyValues]);
 
   return <div className="static-scene-runtime">
     <canvas ref={canvasRef} className="external-visual-media static-scene-canvas" aria-label="Static Scene Runtime" />

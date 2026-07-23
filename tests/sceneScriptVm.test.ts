@@ -77,3 +77,133 @@ test("reads vector components and pure vector methods from bounded host handles"
   }, state);
   assert.deepEqual(result.value, [4, 6, 8]);
 });
+
+test("commits shared state atomically and rolls it back on a VM fault", () => {
+  const valid = compileBoundedScriptModule(`
+    export function update(value) {
+      shared.level = value;
+      return shared.level;
+    }
+  `);
+  assert.ok(valid.module, valid.reason);
+  const shared: Record<string, unknown> = {};
+  const state = createBoundedModuleState(valid.module!);
+  assert.equal(invokeBoundedScript(valid.module!, "update", { ...context(3), shared }, state).value, 3);
+  assert.equal(shared.level, 3);
+
+  const failing = compileBoundedScriptModule(`
+    export function update(value) {
+      shared.level = 9;
+      shared.level = shared.level.unsupportedMethod();
+      return value;
+    }
+  `);
+  assert.ok(failing.module, failing.reason);
+  assert.throws(() => invokeBoundedScript(failing.module!, "update", { ...context(1), shared }, createBoundedModuleState(failing.module!)));
+  assert.equal(shared.level, 3);
+});
+
+test("implements hasOwnProperty without exposing the object prototype", () => {
+  const compiled = compileBoundedScriptModule(`
+    export function applyUserProperties(changed) {
+      if (changed.hasOwnProperty("present") && !changed.hasOwnProperty("missing")) return changed.present;
+      return "invalid";
+    }
+  `);
+  assert.ok(compiled.module, compiled.reason);
+  const state = createBoundedModuleState(compiled.module!);
+  const result = invokeBoundedScript(compiled.module!, "applyUserProperties", context(undefined, 0, { changed: { present: null } }), state);
+  assert.equal(result.value, null);
+  const prototypeProbe = compileBoundedScriptModule("export function update(value) { return value.hasOwnProperty('__proto__'); }");
+  assert.ok(prototypeProbe.module, prototypeProbe.reason);
+  assert.equal(invokeBoundedScript(prototypeProbe.module!, "update", context({ present: true }), createBoundedModuleState(prototypeProbe.module!)).value, false);
+});
+
+test("lowers 16/32/64-band audio registrations to stable read-only Host handles", () => {
+  const compiled = compileBoundedScriptModule(`
+    const audio = engine.registerAudioBuffers(engine.AUDIO_RESOLUTION_32);
+    export function update(value) {
+      if (audio === audio && audio.average === audio.average && audio.average.length === 32) return audio.average[7];
+      return -1;
+    }
+  `);
+  assert.ok(compiled.module, compiled.reason);
+  assert.deepEqual(compiled.module!.hostCapabilities.audioBufferResolutions, [32]);
+  const values = new Array(32).fill(0);
+  values[7] = 0.625;
+  const result = invokeBoundedScript(compiled.module!, "update", {
+    ...context(0),
+    audioBuffers: { "32": { average: values, left: values, right: values } },
+  }, createBoundedModuleState(compiled.module!));
+  assert.equal(result.value, 0.625);
+
+  const invalid = compileBoundedScriptModule("const audio = engine.registerAudioBuffers(8); export function update() { return audio.average[0]; }");
+  assert.match(invalid.reason ?? "", /module initializer/);
+  assert.match(compileBoundedScriptModule(`
+    const audio = engine.registerAudioBuffers(engine.AUDIO_RESOLUTION_16);
+    export function update(value) { audio.average[0] = 1; return value; }
+  `).reason ?? "", /assignment target/);
+});
+
+test("allows only bounded WEMath imports and executes numeric and vector mix intrinsics", () => {
+  const compiled = compileBoundedScriptModule(`
+    import * as MathAdapter from "WEMath";
+    export function update(value) {
+      return new Vec3(MathAdapter.mix(value, [4, 8, 12], 0.25));
+    }
+  `);
+  assert.ok(compiled.module, compiled.reason);
+  assert.deepEqual(compiled.module!.hostCapabilities.weMathBindings, ["MathAdapter"]);
+  assert.deepEqual(invokeBoundedScript(compiled.module!, "update", context([0, 0, 0]), createBoundedModuleState(compiled.module!)).value, [1, 2, 3]);
+
+  const unsupported = compileBoundedScriptModule(`import * as Other from "UnknownModule"; export function update(value) { return value; }`);
+  assert.match(unsupported.reason ?? "", /module import UnknownModule is not available/);
+});
+
+test("queues only explicitly owned thisLayer mutations without changing the host snapshot", () => {
+  const source = `
+    export function cursorMove(event) {
+      thisLayer.origin = event.worldPosition.add([10, -20, 3]);
+    }
+  `;
+  assert.match(compileBoundedScriptModule(source).reason ?? "", /owned binding whitelist/);
+  const compiled = compileBoundedScriptModule(source, { writableThisLayerMembers: ["origin"] });
+  assert.ok(compiled.module, compiled.reason);
+  assert.deepEqual(compiled.module!.hostCapabilities.writableThisLayerMembers, ["origin"]);
+  const thisLayer = { origin: [100, 200, 0] };
+  const result = invokeBoundedScript(compiled.module!, "cursorMove", {
+    ...context(undefined, 0, { event: { worldPosition: [150, 160, 0] } }),
+    thisLayer,
+  }, createBoundedModuleState(compiled.module!));
+  assert.equal(result.hostMutations.length, 1);
+  assert.deepEqual({ ...result.hostMutations[0] }, { target: "thisLayer", property: "origin", value: [160, 140, 3] });
+  assert.equal(result.trace.hostWrites, 1);
+  assert.deepEqual(thisLayer.origin, [100, 200, 0]);
+
+  const unrelated = compileBoundedScriptModule(
+    "export function cursorMove(event) { thisLayer.visible = false; }",
+    { writableThisLayerMembers: ["origin"] },
+  );
+  assert.match(unrelated.reason ?? "", /owned binding whitelist/);
+});
+
+test("exposes bounded NanoMusic media aliases as read-only VM Host snapshots", () => {
+  const compiled = compileBoundedScriptModule(`
+    export function update(value) {
+      if (engine.nanoMusic.title === engine.mediaPlaybackState.track) return engine.nanoMusic.progress;
+      return -1;
+    }
+  `);
+  assert.ok(compiled.module, compiled.reason);
+  const media = { title: "Nano Track", track: "Nano Track", progress: 0.375 };
+  const result = invokeBoundedScript(compiled.module!, "update", {
+    ...context(0),
+    media,
+  }, createBoundedModuleState(compiled.module!));
+  assert.equal(result.value, 0.375);
+  assert.deepEqual(media, { title: "Nano Track", track: "Nano Track", progress: 0.375 });
+  assert.match(
+    compileBoundedScriptModule("export function update(value) { engine.nanoMusic.title = 'spoofed'; return value; }").reason ?? "",
+    /assignment target/,
+  );
+});

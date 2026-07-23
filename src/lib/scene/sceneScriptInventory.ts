@@ -60,6 +60,8 @@ const CORE_HOST_REFERENCES = new Set([
   "engine.frametime", "engine.runtime", "engine.timeOfDay", "engine.screenResolution", "engine.canvasSize",
   "engine.userProperties", "thisLayer.origin", "thisLayer.angles", "thisLayer.scale", "thisLayer.visible",
   "thisLayer.parallaxDepth", "thisLayer.name", "input.cursorScreenPosition", "input.cursorWorldPosition",
+  "thisScene.getLayer",
+  "thisScene.getLayerCount",
 ]);
 
 const isRecord = (value: unknown): value is JsonRecord => typeof value === "object" && value !== null && !Array.isArray(value);
@@ -175,7 +177,7 @@ function scanBinding(binding: RawBinding, index: number): SceneScriptBindingInve
   if ([...exportedEvents].some((name) => /^cursor(?:Enter|Leave|Move|Down|Up|Click)$/.test(name)) || hasHostPrefix("input.")) capabilities.add("script-input");
   if (exportedEvents.has("applyUserProperties") || hostReferences.includes("engine.userProperties") || /\bscriptProperties\b/.test(code)) capabilities.add("script-user-properties");
   if (/\b(?:media(?:Properties|PlaybackState)?|registerMedia[A-Za-z]*|track|album|artist|playback|timeline|lyric|nanoMusic)\b/i.test(code) && hasHostPrefix("engine.")) capabilities.add("script-media");
-  if (hasHostPrefix("thisScene.") || /\b(?:createLayer|setParent|createObject|createParticleSystem)\b/.test(code)) capabilities.add("script-dynamic-scene");
+  if (propertyWrites.some((write) => write.startsWith("thisScene.")) || /\b(?:createLayer|setParent|createObject|createParticleSystem)\b/.test(code)) capabilities.add("script-dynamic-scene");
   const translated = recognizeDynamicTextBinding(source, binding.scriptProperties) !== undefined;
   if (translated || (hostReferences.length === 0 && imports.length === 0 && exportedEvents.has("update"))) capabilities.add("script-static-value");
   const deferredReferences = hostReferences.filter((reference) => !CORE_HOST_REFERENCES.has(reference) && !reference.startsWith("shared."));

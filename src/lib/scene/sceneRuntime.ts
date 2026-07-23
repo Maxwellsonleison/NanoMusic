@@ -4,7 +4,8 @@ import { evaluateIrisOffset, evaluateProperty, isBuiltinEffectEnabled, partition
 import { evaluateDynamicText } from "./sceneDynamicText.ts";
 import type { SceneAudioFrame } from "./sceneAudioBridge";
 import { silentSceneAudioFrame } from "./sceneAudioBridge";
-import { SceneScriptCoreRuntime } from "./sceneScriptCore.ts";
+import { buildSceneScriptCoverageReport, SceneScriptCoreRuntime } from "./sceneScriptCore.ts";
+import type { SceneScriptCoverageReport } from "./sceneScriptCore.ts";
 import { createSceneScriptMediaSnapshot } from "./sceneScriptCompatibility.ts";
 import type { SceneScriptMediaSnapshot } from "./sceneScriptCompatibility.ts";
 
@@ -21,6 +22,7 @@ export type RuntimeLoadResult = {
   renderedParticleNodes: number;
   hasPrimaryLayer: boolean;
   overlayOnly: boolean;
+  scriptCoverage: SceneScriptCoverageReport;
   diagnostics: SceneDiagnostic[];
 };
 
@@ -292,6 +294,35 @@ export class SceneRuntime {
     }
     this.scriptCore.reset(ir.scriptInventory, ir.userPropertyValues);
     this.scriptCore.setMediaSnapshot(this.mediaSnapshot);
+    const registeredNodeIds = new Set([
+      ...imageNodes.map((node) => node.id),
+      ...groupNodes.map((node) => node.id),
+      ...particleNodes.map((node) => node.id),
+      ...audioNodes.map((node) => node.id),
+    ]);
+    for (const node of ir.nodes) {
+      if (registeredNodeIds.has(node.id)) this.scriptCore.registerNodeIdentity(node.id, node.name, {}, node.kind);
+    }
+    for (const node of imageNodes) this.scriptCore.registerNodeIdentity(node.id, node.name, {
+      visible: evaluateProperty(node.visible, 0, this.userPropertyValues),
+      origin: evaluateProperty(node.position, 0, this.userPropertyValues),
+      scale: evaluateProperty(node.scale, 0, this.userPropertyValues),
+      angles: evaluateProperty(node.rotation, 0, this.userPropertyValues),
+      opacity: evaluateProperty(node.opacity, 0, this.userPropertyValues),
+      color: evaluateProperty(node.color, 0, this.userPropertyValues),
+      brightness: evaluateProperty(node.brightness, 0, this.userPropertyValues),
+    }, node.kind);
+    for (const node of groupNodes) this.scriptCore.registerNodeIdentity(node.id, node.name, {
+      visible: evaluateProperty(node.visible, 0, this.userPropertyValues),
+      origin: evaluateProperty(node.position, 0, this.userPropertyValues),
+      scale: evaluateProperty(node.scale, 0, this.userPropertyValues),
+      angles: evaluateProperty(node.rotation, 0, this.userPropertyValues),
+    }, node.kind);
+    for (const node of particleNodes) this.scriptCore.registerNodeIdentity(node.id, node.name, {
+      visible: evaluateProperty(node.visible, 0, this.userPropertyValues),
+      origin: evaluateProperty(node.position, 0, this.userPropertyValues),
+    }, node.kind);
+    for (const node of audioNodes) this.scriptCore.registerNodeIdentity(node.id, node.name, {}, node.kind);
     const scriptRegistrations = imageNodes.flatMap((node) => [
       this.scriptCore.register(node.id, ["visible"], node.visible),
       this.scriptCore.register(node.id, ["position", "origin"], node.position),
@@ -312,21 +343,38 @@ export class SceneRuntime {
       this.scriptCore.register(node.id, ["position", "origin"], node.position),
     ])).filter((registration) => registration !== undefined);
     const mappedScripts = scriptRegistrations.filter((registration) => registration.status === "mapped");
-    const mappedAudioScripts = mappedScripts.filter((registration) => registration.profile === "audio-response-16");
+    const mappedAudioScripts = mappedScripts.filter((registration) => registration.profile === "audio-host-vm");
     const mappedInputScripts = mappedScripts.filter((registration) => registration.profile === "origin-drag" || registration.profile === "input-event-vm");
     const mappedHoverScripts = mappedScripts.filter((registration) => registration.profile === "hover-scale");
     const mappedMediaScripts = mappedScripts.filter((registration) => registration.profile === "media-text" || registration.profile === "media-playback" || registration.profile === "media-timeline" || registration.profile === "media-event-vm");
     const mappedAudioClickScripts = mappedScripts.filter((registration) => registration.profile === "double-click-audio");
     const deferredScripts = scriptRegistrations.filter((registration) => registration.status === "deferred");
     const rejectedScripts = scriptRegistrations.filter((registration) => registration.status === "rejected");
-    if (mappedScripts.length > 0) diagnostics.push({ code: "SceneScriptCoreMapped", severity: "warning", message: `已将 ${mappedScripts.length} 个属性绑定映射到受限 SceneScript Core；生产渲染采用帧同步时钟，并保留 Shadow State 和绑定级写回。` });
-    if (mappedAudioScripts.length > 0) diagnostics.push({ code: "SceneScriptAudioMapped", severity: "warning", message: `其中 ${mappedAudioScripts.length} 个绑定使用受限 16-band Audio Response profile，由 NanoMusic 频谱桥提供数据。` });
-    if (mappedInputScripts.length > 0) diagnostics.push({ code: "SceneScriptInputMapped", severity: "warning", message: `其中 ${mappedInputScripts.length} 个绑定使用受限拖拽或输入事件 VM；仅命中所属图层时分发指针事件，thisLayer/input 保持只读。` });
-    if (mappedHoverScripts.length > 0) diagnostics.push({ code: "SceneScriptHoverMapped", severity: "warning", message: `其中 ${mappedHoverScripts.length} 个 scale 绑定使用受限 WEMath 悬停插值 profile。` });
-    if (mappedMediaScripts.length > 0) diagnostics.push({ code: "SceneScriptMediaMapped", severity: "warning", message: `其中 ${mappedMediaScripts.length} 个媒体绑定使用 NanoMusic 应用内媒体快照与受限事件，不读取系统媒体会话。` });
+    const scriptCoverage = buildSceneScriptCoverageReport(ir.scriptInventory, scriptRegistrations);
+    if (mappedScripts.length > 0) diagnostics.push({ code: "SceneScriptCoreMapped", severity: "warning", message: `已将 ${mappedScripts.length} 个属性绑定映射到受限 SceneScript Core；支持用户属性事件、有界 shared 和只读 getLayer，仍仅允许绑定级写回。` });
+    if (mappedAudioScripts.length > 0) diagnostics.push({ code: "SceneScriptAudioMapped", severity: "warning", message: `其中 ${mappedAudioScripts.length} 个绑定通过只读 Audio Host Adapter 进入 Opcode VM，支持 16/32/64 频段且仅使用 NanoMusic 当前曲目频谱。` });
+    if (mappedInputScripts.length > 0) diagnostics.push({ code: "SceneScriptInputMapped", severity: "warning", message: `其中 ${mappedInputScripts.length} 个绑定使用受限拖拽或输入事件 VM；仅命中所属图层时分发指针事件，thisLayer 写入仅能进入绑定所有权队列。` });
+    if (mappedHoverScripts.length > 0) diagnostics.push({ code: "SceneScriptHoverMapped", severity: "warning", message: `其中 ${mappedHoverScripts.length} 个 scale 绑定已将 WEMath 悬停插值编译为 Opcode VM Intrinsic。` });
+    if (mappedMediaScripts.length > 0) diagnostics.push({ code: "SceneScriptMediaMapped", severity: "warning", message: `其中 ${mappedMediaScripts.length} 个媒体绑定通过只读 Media Host 与事件进入 Opcode VM，仅使用 NanoMusic 应用内媒体快照，不读取系统媒体会话。` });
     if (mappedAudioClickScripts.length > 0) diagnostics.push({ code: "SceneScriptAudioClickMapped", severity: "warning", message: `其中 ${mappedAudioClickScripts.length} 个双击绑定可切换独立 Scene 音效；该音效不会进入 NanoMusic 音乐频谱。` });
     if (deferredScripts.length > 0) diagnostics.push({ code: "SceneScriptCoreDeferred", severity: "warning", message: `${deferredScripts.length} 个脚本绑定超出首版 Core 语法或 Host API 白名单，继续使用静态值。` });
     if (rejectedScripts.length > 0) diagnostics.push({ code: "SceneScriptCoreRejected", severity: "warning", message: `${rejectedScripts.length} 个脚本绑定命中拒绝策略，未进入执行器。` });
+    if (scriptCoverage.inventoryBindings > 0) diagnostics.push({
+      code: "SceneScriptCoverage",
+      severity: "warning",
+      message: `SceneScript 覆盖：${scriptCoverage.mappedBindings}/${scriptCoverage.inventoryBindings} 映射（Opcode VM ${scriptCoverage.opcodeVmBindings}，Legacy Runtime ${scriptCoverage.legacyRuntimeBindings}，profile 编译器 ${scriptCoverage.profileFastCompilerBindings}，静态翻译 ${scriptCoverage.translatedStaticFallback}，延后 ${scriptCoverage.deferredBindings}，拒绝 ${scriptCoverage.rejectedBindings}）。`,
+    });
+    const sceneQueryDiagnostics = this.scriptCore.sceneQueryDiagnostics;
+    if (sceneQueryDiagnostics.duplicateLayerNames.length > 0) diagnostics.push({
+      code: "SceneScriptDuplicateLayerNames",
+      severity: "warning",
+      message: `${sceneQueryDiagnostics.duplicateLayerNames.length} 个 Scene 图层名称重复；getLayer(name) 按原始场景顺序返回首个图层。`,
+    });
+    if (sceneQueryDiagnostics.truncated) diagnostics.push({
+      code: "SceneScriptLayerQueryLimit",
+      severity: "warning",
+      message: `SceneScript 图层查询限制为前 ${sceneQueryDiagnostics.indexedLayers} 层，共 ${sceneQueryDiagnostics.totalLayers} 层；超出部分不暴露给脚本。`,
+    });
     this.scriptCore.advance(0, new Date(), this.audioFrame, this.audioIntensity);
     for (const node of imageNodes) applyEffectScriptBindings(node, 0, this.userPropertyValues);
     const loader = new THREE.TextureLoader();
@@ -894,6 +942,7 @@ export class SceneRuntime {
       renderedParticleNodes: this.particleNodes.size,
       hasPrimaryLayer,
       overlayOnly,
+      scriptCoverage,
       diagnostics,
     };
   }
@@ -936,6 +985,33 @@ export class SceneRuntime {
   setMediaSnapshot(snapshot: Partial<SceneScriptMediaSnapshot>) {
     this.mediaSnapshot = createSceneScriptMediaSnapshot(snapshot);
     if (this.scriptCore.setMediaSnapshot(this.mediaSnapshot)) {
+      this.applyFrame();
+      this.render();
+    }
+  }
+
+  setUserPropertyValues(values: Readonly<Record<string, unknown>>) {
+    this.userPropertyValues = { ...values };
+    for (const { source } of this.nodes.values()) this.scriptCore.registerNodeIdentity(source.id, source.name, {
+      visible: evaluateProperty(source.visible, this.elapsedSeconds, this.userPropertyValues),
+      origin: evaluateProperty(source.position, this.elapsedSeconds, this.userPropertyValues),
+      scale: evaluateProperty(source.scale, this.elapsedSeconds, this.userPropertyValues),
+      angles: evaluateProperty(source.rotation, this.elapsedSeconds, this.userPropertyValues),
+      opacity: evaluateProperty(source.opacity, this.elapsedSeconds, this.userPropertyValues),
+      color: evaluateProperty(source.color, this.elapsedSeconds, this.userPropertyValues),
+      brightness: evaluateProperty(source.brightness, this.elapsedSeconds, this.userPropertyValues),
+    }, source.kind);
+    for (const { source } of this.groupNodes.values()) this.scriptCore.registerNodeIdentity(source.id, source.name, {
+      visible: evaluateProperty(source.visible, this.elapsedSeconds, this.userPropertyValues),
+      origin: evaluateProperty(source.position, this.elapsedSeconds, this.userPropertyValues),
+      scale: evaluateProperty(source.scale, this.elapsedSeconds, this.userPropertyValues),
+      angles: evaluateProperty(source.rotation, this.elapsedSeconds, this.userPropertyValues),
+    }, source.kind);
+    for (const { source } of this.particleNodes.values()) this.scriptCore.registerNodeIdentity(source.id, source.name, {
+      visible: evaluateProperty(source.visible, this.elapsedSeconds, this.userPropertyValues),
+      origin: evaluateProperty(source.position, this.elapsedSeconds, this.userPropertyValues),
+    }, source.kind);
+    if (this.scriptCore.setUserPropertyValues(this.userPropertyValues)) {
       this.applyFrame();
       this.render();
     }
