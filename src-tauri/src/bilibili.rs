@@ -37,7 +37,7 @@ pub struct BilibiliVideoInfo {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename = "snake_case")]
+#[serde(rename_all = "snake_case")]
 pub enum BilibiliDownloadStatus {
     Queued,
     Downloading,
@@ -48,6 +48,7 @@ pub enum BilibiliDownloadStatus {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct BilibiliDownloadTask {
     pub id: String,
     pub bvid: String,
@@ -74,6 +75,7 @@ pub struct BilibiliDownloadTask {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct BilibiliDownloadSettings {
     #[serde(default)]
     pub directory: String,
