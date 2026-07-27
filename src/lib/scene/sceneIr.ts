@@ -34,6 +34,7 @@ export type BuiltinEffectIR = (
   | { kind: "iris"; profile: "standard" | "movement-noise"; speed: number; roughness: number; noiseAmount: number; scale: [number, number]; phase: number; maskTextureId: string }
   | { kind: "water-wave"; speed: number; scale: number; exponent: number; strength: number; direction: number; maskTextureId: string }
   | { kind: "foliage-sway"; speed: number; strength: number; phase: number; power: number; noiseScale: number; ratio: number; direction: number; maskTextureId: string }
+  | { kind: "swing"; speed: number; amount: number; phase: number; center: number; feather: number; point0: [number, number]; point1: [number, number]; size: number; maskTextureId: string }
   | { kind: "water-ripple"; animationSpeed: number; scale: number; scrollSpeed: number; direction: number; ratio: number; strength: number; maskTextureId: string; normalTextureId: string }
   | { kind: "water-flow"; speed: number; feather: number; phaseScale: number; strength: number; flowTextureId: string; phaseTextureId: string }
   | { kind: "glitter"; speed: number; density: number; scale: number; opacity: number; color: [number, number, number]; maskTextureId?: string }
@@ -72,7 +73,7 @@ export function segmentOrderedLayerEffects(effects: BuiltinEffectIR[], enabledEf
             ? "blur"
           : effect.kind === "blur-precise"
             ? "blur-precise"
-        : ["iris", "water-wave", "foliage-sway", "water-ripple"].includes(effect.kind)
+        : ["iris", "water-wave", "foliage-sway", "swing", "water-ripple"].includes(effect.kind)
           ? "displacement"
           : undefined;
     if (!kind) continue;
@@ -92,6 +93,14 @@ export type SpriteSequenceIR = {
   textureSize?: [number, number];
   totalDuration?: number;
   frames?: SpriteSequenceFrameIR[];
+};
+export type PuppetAnimationLayerIR = {
+  animationId: number;
+  name?: string;
+  rate: RuntimeProperty<number>;
+  blend: RuntimeProperty<number>;
+  visible: RuntimeProperty<boolean>;
+  additive: boolean;
 };
 export type ParticlePresetIR = {
   renderer: { kind: "sprite" } | { kind: "sprite-trail"; length: number; minLength: number; maxLength: number };
@@ -142,6 +151,8 @@ export type ImageNodeIR = {
   effects: BuiltinEffectIR[];
   sequence?: SpriteSequenceIR;
   puppetPath?: string;
+  puppetCropOffset?: [number, number];
+  puppetAnimationLayers?: PuppetAnimationLayerIR[];
   rasterText?: {
     value: string;
     fontPath?: string;
@@ -250,6 +261,22 @@ function vec3(value: unknown, fallback: [number, number, number]): [number, numb
 
 function vec2(value: unknown, fallback: [number, number]): [number, number] {
   return vector(value, 2, fallback) as [number, number];
+}
+
+function puppetAnimationLayers(value: unknown): PuppetAnimationLayerIR[] {
+  const records = Array.isArray(value) ? value.filter(isRecord) : isRecord(value) ? [value] : [];
+  return records.slice(0, 32).flatMap((layer) => {
+    const animationId = Math.floor(finite(layer.animation, -1));
+    if (animationId < 0) return [];
+    return [{
+      animationId,
+      name: typeof layer.name === "string" ? layer.name : undefined,
+      rate: runtimeProperty(layer.rate, 1, (candidate, fallback) => Math.min(8, Math.max(0, finite(candidate, fallback)))),
+      blend: runtimeProperty(layer.blend, 1, (candidate, fallback) => Math.min(1, Math.max(0, finite(candidate, fallback)))),
+      visible: runtimeProperty(layer.visible, true, (candidate, fallback) => typeof candidate === "boolean" ? candidate : fallback),
+      additive: layer.additive === true,
+    }];
+  });
 }
 
 function decodeUserPropertyValue<T>(value: unknown, fallback: T): T {
@@ -591,6 +618,25 @@ function builtinEffects(object: JsonRecord, nodeId: string, diagnostics: SceneDi
         flowTextureId,
         phaseTextureId,
       });
+    } else if (/(?:^|\/)swing(?:\/|$)/.test(file)) {
+      const textures = Array.isArray(firstPass.textures) ? firstPass.textures : [];
+      const maskTextureId = effectTextureId(textures[1]);
+      if (!maskTextureId) {
+        diagnostics.push({ code: "SwingMaskMissing", severity: "warning", nodeId, message: `节点 ${nodeId} 的 Swing 缺少位移遮罩，已隔离该效果。` });
+        continue;
+      }
+      result.push({
+        kind: "swing",
+        speed: Math.min(10, Math.max(0, finite(constants.speed, 1))),
+        amount: Math.min(1, Math.max(-1, finite(constants.amount, 0.1))),
+        phase: Math.min(Math.PI * 4, Math.max(-Math.PI * 4, finite(constants.phase, 0))),
+        center: Math.min(8, Math.max(0.1, finite(constants.center, 1))),
+        feather: Math.min(1, Math.max(0.0001, finite(constants.feather, 0.01))),
+        point0: vec2(constants.point0, [0.5, 0]),
+        point1: vec2(constants.point1, [0.5, 0]),
+        size: Math.min(4, Math.max(0.0001, finite(constants.size, 1))),
+        maskTextureId,
+      });
     } else if (/(?:^|\/)shake(?:\/|$)/.test(file)) {
       const combos = isRecord(firstPass.combos) ? firstPass.combos : {};
       const audioProcessing = Math.floor(finite(combos.AUDIOPROCESSING ?? combos.audioprocessing, 0));
@@ -677,12 +723,15 @@ function builtinEffects(object: JsonRecord, nodeId: string, diagnostics: SceneDi
       const castConstants = isRecord(castPass.constantshadervalues) ? castPass.constantshadervalues : {};
       const castCombos = isRecord(castPass.combos) ? castPass.combos : {};
       const caster = Math.floor(finite(castCombos.CASTER ?? castCombos.caster, 0));
-      if (caster !== 0) {
+      if (caster < 0 || caster > 1) {
         diagnostics.push({ code: "GodRaysCasterUnsupported", severity: "warning", nodeId, message: `节点 ${nodeId} 的 GodRays 使用方向投射模式，已隔离该效果。` });
         continue;
       }
       const textures = Array.isArray(firstPass.textures) ? firstPass.textures : [];
-      const center = vec2(castConstants.center, [0.5, 0.5]);
+      const direction = finite(castConstants.direction, 0);
+      const center = caster === 1
+        ? [0.5 - Math.cos(direction) * 3, 0.5 - Math.sin(direction) * 3] as [number, number]
+        : vec2(castConstants.center, [0.5, 0.5]);
       const color = vec3(castConstants.color, [1, 1, 1]);
       const sampleMode = Math.floor(finite(castCombos.SAMPLES ?? castCombos.samples, 0));
       result.push({
@@ -692,13 +741,14 @@ function builtinEffects(object: JsonRecord, nodeId: string, diagnostics: SceneDi
         noiseScale: Math.min(10, Math.max(0.01, finite(constants.noisescale, 3))),
         noiseSmoothness: Math.min(0.5, Math.max(0.01, finite(constants.noisesmoothness, 0.2))),
         noiseSpeed: Math.min(1, Math.max(0.01, finite(constants.noisespeed, 0.15))),
-        center: [Math.min(3, Math.max(-2, center[0])), Math.min(3, Math.max(-2, center[1]))],
+        center: [Math.min(4.5, Math.max(-3.5, center[0])), Math.min(4.5, Math.max(-3.5, center[1]))],
         rayLength: Math.min(1, Math.max(0.01, finite(castConstants.raylength, 0.5))),
         intensity: Math.min(2, Math.max(0.01, finite(castConstants.rayintensity, 1))),
         color: color.map((channel) => Math.min(4, Math.max(0, channel))) as [number, number, number],
         samples: sampleMode === 1 ? 50 : 30,
         maskTextureId: effectTextureId(textures[1]),
       });
+      if (caster === 1) diagnostics.push({ code: "GodRaysDirectionalApproximated", severity: "warning", nodeId, message: `节点 ${nodeId} 的方向 GodRays 已映射为画布外投射中心。` });
     }
     if (gate && result.length > resultStart) {
       for (let index = resultStart; index < result.length; index += 1) result[index] = { ...result[index], gate };
@@ -990,6 +1040,20 @@ function nodeType(object: JsonRecord) {
   return String(object.type ?? "unknown").toLowerCase();
 }
 
+function isEffectMaterialPath(path: string) {
+  const normalized = path.replaceAll("\\", "/").replace(/^\/+/, "").toLocaleLowerCase();
+  return normalized.startsWith("effects/") || normalized.includes("/effects/");
+}
+
+function baseTexturePath(material: SceneManifest["dependencies"]["materials"][number] | undefined) {
+  if (!material) return undefined;
+  const visibleTextures = material.textures.filter((texture) => !texture.slot.startsWith("node:"));
+  return visibleTextures.find((texture) => texture.slot.toLocaleLowerCase() === "pass0[0]")?.path
+    ?? visibleTextures.find((texture) => /(?:albedo|diffuse|base|color|image|texture)/i.test(texture.slot)
+      && !/(?:mask|normal|flow|phase|depth|noise|lut)/i.test(texture.slot))?.path
+    ?? visibleTextures[0]?.path;
+}
+
 export function parseSceneIr(
   source: unknown,
   manifest?: SceneManifest,
@@ -1029,13 +1093,6 @@ export function parseSceneIr(
     const object = isRecord(raw) ? raw : {};
     return object.parent === undefined || object.parent === null ? [] : [String(object.parent)];
   }));
-  const primaryLayerId = rawObjects.reduce<{ id: string; area: number } | undefined>((best, raw, index) => {
-    const object = isRecord(raw) ? raw : {};
-    if (nodeType(object) !== "image") return best;
-    const size = vec2(isRecord(object.size) ? object.size.value : object.size, [0, 0]);
-    const area = Math.max(0, size[0]) * Math.max(0, size[1]);
-    return !best || area > best.area ? { id: String(object.id ?? object.name ?? `node-${index}`), area } : best;
-  }, undefined)?.id;
   const nodes = rawObjects.map((raw, index): SceneNodeIR => {
     const object = isRecord(raw) ? raw : {};
     const sourceType = nodeType(object);
@@ -1180,7 +1237,10 @@ export function parseSceneIr(
         loop: String(object.playbackmode ?? "single").toLowerCase() === "loop",
       };
     }
-    if (referencedParentIds.has(id)) {
+    // Wallpaper Engine allows a visual layer to parent other layers. Treating
+    // every referenced parent as a transform-only group drops the parent's own
+    // image (notably the body layer in character-sheet scenes).
+    if (referencedParentIds.has(id) && sourceType !== "image") {
       diagnostics.push({ code: "TransformGroupMapped", severity: "warning", nodeId: id, message: `节点 ${name ?? id} 已映射为安全变换组。` });
       return {
         kind: "group",
@@ -1199,9 +1259,9 @@ export function parseSceneIr(
       return { kind: "unsupported", id, name, sourceType, reason: "Static runtime only accepts image nodes." };
     }
     const dependency = dependencyByNode.get(id);
-    const baseMaterialPath = dependency?.materials.find((path) => !path.toLocaleLowerCase().startsWith("materials/effects/"));
+    const baseMaterialPath = dependency?.materials.find((path) => !isEffectMaterialPath(path));
     const baseMaterial = baseMaterialPath ? materialByPath.get(baseMaterialPath.toLocaleLowerCase()) : undefined;
-    const textureId = baseMaterial?.textures.find((texture) => !texture.slot.startsWith("node:"))?.path;
+    const textureId = baseTexturePath(baseMaterial);
     if (!textureId) {
       diagnostics.push({ code: "NodeTextureUnresolved", severity: "warning", nodeId: id, message: `节点 ${name ?? id} 无法解析基础纹理，已隔离。` });
       return { kind: "unsupported", id, name, sourceType, reason: "Base texture could not be resolved." };
@@ -1228,14 +1288,13 @@ export function parseSceneIr(
         return { kind: "unsupported", id, name, sourceType, reason: "SpriteSheet grid could not be inferred safely." };
       }
     }
-    if (dependency?.puppetPath) {
+    const parsedPuppetLayers = puppetAnimationLayers(object.animationlayers);
+    if (dependency?.puppetPath && sequence) {
       diagnostics.push({
-        code: sequence ? "PuppetSpriteSheetFallback" : "PuppetStaticFallback",
+        code: "PuppetSpriteSheetFallback",
         severity: "warning",
         nodeId: id,
-        message: sequence
-          ? `节点 ${name ?? id} 的 Puppet 使用规则帧序列降级；尚未执行 ${dependency.puppetPath} 的 MDLV 网格变形。`
-          : `节点 ${name ?? id} 的 Puppet 使用静态基础纹理降级；尚未执行 ${dependency.puppetPath} 的 MDLV 网格变形。`,
+        message: `节点 ${name ?? id} 的 Puppet 声明了规则帧序列；运行时将优先使用帧序列兼容路径。`,
       });
     }
     if (dependency?.compatibility === "unsupported") {
@@ -1282,6 +1341,8 @@ export function parseSceneIr(
       effects: builtinEffects(object, id, diagnostics),
       sequence,
       puppetPath: dependency?.puppetPath,
+      puppetCropOffset: dependency?.cropOffset,
+      puppetAnimationLayers: parsedPuppetLayers,
     };
   });
   const expandedNodes = [...nodes];
@@ -1374,6 +1435,11 @@ export function parseSceneIr(
     const presetRecord = particlePresetByPath.get(node.presetPath.toLowerCase());
     if (isRecord(presetRecord)) appendParticleChildren(node, presetRecord, 1, new Set([node.presetPath.toLowerCase()]));
   }
+  const primaryLayerId = expandedNodes.reduce<{ id: string; area: number } | undefined>((best, node) => {
+    if (node.kind !== "image" || node.rasterText || !evaluateProperty(node.visible, 0, userPropertyValues)) return best;
+    const area = Math.max(0, node.size[0]) * Math.max(0, node.size[1]);
+    return !best || area > best.area ? { id: node.id, area } : best;
+  }, undefined)?.id;
   return { version: typeof source.version === "number" ? source.version : undefined, designSize, clearColor, primaryLayerId, nodes: expandedNodes, diagnostics, scriptInventory, userProperties, userPropertyValues };
 }
 

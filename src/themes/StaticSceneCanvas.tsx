@@ -63,7 +63,7 @@ export default function StaticSceneCanvas({ scene, analysisRef, playing, audioIn
     const artifacts = new Map<string, { id: string; url: string; channelUrl?: string; colorSpace: string }>();
     for (const asset of scene.manifest.assets) {
       if (!asset.texture) {
-        if (/\.(?:mp3|ogg|wav|m4a|aac|flac)$/i.test(asset.path)) {
+        if (/\.(?:mp3|ogg|wav|m4a|aac|flac|mdl)$/i.test(asset.path)) {
           const url = sceneCacheFileUrl(scene.rootDir, asset.path);
           if (url) artifacts.set(asset.path.toLocaleLowerCase(), { id: asset.path, url, colorSpace: "linear" });
         }

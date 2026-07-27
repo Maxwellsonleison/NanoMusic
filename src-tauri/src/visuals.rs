@@ -24,7 +24,7 @@ use crate::{
 };
 
 const MANIFEST_LIMIT: u64 = 1024 * 1024;
-const SCENE_MANIFEST_VERSION: u32 = 9;
+const SCENE_MANIFEST_VERSION: u32 = 10;
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -154,6 +154,9 @@ struct NodeDependency {
     resource_path: Option<String>,
     #[serde(default)]
     puppet_path: Option<String>,
+    visual_kind: String,
+    #[serde(default)]
+    crop_offset: Option<[f64; 2]>,
     materials: Vec<String>,
     shaders: Vec<String>,
     compatibility: String,
@@ -840,6 +843,21 @@ fn analyze_dependencies(
             .and_then(|resource| resource.get("puppet"))
             .and_then(Value::as_str)
             .map(|path| canonical_asset_path(&asset_paths, path, "models/", ".mdl"));
+        let crop_offset = resource.as_ref().and_then(|resource| {
+            let value = resource.get("cropoffset")?;
+            let components: Vec<f64> = if let Some(value) = value.as_str() {
+                value
+                    .split_whitespace()
+                    .filter_map(|item| item.parse().ok())
+                    .collect()
+            } else if let Some(values) = value.as_array() {
+                values.iter().filter_map(Value::as_f64).collect()
+            } else {
+                Vec::new()
+            };
+            (components.len() >= 2 && components[0].is_finite() && components[1].is_finite())
+                .then_some([components[0], components[1]])
+        });
         let mut node_materials = Vec::new();
         if let Some(resource) = resource.as_ref() {
             if let Some(material) = resource.get("material").and_then(Value::as_str) {
@@ -936,11 +954,29 @@ fn analyze_dependencies(
         } else {
             "fully-supported"
         };
+        let visual_kind = if puppet_path.is_some() {
+            "puppet-mesh"
+        } else if roles.contains("composition") {
+            "composition"
+        } else if node.get("sequence").is_some()
+            || node_materials.iter().any(|path| {
+                material_index
+                    .get(&path.to_ascii_lowercase())
+                    .is_some_and(|index| materials[*index].sprite_sheet)
+            })
+        {
+            "sprite-sequence"
+        } else {
+            "static-raster"
+        }
+        .to_string();
         nodes.push(NodeDependency {
             id,
             name,
             resource_path,
             puppet_path,
+            visual_kind,
+            crop_offset,
             materials: node_materials,
             shaders: node_shaders,
             compatibility: compatibility.to_string(),
@@ -1686,7 +1722,7 @@ mod tests {
         fs::create_dir_all(root.join("materials")).unwrap();
         fs::write(
             root.join("models/rapi.json"),
-            r#"{"material":"materials/rapi.json","puppet":"models/rapi_puppet.mdl"}"#,
+            r#"{"material":"materials/rapi.json","puppet":"models/rapi_puppet.mdl","cropoffset":"811 -38.5"}"#,
         )
         .unwrap();
         fs::write(
@@ -1728,6 +1764,8 @@ mod tests {
             dependencies.nodes[0].puppet_path.as_deref(),
             Some("models/rapi_puppet.mdl")
         );
+        assert_eq!(dependencies.nodes[0].visual_kind, "puppet-mesh");
+        assert_eq!(dependencies.nodes[0].crop_offset, Some([811.0, -38.5]));
         assert_eq!(
             dependencies.nodes[0].compatibility,
             "supported-with-effect-fallback"

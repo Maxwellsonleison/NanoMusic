@@ -178,6 +178,33 @@ test("infers a material-declared Puppet sprite sheet only from an exact texture 
   assert.ok(ir.diagnostics.some((diagnostic) => diagnostic.code === "PuppetSpriteSheetFallback"));
 });
 
+test("preserves bounded Puppet animation layer controls for the runtime", () => {
+  const puppetManifest = {
+    dependencies: {
+      nodes: [{ id: "107", materials: ["materials/eyes.json"], puppetPath: "models/eyes_puppet.mdl", visualKind: "puppet-mesh", cropOffset: [31.5, -12], compatibility: "supported-with-effect-fallback" }],
+      materials: [{
+        path: "materials/eyes.json", blendMode: "translucent",
+        textures: [{ path: "materials/eyes.tex", slot: "pass0[0]" }], shaders: [], referencedByNodes: ["107"],
+      }],
+    },
+  } as never;
+  const ir = parseSceneIr({ objects: [{
+    id: 107,
+    image: "models/eyes.json",
+    size: "176 183",
+    animationlayers: [{ animation: 274, name: "blink", rate: { user: "blinkRate", value: 1 }, blend: 0.75, visible: true, additive: false }],
+  }] }, puppetManifest, {}, { blinkRate: { type: "slider", value: 1.2 } } as never);
+  const node = ir.nodes[0];
+  assert.equal(node.kind, "image");
+  if (node.kind !== "image") return;
+  assert.equal(node.puppetPath, "models/eyes_puppet.mdl");
+  assert.deepEqual(node.puppetCropOffset, [31.5, -12]);
+  assert.equal(node.puppetAnimationLayers?.[0]?.animationId, 274);
+  assert.deepEqual(node.puppetAnimationLayers?.[0]?.rate, { kind: "user-property", defaultValue: 1, propertyName: "blinkRate" });
+  assert.deepEqual(node.puppetAnimationLayers?.[0]?.blend, { kind: "constant", value: 0.75 });
+  assert.equal(ir.diagnostics.some((diagnostic) => diagnostic.code === "PuppetStaticFallback"), false);
+});
+
 test("prefers TEXS frame rectangles and variable durations over grid FPS inference", () => {
   const texsManifest = {
     assets: [{ path: "materials/c010_idle00.tex", texture: {
@@ -302,6 +329,54 @@ test("maps masked foliage, Glitter, and GodRays fallback while honoring effect v
   assert.match(ir.diagnostics.find((item) => item.code === "BuiltinEffectMapped")?.message ?? "", /foliage-sway, glitter, god-rays/);
 });
 
+test("maps a bounded masked Swing layer deformation", () => {
+  const ir = parseSceneIr({ objects: [{
+    id: 16,
+    image: "models/bg.json",
+    effects: [{
+      file: "effects/swing/effect.json",
+      passes: [{
+        constantshadervalues: { amount: 0.15, center: 1.7857699, feather: 0.01, phase: 0, point0: "0.76329 0.00244", point1: "0.81797 -0.01991", size: 0.21052422, speed: 1.26 },
+        textures: [null, "masks/swing_mask"],
+      }],
+    }],
+  }] }, manifest);
+  const node = ir.nodes[0];
+  assert.equal(node.kind, "image");
+  if (node.kind !== "image") return;
+  assert.deepEqual(node.effects, [{
+    kind: "swing",
+    speed: 1.26,
+    amount: 0.15,
+    phase: 0,
+    center: 1.7857699,
+    feather: 0.01,
+    point0: [0.76329, 0.00244],
+    point1: [0.81797, -0.01991],
+    size: 0.21052422,
+    maskTextureId: "materials/masks/swing_mask.tex",
+  }]);
+  assert.deepEqual(segmentOrderedLayerEffects(node.effects).map(({ kind }) => kind), ["displacement"]);
+});
+
+test("maps directional GodRays to a bounded off-canvas caster", () => {
+  const ir = parseSceneIr({ objects: [{
+    id: 16,
+    image: "models/bg.json",
+    effects: [{ file: "effects/godrays/effect.json", passes: [
+      { constantshadervalues: { raythreshold: 0.16 }, textures: [null, "masks/rays"] },
+      { combos: { CASTER: 1 }, constantshadervalues: { direction: Math.PI, color: "1 1 1", rayintensity: 0.41, raylength: 0.01 } },
+    ] }],
+  }] }, manifest);
+  const node = ir.nodes[0];
+  assert.equal(node.kind, "image");
+  if (node.kind !== "image") return;
+  const rays = node.effects.find((effect) => effect.kind === "god-rays");
+  assert.equal(rays?.kind, "god-rays");
+  assert.ok(rays?.kind === "god-rays" && rays.center[0] > 3);
+  assert.ok(ir.diagnostics.some((diagnostic) => diagnostic.code === "GodRaysDirectionalApproximated"));
+});
+
 test("maps standard Blur and resolves its Wallpaper Engine user-property gate", () => {
   const source = { objects: [{
     id: 16,
@@ -417,6 +492,58 @@ test("preserves a user-controlled transform group for nested raster text", () =>
   assert.equal(text.kind, "image");
   assert.equal(text.kind === "image" ? text.parentId : undefined, "159");
   assert.equal(text.kind === "image" ? text.rasterText?.anchor : undefined, "topleft");
+});
+
+test("keeps an image parent as a visible image layer", () => {
+  const ir = parseSceneIr({ objects: [{
+    id: 107,
+    name: "Body",
+    image: "models/body.json",
+    origin: "960 540 0",
+    size: "1920 1080",
+  }, {
+    id: 108,
+    parent: 107,
+    image: "models/eyes.json",
+    origin: "0 0 0",
+    size: "200 100",
+  }] }, {
+    dependencies: {
+      nodes: [
+        { id: "107", materials: ["materials/body.json"], compatibility: "fully-supported" },
+        { id: "108", materials: ["materials/eyes.json"], compatibility: "fully-supported" },
+      ],
+      materials: [
+        { path: "materials/body.json", blendMode: "normal", textures: [{ path: "materials/body.tex", slot: "pass0[0]" }], shaders: [], referencedByNodes: ["107"] },
+        { path: "materials/eyes.json", blendMode: "translucent", textures: [{ path: "materials/eyes.tex", slot: "pass0[0]" }], shaders: [], referencedByNodes: ["108"] },
+      ],
+    },
+  } as never);
+  assert.equal(ir.nodes[0]?.kind, "image");
+  assert.equal(ir.nodes[1]?.kind, "image");
+  assert.equal(ir.nodes[1]?.kind === "image" ? ir.nodes[1].parentId : undefined, "107");
+});
+
+test("isolates workshop effect materials instead of exposing auxiliary textures as image layers", () => {
+  const ir = parseSceneIr({ objects: [{
+    id: 114,
+    image: "models/audio-bars.json",
+    size: "3840 2160",
+  }] }, {
+    dependencies: {
+      nodes: [{ id: "114", materials: ["materials/workshop/3021673417/effects/Simple_Audio_Bars.json"], compatibility: "supported-with-effect-fallback" }],
+      materials: [{
+        path: "materials/workshop/3021673417/effects/Simple_Audio_Bars.json",
+        blendMode: "translucent",
+        textures: [{ path: "materials/workshop/3021673417/effects/noise.tex", slot: "pass0[0]" }],
+        shaders: [],
+        referencedByNodes: ["114"],
+      }],
+    },
+  } as never);
+  assert.equal(ir.nodes[0]?.kind, "unsupported");
+  assert.equal(ir.primaryLayerId, undefined);
+  assert.ok(ir.diagnostics.some((diagnostic) => diagnostic.code === "NodeTextureUnresolved"));
 });
 
 test("resolves node runtime properties from project user-property values", () => {

@@ -109,6 +109,8 @@ export type SceneManifest = {
       name: string;
       resourcePath?: string;
       puppetPath?: string;
+      visualKind?: "static-raster" | "sprite-sequence" | "puppet-mesh" | "composition";
+      cropOffset?: [number, number];
       materials: string[];
       shaders: string[];
       compatibility: "fully-supported" | "supported-with-effect-fallback" | "base-layer-only" | "unsupported";

@@ -8,7 +8,7 @@ const MAX_DEBUG_PREVIEW_BYTES: u64 = 512 * 1024 * 1024;
 const MAX_TEXTURE_ANIMATION_FRAMES: u32 = 4_096;
 const MAX_TEXTURE_FRAME_DURATION: f32 = 60.0;
 const MAX_TEXTURE_ANIMATION_DURATION: f32 = 3_600.0;
-pub const DECODER_SCHEMA_VERSION: u32 = 4;
+pub const DECODER_SCHEMA_VERSION: u32 = 5;
 
 #[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -386,6 +386,152 @@ fn embedded_mime(bytes: &[u8]) -> Option<&'static str> {
     }
 }
 
+fn rgb565(value: u16) -> [u8; 3] {
+    let red = ((value >> 11) & 0x1f) as u8;
+    let green = ((value >> 5) & 0x3f) as u8;
+    let blue = (value & 0x1f) as u8;
+    [
+        (red << 3) | (red >> 2),
+        (green << 2) | (green >> 4),
+        (blue << 3) | (blue >> 2),
+    ]
+}
+
+fn decode_bc_texture(
+    payload: &[u8],
+    width: u32,
+    height: u32,
+    bc3: bool,
+) -> Result<Vec<u8>, String> {
+    let blocks_wide = width
+        .checked_add(3)
+        .ok_or_else(|| "BC 纹理块宽度溢出".to_string())?
+        / 4;
+    let blocks_high = height
+        .checked_add(3)
+        .ok_or_else(|| "BC 纹理块高度溢出".to_string())?
+        / 4;
+    let bytes_per_block = if bc3 { 16_u64 } else { 8_u64 };
+    let required = (blocks_wide as u64)
+        .checked_mul(blocks_high as u64)
+        .and_then(|value| value.checked_mul(bytes_per_block))
+        .ok_or_else(|| "BC 纹理 payload 大小溢出".to_string())?;
+    if required > MAX_TEXTURE_PAYLOAD || (payload.len() as u64) < required {
+        return Err(format!(
+            "BC 纹理数据不足：至少需要 {required} 字节，实际 {}",
+            payload.len()
+        ));
+    }
+    let output_size = (width as u64)
+        .checked_mul(height as u64)
+        .and_then(|value| value.checked_mul(4))
+        .ok_or_else(|| "BC 解码像素数溢出".to_string())?;
+    if output_size > MAX_TEXTURE_PAYLOAD {
+        return Err("BC 解码结果超过 512 MiB 限制".to_string());
+    }
+    let mut output = vec![0_u8; output_size as usize];
+    let block_stride = bytes_per_block as usize;
+    for block_y in 0..blocks_high as usize {
+        for block_x in 0..blocks_wide as usize {
+            let block_index = block_y
+                .checked_mul(blocks_wide as usize)
+                .and_then(|value| value.checked_add(block_x))
+                .and_then(|value| value.checked_mul(block_stride))
+                .ok_or_else(|| "BC 块偏移溢出".to_string())?;
+            let block = payload
+                .get(block_index..block_index + block_stride)
+                .ok_or_else(|| "BC 块超出 payload".to_string())?;
+
+            let mut alpha_palette = [255_u8; 8];
+            let mut alpha_indices = 0_u64;
+            let color_offset = if bc3 {
+                let alpha0 = block[0];
+                let alpha1 = block[1];
+                alpha_palette[0] = alpha0;
+                alpha_palette[1] = alpha1;
+                if alpha0 > alpha1 {
+                    for index in 1..=6 {
+                        alpha_palette[index + 1] = (((7 - index) as u16 * alpha0 as u16
+                            + index as u16 * alpha1 as u16)
+                            / 7) as u8;
+                    }
+                } else {
+                    for index in 1..=4 {
+                        alpha_palette[index + 1] = (((5 - index) as u16 * alpha0 as u16
+                            + index as u16 * alpha1 as u16)
+                            / 5) as u8;
+                    }
+                    alpha_palette[6] = 0;
+                    alpha_palette[7] = 255;
+                }
+                for byte_index in 0..6 {
+                    alpha_indices |= (block[2 + byte_index] as u64) << (byte_index * 8);
+                }
+                8
+            } else {
+                0
+            };
+
+            let color0 = u16::from_le_bytes([block[color_offset], block[color_offset + 1]]);
+            let color1 = u16::from_le_bytes([block[color_offset + 2], block[color_offset + 3]]);
+            let rgb0 = rgb565(color0);
+            let rgb1 = rgb565(color1);
+            let mut colors = [[0_u8; 4]; 4];
+            colors[0] = [rgb0[0], rgb0[1], rgb0[2], 255];
+            colors[1] = [rgb1[0], rgb1[1], rgb1[2], 255];
+            if bc3 || color0 > color1 {
+                for channel in 0..3 {
+                    colors[2][channel] =
+                        ((2 * rgb0[channel] as u16 + rgb1[channel] as u16) / 3) as u8;
+                    colors[3][channel] =
+                        ((rgb0[channel] as u16 + 2 * rgb1[channel] as u16) / 3) as u8;
+                }
+                colors[2][3] = 255;
+                colors[3][3] = 255;
+            } else {
+                for channel in 0..3 {
+                    colors[2][channel] = ((rgb0[channel] as u16 + rgb1[channel] as u16) / 2) as u8;
+                }
+                colors[2][3] = 255;
+                colors[3] = [0, 0, 0, 0];
+            }
+            let color_indices = u32::from_le_bytes([
+                block[color_offset + 4],
+                block[color_offset + 5],
+                block[color_offset + 6],
+                block[color_offset + 7],
+            ]);
+            for pixel_y in 0..4_usize {
+                let y = block_y * 4 + pixel_y;
+                if y >= height as usize {
+                    continue;
+                }
+                for pixel_x in 0..4_usize {
+                    let x = block_x * 4 + pixel_x;
+                    if x >= width as usize {
+                        continue;
+                    }
+                    let local_index = pixel_y * 4 + pixel_x;
+                    let color = colors[((color_indices >> (local_index * 2)) & 0x3) as usize];
+                    let alpha = if bc3 {
+                        alpha_palette[((alpha_indices >> (local_index * 3)) & 0x7) as usize]
+                    } else {
+                        color[3]
+                    };
+                    let output_index = y
+                        .checked_mul(width as usize)
+                        .and_then(|value| value.checked_add(x))
+                        .and_then(|value| value.checked_mul(4))
+                        .ok_or_else(|| "BC 输出像素偏移溢出".to_string())?;
+                    output[output_index..output_index + 4]
+                        .copy_from_slice(&[color[0], color[1], color[2], alpha]);
+                }
+            }
+        }
+    }
+    Ok(output)
+}
+
 pub fn decode_tex(bytes: &[u8]) -> Result<(TextureDescriptor, DecodedTexture), String> {
     let (mut descriptor, payload_offset) = parse_tex(bytes)?;
     let payload_end = payload_offset
@@ -431,6 +577,19 @@ pub fn decode_tex(bytes: &[u8]) -> Result<(TextureDescriptor, DecodedTexture), S
             descriptor.color_space = "srgb".to_string();
             descriptor.alpha_mode = "straight".to_string();
             Ok((descriptor, DecodedTexture::Rgba { pixels: payload }))
+        }
+        TextureFormat::Bc1 | TextureFormat::Bc3 => {
+            let bc3 = matches!(descriptor.format, TextureFormat::Bc3);
+            let pixels = decode_bc_texture(
+                &payload,
+                descriptor.storage_width,
+                descriptor.storage_height,
+                bc3,
+            )?;
+            descriptor.channel_layout = "rgba".to_string();
+            descriptor.color_space = "srgb".to_string();
+            descriptor.alpha_mode = if bc3 { "straight" } else { "binary-or-opaque" }.to_string();
+            Ok((descriptor, DecodedTexture::Rgba { pixels }))
         }
         TextureFormat::R8 | TextureFormat::Rg88 => {
             let channels: u8 = if matches!(descriptor.format, TextureFormat::R8) {
@@ -634,6 +793,33 @@ mod tests {
         assert!(matches!(descriptor.format, TextureFormat::Bc3));
         assert_eq!(descriptor.mipmap_count, Some(4));
         assert_eq!(descriptor.width, 1920);
+    }
+
+    #[test]
+    fn decodes_bc1_rgb565_pixels() {
+        let payload = [0x00, 0xf8, 0xe0, 0x07, 0, 0, 0, 0];
+        let (descriptor, decoded) = decode_tex(&tex_bytes(7, b"TEXB0004", 4, 4, &payload)).unwrap();
+        let DecodedTexture::Rgba { pixels } = decoded else {
+            panic!("expected rgba");
+        };
+        assert_eq!(&pixels[0..4], &[255, 0, 0, 255]);
+        assert_eq!(pixels.len(), 4 * 4 * 4);
+        assert_eq!(descriptor.channel_layout, "rgba");
+    }
+
+    #[test]
+    fn decodes_bc3_alpha_and_color_blocks() {
+        let payload = [
+            0, 255, 0, 0, 0, 0, 0, 0, // alpha index zero => alpha0
+            0x1f, 0x00, 0xe0, 0x07, 0, 0, 0, 0, // blue color0
+        ];
+        let (descriptor, decoded) = decode_tex(&tex_bytes(4, b"TEXB0004", 4, 4, &payload)).unwrap();
+        let DecodedTexture::Rgba { pixels } = decoded else {
+            panic!("expected rgba");
+        };
+        assert_eq!(&pixels[0..4], &[0, 0, 255, 0]);
+        assert_eq!(descriptor.alpha_mode, "straight");
+        assert_eq!(descriptor.color_space, "srgb");
     }
 
     #[test]
