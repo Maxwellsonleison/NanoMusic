@@ -134,6 +134,75 @@ function syntheticLegacyStaticPuppet() {
   return Uint8Array.from(bytes).buffer;
 }
 
+function syntheticMdlv16Puppet() {
+  const bytes: number[] = [];
+  const pushAscii = (value: string) => {
+    for (const character of value) bytes.push(character.charCodeAt(0));
+    bytes.push(0);
+  };
+  const pushU8 = (value: number) => bytes.push(value & 0xff);
+  const pushU16 = (value: number) => bytes.push(value & 0xff, (value >>> 8) & 0xff);
+  const pushU32 = (value: number) => bytes.push(value & 0xff, (value >>> 8) & 0xff, (value >>> 16) & 0xff, (value >>> 24) & 0xff);
+  const pushF32 = (value: number) => {
+    const buffer = Buffer.alloc(4);
+    buffer.writeFloatLE(value);
+    bytes.push(...buffer);
+  };
+  const patchU32 = (offset: number, value: number) => {
+    bytes[offset] = value & 0xff;
+    bytes[offset + 1] = (value >>> 8) & 0xff;
+    bytes[offset + 2] = (value >>> 16) & 0xff;
+    bytes[offset + 3] = (value >>> 24) & 0xff;
+  };
+
+  pushAscii("MDLV0016");
+  pushU32(0x01800009); // position + skin indices + skin weights + UV
+  pushU32(1); // skin count
+  pushU32(1); // mesh count
+  pushAscii("materials/test");
+  pushU32(0); // flag_a
+  pushU32(0x01800009); // per-mesh flags in MDLV > 14
+  pushU32(52);
+  pushF32(2); pushF32(3); pushF32(0);
+  pushU32(0); pushU32(0); pushU32(0); pushU32(0);
+  pushF32(1); pushF32(0); pushF32(0); pushF32(0);
+  pushF32(0.25); pushF32(0.75);
+  pushU32(6);
+  pushU16(0); pushU16(0); pushU16(0);
+
+  pushAscii("MDLS0002");
+  const mdlsEndPatch = bytes.length;
+  pushU32(0);
+  pushU16(1); pushU16(0);
+  pushAscii("root");
+  pushU32(0); // simulation type
+  pushU32(0xffffffff); // parent
+  pushU32(64);
+  for (const value of [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]) pushF32(value);
+  pushAscii("");
+  pushU16(0); // extras flag
+  pushU8(0); // no world-bind table
+  for (let index = 0; index < 8; index += 1) pushU8(0);
+  pushU8(0); // no skin-pivot table
+  pushU8(0); // no bone-index table
+  patchU32(mdlsEndPatch, bytes.length);
+
+  pushAscii("MDLA0003");
+  const mdlaEndPatch = bytes.length;
+  pushU32(0);
+  pushU32(1);
+  pushU32(7); pushU32(0);
+  pushAscii("idle"); pushAscii("loop");
+  pushF32(30); pushU32(1); pushU32(0); pushU32(1);
+  pushU32(0); pushU32(72);
+  for (const value of [0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0, 0, 1, 1, 1]) pushF32(value);
+  pushU32(0); // translation block flag
+  pushU8(0); // no blend curves
+  pushU32(0); // no events
+  patchU32(mdlaEndPatch, bytes.length);
+  return Uint8Array.from(bytes).buffer;
+}
+
 function syntheticPuppetWithAnimationEvent() {
   const bytes = [...new Uint8Array(syntheticPuppet())];
   const mdlaOffset = Buffer.from(bytes).indexOf(Buffer.from("MDLA0006\0"));
@@ -277,6 +346,18 @@ test("parses the bounded MDLV0013 layout and an MDLS-only static puppet", () => 
   assert.deepEqual([...model.uvs], [0.125, 0.875]);
   assert.equal(model.bones.length, 1);
   assert.equal(model.animations.length, 0);
+});
+
+test("parses the verified MDLV0016/MDLS0002/MDLA0003 indexed-puppet profile", () => {
+  const model = parsePuppetModel(syntheticMdlv16Puppet(), [7]);
+  assert.equal(model.version, "MDLV0016");
+  assert.equal(model.skeletonVersion, "MDLS0002");
+  assert.equal(model.animationVersion, "MDLA0003");
+  assert.equal(model.codecProfile, "indexed-puppet-v2");
+  assert.deepEqual([...model.positions], [2, 3, 0]);
+  assert.deepEqual([...model.uvs], [0.25, 0.75]);
+  assert.equal(model.bones.length, 1);
+  assert.equal(model.animations[0]?.id, 7);
 });
 
 test("rejects Puppet data whose weighted bone index is out of range", () => {

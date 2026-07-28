@@ -248,7 +248,7 @@ test("maps standard Scroll with user-controlled speed and visibility", () => {
   const scroll = node.effects.find((effect) => effect.kind === "scroll");
   assert.equal(scroll?.kind, "scroll");
   if (!scroll || scroll.kind !== "scroll") return;
-  assert.deepEqual(evaluateScrollUv(scroll, 2, ir.userPropertyValues), { offset: [0.5, 0.75], repeat: [2, 3] });
+  assert.deepEqual(evaluateScrollUv(scroll, 2, ir.userPropertyValues), { offset: [0.25, 0.09375], repeat: [2, 3] });
   assert.deepEqual(evaluateScrollUv(scroll, 2, { ...ir.userPropertyValues, scrollEnabled: false }), { offset: [0, 0], repeat: [1, 1] });
 });
 
@@ -796,6 +796,45 @@ test("isolates generic base shader variants with an unmapped combo", () => {
   } as never);
   assert.equal(ir.nodes[0]?.kind, "unsupported");
   assert.ok(ir.diagnostics.some((diagnostic) => diagnostic.message.includes("combo version")));
+});
+
+test("maps the verified single-texture genericimage2 VERSION=2 base profile", () => {
+  const ir = parseSceneIr({ objects: [{ id: "legacy-base", image: "models/legacy-base.json", size: "1920 1080" }] }, {
+    assets: [{ path: "materials/legacy-base.tex", texture: { channelLayout: "rgba", width: 1920, height: 1080 } }],
+    dependencies: {
+      nodes: [{ id: "legacy-base", materials: ["materials/legacy-base.json"], compatibility: "fully-supported" }],
+      materials: [{
+        path: "materials/legacy-base.json",
+        blendMode: "translucent",
+        textures: [{ path: "materials/legacy-base.tex", slot: "pass0[0]" }],
+        shaders: [{ path: "shaders/genericimage2.frag", source: "builtin", role: "layer-required" }],
+        passes: [{ index: 0, shader: "genericimage2", blendMode: "translucent", textures: [{ path: "materials/legacy-base.tex", slot: "pass0[0]" }], combos: { VERSION: 2 }, constants: {} }],
+        referencedByNodes: ["legacy-base"],
+      }],
+    },
+  } as never);
+  assert.equal(ir.nodes[0]?.kind, "image");
+  assert.ok(ir.diagnostics.some((diagnostic) => diagnostic.code === "GenericImage2Version2BaseMapped"));
+});
+
+test("keeps unknown genericimage2 revisions and active variants isolated", () => {
+  for (const combos of [{ VERSION: 3 }, { VERSION: 2, LIGHTING: 1 }]) {
+    const ir = parseSceneIr({ objects: [{ id: "variant", image: "models/variant.json", size: "1920 1080" }] }, {
+      assets: [{ path: "materials/variant.tex", texture: { channelLayout: "rgba", width: 1920, height: 1080 } }],
+      dependencies: {
+        nodes: [{ id: "variant", materials: ["materials/variant.json"], compatibility: "fully-supported" }],
+        materials: [{
+          path: "materials/variant.json",
+          blendMode: "translucent",
+          textures: [{ path: "materials/variant.tex", slot: "pass0[0]" }],
+          shaders: [{ path: "shaders/genericimage2.frag", source: "builtin", role: "layer-required" }],
+          passes: [{ index: 0, shader: "genericimage2", blendMode: "translucent", textures: [{ path: "materials/variant.tex", slot: "pass0[0]" }], combos, constants: {} }],
+          referencedByNodes: ["variant"],
+        }],
+      },
+    } as never);
+    assert.equal(ir.nodes[0]?.kind, "unsupported");
+  }
 });
 
 test("resolves node runtime properties from project user-property values", () => {

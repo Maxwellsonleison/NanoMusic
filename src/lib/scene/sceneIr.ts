@@ -1014,7 +1014,18 @@ export function evaluateScrollUv(
   const speedX = Math.min(10, Math.max(-10, finite(evaluateProperty(effect.speedX, time, userPropertyValues), 0)));
   const speedY = Math.min(10, Math.max(-10, finite(evaluateProperty(effect.speedY, time, userPropertyValues), 0)));
   const wrap = (value: number) => ((value % 1) + 1) % 1;
-  return { offset: [wrap(time * speedX), wrap(-time * speedY)] as [number, number], repeat: effect.repeat };
+  const signedSquare = (value: number) => Math.sign(value) * value * value;
+  // effects/scroll computes frac((uv + sign(speed) * speed^2 * time) * repeat).
+  // Three's texture transform is uv * repeat + offset, so the phase must also
+  // be multiplied by repeat here; applying a linear speed or flipping Y is a
+  // different animation and drifts from the authored loop.
+  return {
+    offset: [
+      wrap(time * signedSquare(speedX) * effect.repeat[0]),
+      wrap(time * signedSquare(speedY) * effect.repeat[1]),
+    ] as [number, number],
+    repeat: effect.repeat,
+  };
 }
 
 function spriteSequence(object: JsonRecord): SpriteSequenceIR | undefined {
@@ -1370,6 +1381,26 @@ function isUnlitGenericLightingReflectionPreview(pass: NonNullable<SceneManifest
 }
 
 /**
+ * Older Wallpaper Engine projects commonly serialize the ordinary
+ * single-texture image pass as `genericimage2` with `VERSION=2`.  VERSION is
+ * a shader-revision selector, not an extra texture contract.  Keep this gate
+ * deliberately exact: a numeric VERSION 2, optional SpriteSheet UV selection,
+ * no other active combo, and no material constants.  Lighting variants still
+ * fail earlier at the multi-sampler gate and unknown revisions stay isolated.
+ */
+function isVerifiedGenericImage2Version2Base(pass: NonNullable<SceneManifest["dependencies"]["materials"][number]["passes"]>[number] | undefined) {
+  if (!pass || !/^genericimage2$/i.test(pass.shader ?? "") || Array.isArray(pass.combos)) return false;
+  const combos = pass.combos ?? {};
+  const version = Object.entries(combos).find(([name]) => name.trim().toLocaleLowerCase() === "version")?.[1];
+  if (Number(version) !== 2) return false;
+  const active = Object.entries(combos)
+    .filter(([, value]) => value !== false && value !== 0 && value !== "0" && value !== null && value !== undefined)
+    .map(([name]) => name.trim().toLocaleLowerCase());
+  if (!active.every((name) => name === "version" || name === "spritesheet")) return false;
+  return Object.keys(pass.constants ?? {}).length === 0;
+}
+
+/**
  * The static runtime is allowed to flatten only a genuine one-texture raster
  * material.  A pass's first sampler is often an R8/RG mask, a normal map, or
  * a previous render target; showing it as an opaque image is worse than
@@ -1391,7 +1422,12 @@ function directRasterFailure(
   // an atlas or data texture as a visible layer (for example GENERICIMAGE2's
   // VERSION variant).  SpriteSheet is the sole direct-raster exception: its
   // UV selection is represented in ImageNodeIR and applied by the executor.
-  const unmappedCombos = materialComboNames(pass?.combos).filter((combo) => combo.toLocaleLowerCase() !== "spritesheet");
+  const verifiedGenericImage2Version2 = isVerifiedGenericImage2Version2Base(pass);
+  const unmappedCombos = materialComboNames(pass?.combos).filter((combo) => {
+    const normalized = combo.toLocaleLowerCase();
+    if (normalized === "spritesheet") return false;
+    return !(verifiedGenericImage2Version2 && normalized === "version");
+  });
   if (isUnlitGenericLightingReflectionPreview(pass)) unmappedCombos.length = 0;
   if (unmappedCombos.length > 0) return `材质 Pass 声明未映射 combo ${unmappedCombos.join(", ")}，不能安全降级为普通图片`;
   if (passes && material.shaders.some((shader) => shader.source === "package" || shader.source === "external")) {
@@ -1739,6 +1775,14 @@ export function parseSceneIr(
         severity: "warning",
         nodeId: id,
         message: `节点 ${name ?? id} 保留单纹理 genericimage4 基础层，并以无光照预览替代未实现的 LIGHTING/REFLECTION 组合。`,
+      });
+    }
+    if (baseMaterial?.passes?.some((pass) => isVerifiedGenericImage2Version2Base(pass))) {
+      diagnostics.push({
+        code: "GenericImage2Version2BaseMapped",
+        severity: "warning",
+        nodeId: id,
+        message: `节点 ${name ?? id} 的单纹理 genericimage2 VERSION=2 已映射为标准 BaseTexture Pass。`,
       });
     }
     // A Puppet's base pass is geometry-addressed by MDL UVs, so a verified

@@ -140,6 +140,67 @@ test("maps the allow-listed WaterWaves shader profile to a UV graph adapter", ()
   assert.equal(pass?.blocksNode, false);
 });
 
+test("routes the verified local Shake permutation through the unified graph", () => {
+  const shakeManifest = structuredClone(manifest) as any;
+  shakeManifest.assets.push({ path: "materials/masks/shake-flow.tex", texture: { width: 64, height: 64, channelLayout: "rg", colorSpace: "linear", alphaMode: "straight" } });
+  shakeManifest.dependencies.materials.push({
+    path: "materials/effects/shake.json", blendMode: "normal",
+    textures: [{ path: "materials/masks/shake-flow.tex", slot: "g_Texture1" }],
+    shaders: [{ path: "shaders/effects/shake.frag", source: "package", role: "ignorable-effect" }],
+    passes: [{ index: 0, shader: "effects/shake", blendMode: "normal", textures: [{ path: "materials/masks/shake-flow.tex", slot: "g_Texture1" }], combos: { AUDIOPROCESSING: 0, NOISE: 0, TIMEOFFSET: 0, DIRECTION: 1 }, constants: { speed: 2, strength: .1, friction: "1 1", bounds: "0 1" } }],
+    referencedByNodes: ["base"],
+  });
+  shakeManifest.dependencies.effects = [{
+    path: "effects/shake/effect.json", framebuffers: [],
+    passes: [{ index: 0, material: "materials/effects/shake.json", compose: false, binds: [] }], dependencies: [],
+  }];
+  shakeManifest.dependencies.nodes[0].materials.push("materials/effects/shake.json");
+  shakeManifest.dependencies.nodes[0].effects = [{ index: 0, file: "effects/shake/effect.json", visible: true, passes: [{ index: 0, combos: { AUDIOPROCESSING: 0, NOISE: 0, TIMEOFFSET: 0, DIRECTION: 1 }, textures: [{ path: "materials/masks/shake-flow.tex", slot: "g_Texture1" }] }] }];
+  const scene = parseSceneIr({
+    general: { orthogonalprojection: { width: 320, height: 180 } },
+    objects: [{ id: "base", image: "models/base.json", size: "320 180", effects: [{
+      file: "effects/shake/effect.json",
+      passes: [{ combos: { AUDIOPROCESSING: 0, NOISE: 0, TIMEOFFSET: 0, DIRECTION: 1 }, constantshadervalues: { speed: 2, strength: .1, friction: "1 1", bounds: "0 1" }, textures: [null, "masks/shake-flow"] }],
+    }] }],
+  }, shakeManifest);
+  const graph = compileRenderGraph(scene, shakeManifest);
+  const pass = graph.passes.find((candidate) => candidate.sourceShader === "effects/shake");
+  assert.equal(pass?.kind, "shake");
+  assert.equal(pass?.supported, true);
+  assert.equal(pass?.executionMode, "executor");
+  assert.equal(pass?.samplers[0]?.colorSpace, "data");
+  assert.equal(graph.diagnostics.some((diagnostic) => diagnostic.code === "RenderGraphEffectPassUnsupported"), false);
+});
+
+test("routes only the standard Scroll shader profile through the graph", () => {
+  const scrollManifest = structuredClone(manifest) as any;
+  scrollManifest.dependencies.materials.push({
+    path: "materials/effects/scroll.json", blendMode: "normal", textures: [],
+    shaders: [{ path: "shaders/effects/scroll.frag", source: "package", role: "ignorable-effect" }],
+    passes: [{ index: 0, shader: "effects/scroll", blendMode: "normal", textures: [], combos: {}, constants: { speedx: .2, speedy: -.1, repeat: "2 3" } }],
+    referencedByNodes: ["base"],
+  });
+  scrollManifest.dependencies.effects = [{
+    path: "effects/scroll/effect.json", framebuffers: [],
+    passes: [{ index: 0, material: "materials/effects/scroll.json", compose: false, binds: [] }], dependencies: [],
+  }];
+  scrollManifest.dependencies.nodes[0].materials.push("materials/effects/scroll.json");
+  scrollManifest.dependencies.nodes[0].effects = [{ index: 0, file: "effects/scroll/effect.json", visible: true, passes: [] }];
+  const source = {
+    general: { orthogonalprojection: { width: 320, height: 180 } },
+    objects: [{ id: "base", image: "models/base.json", size: "320 180", effects: [{ file: "effects/scroll/effect.json", passes: [{ constantshadervalues: { speedx: .2, speedy: -.1, repeat: "2 3" } }] }] }],
+  };
+  const graph = compileRenderGraph(parseSceneIr(source, scrollManifest), scrollManifest);
+  const pass = graph.passes.find((candidate) => candidate.sourceShader === "effects/scroll");
+  assert.equal(pass?.kind, "scroll");
+  assert.equal(pass?.supported, true);
+
+  const unsafeManifest = structuredClone(scrollManifest) as any;
+  unsafeManifest.dependencies.materials.find((material: any) => material.path === "materials/effects/scroll.json").passes[0].combos = { UNKNOWN_MODE: 1 };
+  const unsafe = compileRenderGraph(parseSceneIr(source, unsafeManifest), unsafeManifest);
+  assert.equal(unsafe.passes.find((candidate) => candidate.sourceShader === "effects/scroll")?.supported, false);
+});
+
 test("retains the strict multi-stage-wave mask contract as an executable graph pass", () => {
   const scene = parseSceneIr({
     general: { orthogonalprojection: { width: 320, height: 180 } },

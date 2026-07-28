@@ -1142,7 +1142,8 @@ export class SceneRuntime {
         }
       }
       if (!texture) continue;
-      const scrollEffects = node.effects.filter((effect): effect is ScrollEffectIR => effect.kind === "scroll");
+      const scrollGraphReady = (graphPassKindsByNode.get(node.id) ?? new Set<RenderPassIR["kind"]>()).has("scroll");
+      const scrollEffects = node.effects.filter((effect): effect is ScrollEffectIR => effect.kind === "scroll" && scrollGraphReady);
       if (scrollEffects.length > 1) {
         diagnostics.push({ code: "ScrollEffectChainLimit", severity: "warning", nodeId: node.id, message: `节点 ${node.name ?? node.id} 包含 ${scrollEffects.length} 个 Scroll；当前仅执行第一组。` });
       }
@@ -1487,6 +1488,7 @@ export class SceneRuntime {
       // isolated here while the base texture still reaches the final mesh.
       // This is deliberately capability based (not asset/name based).
       const graphAdapterSegments: LayerPipelineSegment[] = pipelineSegments.filter((segment) => {
+        if (segment.kind === "shake") return graphPassKinds.has("shake");
         if (segment.kind === "god-rays" || segment.kind === "blur-precise") return true;
         if (segment.kind === "multi-stage-wave") return graphPassKinds.has("multi-stage-wave");
         if (segment.kind === "water-flow") return graphPassKinds.has("water-flow");

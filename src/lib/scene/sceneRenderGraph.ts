@@ -21,7 +21,7 @@ export type RenderResourceIR = {
   allocation?: { slot: number; firstUse: number; lastUse: number; pingPongWith?: string };
 };
 export type RenderSamplerIR = { name: string; textureId: string; colorSpace: RenderColorSpace; alphaMode: string };
-export type RenderPassKind = "base-texture" | "solid-color" | "scene-capture" | "particle-sprite" | "particle-refract" | "copy" | "tint" | "opacity" | "lut-color-grade" | "procedural-worley" | "uv-displacement" | "multi-stage-wave" | "water-flow" | "perspective" | "refraction" | "effect-compose" | "blur-precise" | "swing" | "god-rays" | "color-blend" | "final-composite" | "unsupported";
+export type RenderPassKind = "base-texture" | "solid-color" | "scene-capture" | "particle-sprite" | "particle-refract" | "copy" | "tint" | "opacity" | "lut-color-grade" | "procedural-worley" | "scroll" | "shake" | "uv-displacement" | "multi-stage-wave" | "water-flow" | "perspective" | "refraction" | "effect-compose" | "blur-precise" | "swing" | "god-rays" | "color-blend" | "final-composite" | "unsupported";
 export type RenderPassIR = {
   id: string;
   nodeId?: string;
@@ -136,6 +136,7 @@ function overriddenSamplers(materialPass: NonNullable<SceneMaterialDependency["p
 }
 
 function effectKind(effect: BuiltinEffectIR): RenderPassKind | undefined {
+  if (effect.kind === "shake-local") return "shake";
   if (effect.kind === "multi-stage-wave") return "multi-stage-wave";
   if (effect.kind === "water-flow") return "water-flow";
   if (effect.kind === "perspective") return "perspective";
@@ -171,6 +172,8 @@ function passAdapterKind(shader: string | undefined): RenderPassKind | undefined
       return "perspective";
     case "effects/refract":
       return "refraction";
+    case "effects/scroll":
+      return "scroll";
     default:
       return undefined;
   }
@@ -238,6 +241,7 @@ function passAdapterSupportsCombos(kind: RenderPassKind | undefined, combos: Rec
     .map(([name]) => name.toUpperCase());
   if (kind === "refraction") return active.length === 0;
   if (kind === "perspective") return active.length === 0;
+  if (kind === "scroll") return active.length === 0;
   return true;
 }
 
