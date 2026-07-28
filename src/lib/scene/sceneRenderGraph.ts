@@ -1,6 +1,6 @@
 import type { SceneEffectDependency, SceneEffectInstanceDependency, SceneManifest, SceneMaterialDependency } from "../visualLibrary";
 import { evaluateProperty } from "./sceneIr.ts";
-import type { BuiltinEffectIR, ImageNodeIR, ParticleNodeIR, SceneCompositeNodeIR, SceneDiagnostic, SceneIR, SolidLayerNodeIR, UnsupportedNodeIR } from "./sceneIr";
+import type { BuiltinEffectIR, ImageNodeIR, ParticleNodeIR, RuntimeProperty, SceneCompositeNodeIR, SceneDiagnostic, SceneIR, SolidLayerNodeIR, UnsupportedNodeIR } from "./sceneIr";
 import { isSupportedSceneImageBlendMode } from "./sceneImageBlend.ts";
 
 export type RenderColorSpace = "srgb" | "linear" | "data";
@@ -20,8 +20,15 @@ export type RenderResourceIR = {
   producerPassId?: string;
   allocation?: { slot: number; firstUse: number; lastUse: number; pingPongWith?: string };
 };
-export type RenderSamplerIR = { name: string; textureId: string; colorSpace: RenderColorSpace; alphaMode: string };
-export type RenderPassKind = "base-texture" | "solid-color" | "scene-capture" | "particle-sprite" | "particle-refract" | "copy" | "tint" | "opacity" | "lut-color-grade" | "procedural-worley" | "scroll" | "shake" | "uv-displacement" | "multi-stage-wave" | "water-flow" | "perspective" | "refraction" | "effect-compose" | "blur-precise" | "swing" | "god-rays" | "color-blend" | "final-composite" | "unsupported";
+export type RenderSamplerIR = {
+  name: string;
+  textureId: string;
+  colorSpace: RenderColorSpace;
+  alphaMode: string;
+  /** Wallpaper Engine g_TextureNResolution.zw / .xy. */
+  uvScale?: [number, number];
+};
+export type RenderPassKind = "base-texture" | "solid-color" | "scene-capture" | "particle-sprite" | "particle-refract" | "copy" | "tint" | "opacity" | "opacity-effect" | "lut-color-grade" | "procedural-worley" | "scroll" | "shake" | "pulse" | "spin" | "fisheye" | "iris" | "uv-displacement" | "water-ripple" | "multi-stage-wave" | "water-flow" | "perspective" | "refraction" | "effect-compose" | "blur-precise" | "swing" | "god-rays" | "color-blend" | "final-composite" | "unsupported";
 export type RenderPassIR = {
   id: string;
   nodeId?: string;
@@ -62,6 +69,15 @@ export type RenderPassIR = {
    */
   blocksNode?: boolean;
   bypassed?: boolean;
+  /**
+   * Runtime visibility condition (user property / script default). When it
+   * evaluates false the pass is skipped; a pass with `fallbackInput` instead
+   * aliases its `output` to that resource, so downstream consumers read the
+   * bypass input without a draw. Only statically-false effects are removed
+   * from the graph; gated effects keep their complete pass program.
+   */
+  visibility?: RuntimeProperty<boolean>;
+  fallbackInput?: string;
   diagnosticIds: string[];
 };
 export type VisualImpactCoverage = {
@@ -86,6 +102,13 @@ const colorSpace = (value: string | undefined, layout?: string): RenderColorSpac
   if (layout === "r" || layout === "rg") return "data";
   return value?.toLowerCase() === "linear" ? "linear" : "srgb";
 };
+const textureUvScale = (texture: NonNullable<SceneManifest["assets"]>[number]["texture"]): [number, number] | undefined => {
+  if (!texture) return undefined;
+  const physicalWidth = texture.storageWidth || texture.width;
+  const physicalHeight = texture.storageHeight || texture.height;
+  if (physicalWidth <= 0 || physicalHeight <= 0) return undefined;
+  return [texture.width / physicalWidth, texture.height / physicalHeight];
+};
 const resourceId = (nodeId: string, stage: string) => `node:${nodeId}:${stage}`;
 
 const comboRecord = (value: Record<string, unknown> | string[] | undefined) => Array.isArray(value)
@@ -104,6 +127,26 @@ const scalarScale = (value: unknown) => {
 const visibilityIsOff = (value: unknown) => value === false
   || (typeof value === "number" && value === 0)
   || (typeof value === "object" && value !== null && "value" in value && (value as { value?: unknown }).value === false);
+
+/**
+ * Wallpaper Engine gates effect visibility at runtime (user property or
+ * script). Only a statically-false value removes the effect from the graph;
+ * a gated effect keeps its complete pass program so toggling the property
+ * never strands the topology. Each pass carries the condition and a trailing
+ * select pass chooses between the chain output and the original effect input.
+ */
+function effectVisibility(value: unknown): RuntimeProperty<boolean> | "off" | undefined {
+  if (value === false || (typeof value === "number" && value === 0)) return "off";
+  if (typeof value !== "object" || value === null) return undefined;
+  const record = value as { user?: unknown; value?: unknown; script?: unknown };
+  if (typeof record.user === "string" && record.user !== "") {
+    return { kind: "user-property", propertyName: record.user, defaultValue: record.value !== false };
+  }
+  if (typeof record.script === "string" && record.script.trim() !== "") {
+    return { kind: "script", defaultValue: record.value !== false };
+  }
+  return record.value === false ? "off" : undefined;
+}
 
 const samplerIndex = (slot: string, fallback: number) => {
   const match = /\[(\d+)\]$/.exec(slot);
@@ -174,6 +217,18 @@ function passAdapterKind(shader: string | undefined): RenderPassKind | undefined
       return "refraction";
     case "effects/scroll":
       return "scroll";
+    case "effects/iris":
+      return "iris";
+    case "effects/waterripple":
+      return "water-ripple";
+    case "effects/opacity":
+      return "opacity-effect";
+    case "effects/pulse":
+      return "pulse";
+    case "effects/spin":
+      return "spin";
+    case "effects/fisheye":
+      return "fisheye";
     default:
       return undefined;
   }
@@ -242,6 +297,56 @@ function passAdapterSupportsCombos(kind: RenderPassKind | undefined, combos: Rec
   if (kind === "refraction") return active.length === 0;
   if (kind === "perspective") return active.length === 0;
   if (kind === "scroll") return active.length === 0;
+  if (kind === "iris") return active.length === 0;
+  if (kind === "water-ripple") return active.length === 0;
+  if (kind === "opacity-effect") return active.every((name) => name === "MASK");
+  if (kind === "pulse") return active.every((name) => name === "AUDIOPROCESSING" || name === "BLENDMODE" || name === "MASK" || name === "PULSECOLOR");
+  if (kind === "spin") return active.every((name) => name === "ELLIPTICAL" || name === "REPEAT");
+  if (kind === "fisheye") return active.every((name) => name === "BACKGROUND");
+  return true;
+}
+
+function passAdapterSupportsInterface(kind: RenderPassKind | undefined, combos: Record<string, unknown>, constants: Record<string, unknown>, samplers: RenderSamplerIR[]) {
+  if (!kind) return false;
+  if (kind === "iris") {
+    return samplers.length === 1
+      && samplers[0]?.colorSpace === "data"
+      && ["speed", "rough", "noiseamount", "scale", "phase"].every((name) => name in constants);
+  }
+  if (kind === "water-ripple") {
+    return samplers.length === 2
+      && samplers[0]?.colorSpace === "data"
+      && ["animationspeed", "scale", "scrollspeed", "scrolldirection", "ratio", "ripplestrength"].every((name) => name in constants);
+  }
+  if (kind === "opacity-effect") {
+    const masked = comboIsEnabled(combos.MASK ?? combos.mask);
+    return samplers.length === (masked ? 1 : 0)
+      && (!masked || samplers[0]?.colorSpace === "data")
+      && "alpha" in constants;
+  }
+  if (kind === "pulse") {
+    const audioMode = Number(combos.AUDIOPROCESSING ?? combos.audioprocessing ?? 0);
+    const blendMode = Number(combos.BLENDMODE ?? combos.blendmode ?? 9);
+    const pulseAlpha = Number(combos.PULSEALPHA ?? combos.pulsealpha ?? 0);
+    const pulseColor = Number(combos.PULSECOLOR ?? combos.pulsecolor ?? 1);
+    if (![0, 1, 2, 3].includes(audioMode) || blendMode !== 9 || pulseAlpha !== 0 || pulseColor !== 1) return false;
+    const dataSamplers = samplers.filter((sampler) => sampler.colorSpace === "data");
+    if (dataSamplers.length > 1) return false;
+    if (audioMode === 0) {
+      if (samplers.length < 1 || samplers.length > 2 || samplers[0]?.colorSpace === "data") return false;
+      return ["amount", "bounds", "noiseamount", "noisespeed", "phase", "power", "speed", "tinthigh", "tintlow"].every((name) => name in constants);
+    }
+    if (samplers.length !== dataSamplers.length) return false;
+    return ["audioamount", "audiobounds", "audioexponent", "frequencymax", "frequencymin", "tinthigh", "tintlow"].every((name) => name in constants);
+  }
+  if (kind === "spin") {
+    return samplers.length === 0
+      && ["speed", "center", "ratio", "angle", "phase", "size", "feather"].every((name) => name in constants);
+  }
+  if (kind === "fisheye") {
+    return samplers.length === 0
+      && ["size", "distortion", "center"].every((name) => name in constants);
+  }
   return true;
 }
 
@@ -362,7 +467,7 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest): Re
       addResource({ id: input, kind: "external-texture", width: texture?.width ?? width, height: texture?.height ?? height, colorSpace: sourceColorSpace, alphaMode: texture?.alphaMode ?? "straight" });
       addPass({
         id: `pass:${node.id}:base`, nodeId: node.id, kind: "base-texture", inputs: [input], output: baseOutput,
-        samplers: [{ name: "g_Texture0", textureId: node.textureId, colorSpace: sourceColorSpace, alphaMode: texture?.alphaMode ?? "straight" }],
+        samplers: [{ name: "g_Texture0", textureId: node.textureId, colorSpace: sourceColorSpace, alphaMode: texture?.alphaMode ?? "straight", uvScale: textureUvScale(texture) }],
         combos: sourcePass?.combos ?? [], constants: sourcePass?.constants ?? {}, blend: sourcePass?.blendMode ?? node.blendMode,
         clear: sourcePass?.clear ?? false, target: sourcePass?.target, input: sourcePass?.input, sourceMaterialPath: material?.path, sourceShader: sourcePass?.shader,
         geometry: "layer", executionMode: "executor", colorSpace: sourceColorSpace, alphaMode: texture?.alphaMode ?? "straight",
@@ -411,7 +516,7 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest): Re
       addResource({ id: output, kind: "temporary", width, height, colorSpace: sourceColorSpace, alphaMode: "straight" });
       const samplers = effect.kind === "multi-stage-wave"
         ? effect.maskTextureId
-          ? [{ name: "g_Texture1", textureId: effect.maskTextureId, colorSpace: "data" as const, alphaMode: "straight" }]
+          ? [{ name: "g_Texture1", textureId: effect.maskTextureId, colorSpace: "data" as const, alphaMode: "straight", uvScale: textureUvScale(textureByPath.get(effect.maskTextureId.toLowerCase())?.texture) }]
           : []
         : [];
       addPass({
@@ -440,10 +545,13 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest): Re
       effect.passes.forEach((pass) => {
         if (pass.material) effectMaterialPaths.add(pass.material.replaceAll("\\", "/").toLowerCase());
       });
-      // Effect materials are never independent post-material stages. Keep
-      // disabled/user-gated effects out of execution while still preventing
-      // their dependency material from being compiled a second time below.
-      if (visibilityIsOff(effectInstance.visible)) continue;
+      // Effect materials are never independent post-material stages. A
+      // statically disabled effect stays out of execution while still
+      // preventing its dependency material from being compiled a second time
+      // below; a user/script-gated effect compiles its complete program and
+      // carries the visibility condition on every pass instead.
+      const visibility = effectVisibility(effectInstance.visible);
+      if (visibility === "off") continue;
       const originalEffectInput = previous;
       let effectTopologyCurrent = originalEffectInput;
       let effectProgramSupported = true;
@@ -530,6 +638,7 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest): Re
               textureId: sampler.path,
               colorSpace: colorSpace(materialPass?.colorSpace ?? samplerTexture?.colorSpace, samplerTexture?.channelLayout),
               alphaMode: samplerTexture?.alphaMode ?? "straight",
+              uvScale: textureUvScale(samplerTexture),
             };
           });
           const mappedKind = effect.passes.length === 1 && sourceMaterialPasses.length === 1 && mappedEffects.length === 1
@@ -553,7 +662,8 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest): Re
           const supported = commandKind !== undefined
             || identityCompose
             || mappedKind !== undefined
-            || passAdapterSupportsCombos(profileKind, mergedCombos);
+            || (passAdapterSupportsCombos(profileKind, mergedCombos)
+              && passAdapterSupportsInterface(profileKind, mergedCombos, mergedConstants, samplers));
           const passId = `pass:${node.id}:effect:${effectInstance.index}:${authoredPass.index}:${materialPassOffset}`;
           addPass({
             id: passId,
@@ -584,6 +694,7 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest): Re
             alphaMode: texture?.alphaMode ?? "straight",
             supported,
             blocksNode: false,
+            ...(visibility !== undefined ? { visibility } : {}),
             diagnosticIds: supported ? [] : ["RenderGraphEffectPassUnsupported"],
           });
           effectTopologyCurrent = output;
@@ -596,7 +707,25 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest): Re
           });
         }
       }
-      if (effectProgramSupported) previous = effectTopologyCurrent;
+      if (effectProgramSupported) {
+        if (visibility !== undefined) {
+          // A gated executable chain ends in a select pass: enabled copies the
+          // chain output forward, disabled aliases the original effect input.
+          const selectOutput = resourceId(node.id, `effect:${effectInstance.index}:select`);
+          addResource({ id: selectOutput, kind: "temporary", width, height, colorSpace: sourceColorSpace, alphaMode: "straight" });
+          addPass({
+            id: `pass:${node.id}:effect:${effectInstance.index}:select`, nodeId: node.id, kind: "copy",
+            inputs: [effectTopologyCurrent, originalEffectInput], output: selectOutput,
+            samplers: [], combos: [], constants: {}, blend: "disabled", clear: false,
+            executionMode: "executor",
+            visibility, fallbackInput: originalEffectInput,
+            colorSpace: sourceColorSpace, alphaMode: "straight", supported: true, blocksNode: false, diagnosticIds: [],
+          });
+          previous = selectOutput;
+        } else {
+          previous = effectTopologyCurrent;
+        }
+      }
     }
 
     // Material dependencies are not an effect-name dispatch table. Preserve
@@ -641,6 +770,7 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest): Re
             textureId: sampler.path,
             colorSpace: colorSpace(sourceMaterialPass.colorSpace ?? samplerTexture?.colorSpace, samplerTexture?.channelLayout),
             alphaMode: samplerTexture?.alphaMode ?? "straight",
+            uvScale: textureUvScale(samplerTexture),
           };
         });
         addPass({
@@ -803,7 +933,7 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest): Re
             output,
             samplers: samplerSources.map((sampler, index) => {
               const texture = textureByPath.get(sampler.path.toLowerCase())?.texture;
-              return { name: sampler.slot || `g_Texture${index}`, textureId: sampler.path, colorSpace: colorSpace(sourcePass?.colorSpace ?? texture?.colorSpace, texture?.channelLayout), alphaMode: texture?.alphaMode ?? "straight" };
+              return { name: sampler.slot || `g_Texture${index}`, textureId: sampler.path, colorSpace: colorSpace(sourcePass?.colorSpace ?? texture?.colorSpace, texture?.channelLayout), alphaMode: texture?.alphaMode ?? "straight", uvScale: textureUvScale(texture) };
             }),
             combos: { ...comboRecord(sourcePass?.combos), ...(override?.combos ?? {}) },
             constants: { ...(sourcePass?.constants ?? {}), ...(override?.constants ?? {}) },
@@ -840,7 +970,7 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest): Re
         if (targetResource && !resources.has(targetResource)) addResource({ id: targetResource, kind: "target", width: scene.designSize[0], height: scene.designSize[1], colorSpace: sourcePass.colorSpace?.toLowerCase() === "linear" ? "linear" : "srgb", alphaMode: "straight" });
         const samplers = sourcePass.textures.map((sampler, index) => {
           const texture = textureByPath.get(sampler.path.toLowerCase())?.texture;
-          return { name: sampler.slot || `g_Texture${index}`, textureId: sampler.path, colorSpace: colorSpace(sourcePass.colorSpace ?? texture?.colorSpace, texture?.channelLayout), alphaMode: texture?.alphaMode ?? "straight" };
+          return { name: sampler.slot || `g_Texture${index}`, textureId: sampler.path, colorSpace: colorSpace(sourcePass.colorSpace ?? texture?.colorSpace, texture?.channelLayout), alphaMode: texture?.alphaMode ?? "straight", uvScale: textureUvScale(texture) };
         });
         addPass({
           id: `pass:${node.id}:isolated:${materialPath}:${sourcePass.index}`, nodeId: node.id, kind: "unsupported", inputs: sourcePass.input ? [`isolated:${node.id}:target:${sourcePass.input}`] : [], output: targetResource,

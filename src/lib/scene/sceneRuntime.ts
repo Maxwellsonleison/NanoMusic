@@ -14,6 +14,8 @@ import { advancePuppetLayerClock, composePuppetAttachmentLocal, createPuppetBind
 import type { PuppetLayerClock, PuppetLayerPlayback } from "./scenePuppetPose.ts";
 import { SceneRenderExecutor } from "./sceneRenderExecutor.ts";
 import type { RenderGraphIR, RenderPassIR } from "./sceneRenderGraph.ts";
+import { ResourceGraphBackend } from "./sceneGraphBackend.ts";
+import type { SceneRenderBackendId } from "./sceneGraphBackend.ts";
 import { sceneImageBlendKind } from "./sceneImageBlend.ts";
 
 export type TextureArtifact = {
@@ -47,6 +49,9 @@ type GlitterEffectIR = Extract<BuiltinEffectIR, { kind: "glitter" }>;
 type GodRaysEffectIR = Extract<BuiltinEffectIR, { kind: "god-rays" }>;
 type BlurEffectIR = Extract<BuiltinEffectIR, { kind: "blur" }>;
 type BlurPreciseEffectIR = Extract<BuiltinEffectIR, { kind: "blur-precise" }>;
+type OpacityMaskEffectIR = Extract<BuiltinEffectIR, { kind: "opacity-mask" }>;
+type SpinEffectIR = Extract<BuiltinEffectIR, { kind: "spin" }>;
+type FisheyeEffectIR = Extract<BuiltinEffectIR, { kind: "fisheye" }>;
 type ScrollEffectIR = Extract<BuiltinEffectIR, { kind: "scroll" }>;
 type PerspectiveEffectIR = Extract<BuiltinEffectIR, { kind: "perspective" }>;
 type RefractionEffectIR = Extract<BuiltinEffectIR, { kind: "refraction" }>;
@@ -64,6 +69,7 @@ type GlitterTextureBinding = { effect: GlitterEffectIR; effectIndex: number; mas
 type GodRaysTextureBinding = { effect: GodRaysEffectIR; effectIndex: number; mask?: THREE.Texture };
 type BlurTextureBinding = { effect: BlurEffectIR; effectIndex: number; mask?: THREE.Texture };
 type BlurPreciseTextureBinding = { effect: BlurPreciseEffectIR; effectIndex: number; mask?: THREE.Texture };
+type OpacityTextureBinding = { effect: OpacityMaskEffectIR; effectIndex: number; mask?: THREE.Texture; maskUvScale: [number, number] };
 type LayerPipelineSegment =
   | { kind: "shake"; bindings: ShakeTextureBinding[] }
   | { kind: "displacement"; order: LayerDisplacementOrder[] }
@@ -74,7 +80,10 @@ type LayerPipelineSegment =
   | { kind: "glitter"; binding: GlitterTextureBinding }
   | { kind: "god-rays"; binding: GodRaysTextureBinding }
   | { kind: "blur"; binding: BlurTextureBinding }
-  | { kind: "blur-precise"; binding: BlurPreciseTextureBinding };
+  | { kind: "blur-precise"; binding: BlurPreciseTextureBinding }
+  | { kind: "opacity-effect"; binding: OpacityTextureBinding }
+  | { kind: "spin"; effect: SpinEffectIR }
+  | { kind: "fisheye"; effect: FisheyeEffectIR };
 
 type RuntimeColorPass = {
   scene: THREE.Scene;
@@ -101,6 +110,8 @@ type RuntimeNode = {
   shakeMaterials: THREE.ShaderMaterial[];
   glitterMaterials: THREE.ShaderMaterial[];
   godRaysMaterials: THREE.ShaderMaterial[];
+  opacityMaterials: { material: THREE.ShaderMaterial; effect: OpacityMaskEffectIR }[];
+  fisheyeMaterials: { material: THREE.ShaderMaterial; effect: FisheyeEffectIR }[];
   animationMaterials: THREE.ShaderMaterial[];
   waterFlowMaterial?: THREE.ShaderMaterial;
   colorPasses: RuntimeColorPass[];
@@ -172,7 +183,7 @@ type RuntimeLifecycleEvent = {
 };
 
 export type SceneAudioProvider = (deltaSeconds: number) => SceneAudioFrame;
-export type SceneRuntimeOptions = { enableParticles?: boolean };
+export type SceneRuntimeOptions = { enableParticles?: boolean; renderBackend?: SceneRenderBackendId };
 export type PuppetAnimationLayerControl = { playback: PuppetLayerPlayback; frame?: number };
 
 export const PARTICLE_REFRACTION_RESPONSE = 2.5;
@@ -449,6 +460,14 @@ export class SceneRuntime {
   private readonly textures = new Set<THREE.Texture>();
   private readonly renderTargets = new Set<THREE.WebGLRenderTarget>();
   private readonly renderExecutor = new SceneRenderExecutor();
+  /**
+   * Dual render backends (B3a): the legacy node pipeline stays the default;
+   * the resource-graph backend executes the compiled graph pass by pass and
+   * never calls back into the effect-name pipeline. Switch at runtime with
+   * `setRenderBackend`; the legacy path is never removed by the switch.
+   */
+  private renderBackendId: SceneRenderBackendId;
+  private graphBackend?: ResourceGraphBackend;
   // The browser-owned default framebuffer is not a scene resource: WebView
   // composition is allowed to discard or partially repaint it between frames.
   // Keep the graph's FinalComposite in an explicit persistent target, then
@@ -481,11 +500,21 @@ export class SceneRuntime {
       uniform sampler2D uSceneColor;
       uniform sampler2D uLayerColor;
       uniform int uBlendMode;
+      vec3 colorBurn(vec3 backdrop, vec3 source) {
+        return max(vec3(0.0), vec3(1.0) - (vec3(1.0) - backdrop) / max(source, vec3(0.000001)));
+      }
+      vec3 colorDodge(vec3 backdrop, vec3 source) {
+        return min(vec3(1.0), backdrop / max(vec3(1.0) - source, vec3(0.000001)));
+      }
       void main() {
         vec4 backdrop = texture2D(uSceneColor, vUv);
         vec4 source = texture2D(uLayerColor, vUv);
         vec3 blended = source.rgb;
+        if (uBlendMode == 1) blended = min(backdrop.rgb, source.rgb);
         if (uBlendMode == 2) blended = backdrop.rgb * source.rgb;
+        if (uBlendMode == 3) blended = colorBurn(backdrop.rgb, source.rgb);
+        if (uBlendMode == 6) blended = vec3(1.0) - (vec3(1.0) - backdrop.rgb) * (vec3(1.0) - source.rgb);
+        if (uBlendMode == 7) blended = colorDodge(backdrop.rgb, source.rgb);
         if (uBlendMode == 31) blended = min(vec3(1.0), backdrop.rgb + source.rgb);
         float alpha = source.a + backdrop.a * (1.0 - source.a);
         vec3 premultiplied = blended * source.a + backdrop.rgb * backdrop.a * (1.0 - source.a);
@@ -648,6 +677,7 @@ export class SceneRuntime {
 
   constructor(canvas: HTMLCanvasElement, options: SceneRuntimeOptions = {}) {
     this.enableParticles = options.enableParticles !== false;
+    this.renderBackendId = options.renderBackend ?? "legacy-node-pipeline";
     // Development traces capture the composited canvas itself. Keep its
     // framebuffer until the trace has copied it; release builds retain the
     // browser's normal discard behaviour.
@@ -741,6 +771,13 @@ export class SceneRuntime {
       kinds.add(pass.kind);
       graphPassKindsByNode.set(pass.nodeId, kinds);
     }
+    const samplerUvScaleByTextureId = new Map<string, [number, number]>();
+    for (const pass of renderGraph?.passes ?? []) {
+      for (const sampler of pass.samplers) {
+        if (sampler.uvScale) samplerUvScaleByTextureId.set(sampler.textureId.toLowerCase(), sampler.uvScale);
+      }
+    }
+    const samplerUvScale = (textureId: string): [number, number] => samplerUvScaleByTextureId.get(textureId.toLowerCase()) ?? [1, 1];
     const graphLutPassByNode = new Map<string, RenderPassIR>(renderGraph?.passes
       .filter((pass) => pass.supported && pass.nodeId && pass.kind === "lut-color-grade")
       .map((pass) => [pass.nodeId!, pass]) ?? []);
@@ -932,7 +969,7 @@ export class SceneRuntime {
     const loadMaskTexture = async (
       maskTextureId: string,
       nodeId: string,
-      effectName: "Iris" | "WaterWave" | "MultiStageWave" | "FoliageSway" | "Swing" | "WaterRipple" | "Shake" | "Glitter" | "GodRays" | "Blur" | "BlurPrecise",
+      effectName: "Iris" | "WaterWave" | "MultiStageWave" | "FoliageSway" | "Swing" | "WaterRipple" | "Shake" | "Glitter" | "GodRays" | "Blur" | "BlurPrecise" | "Opacity",
       coordinateSpace: "layer" | "puppet-atlas" = "layer",
     ) => {
       const maskArtifact = artifacts.get(maskTextureId.toLocaleLowerCase());
@@ -1227,10 +1264,10 @@ export class SceneRuntime {
       if (sourceIrisEffects.length > 2) {
         diagnostics.push({ code: "IrisEffectChainLimit", severity: "warning", nodeId: node.id, message: `节点 ${node.name ?? node.id} 的遮罩位移超过 2 层，超出部分已隔离。` });
       }
-      const irisBindings: { effect: IrisEffectIR; mask: THREE.Texture }[] = [];
+      const irisBindings: { effect: IrisEffectIR; mask: THREE.Texture; uvScale: [number, number] }[] = [];
       for (const irisEffect of sourceIrisEffects.slice(0, 2)) {
         const mask = await loadMaskTexture(irisEffect.maskTextureId, node.id, "Iris", puppet ? "puppet-atlas" : "layer");
-        if (mask) irisBindings.push({ effect: irisEffect, mask });
+        if (mask) irisBindings.push({ effect: irisEffect, mask, uvScale: samplerUvScale(irisEffect.maskTextureId) });
       }
       const sourceWaterWaveEffects = node.effects.filter((effect): effect is WaterWaveEffectIR => effect.kind === "water-wave");
       if (sourceWaterWaveEffects.length > 8) {
@@ -1293,7 +1330,9 @@ export class SceneRuntime {
       const rippleEffect = sourceRippleEffects[0];
       const rippleMask = rippleEffect ? await loadMaskTexture(rippleEffect.maskTextureId, node.id, "WaterRipple", puppet ? "puppet-atlas" : "layer") : undefined;
       const rippleNormal = rippleEffect ? await loadEffectTexture(rippleEffect.normalTextureId, node.id, "WaterRippleNormal") : undefined;
-      const rippleBinding = rippleEffect && rippleMask && rippleNormal ? { effect: rippleEffect, mask: rippleMask, normal: rippleNormal } : undefined;
+      const rippleBinding = rippleEffect && rippleMask && rippleNormal
+        ? { effect: rippleEffect, mask: rippleMask, normal: rippleNormal, maskUvScale: samplerUvScale(rippleEffect.normalTextureId) }
+        : undefined;
       const sourceGlitterEntries = node.effects.flatMap((effect, effectIndex) => effect.kind === "glitter" ? [{ effect, effectIndex }] : []);
       if (sourceGlitterEntries.length > 4) diagnostics.push({ code: "GlitterEffectLimit", severity: "warning", nodeId: node.id, message: "每图层最多启用 4 组 Glitter，超出部分已隔离。" });
       const glitterBindings: GlitterTextureBinding[] = [];
@@ -1326,6 +1365,15 @@ export class SceneRuntime {
         if (effect.maskTextureId && !mask) continue;
         preciseBlurBindings.push({ effect, effectIndex, mask });
       }
+      const sourceOpacityEntries = node.effects.flatMap((effect, effectIndex) => effect.kind === "opacity-mask" ? [{ effect, effectIndex }] : []);
+      const opacityBindings: OpacityTextureBinding[] = [];
+      for (const { effect, effectIndex } of sourceOpacityEntries) {
+        const mask = effect.maskTextureId ? await loadMaskTexture(effect.maskTextureId, node.id, "Opacity", puppet ? "puppet-atlas" : "layer") : undefined;
+        if (effect.maskTextureId && !mask) continue;
+        opacityBindings.push({ effect, effectIndex, mask, maskUvScale: effect.maskTextureId ? samplerUvScale(effect.maskTextureId) : [1, 1] });
+      }
+      const sourceSpinEntries = node.effects.flatMap((effect, effectIndex) => effect.kind === "spin" ? [{ effect, effectIndex }] : []);
+      const sourceFisheyeEntries = node.effects.flatMap((effect, effectIndex) => effect.kind === "fisheye" ? [{ effect, effectIndex }] : []);
       const shakePartition = partitionLocalShakeEffects(node.effects);
       const sourceShakeEntries = [...shakePartition.before, ...shakePartition.after].sort((left, right) => left.effectIndex - right.effectIndex);
       if (sourceShakeEntries.length > 5) {
@@ -1378,8 +1426,11 @@ export class SceneRuntime {
       const godRaysByEffectIndex = new Map(godRaysBindings.map((binding) => [binding.effectIndex, binding]));
       const blurByEffectIndex = new Map(blurBindings.map((binding) => [binding.effectIndex, binding]));
       const preciseBlurByEffectIndex = new Map(preciseBlurBindings.map((binding) => [binding.effectIndex, binding]));
+      const opacityByEffectIndex = new Map(opacityBindings.map((binding) => [binding.effectIndex, binding]));
       const multiStageWaveByEffectIndex = new Map(multiStageWaveBindings.map((binding) => [binding.effectIndex, binding]));
-      const enabledEffectIndexes = new Set([...shakeByEffectIndex.keys(), ...displacementByEffectIndex.keys(), ...multiStageWaveByEffectIndex.keys(), ...glitterByEffectIndex.keys(), ...godRaysByEffectIndex.keys(), ...blurByEffectIndex.keys(), ...preciseBlurByEffectIndex.keys()]);
+      const enabledEffectIndexes = new Set([...shakeByEffectIndex.keys(), ...displacementByEffectIndex.keys(), ...multiStageWaveByEffectIndex.keys(), ...glitterByEffectIndex.keys(), ...godRaysByEffectIndex.keys(), ...blurByEffectIndex.keys(), ...preciseBlurByEffectIndex.keys(), ...opacityByEffectIndex.keys()]);
+      sourceSpinEntries.forEach(({ effectIndex }) => enabledEffectIndexes.add(effectIndex));
+      sourceFisheyeEntries.forEach(({ effectIndex }) => enabledEffectIndexes.add(effectIndex));
       if (flowBinding && flowEffectIndex >= 0) enabledEffectIndexes.add(flowEffectIndex);
       if (perspectiveEntry) enabledEffectIndexes.add(perspectiveEntry.effectIndex);
       if (refractionBinding && refractionEntry) enabledEffectIndexes.add(refractionEntry.effectIndex);
@@ -1419,6 +1470,15 @@ export class SceneRuntime {
         } else if (segment.kind === "blur-precise") {
           const binding = preciseBlurByEffectIndex.get(segment.effectIndexes[0]);
           if (binding) pipelineSegments.push({ kind: "blur-precise", binding });
+        } else if (segment.kind === "opacity-effect") {
+          const binding = opacityByEffectIndex.get(segment.effectIndexes[0]);
+          if (binding) pipelineSegments.push({ kind: "opacity-effect", binding });
+        } else if (segment.kind === "spin") {
+          const entry = sourceSpinEntries.find(({ effectIndex }) => effectIndex === segment.effectIndexes[0]);
+          if (entry) pipelineSegments.push({ kind: "spin", effect: entry.effect });
+        } else if (segment.kind === "fisheye") {
+          const entry = sourceFisheyeEntries.find(({ effectIndex }) => effectIndex === segment.effectIndexes[0]);
+          if (entry) pipelineSegments.push({ kind: "fisheye", effect: entry.effect });
         } else if (segment.kind === "perspective") {
           const entry = sourcePerspectiveEntries.find(({ effectIndex }) => effectIndex === segment.effectIndexes[0]);
           if (entry) pipelineSegments.push({ kind: "perspective", effect: entry.effect });
@@ -1459,6 +1519,8 @@ export class SceneRuntime {
       const godRaysMaterials: THREE.ShaderMaterial[] = [];
       const blurMaterials: THREE.ShaderMaterial[] = [];
       const animationMaterials: THREE.ShaderMaterial[] = [];
+      const opacityMaterials: { material: THREE.ShaderMaterial; effect: OpacityMaskEffectIR }[] = [];
+      const fisheyeMaterials: { material: THREE.ShaderMaterial; effect: FisheyeEffectIR }[] = [];
       const colorPasses: RuntimeColorPass[] = [];
       let layerInputBaseTexture = nodeTexture;
       const layerPassWidth = puppet ? node.size[0] : imageWidth;
@@ -1491,6 +1553,9 @@ export class SceneRuntime {
         if (segment.kind === "shake") return graphPassKinds.has("shake");
         if (segment.kind === "god-rays" || segment.kind === "blur-precise") return true;
         if (segment.kind === "multi-stage-wave") return graphPassKinds.has("multi-stage-wave");
+        if (segment.kind === "opacity-effect") return graphPassKinds.has("opacity-effect");
+        if (segment.kind === "spin") return graphPassKinds.has("spin");
+        if (segment.kind === "fisheye") return graphPassKinds.has("fisheye");
         if (segment.kind === "water-flow") return graphPassKinds.has("water-flow");
         if (segment.kind === "perspective") return graphPassKinds.has("perspective");
         if (segment.kind === "refraction") return graphPassKinds.has("effect-compose") && graphPassKinds.has("refraction");
@@ -1502,8 +1567,9 @@ export class SceneRuntime {
         // chains remain isolated for the same reason.
         return segment.kind === "displacement"
           && !puppet
-          && graphPassKinds.has("uv-displacement")
-          && segment.order.every((effect) => effect.kind === "water-wave");
+          && ((graphPassKinds.has("uv-displacement") && segment.order.every((effect) => effect.kind === "water-wave"))
+            || (graphPassKinds.has("iris") && segment.order.every((effect) => effect.kind === "iris"))
+            || (graphPassKinds.has("water-ripple") && segment.order.every((effect) => effect.kind === "water-ripple")));
       });
       const isolatedEffectSegments = pipelineSegments.filter((segment) => !graphAdapterSegments.includes(segment));
       if (isolatedEffectSegments.length > 0) {
@@ -1539,7 +1605,7 @@ export class SceneRuntime {
               shakeMaterials.push(shakeMaterial);
               appendPass(shakeMaterial);
             } else if (segment.kind === "displacement") {
-              const animationMaterial = createLayerAnimationMaterial(layerInputTexture, irisBindings.map(({ mask }) => mask), waterWaveBindings.map(({ effect }) => effect), waterWaveTargets.map(({ texture: atlas }) => atlas), foliageBinding, swingBinding, rippleBinding, layerPassWidth / layerPassHeight, segment.order, new THREE.Color(1, 1, 1), 1, true);
+              const animationMaterial = createLayerAnimationMaterial(layerInputTexture, irisBindings.map(({ mask, uvScale }) => ({ texture: mask, uvScale })), waterWaveBindings.map(({ effect }) => effect), waterWaveTargets.map(({ texture: atlas }) => atlas), foliageBinding, swingBinding, rippleBinding, layerPassWidth / layerPassHeight, segment.order, new THREE.Color(1, 1, 1), 1, true);
               animationMaterials.push(animationMaterial);
               appendPass(animationMaterial);
             } else if (segment.kind === "multi-stage-wave") {
@@ -1557,6 +1623,18 @@ export class SceneRuntime {
               const refractionMaterial = createRefractionMaterial(layerInputTexture, segment.binding.normal, segment.binding.effect, true);
               animationMaterials.push(refractionMaterial);
               appendPass(refractionMaterial);
+            } else if (segment.kind === "opacity-effect") {
+              const opacityMaterial = createOpacityEffectMaterial(layerInputTexture, segment.binding.effect.alpha, segment.binding.mask, segment.binding.maskUvScale);
+              opacityMaterials.push({ material: opacityMaterial, effect: segment.binding.effect });
+              appendPass(opacityMaterial);
+            } else if (segment.kind === "spin") {
+              const spinMaterial = createSpinMaterial(layerInputTexture, segment.effect, layerPassWidth / layerPassHeight);
+              animationMaterials.push(spinMaterial);
+              appendPass(spinMaterial);
+            } else if (segment.kind === "fisheye") {
+              const fisheyeMaterial = createFisheyeMaterial(layerInputTexture, segment.effect);
+              fisheyeMaterials.push({ material: fisheyeMaterial, effect: segment.effect });
+              appendPass(fisheyeMaterial);
             } else if (segment.kind === "glitter") {
               const glitterMaterial = createGlitterMaterial(layerInputTexture, segment.binding.effect, segment.binding.mask, layerPassWidth / layerPassHeight);
               glitterMaterials.push(glitterMaterial);
@@ -1634,6 +1712,8 @@ export class SceneRuntime {
           for (const godRaysMaterial of godRaysMaterials) failedMaterials.add(godRaysMaterial);
           for (const blurMaterial of blurMaterials) failedMaterials.add(blurMaterial);
           for (const animationMaterial of animationMaterials) failedMaterials.add(animationMaterial);
+          for (const { material: opacityMaterial } of opacityMaterials) failedMaterials.add(opacityMaterial);
+          for (const { material: fisheyeMaterial } of fisheyeMaterials) failedMaterials.add(fisheyeMaterial);
           if (waterFlowMaterial) failedMaterials.add(waterFlowMaterial);
           for (const failedMaterial of failedMaterials) failedMaterial.dispose();
           colorPasses.length = persistentPassCount;
@@ -1646,6 +1726,8 @@ export class SceneRuntime {
           glitterMaterials.length = 0;
           godRaysMaterials.length = 0;
           animationMaterials.length = 0;
+          opacityMaterials.length = 0;
+          fisheyeMaterials.length = 0;
           waterFlowMaterial = undefined;
           material = undefined;
           diagnostics.push({ code: "LayerAnimationPipelineFailed", severity: "warning", nodeId: node.id, message: `图层动画 Ping-Pong Pass 创建失败，已回退安全基础动画：${String(error)}` });
@@ -1655,7 +1737,7 @@ export class SceneRuntime {
         const hasGraphUvDisplacement = graphAdapterSegments.some((segment) => segment.kind === "displacement");
         const hasGraphMultiStageWave = graphAdapterSegments.some((segment) => segment.kind === "multi-stage-wave");
         material = hasDisplacementEffects && hasGraphUvDisplacement && isolatedEffectSegments.length === 0
-          ? createLayerAnimationMaterial(nodeTexture, irisBindings.map(({ mask }) => mask), waterWaveBindings.map(({ effect }) => effect), waterWaveTargets.map(({ texture: atlas }) => atlas), foliageBinding, swingBinding, rippleBinding, layerPassWidth / layerPassHeight, allDisplacementOrder, tint, opacity, false)
+          ? createLayerAnimationMaterial(nodeTexture, irisBindings.map(({ mask, uvScale }) => ({ texture: mask, uvScale })), waterWaveBindings.map(({ effect }) => effect), waterWaveTargets.map(({ texture: atlas }) => atlas), foliageBinding, swingBinding, rippleBinding, layerPassWidth / layerPassHeight, allDisplacementOrder, tint, opacity, false)
           // A verified multi-stage wave is safe to retain on a Puppet even if
           // neighbouring optional effects are isolated.  The adapter samples
           // only the declared source texture and validated R8 masks; it does
@@ -1707,6 +1789,8 @@ export class SceneRuntime {
         shakeMaterials,
         glitterMaterials,
         godRaysMaterials,
+        opacityMaterials,
+        fisheyeMaterials,
         animationMaterials,
         waterFlowMaterial,
         colorPasses,
@@ -1864,6 +1948,21 @@ export class SceneRuntime {
     const overlayOnly = false;
     if (this.suppressImageLayers) this.scene.background = null;
     this.rebuildDebugOverlay();
+    this.graphBackend = renderGraph ? new ResourceGraphBackend({
+      renderer: this.renderer,
+      designSize: () => this.designSize,
+      nodeTexture: (nodeId) => this.nodes.get(nodeId)?.texture,
+      nodeMesh: (nodeId) => this.nodes.get(nodeId)?.mesh ?? this.generatedNodes.get(nodeId)?.mesh,
+      registerTarget: (target) => { this.renderTargets.add(target); },
+      userPropertyValues: () => this.userPropertyValues,
+      updateTransforms: () => { this.scene.updateMatrixWorld(true); },
+      artifactUrl: (path) => artifacts.get(path.toLocaleLowerCase())?.url,
+      registerTexture: (texture) => { this.textures.add(texture); },
+    }) : undefined;
+    if (renderGraph) {
+      this.graphBackend?.prepare(this.renderExecutor, renderGraph);
+      await this.graphBackend?.prepareSamplers(renderGraph);
+    }
     this.dynamicContent = this.scriptCore.animatedBindings > 0 || this.particleNodes.size > 0 || (this.audioProvider !== undefined && this.audioIntensity > 0) || [...this.nodes.values()].some(({ source, animatedImage, puppet }) => animatedImage
       || puppet !== undefined
       || source.rasterText?.dynamicBinding !== undefined
@@ -2486,6 +2585,40 @@ export class SceneRuntime {
     }
   }
 
+  /** Active render backend; the legacy node pipeline remains the default. */
+  get renderBackend(): SceneRenderBackendId {
+    return this.renderBackendId;
+  }
+
+  /**
+   * Runtime backend switch for the B3a controlled migration. Switching to the
+   * resource graph requires a prepared graph backend; the legacy pipeline is
+   * never removed and remains reachable by switching back.
+   */
+  setRenderBackend(id: SceneRenderBackendId): boolean {
+    if (id === "resource-graph" && !this.graphBackend) return false;
+    this.renderBackendId = id;
+    return true;
+  }
+
+  /** Graph-backend acceptance data: execution events and unimplemented kinds. */
+  graphBackendStatus() {
+    return this.graphBackend
+      ? { events: this.graphBackend.executionEvents, unimplementedKinds: this.graphBackend.unimplementedKinds, passStates: this.graphBackend.passDebugStates }
+      : undefined;
+  }
+
+  /** Current user-property snapshot driving visibility and material evaluation. */
+  get userPropertySnapshot(): Readonly<Record<string, unknown>> {
+    return this.userPropertyValues;
+  }
+
+  /** Per-pass graph target pixels for acceptance debugging (graph backend only). */
+  dumpGraphPassTargets(): { resourceId: string; width: number; height: number; pixels: Uint8Array }[] {
+    return this.graphBackend?.readDebugTargets()
+      .map(({ resourceId, target, pixels }) => ({ resourceId, width: target.width, height: target.height, pixels })) ?? [];
+  }
+
   render(force = false) {
     // `setPlaying(false)` is only meaningful if *all* later paths retain the
     // already-presented composite. ResizeObserver and DEV trace readback used
@@ -2507,26 +2640,31 @@ export class SceneRuntime {
         this.renderer.render(colorPass.scene, colorPass.camera);
       }
     };
-    if (this.renderExecutor.hasGraph) {
+    const useGraphBackend = this.renderBackendId === "resource-graph" && this.graphBackend !== undefined;
+    if (!useGraphBackend && this.renderExecutor.hasGraph) {
       this.renderExecutor.executeNodePipelines((nodeId) => {
         const node = this.nodes.get(nodeId);
         if (node) executeNodePipeline(node);
       });
-    } else {
+    } else if (!useGraphBackend) {
       for (const node of this.nodes.values()) executeNodePipeline(node);
     }
     // First resolve the entire graph into an app-owned FinalComposite target.
     // In particular, do not make pause correctness depend on whether WebView2
     // retains its default framebuffer after an rAF stops.
     const finalCompositeTarget = this.ensureFinalCompositeTarget();
-    const compositionPasses = this.renderExecutor.getSceneCompositionPasses();
-    const hasSceneCapture = [...this.generatedNodes.values()].some(({ source }) => source.kind === "scene-composite");
-    if (hasSceneCapture || compositionPasses.some((pass) => pass.kind === "color-blend" || pass.kind === "particle-sprite" || pass.kind === "particle-refract")) {
-      this.renderSceneComposition(finalCompositeTarget, compositionPasses);
+    if (useGraphBackend) {
+      this.graphBackend!.renderFrame(finalCompositeTarget);
     } else {
-      this.renderer.setRenderTarget(finalCompositeTarget);
-      this.renderer.clear(true, true, true);
-      this.renderer.render(this.scene, this.camera);
+      const compositionPasses = this.renderExecutor.getSceneCompositionPasses();
+      const hasSceneCapture = [...this.generatedNodes.values()].some(({ source }) => source.kind === "scene-composite");
+      if (hasSceneCapture || compositionPasses.some((pass) => pass.kind === "color-blend" || pass.kind === "particle-sprite" || pass.kind === "particle-refract")) {
+        this.renderSceneComposition(finalCompositeTarget, compositionPasses);
+      } else {
+        this.renderer.setRenderTarget(finalCompositeTarget);
+        this.renderer.clear(true, true, true);
+        this.renderer.render(this.scene, this.camera);
+      }
     }
     // Present only the resolved FinalComposite to the browser framebuffer.
     // This copy has no Scene/Puppet/material state and is therefore safe both
@@ -2641,7 +2779,7 @@ export class SceneRuntime {
 
         this.sceneBlendMaterial.uniforms.uSceneColor.value = finalTarget.texture;
         this.sceneBlendMaterial.uniforms.uLayerColor.value = layer.texture;
-        this.sceneBlendMaterial.uniforms.uBlendMode.value = blendKind === "multiply" ? 2 : blendKind === "linear-dodge" ? 31 : 0;
+        this.sceneBlendMaterial.uniforms.uBlendMode.value = pass.colorBlendMode ?? 0;
         this.renderer.setRenderTarget(scratch);
         this.renderer.clear(true, false, false);
         this.renderer.render(this.sceneBlendScene, this.finalCompositeCamera);
@@ -3084,17 +3222,28 @@ export class SceneRuntime {
       for (const godRaysMaterial of runtimeNode.godRaysMaterials) {
         if (godRaysMaterial.uniforms.uTime) godRaysMaterial.uniforms.uTime.value = this.elapsedSeconds;
       }
+      for (const { material: opacityMaterial, effect } of runtimeNode.opacityMaterials) {
+        opacityMaterial.uniforms.uAlpha.value = effect.alpha;
+      }
+      for (const { material: fisheyeMaterial, effect } of runtimeNode.fisheyeMaterials) {
+        fisheyeMaterial.uniforms.uDistortion.value = effect.distortion;
+      }
       const firstEffect = runtimeNode.irisEffects[0];
       const firstOffset = firstEffect ? evaluateIrisOffset(firstEffect, this.elapsedSeconds) : [0, 0];
       const secondEffect = runtimeNode.irisEffects[1];
       const secondOffset = secondEffect ? evaluateIrisOffset(secondEffect, this.elapsedSeconds) : [0, 0];
       for (const animationMaterial of runtimeNode.animationMaterials) {
-        animationMaterial.uniforms.uTint.value.setRGB(
+        // Not every animated material carries tint/opacity uniforms (spin,
+        // fisheye, perspective and refraction only take uTime + their own
+        // motion uniforms). Guard the shared update instead of crashing the
+        // whole frame on the first tint-less material.
+        const tintUniform = animationMaterial.uniforms.uTint?.value as THREE.Color | undefined;
+        tintUniform?.setRGB(
           runtimeNode.colorPasses.length > 0 ? 1 : color[0] * brightness,
           runtimeNode.colorPasses.length > 0 ? 1 : color[1] * brightness,
           runtimeNode.colorPasses.length > 0 ? 1 : color[2] * brightness,
         );
-        animationMaterial.uniforms.uOpacity.value = runtimeNode.colorPasses.length > 0 ? 1 : opacity;
+        if (animationMaterial.uniforms.uOpacity) animationMaterial.uniforms.uOpacity.value = runtimeNode.colorPasses.length > 0 ? 1 : opacity;
         animationMaterial.uniforms.uTime.value = this.elapsedSeconds;
         const irisOffset0 = animationMaterial.uniforms.uIrisOffset0?.value as THREE.Vector2 | undefined;
         const irisOffset1 = animationMaterial.uniforms.uIrisOffset1?.value as THREE.Vector2 | undefined;
@@ -3687,6 +3836,8 @@ function applyEffectScriptBindings(node: Pick<ImageNodeIR | SolidLayerNodeIR | S
       if (!Number.isFinite(value)) continue;
       if (effect.kind === "water-wave" && binding.targetProperty === "direction") effect.direction = Math.atan2(Math.sin(value), Math.cos(value));
       else if (effect.kind === "water-wave" && binding.targetProperty === "strength") effect.strength = THREE.MathUtils.clamp(value, 0, 1);
+      else if (effect.kind === "opacity-mask" && binding.targetProperty === "alpha") effect.alpha = THREE.MathUtils.clamp(value, 0, 1);
+      else if (effect.kind === "fisheye" && binding.targetProperty === "distortion") effect.distortion = THREE.MathUtils.clamp(value, 0, 2.5);
     }
   }
 }
@@ -3992,8 +4143,9 @@ function createGodRaysPrepareMaterial(map: THREE.Texture, effect: GodRaysEffectI
         float noiseValue = mix(sourceColor.a, sourceColor.a * noise0 * noise1, uThresholdNoise.y);
         float noiseAlpha = smoothstep(0.5 - uThresholdNoise.w, 0.5 + uThresholdNoise.w, noiseValue);
         float luminance = dot(vec3(0.11, 0.59, 0.3), sourceColor.rgb * sourceColor.a);
-        float active = step(uThresholdNoise.x, luminance) * maskValue;
-        gl_FragColor = vec4(sourceColor.rgb * sourceColor.a * active, active * noiseAlpha);
+        // "active" is a reserved word in GLSL ES 3.00; name the mask otherwise.
+        float rayVisibility = step(uThresholdNoise.x, luminance) * maskValue;
+        gl_FragColor = vec4(sourceColor.rgb * sourceColor.a * rayVisibility, rayVisibility * noiseAlpha);
       }
     `,
     transparent: false,
@@ -4064,6 +4216,160 @@ function createTextureCopyMaterial(map: THREE.Texture) {
       uniform sampler2D uMap;
       varying vec2 vUv;
       void main() { gl_FragColor = texture2D(uMap, vUv); }
+    `,
+    transparent: false,
+    blending: THREE.NoBlending,
+    depthTest: false,
+    depthWrite: false,
+  });
+}
+
+function createOpacityEffectMaterial(
+  map: THREE.Texture,
+  alpha: number,
+  mask: THREE.Texture | undefined,
+  maskUvScale: [number, number],
+) {
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      uMap: { value: map },
+      uMask: { value: mask ?? map },
+      uMaskEnabled: { value: mask ? 1 : 0 },
+      uMaskUvScale: { value: new THREE.Vector2(...maskUvScale) },
+      uAlpha: { value: THREE.MathUtils.clamp(alpha, 0, 1) },
+    },
+    vertexShader: `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: `
+      uniform sampler2D uMap;
+      uniform sampler2D uMask;
+      uniform float uMaskEnabled;
+      uniform vec2 uMaskUvScale;
+      uniform float uAlpha;
+      varying vec2 vUv;
+      void main() {
+        vec4 color = texture2D(uMap, vUv);
+        float maskValue = uMaskEnabled > 0.5 ? texture2D(uMask, vUv * uMaskUvScale).r : 1.0;
+        color.a *= maskValue * uAlpha;
+        gl_FragColor = color;
+      }
+    `,
+    transparent: false,
+    blending: THREE.NoBlending,
+    depthTest: false,
+    depthWrite: false,
+  });
+}
+
+function createSpinMaterial(map: THREE.Texture, effect: SpinEffectIR, aspect: number) {
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      uMap: { value: map },
+      uTime: { value: 0 },
+      uMotion: { value: new THREE.Vector4(effect.speed, effect.ratio, effect.axis, effect.phase) },
+      uCenter: { value: new THREE.Vector2(...effect.center) },
+      uMaskShape: { value: new THREE.Vector2(effect.size, effect.feather) },
+      uAspect: { value: Number.isFinite(aspect) && aspect > 0 ? aspect : 1 },
+      uElliptical: { value: effect.elliptical ? 1 : 0 },
+      uRepeat: { value: effect.repeat ? 1 : 0 },
+    },
+    vertexShader: `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: `
+      uniform sampler2D uMap;
+      uniform float uTime;
+      uniform vec4 uMotion;
+      uniform vec2 uCenter;
+      uniform vec2 uMaskShape;
+      uniform float uAspect;
+      uniform float uElliptical;
+      uniform float uRepeat;
+      varying vec2 vUv;
+      vec2 rotateVector(vec2 value, float angle) {
+        float sine = sin(angle);
+        float cosine = cos(angle);
+        return vec2(value.x * cosine - value.y * sine, value.x * sine + value.y * cosine);
+      }
+      void main() {
+        vec2 local = vUv - uCenter;
+        local.x *= uAspect;
+        if (uElliptical > 0.5) {
+          local = rotateVector(local, uMotion.z);
+          local.x *= uMotion.y;
+        }
+        vec2 softMaskLocal = local;
+        local = rotateVector(local, uMotion.x * uTime + uMotion.w * 6.28318530718);
+        if (uElliptical > 0.5) {
+          local.x /= max(0.001, uMotion.y);
+          local = rotateVector(local, -uMotion.z);
+          softMaskLocal = rotateVector(softMaskLocal, -uMotion.z);
+        }
+        local.x /= max(0.001, uAspect);
+        vec2 spunUv = local + uCenter;
+        if (uRepeat > 0.5) spunUv = fract(spunUv);
+        float localMask = 1.0 - smoothstep(uMaskShape.x - uMaskShape.y, uMaskShape.x + uMaskShape.y + 0.00001, length(softMaskLocal));
+        gl_FragColor = mix(texture2D(uMap, vUv), texture2D(uMap, spunUv), localMask);
+      }
+    `,
+    transparent: false,
+    blending: THREE.NoBlending,
+    depthTest: false,
+    depthWrite: false,
+  });
+}
+
+function createFisheyeMaterial(map: THREE.Texture, effect: FisheyeEffectIR) {
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      uMap: { value: map },
+      uSize: { value: effect.size },
+      uDistortion: { value: effect.distortion },
+      uCenter: { value: new THREE.Vector2(...effect.center) },
+      uBackground: { value: effect.background ? 1 : 0 },
+    },
+    vertexShader: `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: `
+      uniform sampler2D uMap;
+      uniform float uSize;
+      uniform float uDistortion;
+      uniform vec2 uCenter;
+      uniform float uBackground;
+      varying vec2 vUv;
+      void main() {
+        const float maxFactor = 0.9998476951563913;
+        vec2 xy = (vUv - uCenter) * 2.0 / max(0.01, uSize);
+        float distanceValue = length(xy);
+        vec2 warpedUv = vUv;
+        float alpha = 1.0;
+        if (distanceValue < 2.0 - maxFactor) {
+          float projected = length(xy * maxFactor);
+          float z = sqrt(max(0.0, 1.0 - projected * projected));
+          float radius = atan(projected, z) / 3.14159265359;
+          float phi = atan(xy.y, xy.x);
+          warpedUv = vec2(radius * cos(phi), radius * sin(phi)) * uSize + uCenter;
+        } else if (uBackground < 0.5) {
+          alpha = 0.0;
+        }
+        vec4 color = texture2D(uMap, mix(vUv, warpedUv, uDistortion));
+        color.a *= alpha;
+        gl_FragColor = color;
+      }
     `,
     transparent: false,
     blending: THREE.NoBlending,
@@ -4357,21 +4663,21 @@ function createMultiStageWaveMaterial(
 
 function createLayerAnimationMaterial(
   map: THREE.Texture,
-  irisMaskMaps: THREE.Texture[],
+  irisMaskMaps: { texture: THREE.Texture; uvScale: [number, number] }[],
   waterWaves: WaterWaveEffectIR[],
   waterWaveAtlases: THREE.Texture[],
   foliage: { effect: FoliageSwayEffectIR; mask: THREE.Texture } | undefined,
   swing: { effect: SwingEffectIR; mask: THREE.Texture } | undefined,
-  ripple: { effect: WaterRippleEffectIR; mask: THREE.Texture; normal: THREE.Texture } | undefined,
+  ripple: { effect: WaterRippleEffectIR; mask: THREE.Texture; normal: THREE.Texture; maskUvScale: [number, number] } | undefined,
   baseAspect: number,
   effectOrder: LayerDisplacementOrder[],
   tint: THREE.Color,
   opacity: number,
   offscreen: boolean,
 ) {
-  const fallbackMask = irisMaskMaps[0] ?? waterWaveAtlases[0] ?? foliage?.mask ?? ripple?.mask;
-  const firstMask = irisMaskMaps[0] ?? fallbackMask;
-  const secondMask = irisMaskMaps[1] ?? firstMask;
+  const fallbackMask = irisMaskMaps[0]?.texture ?? waterWaveAtlases[0] ?? foliage?.mask ?? ripple?.mask;
+  const firstMask = irisMaskMaps[0]?.texture ?? fallbackMask;
+  const secondMask = irisMaskMaps[1]?.texture ?? firstMask;
   const waveAt = (index: number) => waterWaves[index] ?? waterWaves[0];
   const waveMotion = (effect?: WaterWaveEffectIR) => {
     const direction = effect?.direction ?? 0;
@@ -4382,7 +4688,7 @@ function createLayerAnimationMaterial(
   const orderedUvOperations = [...effectOrder].reverse().map((effect, operationIndex) => {
     if (effect.kind === "iris") {
       const index = Math.min(1, Math.max(0, effect.index));
-      return `float irisMask${operationIndex} = texture2D(uMaskMap${index}, displacedUv).r;\n        displacedUv = clamp(displacedUv + uIrisOffset${index} * irisMask${operationIndex}, vec2(0.0), vec2(1.0));`;
+      return `float irisMask${operationIndex} = texture2D(uMaskMap${index}, displacedUv * uMaskUvScale${index}).r;\n        displacedUv = clamp(displacedUv + uIrisOffset${index} * irisMask${operationIndex}, vec2(0.0), vec2(1.0));`;
     }
     if (effect.kind === "water-wave") {
       const index = Math.min(7, Math.max(0, effect.index));
@@ -4399,6 +4705,8 @@ function createLayerAnimationMaterial(
       uMap: { value: map },
       uMaskMap0: { value: firstMask },
       uMaskMap1: { value: secondMask },
+      uMaskUvScale0: { value: new THREE.Vector2(...(irisMaskMaps[0]?.uvScale ?? [1, 1])) },
+      uMaskUvScale1: { value: new THREE.Vector2(...(irisMaskMaps[1]?.uvScale ?? irisMaskMaps[0]?.uvScale ?? [1, 1])) },
       uIrisOffset0: { value: new THREE.Vector2() },
       uIrisOffset1: { value: new THREE.Vector2() },
       uIrisCount: { value: irisMaskMaps.length },
@@ -4432,6 +4740,7 @@ function createLayerAnimationMaterial(
       uSwingShape: { value: new THREE.Vector2(swing?.effect.size ?? 1, swing?.effect.feather ?? 0.01) },
       uRippleMask: { value: ripple?.mask ?? fallbackMask },
       uRippleNormal: { value: ripple?.normal ?? fallbackMask },
+      uRippleMaskUvScale: { value: new THREE.Vector2(...(ripple?.maskUvScale ?? [1, 1])) },
       uRippleEnabled: { value: ripple ? 1 : 0 },
       uRippleMotion: { value: new THREE.Vector4(ripple?.effect.animationSpeed ?? 0, ripple?.effect.scale ?? 1, ripple?.effect.scrollSpeed ?? 0, ripple?.effect.direction ?? 0) },
       uRippleShape: { value: new THREE.Vector2(ripple?.effect.ratio ?? 1, ripple?.effect.strength ?? 0) },
@@ -4453,6 +4762,8 @@ function createLayerAnimationMaterial(
       uniform sampler2D uMap;
       uniform sampler2D uMaskMap0;
       uniform sampler2D uMaskMap1;
+      uniform vec2 uMaskUvScale0;
+      uniform vec2 uMaskUvScale1;
       uniform vec2 uIrisOffset0;
       uniform vec2 uIrisOffset1;
       uniform float uIrisCount;
@@ -4486,6 +4797,7 @@ function createLayerAnimationMaterial(
       uniform vec2 uSwingShape;
       uniform sampler2D uRippleMask;
       uniform sampler2D uRippleNormal;
+      uniform vec2 uRippleMaskUvScale;
       uniform float uRippleEnabled;
       uniform vec4 uRippleMotion;
       uniform vec2 uRippleShape;
@@ -4555,7 +4867,7 @@ function createLayerAnimationMaterial(
         return clamp(mix(sourceUv, swung, clamp(maskValue * reach, 0.0, 1.0)), vec2(0.0), vec2(1.0));
       }
       vec2 applyWaterRipple(vec2 sourceUv) {
-        float maskValue = texture2D(uRippleMask, sourceUv).r;
+        float maskValue = texture2D(uRippleMask, sourceUv * uRippleMaskUvScale).r;
         float animation = uTime * uRippleMotion.x * uRippleMotion.x;
         vec2 scroll = rotateVector(vec2(0.0, 1.0), uRippleMotion.w) * uRippleMotion.z * uRippleMotion.z * uTime;
         vec2 rippleUv0 = (sourceUv + vec2(animation) + scroll) * uRippleMotion.y;

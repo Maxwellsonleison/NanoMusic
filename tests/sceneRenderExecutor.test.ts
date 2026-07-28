@@ -81,8 +81,7 @@ test("per-pass executor resolves resources and reuses only compiler-assigned tar
   assert.deepEqual(disposed.sort(), ["target-0", "target-1"]);
 });
 
-test("target alias validator rejects overlapping lifetimes and descriptor mismatches", () => {
-  const conflict: RenderGraphIR = {
+test("target alias validator rejects overlapping lifetimes and descriptor mismatches", () => {  const conflict: RenderGraphIR = {
     ...graph,
     resources: [
       { id: "left", kind: "temporary", width: 16, height: 16, format: "rgba8888", colorSpace: "srgb", alphaMode: "straight", allocation: { slot: 0, firstUse: 0, lastUse: 2 } },
@@ -93,4 +92,59 @@ test("target alias validator rejects overlapping lifetimes and descriptor mismat
   const diagnostics = validateRenderTargetAliases(conflict);
   assert.ok(diagnostics.some((diagnostic) => diagnostic.code === "RenderTargetAliasLifetimeConflict"));
   assert.ok(diagnostics.some((diagnostic) => diagnostic.code === "RenderTargetAliasDescriptorConflict"));
+});
+
+const gatedGraph = (): RenderGraphIR => ({
+  schemaVersion: 2,
+  diagnostics: [],
+  coverage: graph.coverage,
+  resources: [
+    { id: "external", kind: "external-texture", width: 16, height: 16, format: "rgba8888", colorSpace: "srgb", alphaMode: "straight" },
+    { id: "base", kind: "temporary", width: 16, height: 16, format: "rgba8888", colorSpace: "srgb", alphaMode: "straight" },
+    { id: "chain", kind: "temporary", width: 16, height: 16, format: "rgba8888", colorSpace: "srgb", alphaMode: "straight" },
+    { id: "select", kind: "temporary", width: 16, height: 16, format: "rgba8888", colorSpace: "srgb", alphaMode: "straight" },
+    { id: "scene", kind: "scene-output", width: 16, height: 16, format: "rgba8888", colorSpace: "srgb", alphaMode: "straight" },
+  ],
+  passes: [
+    { id: "p-base", kind: "copy", inputs: ["external"], output: "base", samplers: [], combos: {}, constants: {}, blend: "disabled", clear: false, colorSpace: "srgb", alphaMode: "straight", supported: true, diagnosticIds: [] },
+    { id: "p-gated", kind: "copy", inputs: ["base"], output: "chain", samplers: [], combos: {}, constants: {}, blend: "disabled", clear: false, colorSpace: "srgb", alphaMode: "straight", supported: true, diagnosticIds: [], visibility: { kind: "user-property", propertyName: "gate", defaultValue: false } },
+    { id: "p-select", kind: "copy", inputs: ["chain", "base"], output: "select", samplers: [], combos: {}, constants: {}, blend: "disabled", clear: false, colorSpace: "srgb", alphaMode: "straight", supported: true, diagnosticIds: [], visibility: { kind: "user-property", propertyName: "gate", defaultValue: false }, fallbackInput: "base" },
+    { id: "p-final", kind: "final-composite", inputs: ["select"], output: "scene", samplers: [], combos: {}, constants: {}, blend: "normal", clear: false, colorSpace: "srgb", alphaMode: "straight", supported: true, diagnosticIds: [] },
+  ],
+});
+
+test("gated passes are skipped and the select output aliases its fallback when the property is off", () => {
+  const executor = new SceneRenderExecutor();
+  executor.prepare(gatedGraph());
+  const commands: { id: string; inputs: string[]; output?: string }[] = [];
+  let targetCount = 0;
+  const events = executor.executeResources({
+    resolveExternal: () => "external-handle",
+    createTarget: () => `target-${targetCount++}`,
+    execute: ({ pass, inputs, output }) => commands.push({ id: pass.id, inputs: inputs.map((input) => input.handle), output: output?.handle }),
+  }, { userPropertyValues: { gate: false } });
+  assert.deepEqual(events.map((event) => [event.passId, event.executed, event.reason]), [
+    ["p-base", true, undefined],
+    ["p-gated", false, "visibility-off"],
+    ["p-select", false, "visibility-off"],
+    ["p-final", true, undefined],
+  ]);
+  assert.deepEqual(commands.map((command) => command.id), ["p-base", "p-final"]);
+  assert.equal(commands[1]?.inputs[0], commands[0]?.output, "the final pass reads the fallback resource, not a drawn select");
+});
+
+test("gated chain executes and the select copies the chain output when the property is on", () => {
+  const executor = new SceneRenderExecutor();
+  executor.prepare(gatedGraph());
+  const commands: { id: string; inputs: string[]; output?: string }[] = [];
+  let targetCount = 0;
+  const events = executor.executeResources({
+    resolveExternal: () => "external-handle",
+    createTarget: () => `target-${targetCount++}`,
+    execute: ({ pass, inputs, output }) => commands.push({ id: pass.id, inputs: inputs.map((input) => input.handle), output: output?.handle }),
+  }, { userPropertyValues: { gate: true } });
+  assert.ok(events.every((event) => event.executed));
+  assert.deepEqual(commands.map((command) => command.id), ["p-base", "p-gated", "p-select", "p-final"]);
+  assert.equal(commands[2]?.inputs[0], commands[1]?.output, "select copies the chain output");
+  assert.equal(commands[3]?.inputs[0], commands[2]?.output, "final reads the drawn select output");
 });

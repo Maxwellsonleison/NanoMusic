@@ -1,0 +1,445 @@
+/**
+ * Wallpaper Engine shader preprocessing (Stage2 S2-B foundation).
+ *
+ * Workshop scene packages ship desktop-era GLSL: no `#version`, `attribute` /
+ * `varying`, `gl_FragColor`, engine `#include "common.h"` headers that are not
+ * inside the package, and HLSL-flavored helpers (`texSample2D`, `CAST4`,
+ * `saturate`, `0.0f` suffixes). This module converts that source into
+ * WebGL2-compatible GLSL 300 es and extracts the uniform ABI from the
+ * trailing `// {...}` JSON metadata that binds uniforms to material
+ * properties.
+ *
+ * The transformer is deliberately lexer-assisted, not a full parser: comments
+ * are harvested for metadata, then stripped, and replacements run on token
+ * boundaries. Shaders that need semantics beyond this layer are rejected via
+ * `diagnostics` and must be isolated by the caller instead of approximated.
+ */
+
+export type WpeShaderStage = "vertex" | "fragment";
+
+export type WpeUniformBinding = {
+  name: string;
+  type: string;
+  arraySize?: number;
+  /** Material property name from the trailing `// {"material": ...}` metadata. */
+  property?: string;
+  /** Parsed `default` from the metadata (string form preserved for vectors). */
+  defaultValue?: unknown;
+  /** Sampler combo name (e.g. opacity-mask `combo: "MASK"`). */
+  combo?: string;
+  /** Texture default path (e.g. `util/noise`) for samplers. */
+  textureDefault?: string;
+  hidden?: boolean;
+};
+
+export type WpeComboDefinition = {
+  name: string;
+  defaultValue: number;
+  options?: Record<string, number>;
+};
+
+export type ProcessedWpeShader = {
+  stage: WpeShaderStage;
+  /** Ready-to-compile GLSL 300 es source. */
+  source: string;
+  /** Effective `#define` values injected in front of the source. */
+  defines: Record<string, number>;
+  uniforms: WpeUniformBinding[];
+  combos: WpeComboDefinition[];
+  diagnostics: string[];
+};
+
+export type ProcessWpeShaderOptions = {
+  stage: WpeShaderStage;
+  /** Authoritative combo values (material/effect pass `combos`). */
+  combos?: Record<string, unknown>;
+  /** Resolve package-local includes; engine headers are built in. */
+  resolveInclude?: (name: string) => string | null;
+};
+
+const WPE_COMMON_H = `
+#ifndef WPE_COMMON_H
+#define WPE_COMMON_H
+#define CAST2(v) (vec2(v))
+#define CAST3(v) (vec3(v))
+#define CAST4(v) (vec4(v))
+#define saturate(v) clamp(v, 0.0, 1.0)
+#define lerp mix
+#define frac fract
+#define atan2 atan
+#define mul(a, b) ((a) * (b))
+#define fmod(x, y) ((x) - (y) * trunc((x) / (y)))
+vec4 texSample2D(sampler2D source, vec2 uv) { return texture(source, uv); }
+vec4 texSample2DLod(sampler2D source, vec2 uv, float lod) { return textureLod(source, uv, lod); }
+vec2 rotateVec2(vec2 v, float angle) {
+  float s = sin(angle);
+  float c = cos(angle);
+  return vec2(v.x * c - v.y * s, v.x * s + v.y * c);
+}
+float greyscale(vec3 color) { return dot(color, vec3(0.299, 0.587, 0.114)); }
+float greyscale(mat3 kernel) {
+  // Sobel-style usage in edgedetection: overall response of the 3x3 window.
+  return kernel[0][0] + kernel[0][1] + kernel[0][2]
+       + kernel[1][0] + kernel[1][1] + kernel[1][2]
+       + kernel[2][0] + kernel[2][1] + kernel[2][2];
+}
+vec3 hsv2rgb(vec3 c) {
+  vec4 K = vec4(1.0, 2.0 / 3.0, 1.0 / 3.0, 3.0);
+  vec3 p = abs(fract(c.xxx + K.xyz) * 6.0 - K.www);
+  return c.z * mix(K.xxx, clamp(p - K.xxx, 0.0, 1.0), c.y);
+}
+vec3 rgb2hsv(vec3 c) {
+  vec4 K = vec4(0.0, -1.0 / 3.0, 2.0 / 3.0, -1.0);
+  vec4 p = mix(vec4(c.bg, K.wz), vec4(c.gb, K.xy), step(c.b, c.g));
+  vec4 q = mix(vec4(p.xyw, c.r), vec4(c.r, p.yzx), step(p.x, c.r));
+  float d = q.x - min(q.w, q.y);
+  float e = 1.0e-10;
+  return vec3(abs(q.z + (q.w - q.y) / (6.0 * d + e)), d / (q.x + e), q.x);
+}
+#endif
+`;
+
+const WPE_COMMON_FRAGMENT_H = `
+${WPE_COMMON_H}
+#ifndef WPE_COMMON_FRAGMENT_H
+#define WPE_COMMON_FRAGMENT_H
+vec3 DecompressNormal(vec4 compressed) {
+  // Wallpaper Engine normal maps are DXT5nm: X lives in alpha, Y in green.
+  vec3 normal;
+  normal.xy = compressed.ag * 2.0 - 1.0;
+  normal.z = sqrt(max(0.0, 1.0 - dot(normal.xy, normal.xy)));
+  return normal;
+}
+#endif
+`;
+
+const WPE_COMMON_BLENDING_H = `
+#ifndef WPE_COMMON_BLENDING_H
+#define WPE_COMMON_BLENDING_H
+// Only blend modes verified against extracted engine scenes are implemented
+// (see sceneImageBlend.ts). Unverified modes fall back to source-over so the
+// pass stays renderable; the graph layer is responsible for isolating modes
+// it has explicitly marked unsupported.
+vec3 wpeBlendColor(int mode, vec3 base, vec3 blend) {
+  if (mode == 1) return min(base, blend);
+  if (mode == 2) return base * blend;
+  if (mode == 3) return vec3(
+    blend.r <= 0.0 ? 0.0 : max(0.0, 1.0 - (1.0 - base.r) / blend.r),
+    blend.g <= 0.0 ? 0.0 : max(0.0, 1.0 - (1.0 - base.g) / blend.g),
+    blend.b <= 0.0 ? 0.0 : max(0.0, 1.0 - (1.0 - base.b) / blend.b));
+  if (mode == 6) return 1.0 - (1.0 - base) * (1.0 - blend);
+  if (mode == 7) return vec3(
+    blend.r >= 1.0 ? 1.0 : min(1.0, base.r / (1.0 - blend.r)),
+    blend.g >= 1.0 ? 1.0 : min(1.0, base.g / (1.0 - blend.g)),
+    blend.b >= 1.0 ? 1.0 : min(1.0, base.b / (1.0 - blend.b)));
+  if (mode == 31) return min(base + blend, vec3(1.0));
+  return blend;
+}
+vec3 ApplyBlending(int mode, vec3 base, vec3 blend, float alpha) {
+  return mix(base, wpeBlendColor(mode, base, blend), clamp(alpha, 0.0, 1.0));
+}
+#endif
+`;
+
+const WPE_COMMON_BLUR_H = `
+${WPE_COMMON_H}
+#ifndef WPE_COMMON_BLUR_H
+#define WPE_COMMON_BLUR_H
+// Binomial kernels. The two-argument entry points are macros so the implicit
+// g_Texture0 reference expands at the call site, after the sampler uniform
+// has been declared by the including shader.
+vec4 wpeBlur3(sampler2D source, vec2 uv, vec2 offsets) {
+  vec4 sum = texSample2D(source, uv - offsets);
+  sum += texSample2D(source, uv) * 2.0;
+  sum += texSample2D(source, uv + offsets);
+  return sum * 0.25;
+}
+vec4 wpeBlur7(sampler2D source, vec2 uv, vec2 offsets) {
+  vec4 sum = texSample2D(source, uv - offsets * 3.0);
+  sum += texSample2D(source, uv - offsets * 2.0) * 6.0;
+  sum += texSample2D(source, uv - offsets) * 15.0;
+  sum += texSample2D(source, uv) * 20.0;
+  sum += texSample2D(source, uv + offsets) * 15.0;
+  sum += texSample2D(source, uv + offsets * 2.0) * 6.0;
+  sum += texSample2D(source, uv + offsets * 3.0);
+  return sum * 0.015625;
+}
+vec4 wpeBlur13(sampler2D source, vec2 uv, vec2 offsets) {
+  vec4 sum = texSample2D(source, uv - offsets * 6.0);
+  sum += texSample2D(source, uv - offsets * 5.0) * 12.0;
+  sum += texSample2D(source, uv - offsets * 4.0) * 66.0;
+  sum += texSample2D(source, uv - offsets * 3.0) * 220.0;
+  sum += texSample2D(source, uv - offsets * 2.0) * 495.0;
+  sum += texSample2D(source, uv - offsets) * 792.0;
+  sum += texSample2D(source, uv) * 924.0;
+  sum += texSample2D(source, uv + offsets) * 792.0;
+  sum += texSample2D(source, uv + offsets * 2.0) * 495.0;
+  sum += texSample2D(source, uv + offsets * 3.0) * 220.0;
+  sum += texSample2D(source, uv + offsets * 4.0) * 66.0;
+  sum += texSample2D(source, uv + offsets * 5.0) * 12.0;
+  sum += texSample2D(source, uv + offsets * 6.0);
+  return sum * 0.000244140625;
+}
+#define blur3a(uv, offsets) wpeBlur3(g_Texture0, uv, offsets)
+#define blur7a(uv, offsets) wpeBlur7(g_Texture0, uv, offsets)
+#define blur13a(uv, offsets) wpeBlur13(g_Texture0, uv, offsets)
+#endif
+`;
+
+const WPE_COMMON_PERSPECTIVE_H = `
+#ifndef WPE_COMMON_PERSPECTIVE_H
+#define WPE_COMMON_PERSPECTIVE_H
+// Homography mapping the unit square onto the quad (p0..p3) in
+// counter-clockwise order starting at the origin corner. GLSL mat3
+// construction is column-major.
+mat3 squareToQuad(vec2 p0, vec2 p1, vec2 p2, vec2 p3) {
+  float dx1 = p1.x - p2.x;
+  float dx2 = p3.x - p2.x;
+  float dy1 = p1.y - p2.y;
+  float dy2 = p3.y - p2.y;
+  float sx = p0.x - p1.x + p2.x - p3.x;
+  float sy = p0.y - p1.y + p2.y - p3.y;
+  float denominator = dx1 * dy2 - dy1 * dx2;
+  float g = denominator == 0.0 ? 0.0 : (sx * dy2 - sy * dx2) / denominator;
+  float h = denominator == 0.0 ? 0.0 : (dx1 * sy - dy1 * sx) / denominator;
+  return mat3(
+    p1.x - p0.x + g * p1.x, p1.y - p0.y + g * p1.y, g,
+    p3.x - p0.x + h * p3.x, p3.y - p0.y + h * p3.y, h,
+    p0.x, p0.y, 1.0);
+}
+#endif
+`;
+
+const WPE_COMMON_COMPOSITE_H = `
+${WPE_COMMON_H}
+#ifndef WPE_COMMON_COMPOSITE_H
+#define WPE_COMMON_COMPOSITE_H
+// WebGL2 has no half-texel center mismatch; the composite offset is identity.
+vec2 ApplyCompositeOffset(vec2 uv, vec2 resolution) { return uv; }
+// Source-over composite (COMPOSITE=0 "normal"). The under/blend/cutout modes
+// of the original header are not yet verified against engine references;
+// callers must isolate passes whose COMPOSITE combo selects them.
+vec4 ApplyComposite(vec4 base, vec4 blend) {
+  return vec4(mix(base.rgb, blend.rgb, blend.a), max(base.a, blend.a));
+}
+#endif
+`;
+
+/** Engine include headers, translated to GLSL 300 es. Keys are include names. */
+export const WPE_ENGINE_HEADERS: Record<string, string> = {
+  "common.h": WPE_COMMON_H,
+  "common_fragment.h": WPE_COMMON_FRAGMENT_H,
+  "common_blending.h": WPE_COMMON_BLENDING_H,
+  "common_blur.h": WPE_COMMON_BLUR_H,
+  "common_perspective.h": WPE_COMMON_PERSPECTIVE_H,
+  "common_composite.h": WPE_COMMON_COMPOSITE_H,
+};
+
+const MAX_INCLUDE_DEPTH = 8;
+
+const UNIFORM_PATTERN = /^\s*uniform\s+(?:highp\s+|mediump\s+|lowp\s+)?(\w+)\s+(\w+)\s*(?:\[\s*(\d+)\s*\])?\s*;\s*(?:\/\/\s*(\{.*\})\s*)?$/;
+const COMBO_PATTERN = /\/\/\s*\[COMBO\]\s*(\{.*\})\s*$/;
+const INCLUDE_PATTERN = /^(\s*)#include\s*"([^"]+)"/;
+
+function parseJsonComment(text: string | undefined): Record<string, unknown> | undefined {
+  if (!text) return undefined;
+  try {
+    const value = JSON.parse(text);
+    return value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Strip line and block comments while preserving newlines (line numbers). */
+export function stripGlslComments(source: string): string {
+  return source
+    .replace(/\/\*[\s\S]*?\*\//g, (match) => match.replace(/[^\n]/g, " "))
+    .replace(/\/\/[^\n]*/g, "");
+}
+
+function expandIncludes(
+  source: string,
+  resolveInclude: ((name: string) => string | null) | undefined,
+  diagnostics: string[],
+  depth: number,
+  emitted: Set<string>,
+): string {
+  if (depth > MAX_INCLUDE_DEPTH) {
+    diagnostics.push(`Include depth exceeds ${MAX_INCLUDE_DEPTH}; possible cycle.`);
+    return source;
+  }
+  return source.split("\n").map((line) => {
+    const match = line.match(INCLUDE_PATTERN);
+    if (!match) return line;
+    const name = match[2];
+    const engine = WPE_ENGINE_HEADERS[name];
+    if (engine !== undefined) {
+      // Engine headers are include-once; common.h is also injected implicitly.
+      if (emitted.has(name)) return "";
+      emitted.add(name);
+      return engine;
+    }
+    const resolved = resolveInclude?.(name);
+    if (resolved == null) {
+      diagnostics.push(`Unresolved include "${name}".`);
+      return "";
+    }
+    return expandIncludes(resolved, resolveInclude, diagnostics, depth + 1, emitted);
+  }).join("\n");
+}
+
+function harvestUniforms(source: string, diagnostics: string[]): WpeUniformBinding[] {
+  const uniforms: WpeUniformBinding[] = [];
+  for (const line of source.split("\n")) {
+    const match = line.match(UNIFORM_PATTERN);
+    if (!match) continue;
+    const metadata = parseJsonComment(match[4]);
+    if (match[4] && !metadata) diagnostics.push(`Uniform ${match[2]} has unparseable metadata comment.`);
+    const binding: WpeUniformBinding = {
+      name: match[2],
+      type: match[1],
+      ...(match[3] ? { arraySize: Number(match[3]) } : {}),
+    };
+    if (metadata) {
+      if (typeof metadata.material === "string") binding.property = metadata.material;
+      if ("default" in metadata) binding.defaultValue = metadata.default;
+      if (typeof metadata.combo === "string") binding.combo = metadata.combo;
+      if (typeof metadata.default === "string" && match[1] === "sampler2D") binding.textureDefault = metadata.default;
+      if (metadata.hidden === true) binding.hidden = true;
+    }
+    uniforms.push(binding);
+  }
+  return uniforms;
+}
+
+function harvestCombos(source: string, diagnostics: string[]): WpeComboDefinition[] {
+  const combos: WpeComboDefinition[] = [];
+  const seen = new Set<string>();
+  for (const line of source.split("\n")) {
+    const match = line.match(COMBO_PATTERN);
+    if (!match) continue;
+    const metadata = parseJsonComment(match[1]);
+    if (!metadata) {
+      diagnostics.push("Unparseable [COMBO] metadata comment.");
+      continue;
+    }
+    const name = metadata.combo;
+    if (typeof name !== "string" || seen.has(name)) continue;
+    seen.add(name);
+    const options: Record<string, number> = {};
+    if (metadata.options && typeof metadata.options === "object") {
+      for (const [key, value] of Object.entries(metadata.options as Record<string, unknown>)) {
+        if (typeof value === "number") options[key] = value;
+      }
+    }
+    combos.push({
+      name,
+      defaultValue: typeof metadata.default === "number" ? metadata.default : 0,
+      ...(Object.keys(options).length > 0 ? { options } : {}),
+    });
+  }
+  return combos;
+}
+
+function comboValue(value: unknown): number | undefined {
+  if (typeof value === "number" && Number.isFinite(value)) return value;
+  if (typeof value === "boolean") return value ? 1 : 0;
+  if (typeof value === "string" && value.trim() !== "" && Number.isFinite(Number(value))) return Number(value);
+  return undefined;
+}
+
+function buildDefines(
+  combos: WpeComboDefinition[],
+  uniforms: WpeUniformBinding[],
+  overrides: Record<string, unknown> | undefined,
+  strippedBody: string,
+  diagnostics: string[],
+): Record<string, number> {
+  const defines: Record<string, number> = {};
+  for (const combo of combos) defines[combo.name] = combo.defaultValue;
+  // Sampler metadata combos (e.g. opacity-mask MASK) default to disabled.
+  for (const uniform of uniforms) {
+    if (uniform.combo && !(uniform.combo in defines)) defines[uniform.combo] = 0;
+  }
+  if (overrides) {
+    for (const [name, raw] of Object.entries(overrides)) {
+      const value = comboValue(raw);
+      if (value === undefined) {
+        diagnostics.push(`Combo "${name}" has a non-numeric value; default retained.`);
+        continue;
+      }
+      defines[name] = value;
+    }
+  }
+  // Do not redefine macros the shader defines itself (e.g. M_PI_F).
+  for (const name of Object.keys(defines)) {
+    if (new RegExp(`^\\s*#define\\s+${name}\\b`, "m").test(strippedBody)) delete defines[name];
+  }
+  // GLSL `#if` expressions must not reference unknown macros on strict
+  // preprocessors: default every identifier used in #if/#elif (but not the
+  // defined-ness probes #ifdef/#ifndef) to 0 unless already defined.
+  for (const match of strippedBody.matchAll(/^\s*#(?:if|elif)\s+(.+)$/gm)) {
+    for (const identifier of match[1].matchAll(/\b[A-Za-z_]\w*\b/g)) {
+      const name = identifier[0];
+      if (name === "defined" || name in defines) continue;
+      if (new RegExp(`^\\s*#define\\s+${name}\\b`, "m").test(strippedBody)) continue;
+      defines[name] = 0;
+    }
+  }
+  return defines;
+}
+
+/**
+ * Convert Wallpaper Engine shader source into GLSL 300 es. Never throws:
+ * unrecoverable input yields an empty `source` plus diagnostics.
+ */
+export function processWpeShader(source: string, options: ProcessWpeShaderOptions): ProcessedWpeShader {
+  const { stage } = options;
+  const diagnostics: string[] = [];
+  if (typeof source !== "string" || source.trim() === "") {
+    return { stage, source: "", defines: {}, uniforms: [], combos: [], diagnostics: ["Empty shader source."] };
+  }
+  const normalized = source.replace(/\r\n?/g, "\n");
+
+  const uniforms = harvestUniforms(normalized, diagnostics);
+  const combos = harvestCombos(normalized, diagnostics);
+
+  // Wallpaper Engine implicitly prepends common.h to every shader; explicit
+  // `#include "common.h"` lines collapse onto this single injection.
+  const emitted = new Set<string>(["common.h"]);
+  const expanded = expandIncludes(normalized, options.resolveInclude, diagnostics, 0, emitted);
+  let body = stripGlslComments(expanded);
+
+  // Desktop GLSL keyword mapping.
+  if (stage === "vertex") {
+    body = body.replace(/\battribute\b/g, "in").replace(/\bvarying\b/g, "out");
+  } else {
+    body = body.replace(/\bvarying\b/g, "in");
+  }
+  const usesFragColor = /\bgl_FragColor\b/.test(body);
+  if (usesFragColor) body = body.replace(/\bgl_FragColor\b/g, "pc_fragColor");
+  // HLSL-style float suffixes are illegal in GLSL ES 3.00.
+  body = body.replace(/\b(\d+(?:\.\d*)?|\.\d+)([eE][+-]?\d+)?[fF]\b/g, (_match, digits: string, exponent: string | undefined) => digits + (exponent ?? ""));
+
+  const defines = buildDefines(combos, uniforms, options.combos, body, diagnostics);
+
+  const header: string[] = ["#version 300 es", "precision highp float;", "precision highp int;"];
+  if (stage === "fragment" && usesFragColor) header.push("layout(location = 0) out vec4 pc_fragColor;");
+  header.push(WPE_COMMON_H);
+  for (const [name, value] of Object.entries(defines)) header.push(`#define ${name} ${value}`);
+
+  return {
+    stage,
+    source: `${header.join("\n")}\n${body}`,
+    defines,
+    uniforms,
+    combos,
+    diagnostics,
+  };
+}
+
+/** Sampler uniforms of a processed shader, in declaration order. */
+export function wpeSamplerBindings(processed: ProcessedWpeShader): WpeUniformBinding[] {
+  return processed.uniforms.filter((uniform) => uniform.type === "sampler2D");
+}

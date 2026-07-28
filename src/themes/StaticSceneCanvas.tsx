@@ -63,7 +63,19 @@ export default function StaticSceneCanvas({ scene, analysisRef, playing, audioIn
       onFailure("scene.json 未进入运行时");
       return;
     }
-    const runtime = new SceneRuntime(canvas, { enableParticles: true });
+    // B3a dual-backend switch: the legacy node pipeline is the default; set
+    // localStorage "nanomusic.scene-render-backend" = "resource-graph" (or call
+    // window.__nanomusicSetRenderBackend) to exercise the graph backend.
+    const preferredBackend = globalThis.localStorage?.getItem("nanomusic.scene-render-backend") === "resource-graph"
+      ? "resource-graph" as const
+      : "legacy-node-pipeline" as const;
+    const runtime = new SceneRuntime(canvas, { enableParticles: true, renderBackend: preferredBackend });
+    (window as unknown as Record<string, unknown>).__nanomusicSetRenderBackend = (id: string) => {
+      const accepted = runtime.setRenderBackend(id === "resource-graph" ? "resource-graph" : "legacy-node-pipeline");
+      console.info(`[scene] render backend -> ${runtime.renderBackend} (requested ${id}, accepted: ${accepted})`);
+      return runtime.renderBackend;
+    };
+    (window as unknown as Record<string, unknown>).__nanomusicGraphBackendStatus = () => runtime.graphBackendStatus();
     setScriptInspector(null);
     setPassRuntime(null);
     const audioBridge = new SceneAudioBridge();

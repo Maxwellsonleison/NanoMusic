@@ -56,6 +56,7 @@ pub fn run() {
             visuals::remove_visual_library,
             visuals::prepare_scene_wallpaper,
             visuals::write_scene_trace,
+            visuals::write_acceptance_artifact,
         ])
         .run(tauri::generate_context!())
         .expect("error while running NanoMusic");

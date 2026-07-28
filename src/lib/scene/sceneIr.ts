@@ -28,7 +28,7 @@ export type EffectScriptBindingIR = { bindingPath: string; targetProperty: strin
 export type BuiltinEffectIR = (
   | { kind: "shake"; speed: number; strength: number }
   | { kind: "shake-local"; speed: number; strength: number; friction: [number, number]; bounds: [number, number]; direction: 0 | 1 | 2; flowTextureId: string; opacityTextureId?: string }
-  | { kind: "pulse"; speed: number; amount: number }
+  | { kind: "pulse"; audioMode: 0 | 1 | 2 | 3; speed: number; phase: number; amount: number; bounds: [number, number]; noiseSpeed: number; noiseAmount: number; power: number; tintLow: [number, number, number]; tintHigh: [number, number, number]; audioFrequencyMin: number; audioFrequencyMax: number; audioPower: number; audioBounds: [number, number]; audioAmount: number; noiseTextureId?: string; maskTextureId?: string }
   | { kind: "sway"; speed: number; amount: number }
   | { kind: "luminance"; speed: number; amount: number }
   | { kind: "iris"; profile: "standard" | "movement-noise"; speed: number; roughness: number; noiseAmount: number; scale: [number, number]; phase: number; maskTextureId: string }
@@ -62,6 +62,9 @@ export type BuiltinEffectIR = (
   | { kind: "god-rays"; threshold: number; noiseAmount: number; noiseScale: number; noiseSmoothness: number; noiseSpeed: number; center: [number, number]; rayLength: number; intensity: number; color: [number, number, number]; samples: 30 | 50; maskTextureId?: string }
   | { kind: "blur"; scale: [number, number]; kernel: 3 | 7 | 13; blurAlpha: boolean; maskTextureId?: string }
   | { kind: "blur-precise"; scale: [number, number]; kernel: 3 | 7 | 13; blurAlpha: boolean; maskTextureId?: string }
+  | { kind: "opacity-mask"; alpha: number; maskTextureId?: string }
+  | { kind: "spin"; speed: number; center: [number, number]; ratio: number; axis: number; phase: number; size: number; feather: number; elliptical: boolean; repeat: boolean }
+  | { kind: "fisheye"; size: number; distortion: number; center: [number, number]; background: boolean }
   | { kind: "scroll"; speedX: RuntimeProperty<number>; speedY: RuntimeProperty<number>; repeat: [number, number] }
 ) & {
   gate?: EffectGateIR;
@@ -80,7 +83,7 @@ export function partitionLocalShakeEffects(effects: BuiltinEffectIR[]) {
   };
 }
 
-export type OrderedLayerEffectSegment = { kind: "shake" | "displacement" | "multi-stage-wave" | "water-flow" | "perspective" | "refraction" | "glitter" | "god-rays" | "blur" | "blur-precise"; effectIndexes: number[] };
+export type OrderedLayerEffectSegment = { kind: "shake" | "displacement" | "multi-stage-wave" | "water-flow" | "perspective" | "refraction" | "glitter" | "god-rays" | "blur" | "blur-precise" | "opacity-effect" | "pulse" | "spin" | "fisheye"; effectIndexes: number[] };
 
 export function segmentOrderedLayerEffects(effects: BuiltinEffectIR[], enabledEffectIndexes?: ReadonlySet<number>) {
   const segments: OrderedLayerEffectSegment[] = [];
@@ -103,6 +106,14 @@ export function segmentOrderedLayerEffects(effects: BuiltinEffectIR[], enabledEf
             ? "blur"
       : effect.kind === "blur-precise"
             ? "blur-precise"
+        : effect.kind === "opacity-mask"
+          ? "opacity-effect"
+        : effect.kind === "pulse"
+          ? "pulse"
+        : effect.kind === "spin"
+          ? "spin"
+        : effect.kind === "fisheye"
+          ? "fisheye"
         : effect.kind === "multi-stage-wave"
           ? "multi-stage-wave"
         : ["iris", "water-wave", "foliage-sway", "swing", "water-ripple"].includes(effect.kind)
@@ -607,6 +618,10 @@ function builtinEffects(object: JsonRecord, nodeId: string, diagnostics: SceneDi
     const standardBlur = /(?:^|\/)blur(?:\/|$)/.test(file) && !/(?:^|\/)blurprecise(?:\/|$)/.test(file);
     const preciseBlur = /(?:^|\/)blurprecise(?:\/|$)/.test(file);
     const standardScroll = /(?:^|\/)scroll(?:\/|$)/.test(file);
+    const standardOpacity = /(?:^|\/)opacity(?:\/|$)/.test(file);
+    const standardPulse = /(?:^|\/)pulse(?:\/|$)/.test(file);
+    const standardSpin = /(?:^|\/)spin(?:\/|$)/.test(file);
+    const standardFisheye = /(?:^|\/)fisheye(?:\/|$)/.test(file);
     const perspectiveEffect = /(?:^|\/)perspective(?:\/|$)/.test(file);
     const refractionEffect = /(?:^|\/)(?:refraction|refract)(?:\/|$)/.test(file);
     // A multi-stage-wave pass is deliberately recognized by its complete
@@ -655,6 +670,42 @@ function builtinEffects(object: JsonRecord, nodeId: string, diagnostics: SceneDi
         timeOffset: multiStageTimeOffset === 1,
         globalRotation: Math.floor(finite(combos.GLOBAL_ROTATION ?? combos.global_rotation, 0)) !== 0,
         ...(multiStageMask ? { maskTextureId: multiStageMask } : {}),
+      });
+    } else if (standardSpin) {
+      result.push({
+        kind: "spin",
+        speed: Math.min(5, Math.max(-5, finite(constants.speed, 1))),
+        center: vec2(constants.center, [0.5, 0.5]),
+        ratio: Math.min(10, Math.max(0.001, finite(constants.ratio, 1))),
+        axis: finite(constants.angle, 0),
+        phase: finite(constants.phase, 0),
+        size: Math.min(1, Math.max(0, finite(constants.size, 0.1))),
+        feather: Math.min(0.2, Math.max(0, finite(constants.feather, 0.002))),
+        elliptical: Math.floor(finite(combos.ELLIPTICAL ?? combos.elliptical, 1)) !== 0,
+        repeat: Math.floor(finite(combos.REPEAT ?? combos.repeat, 1)) !== 0,
+      });
+    } else if (standardFisheye) {
+      const distortionValue = constants.distortion;
+      const rawDistortion = finite(isRecord(distortionValue) ? distortionValue.value : distortionValue, 1);
+      const distortionBinding = numericEffectScriptBinding(distortionValue, `effects[${effectIndex}].passes[0].constantshadervalues.distortion`, "distortion", rawDistortion);
+      result.push({
+        kind: "fisheye",
+        size: Math.min(4, Math.max(0.01, finite(constants.size, 1))),
+        distortion: Math.min(2.5, Math.max(0, rawDistortion)),
+        center: vec2(constants.center, [0.5, 0.5]),
+        background: Math.floor(finite(combos.BACKGROUND ?? combos.background, 1)) !== 0,
+        ...(distortionBinding ? { scriptBindings: [distortionBinding] } : {}),
+      });
+    } else if (standardOpacity) {
+      const alphaValue = constants.alpha;
+      const rawAlpha = finite(isRecord(alphaValue) ? alphaValue.value : alphaValue, 1);
+      const alphaBinding = numericEffectScriptBinding(alphaValue, `effects[${effectIndex}].passes[0].constantshadervalues.alpha`, "alpha", rawAlpha);
+      const maskTextureId = effectTextureId(Array.isArray(firstPass.textures) ? firstPass.textures[1] : undefined);
+      result.push({
+        kind: "opacity-mask",
+        alpha: Math.min(1, Math.max(0, rawAlpha)),
+        ...(maskTextureId ? { maskTextureId } : {}),
+        ...(alphaBinding ? { scriptBindings: [alphaBinding] } : {}),
       });
     } else if (standardScroll) {
       const repeat = vec2(isRecord(constants.repeat) ? constants.repeat.value : constants.repeat, [1, 1]);
@@ -933,8 +984,32 @@ function builtinEffects(object: JsonRecord, nodeId: string, diagnostics: SceneDi
         blurAlpha: Math.floor(finite(combineCombos.BLURALPHA ?? combineCombos.bluralpha, 1)) !== 0,
         maskTextureId: effectTextureId(combineTextures[1]),
       });
-    } else if (/(?:pulse|pulsate|breath)/.test(file)) {
-      result.push({ kind: "pulse", speed: Math.max(0.01, finite(constants.speed, 1)), amount: Math.max(0, finite(constants.strength ?? constants.amount, 0.03)) });
+    } else if (standardPulse) {
+      const textures = Array.isArray(firstPass.textures) ? firstPass.textures : [];
+      const rawAudioMode = Math.floor(finite(combos.AUDIOPROCESSING ?? combos.audioprocessing, 0));
+      const audioMode = (rawAudioMode >= 1 && rawAudioMode <= 3 ? rawAudioMode : 0) as 0 | 1 | 2 | 3;
+      const frequencyMin = Math.min(15, Math.max(0, Math.floor(finite(constants.frequencymin, 0))));
+      const frequencyMax = Math.min(15, Math.max(frequencyMin, Math.floor(finite(constants.frequencymax, 1))));
+      result.push({
+        kind: "pulse",
+        audioMode,
+        speed: Math.min(10, Math.max(0, finite(constants.speed, 3))),
+        phase: finite(constants.phase, 0),
+        amount: Math.min(2, Math.max(0, finite(constants.amount, 1))),
+        bounds: vec2(constants.bounds, [0, 1]),
+        noiseSpeed: Math.min(1, Math.max(0, finite(constants.noisespeed, .5))),
+        noiseAmount: Math.min(2, Math.max(0, finite(constants.noiseamount, 0))),
+        power: Math.min(4, Math.max(0, finite(constants.power, 1))),
+        tintLow: vec3(constants.tintlow, [1, 1, 1]),
+        tintHigh: vec3(constants.tinthigh, [1, 1, 1]),
+        audioFrequencyMin: frequencyMin,
+        audioFrequencyMax: frequencyMax,
+        audioPower: Math.min(4, Math.max(0, finite(constants.audioexponent, 1))),
+        audioBounds: vec2(constants.audiobounds, [.5, 1]),
+        audioAmount: Math.min(2, Math.max(0, finite(constants.audioamount, 1))),
+        ...(effectTextureId(textures[1]) ? { noiseTextureId: effectTextureId(textures[1]) } : {}),
+        ...(effectTextureId(textures[2]) ? { maskTextureId: effectTextureId(textures[2]) } : {}),
+      });
     } else if (/(?:^|\/)godrays(?:\/|$)/.test(file)) {
       const passes = Array.isArray(rawEffect.passes) ? rawEffect.passes : [];
       const castPass = isRecord(passes[1]) ? passes[1] : {};

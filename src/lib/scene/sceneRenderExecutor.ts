@@ -1,3 +1,4 @@
+import { evaluateProperty } from "./sceneIr.ts";
 import type { SceneDiagnostic } from "./sceneIr";
 import type { RenderGraphIR, RenderPassIR, RenderResourceIR } from "./sceneRenderGraph";
 
@@ -5,7 +6,7 @@ export type RenderExecutionEvent = {
   passId: string;
   nodeId?: string;
   executed: boolean;
-  reason?: "unsupported" | "input-unavailable" | "output-unavailable";
+  reason?: "unsupported" | "input-unavailable" | "output-unavailable" | "visibility-off";
 };
 
 export type RenderPassResource<T> = { resource: RenderResourceIR; handle: T };
@@ -87,7 +88,7 @@ export class SceneRenderExecutor {
    * The adapter owns API-specific draw/copy commands; this method owns SSA
    * resource resolution, render-target alias slots and unsupported isolation.
    */
-  executeResources<T>(adapter: RenderPassAdapter<T>): RenderExecutionEvent[] {
+  executeResources<T>(adapter: RenderPassAdapter<T>, options?: { userPropertyValues?: Readonly<Record<string, unknown>> }): RenderExecutionEvent[] {
     if (!this.graph) return [];
     const resourceById = new Map(this.graph.resources.map((resource) => [resource.id, resource]));
     const handleByResource = new Map<string, T>();
@@ -120,6 +121,19 @@ export class SceneRenderExecutor {
     for (const pass of this.graph.passes) {
       if (!pass.supported) {
         events.push({ passId: pass.id, nodeId: pass.nodeId, executed: false, reason: "unsupported" });
+        continue;
+      }
+      // A gated pass that evaluates off costs no draw. When it selects between
+      // its chain output and a fallback, the output aliases the fallback so
+      // downstream consumers read the bypass input transparently.
+      if (pass.visibility !== undefined && evaluateProperty(pass.visibility, 0, options?.userPropertyValues ?? {}) === false) {
+        if (pass.output && pass.fallbackInput) {
+          const outputResource = resourceById.get(pass.output);
+          const fallbackResource = resourceById.get(pass.fallbackInput);
+          const fallbackHandle = fallbackResource ? resolve(fallbackResource) : undefined;
+          if (outputResource && fallbackHandle !== undefined) handleByResource.set(outputResource.id, fallbackHandle);
+        }
+        events.push({ passId: pass.id, nodeId: pass.nodeId, executed: false, reason: "visibility-off" });
         continue;
       }
       const inputs = pass.inputs.map((id) => {

@@ -140,6 +140,147 @@ test("maps the allow-listed WaterWaves shader profile to a UV graph adapter", ()
   assert.equal(pass?.blocksNode, false);
 });
 
+test("preserves TEX logical/storage UV scale and releases only the exact Iris interface", () => {
+  const irisManifest = structuredClone(manifest) as any;
+  irisManifest.assets.push({
+    path: "materials/masks/iris.tex",
+    texture: { width: 40, height: 30, storageWidth: 64, storageHeight: 32, channelLayout: "r", colorSpace: "linear", alphaMode: "none" },
+  });
+  irisManifest.dependencies.materials.push({
+    path: "materials/effects/iris.json", blendMode: "normal",
+    textures: [{ path: "materials/masks/iris.tex", slot: "g_Texture1" }],
+    shaders: [{ path: "shaders/effects/iris.frag", source: "package", role: "ignorable-effect" }],
+    passes: [{ index: 0, shader: "effects/iris", blendMode: "normal", textures: [{ path: "materials/masks/iris.tex", slot: "g_Texture1" }], combos: {}, constants: { speed: .6, rough: .3, noiseamount: .5, scale: ".9 .7", phase: 0 } }],
+    referencedByNodes: ["base"],
+  });
+  irisManifest.dependencies.effects = [{
+    path: "effects/iris/effect.json", framebuffers: [],
+    passes: [{ index: 0, material: "materials/effects/iris.json", compose: false, binds: [] }], dependencies: [],
+  }];
+  irisManifest.dependencies.nodes[0].materials.push("materials/effects/iris.json");
+  irisManifest.dependencies.nodes[0].effects = [{ index: 0, file: "effects/iris/effect.json", visible: true, passes: [] }];
+  const source = {
+    general: { orthogonalprojection: { width: 320, height: 180 } },
+    objects: [{ id: "base", image: "models/base.json", size: "320 180", effects: [{ file: "effects/iris/effect.json", passes: [{ constantshadervalues: { speed: .6, rough: .3, noiseamount: .5, scale: ".9 .7", phase: 0 }, textures: [null, "masks/iris"] }] }] }],
+  };
+  const graph = compileRenderGraph(parseSceneIr(source, irisManifest), irisManifest);
+  const pass = graph.passes.find((candidate) => candidate.sourceShader === "effects/iris");
+  assert.equal(pass?.kind, "iris");
+  assert.equal(pass?.supported, true);
+  assert.deepEqual(pass?.samplers[0]?.uvScale, [40 / 64, 30 / 32]);
+
+  const unsafeManifest = structuredClone(irisManifest) as any;
+  delete unsafeManifest.dependencies.materials.find((material: any) => material.path === "materials/effects/iris.json").passes[0].constants.phase;
+  const unsafe = compileRenderGraph(parseSceneIr(source, unsafeManifest), unsafeManifest);
+  assert.equal(unsafe.passes.find((candidate) => candidate.sourceShader === "effects/iris")?.supported, false);
+});
+
+test("releases the non-perspective non-specular WaterRipple profile", () => {
+  const rippleManifest = structuredClone(manifest) as any;
+  rippleManifest.assets.push(
+    { path: "materials/masks/ripple.tex", texture: { width: 32, height: 24, storageWidth: 64, storageHeight: 32, channelLayout: "r", colorSpace: "linear", alphaMode: "none" } },
+    { path: "materials/effects/ripple-normal.tex", texture: { width: 48, height: 28, storageWidth: 64, storageHeight: 32, channelLayout: "rgba", colorSpace: "srgb", alphaMode: "embedded" } },
+  );
+  rippleManifest.dependencies.materials.push({
+    path: "materials/effects/ripple.json", blendMode: "normal",
+    textures: [{ path: "materials/masks/ripple.tex", slot: "g_Texture1" }, { path: "materials/effects/ripple-normal.tex", slot: "g_Texture2" }],
+    shaders: [{ path: "shaders/effects/waterripple.frag", source: "package", role: "ignorable-effect" }],
+    passes: [{ index: 0, shader: "effects/waterripple", blendMode: "normal", textures: [{ path: "materials/masks/ripple.tex", slot: "g_Texture1" }, { path: "materials/effects/ripple-normal.tex", slot: "g_Texture2" }], combos: {}, constants: { animationspeed: .15, scale: 1, scrollspeed: 0, scrolldirection: 0, ratio: 1, ripplestrength: .1 } }],
+    referencedByNodes: ["base"],
+  });
+  rippleManifest.dependencies.effects = [{ path: "effects/waterripple/effect.json", framebuffers: [], passes: [{ index: 0, material: "materials/effects/ripple.json", compose: false, binds: [] }], dependencies: [] }];
+  rippleManifest.dependencies.nodes[0].materials.push("materials/effects/ripple.json");
+  rippleManifest.dependencies.nodes[0].effects = [{ index: 0, file: "effects/waterripple/effect.json", visible: true, passes: [] }];
+  const source = { general: { orthogonalprojection: { width: 320, height: 180 } }, objects: [{ id: "base", image: "models/base.json", size: "320 180", effects: [{ file: "effects/waterripple/effect.json", passes: [{ constantshadervalues: { animationspeed: .15, scale: 1, scrollspeed: 0, scrolldirection: 0, ratio: 1, ripplestrength: .1 }, textures: [null, "masks/ripple", "effects/ripple-normal"] }] }] }] };
+  const graph = compileRenderGraph(parseSceneIr(source, rippleManifest), rippleManifest);
+  const pass = graph.passes.find((candidate) => candidate.sourceShader === "effects/waterripple");
+  assert.equal(pass?.kind, "water-ripple");
+  assert.equal(pass?.supported, true);
+  assert.deepEqual(pass?.samplers[1]?.uvScale, [48 / 64, 28 / 32]);
+});
+
+test("routes the exact dynamic Opacity pass and its padded mask through the graph", () => {
+  const opacityManifest = structuredClone(manifest) as any;
+  opacityManifest.assets.push({ path: "materials/masks/opacity.tex", texture: { width: 24, height: 20, storageWidth: 32, storageHeight: 32, channelLayout: "r", colorSpace: "linear", alphaMode: "none" } });
+  opacityManifest.dependencies.materials.push({
+    path: "materials/effects/opacity.json", blendMode: "normal",
+    textures: [{ path: "materials/masks/opacity.tex", slot: "g_Texture1" }],
+    shaders: [{ path: "shaders/effects/opacity.frag", source: "package", role: "ignorable-effect" }],
+    passes: [{ index: 0, shader: "effects/opacity", blendMode: "normal", textures: [{ path: "materials/masks/opacity.tex", slot: "g_Texture1" }], combos: { MASK: 1 }, constants: { alpha: { value: .4, script: "export function update(value) { return value; }" } } }],
+    referencedByNodes: ["base"],
+  });
+  opacityManifest.dependencies.effects = [{ path: "effects/opacity/effect.json", framebuffers: [], passes: [{ index: 0, material: "materials/effects/opacity.json", compose: false, binds: [] }], dependencies: [] }];
+  opacityManifest.dependencies.nodes[0].materials.push("materials/effects/opacity.json");
+  opacityManifest.dependencies.nodes[0].effects = [{ index: 0, file: "effects/opacity/effect.json", visible: true, passes: [] }];
+  const alpha = { value: .4, script: "export function update(value) { return value; }" };
+  const source = { general: { orthogonalprojection: { width: 320, height: 180 } }, objects: [{ id: "base", image: "models/base.json", size: "320 180", effects: [{ file: "effects/opacity/effect.json", passes: [{ combos: { MASK: 1 }, constantshadervalues: { alpha }, textures: [null, "masks/opacity"] }] }] }] };
+  const scene = parseSceneIr(source, opacityManifest);
+  const node = scene.nodes[0];
+  assert.equal(node.kind, "image");
+  if (node.kind !== "image") return;
+  assert.equal(node.effects[0]?.kind, "opacity-mask");
+  assert.equal(node.effects[0]?.scriptBindings?.[0]?.targetProperty, "alpha");
+  const graph = compileRenderGraph(scene, opacityManifest);
+  const pass = graph.passes.find((candidate) => candidate.sourceShader === "effects/opacity");
+  assert.equal(pass?.kind, "opacity-effect");
+  assert.equal(pass?.supported, true);
+  assert.deepEqual(pass?.samplers[0]?.uvScale, [24 / 32, 20 / 32]);
+});
+
+test("routes only the verified Spin permutation through the unified graph", () => {
+  const spinManifest = structuredClone(manifest) as any;
+  spinManifest.dependencies.materials.push({
+    path: "materials/effects/spin.json", blendMode: "normal", textures: [],
+    shaders: [{ path: "shaders/effects/spin.frag", source: "package", role: "ignorable-effect" }],
+    passes: [{ index: 0, shader: "effects/spin", blendMode: "normal", textures: [], combos: { ELLIPTICAL: 1, REPEAT: 1, NOISE: 0 }, constants: { speed: .25, center: ".4 .6", ratio: 1.5, angle: .2, phase: .1, size: .8, feather: .02 } }],
+    referencedByNodes: ["base"],
+  });
+  spinManifest.dependencies.effects = [{ path: "effects/spin/effect.json", framebuffers: [], passes: [{ index: 0, material: "materials/effects/spin.json", compose: false, binds: [] }], dependencies: [] }];
+  spinManifest.dependencies.nodes[0].materials.push("materials/effects/spin.json");
+  spinManifest.dependencies.nodes[0].effects = [{ index: 0, file: "effects/spin/effect.json", visible: true, passes: [] }];
+  const source = { general: { orthogonalprojection: { width: 320, height: 180 } }, objects: [{ id: "base", image: "models/base.json", size: "320 180", effects: [{ file: "effects/spin/effect.json", passes: [{ combos: { ELLIPTICAL: 1, REPEAT: 1, NOISE: 0 }, constantshadervalues: { speed: .25, center: ".4 .6", ratio: 1.5, angle: .2, phase: .1, size: .8, feather: .02 } }] }] }] };
+  const scene = parseSceneIr(source, spinManifest);
+  const node = scene.nodes[0];
+  assert.equal(node.kind, "image");
+  if (node.kind !== "image") return;
+  assert.deepEqual(node.effects[0], { kind: "spin", speed: .25, center: [.4, .6], ratio: 1.5, axis: .2, phase: .1, size: .8, feather: .02, elliptical: true, repeat: true });
+  const graph = compileRenderGraph(scene, spinManifest);
+  const pass = graph.passes.find((candidate) => candidate.sourceShader === "effects/spin");
+  assert.equal(pass?.kind, "spin");
+  assert.equal(pass?.supported, true);
+  assert.equal(pass?.executionMode, "executor");
+
+  const unsafeManifest = structuredClone(spinManifest) as any;
+  unsafeManifest.dependencies.materials.find((material: any) => material.path === "materials/effects/spin.json").passes[0].combos.NOISE = 1;
+  const unsafe = compileRenderGraph(parseSceneIr(source, unsafeManifest), unsafeManifest);
+  assert.equal(unsafe.passes.find((candidate) => candidate.sourceShader === "effects/spin")?.supported, false);
+});
+
+test("routes the exact dynamic Fisheye pass through the unified graph", () => {
+  const fisheyeManifest = structuredClone(manifest) as any;
+  fisheyeManifest.dependencies.materials.push({
+    path: "materials/effects/fisheye.json", blendMode: "normal", textures: [],
+    shaders: [{ path: "shaders/effects/fisheye.frag", source: "package", role: "ignorable-effect" }],
+    passes: [{ index: 0, shader: "effects/fisheye", blendMode: "normal", textures: [], combos: { BACKGROUND: 1 }, constants: { size: 1.5, distortion: { value: .45, script: "export function update(value) { return value; }" }, center: ".45 .55" } }],
+    referencedByNodes: ["base"],
+  });
+  fisheyeManifest.dependencies.effects = [{ path: "effects/fisheye/effect.json", framebuffers: [], passes: [{ index: 0, material: "materials/effects/fisheye.json", compose: false, binds: [] }], dependencies: [] }];
+  fisheyeManifest.dependencies.nodes[0].materials.push("materials/effects/fisheye.json");
+  fisheyeManifest.dependencies.nodes[0].effects = [{ index: 0, file: "effects/fisheye/effect.json", visible: true, passes: [] }];
+  const distortion = { value: .45, script: "export function update(value) { return value; }" };
+  const source = { general: { orthogonalprojection: { width: 320, height: 180 } }, objects: [{ id: "base", image: "models/base.json", size: "320 180", effects: [{ file: "effects/fisheye/effect.json", passes: [{ combos: { BACKGROUND: 1 }, constantshadervalues: { size: 1.5, distortion, center: ".45 .55" } }] }] }] };
+  const scene = parseSceneIr(source, fisheyeManifest);
+  const node = scene.nodes[0];
+  assert.equal(node.kind, "image");
+  if (node.kind !== "image") return;
+  assert.equal(node.effects[0]?.kind, "fisheye");
+  assert.equal(node.effects[0]?.scriptBindings?.[0]?.targetProperty, "distortion");
+  const pass = compileRenderGraph(scene, fisheyeManifest).passes.find((candidate) => candidate.sourceShader === "effects/fisheye");
+  assert.equal(pass?.kind, "fisheye");
+  assert.equal(pass?.supported, true);
+  assert.equal(pass?.executionMode, "executor");
+});
+
 test("routes the verified local Shake permutation through the unified graph", () => {
   const shakeManifest = structuredClone(manifest) as any;
   shakeManifest.assets.push({ path: "materials/masks/shake-flow.tex", texture: { width: 64, height: 64, channelLayout: "rg", colorSpace: "linear", alphaMode: "straight" } });

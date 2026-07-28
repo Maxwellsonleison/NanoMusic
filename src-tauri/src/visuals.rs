@@ -657,6 +657,60 @@ pub fn write_scene_trace(app: AppHandle, trace: Value) -> Result<String, String>
     Ok(path.to_string_lossy().into_owned())
 }
 
+/// B3a acceptance capture: stores renderer-produced PNG/JSON artifacts under
+/// `<cwd>/tests/.scene-acceptance/<scene-id>/` so the offline review agent can
+/// diff the two render backends without manual screenshots. The frontend only
+/// supplies a scene id, a file name and bytes; path components are sanitized
+/// here and the destination root is fixed.
+#[tauri::command]
+pub fn write_acceptance_artifact(scene_id: String, file_name: String, contents: Vec<u8>) -> Result<String, String> {
+    const MAX_ARTIFACT_BYTES: usize = 32 * 1024 * 1024;
+    if contents.len() > MAX_ARTIFACT_BYTES {
+        return Err(format!("验收产物超过 {MAX_ARTIFACT_BYTES} 字节"));
+    }
+    let sanitize = |value: &str| -> String {
+        value
+            .chars()
+            .filter(|character| character.is_ascii_alphanumeric() || matches!(character, '-' | '_' | '.'))
+            .take(128)
+            .collect()
+    };
+    let safe_scene = sanitize(&scene_id);
+    let safe_name = sanitize(&file_name);
+    if safe_scene.is_empty() || safe_name.is_empty() || safe_name.starts_with('.') {
+        return Err("验收产物名称不合法".to_string());
+    }
+    let allowed_extension = safe_name
+        .rsplit('.')
+        .next()
+        .is_some_and(|extension| matches!(extension.to_ascii_lowercase().as_str(), "png" | "json" | "txt" | "log"));
+    if !allowed_extension {
+        return Err(format!("验收产物扩展名不允许：{safe_name}"));
+    }
+    // `tauri dev` runs with src-tauri as cwd; walk up to the project root
+    // (identified by tests/.scene-fixtures) so artifacts land next to the
+    // conformance fixtures the review agent already reads.
+    let mut root = std::env::current_dir().map_err(|error| error.to_string())?;
+    for _ in 0..4 {
+        if root.join("tests").join(".scene-fixtures").is_dir() {
+            break;
+        }
+        if !root.pop() {
+            break;
+        }
+    }
+    let directory = root
+        .join("tests")
+        .join(".scene-acceptance")
+        .join(&safe_scene);
+    fs::create_dir_all(&directory).map_err(|error| error.to_string())?;
+    let path = directory.join(&safe_name);
+    let temporary = path.with_extension("tmp");
+    fs::write(&temporary, contents).map_err(|error| error.to_string())?;
+    fs::rename(&temporary, &path).map_err(|error| error.to_string())?;
+    Ok(path.to_string_lossy().into_owned())
+}
+
 #[tauri::command]
 pub fn list_visual_resources(app: AppHandle) -> Result<Vec<VisualResource>, String> {
     list_resources(&database(&app)?)
