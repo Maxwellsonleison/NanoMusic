@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { RefObject } from "react";
+import { invoke } from "@tauri-apps/api/core";
 import type { PreparedSceneWallpaper } from "../lib/visualLibrary";
 import { sceneCacheFileUrl } from "../lib/visualLibrary";
 import { parseSceneIr } from "../lib/scene/sceneIr";
@@ -10,6 +11,8 @@ import type { AnalysisFrame, SceneAudioIntensity } from "../types";
 import type { SceneScriptMediaSnapshot } from "../lib/scene/sceneScriptCompatibility";
 import type { SceneScriptCoverageReport, SceneScriptRuntimeHealthReport } from "../lib/scene/sceneScriptCore";
 import SceneScriptInspector from "./SceneScriptInspector";
+import ScenePassInspector from "./ScenePassInspector";
+import { compileRenderGraph } from "../lib/scene/sceneRenderGraph";
 
 type Props = {
   scene: PreparedSceneWallpaper;
@@ -26,8 +29,10 @@ export default function StaticSceneCanvas({ scene, analysisRef, playing, audioIn
   const runtimeRef = useRef<SceneRuntime | null>(null);
   const audioBridgeRef = useRef<SceneAudioBridge | null>(null);
   const [debug, setDebug] = useState(false);
+  const [showPropertyControls, setShowPropertyControls] = useState(false);
   const [summary, setSummary] = useState("");
   const [scriptInspector, setScriptInspector] = useState<{ coverage: SceneScriptCoverageReport; health: SceneScriptRuntimeHealthReport } | null>(null);
+  const [passRuntime, setPassRuntime] = useState<{ executionPaths: { graphExecutor: number; legacyRuntime: number; isolated: number; preview: number }; diagnostics: import("../lib/scene/sceneIr").SceneDiagnostic[] } | null>(null);
   const [propertyState, setPropertyState] = useState<{ cacheKey: string; values: Record<string, unknown> }>(() => ({ cacheKey: scene.cacheKey, values: {} }));
   const propertyOverrides = propertyState.cacheKey === scene.cacheKey ? propertyState.values : {};
   const effectiveProjectProperties = useMemo(() => Object.fromEntries(
@@ -42,16 +47,25 @@ export default function StaticSceneCanvas({ scene, analysisRef, playing, audioIn
   const booleanProperties = useMemo(() => Object.entries(effectiveProjectProperties)
     .filter(([, definition]) => definition.type === "bool" && typeof definition.value === "boolean")
     .sort(([, left], [, right]) => (left.order ?? left.index ?? 0) - (right.order ?? right.index ?? 0)), [effectiveProjectProperties]);
+  const comboProperties = useMemo(() => Object.entries(effectiveProjectProperties)
+    .filter(([, definition]) => definition.type === "combo" && Array.isArray(definition.options) && definition.options.length > 0)
+    .sort(([, left], [, right]) => (left.order ?? left.index ?? 0) - (right.order ?? right.index ?? 0)), [effectiveProjectProperties]);
+  const configurablePropertyCount = booleanProperties.length + comboProperties.length;
   const effectiveUserPropertyValues = useMemo(() => Object.fromEntries(Object.entries(effectiveProjectProperties).map(([name, definition]) => [name, definition.value])), [effectiveProjectProperties]);
+  const ir = useMemo(() => scene.scene ? parseSceneIr(
+    scene.scene, scene.manifest, scene.particlePresets, effectiveProjectProperties,
+  ) : undefined, [effectiveProjectProperties, scene.manifest, scene.particlePresets, scene.scene]);
+  const renderGraph = useMemo(() => ir ? compileRenderGraph(ir, scene.manifest) : undefined, [ir, scene.manifest]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas || !scene.scene) {
+    if (!canvas || !ir || !renderGraph) {
       onFailure("scene.json 未进入运行时");
       return;
     }
     const runtime = new SceneRuntime(canvas, { enableParticles: true });
     setScriptInspector(null);
+    setPassRuntime(null);
     const audioBridge = new SceneAudioBridge();
     audioBridgeRef.current = audioBridge;
     runtime.setAudioIntensity(SCENE_AUDIO_INTENSITY_SCALE[audioIntensity]);
@@ -59,7 +73,12 @@ export default function StaticSceneCanvas({ scene, analysisRef, playing, audioIn
     runtime.setMediaSnapshot(media);
     runtime.setPlaying(playing);
     runtimeRef.current = runtime;
-    const ir = parseSceneIr(scene.scene, scene.manifest, scene.particlePresets, effectiveProjectProperties);
+    // The SceneRuntime starts with a 1×1 backing store.  ResizeObserver is
+    // asynchronous and a texture-heavy Scene can finish its first frame before
+    // the initial notification in WebView2, leaving an otherwise valid graph
+    // rendered through the wrong camera viewport.  Seed the measured canvas
+    // size synchronously, then keep observing subsequent layout changes.
+    runtime.resize(Math.max(1, canvas.clientWidth), Math.max(1, canvas.clientHeight));
     const artifacts = new Map<string, { id: string; url: string; channelUrl?: string; colorSpace: string }>();
     for (const asset of scene.manifest.assets) {
       if (!asset.texture) {
@@ -82,9 +101,49 @@ export default function StaticSceneCanvas({ scene, analysisRef, playing, audioIn
       if (fontUrl) artifacts.set(node.rasterText.fontPath.toLocaleLowerCase(), { id: node.rasterText.fontPath, url: fontUrl, colorSpace: "linear" });
     }
     let disposed = false;
-    void runtime.load(ir, artifacts).then((result) => {
+    const writeTrace = () => {
+      if (!import.meta.env.DEV || disposed) return;
+      const rect = canvas.getBoundingClientRect();
+      const style = getComputedStyle(canvas);
+      const host = canvas.closest(".static-scene-host");
+      const hostStyle = host ? getComputedStyle(host) : undefined;
+      const stack = document.elementsFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2)
+        .slice(0, 12)
+        .map((element) => `${element.tagName.toLowerCase()}.${[...element.classList].join(".")}`);
+      let canvasThumbnail: string | undefined;
+      let canvasThumbnailError: string | undefined;
+      try {
+        const thumbnail = document.createElement("canvas");
+        thumbnail.width = 320;
+        thumbnail.height = Math.max(1, Math.round(320 * canvas.height / Math.max(1, canvas.width)));
+        const context = thumbnail.getContext("2d");
+        if (!context) throw new Error("2d canvas context unavailable");
+        context.drawImage(canvas, 0, 0, thumbnail.width, thumbnail.height);
+        canvasThumbnail = thumbnail.toDataURL("image/png");
+      } catch (error) {
+        canvasThumbnailError = String(error);
+      }
+      const trace = {
+        cacheKey: scene.cacheKey,
+        ...runtime.getTraceSnapshot(),
+        domComposite: {
+          canvas: { opacity: style.opacity, zIndex: style.zIndex, visibility: style.visibility, display: style.display },
+          host: hostStyle ? { opacity: hostStyle.opacity, zIndex: hostStyle.zIndex, visibility: hostStyle.visibility, display: hostStyle.display } : undefined,
+          stack,
+          canvasThumbnail,
+          canvasThumbnailError,
+        },
+      };
+      // The Rust command enforces an app-owned destination and a payload cap.
+      // Console output is retained for a live developer terminal; the file is
+      // the authoritative artifact when the WebView console is unavailable.
+      console.info("[SceneRuntimeTrace]", trace);
+      void invoke("write_scene_trace", { trace }).catch((error: unknown) => console.warn("[SceneRuntimeTrace] write failed", error));
+    };
+    void runtime.load(ir, artifacts, renderGraph).then((result) => {
       if (disposed) return;
       setScriptInspector({ coverage: result.scriptCoverage, health: result.scriptHealth });
+      setPassRuntime({ executionPaths: result.executionPaths, diagnostics: result.diagnostics });
       const scriptSummary = result.scriptCoverage.inventoryBindings > 0
         ? ` · 脚本 ${result.scriptCoverage.mappedBindings}/${result.scriptCoverage.inventoryBindings}`
         : "";
@@ -112,6 +171,10 @@ export default function StaticSceneCanvas({ scene, analysisRef, playing, audioIn
         }
         setSummary(`${result.renderedImageNodes} 图片 · ${result.renderedParticleNodes} 粒子层${scriptSummary} · ${result.diagnostics.length} 项节点诊断`);
         onReady(result.renderedNodes);
+        // The trace performs deliberate readback/visibility probes.  Let the
+        // just-presented FinalComposite settle first; otherwise development
+        // diagnostics can compete with the first visible GPU frame.
+        window.setTimeout(writeTrace, 2_500);
       });
     }).catch((error: unknown) => {
       if (!disposed) onFailure(error instanceof Error ? error.message : String(error));
@@ -123,16 +186,22 @@ export default function StaticSceneCanvas({ scene, analysisRef, playing, audioIn
       if (disposed) return;
       setScriptInspector((current) => current ? { ...current, health: runtime.getSceneScriptHealth() } : current);
     }, 750) : undefined;
+    // A trace contains per-Puppet off-screen comparisons and is therefore a
+    // diagnostic workload, not a frame-loop activity.  Five seconds still
+    // gives an actionable live log while avoiding self-induced presentation
+    // races in a newly loaded Scene.
+    const traceTimer = import.meta.env.DEV ? window.setInterval(writeTrace, 5_000) : undefined;
     observer.observe(canvas);
     return () => {
       disposed = true;
       if (healthTimer !== undefined) window.clearInterval(healthTimer);
+      if (traceTimer !== undefined) window.clearInterval(traceTimer);
       observer.disconnect();
       runtime.dispose();
       runtimeRef.current = null;
       audioBridgeRef.current = null;
     };
-  }, [analysisRef, effectiveProjectProperties, onFailure, onReady, scene]);
+  }, [analysisRef, ir, onFailure, onReady, renderGraph, scene]);
 
   useEffect(() => runtimeRef.current?.setDebug(debug), [debug]);
   useEffect(() => {
@@ -150,17 +219,55 @@ export default function StaticSceneCanvas({ scene, analysisRef, playing, audioIn
     <canvas ref={canvasRef} className="external-visual-media static-scene-canvas" aria-label="Static Scene Runtime" />
     {import.meta.env.DEV && <div className="scene-dev-tools">
       <button type="button" onClick={() => setDebug((value) => !value)}>{debug ? "关闭节点边框" : "显示节点边框"} · {summary || "加载中"}</button>
-      {booleanProperties.map(([name, definition]) => <button key={name} type="button" onClick={() => setPropertyState((current) => ({
-        cacheKey: scene.cacheKey,
-        values: { ...(current.cacheKey === scene.cacheKey ? current.values : {}), [name]: !definition.value },
-      }))}>
-        {definition.text ?? name}：{definition.value ? "开" : "关"}
-      </button>)}
     </div>}
+    {configurablePropertyCount > 0 && <aside className={`scene-config${showPropertyControls ? " is-open" : ""}`}>
+      <button
+        type="button"
+        className="scene-config-toggle"
+        aria-expanded={showPropertyControls}
+        aria-controls="scene-config-panel"
+        onClick={() => setShowPropertyControls((value) => !value)}
+      >
+        <span aria-hidden="true">⚙</span>
+        <span>场景设置</span>
+        <small>{configurablePropertyCount}</small>
+      </button>
+      {showPropertyControls && <div id="scene-config-panel" className="scene-config-panel">
+        <header>
+          <div>
+            <strong>Scene 配置</strong>
+            <small>来自 Wallpaper Engine 项目属性</small>
+          </div>
+          <button type="button" aria-label="关闭场景设置" onClick={() => setShowPropertyControls(false)}>×</button>
+        </header>
+        <div className="scene-config-fields">
+          {booleanProperties.map(([name, definition]) => <label key={name} className="scene-config-boolean">
+            <span>{definition.text ?? name}</span>
+            <input type="checkbox" checked={Boolean(definition.value)} onChange={() => setPropertyState((current) => ({
+              cacheKey: scene.cacheKey,
+              values: { ...(current.cacheKey === scene.cacheKey ? current.values : {}), [name]: !definition.value },
+            }))} />
+          </label>)}
+          {comboProperties.map(([name, definition]) => <label key={name} className="scene-config-combo">
+            <span>{definition.text ?? name}</span>
+            <select value={String(definition.value ?? "")} onChange={(event) => setPropertyState((current) => ({
+              cacheKey: scene.cacheKey,
+              values: { ...(current.cacheKey === scene.cacheKey ? current.values : {}), [name]: event.target.value },
+            }))}>
+              {definition.options?.map((option) => <option key={String(option.value)} value={String(option.value)}>{option.label ?? String(option.value)}</option>)}
+            </select>
+          </label>)}
+        </div>
+        <footer>
+          <button type="button" onClick={() => setPropertyState({ cacheKey: scene.cacheKey, values: {} })}>恢复项目默认值</button>
+        </footer>
+      </div>}
+    </aside>}
     {import.meta.env.DEV && scriptInspector && <SceneScriptInspector
       source={scene.cacheKey}
       coverage={scriptInspector.coverage}
       health={scriptInspector.health}
     />}
+    {import.meta.env.DEV && renderGraph && <ScenePassInspector graph={renderGraph} runtime={passRuntime} />}
   </div>;
 }

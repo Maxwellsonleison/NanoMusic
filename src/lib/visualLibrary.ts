@@ -38,6 +38,8 @@ export type SceneUserPropertyDefinition = {
   type: string;
   text?: string;
   value: unknown;
+  options?: { label?: string; value: unknown }[];
+  condition?: string;
   min?: number;
   max?: number;
   step?: number;
@@ -87,7 +89,62 @@ export type SceneMaterialDependency = {
   spriteSheet?: boolean;
   textures: { path: string; slot: string }[];
   shaders: { path: string; source: "package" | "external" | "builtin"; role: string }[];
+  /**
+   * Retains the source material's pass boundaries. A flattened texture list
+   * cannot tell whether pass0[0] is an albedo image or an intermediate mask.
+   */
+  passes?: {
+    index: number;
+    shader?: string;
+    blendMode: string;
+    textures: { path: string; slot: string }[];
+    /** Exact combo values; string arrays are accepted for older cache manifests. */
+    combos: Record<string, unknown> | string[];
+    constants?: Record<string, unknown>;
+    clear?: unknown;
+    input?: string;
+    target?: string;
+    colorSpace?: string;
+  }[];
   referencedByNodes: string[];
+};
+
+export type SceneEffectDependency = {
+  path: string;
+  replacementKey?: string;
+  framebuffers: {
+    name: string;
+    format?: string;
+    scale?: unknown;
+    unique?: boolean;
+  }[];
+  passes: {
+    index: number;
+    material?: string;
+    command?: string;
+    source?: string;
+    target?: string;
+    compose: boolean;
+    binds: { index: number; name: string }[];
+  }[];
+  dependencies: string[];
+};
+
+export type SceneEffectInstanceDependency = {
+  index: number;
+  id?: string;
+  name?: string;
+  file: string;
+  visible?: unknown;
+  passes: {
+    index: number;
+    id?: string;
+    visible?: unknown;
+    combos: Record<string, unknown>;
+    constants: Record<string, unknown>;
+    textures: { path: string; slot: string }[];
+    userTextures: { path: string; slot: string }[];
+  }[];
 };
 
 export type SceneManifest = {
@@ -104,15 +161,32 @@ export type SceneManifest = {
   }[];
   dependencies: {
     materials: SceneMaterialDependency[];
+    effects?: SceneEffectDependency[];
     nodes: {
       id: string;
       name: string;
       resourcePath?: string;
       puppetPath?: string;
-      visualKind?: "static-raster" | "sprite-sequence" | "puppet-mesh" | "composition";
+      visualKind?: "static-raster" | "sprite-sequence" | "puppet-mesh" | "composition" | "solid-layer";
       cropOffset?: [number, number];
+      /** Normalized model contract. Engine-owned virtual models deliberately
+       * have no texture, so the graph must consume these flags instead of
+       * guessing from an unresolved sampler. */
+      model?: {
+        kind: "texture-model" | "solid-layer" | "scene-composite" | "project-composite";
+        source: "package" | "builtin";
+        material?: string;
+        solidLayer: boolean;
+        fullscreen: boolean;
+        passthrough: boolean;
+        autosize: boolean;
+        noPadding: boolean;
+        width?: number;
+        height?: number;
+      };
       materials: string[];
       shaders: string[];
+      effects?: SceneEffectInstanceDependency[];
       compatibility: "fully-supported" | "supported-with-effect-fallback" | "base-layer-only" | "unsupported";
     }[];
   };

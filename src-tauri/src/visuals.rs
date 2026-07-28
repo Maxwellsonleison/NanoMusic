@@ -5,6 +5,7 @@ use std::{
     hash::{Hash, Hasher},
     io::{BufWriter, Read, Write},
     path::{Component, Path, PathBuf},
+    sync::{Mutex, OnceLock},
     time::{SystemTime, UNIX_EPOCH},
 };
 
@@ -24,7 +25,15 @@ use crate::{
 };
 
 const MANIFEST_LIMIT: u64 = 1024 * 1024;
-const SCENE_MANIFEST_VERSION: u32 = 10;
+const SCENE_MANIFEST_VERSION: u32 = 13;
+
+/// Scene preparation is normally invoked from a React effect. Development
+/// StrictMode may invoke that effect twice, so two blocking tasks can prepare
+/// the same cache key concurrently. Keep the cache check/extract/commit
+/// transaction serialized inside this process. The extraction directory also
+/// carries a process/time nonce below so independent NanoMusic processes never
+/// write into the same temporary tree.
+static SCENE_CACHE_PREPARE_LOCK: OnceLock<Mutex<()>> = OnceLock::new();
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -116,6 +125,8 @@ struct SceneAsset {
 #[serde(rename_all = "camelCase")]
 struct SceneDependencies {
     materials: Vec<MaterialDependency>,
+    #[serde(default)]
+    effects: Vec<EffectDependency>,
     nodes: Vec<NodeDependency>,
 }
 
@@ -128,7 +139,120 @@ struct MaterialDependency {
     sprite_sheet: bool,
     textures: Vec<TextureReference>,
     shaders: Vec<ShaderReference>,
+    #[serde(default)]
+    passes: Vec<MaterialPassDependency>,
     referenced_by_nodes: Vec<String>,
+}
+
+/// A material pass is retained independently from the flattened texture list.
+/// The latter exists for inspection and legacy callers only; it is not enough
+/// to decide whether a material can safely be rendered as a single raster.
+#[derive(Clone, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct MaterialPassDependency {
+    index: usize,
+    shader: Option<String>,
+    blend_mode: String,
+    textures: Vec<TextureReference>,
+    #[serde(default)]
+    combos: serde_json::Map<String, Value>,
+    #[serde(default)]
+    constants: serde_json::Map<String, Value>,
+    #[serde(default)]
+    clear: Option<Value>,
+    #[serde(default)]
+    input: Option<String>,
+    target: Option<String>,
+    #[serde(default)]
+    color_space: Option<String>,
+}
+
+/// Wallpaper Engine effects are render programs, not just lists of material
+/// dependencies. Retain their named framebuffers and pass routing verbatim so
+/// the client can compile `previous`, target sequences and copy/swap commands
+/// into a versioned render graph.
+#[derive(Clone, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct EffectDependency {
+    path: String,
+    #[serde(default)]
+    replacement_key: Option<String>,
+    #[serde(default)]
+    framebuffers: Vec<EffectFramebufferDependency>,
+    #[serde(default)]
+    passes: Vec<EffectPassDependency>,
+    #[serde(default)]
+    dependencies: Vec<String>,
+}
+
+#[derive(Clone, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct EffectFramebufferDependency {
+    name: String,
+    #[serde(default)]
+    format: Option<String>,
+    #[serde(default)]
+    scale: Option<Value>,
+    #[serde(default)]
+    unique: Option<bool>,
+}
+
+#[derive(Clone, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct EffectPassDependency {
+    index: usize,
+    #[serde(default)]
+    material: Option<String>,
+    #[serde(default)]
+    command: Option<String>,
+    #[serde(default)]
+    source: Option<String>,
+    #[serde(default)]
+    target: Option<String>,
+    #[serde(default)]
+    compose: bool,
+    #[serde(default)]
+    binds: Vec<EffectPassBindDependency>,
+}
+
+#[derive(Clone, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct EffectPassBindDependency {
+    index: usize,
+    name: String,
+}
+
+#[derive(Clone, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct EffectInstanceDependency {
+    index: usize,
+    #[serde(default)]
+    id: Option<String>,
+    #[serde(default)]
+    name: Option<String>,
+    file: String,
+    #[serde(default)]
+    visible: Option<Value>,
+    #[serde(default)]
+    passes: Vec<EffectPassOverrideDependency>,
+}
+
+#[derive(Clone, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct EffectPassOverrideDependency {
+    index: usize,
+    #[serde(default)]
+    id: Option<String>,
+    #[serde(default)]
+    visible: Option<Value>,
+    #[serde(default)]
+    combos: serde_json::Map<String, Value>,
+    #[serde(default)]
+    constants: serde_json::Map<String, Value>,
+    #[serde(default)]
+    textures: Vec<TextureReference>,
+    #[serde(default)]
+    user_textures: Vec<TextureReference>,
 }
 
 #[derive(Clone, Deserialize, Serialize)]
@@ -146,6 +270,28 @@ struct ShaderReference {
     role: String,
 }
 
+/// Normalized model semantics used by the graph compiler. Wallpaper Engine
+/// ships a few virtual models outside `scene.pkg`; retaining only their path
+/// makes those layers look like broken images because they intentionally have
+/// no albedo texture.
+#[derive(Clone, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct ModelDependency {
+    kind: String,
+    source: String,
+    #[serde(default)]
+    material: Option<String>,
+    solid_layer: bool,
+    fullscreen: bool,
+    passthrough: bool,
+    autosize: bool,
+    no_padding: bool,
+    #[serde(default)]
+    width: Option<f64>,
+    #[serde(default)]
+    height: Option<f64>,
+}
+
 #[derive(Clone, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 struct NodeDependency {
@@ -157,8 +303,12 @@ struct NodeDependency {
     visual_kind: String,
     #[serde(default)]
     crop_offset: Option<[f64; 2]>,
+    #[serde(default)]
+    model: Option<ModelDependency>,
     materials: Vec<String>,
     shaders: Vec<String>,
+    #[serde(default)]
+    effects: Vec<EffectInstanceDependency>,
     compatibility: String,
 }
 
@@ -473,6 +623,40 @@ pub fn list_visual_libraries(app: AppHandle) -> Result<Vec<VisualLibrary>, Strin
         .map_err(|error| error.to_string())
 }
 
+/// Stores a bounded, renderer-produced diagnostic snapshot.  The frontend
+/// supplies only structured state; it never controls the destination path.
+/// Keeping this outside the Workshop cache makes development traces available
+/// after the WebView has been closed without polluting source assets.
+#[tauri::command]
+pub fn write_scene_trace(app: AppHandle, trace: Value) -> Result<String, String> {
+    const MAX_TRACE_BYTES: usize = 512 * 1024;
+    let payload = serde_json::to_vec_pretty(&trace).map_err(|error| error.to_string())?;
+    if payload.len() > MAX_TRACE_BYTES {
+        return Err(format!("Scene trace exceeds {MAX_TRACE_BYTES} bytes"));
+    }
+    let cache_key = trace
+        .get("cacheKey")
+        .and_then(Value::as_str)
+        .unwrap_or("unknown");
+    let safe_key: String = cache_key
+        .chars()
+        .filter(|character| character.is_ascii_alphanumeric() || *character == '-' || *character == '_')
+        .take(96)
+        .collect();
+    let directory = app
+        .path()
+        .app_data_dir()
+        .map_err(|error| error.to_string())?
+        .join("scene-traces");
+    fs::create_dir_all(&directory).map_err(|error| error.to_string())?;
+    let file_name = if safe_key.is_empty() { "unknown" } else { &safe_key };
+    let path = directory.join(format!("{file_name}.json"));
+    let temporary = path.with_extension("json.tmp");
+    fs::write(&temporary, payload).map_err(|error| error.to_string())?;
+    fs::rename(&temporary, &path).map_err(|error| error.to_string())?;
+    Ok(path.to_string_lossy().into_owned())
+}
+
 #[tauri::command]
 pub fn list_visual_resources(app: AppHandle) -> Result<Vec<VisualResource>, String> {
     list_resources(&database(&app)?)
@@ -693,10 +877,111 @@ fn canonical_asset_path(
         .unwrap_or(candidate)
 }
 
+fn finite_model_number(value: Option<&Value>) -> Option<f64> {
+    let parsed = value.and_then(|value| match value {
+        Value::Number(value) => value.as_f64(),
+        Value::String(value) => value.parse::<f64>().ok(),
+        _ => None,
+    })?;
+    parsed.is_finite().then_some(parsed)
+}
+
+fn model_dependency(
+    resource_path: Option<&str>,
+    resource: Option<&Value>,
+    asset_paths: &HashMap<String, String>,
+) -> Option<ModelDependency> {
+    let normalized = resource_path?
+        .replace('\\', "/")
+        .trim_start_matches('/')
+        .to_ascii_lowercase();
+
+    let builtin = match normalized.as_str() {
+        // These are engine-owned virtual models and are intentionally absent
+        // from Workshop `scene.pkg` archives. Resolve them once at the asset
+        // boundary so no parser/compiler/executor branch depends on a scene,
+        // node name, or Workshop id.
+        "models/util/solidlayer.json" => Some(("solid-layer", true, false, false, false, false)),
+        "models/util/composelayer.json" => Some(("scene-composite", false, false, true, false, false)),
+        "models/util/projectlayer.json" => Some(("project-composite", false, true, true, true, true)),
+        _ => None,
+    };
+
+    let (source, material, solid_layer, fullscreen, passthrough, autosize, no_padding, width, height) =
+        if let Some(resource) = resource {
+            (
+                "package",
+                resource.get("material").and_then(Value::as_str).map(|material| {
+                    canonical_asset_path(asset_paths, material, "materials/", ".json")
+                }),
+                resource.get("solidlayer").and_then(Value::as_bool).unwrap_or(false),
+                resource.get("fullscreen").and_then(Value::as_bool).unwrap_or(false),
+                resource.get("passthrough").and_then(Value::as_bool).unwrap_or(false),
+                resource.get("autosize").and_then(Value::as_bool).unwrap_or(false),
+                resource.get("nopadding").and_then(Value::as_bool).unwrap_or(false),
+                finite_model_number(resource.get("width")),
+                finite_model_number(resource.get("height")),
+            )
+        } else if let Some((_, solid_layer, fullscreen, passthrough, autosize, no_padding)) = builtin {
+            ("builtin", None, solid_layer, fullscreen, passthrough, autosize, no_padding, None, None)
+        } else {
+            return None;
+        };
+
+    let kind = if solid_layer {
+        "solid-layer"
+    } else if passthrough && fullscreen {
+        "project-composite"
+    } else if passthrough {
+        "scene-composite"
+    } else {
+        "texture-model"
+    };
+    Some(ModelDependency {
+        kind: kind.to_string(),
+        source: source.to_string(),
+        material,
+        solid_layer,
+        fullscreen,
+        passthrough,
+        autosize,
+        no_padding,
+        width,
+        height,
+    })
+}
+
 fn push_unique_string(values: &mut Vec<String>, value: String) {
     if !values.iter().any(|existing| existing == &value) {
         values.push(value);
     }
+}
+
+fn scalar_id(value: Option<&Value>) -> Option<String> {
+    value.and_then(|value| match value {
+        Value::String(value) => Some(value.clone()),
+        Value::Number(value) => Some(value.to_string()),
+        _ => None,
+    })
+}
+
+fn effect_texture_references(
+    values: Option<&Vec<Value>>,
+    asset_paths: &HashMap<String, String>,
+    slot_prefix: &str,
+) -> Vec<TextureReference> {
+    values
+        .into_iter()
+        .flatten()
+        .enumerate()
+        .filter_map(|(slot_index, texture)| {
+            let texture = texture.as_str()?;
+            Some(TextureReference {
+                path: canonical_asset_path(asset_paths, texture, "materials/", ".tex"),
+                slot: format!("{slot_prefix}[{slot_index}]"),
+            })
+        })
+        .collect()
 }
 
 fn material_role(path: &str) -> &'static str {
@@ -730,6 +1015,7 @@ fn analyze_dependencies(
         };
         let mut textures = Vec::new();
         let mut shaders = Vec::new();
+        let mut passes = Vec::new();
         let blend_mode = material
             .get("passes")
             .and_then(Value::as_array)
@@ -762,22 +1048,68 @@ fn analyze_dependencies(
             .flatten()
             .enumerate()
         {
+            let pass_blend_mode = pass
+                .get("blending")
+                .and_then(Value::as_str)
+                .unwrap_or("normal")
+                .to_ascii_lowercase();
+            let mut pass_textures = Vec::new();
             if let Some(values) = pass.get("textures").and_then(Value::as_array) {
                 for (slot_index, texture) in values.iter().enumerate() {
                     let Some(texture) = texture.as_str() else {
                         continue;
                     };
                     let path = canonical_asset_path(&asset_paths, texture, "materials/", ".tex");
+                    let slot = format!("pass{pass_index}[{slot_index}]");
+                    pass_textures.push(TextureReference {
+                        path: path.clone(),
+                        slot: slot.clone(),
+                    });
                     if !textures.iter().any(|item: &TextureReference| {
-                        item.path == path && item.slot == format!("pass{pass_index}[{slot_index}]")
+                        item.path == path && item.slot == slot
                     }) {
                         textures.push(TextureReference {
                             path,
-                            slot: format!("pass{pass_index}[{slot_index}]"),
+                            slot,
                         });
                     }
                 }
             }
+            let combos = pass
+                .get("combos")
+                .and_then(Value::as_object)
+                .cloned()
+                .unwrap_or_default();
+            let target = pass.get("target").and_then(Value::as_str).map(str::to_owned);
+            let input = pass
+                .get("input")
+                .or_else(|| pass.get("source"))
+                .and_then(Value::as_str)
+                .map(str::to_owned);
+            let clear = pass.get("clear").cloned().or_else(|| pass.get("clearcolor").cloned());
+            let color_space = pass
+                .get("colorspace")
+                .or_else(|| pass.get("colorSpace"))
+                .and_then(Value::as_str)
+                .map(str::to_owned);
+            let constants = pass
+                .get("constantshadervalues")
+                .and_then(Value::as_object)
+                .cloned()
+                .unwrap_or_default();
+            let shader_path = pass.get("shader").and_then(Value::as_str).map(str::to_owned);
+            passes.push(MaterialPassDependency {
+                index: pass_index,
+                shader: shader_path.clone(),
+                blend_mode: pass_blend_mode,
+                textures: pass_textures,
+                combos,
+                constants,
+                clear,
+                input,
+                target,
+                color_space,
+            });
             let Some(shader) = pass.get("shader").and_then(Value::as_str) else {
                 continue;
             };
@@ -803,7 +1135,75 @@ fn analyze_dependencies(
             sprite_sheet,
             textures,
             shaders,
+            passes,
             referenced_by_nodes: Vec::new(),
+        });
+    }
+
+    let mut effects = Vec::new();
+    for entry in package.entries.iter().filter(|entry| {
+        entry.path.starts_with("effects/") && entry.path.to_ascii_lowercase().ends_with("/effect.json")
+    }) {
+        let Some(effect) = json_asset(root, &entry.path) else {
+            continue;
+        };
+        let framebuffers = effect
+            .get("fbos")
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+            .filter_map(|framebuffer| {
+                Some(EffectFramebufferDependency {
+                    name: framebuffer.get("name")?.as_str()?.to_string(),
+                    format: framebuffer.get("format").and_then(Value::as_str).map(str::to_owned),
+                    scale: framebuffer.get("scale").cloned(),
+                    unique: framebuffer.get("unique").and_then(Value::as_bool),
+                })
+            })
+            .collect();
+        let passes = effect
+            .get("passes")
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+            .enumerate()
+            .map(|(index, pass)| EffectPassDependency {
+                index,
+                material: pass.get("material").and_then(Value::as_str).map(|material| {
+                    canonical_asset_path(&asset_paths, material, "materials/", ".json")
+                }),
+                command: pass.get("command").and_then(Value::as_str).map(|value| value.to_ascii_lowercase()),
+                source: pass.get("source").and_then(Value::as_str).map(str::to_owned),
+                target: pass.get("target").and_then(Value::as_str).map(str::to_owned),
+                compose: pass.get("compose").and_then(Value::as_bool).unwrap_or(false),
+                binds: pass
+                    .get("bind")
+                    .and_then(Value::as_array)
+                    .into_iter()
+                    .flatten()
+                    .filter_map(|binding| {
+                        Some(EffectPassBindDependency {
+                            index: usize::try_from(binding.get("index")?.as_u64()?).ok()?,
+                            name: binding.get("name")?.as_str()?.to_string(),
+                        })
+                    })
+                    .collect(),
+            })
+            .collect();
+        let dependencies = effect
+            .get("dependencies")
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+            .filter_map(Value::as_str)
+            .map(|value| value.replace('\\', "/"))
+            .collect();
+        effects.push(EffectDependency {
+            path: entry.path.clone(),
+            replacement_key: effect.get("replacementkey").and_then(Value::as_str).map(str::to_owned),
+            framebuffers,
+            passes,
+            dependencies,
         });
     }
 
@@ -838,6 +1238,7 @@ fn analyze_dependencies(
         let resource = resource_path
             .as_deref()
             .and_then(|path| json_asset(root, path));
+        let model = model_dependency(resource_path.as_deref(), resource.as_ref(), &asset_paths);
         let puppet_path = resource
             .as_ref()
             .and_then(|resource| resource.get("puppet"))
@@ -859,19 +1260,16 @@ fn analyze_dependencies(
                 .then_some([components[0], components[1]])
         });
         let mut node_materials = Vec::new();
-        if let Some(resource) = resource.as_ref() {
-            if let Some(material) = resource.get("material").and_then(Value::as_str) {
-                push_unique_string(
-                    &mut node_materials,
-                    canonical_asset_path(&asset_paths, material, "materials/", ".json"),
-                );
-            }
+        let mut node_effects = Vec::new();
+        if let Some(material) = model.as_ref().and_then(|model| model.material.as_ref()) {
+            push_unique_string(&mut node_materials, material.clone());
         }
-        for effect in node
+        for (effect_index, effect) in node
             .get("effects")
             .and_then(Value::as_array)
             .into_iter()
             .flatten()
+            .enumerate()
         {
             let Some(effect_path) = effect.get("file").and_then(Value::as_str) else {
                 continue;
@@ -879,6 +1277,48 @@ fn analyze_dependencies(
             let Some(effect_json) = json_asset(root, effect_path) else {
                 continue;
             };
+            let canonical_effect_path =
+                canonical_asset_path(&asset_paths, effect_path, "effects/", ".json");
+            let pass_overrides = effect
+                .get("passes")
+                .and_then(Value::as_array)
+                .into_iter()
+                .flatten()
+                .enumerate()
+                .map(|(pass_index, pass)| EffectPassOverrideDependency {
+                    index: pass_index,
+                    id: scalar_id(pass.get("id")),
+                    visible: pass.get("visible").cloned(),
+                    combos: pass
+                        .get("combos")
+                        .and_then(Value::as_object)
+                        .cloned()
+                        .unwrap_or_default(),
+                    constants: pass
+                        .get("constantshadervalues")
+                        .and_then(Value::as_object)
+                        .cloned()
+                        .unwrap_or_default(),
+                    textures: effect_texture_references(
+                        pass.get("textures").and_then(Value::as_array),
+                        &asset_paths,
+                        &format!("effect{effect_index}:pass{pass_index}"),
+                    ),
+                    user_textures: effect_texture_references(
+                        pass.get("usertextures").and_then(Value::as_array),
+                        &asset_paths,
+                        &format!("effect{effect_index}:pass{pass_index}:user"),
+                    ),
+                })
+                .collect();
+            node_effects.push(EffectInstanceDependency {
+                index: effect_index,
+                id: scalar_id(effect.get("id")),
+                name: effect.get("name").and_then(Value::as_str).map(str::to_owned),
+                file: canonical_effect_path,
+                visible: effect.get("visible").cloned(),
+                passes: pass_overrides,
+            });
             for (effect_pass_index, pass) in effect_json
                 .get("passes")
                 .and_then(Value::as_array)
@@ -956,6 +1396,12 @@ fn analyze_dependencies(
         };
         let visual_kind = if puppet_path.is_some() {
             "puppet-mesh"
+        } else if model.as_ref().is_some_and(|model| {
+            matches!(model.kind.as_str(), "scene-composite" | "project-composite")
+        }) {
+            "composition"
+        } else if model.as_ref().is_some_and(|model| model.kind == "solid-layer") {
+            "solid-layer"
         } else if roles.contains("composition") {
             "composition"
         } else if node.get("sequence").is_some()
@@ -977,12 +1423,14 @@ fn analyze_dependencies(
             puppet_path,
             visual_kind,
             crop_offset,
+            model,
             materials: node_materials,
             shaders: node_shaders,
+            effects: node_effects,
             compatibility: compatibility.to_string(),
         });
     }
-    SceneDependencies { materials, nodes }
+    SceneDependencies { materials, effects, nodes }
 }
 
 fn build_scene_manifest(
@@ -1318,16 +1766,35 @@ fn copy_scene_metadata(project: &Path, destination: &Path) -> Result<Option<Path
     Ok(Some(copied))
 }
 
-fn scene_cache_is_current(bytes: &[u8]) -> bool {
-    serde_json::from_slice::<Value>(bytes)
-        .ok()
-        .is_some_and(|manifest| {
-            manifest.get("manifestVersion").and_then(Value::as_u64)
-                == Some(SCENE_MANIFEST_VERSION as u64)
-                && manifest.get("decoderSchemaVersion").and_then(Value::as_u64)
-                    == Some(DECODER_SCHEMA_VERSION as u64)
-                && manifest.get("conversionProfile").and_then(Value::as_str)
-                    == Some("raw-channels+debug-rgba-v2")
+fn scene_cache_header_is_current(bytes: &[u8]) -> bool {
+    serde_json::from_slice::<Value>(bytes).ok().is_some_and(|manifest| {
+        manifest.get("manifestVersion").and_then(Value::as_u64)
+            == Some(SCENE_MANIFEST_VERSION as u64)
+            && manifest.get("decoderSchemaVersion").and_then(Value::as_u64)
+                == Some(DECODER_SCHEMA_VERSION as u64)
+            && manifest.get("conversionProfile").and_then(Value::as_str)
+                == Some("raw-channels+debug-rgba-v2")
+    })
+}
+
+fn scene_cache_is_current(root: &Path, bytes: &[u8]) -> bool {
+    if !scene_cache_header_is_current(bytes) {
+        return false;
+    }
+    let Ok(manifest) = serde_json::from_slice::<CachedSceneManifest>(bytes) else {
+        return false;
+    };
+
+    // A manifest alone is not a committed cache. Every package entry must be
+    // present at its authored size. This catches interrupted extraction and,
+    // importantly, old same-temp-directory races that left a valid-looking
+    // manifest beside only a subset of the package files.
+    !manifest.package.entries.is_empty()
+        && manifest.package.entries.iter().all(|entry| {
+            safe_output_path(root, &entry.path)
+                .ok()
+                .and_then(|path| fs::metadata(path).ok())
+                .is_some_and(|metadata| metadata.is_file() && metadata.len() == entry.size)
         })
 }
 
@@ -1384,13 +1851,25 @@ fn prepare_scene_sync(
     let final_dir = cache_base.join(&cache_key);
     let manifest_path = final_dir.join("scene-manifest.json");
 
+    let _prepare_guard = SCENE_CACHE_PREPARE_LOCK
+        .get_or_init(|| Mutex::new(()))
+        .lock()
+        .map_err(|_| "场景缓存准备锁已损坏".to_string())?;
+
     let cache_is_current = fs::read(&manifest_path)
         .ok()
-        .is_some_and(|bytes| scene_cache_is_current(&bytes));
+        .is_some_and(|bytes| scene_cache_is_current(&final_dir, &bytes));
     if !cache_is_current {
         fs::create_dir_all(&cache_base)
             .map_err(|error| format!("无法创建场景缓存目录：{error}"))?;
-        let temporary_dir = cache_base.join(format!(".{cache_key}.extracting"));
+        let nonce = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_nanos();
+        let temporary_dir = cache_base.join(format!(
+            ".{cache_key}.extracting-{}-{nonce}",
+            std::process::id()
+        ));
         if temporary_dir.exists() {
             fs::remove_dir_all(&temporary_dir)
                 .map_err(|error| format!("无法清理未完成的场景缓存：{error}"))?;
@@ -1694,13 +2173,64 @@ mod tests {
         let current = format!(
             r#"{{"manifestVersion":{SCENE_MANIFEST_VERSION},"decoderSchemaVersion":{DECODER_SCHEMA_VERSION},"conversionProfile":"raw-channels+debug-rgba-v2"}}"#
         );
-        assert!(scene_cache_is_current(current.as_bytes()));
+        assert!(scene_cache_header_is_current(current.as_bytes()));
         let stale = format!(
             r#"{{"manifestVersion":{SCENE_MANIFEST_VERSION},"decoderSchemaVersion":{},"conversionProfile":"raw-channels+debug-rgba-v2"}}"#,
             DECODER_SCHEMA_VERSION.saturating_sub(1)
         );
-        assert!(!scene_cache_is_current(stale.as_bytes()));
-        assert!(!scene_cache_is_current(b"{}"));
+        assert!(!scene_cache_header_is_current(stale.as_bytes()));
+        assert!(!scene_cache_header_is_current(b"{}"));
+    }
+
+    #[test]
+    fn scene_cache_rejects_a_current_manifest_with_missing_package_files() {
+        let root = fixture("incomplete-scene-cache");
+        let manifest = serde_json::json!({
+            "manifestVersion": SCENE_MANIFEST_VERSION,
+            "decoderSchemaVersion": DECODER_SCHEMA_VERSION,
+            "conversionProfile": "raw-channels+debug-rgba-v2",
+            "cacheKey": "fixture",
+            "package": {
+                "magic": "PKGV0024",
+                "entries": [{ "path": "scene.json", "offset": 0, "size": 2 }]
+            },
+            "sceneJsonPath": "scene.json",
+            "source": {
+                "packageHash": "fixture",
+                "packageVersion": "PKGV0024",
+                "projectId": null,
+                "sceneVersion": 1
+            },
+            "assets": [],
+            "capabilities": {
+                "imageLayers": 0,
+                "textLayers": 0,
+                "particleLayers": 0,
+                "modelLayers": 0,
+                "audioLayers": 0,
+                "hasTimelineAnimations": false,
+                "hasSceneScripts": false,
+                "hasCustomShaders": false,
+                "hasVideoTextures": false,
+                "hasPostProcessing": false,
+                "textureFormats": [],
+                "blendModes": []
+            },
+            "compatibility": {
+                "level": "partial",
+                "supportedFeatures": [],
+                "unsupportedFeatures": [],
+                "warnings": []
+            },
+            "dependencies": { "materials": [], "effects": [], "nodes": [] }
+        });
+        let bytes = serde_json::to_vec(&manifest).unwrap();
+
+        assert!(!scene_cache_is_current(&root, &bytes));
+        fs::write(root.join("scene.json"), b"{}").unwrap();
+        assert!(scene_cache_is_current(&root, &bytes));
+
+        fs::remove_dir_all(root).unwrap();
     }
 
     #[test]
@@ -1775,6 +2305,82 @@ mod tests {
             dependencies.materials[0].textures[0].path,
             "materials/rapi.frame01.tex"
         );
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn normalizes_engine_virtual_models_without_package_files() {
+        let root = fixture("virtual-models");
+        fs::create_dir_all(&root).unwrap();
+        let package = PkgManifest { magic: "PKGV0024".to_string(), entries: Vec::new() };
+        let scene = serde_json::json!({"objects":[
+            {"id":1,"name":"Solid","image":"models/util/solidlayer.json"},
+            {"id":2,"name":"Local","image":"models/util/composelayer.json"},
+            {"id":3,"name":"Project","image":"models/util/projectlayer.json"}
+        ]});
+        let dependencies = analyze_dependencies(&root, &root, &package, Some(&scene));
+        assert_eq!(dependencies.nodes[0].model.as_ref().unwrap().kind, "solid-layer");
+        assert!(dependencies.nodes[0].model.as_ref().unwrap().solid_layer);
+        assert_eq!(dependencies.nodes[1].model.as_ref().unwrap().kind, "scene-composite");
+        assert!(dependencies.nodes[1].model.as_ref().unwrap().passthrough);
+        assert_eq!(dependencies.nodes[2].model.as_ref().unwrap().kind, "project-composite");
+        assert!(dependencies.nodes[2].model.as_ref().unwrap().fullscreen);
+        assert!(dependencies.nodes.iter().all(|node| node.model.as_ref().unwrap().source == "builtin"));
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn retains_effect_framebuffers_routing_and_instance_overrides() {
+        let root = fixture("effect-program");
+        fs::create_dir_all(root.join("effects/localcontrast")).unwrap();
+        fs::create_dir_all(root.join("materials/effects")).unwrap();
+        fs::write(
+            root.join("effects/localcontrast/effect.json"),
+            r#"{
+              "replacementkey":"localcontrast",
+              "fbos":[{"name":"_rt_q1","scale":4,"format":"rgba8888"}],
+              "passes":[
+                {"material":"materials/effects/down.json","target":"_rt_q1","bind":[{"index":0,"name":"previous"}]},
+                {"material":"materials/effects/combine.json","bind":[{"index":0,"name":"_rt_q1"},{"index":2,"name":"previous"}]}
+              ],
+              "dependencies":["materials/effects/down.json","materials/effects/combine.json"]
+            }"#,
+        )
+        .unwrap();
+        fs::write(root.join("materials/effects/down.json"), r#"{"passes":[{"shader":"effects/down"}]}"#).unwrap();
+        fs::write(root.join("materials/effects/combine.json"), r#"{"passes":[{"shader":"effects/combine"}]}"#).unwrap();
+        let package = PkgManifest {
+            magic: "PKGV0022".to_string(),
+            entries: [
+                "effects/localcontrast/effect.json",
+                "materials/effects/down.json",
+                "materials/effects/combine.json",
+            ]
+            .into_iter()
+            .enumerate()
+            .map(|(index, path)| crate::scene_pkg::PkgEntry { path: path.to_string(), offset: index as u64, size: 1 })
+            .collect(),
+        };
+        let scene = serde_json::json!({"objects":[{
+            "id":13,
+            "name":"Layer",
+            "effects":[{
+                "id":99,
+                "file":"effects/localcontrast/effect.json",
+                "visible":true,
+                "passes":[{}, {"id":7,"combos":{"SHARPEN":1},"constantshadervalues":{"amount":0.6}}]
+            }]
+        }]});
+        let dependencies = analyze_dependencies(&root, &root, &package, Some(&scene));
+        assert_eq!(dependencies.effects.len(), 1);
+        assert_eq!(dependencies.effects[0].replacement_key.as_deref(), Some("localcontrast"));
+        assert_eq!(dependencies.effects[0].framebuffers[0].scale, Some(serde_json::json!(4)));
+        assert_eq!(dependencies.effects[0].passes[0].binds[0].name, "previous");
+        assert_eq!(dependencies.effects[0].passes[1].binds[1].index, 2);
+        assert_eq!(dependencies.nodes[0].effects.len(), 1);
+        assert_eq!(dependencies.nodes[0].effects[0].id.as_deref(), Some("99"));
+        assert_eq!(dependencies.nodes[0].effects[0].passes[1].combos.get("SHARPEN"), Some(&serde_json::json!(1)));
+        assert_eq!(dependencies.nodes[0].effects[0].passes[1].constants.get("amount"), Some(&serde_json::json!(0.6)));
         fs::remove_dir_all(root).unwrap();
     }
 
@@ -1855,5 +2461,58 @@ mod tests {
         }
 
         fs::remove_dir_all(output).unwrap();
+    }
+
+    #[test]
+    #[ignore = "exports gitignored local-scene registry into tests/.scene-fixtures for the TypeScript conformance runner"]
+    fn exports_registered_real_scene_fixtures() {
+        #[derive(Deserialize)]
+        struct Registry {
+            #[serde(rename = "schemaVersion")]
+            schema_version: u32,
+            fixtures: Vec<RegistryFixture>,
+        }
+        #[derive(Deserialize)]
+        struct RegistryFixture {
+            id: String,
+            path: String,
+        }
+
+        let workspace = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..");
+        let registry_path = std::env::var("NANOMUSIC_SCENE_FIXTURE_REGISTRY")
+            .map(PathBuf::from)
+            .unwrap_or_else(|_| workspace.join("tests/fixtures/local-scene-registry.json"));
+        let registry: Registry = serde_json::from_slice(
+            &fs::read(&registry_path).expect("read local scene fixture registry"),
+        )
+        .expect("parse local scene fixture registry");
+        assert_eq!(registry.schema_version, 1, "unsupported fixture registry schema");
+        let output_root = workspace.join("tests/.scene-fixtures");
+        fs::create_dir_all(&output_root).expect("create ignored fixture output root");
+        let mut exported = Vec::new();
+        for (index, fixture) in registry.fixtures.iter().enumerate() {
+            let project = canonical_directory(fixture.path.clone()).expect("canonicalize registered fixture path");
+            let output = output_root.join(format!("fixture-{index}"));
+            if output.exists() {
+                fs::remove_dir_all(&output).expect("replace prior generated fixture output");
+            }
+            let package = extract_pkg(&project.join("scene.pkg"), &output).expect("extract registered scene package");
+            fs::copy(project.join("project.json"), output.join("project.json")).expect("copy project metadata");
+            let manifest = build_scene_manifest(&output, &project, format!("local-fixture-{index}"), package);
+            let manifest_path = output.join("scene-manifest.json");
+            serde_json::to_writer_pretty(File::create(&manifest_path).expect("create manifest output"), &manifest).expect("write manifest output");
+            exported.push(serde_json::json!({
+                "id": fixture.id,
+                "projectPath": normalized_path(&project),
+                "rootDir": normalized_path(&output),
+                "manifestPath": normalized_path(&manifest_path),
+                "sceneJsonPath": manifest.scene_json_path,
+            }));
+        }
+        serde_json::to_writer_pretty(
+            File::create(output_root.join("index.json")).expect("create fixture index"),
+            &serde_json::json!({ "schemaVersion": 1, "fixtures": exported }),
+        )
+        .expect("write fixture index");
     }
 }

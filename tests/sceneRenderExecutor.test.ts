@@ -1,0 +1,96 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { SceneRenderExecutor, validateRenderTargetAliases } from "../src/lib/scene/sceneRenderExecutor.ts";
+import type { RenderGraphIR } from "../src/lib/scene/sceneRenderGraph.ts";
+
+const graph: RenderGraphIR = {
+  schemaVersion: 2,
+  resources: [],
+  diagnostics: [],
+  coverage: { visibleImageNodes: 2, graphVisibleNodes: 1, visibleNodeCoverage: .5, estimatedVisibleArea: 2, graphArea: 1, estimatedAreaCoverage: .5, isolatedPrimaryLayers: 1, bypassedOptionalEffects: 0 },
+  passes: [
+    { id: "safe", nodeId: "safe-node", kind: "base-texture", inputs: [], samplers: [], combos: [], constants: {}, blend: "normal", clear: false, colorSpace: "srgb", alphaMode: "straight", supported: true, diagnosticIds: [] },
+    { id: "blocked", nodeId: "blocked-node", kind: "unsupported", inputs: [], samplers: [], combos: [], constants: {}, blend: "normal", clear: false, colorSpace: "srgb", alphaMode: "straight", supported: false, diagnosticIds: ["RenderGraphNodeIsolated"] },
+  ],
+};
+
+test("executor preserves order and never forwards unsupported passes", () => {
+  const executor = new SceneRenderExecutor();
+  executor.prepare(graph);
+  const drawn: string[] = [];
+  const events = executor.execute((pass) => drawn.push(pass.id));
+  assert.deepEqual(drawn, ["safe"]);
+  assert.deepEqual(events.map((event) => [event.passId, event.executed]), [["safe", true], ["blocked", false]]);
+});
+
+test("node pipeline adapter is entered once per supported node", () => {
+  const executor = new SceneRenderExecutor();
+  executor.prepare({ ...graph, passes: [...graph.passes, { ...graph.passes[0], id: "safe-final", kind: "final-composite" }] });
+  const nodes: string[] = [];
+  executor.executeNodePipelines((nodeId) => nodes.push(nodeId));
+  assert.deepEqual(nodes, ["safe-node"]);
+});
+
+test("node pipeline adapter isolates the whole node when a blocking graph pass is unsupported", () => {
+  const executor = new SceneRenderExecutor();
+  executor.prepare({ ...graph, passes: [{ ...graph.passes[0] }, { ...graph.passes[1], nodeId: "safe-node" }] });
+  const nodes: string[] = [];
+  executor.executeNodePipelines((nodeId) => nodes.push(nodeId));
+  assert.deepEqual(nodes, []);
+});
+
+test("node pipeline adapter retains a verified base node when an optional pass is isolated", () => {
+  const executor = new SceneRenderExecutor();
+  executor.prepare({ ...graph, passes: [{ ...graph.passes[0] }, { ...graph.passes[1], nodeId: "safe-node", blocksNode: false }] });
+  const nodes: string[] = [];
+  executor.executeNodePipelines((nodeId) => nodes.push(nodeId));
+  assert.deepEqual(nodes, ["safe-node"]);
+});
+
+test("per-pass executor resolves resources and reuses only compiler-assigned target slots", () => {
+  const resourceGraph: RenderGraphIR = {
+    schemaVersion: 2,
+    diagnostics: [],
+    coverage: graph.coverage,
+    resources: [
+      { id: "external", kind: "external-texture", width: 16, height: 16, format: "rgba8888", colorSpace: "srgb", alphaMode: "straight" },
+      { id: "temp-a", kind: "temporary", width: 16, height: 16, format: "rgba8888", colorSpace: "srgb", alphaMode: "straight", allocation: { slot: 0, firstUse: 0, lastUse: 1 } },
+      { id: "scene", kind: "scene-output", width: 16, height: 16, format: "rgba8888", colorSpace: "srgb", alphaMode: "straight" },
+      { id: "temp-b", kind: "temporary", width: 16, height: 16, format: "rgba8888", colorSpace: "srgb", alphaMode: "straight", allocation: { slot: 0, firstUse: 2, lastUse: 2 } },
+    ],
+    passes: [
+      { id: "p0", kind: "copy", inputs: ["external"], output: "temp-a", samplers: [], combos: {}, constants: {}, blend: "disabled", clear: false, colorSpace: "srgb", alphaMode: "straight", supported: true, diagnosticIds: [] },
+      { id: "p1", kind: "copy", inputs: ["temp-a"], output: "scene", samplers: [], combos: {}, constants: {}, blend: "disabled", clear: false, colorSpace: "srgb", alphaMode: "straight", supported: true, diagnosticIds: [] },
+      { id: "p2", kind: "copy", inputs: ["scene"], output: "temp-b", samplers: [], combos: {}, constants: {}, blend: "disabled", clear: false, colorSpace: "srgb", alphaMode: "straight", supported: true, diagnosticIds: [] },
+    ],
+  };
+  const executor = new SceneRenderExecutor();
+  assert.deepEqual(executor.prepare(resourceGraph), []);
+  let targetCount = 0;
+  const commands: { id: string; inputs: string[]; output?: string }[] = [];
+  const disposed: string[] = [];
+  const events = executor.executeResources({
+    resolveExternal: () => "external-handle",
+    createTarget: () => `target-${targetCount++}`,
+    execute: ({ pass, inputs, output }) => commands.push({ id: pass.id, inputs: inputs.map((input) => input.handle), output: output?.handle }),
+    disposeTarget: (handle) => disposed.push(handle),
+  });
+  assert.ok(events.every((event) => event.executed));
+  assert.equal(commands[0]?.output, commands[2]?.output, "non-overlapping resources assigned to the same slot reuse one target");
+  assert.notEqual(commands[0]?.output, commands[1]?.output, "scene output owns a distinct target");
+  assert.deepEqual(disposed.sort(), ["target-0", "target-1"]);
+});
+
+test("target alias validator rejects overlapping lifetimes and descriptor mismatches", () => {
+  const conflict: RenderGraphIR = {
+    ...graph,
+    resources: [
+      { id: "left", kind: "temporary", width: 16, height: 16, format: "rgba8888", colorSpace: "srgb", alphaMode: "straight", allocation: { slot: 0, firstUse: 0, lastUse: 2 } },
+      { id: "right", kind: "temporary", width: 8, height: 16, format: "rg88", colorSpace: "data", alphaMode: "opaque", allocation: { slot: 0, firstUse: 1, lastUse: 3 } },
+    ],
+    passes: [],
+  };
+  const diagnostics = validateRenderTargetAliases(conflict);
+  assert.ok(diagnostics.some((diagnostic) => diagnostic.code === "RenderTargetAliasLifetimeConflict"));
+  assert.ok(diagnostics.some((diagnostic) => diagnostic.code === "RenderTargetAliasDescriptorConflict"));
+});

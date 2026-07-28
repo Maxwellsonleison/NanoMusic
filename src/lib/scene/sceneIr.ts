@@ -33,16 +33,42 @@ export type BuiltinEffectIR = (
   | { kind: "luminance"; speed: number; amount: number }
   | { kind: "iris"; profile: "standard" | "movement-noise"; speed: number; roughness: number; noiseAmount: number; scale: [number, number]; phase: number; maskTextureId: string }
   | { kind: "water-wave"; speed: number; scale: number; exponent: number; strength: number; direction: number; maskTextureId: string }
+  | {
+    /**
+     * The two-node multi-stage wave contract. A missing optional mask means
+     * an authored global weight of one; it is not a substitute texture.
+     * Selection uses uniforms/combos/samplers, never asset identity.
+     */
+    kind: "multi-stage-wave";
+    speed: number;
+    scale: number;
+    exponent: number;
+    strength: number;
+    directionOffset: number;
+    centers: [[number, number], [number, number]];
+    sizes: [number, number];
+    timeOffsets: [number, number];
+    timeOffset: boolean;
+    globalRotation: boolean;
+    maskTextureId?: string;
+  }
   | { kind: "foliage-sway"; speed: number; strength: number; phase: number; power: number; noiseScale: number; ratio: number; direction: number; maskTextureId: string }
   | { kind: "swing"; speed: number; amount: number; phase: number; center: number; feather: number; point0: [number, number]; point1: [number, number]; size: number; maskTextureId: string }
   | { kind: "water-ripple"; animationSpeed: number; scale: number; scrollSpeed: number; direction: number; ratio: number; strength: number; maskTextureId: string; normalTextureId: string }
   | { kind: "water-flow"; speed: number; feather: number; phaseScale: number; strength: number; flowTextureId: string; phaseTextureId: string }
+  | { kind: "perspective"; points: [[number, number], [number, number], [number, number], [number, number]] }
+  | { kind: "refraction"; scale: [number, number]; strength: number; normalTextureId: string }
   | { kind: "glitter"; speed: number; density: number; scale: number; opacity: number; color: [number, number, number]; maskTextureId?: string }
   | { kind: "god-rays"; threshold: number; noiseAmount: number; noiseScale: number; noiseSmoothness: number; noiseSpeed: number; center: [number, number]; rayLength: number; intensity: number; color: [number, number, number]; samples: 30 | 50; maskTextureId?: string }
   | { kind: "blur"; scale: [number, number]; kernel: 3 | 7 | 13; blurAlpha: boolean; maskTextureId?: string }
   | { kind: "blur-precise"; scale: [number, number]; kernel: 3 | 7 | 13; blurAlpha: boolean; maskTextureId?: string }
   | { kind: "scroll"; speedX: RuntimeProperty<number>; speedY: RuntimeProperty<number>; repeat: [number, number] }
-) & { gate?: EffectGateIR; scriptBindings?: EffectScriptBindingIR[] };
+) & {
+  gate?: EffectGateIR;
+  scriptBindings?: EffectScriptBindingIR[];
+  /** Authored effect index; non-enumerable so it remains IR bookkeeping. */
+  sourceEffectIndex?: number;
+};
 
 export function partitionLocalShakeEffects(effects: BuiltinEffectIR[]) {
   const waterFlowIndex = effects.findIndex((effect) => effect.kind === "water-flow");
@@ -54,7 +80,7 @@ export function partitionLocalShakeEffects(effects: BuiltinEffectIR[]) {
   };
 }
 
-export type OrderedLayerEffectSegment = { kind: "shake" | "displacement" | "water-flow" | "glitter" | "god-rays" | "blur" | "blur-precise"; effectIndexes: number[] };
+export type OrderedLayerEffectSegment = { kind: "shake" | "displacement" | "multi-stage-wave" | "water-flow" | "perspective" | "refraction" | "glitter" | "god-rays" | "blur" | "blur-precise"; effectIndexes: number[] };
 
 export function segmentOrderedLayerEffects(effects: BuiltinEffectIR[], enabledEffectIndexes?: ReadonlySet<number>) {
   const segments: OrderedLayerEffectSegment[] = [];
@@ -65,20 +91,26 @@ export function segmentOrderedLayerEffects(effects: BuiltinEffectIR[], enabledEf
       ? "shake"
       : effect.kind === "water-flow"
         ? "water-flow"
+        : effect.kind === "perspective"
+          ? "perspective"
+        : effect.kind === "refraction"
+          ? "refraction"
         : effect.kind === "glitter"
           ? "glitter"
           : effect.kind === "god-rays"
             ? "god-rays"
           : effect.kind === "blur"
             ? "blur"
-          : effect.kind === "blur-precise"
+      : effect.kind === "blur-precise"
             ? "blur-precise"
+        : effect.kind === "multi-stage-wave"
+          ? "multi-stage-wave"
         : ["iris", "water-wave", "foliage-sway", "swing", "water-ripple"].includes(effect.kind)
           ? "displacement"
           : undefined;
     if (!kind) continue;
     const previous = segments[segments.length - 1];
-    if ((kind === "shake" || kind === "displacement") && previous?.kind === kind) previous.effectIndexes.push(effectIndex);
+    if ((kind === "shake" || kind === "displacement" || kind === "multi-stage-wave") && previous?.kind === kind) previous.effectIndexes.push(effectIndex);
     else segments.push({ kind, effectIndexes: [effectIndex] });
   }
   return segments;
@@ -101,6 +133,14 @@ export type PuppetAnimationLayerIR = {
   blend: RuntimeProperty<number>;
   visible: RuntimeProperty<boolean>;
   additive: boolean;
+  /**
+   * A conservative, statically-recognized `init()` directive.  It records
+   * the Wallpaper Engine animation-layer state without executing SceneScript
+   * source in the renderer.
+   */
+  initialPlayback?: "stopped";
+  /** Bounded translation of the standard SceneScript animation-event gate. */
+  startOnAnimationEvent?: { name: string; once: boolean };
 };
 export type ParticlePresetIR = {
   renderer: { kind: "sprite" } | { kind: "sprite-trail"; length: number; minLength: number; maxLength: number };
@@ -146,11 +186,19 @@ export type ImageNodeIR = {
   zIndex: number;
   textureId: string;
   blendMode: "normal" | "translucent" | "additive" | "screen";
+  /**
+   * Wallpaper Engine's image-level colour blend selector.  Non-zero values
+   * are not GPU blend factors: the engine injects an effectpassthrough pass
+   * that samples the already-rendered frame.
+   */
+  colorBlendMode?: number;
   fitMode: "cover" | "contain" | "stretch";
   compatibility: "fully-supported" | "supported-with-effect-fallback" | "base-layer-only";
   effects: BuiltinEffectIR[];
   sequence?: SpriteSequenceIR;
   puppetPath?: string;
+  /** Named MDAT anchor on the parent Puppet, when the Scene object is attached. */
+  puppetAttachment?: string;
   puppetCropOffset?: [number, number];
   puppetAnimationLayers?: PuppetAnimationLayerIR[];
   rasterText?: {
@@ -165,6 +213,48 @@ export type ImageNodeIR = {
     dynamicBinding?: DynamicTextBindingIR;
     valueProperty: RuntimeProperty<string>;
   };
+};
+
+export type SolidLayerNodeIR = {
+  kind: "solid-layer";
+  id: string;
+  name?: string;
+  parentId?: string;
+  visible: RuntimeProperty<boolean>;
+  position: RuntimeProperty<[number, number, number]>;
+  scale: RuntimeProperty<[number, number, number]>;
+  rotation: RuntimeProperty<[number, number, number]>;
+  opacity: RuntimeProperty<number>;
+  color: RuntimeProperty<[number, number, number]>;
+  brightness: RuntimeProperty<number>;
+  size: [number, number];
+  zIndex: number;
+  blendMode: "normal" | "translucent" | "additive";
+  colorBlendMode?: number;
+  effects: BuiltinEffectIR[];
+};
+
+/** A textureless Wallpaper Engine passthrough model. Its source is the
+ * completed SceneColor before this node, either sampled through an authored
+ * rectangle or as a project-wide post-processing layer. */
+export type SceneCompositeNodeIR = {
+  kind: "scene-composite";
+  id: string;
+  name?: string;
+  parentId?: string;
+  capture: "region" | "project";
+  visible: RuntimeProperty<boolean>;
+  position: RuntimeProperty<[number, number, number]>;
+  scale: RuntimeProperty<[number, number, number]>;
+  rotation: RuntimeProperty<[number, number, number]>;
+  opacity: RuntimeProperty<number>;
+  color: RuntimeProperty<[number, number, number]>;
+  brightness: RuntimeProperty<number>;
+  size: [number, number];
+  zIndex: number;
+  blendMode: "normal" | "translucent" | "additive";
+  colorBlendMode?: number;
+  effects: BuiltinEffectIR[];
 };
 
 export type UnsupportedNodeIR = { kind: "unsupported"; id: string; name?: string; sourceType: string; reason: string };
@@ -182,6 +272,15 @@ export type ParticleNodeIR = {
   blendMode: "normal" | "translucent" | "additive";
   spawnMode: "independent" | "event-follow";
   sequence?: { frameCount: number; columns: number; rows: number; fps: number; mode: "sequence" | "random-frame" };
+  /** Preserved genericparticle material interface. The graph compiler, not
+   * the runtime, decides whether this exact shader/sampler contract is safe. */
+  material?: {
+    path: string;
+    shader?: string;
+    combos: Record<string, unknown> | string[];
+    constants: Record<string, unknown>;
+    textures: { textureId: string; slot: string; colorSpace: string; alphaMode: string }[];
+  };
   preset: ParticlePresetIR;
 };
 export type GroupNodeIR = {
@@ -204,7 +303,7 @@ export type AudioNodeIR = {
   startSilent: boolean;
   loop: boolean;
 };
-export type SceneNodeIR = ImageNodeIR | ParticleNodeIR | GroupNodeIR | AudioNodeIR | UnsupportedNodeIR;
+export type SceneNodeIR = ImageNodeIR | SolidLayerNodeIR | SceneCompositeNodeIR | ParticleNodeIR | GroupNodeIR | AudioNodeIR | UnsupportedNodeIR;
 export type SceneIR = {
   version?: number;
   designSize: [number, number];
@@ -265,16 +364,50 @@ function vec2(value: unknown, fallback: [number, number]): [number, number] {
 
 function puppetAnimationLayers(value: unknown): PuppetAnimationLayerIR[] {
   const records = Array.isArray(value) ? value.filter(isRecord) : isRecord(value) ? [value] : [];
-  return records.slice(0, 32).flatMap((layer) => {
+  const boundedRecords = records.slice(0, 32);
+  const initialStops = new Set<string>();
+  const animationEventStarts = new Map<string, { name: string; once: boolean }>();
+  for (const record of boundedRecords) {
+    const visibility = isRecord(record.visible) ? record.visible : undefined;
+    const source = typeof visibility?.script === "string" ? visibility.script.slice(0, 8_192) : "";
+    // This recognizes only an explicit, static `init()` stop directive. It
+    // does not interpret arbitrary script or infer behavior from a layer's
+    // name; later event-driven play directives remain a Script capability.
+    if (!/export\s+function\s+init\s*\(/.test(source)) continue;
+    const metadata = safeScriptProperties(visibility?.scriptproperties);
+    const callPattern = /thisLayer\s*\.\s*getAnimationLayer\s*\(\s*(?:scriptProperties\s*\.\s*([A-Za-z_$][\w$]*)|["']([^"']+)["'])\s*\)\s*\.\s*stop\s*\(\s*\)/g;
+    for (const match of source.matchAll(callPattern)) {
+      const target = match[1] ? metadata.values[match[1]] : match[2];
+      if (typeof target === "string" && target.length > 0 && target.length <= 256) initialStops.add(target);
+    }
+    // This is deliberately a static capability translation, not a
+    // SceneScript evaluator: a named MDLA event may only start the explicitly
+    // named animation layer after the source's own event-name comparison.
+    const eventPattern = /export\s+function\s+animationEvent\s*\([^)]*\)\s*\{[\s\S]{0,4096}?event\s*\.\s*name\s*={2,3}\s*(?:scriptProperties\s*\.\s*([A-Za-z_$][\w$]*)|["']([^"']+)["'])\s*[\s\S]{0,4096}?thisLayer\s*\.\s*getAnimationLayer\s*\(\s*(?:scriptProperties\s*\.\s*([A-Za-z_$][\w$]*)|["']([^"']+)["'])\s*\)\s*\.\s*play\s*\(\s*\)/g;
+    for (const match of source.matchAll(eventPattern)) {
+      const eventName = match[1] ? metadata.values[match[1]] : match[2];
+      const target = match[3] ? metadata.values[match[3]] : match[4];
+      if (typeof eventName !== "string" || eventName.length === 0 || eventName.length > 256) continue;
+      if (typeof target !== "string" || target.length === 0 || target.length > 256) continue;
+      const once = /\blet\s+\w+\s*=\s*true\b/.test(source)
+        && /\bif\s*\(\s*\w+\s*&&\s*event\s*\.\s*name/.test(source)
+        && /\b\w+\s*=\s*false\b/.test(source);
+      animationEventStarts.set(target, { name: eventName, once });
+    }
+  }
+  return boundedRecords.flatMap((layer) => {
     const animationId = Math.floor(finite(layer.animation, -1));
     if (animationId < 0) return [];
+    const name = typeof layer.name === "string" ? layer.name : undefined;
     return [{
       animationId,
-      name: typeof layer.name === "string" ? layer.name : undefined,
+      name,
       rate: runtimeProperty(layer.rate, 1, (candidate, fallback) => Math.min(8, Math.max(0, finite(candidate, fallback)))),
       blend: runtimeProperty(layer.blend, 1, (candidate, fallback) => Math.min(1, Math.max(0, finite(candidate, fallback)))),
       visible: runtimeProperty(layer.visible, true, (candidate, fallback) => typeof candidate === "boolean" ? candidate : fallback),
       additive: layer.additive === true,
+      ...(name && initialStops.has(name) ? { initialPlayback: "stopped" as const } : {}),
+      ...(name && animationEventStarts.has(name) ? { startOnAnimationEvent: animationEventStarts.get(name)! } : {}),
     }];
   });
 }
@@ -474,7 +607,56 @@ function builtinEffects(object: JsonRecord, nodeId: string, diagnostics: SceneDi
     const standardBlur = /(?:^|\/)blur(?:\/|$)/.test(file) && !/(?:^|\/)blurprecise(?:\/|$)/.test(file);
     const preciseBlur = /(?:^|\/)blurprecise(?:\/|$)/.test(file);
     const standardScroll = /(?:^|\/)scroll(?:\/|$)/.test(file);
-    if (standardScroll) {
+    const perspectiveEffect = /(?:^|\/)perspective(?:\/|$)/.test(file);
+    const refractionEffect = /(?:^|\/)(?:refraction|refract)(?:\/|$)/.test(file);
+    // A multi-stage-wave pass is deliberately recognized by its complete
+    // executable contract, rather than its material path.  The profile below
+    // is the original shader's two-node branch: no feather/damping, optional
+    // time offsets, an optional R8 parent mask, and two authored anchors.
+    // Other permutations remain explicit unsupported capabilities until their
+    // whole shader contract is ported.
+    const combos = isRecord(firstPass.combos) ? firstPass.combos : {};
+    const multiStageCandidate = "center1" in constants && "center2" in constants
+      && "size1" in constants && "size2" in constants
+      && "speed" in constants && "scale" in constants && "exponent" in constants
+      && "strength" in constants && "directionOffset" in constants;
+    const multiStageNodeCount = Math.floor(finite(combos.NODE_COUNT ?? combos.node_count, 2));
+    // Defaults are part of the shader interface. In particular TIMEOFFSET is
+    // enabled and FEATHER is enabled when the material does not override them.
+    const multiStageFeather = Math.floor(finite(combos.FEATHER ?? combos.feather, 1));
+    const multiStageTimeOffset = Math.floor(finite(combos.TIMEOFFSET ?? combos.timeoffset, 1));
+    const multiStageDamping = Math.floor(finite(combos.DAMPING ?? combos.damping, 0));
+    const multiStageVerticalLinkage = Math.floor(finite(combos.VERTICAL_LINKAGE ?? combos.vertical_linkage, 0));
+    const multiStageGlobalStrength = Math.floor(finite(combos.GLOBAL_STRENGTH ?? combos.global_strength, 1));
+    const multiStageDebug = Math.floor(finite(combos.DEBUG ?? combos.debug, 0));
+    const multiStageMask = effectTextureId(Array.isArray(firstPass.textures) ? firstPass.textures[1] : undefined);
+    const multiStageContractSupported = multiStageCandidate
+      && multiStageNodeCount === 2
+      && multiStageFeather === 0
+      && (multiStageTimeOffset === 0 || multiStageTimeOffset === 1)
+      && multiStageDamping === 0
+      && multiStageVerticalLinkage === 0
+      && multiStageGlobalStrength === 1
+      && multiStageDebug === 0;
+    if (multiStageCandidate && !multiStageContractSupported) {
+      diagnostics.push({ code: "MultiStageWaveCapabilityUnsupported", severity: "warning", nodeId, message: `节点 ${nodeId} 的多阶段波形使用尚未实现的节点数、羽化、阻尼、纵向联动、强度或调试变体；该可选 Pass 已隔离。` });
+    }
+    if (multiStageContractSupported) {
+      result.push({
+        kind: "multi-stage-wave",
+        speed: Math.min(50, Math.max(-50, finite(constants.speed, 5))),
+        scale: Math.min(1_000, Math.max(0.01, finite(constants.scale, 10))),
+        exponent: Math.min(4, Math.max(0.51, finite(constants.exponent, 1))),
+        strength: Math.min(1, Math.max(0, finite(constants.strength, 0.1))),
+        directionOffset: finite(constants.directionOffset, 0),
+        centers: [vec2(constants.center1, [0, 0]), vec2(constants.center2, [0.1, 0.1])],
+        sizes: [Math.min(10, Math.max(0.0001, finite(constants.size1, 0.1))), Math.min(10, Math.max(0.0001, finite(constants.size2, 0.1)))],
+        timeOffsets: [finite(constants.angle1, 0), finite(constants.angle2, 0)],
+        timeOffset: multiStageTimeOffset === 1,
+        globalRotation: Math.floor(finite(combos.GLOBAL_ROTATION ?? combos.global_rotation, 0)) !== 0,
+        ...(multiStageMask ? { maskTextureId: multiStageMask } : {}),
+      });
+    } else if (standardScroll) {
       const repeat = vec2(isRecord(constants.repeat) ? constants.repeat.value : constants.repeat, [1, 1]);
       const speedX = runtimeProperty(constants.speedx ?? constants.speedX, 0, (value, defaultValue) => Math.min(10, Math.max(-10, finite(value, defaultValue))));
       const speedY = runtimeProperty(constants.speedy ?? constants.speedY, 0, (value, defaultValue) => Math.min(10, Math.max(-10, finite(value, defaultValue))));
@@ -487,6 +669,35 @@ function builtinEffects(object: JsonRecord, nodeId: string, diagnostics: SceneDi
         speedY,
         repeat: [Math.min(100, Math.max(0.001, repeat[0])), Math.min(100, Math.max(0.001, repeat[1]))],
         ...(scrollScriptBindings.length > 0 ? { scriptBindings: scrollScriptBindings } : {}),
+      });
+    } else if (perspectiveEffect && ["point0", "point1", "point2", "point3"].every((key) => key in constants)) {
+      result.push({
+        kind: "perspective",
+        points: [
+          vec2(constants.point0, [0, 0]),
+          vec2(constants.point1, [1, 0]),
+          vec2(constants.point2, [1, 1]),
+          vec2(constants.point3, [0, 1]),
+        ],
+      });
+    } else if (refractionEffect) {
+      const passes = Array.isArray(rawEffect.passes) ? rawEffect.passes : [];
+      const refractPass = isRecord(passes[1]) ? passes[1] : firstPass;
+      const refractConstants = isRecord(refractPass.constantshadervalues) ? refractPass.constantshadervalues : {};
+      const refractTextures = Array.isArray(refractPass.textures) ? refractPass.textures : [];
+      const normalTextureId = effectTextureId(refractTextures[1]);
+      if (!normalTextureId) {
+        diagnostics.push({ code: "RefractionNormalMissing", severity: "warning", nodeId, message: `节点 ${nodeId} 的 Refraction 缺少法线图，已隔离该效果。` });
+        continue;
+      }
+      result.push({
+        kind: "refraction",
+        scale: vec2(refractConstants.scale, [1, 1]),
+        // The source shader accepts [-1, 1] and applies
+        // sign(strength) * strength^2. Preserve the sign here; clamping it to
+        // positive values changes both direction and authored intensity.
+        strength: Math.min(1, Math.max(-1, finite(refractConstants.strength, 0.1))),
+        normalTextureId,
       });
     } else if (standardIris || movementIris) {
       const combos = isRecord(firstPass.combos) ? firstPass.combos : {};
@@ -540,7 +751,12 @@ function builtinEffects(object: JsonRecord, nodeId: string, diagnostics: SceneDi
         scale: Math.min(1_000, Math.max(0, finite(constants.scale, 200))),
         exponent: Math.min(4, Math.max(0.51, finite(constants.exponent, 1))),
         strength: Math.min(1, Math.max(0, rawStrength)),
-        direction: Math.atan2(Math.sin(rawDirection), Math.cos(rawDirection)),
+        // Preserve an already-normalized authored value verbatim.  Running it
+        // through sin/cos/atan2 introduces tiny drift that is visible in the
+        // pass inspector and makes deterministic fixture comparisons noisy.
+        direction: rawDirection >= -Math.PI && rawDirection <= Math.PI
+          ? rawDirection
+          : Math.atan2(Math.sin(rawDirection), Math.cos(rawDirection)),
         maskTextureId,
         scriptBindings: [directionBinding, strengthBinding].filter((binding): binding is EffectScriptBindingIR => binding !== undefined),
       });
@@ -565,7 +781,9 @@ function builtinEffects(object: JsonRecord, nodeId: string, diagnostics: SceneDi
         power: Math.min(2, Math.max(0.01, finite(constants.power, 1))),
         noiseScale: Math.min(1, Math.max(0, finite(constants.scale, 0.05))),
         ratio: Math.min(10, Math.max(0.01, finite(constants.ratio, 0.3))),
-        direction: Math.atan2(Math.sin(rawDirection), Math.cos(rawDirection)),
+        direction: rawDirection >= -Math.PI && rawDirection <= Math.PI
+          ? rawDirection
+          : Math.atan2(Math.sin(rawDirection), Math.cos(rawDirection)),
         maskTextureId,
       });
     } else if (waterRipple) {
@@ -750,8 +968,11 @@ function builtinEffects(object: JsonRecord, nodeId: string, diagnostics: SceneDi
       });
       if (caster === 1) diagnostics.push({ code: "GodRaysDirectionalApproximated", severity: "warning", nodeId, message: `节点 ${nodeId} 的方向 GodRays 已映射为画布外投射中心。` });
     }
-    if (gate && result.length > resultStart) {
-      for (let index = resultStart; index < result.length; index += 1) result[index] = { ...result[index], gate };
+    if (result.length > resultStart) {
+      for (let index = resultStart; index < result.length; index += 1) {
+        result[index] = { ...result[index], ...(gate ? { gate } : {}) };
+        Object.defineProperty(result[index], "sourceEffectIndex", { value: effectIndex, enumerable: false });
+      }
     }
   }
   if (result.length > 0) {
@@ -804,6 +1025,50 @@ function spriteSequence(object: JsonRecord): SpriteSequenceIR | undefined {
   const frameCount = Math.min(4096, Math.max(1, Math.floor(finite(source.frameCount ?? source.frames, columns * rows))));
   if (frameCount <= 1) return undefined;
   return { columns, rows, frameCount: Math.min(frameCount, columns * rows), fps: Math.min(240, Math.max(0.1, finite(source.fps ?? source.rate, 30))), loop: source.loop !== false };
+}
+
+function particleSpriteSequence(
+  animationMode: string,
+  textureId: string | undefined,
+  textureWidth: number,
+  textureHeight: number,
+  sequenceMultiplier: unknown,
+): { sequence?: ParticleNodeIR["sequence"]; inferredFromAspect: boolean } {
+  if ((animationMode !== "sequence" && animationMode !== "randomframe") || textureWidth <= 0 || textureHeight <= 0) {
+    return { inferredFromAspect: false };
+  }
+  const explicitMatch = textureId?.match(/(?:spritesheet|sheet)[-_]?(\d+)|[-_](\d+)[a-z]*\.tex$/i);
+  const explicitCount = Math.floor(finite(explicitMatch?.[1] ?? explicitMatch?.[2], 0));
+  let frameCount = explicitCount;
+  let columns = textureWidth >= textureHeight ? frameCount : 1;
+  let rows = textureWidth >= textureHeight ? 1 : frameCount;
+  let inferredFromAspect = false;
+  if (frameCount <= 1) {
+    // Wallpaper Engine particle presets only record the playback mode. For a
+    // regular strip atlas the grid is carried by the decoded TEX dimensions,
+    // not necessarily by a "spritesheet-N" filename. Infer only an exact
+    // integral strip so arbitrary rectangular textures remain isolated.
+    const rawAspect = Math.max(textureWidth, textureHeight) / Math.min(textureWidth, textureHeight);
+    const integralAspect = Math.round(rawAspect);
+    if (integralAspect <= 1 || integralAspect > 128 || Math.abs(rawAspect - integralAspect) > 0.001) {
+      return { inferredFromAspect: false };
+    }
+    frameCount = integralAspect;
+    columns = textureWidth > textureHeight ? frameCount : 1;
+    rows = textureHeight > textureWidth ? frameCount : 1;
+    inferredFromAspect = true;
+  }
+  frameCount = Math.min(128, frameCount);
+  return {
+    sequence: {
+      frameCount,
+      columns,
+      rows,
+      fps: Math.min(60, Math.max(0.1, finite(sequenceMultiplier, 10))),
+      mode: animationMode === "randomframe" ? "random-frame" : "sequence",
+    },
+    inferredFromAspect,
+  };
 }
 
 function inferredMaterialSpriteSequence(
@@ -1032,6 +1297,29 @@ function particleFallbackShape(textureId: string | undefined, preset: ParticlePr
   return "skip";
 }
 
+function particleMaterialInterface(
+  material: SceneManifest["dependencies"]["materials"][number] | undefined,
+  textureAssetByPath: ReadonlyMap<string, NonNullable<SceneManifest["assets"]>[number]>,
+): ParticleNodeIR["material"] {
+  if (!material || material.passes?.length !== 1) return undefined;
+  const pass = material.passes[0];
+  return {
+    path: material.path,
+    shader: pass.shader,
+    combos: pass.combos,
+    constants: pass.constants ?? {},
+    textures: pass.textures.map((texture) => {
+      const descriptor = textureAssetByPath.get(texture.path.toLocaleLowerCase())?.texture;
+      return {
+        textureId: texture.path,
+        slot: texture.slot,
+        colorSpace: descriptor?.colorSpace ?? "srgb",
+        alphaMode: descriptor?.alphaMode ?? "straight",
+      };
+    }),
+  };
+}
+
 function nodeType(object: JsonRecord) {
   if (typeof object.image === "string") return "image";
   if (object.text !== undefined) return "text";
@@ -1045,6 +1333,14 @@ function isEffectMaterialPath(path: string) {
   return normalized.startsWith("effects/") || normalized.includes("/effects/");
 }
 
+function materialComboNames(value: Record<string, unknown> | string[] | undefined) {
+  if (!value) return [];
+  if (Array.isArray(value)) return value;
+  return Object.entries(value)
+    .filter(([, candidate]) => candidate !== false && candidate !== 0 && candidate !== "0" && candidate !== null && candidate !== undefined)
+    .map(([name]) => name);
+}
+
 function baseTexturePath(material: SceneManifest["dependencies"]["materials"][number] | undefined) {
   if (!material) return undefined;
   const visibleTextures = material.textures.filter((texture) => !texture.slot.startsWith("node:"));
@@ -1052,6 +1348,119 @@ function baseTexturePath(material: SceneManifest["dependencies"]["materials"][nu
     ?? visibleTextures.find((texture) => /(?:albedo|diffuse|base|color|image|texture)/i.test(texture.slot)
       && !/(?:mask|normal|flow|phase|depth|noise|lut)/i.test(texture.slot))?.path
     ?? visibleTextures[0]?.path;
+}
+
+/**
+ * `genericimage4` can opt into Wallpaper Engine's lighting/reflection
+ * permutation while still describing a single, ordinary color image.  We do
+ * not implement that shading permutation yet, but it is safe to preserve an
+ * unlit base preview when (and only when) the material has no non-zero PBR
+ * controls or extra constants.  This is deliberately narrower than accepting
+ * arbitrary genericimage combos: variants such as VERSION may change the UV
+ * addressing and therefore must remain isolated.
+ */
+function isUnlitGenericLightingReflectionPreview(pass: NonNullable<SceneManifest["dependencies"]["materials"][number]["passes"]>[number] | undefined) {
+  if (!pass || !/^genericimage4$/i.test(pass.shader ?? "")) return false;
+  const combos = materialComboNames(pass.combos).map((combo) => combo.trim().toLocaleLowerCase());
+  const nonSpriteCombos = combos.filter((combo) => combo !== "spritesheet");
+  if (nonSpriteCombos.length === 0 || !nonSpriteCombos.every((combo) => combo === "lighting" || combo === "reflection")) return false;
+  const constants = pass.constants ?? {};
+  if (!Object.keys(constants).every((key) => key === "metallic" || key === "roughness")) return false;
+  return Object.values(constants).every((value) => typeof value === "number" && Number.isFinite(value) && value === 0);
+}
+
+/**
+ * The static runtime is allowed to flatten only a genuine one-texture raster
+ * material.  A pass's first sampler is often an R8/RG mask, a normal map, or
+ * a previous render target; showing it as an opaque image is worse than
+ * isolating the node and retaining the project preview.
+ */
+function directRasterFailure(
+  material: SceneManifest["dependencies"]["materials"][number] | undefined,
+  texture: SceneTextureDescriptor | undefined,
+  hasDecodedDisplay: boolean,
+) {
+  if (!material) return "缺少材质依赖";
+  const passes = material.passes;
+  if (passes && passes.length !== 1) return `材质包含 ${passes.length} 个 Pass，需要渲染图`;
+  const pass = passes?.[0];
+  if (pass?.target) return `材质 Pass 输出到 ${pass.target}，需要临时渲染目标`;
+  if (pass && pass.textures.length !== 1) return `材质 Pass 绑定了 ${pass.textures.length} 张纹理，不能安全降级为单图层`;
+  // A combo changes a base shader variant.  Until that variant has an
+  // explicit executor adapter, preserving only the first sampler can expose
+  // an atlas or data texture as a visible layer (for example GENERICIMAGE2's
+  // VERSION variant).  SpriteSheet is the sole direct-raster exception: its
+  // UV selection is represented in ImageNodeIR and applied by the executor.
+  const unmappedCombos = materialComboNames(pass?.combos).filter((combo) => combo.toLocaleLowerCase() !== "spritesheet");
+  if (isUnlitGenericLightingReflectionPreview(pass)) unmappedCombos.length = 0;
+  if (unmappedCombos.length > 0) return `材质 Pass 声明未映射 combo ${unmappedCombos.join(", ")}，不能安全降级为普通图片`;
+  if (passes && material.shaders.some((shader) => shader.source === "package" || shader.source === "external")) {
+    return "材质依赖自定义 Shader，需要原始 Pass 管线";
+  }
+  const unsupportedBuiltin = material.shaders.find((shader) => shader.source === "builtin"
+    && !/(?:^|[\\/_.-])(generic(?:image)?\d*|basetexture|base_texture|copy|tint|opacity|default)(?:[\\/_.-]|$)/i.test(shader.path));
+  if (unsupportedBuiltin) return `内置基础 Shader ${unsupportedBuiltin.path} 尚未映射到 Material Pass Executor`;
+  // Old cache manifests did not retain per-pass data. Keep those readable;
+  // newly generated manifests always provide this metadata and take the safe
+  // path below.
+  if (!texture) return passes ? "基础纹理缺少格式元数据" : undefined;
+  const channelLayout = texture.channelLayout ?? "rgba";
+  // TEX files whose original payload is embedded PNG/JPEG are tagged encoded
+  // until the Rust decoder writes a verified RGBA display preview. That preview
+  // is safe only for the already-proven single base sampler; it does not relax
+  // the multi-sampler/mask/custom-shader gate above.
+  if (channelLayout === "encoded" && hasDecodedDisplay) return undefined;
+  if (channelLayout !== "rgba") return `基础纹理为 ${channelLayout.toUpperCase()} 数据纹理，不能作为可见颜色层`;
+  return undefined;
+}
+
+/**
+ * A node may have a safe generic base material followed by a Workshop material
+ * that is still marked layer-required.  Flattening only the first material in
+ * that case is not a base-material fallback: it exposes the pre-effect atlas
+ * as an opaque rectangle.  Keep such nodes out of the direct raster path
+ * until every required material has a RenderPass adapter.  Materials marked
+ * `ignorable-effect` remain eligible for explicit optional-effect isolation.
+ */
+function requiredNodeShaderFailure(
+  dependency: SceneManifest["dependencies"]["nodes"][number] | undefined,
+  materialByPath: ReadonlyMap<string, SceneManifest["dependencies"]["materials"][number]>,
+  effectDefinitions: readonly NonNullable<SceneManifest["dependencies"]["effects"]>[number][] = [],
+  _mappedEffects: readonly BuiltinEffectIR[] = [],
+) {
+  const normalizePath = (value: string) => value.replaceAll("\\", "/").replace(/^\/+/, "").toLocaleLowerCase();
+  const effectMaterialSafety = new Map<string, boolean[]>();
+  for (const instance of dependency?.effects ?? []) {
+    const definition = effectDefinitions.find((candidate) => normalizePath(candidate.path) === normalizePath(instance.file));
+    if (!definition || definition.passes.length !== 1) continue;
+    const effectPass = definition.passes[0];
+    const materialPath = effectPass?.material;
+    if (!materialPath) continue;
+    const material = materialByPath.get(normalizePath(materialPath));
+    // R1 permits bypassing an unknown effect only after proving that it is an
+    // optional, single-input transform.  This topology has no named target,
+    // framebuffer bind, SceneColor compose, or copy command: dropping it
+    // therefore preserves the last verified node-local image.  It never
+    // authorizes drawing one of the effect material's samplers.
+    const safeSingleInputBypass = Boolean(material)
+      && material!.passes?.length === 1
+      && !effectPass.target
+      && !effectPass.compose
+      && !effectPass.command
+      && effectPass.binds.length === 0;
+    const normalizedMaterial = normalizePath(materialPath);
+    const safety = effectMaterialSafety.get(normalizedMaterial) ?? [];
+    safety.push(safeSingleInputBypass);
+    effectMaterialSafety.set(normalizedMaterial, safety);
+  }
+  for (const materialPath of dependency?.materials ?? []) {
+    const material = materialByPath.get(materialPath.toLocaleLowerCase());
+    const shader = material?.shaders.find((candidate) => candidate.role === "layer-required" && candidate.source !== "builtin");
+    const safety = effectMaterialSafety.get(normalizePath(materialPath));
+    if (shader && safety?.length && safety.every(Boolean)) continue;
+    if (shader) return `节点依赖必需自定义 Shader ${shader.path}，需要完整 Material Pass Graph`;
+  }
+  return undefined;
 }
 
 export function parseSceneIr(
@@ -1098,6 +1507,8 @@ export function parseSceneIr(
     const sourceType = nodeType(object);
     const id = String(object.id ?? object.name ?? `node-${index}`);
     const name = typeof object.name === "string" ? object.name : undefined;
+    const parentId = object.parent === undefined || object.parent === null ? undefined : String(object.parent);
+    const imageOriginFallback: [number, number, number] = parentId ? [0, 0, 0] : [designSize[0] / 2, designSize[1] / 2, 0];
     const conflictingProperties = Object.entries(object).slice(0, 128).flatMap(([propertyName, value]) => componentTimelineWithScript(value) ? [propertyName] : []);
     if (conflictingProperties.length > 0) {
       diagnostics.push({
@@ -1130,27 +1541,26 @@ export function parseSceneIr(
       const textureId = particleMaterial?.textures.find((texture) => !texture.slot.startsWith("node:"))?.path;
       const textureAsset = textureId ? textureAssetByPath.get(textureId.toLocaleLowerCase()) : undefined;
       const animationMode = String(presetRecord.animationmode ?? "").toLowerCase();
-      const frameMatch = textureId?.match(/(?:spritesheet|sheet)[-_]?(\d+)|[-_](\d+)[a-z]*\.tex$/i);
-      const frameCount = Math.min(128, Math.max(1, Math.floor(finite(frameMatch?.[1] ?? frameMatch?.[2], 1))));
       const textureWidth = textureAsset?.texture?.width ?? 0;
       const textureHeight = textureAsset?.texture?.height ?? 0;
-      const sequence = (animationMode === "sequence" || animationMode === "randomframe") && frameCount > 1 && textureWidth > 0 && textureHeight > 0
-        ? {
-          frameCount,
-          columns: textureWidth >= textureHeight ? frameCount : 1,
-          rows: textureWidth >= textureHeight ? 1 : frameCount,
-          fps: Math.min(60, Math.max(0.1, finite(presetRecord.sequencemultiplier, 10))),
-          mode: animationMode === "randomframe" ? "random-frame" as const : "sequence" as const,
-        }
-        : undefined;
+      const particleSequence = particleSpriteSequence(animationMode, textureId, textureWidth, textureHeight, presetRecord.sequencemultiplier);
+      const sequence = particleSequence.sequence;
+      if (particleSequence.inferredFromAspect && sequence) {
+        diagnostics.push({
+          code: "ParticleSequenceGridInferred",
+          severity: "warning",
+          nodeId: id,
+          message: `粒子节点 ${name ?? id} 的 ${animationMode} 图集已按 TEX ${textureWidth}×${textureHeight} 推导为 ${sequence.columns}×${sequence.rows}、${sequence.frameCount} 帧。`,
+        });
+      }
       if (!textureId) diagnostics.push({ code: "ParticleTextureUnresolved", severity: "warning", nodeId: id, message: `粒子节点 ${name ?? id} 未解析到 Sprite TEX，将使用软圆点降级。` });
       return {
         kind: "particle",
         id,
         name,
-        parentId: object.parent === undefined || object.parent === null ? undefined : String(object.parent),
+        parentId,
         visible: runtimeProperty(object.visible, true, (value, fallback) => typeof value === "boolean" ? value : fallback),
-        position: runtimeProperty(object.position ?? object.origin, vec3(object.origin ?? object.position, [designSize[0] / 2, designSize[1], 0]), vec3),
+        position: runtimeProperty(object.position ?? object.origin, vec3(object.origin ?? object.position, parentId ? [0, 0, 0] : [designSize[0] / 2, designSize[1], 0]), vec3),
         zIndex: index,
         presetPath,
         textureId,
@@ -1158,13 +1568,14 @@ export function parseSceneIr(
         blendMode: particleMaterial?.blendMode === "additive" ? "additive" : particleMaterial?.blendMode === "translucent" ? "translucent" : "normal",
         spawnMode: "independent",
         sequence,
+        material: particleMaterialInterface(particleMaterial, textureAssetByPath),
         preset,
       };
     }
     if (sourceType === "text") {
       const textSource = isRecord(object.text) ? object.text : {};
       const size = vec2(isRecord(object.size) ? object.size.value : object.size, [512, 128]);
-      const origin = vec3(isRecord(object.origin) ? object.origin.value : object.origin ?? object.position, [designSize[0] / 2, designSize[1] / 2, 0]);
+      const origin = vec3(isRecord(object.origin) ? object.origin.value : object.origin ?? object.position, imageOriginFallback);
       const padding = vec2(object.padding, [finite(object.padding, 0), finite(object.padding, 0)]);
       const horizontalAlign = String(object.horizontalalign ?? "left").toLowerCase();
       const verticalAlign = String(object.verticalalign ?? "center").toLowerCase();
@@ -1185,7 +1596,7 @@ export function parseSceneIr(
         kind: "image",
         id,
         name,
-        parentId: object.parent === undefined || object.parent === null ? undefined : String(object.parent),
+        parentId,
         visible: runtimeProperty(object.visible, true, (value, fallback) => typeof value === "boolean" ? value : fallback),
         position: runtimeProperty(object.position ?? object.origin, origin, vec3),
         scale: runtimeProperty(object.scale, [1, 1, 1], vec3),
@@ -1246,7 +1657,7 @@ export function parseSceneIr(
         kind: "group",
         id,
         name,
-        parentId: object.parent === undefined || object.parent === null ? undefined : String(object.parent),
+        parentId,
         visible: runtimeProperty(object.visible, true, (value, fallback) => typeof value === "boolean" ? value : fallback),
         position: runtimeProperty(object.position ?? object.origin, vec3(object.origin ?? object.position, [0, 0, 0]), vec3),
         scale: runtimeProperty(object.scale, [1, 1, 1], vec3),
@@ -1259,6 +1670,58 @@ export function parseSceneIr(
       return { kind: "unsupported", id, name, sourceType, reason: "Static runtime only accepts image nodes." };
     }
     const dependency = dependencyByNode.get(id);
+    const virtualModel = dependency?.model;
+    if (virtualModel?.kind === "solid-layer" || virtualModel?.kind === "scene-composite" || virtualModel?.kind === "project-composite") {
+      const fullscreen = virtualModel.fullscreen || virtualModel.kind === "project-composite";
+      const authoredOrigin = vec3(isRecord(object.origin) ? object.origin.value : object.origin ?? object.position, imageOriginFallback);
+      const authoredSize = vec2(isRecord(object.size) ? object.size.value : object.size, [virtualModel.width ?? designSize[0], virtualModel.height ?? designSize[1]]);
+      const size: [number, number] = fullscreen
+        ? [designSize[0], designSize[1]]
+        : [Math.max(1, authoredSize[0]), Math.max(1, authoredSize[1])];
+      const position = fullscreen
+        ? runtimeProperty([designSize[0] / 2, designSize[1] / 2, 0], [designSize[0] / 2, designSize[1] / 2, 0], vec3)
+        : runtimeProperty(object.position ?? object.origin, authoredOrigin, vec3);
+      const colorBlendMode = object.colorBlendMode === undefined
+        ? 0
+        : Math.max(0, Math.floor(finite(object.colorBlendMode, 0)));
+      const common = {
+        id,
+        name,
+        parentId,
+        visible: runtimeProperty(object.visible, true, (value, fallback) => typeof value === "boolean" ? value : fallback),
+        position,
+        scale: runtimeProperty(object.scale, [1, 1, 1], vec3),
+        rotation: runtimeProperty(object.angles ?? object.rotation, [0, 0, 0], vec3),
+        opacity: runtimeProperty(object.alpha ?? object.opacity, 1, (value, fallback) => finite(value, fallback)),
+        color: runtimeProperty(object.color, [1, 1, 1], vec3),
+        brightness: runtimeProperty(object.brightness, 1, (value, fallback) => finite(value, fallback)),
+        size,
+        zIndex: index,
+        blendMode: "normal" as const,
+        colorBlendMode,
+        effects: builtinEffects(object, id, diagnostics),
+      };
+      if (virtualModel.kind === "solid-layer") {
+        diagnostics.push({
+          code: "SolidLayerMapped",
+          severity: "warning",
+          nodeId: id,
+          message: `节点 ${name ?? id} 已映射为无纹理常量颜色层。`,
+        });
+        return { kind: "solid-layer", ...common };
+      }
+      diagnostics.push({
+        code: virtualModel.kind === "project-composite" ? "ProjectCompositeMapped" : "SceneCompositeMapped",
+        severity: "warning",
+        nodeId: id,
+        message: `节点 ${name ?? id} 已映射为读取既有 SceneColor 的${virtualModel.kind === "project-composite" ? "全项目" : "局部"}合成层。`,
+      });
+      return {
+        kind: "scene-composite",
+        capture: virtualModel.kind === "project-composite" ? "project" : "region",
+        ...common,
+      };
+    }
     const baseMaterialPath = dependency?.materials.find((path) => !isEffectMaterialPath(path));
     const baseMaterial = baseMaterialPath ? materialByPath.get(baseMaterialPath.toLocaleLowerCase()) : undefined;
     const textureId = baseTexturePath(baseMaterial);
@@ -1266,11 +1729,64 @@ export function parseSceneIr(
       diagnostics.push({ code: "NodeTextureUnresolved", severity: "warning", nodeId: id, message: `节点 ${name ?? id} 无法解析基础纹理，已隔离。` });
       return { kind: "unsupported", id, name, sourceType, reason: "Base texture could not be resolved." };
     }
-    const origin = vec3(isRecord(object.origin) ? object.origin.value : object.origin ?? object.position, [designSize[0] / 2, designSize[1] / 2, 0]);
+    const baseTextureAsset = textureAssetByPath.get(textureId.toLocaleLowerCase());
+    const baseTexture = baseTextureAsset?.texture;
+    const baseRasterFailure = directRasterFailure(baseMaterial, baseTexture, Boolean(baseTextureAsset?.debugPreviews?.some((path) => /(?:display\.png|embedded\.(?:png|jpe?g|gif))$/i.test(path))));
+    const mappedBuiltinEffects = builtinEffects(object, id, diagnostics);
+    if (baseMaterial?.passes?.some((pass) => isUnlitGenericLightingReflectionPreview(pass))) {
+      diagnostics.push({
+        code: "UnlitGenericLightingReflectionBasePreview",
+        severity: "warning",
+        nodeId: id,
+        message: `节点 ${name ?? id} 保留单纹理 genericimage4 基础层，并以无光照预览替代未实现的 LIGHTING/REFLECTION 组合。`,
+      });
+    }
+    // A Puppet's base pass is geometry-addressed by MDL UVs, so a verified
+    // single RGBA generic base material remains safe to render even when a
+    // later, optional effect material has no adapter yet. This does not expose
+    // an arbitrary sampler: the same directRasterFailure gate still validates
+    // the base pass, and every later material remains represented as an
+    // unsupported pass in the graph/inspector. Non-Puppet image nodes retain
+    // the stricter all-required-material gate because their raw atlas can be a
+    // full-screen data texture rather than an independently bounded mesh.
+    // Manifest extractors use `null` for ordinary image nodes with no MDL.
+    // Treating that value as a Puppet identity accidentally permitted their
+    // pre-effect atlas through the Puppet-only exception.
+    const isPuppetMesh = typeof dependency?.puppetPath === "string" && dependency.puppetPath.length > 0;
+    const preserveVerifiedPuppetBase = isPuppetMesh && baseRasterFailure === undefined;
+    const requiredShaderFailure = requiredNodeShaderFailure(dependency, materialByPath, manifest?.dependencies.effects, mappedBuiltinEffects);
+    const rasterFailure = (preserveVerifiedPuppetBase ? undefined : requiredShaderFailure)
+      ?? baseRasterFailure;
+    if (rasterFailure) {
+      diagnostics.push({
+        code: "NodeMaterialGraphRequired",
+        severity: "warning",
+        nodeId: id,
+        message: `节点 ${name ?? id} 未将 ${textureId} 直接绘制为基础图层：${rasterFailure}。`,
+      });
+      return { kind: "unsupported", id, name, sourceType, reason: rasterFailure };
+    }
+    if (preserveVerifiedPuppetBase && requiredShaderFailure) {
+      diagnostics.push({ code: "PuppetOptionalEffectPassIsolated", severity: "warning", nodeId: id, message: `节点 ${name ?? id} 保留已验证的 Puppet 基础材质；后续自定义效果 Pass 已单独隔离。` });
+    }
+    const origin = vec3(isRecord(object.origin) ? object.origin.value : object.origin ?? object.position, imageOriginFallback);
     const size = vec2(isRecord(object.size) ? object.size.value : object.size, designSize).map((value) => Math.max(1, value)) as [number, number];
     let sequence = spriteSequence(object);
-    if (!sequence && baseMaterial?.spriteSheet) {
-      const texture = textureAssetByPath.get(textureId.toLocaleLowerCase())?.texture;
+    // A Puppet's material may declare SPRITESHEET because its albedo is an
+    // atlas.  That atlas is addressed by the MDL mesh UVs and bone pose, not
+    // by a screen-aligned frame crop.  Never let the generic sprite adapter
+    // replace a declared Puppet mesh.
+    if (dependency?.puppetPath && sequence) {
+      diagnostics.push({
+        code: "PuppetSpriteSequenceIgnored",
+        severity: "warning",
+        nodeId: id,
+        message: `节点 ${name ?? id} 同时声明 Puppet 与帧序列；已保留 Puppet 网格并忽略屏幕空间图集裁切。`,
+      });
+      sequence = undefined;
+    }
+    if (!dependency?.puppetPath && !sequence && baseMaterial?.spriteSheet) {
+      const texture = baseTexture;
       if (texture?.animationDiagnostic) {
         diagnostics.push({
           code: "SpriteSheetMetadataInvalid",
@@ -1289,28 +1805,22 @@ export function parseSceneIr(
       }
     }
     const parsedPuppetLayers = puppetAnimationLayers(object.animationlayers);
-    if (dependency?.puppetPath && sequence) {
-      diagnostics.push({
-        code: "PuppetSpriteSheetFallback",
-        severity: "warning",
-        nodeId: id,
-        message: `节点 ${name ?? id} 的 Puppet 声明了规则帧序列；运行时将优先使用帧序列兼容路径。`,
-      });
-    }
     if (dependency?.compatibility === "unsupported") {
       diagnostics.push({ code: "NodeCompositionBaseFallback", severity: "warning", nodeId: id, message: `节点 ${name ?? id} 的 Composition/全屏 Shader 已隔离，改为渲染高清基础纹理。` });
     }
     const blend = baseMaterial?.blendMode ?? "normal";
-    const colorBlendMode = Math.floor(finite(object.colorBlendMode, -1));
-    const blendMode = colorBlendMode === 7
+    const colorBlendMode = object.colorBlendMode === undefined
+      ? 0
+      : Math.max(0, Math.floor(finite(object.colorBlendMode, 0)));
+    // `colorBlendMode` is a shader-level SceneColor operation implemented by
+    // effectpassthrough. It must never replace the material's low-level blend
+    // factors: doing so loses the previous-frame input and changes alpha
+    // semantics. The graph compiler/executor owns that independent pass.
+    const blendMode = blend === "additive"
       ? "additive"
-      : colorBlendMode === 6
-        ? "screen"
-        : blend === "additive"
-          ? "additive"
-          : blend === "translucent"
-            ? "translucent"
-            : "normal";
+      : blend === "translucent"
+        ? "translucent"
+        : "normal";
     const compatibility = dependency?.compatibility === "unsupported" || dependency?.compatibility === "base-layer-only"
       ? "base-layer-only"
       : dependency?.compatibility === "supported-with-effect-fallback"
@@ -1324,7 +1834,7 @@ export function parseSceneIr(
       kind: "image",
       id,
       name,
-      parentId: object.parent === undefined || object.parent === null ? undefined : String(object.parent),
+      parentId,
       visible: runtimeProperty(object.visible, true, (value, fallback) => typeof value === "boolean" ? value : fallback),
       position: runtimeProperty(object.position ?? object.origin, origin, vec3),
       scale: runtimeProperty(object.scale, [1, 1, 1], vec3),
@@ -1336,11 +1846,13 @@ export function parseSceneIr(
       zIndex: index,
       textureId,
       blendMode,
+      colorBlendMode,
       fitMode: fit === "cover" ? "cover" : fit === "contain" ? "contain" : "stretch",
       compatibility,
-      effects: builtinEffects(object, id, diagnostics),
+      effects: mappedBuiltinEffects,
       sequence,
       puppetPath: dependency?.puppetPath,
+      puppetAttachment: typeof object.attachment === "string" && object.attachment.length > 0 ? object.attachment : undefined,
       puppetCropOffset: dependency?.cropOffset,
       puppetAnimationLayers: parsedPuppetLayers,
     };
@@ -1388,21 +1900,20 @@ export function parseSceneIr(
       const textureId = particleMaterial?.textures.find((texture) => !texture.slot.startsWith("node:"))?.path;
       const textureAsset = textureId ? textureAssetByPath.get(textureId.toLocaleLowerCase()) : undefined;
       const animationMode = String(childPresetRecord.animationmode ?? "").toLowerCase();
-      const frameMatch = textureId?.match(/(?:spritesheet|sheet)[-_]?(\d+)|[-_](\d+)[a-z]*\.tex$/i);
-      const frameCount = Math.min(128, Math.max(1, Math.floor(finite(frameMatch?.[1] ?? frameMatch?.[2], 1))));
       const textureWidth = textureAsset?.texture?.width ?? 0;
       const textureHeight = textureAsset?.texture?.height ?? 0;
-      const sequence = (animationMode === "sequence" || animationMode === "randomframe") && frameCount > 1 && textureWidth > 0 && textureHeight > 0
-        ? {
-          frameCount,
-          columns: textureWidth >= textureHeight ? frameCount : 1,
-          rows: textureWidth >= textureHeight ? 1 : frameCount,
-          fps: Math.min(60, Math.max(0.1, finite(childPresetRecord.sequencemultiplier, 10))),
-          mode: animationMode === "randomframe" ? "random-frame" as const : "sequence" as const,
-        }
-        : undefined;
+      const particleSequence = particleSpriteSequence(animationMode, textureId, textureWidth, textureHeight, childPresetRecord.sequencemultiplier);
+      const sequence = particleSequence.sequence;
       const childId = `${parent.id}:particle-child:${depth}:${childIndex}`;
       const childName = childPath.split("/").at(-1)?.replace(/\.json$/i, "") ?? childId;
+      if (particleSequence.inferredFromAspect && sequence) {
+        diagnostics.push({
+          code: "ParticleSequenceGridInferred",
+          severity: "warning",
+          nodeId: childId,
+          message: `粒子子系统 ${childPath} 的 ${animationMode} 图集已按 TEX ${textureWidth}×${textureHeight} 推导为 ${sequence.columns}×${sequence.rows}、${sequence.frameCount} 帧。`,
+        });
+      }
       const child: ParticleNodeIR = {
         kind: "particle",
         id: childId,
@@ -1417,6 +1928,7 @@ export function parseSceneIr(
         blendMode: particleMaterial?.blendMode === "additive" ? "additive" : particleMaterial?.blendMode === "translucent" ? "translucent" : "normal",
         spawnMode: relation === "eventfollow" ? "event-follow" : "independent",
         sequence,
+        material: particleMaterialInterface(particleMaterial, textureAssetByPath),
         preset: childPreset,
       };
       particleChildSystems += 1;

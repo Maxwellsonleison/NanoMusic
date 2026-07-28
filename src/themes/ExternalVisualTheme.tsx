@@ -65,6 +65,12 @@ export default function ExternalVisualTheme({ resource, analysisRef, text, playi
   const [sceneRuntimeError, setSceneRuntimeError] = useState<string>();
   const mediaUrl = useMemo(() => resource.kind === "video" ? visualFileUrl(resource.entryPath) : undefined, [resource.entryPath, resource.kind]);
   const scenePreviewUrl = useMemo(() => visualFileUrl(preparedScene?.previewPath), [preparedScene?.previewPath]);
+  const scenePreparationFailure = useMemo(() => {
+    if (sceneError) return sceneError;
+    if (preparedScene?.compatibility.level !== "failed") return undefined;
+    return preparedScene.compatibility.warnings.find((warning) => warning.severity === "error")?.message
+      ?? "Scene 资源解析失败";
+  }, [preparedScene, sceneError]);
   const sceneMedia = useMemo(() => createSceneScriptMediaSnapshot({
     title: track.title,
     artist: track.artist,
@@ -144,9 +150,9 @@ export default function ExternalVisualTheme({ resource, analysisRef, text, playi
         ? <iframe ref={iframeRef} className="external-visual-media" src={resource.webUrl} sandbox="allow-scripts" referrerPolicy="no-referrer" title={resource.title} />
         : <>
           {scenePreviewUrl
-            ? <img className="external-visual-media scene-visual-preview" src={scenePreviewUrl} alt="" />
-            : <div className="scene-visual-placeholder" role="status">{sceneError ? `Scene 加载失败：${sceneError}` : "正在解析 Scene 资源…"}</div>}
-          {preparedScene?.compatibility.level === "partial" && <div className={`static-scene-host ${sceneRuntimeNodes > 0 ? "is-ready" : ""}`}>
+            ? <img className={`external-visual-media scene-visual-preview${sceneRuntimeNodes > 0 ? " is-runtime-covered" : ""}`} src={scenePreviewUrl} alt="" />
+            : <div className="scene-visual-placeholder" role="status">{scenePreparationFailure ? `Scene 加载失败：${scenePreparationFailure}` : "正在解析 Scene 资源…"}</div>}
+          {preparedScene?.compatibility.level === "partial" && <div className={`static-scene-host ${sceneRuntimeNodes > 0 ? "is-ready" : ""}${import.meta.env.DEV ? " scene-dev-interactive" : ""}`}>
             <SceneRuntimeBoundary cacheKey={preparedScene.cacheKey}>
               <StaticSceneCanvas scene={preparedScene} analysisRef={analysisRef} playing={playing} audioIntensity={sceneAudioIntensity} media={sceneMedia} onReady={handleSceneReady} onFailure={handleSceneFailure} />
             </SceneRuntimeBoundary>

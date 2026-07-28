@@ -1,0 +1,933 @@
+import type { SceneEffectDependency, SceneEffectInstanceDependency, SceneManifest, SceneMaterialDependency } from "../visualLibrary";
+import { evaluateProperty } from "./sceneIr.ts";
+import type { BuiltinEffectIR, ImageNodeIR, ParticleNodeIR, SceneCompositeNodeIR, SceneDiagnostic, SceneIR, SolidLayerNodeIR, UnsupportedNodeIR } from "./sceneIr";
+import { isSupportedSceneImageBlendMode } from "./sceneImageBlend.ts";
+
+export type RenderColorSpace = "srgb" | "linear" | "data";
+export type RenderResourceIR = {
+  id: string;
+  kind: "external-texture" | "target" | "temporary" | "scene-output";
+  /** Authored framebuffer/special resource name before SSA versioning. */
+  logicalName?: string;
+  version?: number;
+  width: number;
+  height: number;
+  format?: string;
+  scale?: number;
+  colorSpace: RenderColorSpace;
+  alphaMode: string;
+  clearPolicy?: "explicit" | "preserve" | "not-applicable";
+  producerPassId?: string;
+  allocation?: { slot: number; firstUse: number; lastUse: number; pingPongWith?: string };
+};
+export type RenderSamplerIR = { name: string; textureId: string; colorSpace: RenderColorSpace; alphaMode: string };
+export type RenderPassKind = "base-texture" | "solid-color" | "scene-capture" | "particle-sprite" | "particle-refract" | "copy" | "tint" | "opacity" | "lut-color-grade" | "procedural-worley" | "uv-displacement" | "multi-stage-wave" | "water-flow" | "perspective" | "refraction" | "effect-compose" | "blur-precise" | "swing" | "god-rays" | "color-blend" | "final-composite" | "unsupported";
+export type RenderPassIR = {
+  id: string;
+  nodeId?: string;
+  kind: RenderPassKind;
+  inputs: string[];
+  output?: string;
+  samplers: RenderSamplerIR[];
+  combos: Record<string, unknown> | string[];
+  constants: Record<string, unknown>;
+  blend: string;
+  clear: unknown;
+  target?: string;
+  input?: string;
+  feedback?: "ping-pong";
+  sourceMaterialPath?: string;
+  sourceEffectPath?: string;
+  effectInstanceIndex?: number;
+  effectPassIndex?: number;
+  command?: string;
+  compose?: boolean;
+  binds?: { index: number; name: string; resourceId?: string }[];
+  /** `previous` is the immutable image entering this authored Effect. */
+  originalEffectInput?: string;
+  geometry?: "layer" | "effect-quad";
+  executionMode?: "executor" | "command" | "isolated";
+  /** Original Wallpaper Engine material shader identifier, retained verbatim. */
+  sourceShader?: string;
+  /** Wallpaper Engine image-level BLENDMODE combo, when present. */
+  colorBlendMode?: number;
+  colorSpace: RenderColorSpace;
+  alphaMode: string;
+  supported: boolean;
+  /**
+   * A failed base/composite pass hides the whole image node. A failed
+   * post-material pass may instead be isolated while a separately verified
+   * Puppet base mesh remains visible. Keeping this on the pass (rather than
+   * on an asset or effect name) preserves the capability boundary.
+   */
+  blocksNode?: boolean;
+  bypassed?: boolean;
+  diagnosticIds: string[];
+};
+export type VisualImpactCoverage = {
+  visibleImageNodes: number;
+  graphVisibleNodes: number;
+  visibleNodeCoverage: number;
+  estimatedVisibleArea: number;
+  graphArea: number;
+  estimatedAreaCoverage: number;
+  isolatedPrimaryLayers: number;
+  bypassedOptionalEffects: number;
+};
+export type RenderGraphIR = {
+  schemaVersion: 2;
+  resources: RenderResourceIR[];
+  passes: RenderPassIR[];
+  diagnostics: SceneDiagnostic[];
+  coverage: VisualImpactCoverage;
+};
+
+const colorSpace = (value: string | undefined, layout?: string): RenderColorSpace => {
+  if (layout === "r" || layout === "rg") return "data";
+  return value?.toLowerCase() === "linear" ? "linear" : "srgb";
+};
+const resourceId = (nodeId: string, stage: string) => `node:${nodeId}:${stage}`;
+
+const comboRecord = (value: Record<string, unknown> | string[] | undefined) => Array.isArray(value)
+  ? Object.fromEntries(value.map((key) => [key, true]))
+  : value ?? {};
+
+const scalarScale = (value: unknown) => {
+  if (typeof value === "number" && Number.isFinite(value) && value > 0) return value;
+  if (typeof value === "string") {
+    const parsed = Number(value);
+    if (Number.isFinite(parsed) && parsed > 0) return parsed;
+  }
+  return 1;
+};
+
+const visibilityIsOff = (value: unknown) => value === false
+  || (typeof value === "number" && value === 0)
+  || (typeof value === "object" && value !== null && "value" in value && (value as { value?: unknown }).value === false);
+
+const samplerIndex = (slot: string, fallback: number) => {
+  const match = /\[(\d+)\]$/.exec(slot);
+  return match ? Number(match[1]) : fallback;
+};
+
+function effectFor(instance: SceneEffectInstanceDependency, manifest: SceneManifest | undefined) {
+  const normalized = instance.file.replaceAll("\\", "/").toLowerCase();
+  return manifest?.dependencies.effects?.find((effect) => effect.path.replaceAll("\\", "/").toLowerCase() === normalized);
+}
+
+function materialByPath(path: string | undefined, manifest: SceneManifest | undefined) {
+  if (!path) return undefined;
+  const normalized = path.replaceAll("\\", "/").toLowerCase();
+  return manifest?.dependencies.materials.find((material) => material.path.replaceAll("\\", "/").toLowerCase() === normalized);
+}
+
+function passOverride(instance: SceneEffectInstanceDependency, passIndex: number) {
+  return instance.passes.find((pass) => pass.index === passIndex) ?? instance.passes[passIndex];
+}
+
+function overriddenSamplers(materialPass: NonNullable<SceneMaterialDependency["passes"]>[number], instance: SceneEffectInstanceDependency, passIndex: number) {
+  const samplers = new Map<number, { path: string; slot: string }>();
+  materialPass.textures.forEach((texture, index) => samplers.set(samplerIndex(texture.slot, index), texture));
+  const override = passOverride(instance, passIndex);
+  for (const texture of [...(override?.textures ?? []), ...(override?.userTextures ?? [])]) {
+    samplers.set(samplerIndex(texture.slot, samplers.size), texture);
+  }
+  return [...samplers.entries()].sort(([left], [right]) => left - right).map(([, texture]) => texture);
+}
+
+function effectKind(effect: BuiltinEffectIR): RenderPassKind | undefined {
+  if (effect.kind === "multi-stage-wave") return "multi-stage-wave";
+  if (effect.kind === "water-flow") return "water-flow";
+  if (effect.kind === "perspective") return "perspective";
+  if (effect.kind === "blur-precise") return "blur-precise";
+  if (effect.kind === "swing") return "swing";
+  if (effect.kind === "god-rays") return "god-rays";
+  return undefined;
+}
+
+function materialFor(node: { id: string }, manifest: SceneManifest | undefined) {
+  const dependency = manifest?.dependencies.nodes.find((candidate) => candidate.id === node.id);
+  const path = dependency?.materials.find((candidate) => !candidate.toLowerCase().includes("effects/"));
+  return path ? manifest?.dependencies.materials.find((candidate) => candidate.path.toLowerCase() === path.toLowerCase()) : undefined;
+}
+
+function isBuiltinPass(material: SceneManifest["dependencies"]["materials"][number]) {
+  return material.shaders.every((shader) => shader.source === "builtin");
+}
+
+/**
+ * The adapter allow-list is deliberately keyed by the preserved shader profile,
+ * rather than a Workshop path, node name or arbitrary sampler layout.  A
+ * profile reaches the executor only after its complete input contract has been
+ * implemented and covered by a graph test.
+ */
+function passAdapterKind(shader: string | undefined): RenderPassKind | undefined {
+  switch (shader?.replaceAll("\\", "/").toLowerCase()) {
+    case "effects/waterwaves":
+      return "uv-displacement";
+    case "effects/waterflow":
+      return "water-flow";
+    case "effects/perspective":
+      return "perspective";
+    case "effects/refract":
+      return "refraction";
+    default:
+      return undefined;
+  }
+}
+
+function lutAdapterKind(
+  shader: string | undefined,
+  combos: Record<string, unknown>,
+  constants: Record<string, unknown>,
+  samplers: RenderSamplerIR[],
+  textureByPath: Map<string, NonNullable<SceneManifest["assets"]>[number]>,
+): RenderPassKind | undefined {
+  const profile = shader?.replaceAll("\\", "/").toLowerCase();
+  // This is a compiled shader-interface profile, not an Effect/Workshop
+  // dispatch.  Both built-in and package shaders qualify only when the exact
+  // framebuffer + tiled-LUT contract is present.
+  if (!profile?.endsWith("/effects/lut_loader")) return undefined;
+  const quadSize = Number(combos.QUAD_SIZE ?? combos.quad_size);
+  if (quadSize !== 16 && quadSize !== 64) return undefined;
+  if (comboIsEnabled(combos.LUT_FLIP_Y) || comboIsEnabled(combos.BLENDMODE)) return undefined;
+  const unknownCombos = Object.keys(combos).filter((name) => !["QUAD_SIZE", "CLAMP", "LUT_FLIP_Y", "BLENDMODE"].includes(name.toUpperCase()));
+  if (unknownCombos.length > 0 || samplers.length !== 1) return undefined;
+  if (!("multiply1" in constants) || !("tc" in constants)) return undefined;
+  const texture = textureByPath.get(samplers[0]!.textureId.toLowerCase())?.texture;
+  const expectedSide = quadSize === 64 ? 512 : 64;
+  if (!texture || texture.width !== expectedSide || texture.height !== expectedSide || texture.channelLayout !== "rgba") return undefined;
+  return "lut-color-grade";
+}
+
+function proceduralWorleyAdapterKind(
+  shader: string | undefined,
+  combos: Record<string, unknown>,
+  constants: Record<string, unknown>,
+  samplers: RenderSamplerIR[],
+): RenderPassKind | undefined {
+  const profile = shader?.replaceAll("\\", "/").toLowerCase();
+  if (!profile?.endsWith("/effects/procedural_noise") || samplers.length !== 0) return undefined;
+  const value = (name: string, fallback = 0) => Number(combos[name] ?? fallback);
+  if (value("AA_CATEGORY") !== 0 || value("AB_TYPECOLOR") !== 3 || value("PERSPSWITCH") !== 1
+    || value("WORLEYMIX") !== 1 || value("WRITEALPHA") !== 1 || value("LAYERED") !== 0
+    || value("AC_COLORMODE") !== 0 || value("BLENDMODE") !== 0 || value("F_TRANSPARENCY") !== 0) return undefined;
+  const unknownCombos = Object.keys(combos).filter((name) => ![
+    "AA_CATEGORY", "AB_TYPECOLOR", "PERSPSWITCH", "WORLEYMIX", "WRITEALPHA", "LAYERED",
+    "AC_COLORMODE", "BLENDMODE", "F_TRANSPARENCY", "AD_PERSPECTIVE", "TILE",
+  ].includes(name.toUpperCase()));
+  if (unknownCombos.length > 0 || value("AD_PERSPECTIVE", 1) !== 1 || value("TILE") !== 0) return undefined;
+  const required = ["Color high", "Color low", "Depth fade", "Exponent", "Fractal influence", "Fractal scaling", "Fractals", "Gradient", "Magnitude", "Offset", "Opacity", "Scale", "Seed", "Thresholds", "Thresholds offset", "animationspeed", "point0", "point1", "point2", "point3", "scrollirection", "scrollspeed"];
+  return required.every((name) => name in constants) ? "procedural-worley" : undefined;
+}
+
+const comboIsEnabled = (value: unknown) => value === true
+  || (typeof value === "number" && value !== 0)
+  || (typeof value === "string" && value !== "" && value !== "0" && value.toLowerCase() !== "false");
+
+/**
+ * Shader-profile adapters cover one exact permutation at a time. Retaining a
+ * shader name is not enough to execute it: an active combo can add samplers,
+ * change addressing, or alter output alpha. Unknown/unsupported permutations
+ * therefore stay isolated even when the base profile has an adapter.
+ */
+function passAdapterSupportsCombos(kind: RenderPassKind | undefined, combos: Record<string, unknown>) {
+  if (!kind) return false;
+  const active = Object.entries(combos)
+    .filter(([, value]) => comboIsEnabled(value))
+    .map(([name]) => name.toUpperCase());
+  if (kind === "refraction") return active.length === 0;
+  if (kind === "perspective") return active.length === 0;
+  return true;
+}
+
+function particleAdapterKind(
+  node: ParticleNodeIR,
+  textureByPath: ReadonlyMap<string, NonNullable<SceneManifest["assets"]>[number]>,
+): Extract<RenderPassKind, "particle-sprite" | "particle-refract"> | undefined {
+  const material = node.material;
+  if (!material || material.shader?.replaceAll("\\", "/").toLowerCase() !== "genericparticle") return undefined;
+  const combos = comboRecord(material.combos);
+  const active = Object.entries(combos).filter(([, value]) => comboIsEnabled(value)).map(([name]) => name.toUpperCase());
+  // The verified adapter implements the ordinary color sprite permutation.
+  // REFRACT and other multi-sampler variants require immutable SceneColor and
+  // a normal map. Both profiles are selected by their complete interface.
+  const allowedConstants = Object.keys(material.constants).every((name) => name === "ui_editor_properties_overbright" || name === "ui_editor_properties_refract_amount");
+  if (!allowedConstants) return undefined;
+  if (active.length === 0) {
+    if (material.textures.length > 1) return undefined;
+    if (material.textures.length === 0 && node.fallbackShape === "skip") return undefined;
+    return "particle-sprite";
+  }
+  if (active.length !== 1 || active[0] !== "REFRACT" || material.textures.length !== 2) return undefined;
+  const [colorAsset, normalAsset] = material.textures.map((texture) => textureByPath.get(texture.textureId.toLowerCase()));
+  const colorTexture = colorAsset?.texture;
+  const normalTexture = normalAsset?.texture;
+  const colorDisplay = colorAsset?.debugPreviews?.some((path) => /(?:display\.png|embedded\.(?:png|jpe?g|gif))$/i.test(path));
+  const colorSafe = colorTexture?.channelLayout === "rgba" || (colorTexture?.channelLayout === "encoded" && colorDisplay);
+  const normalSafe = normalTexture?.channelLayout === "rgba" || normalTexture?.channelLayout === "rg";
+  return colorSafe && normalSafe ? "particle-refract" : undefined;
+}
+
+function isTransparentSceneClear(resource: string) {
+  return resource === "scene:color:0";
+}
+
+function isBuiltinEffectComposeBackground(path: string | undefined) {
+  return path?.replaceAll("\\", "/").toLowerCase() === "materials/util/effectcomposebackground.json";
+}
+
+/** Compiles data only. The executor receives this graph and is the sole place that may issue draw calls. */
+export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest): RenderGraphIR {
+  const resources = new Map<string, RenderResourceIR>();
+  const passes: RenderPassIR[] = [];
+  const diagnostics: SceneDiagnostic[] = [];
+  const addResource = (resource: RenderResourceIR) => resources.set(resource.id, resource);
+  const addPass = (pass: RenderPassIR) => {
+    passes.push(pass);
+    if (pass.output) {
+      const resource = resources.get(pass.output);
+      if (resource) resource.producerPassId = pass.id;
+    }
+  };
+  const textureByPath = new Map((manifest?.assets ?? []).filter((asset) => asset.texture).map((asset) => [asset.path.toLowerCase(), asset]));
+  type GraphVisualNode = ImageNodeIR | SolidLayerNodeIR | SceneCompositeNodeIR | ParticleNodeIR;
+  const visible = scene.nodes.filter((node): node is GraphVisualNode => (
+    (node.kind === "image" && !node.rasterText) || node.kind === "solid-layer" || node.kind === "scene-composite" || node.kind === "particle"
+  ) && evaluateProperty(node.visible, 0, scene.userPropertyValues));
+  let graphArea = 0;
+  const bypassedOptionalEffects = 0;
+  // A scene colour is an accumulator, not a single mutable render target.
+  // Give every write a version so the dependency validator can distinguish a
+  // legal framebuffer ping-pong from accidental same-texture feedback.
+  let sceneColor = "scene:color:0";
+  if (visible.length) {
+    addResource({ id: sceneColor, kind: "scene-output", width: scene.designSize[0], height: scene.designSize[1], colorSpace: "srgb", alphaMode: "straight" });
+    addPass({
+      id: "pass:scene:clear", kind: "copy", inputs: [], output: sceneColor,
+      samplers: [], combos: [], constants: {}, blend: "disabled", clear: [0, 0, 0, 0], target: sceneColor,
+      colorSpace: "srgb", alphaMode: "straight", supported: true, diagnosticIds: [],
+    });
+  }
+
+  for (const [nodeIndex, node] of visible.entries()) {
+    if (node.kind === "particle") {
+      const output = `scene:color:${nodeIndex + 1}`;
+      const adapterKind = particleAdapterKind(node, textureByPath);
+      const supported = adapterKind !== undefined;
+      const samplers = node.material?.textures.map((texture) => ({
+        name: texture.slot,
+        textureId: texture.textureId,
+        colorSpace: colorSpace(texture.colorSpace),
+        alphaMode: texture.alphaMode,
+      })) ?? [];
+      addResource({ id: output, kind: "scene-output", width: scene.designSize[0], height: scene.designSize[1], colorSpace: "srgb", alphaMode: "straight" });
+      addPass({
+        id: `pass:${node.id}:particle`, nodeId: node.id, kind: adapterKind ?? "unsupported",
+        inputs: [sceneColor], output, samplers, combos: node.material?.combos ?? [],
+        constants: { ...(node.material?.constants ?? {}), preset: node.preset, sequence: node.sequence, fallbackShape: node.fallbackShape },
+        blend: node.blendMode, clear: false, target: output, feedback: "ping-pong",
+        sourceMaterialPath: node.material?.path, sourceShader: node.material?.shader,
+        geometry: "layer", executionMode: supported ? "executor" : "isolated",
+        colorSpace: "srgb", alphaMode: "straight", supported, blocksNode: !supported,
+        diagnosticIds: supported ? [] : ["RenderGraphParticleMaterialUnsupported"],
+      });
+      if (supported) {
+        sceneColor = output;
+        graphArea += scene.designSize[0] * scene.designSize[1];
+      } else diagnostics.push({
+        code: "RenderGraphParticleMaterialUnsupported",
+        severity: "warning",
+        nodeId: node.id,
+        message: `粒子节点 ${node.name ?? node.id} 的 ${node.material?.shader ?? "missing"} 材质不是已验证的单采样 genericparticle 颜色 Pass；已保留接口并隔离。`,
+      });
+      continue;
+    }
+    const material = materialFor(node, manifest);
+    const sourcePass = material?.passes?.[0];
+    const textureId = node.kind === "image" ? node.textureId : undefined;
+    const asset = textureId ? textureByPath.get(textureId.toLowerCase()) : undefined;
+    const texture = asset?.texture;
+    const input = resourceId(node.id, "albedo");
+    const baseOutput = resourceId(node.id, "base");
+    const width = Math.max(1, Math.round(node.size[0]));
+    const height = Math.max(1, Math.round(node.size[1]));
+    const sourceColorSpace = colorSpace(sourcePass?.colorSpace ?? texture?.colorSpace, texture?.channelLayout);
+    addResource({ id: baseOutput, kind: "temporary", width, height, colorSpace: sourceColorSpace, alphaMode: texture?.alphaMode ?? "straight" });
+    if (node.kind === "image") {
+      addResource({ id: input, kind: "external-texture", width: texture?.width ?? width, height: texture?.height ?? height, colorSpace: sourceColorSpace, alphaMode: texture?.alphaMode ?? "straight" });
+      addPass({
+        id: `pass:${node.id}:base`, nodeId: node.id, kind: "base-texture", inputs: [input], output: baseOutput,
+        samplers: [{ name: "g_Texture0", textureId: node.textureId, colorSpace: sourceColorSpace, alphaMode: texture?.alphaMode ?? "straight" }],
+        combos: sourcePass?.combos ?? [], constants: sourcePass?.constants ?? {}, blend: sourcePass?.blendMode ?? node.blendMode,
+        clear: sourcePass?.clear ?? false, target: sourcePass?.target, input: sourcePass?.input, sourceMaterialPath: material?.path, sourceShader: sourcePass?.shader,
+        geometry: "layer", executionMode: "executor", colorSpace: sourceColorSpace, alphaMode: texture?.alphaMode ?? "straight",
+        supported: true, diagnosticIds: [],
+      });
+    } else if (node.kind === "solid-layer") {
+      addPass({
+        id: `pass:${node.id}:solid`, nodeId: node.id, kind: "solid-color", inputs: [], output: baseOutput,
+        samplers: [], combos: [], constants: { color: [1, 1, 1, 1] }, blend: "disabled", clear: [1, 1, 1, 1],
+        geometry: "layer", executionMode: "executor", colorSpace: "srgb", alphaMode: "straight",
+        supported: true, diagnosticIds: [],
+      });
+    } else {
+      addPass({
+        id: `pass:${node.id}:capture`, nodeId: node.id, kind: "scene-capture", inputs: [sceneColor], output: baseOutput,
+        samplers: [{ name: "g_Texture0", textureId: sceneColor, colorSpace: "srgb", alphaMode: "straight" }],
+        combos: { PASSTHROUGH: 1, FULLSCREEN: node.capture === "project" ? 1 : 0 },
+        constants: { capture: node.capture, position: node.position, scale: node.scale, rotation: node.rotation, size: node.size },
+        blend: "disabled", clear: [0, 0, 0, 0], input: sceneColor,
+        geometry: "layer", executionMode: "executor", colorSpace: "srgb", alphaMode: "straight",
+        supported: true, diagnosticIds: [],
+      });
+    }
+    let previous = baseOutput;
+    const addBuiltinPass = (kind: Extract<RenderPassKind, "copy" | "tint" | "opacity">, constants: Record<string, unknown>) => {
+      const output = resourceId(node.id, `${kind}-${passes.length}`);
+      addResource({ id: output, kind: "temporary", width, height, colorSpace: sourceColorSpace, alphaMode: "straight" });
+      addPass({
+        id: `pass:${node.id}:${kind}:${passes.length}`, nodeId: node.id, kind, inputs: [previous], output,
+        samplers: [], combos: [], constants, blend: "normal", clear: false, colorSpace: sourceColorSpace, alphaMode: "straight", supported: true, diagnosticIds: [],
+      });
+      previous = output;
+    };
+    // These are explicit graph stages even when their current uniform is the
+    // identity. That keeps the executor contract stable for timeline/script
+    // updates instead of introducing an Effect-name side path at runtime.
+    addBuiltinPass("copy", {});
+    addBuiltinPass("tint", { color: node.color });
+    addBuiltinPass("opacity", { opacity: node.opacity });
+    const dependency = manifest?.dependencies.nodes.find((candidate) => candidate.id === node.id);
+    const hasAuthoredEffectPrograms = (dependency?.effects?.length ?? 0) > 0;
+    for (const effect of hasAuthoredEffectPrograms ? [] : node.effects) {
+      const kind = effectKind(effect);
+      if (!kind) continue;
+      const output = resourceId(node.id, `${kind}-${passes.length}`);
+      addResource({ id: output, kind: "temporary", width, height, colorSpace: sourceColorSpace, alphaMode: "straight" });
+      const samplers = effect.kind === "multi-stage-wave"
+        ? effect.maskTextureId
+          ? [{ name: "g_Texture1", textureId: effect.maskTextureId, colorSpace: "data" as const, alphaMode: "straight" }]
+          : []
+        : [];
+      addPass({
+        id: `pass:${node.id}:${kind}:${passes.length}`, nodeId: node.id, kind, inputs: [previous], output, samplers, combos: [], constants: { effect },
+        blend: "normal", clear: false, colorSpace: sourceColorSpace, alphaMode: "straight", supported: true, diagnosticIds: [],
+      });
+      previous = output;
+    }
+
+    /* Compile each authored Effect in declaration order. An Effect advances
+     * the node pipeline only when its complete pass program is executable;
+     * otherwise the exact branch remains inspectable and the last verified
+     * node-local image continues to the next optional Effect. */
+    const effectMaterialPaths = new Set<string>();
+    for (const effectInstance of dependency?.effects ?? []) {
+      const effect = effectFor(effectInstance, manifest);
+      if (!effect) {
+        diagnostics.push({
+          code: "RenderGraphEffectDefinitionMissing",
+          severity: "error",
+          nodeId: node.id,
+          message: `节点 ${node.name ?? node.id} 的 Effect ${effectInstance.file} 缺少 effect.json 定义。`,
+        });
+        continue;
+      }
+      effect.passes.forEach((pass) => {
+        if (pass.material) effectMaterialPaths.add(pass.material.replaceAll("\\", "/").toLowerCase());
+      });
+      // Effect materials are never independent post-material stages. Keep
+      // disabled/user-gated effects out of execution while still preventing
+      // their dependency material from being compiled a second time below.
+      if (visibilityIsOff(effectInstance.visible)) continue;
+      const originalEffectInput = previous;
+      let effectTopologyCurrent = originalEffectInput;
+      let effectProgramSupported = true;
+      const mappedEffects = node.effects.filter((candidate) => candidate.sourceEffectIndex === effectInstance.index);
+      const versions = new Map<string, number>();
+      const currentTargets = new Map<string, string>();
+      const framebuffer = new Map(effect.framebuffers.map((target) => [target.name, target]));
+      const targetResource = (name: string, write: boolean) => {
+        const nextVersion = write ? (versions.get(name) ?? 0) + 1 : versions.get(name) ?? 0;
+        if (write) versions.set(name, nextVersion);
+        const existing = currentTargets.get(name);
+        if (!write && existing) return existing;
+        const fbo = framebuffer.get(name);
+        const scale = scalarScale(fbo?.scale);
+        const id = resourceId(node.id, `effect:${effectInstance.index}:target:${name}:v${nextVersion}`);
+        if (!resources.has(id)) addResource({
+          id,
+          kind: "target",
+          logicalName: name,
+          version: nextVersion,
+          width: Math.max(1, Math.ceil(width / scale)),
+          height: Math.max(1, Math.ceil(height / scale)),
+          format: fbo?.format ?? "rgba8888",
+          scale,
+          colorSpace: sourceColorSpace,
+          alphaMode: "straight",
+          clearPolicy: "preserve",
+        });
+        currentTargets.set(name, id);
+        return id;
+      };
+      const resolveAuthoredInput = (name: string) => {
+        if (name.toLowerCase() === "previous") return originalEffectInput;
+        if (currentTargets.has(name)) return currentTargets.get(name)!;
+        const unresolved = targetResource(name, false);
+        diagnostics.push({
+          code: "RenderGraphEffectTargetReadBeforeWrite",
+          severity: "error",
+          nodeId: node.id,
+          message: `Effect ${effect.path} 在写入 ${name} 前读取了该 Target；保留 v0 资源供 Inspector 定位。`,
+        });
+        return unresolved;
+      };
+
+      for (const authoredPass of effect.passes) {
+        const override = passOverride(effectInstance, authoredPass.index);
+        if (visibilityIsOff(override?.visible)) continue;
+        const sourceMaterial = materialByPath(authoredPass.material, manifest);
+        const sourceMaterialPasses = sourceMaterial?.passes?.length ? sourceMaterial.passes : [undefined];
+        for (const [materialPassOffset, materialPass] of sourceMaterialPasses.entries()) {
+          const binds = authoredPass.binds
+            .slice()
+            .sort((left, right) => left.index - right.index)
+            .map((bind) => ({ ...bind, resourceId: resolveAuthoredInput(bind.name) }));
+          const inputs = [...new Set([
+            ...(authoredPass.command && authoredPass.source ? [resolveAuthoredInput(authoredPass.source)] : []),
+            ...(binds.length > 0 ? binds.map((bind) => bind.resourceId) : [effectTopologyCurrent]),
+            ...(authoredPass.compose ? [sceneColor] : []),
+          ])];
+          const targetName = authoredPass.target;
+          const output = targetName
+            ? targetResource(targetName, true)
+            : resourceId(node.id, `effect:${effectInstance.index}:pass:${authoredPass.index}:${materialPassOffset}:result`);
+          if (!resources.has(output)) addResource({
+            id: output,
+            kind: targetName ? "target" : "temporary",
+            logicalName: targetName,
+            version: targetName ? versions.get(targetName) : undefined,
+            width: targetName ? resources.get(output)?.width ?? width : width,
+            height: targetName ? resources.get(output)?.height ?? height : height,
+            format: targetName ? framebuffer.get(targetName)?.format ?? "rgba8888" : "rgba8888",
+            scale: targetName ? scalarScale(framebuffer.get(targetName)?.scale) : 1,
+            colorSpace: colorSpace(materialPass?.colorSpace, texture?.channelLayout),
+            alphaMode: texture?.alphaMode ?? "straight",
+            clearPolicy: materialPass?.clear === undefined || materialPass.clear === false ? "preserve" : "explicit",
+          });
+          const mergedCombos = { ...comboRecord(materialPass?.combos), ...(override?.combos ?? {}) };
+          const mergedConstants = { ...(materialPass?.constants ?? {}), ...(override?.constants ?? {}) };
+          const samplerSources = materialPass ? overriddenSamplers(materialPass, effectInstance, authoredPass.index) : [];
+          const samplers = samplerSources.map((sampler, index) => {
+            const samplerTexture = textureByPath.get(sampler.path.toLowerCase())?.texture;
+            return {
+              name: sampler.slot || `g_Texture${index}`,
+              textureId: sampler.path,
+              colorSpace: colorSpace(materialPass?.colorSpace ?? samplerTexture?.colorSpace, samplerTexture?.channelLayout),
+              alphaMode: samplerTexture?.alphaMode ?? "straight",
+            };
+          });
+          const mappedKind = effect.passes.length === 1 && sourceMaterialPasses.length === 1 && mappedEffects.length === 1
+            ? effectKind(mappedEffects[0])
+            : undefined;
+          const profileKind = passAdapterKind(materialPass?.shader)
+            ?? lutAdapterKind(materialPass?.shader, mergedCombos, mergedConstants, samplers, textureByPath)
+            ?? proceduralWorleyAdapterKind(materialPass?.shader, mergedCombos, mergedConstants, samplers);
+          // Wallpaper Engine's canonical effect-compose pass performs
+          // source-over against the current SceneColor. It is an identity only
+          // when the compiler can prove that SceneColor is the initial
+          // transparent clear. This narrow proof lets a first-layer effect
+          // retain its authored dependency chain without pretending that the
+          // runtime already supports arbitrary scene-background capture.
+          const identityCompose = authoredPass.compose === true
+            && isBuiltinEffectComposeBackground(authoredPass.material)
+            && sourceMaterial === undefined
+            && isTransparentSceneClear(sceneColor);
+          const adapterKind = identityCompose ? "effect-compose" : mappedKind ?? profileKind;
+          const commandKind = authoredPass.command?.toLowerCase() === "copy" ? "copy" : undefined;
+          const supported = commandKind !== undefined
+            || identityCompose
+            || mappedKind !== undefined
+            || passAdapterSupportsCombos(profileKind, mergedCombos);
+          const passId = `pass:${node.id}:effect:${effectInstance.index}:${authoredPass.index}:${materialPassOffset}`;
+          addPass({
+            id: passId,
+            nodeId: node.id,
+            kind: commandKind ?? adapterKind ?? "unsupported",
+            inputs,
+            output,
+            samplers,
+            combos: mergedCombos,
+            constants: mergedConstants,
+            blend: materialPass?.blendMode ?? "disabled",
+            clear: materialPass?.clear ?? false,
+            target: authoredPass.target ?? materialPass?.target,
+            input: materialPass?.input,
+            feedback: inputs.includes(output) ? "ping-pong" : undefined,
+            sourceMaterialPath: authoredPass.material,
+            sourceShader: materialPass?.shader,
+            sourceEffectPath: effect.path,
+            effectInstanceIndex: effectInstance.index,
+            effectPassIndex: authoredPass.index,
+            command: authoredPass.command,
+            compose: authoredPass.compose,
+            binds,
+            originalEffectInput,
+            geometry: "effect-quad",
+            executionMode: commandKind ? "command" : supported ? "executor" : "isolated",
+            colorSpace: colorSpace(materialPass?.colorSpace, texture?.channelLayout),
+            alphaMode: texture?.alphaMode ?? "straight",
+            supported,
+            blocksNode: false,
+            diagnosticIds: supported ? [] : ["RenderGraphEffectPassUnsupported"],
+          });
+          effectTopologyCurrent = output;
+          effectProgramSupported &&= supported;
+          if (!supported) diagnostics.push({
+            code: "RenderGraphEffectPassUnsupported",
+            severity: "warning",
+            nodeId: node.id,
+            message: `Effect ${effect.path}#${authoredPass.index} 的 ${materialPass?.shader ?? authoredPass.command ?? "unknown"} Pass 已完整保留路由，但尚无执行 adapter。`,
+          });
+        }
+      }
+      if (effectProgramSupported) previous = effectTopologyCurrent;
+    }
+
+    // Material dependencies are not an effect-name dispatch table. Preserve
+    // every source pass in the graph, including passes for which the runtime
+    // has no shader adapter yet. This mirrors Wallpaper Engine's pass graph
+    // closely enough for the inspector, capability propagation and later
+    // custom-shader execution to reason about the real sampler/target chain.
+    //
+    // A verified Puppet base mesh can still be useful without an optional
+    // post-material adapter. Such a failed pass is therefore represented as a
+    // non-blocking isolated branch; ordinary image nodes with a required
+    // custom material have already been converted to UnsupportedNodeIR by the
+    // IR safety gate and remain node-blocking below.
+    const materialTargetVersions = new Map<string, string>();
+    for (const materialPath of dependency?.materials ?? []) {
+      if (effectMaterialPaths.has(materialPath.replaceAll("\\", "/").toLowerCase())) continue;
+      const sourceMaterial = manifest?.dependencies.materials.find((candidate) => candidate.path.toLowerCase() === materialPath.toLowerCase());
+      if (!sourceMaterial) continue;
+      for (const sourceMaterialPass of sourceMaterial.passes ?? []) {
+        if (sourceMaterial.path === material?.path && sourceMaterialPass.index === sourcePass?.index) continue;
+        const targetName = sourceMaterialPass.target ?? `material:${sourceMaterial.path}:${sourceMaterialPass.index}`;
+        const target = resourceId(node.id, `target:${targetName}:${passes.length}`);
+        const input = sourceMaterialPass.input
+          ? materialTargetVersions.get(sourceMaterialPass.input) ?? resourceId(node.id, `target:${sourceMaterialPass.input}`)
+          : previous;
+        if (!resources.has(target)) {
+          addResource({
+            id: target,
+            kind: sourceMaterialPass.target ? "target" : "temporary",
+            width,
+            height,
+            colorSpace: colorSpace(sourceMaterialPass.colorSpace, texture?.channelLayout),
+            alphaMode: texture?.alphaMode ?? "straight",
+          });
+        }
+        const adapterKind = passAdapterKind(sourceMaterialPass.shader);
+        const supported = isBuiltinPass(sourceMaterial) || adapterKind !== undefined;
+        const samplers = sourceMaterialPass.textures.map((sampler, index) => {
+          const samplerTexture = textureByPath.get(sampler.path.toLowerCase())?.texture;
+          return {
+            name: sampler.slot || `g_Texture${index}`,
+            textureId: sampler.path,
+            colorSpace: colorSpace(sourceMaterialPass.colorSpace ?? samplerTexture?.colorSpace, samplerTexture?.channelLayout),
+            alphaMode: samplerTexture?.alphaMode ?? "straight",
+          };
+        });
+        addPass({
+          id: `pass:${node.id}:material:${materialPath}:${sourceMaterialPass.index}`,
+          nodeId: node.id,
+          kind: adapterKind ?? (supported ? "copy" : "unsupported"),
+          inputs: [input],
+          output: target,
+          samplers,
+          combos: sourceMaterialPass.combos,
+          constants: sourceMaterialPass.constants ?? {},
+          blend: sourceMaterialPass.blendMode,
+          clear: sourceMaterialPass.clear ?? false,
+          target: sourceMaterialPass.target,
+          input: sourceMaterialPass.input,
+          feedback: sourceMaterialPass.input && sourceMaterialPass.input === sourceMaterialPass.target ? "ping-pong" : undefined,
+          sourceMaterialPath: materialPath,
+          sourceShader: sourceMaterialPass.shader,
+          colorSpace: colorSpace(sourceMaterialPass.colorSpace, texture?.channelLayout),
+          alphaMode: texture?.alphaMode ?? "straight",
+          supported,
+          blocksNode: false,
+          diagnosticIds: supported ? [] : ["RenderGraphPassUnsupported"],
+        });
+        if (sourceMaterialPass.target) materialTargetVersions.set(sourceMaterialPass.target, target);
+        if (!supported) diagnostics.push({
+          code: "RenderGraphPassUnsupported",
+          severity: "warning",
+          nodeId: node.id,
+          message: `节点 ${node.name ?? node.id} 的材质 Pass ${sourceMaterial.path}#${sourceMaterialPass.index} 已保留但尚无 Shader adapter；基础 Puppet 网格可继续显示，该 Pass 已隔离。`,
+        });
+      }
+    }
+    const final = `scene:color:${nodeIndex + 1}`;
+    addResource({ id: final, kind: "scene-output", width: scene.designSize[0], height: scene.designSize[1], colorSpace: "srgb", alphaMode: "straight" });
+    let advancesSceneColor = true;
+    if (node.colorBlendMode && node.colorBlendMode > 0) {
+      // Wallpaper Engine represents this as a synthetic `effectpassthrough`
+      // / genericimage2 pass.  It reads the completed frame and therefore
+      // cannot be expressed by a normal source-over draw.  Preserve the
+      // dependency explicitly and hold the entire node until the executor has
+      // a scene-target ping-pong adapter.
+      const supported = isSupportedSceneImageBlendMode(node.colorBlendMode);
+      addPass({
+        id: `pass:${node.id}:color-blend`, nodeId: node.id, kind: "color-blend", inputs: [previous, sceneColor], output: final,
+        samplers: [], combos: ["blendmode"], constants: {}, blend: "disabled", clear: false, target: final, feedback: "ping-pong",
+        sourceShader: "genericimage2/effectpassthrough", colorBlendMode: node.colorBlendMode, colorSpace: "srgb", alphaMode: "straight",
+        supported, blocksNode: !supported, diagnosticIds: supported ? [] : ["RenderGraphColorBlendModeUnsupported"],
+      });
+      diagnostics.push(supported
+        ? { code: "RenderGraphColorBlendMapped", severity: "warning", nodeId: node.id, message: `节点 ${node.name ?? node.id} 的 colorBlendMode=${node.colorBlendMode} 已映射到显式 SceneColor ping-pong 合成。` }
+        : { code: "RenderGraphColorBlendModeUnsupported", severity: "warning", nodeId: node.id, message: `节点 ${node.name ?? node.id} 声明 colorBlendMode=${node.colorBlendMode}；SceneColor 依赖已完整保留，但该 common_blending 模式的方程尚未验证，节点继续隔离。` });
+      // Dropping an unsupported image layer must preserve the completed
+      // framebuffer for later nodes. Keep the failed output in the graph for
+      // inspection, but do not let it become the next SceneColor version.
+      advancesSceneColor = supported;
+    } else {
+      addPass({
+        id: `pass:${node.id}:final`, nodeId: node.id, kind: "final-composite", inputs: [previous, sceneColor], output: final,
+        samplers: [], combos: [], constants: {}, blend: node.blendMode, clear: false, target: final, feedback: "ping-pong",
+        colorSpace: "srgb", alphaMode: "straight", supported: true,
+        // A missing earlier scene-composition capability must not suppress a
+        // verified node-local Puppet/Image pipeline. The scene accumulator is
+        // isolated independently until the real compositor executes it.
+        blocksNode: false,
+        diagnosticIds: [],
+      });
+    }
+    if (advancesSceneColor) sceneColor = final;
+    graphArea += width * height;
+  }
+  const unsupportedImages = scene.nodes.filter((node): node is UnsupportedNodeIR => node.kind === "unsupported" && node.sourceType === "image");
+  for (const node of unsupportedImages) {
+    diagnostics.push({ code: "RenderGraphNodeIsolated", severity: "warning", nodeId: node.id, message: `节点 ${node.name ?? node.id} 没有可安全执行的基础 Material Pass：${node.reason}` });
+    const dependency = manifest?.dependencies.nodes.find((candidate) => candidate.id === node.id);
+    const effectMaterialPaths = new Set<string>();
+    const isolatedOriginal = `isolated:${node.id}:effect-input`;
+    if ((dependency?.effects?.length ?? 0) > 0) addResource({
+      id: isolatedOriginal,
+      kind: "temporary",
+      logicalName: "previous",
+      version: 0,
+      width: scene.designSize[0],
+      height: scene.designSize[1],
+      format: "rgba8888",
+      scale: 1,
+      colorSpace: "srgb",
+      alphaMode: "straight",
+      clearPolicy: "not-applicable",
+    });
+    for (const effectInstance of dependency?.effects ?? []) {
+      const effect = effectFor(effectInstance, manifest);
+      if (!effect) continue;
+      effect.passes.forEach((pass) => {
+        if (pass.material) effectMaterialPaths.add(pass.material.replaceAll("\\", "/").toLowerCase());
+      });
+      if (visibilityIsOff(effectInstance.visible)) continue;
+      let current = isolatedOriginal;
+      const versions = new Map<string, number>();
+      const targets = new Map<string, string>();
+      const fbos = new Map(effect.framebuffers.map((fbo) => [fbo.name, fbo]));
+      const targetResource = (name: string, write: boolean) => {
+        const version = write ? (versions.get(name) ?? 0) + 1 : versions.get(name) ?? 0;
+        if (write) versions.set(name, version);
+        if (!write && targets.has(name)) return targets.get(name)!;
+        const id = `isolated:${node.id}:effect:${effectInstance.index}:target:${name}:v${version}`;
+        const fbo = fbos.get(name);
+        const scale = scalarScale(fbo?.scale);
+        if (!resources.has(id)) addResource({
+          id,
+          kind: "target",
+          logicalName: name,
+          version,
+          width: Math.max(1, Math.ceil(scene.designSize[0] / scale)),
+          height: Math.max(1, Math.ceil(scene.designSize[1] / scale)),
+          format: fbo?.format ?? "rgba8888",
+          scale,
+          colorSpace: "srgb",
+          alphaMode: "straight",
+          clearPolicy: "preserve",
+        });
+        targets.set(name, id);
+        return id;
+      };
+      const resolve = (name: string) => name.toLowerCase() === "previous" ? isolatedOriginal : targetResource(name, false);
+      for (const authoredPass of effect.passes) {
+        const override = passOverride(effectInstance, authoredPass.index);
+        if (visibilityIsOff(override?.visible)) continue;
+        const material = materialByPath(authoredPass.material, manifest);
+        const materialPasses = material?.passes?.length ? material.passes : [undefined];
+        for (const [offset, sourcePass] of materialPasses.entries()) {
+          const binds = authoredPass.binds.slice().sort((a, b) => a.index - b.index).map((bind) => ({ ...bind, resourceId: resolve(bind.name) }));
+          const inputs = [...new Set([
+            ...(authoredPass.command && authoredPass.source ? [resolve(authoredPass.source)] : []),
+            ...(binds.length ? binds.map((bind) => bind.resourceId) : [current]),
+            ...(authoredPass.compose ? [sceneColor] : []),
+          ])];
+          const output = authoredPass.target
+            ? targetResource(authoredPass.target, true)
+            : `isolated:${node.id}:effect:${effectInstance.index}:pass:${authoredPass.index}:${offset}:result`;
+          if (!resources.has(output)) addResource({
+            id: output,
+            kind: authoredPass.target ? "target" : "temporary",
+            logicalName: authoredPass.target,
+            version: authoredPass.target ? versions.get(authoredPass.target) : undefined,
+            width: scene.designSize[0],
+            height: scene.designSize[1],
+            format: authoredPass.target ? fbos.get(authoredPass.target)?.format ?? "rgba8888" : "rgba8888",
+            scale: authoredPass.target ? scalarScale(fbos.get(authoredPass.target)?.scale) : 1,
+            colorSpace: colorSpace(sourcePass?.colorSpace),
+            alphaMode: "straight",
+            clearPolicy: sourcePass?.clear === undefined || sourcePass.clear === false ? "preserve" : "explicit",
+          });
+          const samplerSources = sourcePass ? overriddenSamplers(sourcePass, effectInstance, authoredPass.index) : [];
+          addPass({
+            id: `pass:${node.id}:isolated-effect:${effectInstance.index}:${authoredPass.index}:${offset}`,
+            nodeId: node.id,
+            kind: "unsupported",
+            inputs,
+            output,
+            samplers: samplerSources.map((sampler, index) => {
+              const texture = textureByPath.get(sampler.path.toLowerCase())?.texture;
+              return { name: sampler.slot || `g_Texture${index}`, textureId: sampler.path, colorSpace: colorSpace(sourcePass?.colorSpace ?? texture?.colorSpace, texture?.channelLayout), alphaMode: texture?.alphaMode ?? "straight" };
+            }),
+            combos: { ...comboRecord(sourcePass?.combos), ...(override?.combos ?? {}) },
+            constants: { ...(sourcePass?.constants ?? {}), ...(override?.constants ?? {}) },
+            blend: sourcePass?.blendMode ?? "disabled",
+            clear: sourcePass?.clear ?? false,
+            target: authoredPass.target,
+            input: sourcePass?.input,
+            sourceMaterialPath: authoredPass.material,
+            sourceShader: sourcePass?.shader,
+            sourceEffectPath: effect.path,
+            effectInstanceIndex: effectInstance.index,
+            effectPassIndex: authoredPass.index,
+            command: authoredPass.command,
+            compose: authoredPass.compose,
+            binds,
+            originalEffectInput: isolatedOriginal,
+            geometry: "effect-quad",
+            executionMode: "isolated",
+            colorSpace: colorSpace(sourcePass?.colorSpace),
+            alphaMode: "straight",
+            supported: false,
+            blocksNode: true,
+            diagnosticIds: ["RenderGraphNodeIsolated", "RenderGraphEffectBaseUnavailable"],
+          });
+          current = output;
+        }
+      }
+    }
+    for (const materialPath of dependency?.materials ?? []) {
+      if (effectMaterialPaths.has(materialPath.replaceAll("\\", "/").toLowerCase())) continue;
+      const material = manifest?.dependencies.materials.find((candidate) => candidate.path.toLowerCase() === materialPath.toLowerCase());
+      for (const sourcePass of material?.passes ?? []) {
+        const targetResource = sourcePass.target ? `isolated:${node.id}:target:${sourcePass.target}` : undefined;
+        if (targetResource && !resources.has(targetResource)) addResource({ id: targetResource, kind: "target", width: scene.designSize[0], height: scene.designSize[1], colorSpace: sourcePass.colorSpace?.toLowerCase() === "linear" ? "linear" : "srgb", alphaMode: "straight" });
+        const samplers = sourcePass.textures.map((sampler, index) => {
+          const texture = textureByPath.get(sampler.path.toLowerCase())?.texture;
+          return { name: sampler.slot || `g_Texture${index}`, textureId: sampler.path, colorSpace: colorSpace(sourcePass.colorSpace ?? texture?.colorSpace, texture?.channelLayout), alphaMode: texture?.alphaMode ?? "straight" };
+        });
+        addPass({
+          id: `pass:${node.id}:isolated:${materialPath}:${sourcePass.index}`, nodeId: node.id, kind: "unsupported", inputs: sourcePass.input ? [`isolated:${node.id}:target:${sourcePass.input}`] : [], output: targetResource,
+          samplers, combos: sourcePass.combos, constants: sourcePass.constants ?? {}, blend: sourcePass.blendMode, clear: sourcePass.clear ?? false,
+          target: sourcePass.target, input: sourcePass.input, sourceMaterialPath: materialPath, sourceShader: sourcePass.shader, colorSpace: sourcePass.colorSpace?.toLowerCase() === "linear" ? "linear" : "srgb", alphaMode: "straight", supported: false, diagnosticIds: ["RenderGraphNodeIsolated"],
+        });
+      }
+    }
+  }
+  // Topological validation and temporary lifetime allocation.
+  const producers = new Map(passes.filter((pass) => pass.output).map((pass) => [pass.output!, pass.id]));
+  for (const pass of passes) {
+    if (pass.output && pass.inputs.includes(pass.output) && pass.feedback !== "ping-pong") {
+      pass.supported = false;
+      pass.diagnosticIds.push("RenderGraphFeedbackMissing");
+      diagnostics.push({ code: "RenderGraphFeedbackMissing", severity: "error", nodeId: pass.nodeId, message: `Pass ${pass.id} 在同一资源 ${pass.output} 上读写，但未声明 ping-pong feedback。` });
+    }
+  }
+  for (const pass of passes) for (const input of pass.inputs) {
+    if (!resources.has(input)) {
+      pass.supported = false;
+      pass.diagnosticIds.push("RenderGraphInputMissing");
+      diagnostics.push({ code: "RenderGraphInputMissing", severity: "error", nodeId: pass.nodeId, message: `Pass ${pass.id} 引用了不存在的输入资源 ${input}。` });
+    }
+  }
+  const dependencies = passes.map((pass) => new Set(pass.inputs.map((input) => producers.get(input)).filter((value): value is string => Boolean(value))));
+  const ready = dependencies.map((set, index) => set.size === 0 ? index : -1).filter((index) => index >= 0);
+  const ordered: RenderPassIR[] = [];
+  while (ready.length) {
+    const index = ready.shift()!;
+    ordered.push(passes[index]);
+    for (let candidate = 0; candidate < dependencies.length; candidate += 1) {
+      if (!dependencies[candidate].delete(passes[index].id) || dependencies[candidate].size !== 0 || ordered.includes(passes[candidate]) || ready.includes(candidate)) continue;
+      ready.push(candidate);
+    }
+  }
+  if (ordered.length !== passes.length) {
+    const orderedIds = new Set(ordered.map((pass) => pass.id));
+    for (const pass of passes) if (!orderedIds.has(pass.id)) {
+      pass.supported = false;
+      pass.diagnosticIds.push("RenderGraphCycle");
+    }
+    diagnostics.push({ code: "RenderGraphCycle", severity: "error", message: "Material Pass 图存在循环依赖，相关节点已隔离。" });
+  }
+  const result = ordered.length === passes.length ? ordered : passes;
+  const resultPassIndex = new Map(result.map((pass, index) => [pass.id, index]));
+  let capabilityChanged = true;
+  while (capabilityChanged) {
+    capabilityChanged = false;
+    for (const pass of result) {
+      if (!pass.supported) continue;
+      const blockedInput = pass.inputs.find((input) => {
+        const producer = producers.get(input);
+        return producer !== undefined && !result.find((candidate) => candidate.id === producer)?.supported;
+      });
+      if (!blockedInput) continue;
+      pass.supported = false;
+      pass.diagnosticIds.push("RenderGraphCapabilityUnsupported");
+      diagnostics.push({ code: "RenderGraphCapabilityUnsupported", severity: "warning", nodeId: pass.nodeId, message: `Pass ${pass.id} 的输入 ${blockedInput} 来自未支持 Pass，已隔离。` });
+      capabilityChanged = true;
+    }
+  }
+  const useIndexes = new Map<string, number[]>();
+  result.forEach((pass, index) => pass.inputs.forEach((input) => useIndexes.set(input, [...(useIndexes.get(input) ?? []), index])));
+  const allocated: { slot: number; lastUse: number; width: number; height: number; format?: string; colorSpace: RenderColorSpace; alphaMode: string; resourceId: string }[] = [];
+  for (const resource of resources.values()) {
+    if (resource.kind !== "temporary" && resource.kind !== "target") continue;
+    const producerIndex = resource.producerPassId ? resultPassIndex.get(resource.producerPassId) ?? 0 : 0;
+    const consumers = useIndexes.get(resource.id) ?? [];
+    const lastUse = Math.max(producerIndex, ...consumers);
+    const reusable = allocated.find((entry) => entry.lastUse < producerIndex
+      && entry.width === resource.width
+      && entry.height === resource.height
+      && entry.format === resource.format
+      && entry.colorSpace === resource.colorSpace
+      && entry.alphaMode === resource.alphaMode);
+    const slot = reusable?.slot ?? allocated.length;
+    resource.allocation = { slot, firstUse: producerIndex, lastUse, ...(reusable ? { pingPongWith: reusable.resourceId } : {}) };
+    if (reusable) Object.assign(reusable, { lastUse, resourceId: resource.id });
+    else allocated.push({ slot, lastUse, width: resource.width, height: resource.height, format: resource.format, colorSpace: resource.colorSpace, alphaMode: resource.alphaMode, resourceId: resource.id });
+  }
+  const visibleArea = visible.reduce((total, node) => total + (node.kind === "particle"
+    ? scene.designSize[0] * scene.designSize[1]
+    : Math.max(0, node.size[0] * node.size[1])), 0);
+  return {
+    schemaVersion: 2, resources: [...resources.values()], passes: result, diagnostics,
+    coverage: {
+      visibleImageNodes: visible.length + unsupportedImages.length, graphVisibleNodes: visible.length,
+      visibleNodeCoverage: visible.length / Math.max(1, visible.length + unsupportedImages.length), estimatedVisibleArea: visibleArea,
+      graphArea, estimatedAreaCoverage: graphArea / Math.max(1, visibleArea), isolatedPrimaryLayers: scene.primaryLayerId && unsupportedImages.some((node) => node.id === scene.primaryLayerId) ? 1 : 0,
+      bypassedOptionalEffects,
+    },
+  };
+}

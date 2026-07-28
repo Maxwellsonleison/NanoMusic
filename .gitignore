@@ -51,6 +51,11 @@ src-tauri/.tauri/
 # Local working documents
 doc/
 
+# Absolute paths to locally available Wallpaper Engine fixtures and their
+# extracted conformance artifacts. They are intentionally never committed.
+tests/fixtures/local-scene-registry.json
+tests/.scene-fixtures/
+
 # Package manager lock files (optional, uncomment if not using version control)
 # bun.lock
 # pnpm-lock.yaml

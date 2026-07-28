@@ -1,14 +1,27 @@
 import * as THREE from "three";
 import type { PuppetModel } from "./scenePuppet.ts";
 
-function puppetBoneOrder(model: PuppetModel) {
+/**
+ * MDLA angles are composed in the same order as Wallpaper Engine's reference
+ * implementation: Z * Y * X.  Three's default `XYZ` produces the opposite
+ * multiplication order for general (non-axis-aligned) rotations and pulls
+ * independently skinned atlas pieces apart.
+ */
+export function puppetEulerToQuaternion(target: THREE.Quaternion, x: number, y: number, z: number) {
+  return target.setFromEuler(new THREE.Euler(x, y, z, "ZYX"));
+}
+
+function puppetBoneOrder(model: PuppetModel, hierarchy: "bind" | "animation") {
   const state = new Uint8Array(model.bones.length);
   const order: number[] = [];
   const visit = (boneIndex: number) => {
     if (state[boneIndex] === 2) return;
     if (state[boneIndex] === 1) throw new Error(`Puppet 骨骼 ${boneIndex} 构成循环父链`);
     state[boneIndex] = 1;
-    const parent = model.bones[boneIndex].parent;
+    const bone = model.bones[boneIndex];
+    const parent = hierarchy === "bind"
+      ? bone.bindParent ?? bone.parent
+      : bone.animationParent ?? bone.parent;
     if (parent >= 0) visit(parent);
     state[boneIndex] = 2;
     order.push(boneIndex);
@@ -22,10 +35,15 @@ export function createPuppetBindPose(model: PuppetModel) {
   // assembly is encoded by MDLA against this pose, so replacing it with frame
   // zero would leave old sheets in their deliberately scattered atlas layout.
   const localBindMatrices = model.bones.map(({ bindMatrix }) => new THREE.Matrix4().fromArray(bindMatrix));
-  const boneOrder = puppetBoneOrder(model);
+  const boneOrder = puppetBoneOrder(model, "bind");
+  // An MDLV0021 export may deliberately flatten the bind hierarchy while
+  // preserving an animation hierarchy. Skinning must still visit animated
+  // parents before their children even when the file's bone-array order does
+  // not happen to be topological.
+  const animationBoneOrder = puppetBoneOrder(model, "animation");
   const globalBindMatrices = model.bones.map(() => new THREE.Matrix4());
   for (const boneIndex of boneOrder) {
-    const parent = model.bones[boneIndex].parent;
+    const parent = model.bones[boneIndex].bindParent ?? model.bones[boneIndex].parent;
     if (parent >= 0) globalBindMatrices[boneIndex].multiplyMatrices(globalBindMatrices[parent], localBindMatrices[boneIndex]);
     else globalBindMatrices[boneIndex].copy(localBindMatrices[boneIndex]);
   }
@@ -34,7 +52,7 @@ export function createPuppetBindPose(model: PuppetModel) {
     if (Math.abs(matrix.determinant()) < 1e-8) throw new Error("Puppet bind matrix 不可逆");
     return matrix.invert();
   });
-  return { boneOrder, localBindMatrices, globalBindMatrices, inverseBindMatrices };
+  return { boneOrder, animationBoneOrder, localBindMatrices, globalBindMatrices, inverseBindMatrices };
 }
 
 export function calculatePuppetLayerBlendWeights(blends: readonly number[]) {
@@ -52,4 +70,37 @@ export function calculatePuppetLayerBlendWeights(blends: readonly number[]) {
     }
   }
   return { globalBlend, baseWeights, deltaWeights: safeBlends };
+}
+
+/**
+ * An MDAT attachment is a dynamic parent coordinate system. Scene children
+ * retain their authored local transform below that parent; replacing the
+ * child transform with the attachment alone loses its editor-authored pivot
+ * and origin.
+ */
+export function composePuppetAttachmentLocal(attachmentLocal: THREE.Matrix4, childAuthoredLocal: THREE.Matrix4) {
+  return attachmentLocal.clone().multiply(childAuthoredLocal);
+}
+
+export type PuppetLayerPlayback = "running" | "paused" | "stopped";
+export type PuppetLayerClock = { playback: PuppetLayerPlayback; elapsedSeconds: number };
+
+/**
+ * Animation layers own a playback cursor. A Scene clock may continue while a
+ * particular layer is paused or stopped, so layers cannot be sampled from one
+ * shared elapsed value.
+ */
+export function advancePuppetLayerClock(clock: PuppetLayerClock, deltaSeconds: number, rate: number): PuppetLayerClock {
+  if (clock.playback !== "running") return clock;
+  const safeDelta = Number.isFinite(deltaSeconds) ? Math.max(0, deltaSeconds) : 0;
+  const safeRate = Number.isFinite(rate) ? Math.max(0, rate) : 0;
+  return { ...clock, elapsedSeconds: clock.elapsedSeconds + safeDelta * safeRate };
+}
+
+/** Applies the documented per-layer play/pause/stop cursor semantics. */
+export function setPuppetLayerClockPlayback(clock: PuppetLayerClock, playback: PuppetLayerPlayback, frameSeconds?: number): PuppetLayerClock {
+  const elapsedSeconds = Number.isFinite(frameSeconds)
+    ? Math.max(0, frameSeconds!)
+    : playback === "stopped" ? 0 : clock.elapsedSeconds;
+  return { playback, elapsedSeconds };
 }

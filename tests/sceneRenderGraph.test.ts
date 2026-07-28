@@ -1,0 +1,508 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+
+import { parseSceneIr } from "../src/lib/scene/sceneIr.ts";
+import { compileRenderGraph } from "../src/lib/scene/sceneRenderGraph.ts";
+
+const manifest = {
+  assets: [{ path: "materials/base.tex", texture: { width: 320, height: 180, channelLayout: "rgba", colorSpace: "srgb", alphaMode: "straight" } }],
+  dependencies: {
+    nodes: [{ id: "base", materials: ["materials/base.json"], compatibility: "fully-supported" }],
+    materials: [{
+      path: "materials/base.json", blendMode: "translucent", textures: [{ path: "materials/base.tex", slot: "pass0[0]" }],
+      shaders: [{ path: "generic.frag", source: "builtin", role: "layer-required" }],
+      passes: [{ index: 0, shader: "generic", blendMode: "translucent", textures: [{ path: "materials/base.tex", slot: "pass0[0]" }], combos: ["spritesheet"], constants: { opacity: 1 }, clear: false, target: undefined, colorSpace: "srgb" }],
+      referencedByNodes: ["base"],
+    }],
+  },
+} as never;
+
+test("compiles base, effect and final passes into a resource graph with temporary allocations", () => {
+  const scene = parseSceneIr({ general: { orthogonalprojection: { width: 320, height: 180 } }, objects: [{ id: "base", image: "models/base.json", size: "320 180", effects: [{ file: "effects/swing/effect.json", passes: [{ constantshadervalues: { speed: 1 }, textures: [null, "masks/swing"] }] }] }] }, manifest);
+  const graph = compileRenderGraph(scene, manifest);
+  assert.deepEqual(graph.passes.map((pass) => pass.kind), ["copy", "base-texture", "copy", "tint", "opacity", "swing", "final-composite"]);
+  assert.equal(graph.passes[1]?.samplers[0]?.textureId, "materials/base.tex");
+  assert.ok(graph.resources.some((resource) => resource.kind === "temporary" && resource.allocation));
+  assert.equal(graph.coverage.visibleNodeCoverage, 1);
+});
+
+test("compiles solid and passthrough models as generated/captured resources", () => {
+  const virtualManifest = {
+    assets: [],
+    dependencies: {
+      materials: [],
+      nodes: [
+        { id: "solid", model: { kind: "solid-layer", source: "builtin", solidLayer: true, fullscreen: false, passthrough: false, autosize: false, noPadding: false }, materials: [], shaders: [], effects: [], compatibility: "fully-supported" },
+        { id: "composite", model: { kind: "scene-composite", source: "builtin", solidLayer: false, fullscreen: false, passthrough: true, autosize: false, noPadding: false }, materials: [], shaders: [], effects: [], compatibility: "fully-supported" },
+      ],
+    },
+  } as never;
+  const scene = parseSceneIr({
+    general: { orthogonalprojection: { width: 320, height: 180 } },
+    objects: [
+      { id: "solid", image: "models/util/solidlayer.json", size: "320 180", color: "0.2 0.3 0.4" },
+      { id: "composite", image: "models/util/composelayer.json", size: "160 90", origin: "160 90 0" },
+    ],
+  }, virtualManifest);
+  const graph = compileRenderGraph(scene, virtualManifest);
+  const solid = graph.passes.find((pass) => pass.kind === "solid-color");
+  const capture = graph.passes.find((pass) => pass.kind === "scene-capture");
+  assert.equal(solid?.supported, true);
+  assert.equal(capture?.supported, true);
+  assert.deepEqual(capture?.inputs, ["scene:color:1"]);
+  assert.equal(capture?.constants.capture, "region");
+  assert.equal(graph.resources.filter((resource) => resource.kind === "external-texture").length, 0);
+  assert.ok(!graph.diagnostics.some((diagnostic) => diagnostic.code === "RenderGraphCycle"));
+});
+
+test("compiles a dynamically visible capture from its authored default state", () => {
+  const virtualManifest = {
+    assets: [],
+    dependencies: {
+      materials: [],
+      nodes: [{ id: "project", model: { kind: "project-composite", source: "builtin", solidLayer: false, fullscreen: true, passthrough: true, autosize: true, noPadding: true }, materials: [], shaders: [], effects: [], compatibility: "fully-supported" }],
+    },
+  } as never;
+  const scene = parseSceneIr({
+    general: { orthogonalprojection: { width: 320, height: 180 } },
+    objects: [{ id: "project", image: "models/util/projectlayer.json", visible: { script: "return value", value: true }, size: "320 180" }],
+  }, virtualManifest);
+  const graph = compileRenderGraph(scene, virtualManifest);
+  assert.equal(graph.passes.some((pass) => pass.nodeId === "project" && pass.kind === "scene-capture"), true);
+});
+
+test("retains an unsupported post-material pass without blocking a verified base node", () => {
+  const source = {
+    general: { orthogonalprojection: { width: 320, height: 180 } },
+    objects: [{ id: "puppet", image: "models/puppet.json", size: "320 180" }],
+  };
+  const postMaterialManifest = {
+    assets: [{ path: "materials/base.tex", texture: { width: 320, height: 180, channelLayout: "rgba", colorSpace: "srgb", alphaMode: "straight" } }],
+    dependencies: {
+      nodes: [{ id: "puppet", puppetPath: "models/puppet.mdl", materials: ["materials/base.json", "materials/workshop/effect.json"], compatibility: "base-layer-only" }],
+      materials: [
+        { path: "materials/base.json", blendMode: "translucent", textures: [{ path: "materials/base.tex", slot: "pass0[0]" }], shaders: [{ path: "shaders/genericimage4.frag", source: "builtin", role: "layer-required" }], passes: [{ index: 0, shader: "genericimage4", blendMode: "translucent", textures: [{ path: "materials/base.tex", slot: "pass0[0]" }], combos: [] }], referencedByNodes: ["puppet"] },
+        { path: "materials/workshop/effect.json", blendMode: "normal", textures: [], shaders: [{ path: "shaders/workshop/effect.frag", source: "package", role: "layer-required" }], passes: [{ index: 0, shader: "workshop/effect", blendMode: "normal", textures: [], combos: ["MASK"], constants: { amount: .5 } }], referencedByNodes: ["puppet"] },
+      ],
+    },
+  } as never;
+  const graph = compileRenderGraph(parseSceneIr(source, postMaterialManifest), postMaterialManifest);
+  const effectPass = graph.passes.find((pass) => pass.sourceShader === "workshop/effect");
+  assert.equal(effectPass?.supported, false);
+  assert.equal(effectPass?.blocksNode, false);
+  assert.deepEqual(effectPass?.combos, ["MASK"]);
+  assert.equal(effectPass?.constants.amount, .5);
+  assert.ok(graph.diagnostics.some((diagnostic) => diagnostic.code === "RenderGraphPassUnsupported"));
+});
+
+test("does not compile a disabled effect dependency as an independent material stage", () => {
+  const hiddenEffectManifest = structuredClone(manifest) as any;
+  hiddenEffectManifest.dependencies.materials.push({
+    path: "materials/effects/tint.json", blendMode: "normal", textures: [],
+    shaders: [{ path: "shaders/effects/tint.frag", source: "package", role: "ignorable-effect" }],
+    passes: [{ index: 0, shader: "effects/tint", blendMode: "normal", textures: [], combos: [], constants: {} }],
+    referencedByNodes: ["base"],
+  });
+  hiddenEffectManifest.dependencies.effects = [{
+    path: "effects/tint/effect.json", framebuffers: [],
+    passes: [{ index: 0, material: "materials/effects/tint.json", compose: false, binds: [] }], dependencies: [],
+  }];
+  hiddenEffectManifest.dependencies.nodes[0].materials.push("materials/effects/tint.json");
+  hiddenEffectManifest.dependencies.nodes[0].effects = [{ index: 0, file: "effects/tint/effect.json", visible: false, passes: [] }];
+  const scene = parseSceneIr({
+    general: { orthogonalprojection: { width: 320, height: 180 } },
+    objects: [{ id: "base", image: "models/base.json", size: "320 180", effects: [{ file: "effects/tint/effect.json", visible: false }] }],
+  }, hiddenEffectManifest);
+  const graph = compileRenderGraph(scene, hiddenEffectManifest);
+  assert.equal(graph.passes.some((pass) => pass.sourceShader === "effects/tint"), false);
+  assert.equal(graph.passes.find((pass) => pass.nodeId === "base" && pass.kind === "final-composite")?.supported, true);
+});
+
+test("maps the allow-listed WaterWaves shader profile to a UV graph adapter", () => {
+  const source = {
+    general: { orthogonalprojection: { width: 320, height: 180 } },
+    objects: [{ id: "puppet", image: "models/puppet.json", size: "320 180" }],
+  };
+  const waterWaveManifest = {
+    assets: [{ path: "materials/base.tex", texture: { width: 320, height: 180, channelLayout: "rgba", colorSpace: "srgb", alphaMode: "straight" } }],
+    dependencies: {
+      nodes: [{ id: "puppet", puppetPath: "models/puppet.mdl", materials: ["materials/base.json", "materials/effects/waterwaves.json"], compatibility: "base-layer-only" }],
+      materials: [
+        { path: "materials/base.json", blendMode: "translucent", textures: [{ path: "materials/base.tex", slot: "pass0[0]" }], shaders: [{ path: "shaders/genericimage4.frag", source: "builtin", role: "layer-required" }], passes: [{ index: 0, shader: "genericimage4", blendMode: "translucent", textures: [{ path: "materials/base.tex", slot: "pass0[0]" }], combos: [] }], referencedByNodes: ["puppet"] },
+        { path: "materials/effects/waterwaves.json", blendMode: "normal", textures: [], shaders: [{ path: "shaders/waterwaves.frag", source: "package", role: "layer-required" }], passes: [{ index: 0, shader: "effects/waterwaves", blendMode: "normal", textures: [], combos: [], constants: {} }], referencedByNodes: ["puppet"] },
+      ],
+    },
+  } as never;
+  const graph = compileRenderGraph(parseSceneIr(source, waterWaveManifest), waterWaveManifest);
+  const pass = graph.passes.find((candidate) => candidate.sourceShader === "effects/waterwaves");
+  assert.equal(pass?.kind, "uv-displacement");
+  assert.equal(pass?.supported, true);
+  assert.equal(pass?.blocksNode, false);
+});
+
+test("retains the strict multi-stage-wave mask contract as an executable graph pass", () => {
+  const scene = parseSceneIr({
+    general: { orthogonalprojection: { width: 320, height: 180 } },
+    objects: [{ id: "base", image: "models/base.json", size: "320 180", effects: [{
+      file: "not-used-for-dispatch.json",
+      passes: [{ combos: { FEATHER: 0, GLOBAL_ROTATION: 1, TIMEOFFSET: 0 }, textures: [null, "masks/wave"], constantshadervalues: {
+        center1: "0 0", center2: "1 1", size1: 0.2, size2: 0.4, speed: 6, scale: 8, exponent: 1, strength: 0.2, directionOffset: 0,
+      } }],
+    }] }],
+  }, manifest);
+  const graph = compileRenderGraph(scene, manifest);
+  const pass = graph.passes.find((candidate) => candidate.kind === "multi-stage-wave");
+  assert.equal(pass?.supported, true);
+  assert.equal(pass?.samplers[0]?.textureId, "materials/masks/wave.tex");
+  assert.equal(pass?.samplers[0]?.colorSpace, "data");
+});
+
+test("retains every isolated material pass for inspection without executing an arbitrary sampler", () => {
+  const unsupportedManifest = {
+    ...manifest,
+    dependencies: {
+      nodes: [{ id: "unsafe", materials: ["materials/unsafe.json"], compatibility: "base-layer-only" }],
+      materials: [{ path: "materials/unsafe.json", blendMode: "normal", textures: [{ path: "materials/base.tex", slot: "pass0[0]" }], shaders: [{ path: "custom.frag", source: "package", role: "layer-required" }], passes: [
+        { index: 0, shader: "custom", blendMode: "normal", textures: [{ path: "materials/base.tex", slot: "pass0[0]" }], combos: [], constants: { threshold: 0.2 }, clear: [0, 0, 0, 0], target: "_rt_a", colorSpace: "linear" },
+        { index: 1, shader: "custom2", blendMode: "additive", textures: [{ path: "materials/base.tex", slot: "pass1[0]" }], combos: ["bloom"], constants: {}, clear: false, input: "_rt_a", target: "_rt_b", colorSpace: "srgb" },
+      ], referencedByNodes: ["unsafe"] }],
+    },
+  } as never;
+  const scene = parseSceneIr({ objects: [{ id: "unsafe", image: "models/unsafe.json", size: "320 180" }] }, unsupportedManifest);
+  const graph = compileRenderGraph(scene, unsupportedManifest);
+  const isolated = graph.passes.filter((pass) => pass.kind === "unsupported");
+  assert.equal(isolated.length, 2);
+  assert.equal(isolated[1]?.constants.threshold, undefined);
+  assert.equal(isolated[0]?.target, "_rt_a");
+  assert.equal(isolated[0]?.sourceMaterialPath, "materials/unsafe.json");
+  assert.equal(isolated[1]?.input, "_rt_a");
+  assert.ok(graph.resources.some((resource) => resource.kind === "target" && resource.allocation));
+  assert.ok(graph.diagnostics.some((item) => item.code === "RenderGraphNodeIsolated"));
+});
+
+test("models image colorBlendMode as an explicit framebuffer pass instead of source-over", () => {
+  const scene = parseSceneIr({
+    general: { orthogonalprojection: { width: 320, height: 180 } },
+    objects: [{ id: "base", image: "models/base.json", size: "320 180", colorBlendMode: 31 }],
+  }, manifest);
+  const graph = compileRenderGraph(scene, manifest);
+  const pass = graph.passes.find((candidate) => candidate.kind === "color-blend");
+  assert.equal(pass?.supported, true);
+  assert.equal(pass?.colorBlendMode, 31);
+  assert.equal(pass?.sourceShader, "genericimage2/effectpassthrough");
+  assert.equal(pass?.inputs[1], "scene:color:0");
+  assert.equal(pass?.output, "scene:color:1");
+  assert.equal(pass?.feedback, "ping-pong");
+  assert.ok(graph.diagnostics.some((item) => item.code === "RenderGraphColorBlendMapped"));
+});
+
+test("executes only verified image color blend equations with SceneColor ping-pong", () => {
+  const scene = parseSceneIr({
+    general: { orthogonalprojection: { width: 320, height: 180 } },
+    objects: [{ id: "base", image: "models/base.json", size: "320 180", colorBlendMode: 2 }],
+  }, manifest);
+  const graph = compileRenderGraph(scene, manifest);
+  const pass = graph.passes.find((candidate) => candidate.kind === "color-blend");
+  assert.equal(pass?.supported, true);
+  assert.equal(pass?.blocksNode, false);
+  assert.equal(pass?.feedback, "ping-pong");
+  assert.ok(graph.diagnostics.some((item) => item.code === "RenderGraphColorBlendMapped"));
+});
+
+test("an unsupported image blend drops only its node and preserves SceneColor for following layers", () => {
+  const twoNodeManifest = {
+    ...manifest,
+    dependencies: {
+      ...manifest.dependencies,
+      nodes: [
+        ...manifest.dependencies.nodes,
+        { id: "top", materials: ["materials/base.json"], compatibility: "fully-supported" },
+      ],
+    },
+  } as never;
+  const scene = parseSceneIr({
+    general: { orthogonalprojection: { width: 320, height: 180 } },
+    objects: [
+      { id: "base", image: "models/base.json", size: "320 180", colorBlendMode: 30 },
+      { id: "top", image: "models/base.json", size: "320 180" },
+    ],
+  }, twoNodeManifest);
+  const graph = compileRenderGraph(scene, twoNodeManifest);
+  const unsupportedBlend = graph.passes.find((pass) => pass.id === "pass:base:color-blend");
+  const followingComposite = graph.passes.find((pass) => pass.id === "pass:top:final");
+  assert.equal(unsupportedBlend?.supported, false);
+  assert.equal(followingComposite?.supported, true);
+  assert.equal(followingComposite?.inputs[1], "scene:color:0");
+});
+
+test("versions scene output for deterministic compositing instead of multiple writers", () => {
+  const twoNodeManifest = {
+    ...manifest,
+    dependencies: {
+      ...manifest.dependencies,
+      nodes: [
+        ...manifest.dependencies.nodes,
+        { id: "top", materials: ["materials/base.json"], compatibility: "fully-supported" },
+      ],
+    },
+  } as never;
+  const scene = parseSceneIr({
+    general: { orthogonalprojection: { width: 320, height: 180 } },
+    objects: [
+      { id: "base", image: "models/base.json", size: "320 180" },
+      { id: "top", image: "models/base.json", size: "160 90" },
+    ],
+  }, twoNodeManifest);
+  const graph = compileRenderGraph(scene, twoNodeManifest);
+  const finals = graph.passes.filter((pass) => pass.kind === "final-composite");
+  assert.deepEqual(finals.map((pass) => pass.output), ["scene:color:1", "scene:color:2"]);
+  assert.deepEqual(finals.map((pass) => pass.inputs[1]), ["scene:color:0", "scene:color:1"]);
+  assert.ok(graph.passes.find((pass) => pass.id === "pass:scene:clear"));
+});
+
+test("compiles authored effect FBO routing with immutable previous and versioned targets", () => {
+  const effectMaterials = ["downsample", "gaussian-x", "gaussian-y", "combine"].map((name) => ({
+    path: `materials/effects/${name}.json`,
+    blendMode: "disabled",
+    textures: [],
+    shaders: [{ path: `shaders/effects/${name}.frag`, source: "package", role: "effect" }],
+    passes: [{ index: 0, shader: `effects/${name}`, blendMode: "disabled", textures: [], combos: { KERNEL: name.startsWith("gaussian") ? 1 : 0 }, constants: {} }],
+    referencedByNodes: ["base"],
+  }));
+  const effectManifest = {
+    ...manifest,
+    dependencies: {
+      ...manifest.dependencies,
+      materials: [...manifest.dependencies.materials, ...effectMaterials],
+      effects: [{
+        path: "effects/localcontrast/effect.json",
+        framebuffers: [
+          { name: "_rt_QuarterCompoBuffer1", scale: 4, format: "rgba8888" },
+          { name: "_rt_QuarterCompoBuffer2", scale: 4, format: "rgba8888" },
+        ],
+        passes: [
+          { index: 0, material: "materials/effects/downsample.json", target: "_rt_QuarterCompoBuffer1", compose: false, binds: [{ index: 0, name: "previous" }] },
+          { index: 1, material: "materials/effects/gaussian-x.json", target: "_rt_QuarterCompoBuffer2", compose: false, binds: [{ index: 0, name: "_rt_QuarterCompoBuffer1" }] },
+          { index: 2, material: "materials/effects/gaussian-y.json", target: "_rt_QuarterCompoBuffer1", compose: false, binds: [{ index: 0, name: "_rt_QuarterCompoBuffer2" }] },
+          { index: 3, material: "materials/effects/combine.json", compose: false, binds: [{ index: 0, name: "_rt_QuarterCompoBuffer1" }, { index: 2, name: "previous" }] },
+        ],
+        dependencies: [],
+      }],
+      nodes: [{
+        ...manifest.dependencies.nodes[0],
+        materials: ["materials/base.json", ...effectMaterials.map((material) => material.path)],
+        effects: [{ index: 0, file: "effects/localcontrast/effect.json", passes: [{ index: 3, combos: { SHARPEN: 1 }, constants: { amount: 0.6 }, textures: [], userTextures: [] }] }],
+      }],
+    },
+  } as never;
+  const scene = parseSceneIr({
+    general: { orthogonalprojection: { width: 320, height: 180 } },
+    objects: [{ id: "base", image: "models/base.json", size: "320 180", effects: [{ file: "effects/localcontrast/effect.json" }] }],
+  }, effectManifest);
+  const graph = compileRenderGraph(scene, effectManifest);
+  const authored = graph.passes.filter((pass) => pass.sourceEffectPath === "effects/localcontrast/effect.json");
+  assert.equal(graph.schemaVersion, 2);
+  assert.equal(authored.length, 4);
+  assert.equal(authored[0]?.binds?.[0]?.resourceId, authored[0]?.originalEffectInput);
+  assert.equal(authored[3]?.binds?.[1]?.resourceId, authored[3]?.originalEffectInput);
+  assert.notEqual(authored[3]?.binds?.[0]?.resourceId, authored[3]?.originalEffectInput);
+  assert.equal((authored[3]?.combos as Record<string, unknown>).SHARPEN, 1);
+  assert.equal(authored[3]?.constants.amount, 0.6);
+  const quarterTargets = graph.resources.filter((resource) => resource.logicalName?.startsWith("_rt_Quarter"));
+  assert.ok(quarterTargets.length >= 3);
+  assert.ok(quarterTargets.every((resource) => resource.width === 80 && resource.height === 45));
+  assert.deepEqual(
+    graph.resources.filter((resource) => resource.logicalName === "_rt_QuarterCompoBuffer1").map((resource) => resource.version),
+    [1, 2],
+  );
+  assert.equal(graph.diagnostics.some((diagnostic) => diagnostic.code === "RenderGraphInputMissing"), false);
+});
+
+test("accepts only the verified tiled-LUT shader interface", () => {
+  const lutMaterial = {
+    path: "materials/package/effects/lut.json",
+    blendMode: "normal",
+    textures: [],
+    shaders: [{ path: "shaders/package/effects/lut_loader.frag", source: "package", role: "effect" }],
+    passes: [{ index: 0, shader: "package/effects/lut_loader", blendMode: "normal", textures: [], combos: {}, constants: {} }],
+    referencedByNodes: ["project"],
+  };
+  const lutManifest = {
+    assets: [{ path: "materials/lut.tex", texture: { width: 512, height: 512, channelLayout: "rgba", colorSpace: "srgb", alphaMode: "straight" } }],
+    dependencies: {
+      materials: [lutMaterial],
+      effects: [{ path: "effects/lut/effect.json", framebuffers: [], passes: [{ index: 0, material: lutMaterial.path, compose: false, binds: [{ index: 0, name: "previous" }] }], dependencies: [] }],
+      nodes: [{
+        id: "project",
+        model: { kind: "project-composite", source: "builtin", solidLayer: false, fullscreen: true, passthrough: true, autosize: true, noPadding: true },
+        materials: [lutMaterial.path], shaders: [], compatibility: "base-layer-only",
+        effects: [{ index: 0, file: "effects/lut/effect.json", passes: [{ index: 0, combos: { QUAD_SIZE: 64 }, constants: { multiply1: 1, tc: 0 }, textures: [{ path: "materials/lut.tex", slot: "pass0[1]" }], userTextures: [] }] }],
+      }],
+    },
+  } as never;
+  const source = { general: { orthogonalprojection: { width: 320, height: 180 } }, objects: [{ id: "project", image: "models/util/projectlayer.json", size: "320 180", effects: [{ file: "effects/lut/effect.json", passes: [{ combos: { QUAD_SIZE: 64 }, constantshadervalues: { multiply1: 1, tc: 0 }, textures: [null, "lut"] }] }] }] };
+  const graph = compileRenderGraph(parseSceneIr(source, lutManifest), lutManifest);
+  const lutPass = graph.passes.find((pass) => pass.nodeId === "project" && pass.sourceShader === "package/effects/lut_loader");
+  assert.equal(lutPass?.kind, "lut-color-grade");
+  assert.equal(lutPass?.supported, true);
+  assert.equal(lutPass?.samplers[0]?.textureId, "materials/lut.tex");
+
+  const wrongSize = structuredClone(lutManifest) as any;
+  wrongSize.assets[0].texture.width = 256;
+  const rejected = compileRenderGraph(parseSceneIr(source, wrongSize), wrongSize).passes.find((pass) => pass.sourceShader === "package/effects/lut_loader");
+  assert.equal(rejected?.supported, false);
+});
+
+test("accepts only the verified procedural Worley shader interface", () => {
+  const material = {
+    path: "materials/package/effects/clouds.json",
+    blendMode: "normal",
+    textures: [],
+    shaders: [{ path: "shaders/package/effects/procedural_noise.frag", source: "package", role: "effect" }],
+    passes: [{ index: 0, shader: "package/effects/procedural_noise", blendMode: "normal", textures: [], combos: {}, constants: {} }],
+    referencedByNodes: ["clouds"],
+  };
+  const combos = {
+    AA_CATEGORY: 0, AB_TYPECOLOR: 3, PERSPSWITCH: 1, WORLEYMIX: 1, WRITEALPHA: 1,
+    LAYERED: 0, AC_COLORMODE: 0, BLENDMODE: 0, F_TRANSPARENCY: 0, AD_PERSPECTIVE: 1, TILE: 0,
+  };
+  const constants = Object.fromEntries([
+    "Color high", "Color low", "Depth fade", "Exponent", "Fractal influence", "Fractal scaling", "Fractals", "Gradient",
+    "Magnitude", "Offset", "Opacity", "Scale", "Seed", "Thresholds", "Thresholds offset", "animationspeed",
+    "point0", "point1", "point2", "point3", "scrollirection", "scrollspeed",
+  ].map((name) => [name, 1]));
+  const proceduralManifest = {
+    assets: [],
+    dependencies: {
+      materials: [material],
+      effects: [{ path: "effects/clouds/effect.json", framebuffers: [], passes: [{ index: 0, material: material.path, compose: false, binds: [{ index: 0, name: "previous" }] }], dependencies: [] }],
+      nodes: [{
+        id: "clouds",
+        model: { kind: "scene-composite", source: "builtin", solidLayer: false, fullscreen: false, passthrough: true, autosize: true, noPadding: true },
+        materials: [material.path], shaders: [], compatibility: "base-layer-only",
+        effects: [{ index: 0, file: "effects/clouds/effect.json", passes: [{ index: 0, combos, constants, textures: [], userTextures: [] }] }],
+      }],
+    },
+  } as never;
+  const source = {
+    general: { orthogonalprojection: { width: 320, height: 180 } },
+    objects: [{ id: "clouds", image: "models/util/composelayer.json", size: "320 180", effects: [{ file: "effects/clouds/effect.json", passes: [{ combos, constantshadervalues: constants }] }] }],
+  };
+  const graph = compileRenderGraph(parseSceneIr(source, proceduralManifest), proceduralManifest);
+  const pass = graph.passes.find((candidate) => candidate.nodeId === "clouds" && candidate.sourceShader === "package/effects/procedural_noise");
+  assert.equal(pass?.kind, "procedural-worley");
+  assert.equal(pass?.supported, true);
+
+  const rejectedManifest = structuredClone(proceduralManifest) as any;
+  rejectedManifest.dependencies.nodes[0].effects[0].passes[0].combos.AB_TYPECOLOR = 2;
+  const rejected = compileRenderGraph(parseSceneIr(source, rejectedManifest), rejectedManifest).passes.find((candidate) => candidate.sourceShader === "package/effects/procedural_noise");
+  assert.equal(rejected?.supported, false);
+});
+
+test("routes only verified genericparticle color and refract interfaces through the graph", () => {
+  const particleMaterial = {
+    path: "materials/particles/rain.json",
+    blendMode: "additive",
+    textures: [{ path: "materials/particles/drop.tex", slot: "pass0[0]" }],
+    shaders: [{ path: "shaders/genericparticle.frag", source: "builtin", role: "layer-required" }],
+    passes: [{ index: 0, shader: "genericparticle", blendMode: "additive", textures: [{ path: "materials/particles/drop.tex", slot: "pass0[0]" }], combos: {}, constants: {} }],
+    referencedByNodes: [],
+  };
+  const particleManifest = {
+    assets: [{ path: "materials/particles/drop.tex", texture: { width: 64, height: 64, channelLayout: "rgba", colorSpace: "srgb", alphaMode: "straight" } }],
+    dependencies: { materials: [particleMaterial], effects: [], nodes: [] },
+  } as never;
+  const presetPath = "particles/presets/rain.json";
+  const preset = {
+    material: particleMaterial.path, maxcount: 64,
+    renderer: [{ name: "spritetrail", length: 0.1, minlength: 1, maxlength: 4 }],
+    emitter: [{ name: "sphererandom", rate: 20, distancemin: 0, distancemax: 100 }],
+    initializer: [{ name: "lifetimerandom", min: 1, max: 2 }, { name: "sizerandom", min: 2, max: 4 }],
+    operator: [{ name: "movement", gravity: "0 -10 0" }],
+  };
+  const source = { general: { orthogonalprojection: { width: 320, height: 180 } }, objects: [{ id: "rain", particle: presetPath }] };
+  const graph = compileRenderGraph(parseSceneIr(source, particleManifest, { [presetPath]: preset }), particleManifest);
+  const pass = graph.passes.find((candidate) => candidate.nodeId === "rain");
+  assert.equal(pass?.kind, "particle-sprite");
+  assert.equal(pass?.supported, true);
+  assert.equal(pass?.samplers[0]?.textureId, "materials/particles/drop.tex");
+  assert.equal(pass?.feedback, "ping-pong");
+
+  const refractManifest = structuredClone(particleManifest) as any;
+  const material = refractManifest.dependencies.materials[0];
+  material.passes[0].combos = { REFRACT: 1 };
+  material.passes[0].constants = { ui_editor_properties_refract_amount: 0.05 };
+  material.passes[0].textures.push({ path: "materials/particles/drop-normal.tex", slot: "pass0[1]" });
+  material.textures.push({ path: "materials/particles/drop-normal.tex", slot: "pass0[1]" });
+  refractManifest.assets.push({ path: "materials/particles/drop-normal.tex", texture: { width: 64, height: 64, channelLayout: "rg", colorSpace: "linear", alphaMode: "straight" } });
+  const refract = compileRenderGraph(parseSceneIr(source, refractManifest, { [presetPath]: preset }), refractManifest).passes.find((candidate) => candidate.nodeId === "rain");
+  assert.equal(refract?.kind, "particle-refract");
+  assert.equal(refract?.supported, true);
+  assert.deepEqual(refract?.samplers.map((sampler) => sampler.textureId), ["materials/particles/drop.tex", "materials/particles/drop-normal.tex"]);
+
+  const unsupportedManifest = structuredClone(refractManifest) as any;
+  unsupportedManifest.dependencies.materials[0].passes[0].combos.LIGHTING = 1;
+  const rejected = compileRenderGraph(parseSceneIr(source, unsupportedManifest, { [presetPath]: preset }), unsupportedManifest).passes.find((candidate) => candidate.nodeId === "rain");
+  assert.equal(rejected?.supported, false);
+});
+
+test("executes canonical compose plus refraction only when SceneColor is proven transparent", () => {
+  const refractMaterial = {
+    path: "materials/effects/refract.json",
+    blendMode: "normal",
+    textures: [{ path: "materials/effects/refractnormal.tex", slot: "pass0[1]" }],
+    shaders: [{ path: "shaders/effects/refract.frag", source: "package", role: "ignorable-effect" }],
+    passes: [{ index: 0, shader: "effects/refract", blendMode: "normal", textures: [{ path: "materials/effects/refractnormal.tex", slot: "pass0[1]" }], combos: {}, constants: {} }],
+    referencedByNodes: ["base", "top"],
+  };
+  const effectInstance = {
+    index: 0,
+    file: "effects/refraction/effect.json",
+    passes: [{ index: 1, constants: { scale: "0.5 0.5", strength: 0.25 }, textures: [{ path: "materials/effects/refractnormal.tex", slot: "pass1[1]" }], userTextures: [], combos: {} }],
+  };
+  const effectManifest = {
+    ...manifest,
+    assets: [...manifest.assets, { path: "materials/effects/refractnormal.tex", texture: { width: 64, height: 64, channelLayout: "rg", colorSpace: "linear", alphaMode: "straight" } }],
+    dependencies: {
+      ...manifest.dependencies,
+      materials: [...manifest.dependencies.materials, refractMaterial],
+      effects: [{
+        path: "effects/refraction/effect.json",
+        framebuffers: [],
+        passes: [
+          { index: 0, material: "materials/util/effectcomposebackground.json", compose: true, binds: [] },
+          { index: 1, material: "materials/effects/refract.json", compose: false, binds: [] },
+        ],
+        dependencies: [],
+      }],
+      nodes: [
+        { ...manifest.dependencies.nodes[0], materials: ["materials/base.json", "materials/effects/refract.json"], effects: [effectInstance] },
+        { id: "top", materials: ["materials/base.json", "materials/effects/refract.json"], effects: [effectInstance], compatibility: "base-layer-only" },
+      ],
+    },
+  } as never;
+  const scene = parseSceneIr({
+    general: { orthogonalprojection: { width: 320, height: 180 } },
+    objects: [
+      { id: "base", image: "models/base.json", size: "320 180", effects: [{ file: "effects/refraction/effect.json", passes: [{}, { constantshadervalues: { scale: "0.5 0.5", strength: 0.25 }, textures: [null, "effects/refractnormal"] }] }] },
+      { id: "top", image: "models/base.json", size: "320 180", effects: [{ file: "effects/refraction/effect.json", passes: [{}, { constantshadervalues: { scale: "0.5 0.5", strength: 0.25 }, textures: [null, "effects/refractnormal"] }] }] },
+    ],
+  }, effectManifest);
+  const graph = compileRenderGraph(scene, effectManifest);
+  const baseEffectPasses = graph.passes.filter((pass) => pass.nodeId === "base" && pass.sourceEffectPath === "effects/refraction/effect.json");
+  assert.deepEqual(baseEffectPasses.map((pass) => [pass.kind, pass.supported]), [
+    ["effect-compose", true],
+    ["refraction", true],
+  ]);
+  assert.equal(baseEffectPasses[1]?.inputs[0], baseEffectPasses[0]?.output);
+  assert.equal(graph.passes.find((pass) => pass.id === "pass:base:final")?.inputs[0], baseEffectPasses[1]?.output);
+
+  const topEffectPasses = graph.passes.filter((pass) => pass.nodeId === "top" && pass.sourceEffectPath === "effects/refraction/effect.json");
+  assert.deepEqual(topEffectPasses.map((pass) => [pass.kind, pass.supported]), [
+    ["unsupported", false],
+    // Capability propagation must also isolate a downstream shader adapter
+    // whose authored input came from the unsupported compose pass.
+    ["refraction", false],
+  ]);
+  assert.notEqual(graph.passes.find((pass) => pass.id === "pass:top:final")?.inputs[0], topEffectPasses[1]?.output);
+});

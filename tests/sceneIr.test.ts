@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { evaluateIrisOffset, evaluateProperty, evaluateScrollUv, evaluateSpriteSequenceFrame, isBuiltinEffectEnabled, parseSceneIr, partitionLocalShakeEffects, segmentOrderedLayerEffects } from "../src/lib/scene/sceneIr.ts";
+import { compileRenderGraph } from "../src/lib/scene/sceneRenderGraph.ts";
 
 const manifest = {
   dependencies: {
@@ -26,6 +27,150 @@ test("parses Wallpaper Engine string vectors and resolves the base texture", () 
   if (node.kind !== "image") return;
   assert.deepEqual(node.position, { kind: "constant", value: [4096, 2048, 0] });
   assert.equal(node.textureId, "materials/bg.tex");
+});
+
+test("maps engine virtual models without inventing an albedo texture", () => {
+  const virtualManifest = {
+    dependencies: {
+      materials: [],
+      nodes: [
+        { id: "solid", model: { kind: "solid-layer", source: "builtin", solidLayer: true, fullscreen: false, passthrough: false, autosize: false, noPadding: false }, materials: [], shaders: [], compatibility: "fully-supported" },
+        { id: "local", model: { kind: "scene-composite", source: "builtin", solidLayer: false, fullscreen: false, passthrough: true, autosize: false, noPadding: false }, materials: [], shaders: [], compatibility: "fully-supported" },
+        { id: "project", model: { kind: "project-composite", source: "builtin", solidLayer: false, fullscreen: true, passthrough: true, autosize: true, noPadding: true }, materials: [], shaders: [], compatibility: "fully-supported" },
+      ],
+    },
+  } as never;
+  const ir = parseSceneIr({
+    general: { orthogonalprojection: { width: 320, height: 180 } },
+    objects: [
+      { id: "solid", image: "models/util/solidlayer.json", origin: "20 30 0", size: "40 50", color: "0.2 0.3 0.4" },
+      { id: "local", image: "models/util/composelayer.json", origin: "100 90 0", size: "80 60", effects: [] },
+      { id: "project", image: "models/util/projectlayer.json", origin: "999 999 0", size: "1 1", effects: [] },
+    ],
+  }, virtualManifest);
+  assert.deepEqual(ir.nodes.map((node) => node.kind), ["solid-layer", "scene-composite", "scene-composite"]);
+  const project = ir.nodes[2];
+  assert.equal(project.kind, "scene-composite");
+  if (project.kind === "scene-composite") {
+    assert.equal(project.capture, "project");
+    assert.deepEqual(project.size, [320, 180]);
+    assert.deepEqual(project.position, { kind: "constant", value: [160, 90, 0] });
+  }
+  assert.ok(!ir.diagnostics.some((diagnostic) => diagnostic.code === "NodeTextureUnresolved"));
+});
+
+test("uses a local zero origin for a child image that omits its transform", () => {
+  const ir = parseSceneIr({
+    general: { orthogonalprojection: { width: 1920, height: 1080 } },
+    objects: [{ id: "parent", name: "Parent", origin: "960 540 0" }, { id: "16", parent: "parent", image: "models/bg.json", size: "1920 1080" }],
+  }, manifest);
+  const child = ir.nodes.find((node) => node.id === "16");
+  assert.equal(child?.kind, "image");
+  if (child?.kind === "image") assert.deepEqual(child.position, { kind: "constant", value: [0, 0, 0] });
+});
+
+test("isolates a multi-pass or data-texture material instead of displaying its mask as an opaque layer", () => {
+  const graphManifest = {
+    assets: [{ path: "materials/fullscreen-mask.tex", texture: { channelLayout: "r", width: 1920, height: 1080 } }],
+    dependencies: {
+      nodes: [{ id: "mask", materials: ["materials/fullscreen-mask.json"], compatibility: "base-layer-only" }],
+      materials: [{
+        path: "materials/fullscreen-mask.json",
+        blendMode: "normal",
+        textures: [{ path: "materials/fullscreen-mask.tex", slot: "pass0[0]" }],
+        shaders: [{ path: "shaders/fullscreen.frag", source: "package", role: "layer-required" }],
+        passes: [{ index: 0, shader: "shaders/fullscreen", blendMode: "normal", textures: [{ path: "materials/fullscreen-mask.tex", slot: "pass0[0]" }], combos: [], target: "_rt_composite" }],
+        referencedByNodes: ["mask"],
+      }],
+    },
+  } as never;
+  const ir = parseSceneIr({ objects: [{ id: "mask", image: "models/fullscreen-mask.json", size: "1920 1080" }] }, graphManifest);
+  assert.equal(ir.nodes[0]?.kind, "unsupported");
+  assert.ok(ir.diagnostics.some((diagnostic) => diagnostic.code === "NodeMaterialGraphRequired"));
+});
+
+test("retains a one-pass RGBA builtin material as a direct raster layer", () => {
+  const directManifest = {
+    assets: [{ path: "materials/bg.tex", texture: { channelLayout: "rgba", width: 1920, height: 1080 } }],
+    dependencies: {
+      nodes: [{ id: "bg", materials: ["materials/bg.json"], compatibility: "fully-supported" }],
+      materials: [{
+        path: "materials/bg.json",
+        blendMode: "translucent",
+        textures: [{ path: "materials/bg.tex", slot: "pass0[0]" }],
+        shaders: [{ path: "shaders/generic.vert", source: "builtin", role: "layer-required" }],
+        passes: [{ index: 0, shader: "generic", blendMode: "translucent", textures: [{ path: "materials/bg.tex", slot: "pass0[0]" }], combos: [], target: undefined }],
+        referencedByNodes: ["bg"],
+      }],
+    },
+  } as never;
+  const ir = parseSceneIr({ objects: [{ id: "bg", image: "models/bg.json", size: "1920 1080" }] }, directManifest);
+  assert.equal(ir.nodes[0]?.kind, "image");
+});
+
+test("keeps a one-texture genericimage4 LIGHTING/REFLECTION material as an explicit unlit base preview", () => {
+  const previewManifest = {
+    assets: [{ path: "materials/bg.tex", texture: { channelLayout: "rgba", width: 1920, height: 1080 } }],
+    dependencies: {
+      nodes: [{ id: "bg", materials: ["materials/bg.json"], compatibility: "supported-with-effect-fallback" }],
+      materials: [{
+        path: "materials/bg.json",
+        blendMode: "translucent",
+        textures: [{ path: "materials/bg.tex", slot: "pass0[0]" }],
+        shaders: [{ path: "shaders/genericimage4.frag", source: "builtin", role: "layer-required" }],
+        passes: [{
+          index: 0,
+          shader: "genericimage4",
+          blendMode: "translucent",
+          textures: [{ path: "materials/bg.tex", slot: "pass0[0]" }],
+          combos: ["LIGHTING", "REFLECTION"],
+          constants: { metallic: 0, roughness: 0 },
+        }],
+        referencedByNodes: ["bg"],
+      }],
+    },
+  } as never;
+  const ir = parseSceneIr({ objects: [{ id: "bg", image: "models/bg.json", size: "1920 1080" }] }, previewManifest);
+  assert.equal(ir.nodes[0]?.kind, "image");
+  assert.ok(ir.diagnostics.some((diagnostic) => diagnostic.code === "UnlitGenericLightingReflectionBasePreview"));
+});
+
+test("does not flatten genericimage4 lighting/reflection when PBR controls are non-zero", () => {
+  const ir = parseSceneIr({ objects: [{ id: "variant", image: "models/variant.json", size: "1920 1080" }] }, {
+    assets: [{ path: "materials/variant.tex", texture: { channelLayout: "rgba", width: 1920, height: 1080 } }],
+    dependencies: {
+      nodes: [{ id: "variant", materials: ["materials/variant.json"], compatibility: "fully-supported" }],
+      materials: [{
+        path: "materials/variant.json",
+        blendMode: "translucent",
+        textures: [{ path: "materials/variant.tex", slot: "pass0[0]" }],
+        shaders: [{ path: "shaders/genericimage4.frag", source: "builtin", role: "layer-required" }],
+        passes: [{
+          index: 0,
+          shader: "genericimage4",
+          blendMode: "translucent",
+          textures: [{ path: "materials/variant.tex", slot: "pass0[0]" }],
+          combos: ["lighting", "reflection"],
+          constants: { metallic: .25, roughness: 0 },
+        }],
+        referencedByNodes: ["variant"],
+      }],
+    },
+  } as never);
+  assert.equal(ir.nodes[0]?.kind, "unsupported");
+  assert.ok(ir.diagnostics.some((diagnostic) => diagnostic.message.includes("combo lighting, reflection")));
+});
+
+test("uses a decoded display preview for a verified single encoded base sampler only", () => {
+  const encodedManifest = {
+    assets: [{ path: "materials/bg.tex", texture: { channelLayout: "encoded", width: 1920, height: 1080 }, debugPreviews: ["materials/bg.display.png"] }],
+    dependencies: {
+      nodes: [{ id: "bg", materials: ["materials/bg.json"], compatibility: "fully-supported" }],
+      materials: [{ path: "materials/bg.json", blendMode: "translucent", textures: [{ path: "materials/bg.tex", slot: "pass0[0]" }], shaders: [{ path: "shaders/genericimage4.frag", source: "builtin", role: "layer-required" }], passes: [{ index: 0, shader: "genericimage4", blendMode: "translucent", textures: [{ path: "materials/bg.tex", slot: "pass0[0]" }], combos: [] }], referencedByNodes: ["bg"] }],
+    },
+  } as never;
+  const ir = parseSceneIr({ objects: [{ id: "bg", image: "models/bg.json", size: "1920 1080" }] }, encodedManifest);
+  assert.equal(ir.nodes[0]?.kind, "image");
 });
 
 test("evaluates looping typed timelines with interpolation", () => {
@@ -149,7 +294,7 @@ test("maps safe effects and sprite-sheet metadata without executing scripts", ()
   assert.equal(evaluateProperty(node.opacity, 100), 0.7);
 });
 
-test("infers a material-declared Puppet sprite sheet only from an exact texture grid", () => {
+test("keeps a material-declared Puppet atlas in mesh space instead of enabling the sprite adapter", () => {
   const puppetManifest = {
     assets: [{ path: "materials/c010_idle00.tex", texture: { width: 4190, height: 7200 } }],
     dependencies: {
@@ -169,13 +314,13 @@ test("infers a material-declared Puppet sprite sheet only from an exact texture 
       }],
     },
   } as never;
-  const ir = parseSceneIr({ objects: [{ id: 13, image: "models/c010_idle00.json", size: "419 900" }] }, puppetManifest);
+  const ir = parseSceneIr({ objects: [{ id: 13, image: "models/c010_idle00.json", size: "419 900", sequence: { columns: 10, rows: 8, frames: 80 } }] }, puppetManifest);
   const node = ir.nodes[0];
   assert.equal(node.kind, "image");
   if (node.kind !== "image") return;
-  assert.deepEqual(node.sequence, { columns: 10, rows: 8, frameCount: 80, fps: 30, loop: true });
+  assert.equal(node.sequence, undefined);
   assert.equal(node.puppetPath, "models/c010_idle00_puppet.mdl");
-  assert.ok(ir.diagnostics.some((diagnostic) => diagnostic.code === "PuppetSpriteSheetFallback"));
+  assert.ok(ir.diagnostics.some((diagnostic) => diagnostic.code === "PuppetSpriteSequenceIgnored"));
 });
 
 test("preserves bounded Puppet animation layer controls for the runtime", () => {
@@ -203,6 +348,60 @@ test("preserves bounded Puppet animation layer controls for the runtime", () => 
   assert.deepEqual(node.puppetAnimationLayers?.[0]?.rate, { kind: "user-property", defaultValue: 1, propertyName: "blinkRate" });
   assert.deepEqual(node.puppetAnimationLayers?.[0]?.blend, { kind: "constant", value: 0.75 });
   assert.equal(ir.diagnostics.some((diagnostic) => diagnostic.code === "PuppetStaticFallback"), false);
+});
+
+test("recognizes explicit init-time Puppet animation stops without executing SceneScript", () => {
+  const puppetManifest = {
+    dependencies: {
+      nodes: [{ id: "108", materials: ["materials/body.json"], puppetPath: "models/body_puppet.mdl", visualKind: "puppet-mesh", compatibility: "fully-supported" }],
+      materials: [{ path: "materials/body.json", blendMode: "translucent", textures: [{ path: "materials/body.tex", slot: "pass0[0]" }], shaders: [], referencedByNodes: ["108"] }],
+    },
+  } as never;
+  const ir = parseSceneIr({ objects: [{
+    id: 108,
+    image: "models/body.json",
+    size: "100 100",
+    animationlayers: [
+      { animation: 1, name: "body", visible: true, blend: 1, rate: 1, additive: false },
+      {
+        animation: 2,
+        name: "head",
+        visible: {
+          value: true,
+          scriptproperties: { name: "head" },
+          script: "export function init(value) { thisLayer.getAnimationLayer(scriptProperties.name).stop(); return value; }",
+        },
+        blend: 1,
+        rate: 1,
+        additive: true,
+      },
+    ],
+  }] }, puppetManifest);
+  const node = ir.nodes[0];
+  assert.equal(node.kind, "image");
+  if (node.kind !== "image") return;
+  assert.equal(node.puppetAnimationLayers?.[0]?.initialPlayback, undefined);
+  assert.equal(node.puppetAnimationLayers?.[1]?.initialPlayback, "stopped");
+});
+
+test("maps a static MDLA event gate without executing SceneScript", () => {
+  const puppetManifest = {
+    dependencies: {
+      nodes: [{ id: "109", materials: ["materials/body.json"], puppetPath: "models/body_puppet.mdl", visualKind: "puppet-mesh", compatibility: "fully-supported" }],
+      materials: [{ path: "materials/body.json", blendMode: "translucent", textures: [{ path: "materials/body.tex", slot: "pass0[0]" }], shaders: [], referencedByNodes: ["109"] }],
+    },
+  } as never;
+  const source = "let wait = true; export function init() { thisLayer.getAnimationLayer(scriptProperties.name).stop(); } export function animationEvent(event) { if (wait && event.name == scriptProperties.event) { wait = false; thisLayer.getAnimationLayer(scriptProperties.name).play(); } }";
+  const ir = parseSceneIr({ objects: [{
+    id: 109,
+    image: "models/body.json",
+    size: "100 100",
+    animationlayers: [{ animation: 2, name: "head", visible: { value: true, scriptproperties: { event: "start-head", name: "head" }, script: source }, blend: 1, rate: 1, additive: true }],
+  }] }, puppetManifest);
+  const node = ir.nodes[0];
+  assert.equal(node.kind, "image");
+  if (node.kind !== "image") return;
+  assert.deepEqual(node.puppetAnimationLayers?.[0]?.startOnAnimationEvent, { name: "start-head", once: true });
 });
 
 test("prefers TEXS frame rectangles and variable durations over grid FPS inference", () => {
@@ -546,6 +745,59 @@ test("isolates workshop effect materials instead of exposing auxiliary textures 
   assert.ok(ir.diagnostics.some((diagnostic) => diagnostic.code === "NodeTextureUnresolved"));
 });
 
+test("does not treat a null puppetPath as a Puppet base-pass exception", () => {
+  const ir = parseSceneIr({ objects: [{ id: "ribbon", image: "models/ribbon.json", size: "1920 1080" }] }, {
+    assets: [{ path: "materials/ribbon.tex", texture: { channelLayout: "rgba", width: 1920, height: 1080 } }],
+    dependencies: {
+      nodes: [{
+        id: "ribbon",
+        puppetPath: null,
+        materials: ["materials/ribbon.json", "materials/workshop/effects/required-wave.json"],
+        compatibility: "base-layer-only",
+      }],
+      materials: [
+        {
+          path: "materials/ribbon.json",
+          blendMode: "translucent",
+          textures: [{ path: "materials/ribbon.tex", slot: "pass0[0]" }],
+          shaders: [{ path: "shaders/genericimage4.frag", source: "builtin", role: "layer-required" }],
+          passes: [{ index: 0, shader: "genericimage4", blendMode: "translucent", textures: [{ path: "materials/ribbon.tex", slot: "pass0[0]" }], combos: [] }],
+          referencedByNodes: ["ribbon"],
+        },
+        {
+          path: "materials/workshop/effects/required-wave.json",
+          blendMode: "normal",
+          textures: [],
+          shaders: [{ path: "shaders/workshop/effects/required-wave.frag", source: "package", role: "layer-required" }],
+          passes: [{ index: 0, shader: "workshop/effects/required-wave", blendMode: "normal", textures: [], combos: [] }],
+          referencedByNodes: ["ribbon"],
+        },
+      ],
+    },
+  } as never);
+  assert.equal(ir.nodes[0]?.kind, "unsupported");
+  assert.ok(ir.diagnostics.some((diagnostic) => diagnostic.code === "NodeMaterialGraphRequired"));
+});
+
+test("isolates generic base shader variants with an unmapped combo", () => {
+  const ir = parseSceneIr({ objects: [{ id: "variant", image: "models/variant.json", size: "1920 1080" }] }, {
+    assets: [{ path: "materials/variant.tex", texture: { channelLayout: "rgba", width: 1920, height: 1080 } }],
+    dependencies: {
+      nodes: [{ id: "variant", materials: ["materials/variant.json"], compatibility: "fully-supported" }],
+      materials: [{
+        path: "materials/variant.json",
+        blendMode: "translucent",
+        textures: [{ path: "materials/variant.tex", slot: "pass0[0]" }],
+        shaders: [{ path: "shaders/genericimage2.frag", source: "builtin", role: "layer-required" }],
+        passes: [{ index: 0, shader: "genericimage2", blendMode: "translucent", textures: [{ path: "materials/variant.tex", slot: "pass0[0]" }], combos: ["version"] }],
+        referencedByNodes: ["variant"],
+      }],
+    },
+  } as never);
+  assert.equal(ir.nodes[0]?.kind, "unsupported");
+  assert.ok(ir.diagnostics.some((diagnostic) => diagnostic.message.includes("combo version")));
+});
+
 test("resolves node runtime properties from project user-property values", () => {
   const ir = parseSceneIr({ objects: [{ id: 16, image: "models/bg.json", visible: { user: "layer", value: false } }] }, manifest, {}, {
     layer: { type: "bool", value: true },
@@ -653,6 +905,29 @@ test("maps bounded Center-mode WaterFlow with RG flow and phase textures", () =>
   });
 });
 
+test("retains Perspective corners and Refraction normal contract as distinct effect semantics", () => {
+  const ir = parseSceneIr({
+    objects: [{
+      id: "16",
+      image: "models/base.json",
+      effects: [
+        { file: "effects/perspective/effect.json", passes: [{ constantshadervalues: { point0: "-0.5 -0.25", point1: "1.5 -0.2", point2: "1.1 0.9", point3: "0 1.1" } }] },
+        { file: "effects/refraction/effect.json", passes: [{}, { constantshadervalues: { scale: "0.49 0.5", strength: 0.29 }, textures: [null, "effects/refractnormal"] }] },
+      ],
+    }],
+  }, manifest);
+  const node = ir.nodes[0];
+  assert.equal(node.kind, "image");
+  if (node.kind !== "image") return;
+  assert.deepEqual(node.effects, [
+    { kind: "perspective", points: [[-0.5, -0.25], [1.5, -0.2], [1.1, 0.9], [0, 1.1]] },
+    { kind: "refraction", scale: [0.49, 0.5], strength: 0.29, normalTextureId: "materials/effects/refractnormal.tex" },
+  ]);
+  const graph = compileRenderGraph(ir, manifest);
+  assert.ok(graph.passes.some((pass) => pass.kind === "perspective" && pass.supported));
+  assert.equal(graph.passes.some((pass) => pass.kind === "refraction" && pass.executionMode === "executor"), false);
+});
+
 test("maps an Iris layer effect to a bounded R8 mask displacement", () => {
   const ir = parseSceneIr({
     objects: [{
@@ -751,6 +1026,93 @@ test("maps bounded single-wave WaterWaves and rejects advanced combo modes", () 
   assert.ok(Math.abs(wave.direction - -2.4754357) < 1e-6);
   assert.equal(wave.maskTextureId, "materials/masks/waterwaves_mask_70660db8.tex");
   assert.ok(ir.diagnostics.some((item) => item.code === "WaterWaveModeUnsupported"));
+});
+
+test("maps the strict two-node multi-stage-wave contract without consulting its file path", () => {
+  const ir = parseSceneIr({
+    objects: [{
+      id: "16", image: "models/bg.json", size: "320 180", effects: [{
+        file: "unrelated/custom-material.json",
+        passes: [{
+          combos: { FEATHER: 0, GLOBAL_ROTATION: 1, TIMEOFFSET: 0 },
+          textures: [null, "masks/hair-wave"],
+          constantshadervalues: {
+            center1: "0.1 0.2", center2: "0.8 0.9", size1: 0.3, size2: 0.4,
+            speed: 6, scale: 9, exponent: 1, strength: 0.2, directionOffset: 0.5,
+          },
+        }],
+      }],
+    }],
+  }, manifest);
+  const effect = ir.nodes[0]?.kind === "image" ? ir.nodes[0].effects[0] : undefined;
+  assert.deepEqual(effect, {
+    kind: "multi-stage-wave", speed: 6, scale: 9, exponent: 1, strength: 0.2, directionOffset: 0.5,
+    centers: [[0.1, 0.2], [0.8, 0.9]], sizes: [0.3, 0.4], timeOffsets: [0, 0], timeOffset: false, globalRotation: true,
+    maskTextureId: "materials/masks/hair-wave.tex",
+  });
+  assert.deepEqual(segmentOrderedLayerEffects([effect!]).map(({ kind }) => kind), ["multi-stage-wave"]);
+});
+
+test("maps the shader-default time-offset branch with an authored global mask", () => {
+  const ir = parseSceneIr({
+    objects: [{
+      id: "16", image: "models/bg.json", size: "320 180", effects: [{
+        file: "vendor/effect.json",
+        passes: [{
+          combos: { FEATHER: 0, GLOBAL_ROTATION: 1 },
+          textures: [],
+          constantshadervalues: {
+            center1: "0.1 0.2", center2: "0.8 0.9", size1: 0.3, size2: 0.4,
+            angle1: 1, speed: 6, scale: 9, exponent: 1, strength: 0.2, directionOffset: 0.5,
+          },
+        }],
+      }],
+    }],
+  }, manifest);
+  const effect = ir.nodes[0]?.kind === "image" ? ir.nodes[0].effects[0] : undefined;
+  assert.equal(effect?.kind, "multi-stage-wave");
+  if (effect?.kind !== "multi-stage-wave") return;
+  assert.equal(effect.timeOffset, true);
+  assert.equal(effect.maskTextureId, undefined);
+  assert.deepEqual(effect.timeOffsets, [1, 0]);
+});
+
+test("releases a package layer-required material only when its exact single-pass effect contract is mapped", () => {
+  const effectFile = "effects/vendor/wave/effect.json";
+  const effectMaterial = "materials/vendor/wave.json";
+  const rawEffect = {
+    file: effectFile,
+    passes: [{
+      combos: { NODE_COUNT: 2, FEATHER: 0, TIMEOFFSET: 0, DAMPING: 0, VERTICAL_LINKAGE: 0 },
+      textures: [null, "masks/wave"],
+      constantshadervalues: {
+        center1: "0.1 0.2", center2: "0.8 0.9", size1: 0.3, size2: 0.4,
+        speed: 6, scale: 9, exponent: 1, strength: 0.2, directionOffset: 0.5,
+      },
+    }],
+  };
+  const ir = parseSceneIr({ objects: [{ id: "ribbon", image: "models/ribbon.json", size: "320 180", effects: [rawEffect] }] }, {
+    assets: [{ path: "materials/ribbon.tex", debugPreviews: ["materials/ribbon.tex.display.png"], texture: { channelLayout: "rgba", width: 320, height: 180, colorSpace: "srgb", alphaMode: "straight" } }],
+    dependencies: {
+      nodes: [{
+        id: "ribbon", materials: ["materials/ribbon.json", effectMaterial], compatibility: "base-layer-only",
+        effects: [{ index: 0, file: effectFile, passes: [{ index: 0, combos: rawEffect.passes[0].combos, constants: rawEffect.passes[0].constantshadervalues, textures: [], userTextures: [] }] }],
+      }],
+      materials: [{
+        path: "materials/ribbon.json", blendMode: "translucent",
+        textures: [{ path: "materials/ribbon.tex", slot: "pass0[0]" }],
+        shaders: [{ path: "shaders/genericimage4.frag", source: "builtin", role: "layer-required" }],
+        passes: [{ index: 0, shader: "genericimage4", blendMode: "translucent", textures: [{ path: "materials/ribbon.tex", slot: "pass0[0]" }], combos: [] }], referencedByNodes: ["ribbon"],
+      }, {
+        path: effectMaterial, blendMode: "normal", textures: [],
+        shaders: [{ path: "shaders/vendor/wave.frag", source: "package", role: "layer-required" }],
+        passes: [{ index: 0, shader: "vendor/wave", blendMode: "normal", textures: [], combos: [] }], referencedByNodes: ["ribbon"],
+      }],
+      effects: [{ path: effectFile, framebuffers: [], passes: [{ index: 0, material: effectMaterial, compose: false, binds: [] }], dependencies: [effectMaterial] }],
+    },
+  } as never);
+  assert.equal(ir.nodes[0]?.kind, "image");
+  assert.equal(ir.nodes[0]?.kind === "image" ? ir.nodes[0].effects[0]?.kind : undefined, "multi-stage-wave");
 });
 
 test("preserves supported WaterWaves audio constants as script bindings", () => {
@@ -923,6 +1285,40 @@ test("maps an explicitly counted horizontal particle sequence atlas", () => {
   assert.equal(node.fallbackShape, "skip");
 });
 
+test("infers an exact particle strip grid from TEX dimensions when playback mode is authored", () => {
+  const path = "particles/workshop/refractive-drops.json";
+  const atlasPath = "materials/workshop/particle/refractive-drops.tex";
+  const atlasManifest = {
+    assets: [{ path: atlasPath, texture: { width: 1280, height: 256 } }],
+    dependencies: {
+      nodes: [],
+      materials: [{
+        path: "materials/workshop/particle/refractive.json",
+        blendMode: "translucent",
+        textures: [{ path: atlasPath, slot: "pass0[0]" }],
+        shaders: [],
+        referencedByNodes: [],
+      }],
+    },
+  } as never;
+  const ir = parseSceneIr({ objects: [{ id: 92, particle: path }] }, atlasManifest, {
+    [path]: {
+      animationmode: "randomframe",
+      material: "materials/workshop/particle/refractive.json",
+      emitter: [{ name: "boxrandom", rate: 2 }],
+      initializer: [{ name: "lifetimerandom", min: 10, max: 12 }],
+      operator: [{ name: "movement" }],
+      renderer: [{ name: "sprite" }],
+      maxcount: 20,
+    },
+  });
+  const node = ir.nodes[0];
+  assert.equal(node.kind, "particle");
+  if (node.kind !== "particle") return;
+  assert.deepEqual(node.sequence, { frameCount: 5, columns: 5, rows: 1, fps: 10, mode: "random-frame" });
+  assert.equal(ir.diagnostics.some((entry) => entry.code === "ParticleSequenceGridInferred" && entry.nodeId === "92"), true);
+});
+
 test("skips a missing built-in sparkle texture instead of drawing a giant fallback", () => {
   const path = "particles/presets/sparkle.json";
   const starManifest = {
@@ -1075,7 +1471,7 @@ test("keeps the largest source image as the primary layer even when decoration i
   assert.equal(ir.nodes[1]?.kind, "image");
 });
 
-test("maps Wallpaper Engine flare color blend modes without opaque black backgrounds", () => {
+test("keeps Wallpaper Engine image color blend modes separate from low-level material blending", () => {
   const ir = parseSceneIr({ objects: [
     { id: 16, image: "models/bg.json", size: "1920 1080" },
     { id: 17, image: "models/bg.json", size: "512 512", colorBlendMode: 6 },
@@ -1093,8 +1489,10 @@ test("maps Wallpaper Engine flare color blend modes without opaque black backgro
     },
   } as never);
   assert.equal(ir.nodes[0]?.kind === "image" ? ir.nodes[0].blendMode : undefined, "translucent");
-  assert.equal(ir.nodes[1]?.kind === "image" ? ir.nodes[1].blendMode : undefined, "screen");
-  assert.equal(ir.nodes[2]?.kind === "image" ? ir.nodes[2].blendMode : undefined, "additive");
+  assert.equal(ir.nodes[1]?.kind === "image" ? ir.nodes[1].blendMode : undefined, "translucent");
+  assert.equal(ir.nodes[2]?.kind === "image" ? ir.nodes[2].blendMode : undefined, "translucent");
+  assert.equal(ir.nodes[1]?.kind === "image" ? ir.nodes[1].colorBlendMode : undefined, 6);
+  assert.equal(ir.nodes[2]?.kind === "image" ? ir.nodes[2].colorBlendMode : undefined, 7);
 });
 
 test("maps bounded Scene audio layers without treating them as music analysis input", () => {

@@ -1,17 +1,19 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { PUPPET_ATLAS_FLIP_Y, parsePuppetModel, samplePuppetTrack } from "../src/lib/scene/scenePuppet.ts";
+import { inspectPuppetTrackTimeline, PUPPET_ATLAS_FLIP_Y, parsePuppetModel, samplePuppetTrack, samplePuppetTrackFrames } from "../src/lib/scene/scenePuppet.ts";
 import type { PuppetModel } from "../src/lib/scene/scenePuppet.ts";
-import { calculatePuppetLayerBlendWeights, createPuppetBindPose } from "../src/lib/scene/scenePuppetPose.ts";
+import { advancePuppetLayerClock, calculatePuppetLayerBlendWeights, composePuppetAttachmentLocal, createPuppetBindPose, puppetEulerToQuaternion, setPuppetLayerClockPlayback } from "../src/lib/scene/scenePuppetPose.ts";
+import * as THREE from "three";
 
-function syntheticPuppet() {
+function syntheticPuppet(boneName = "", includeMdlsExtension = false) {
   const bytes: number[] = [];
   const pushAscii = (value: string, terminated = true) => {
     for (const character of value) bytes.push(character.charCodeAt(0));
     if (terminated) bytes.push(0);
   };
   const pushU8 = (value: number) => bytes.push(value & 0xff);
+  const pushI16 = (value: number) => bytes.push(value & 0xff, (value >> 8) & 0xff);
   const pushU32 = (value: number) => {
     bytes.push(value & 0xff, (value >>> 8) & 0xff, (value >>> 16) & 0xff, (value >>> 24) & 0xff);
   };
@@ -47,12 +49,24 @@ function syntheticPuppet() {
   const mdlsEndPatch = bytes.length;
   pushU32(0);
   pushU32(1);
-  pushU8(0);
+  pushAscii(boneName);
   pushU32(0);
   pushI32(0xffffffff);
   pushU32(64);
   for (const value of [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]) pushF32(value);
   pushAscii("{}");
+  if (includeMdlsExtension) {
+    pushI16(0); // prefix
+    pushU8(0); // no reference transforms
+    pushU32(0); // no triplets
+    pushU32(0); // opaque field
+    pushU8(1); // one vec3 + mat4 entry per bone
+    for (const value of [0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0]) pushF32(value);
+    pushU8(1); // index map
+    pushU32(0);
+    pushU8(1); // secondary per-bone values
+    pushU32(123);
+  }
 
   const mdlaOffset = bytes.length;
   patchU32(mdlsEndPatch, mdlaOffset);
@@ -120,6 +134,27 @@ function syntheticLegacyStaticPuppet() {
   return Uint8Array.from(bytes).buffer;
 }
 
+function syntheticPuppetWithAnimationEvent() {
+  const bytes = [...new Uint8Array(syntheticPuppet())];
+  const mdlaOffset = Buffer.from(bytes).indexOf(Buffer.from("MDLA0006\0"));
+  assert.ok(mdlaOffset >= 0);
+  const pushU32 = (value: number) => bytes.push(value & 0xff, (value >>> 8) & 0xff, (value >>> 16) & 0xff, (value >>> 24) & 0xff);
+  const pushF32 = (value: number) => {
+    const buffer = Buffer.alloc(4);
+    buffer.writeFloatLE(value);
+    bytes.push(...buffer);
+  };
+  pushU32(1);
+  pushF32(7 / 30);
+  bytes.push(...Buffer.from('{"frame":7,"name":"start-head"}\0'));
+  const end = bytes.length;
+  bytes[mdlaOffset + 9] = end & 0xff;
+  bytes[mdlaOffset + 10] = (end >>> 8) & 0xff;
+  bytes[mdlaOffset + 11] = (end >>> 16) & 0xff;
+  bytes[mdlaOffset + 12] = (end >>> 24) & 0xff;
+  return Uint8Array.from(bytes).buffer;
+}
+
 test("parses bounded MDLV0023 mesh, skin and requested MDLA animation", () => {
   const model = parsePuppetModel(syntheticPuppet(), [42]);
   assert.equal(model.version, "MDLV0023");
@@ -134,8 +169,42 @@ test("parses bounded MDLV0023 mesh, skin and requested MDLA animation", () => {
   assert.equal(model.animations[0]?.tracks.length, 1);
 });
 
-test("keeps the PNG row conversion required by bottom-left Puppet UVs", () => {
-  assert.equal(PUPPET_ATLAS_FLIP_Y, true);
+test("parses an MDLS bone record with a non-empty bone name", () => {
+  const model = parsePuppetModel(syntheticPuppet("root"), [42]);
+  assert.equal(model.bones.length, 1);
+  assert.equal(model.bones[0]?.parent, -1);
+  assert.equal(model.animations[0]?.id, 42);
+});
+
+test("audits both MDLS0004 per-bone tables without applying opaque extension values", () => {
+  const model = parsePuppetModel(syntheticPuppet("root", true), [42]);
+  assert.deepEqual(model.skeletonAudit, {
+    recordsEndOffset: 215,
+    declaredEndOffset: 313,
+    trailingByteLength: 98,
+    layout: "mdls0004-observed",
+    prefix: 0,
+    referenceTransformCount: 0,
+    unknownTripletCount: 0,
+    offsetTransformCount: 1,
+    boneIndexMapCount: 1,
+    secondaryBoneValueCount: 1,
+    unclassifiedTrailingByteLength: 0,
+  });
+});
+
+test("keeps Wallpaper Engine's top-edge-v=0 Puppet atlas convention", () => {
+  assert.equal(PUPPET_ATLAS_FLIP_Y, false);
+});
+
+test("composes MDLA Euler angles in Wallpaper Engine Z-Y-X order", () => {
+  const angles: [number, number, number] = [0.37, -0.51, 0.83];
+  const actual = puppetEulerToQuaternion(new THREE.Quaternion(), ...angles);
+  const expected = new THREE.Quaternion()
+    .setFromAxisAngle(new THREE.Vector3(0, 0, 1), angles[2])
+    .multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), angles[1]))
+    .multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), angles[0]));
+  assert.ok(actual.angleTo(expected) < 1e-6);
 });
 
 test("interpolates dense Puppet transforms and loops at the declared duration", () => {
@@ -147,6 +216,55 @@ test("interpolates dense Puppet transforms and loops at the declared duration", 
   const looped = samplePuppetTrack(animation, animation.tracks[0], 1 / 30);
   assert.equal(looped[0], 0);
   assert.equal(looped[7], 1);
+});
+
+test("preserves named MDLA events independently from bone-frame tracks", () => {
+  const animation = parsePuppetModel(syntheticPuppetWithAnimationEvent(), [42]).animations[0];
+  assert.ok(animation);
+  assert.equal(animation.events[0]?.name, "start-head");
+  assert.equal(animation.events[0]?.frame, 7);
+  assert.ok(Math.abs((animation.events[0]?.timeSeconds ?? 0) - 7 / 30) < 1e-7);
+});
+
+test("wraps the final playable Puppet frame to frame zero instead of the terminal duplicate", () => {
+  const animation = { id: 1, name: "loop", mode: "loop" as const, fps: 1, frameCount: 2, tracks: [] };
+  const track = { flags: 0, keyframes: Float32Array.from([
+    0, 0, 0, 0, 0, 0, 1, 1, 1,
+    10, 0, 0, 0, 0, 0, 1, 1, 1,
+    0, 0, 0, 0, 0, 0, 1, 1, 1,
+  ]) };
+  assert.deepEqual(samplePuppetTrackFrames(animation, track, 1.5), { left: 1, right: 0, blend: .5 });
+  assert.equal(samplePuppetTrack(animation, track, 1.5)[0], 5);
+});
+
+test("retains the final authored MDLA frame when a track has no terminal duplicate", () => {
+  const animation = { id: 1, name: "loop", mode: "loop" as const, fps: 1, frameCount: 3, tracks: [] };
+  const track = { flags: 0, keyframes: Float32Array.from([
+    0, 0, 0, 0, 0, 0, 1, 1, 1,
+    10, 0, 0, 0, 0, 0, 1, 1, 1,
+    20, 0, 0, 0, 0, 0, 1, 1, 1,
+  ]) };
+  assert.deepEqual(samplePuppetTrackFrames(animation, track, 2), { left: 2, right: 0, blend: 0 });
+  assert.equal(samplePuppetTrack(animation, track, 2)[0], 20);
+  assert.equal(samplePuppetTrack(animation, track, 2.5)[0], 10);
+  assert.deepEqual(inspectPuppetTrackTimeline(animation, track), {
+    storedFrameCount: 3,
+    playableFrameCount: 3,
+    hasTerminalEndpoint: false,
+    terminalDuplicatesFirst: false,
+  });
+});
+
+test("samples MDLA mirror playback with Wallpaper Engine's reflected turn frame", () => {
+  const animation = { id: 1, name: "mirror", mode: "mirror" as const, fps: 1, frameCount: 3, tracks: [] };
+  const track = { flags: 0, keyframes: Float32Array.from([
+    0, 0, 0, 0, 0, 0, 1, 1, 1,
+    10, 0, 0, 0, 0, 0, 1, 1, 1,
+    20, 0, 0, 0, 0, 0, 1, 1, 1,
+  ]) };
+  assert.deepEqual(samplePuppetTrackFrames(animation, track, 2.5), { left: 2, right: 2, blend: .5 });
+  assert.deepEqual(samplePuppetTrackFrames(animation, track, 3.5), { left: 2, right: 1, blend: .5 });
+  assert.equal(samplePuppetTrack(animation, track, 3.5)[0], 15);
 });
 
 test("parses the bounded MDLV0013 layout and an MDLS-only static puppet", () => {
@@ -207,6 +325,59 @@ test("composes MDLS local bind matrices before calculating inverse skin matrices
   assert.equal(pose.inverseBindMatrices[1].elements[12], -15);
 });
 
+test("keeps MDLV21 world-anchored bind transforms separate from animation inheritance", () => {
+  const identityWithTranslation = (x: number) => Float32Array.from([
+    1, 0, 0, 0,
+    0, 1, 0, 0,
+    0, 0, 1, 0,
+    x, 0, 0, 1,
+  ]);
+  const model: PuppetModel = {
+    version: "MDLV0021",
+    skeletonVersion: "MDLS0004",
+    animationVersion: "none",
+    codecProfile: "reference-pose-v2",
+    positions: new Float32Array(), uvs: new Float32Array(), skinIndices: new Uint16Array(), skinWeights: new Float32Array(), indices: new Uint16Array(),
+    bones: [
+      { parent: -1, bindParent: -1, animationParent: -1, bindMatrix: identityWithTranslation(100) },
+      // The child is already positioned in puppet-local/world bind space,
+      // but its animation still follows bone zero.
+      { parent: 0, bindParent: -1, animationParent: 0, bindMatrix: identityWithTranslation(125) },
+    ],
+    animations: [],
+  };
+  const pose = createPuppetBindPose(model);
+  assert.deepEqual(pose.boneOrder, [0, 1]);
+  assert.equal(pose.globalBindMatrices[1].elements[12], 125);
+  assert.equal(pose.inverseBindMatrices[1].elements[12], -125);
+});
+
+test("topologically orders the animation hierarchy independently from flattened MDLV21 binds", () => {
+  const translate = (x: number) => Float32Array.from([
+    1, 0, 0, 0,
+    0, 1, 0, 0,
+    0, 0, 1, 0,
+    x, 0, 0, 1,
+  ]);
+  const model: PuppetModel = {
+    version: "MDLV0021",
+    skeletonVersion: "MDLS0004",
+    animationVersion: "none",
+    codecProfile: "reference-pose-v2",
+    positions: new Float32Array(), uvs: new Float32Array(), skinIndices: new Uint16Array(), skinWeights: new Float32Array(), indices: new Uint16Array(),
+    // Exporter order is intentionally child first. Both bind transforms are
+    // world-anchored, but animation still flows from bone 1 to bone 0.
+    bones: [
+      { parent: 1, bindParent: -1, animationParent: 1, bindMatrix: translate(125) },
+      { parent: -1, bindParent: -1, animationParent: -1, bindMatrix: translate(100) },
+    ],
+    animations: [],
+  };
+  const pose = createPuppetBindPose(model);
+  assert.deepEqual(pose.boneOrder, [0, 1]);
+  assert.deepEqual(pose.animationBoneOrder, [1, 0]);
+});
+
 test("normalizes overlapping Puppet animation layers and preserves residual bind weight", () => {
   assert.deepEqual(calculatePuppetLayerBlendWeights([1, 1]), {
     globalBlend: 0,
@@ -218,4 +389,39 @@ test("normalizes overlapping Puppet animation layers and preserves residual bind
     baseWeights: [0.25, 0.5],
     deltaWeights: [0.5, 0.5],
   });
+});
+
+test("composes an MDAT attachment with the complete authored child transform", () => {
+  const attachment = new THREE.Matrix4().compose(
+    new THREE.Vector3(100, 50, 0),
+    new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.PI / 2),
+    new THREE.Vector3(2, 2, 1),
+  );
+  const child = new THREE.Matrix4().compose(
+    new THREE.Vector3(10, -4, 0),
+    new THREE.Quaternion(),
+    new THREE.Vector3(3, 4, 1),
+  );
+  const actual = composePuppetAttachmentLocal(attachment, child);
+  const position = new THREE.Vector3();
+  const rotation = new THREE.Quaternion();
+  const scale = new THREE.Vector3();
+  actual.decompose(position, rotation, scale);
+  // The child origin is part of the format contract. An anchor-only path
+  // would incorrectly produce (100, 50).
+  assert.ok(position.distanceTo(new THREE.Vector3(108, 70, 0)) < 1e-5);
+  assert.ok(scale.distanceTo(new THREE.Vector3(6, 8, 1)) < 1e-5);
+});
+
+test("advances Puppet animation clocks independently from the Scene clock", () => {
+  assert.deepEqual(advancePuppetLayerClock({ playback: "running", elapsedSeconds: 2 }, 0.5, 1.5), { playback: "running", elapsedSeconds: 2.75 });
+  assert.deepEqual(advancePuppetLayerClock({ playback: "paused", elapsedSeconds: 2 }, 0.5, 1.5), { playback: "paused", elapsedSeconds: 2 });
+  assert.deepEqual(advancePuppetLayerClock({ playback: "stopped", elapsedSeconds: 0 }, 4, 1), { playback: "stopped", elapsedSeconds: 0 });
+});
+
+test("applies documented Puppet layer play, pause, stop and explicit frame cursor semantics", () => {
+  assert.deepEqual(setPuppetLayerClockPlayback({ playback: "running", elapsedSeconds: 3 }, "paused"), { playback: "paused", elapsedSeconds: 3 });
+  assert.deepEqual(setPuppetLayerClockPlayback({ playback: "paused", elapsedSeconds: 3 }, "running"), { playback: "running", elapsedSeconds: 3 });
+  assert.deepEqual(setPuppetLayerClockPlayback({ playback: "paused", elapsedSeconds: 3 }, "stopped"), { playback: "stopped", elapsedSeconds: 0 });
+  assert.deepEqual(setPuppetLayerClockPlayback({ playback: "stopped", elapsedSeconds: 0 }, "paused", 1.25), { playback: "paused", elapsedSeconds: 1.25 });
 });
