@@ -28,7 +28,7 @@ export type RenderSamplerIR = {
   /** Wallpaper Engine g_TextureNResolution.zw / .xy. */
   uvScale?: [number, number];
 };
-export type RenderPassKind = "base-texture" | "solid-color" | "scene-capture" | "particle-sprite" | "particle-refract" | "copy" | "tint" | "opacity" | "opacity-effect" | "lut-color-grade" | "procedural-worley" | "scroll" | "shake" | "pulse" | "spin" | "fisheye" | "iris" | "uv-displacement" | "water-ripple" | "multi-stage-wave" | "water-flow" | "perspective" | "refraction" | "effect-compose" | "blur-precise" | "swing" | "god-rays" | "color-blend" | "final-composite" | "unsupported";
+export type RenderPassKind = "base-texture" | "solid-color" | "scene-capture" | "particle-sprite" | "particle-refract" | "copy" | "tint" | "opacity" | "opacity-effect" | "lut-color-grade" | "procedural-worley" | "scroll" | "shake" | "pulse" | "spin" | "fisheye" | "iris" | "uv-displacement" | "water-ripple" | "multi-stage-wave" | "water-flow" | "perspective" | "refraction" | "effect-compose" | "blur-precise" | "swing" | "god-rays" | "color-blend" | "final-composite" | "wpe-shader" | "unsupported";
 export type RenderPassIR = {
   id: string;
   nodeId?: string;
@@ -56,6 +56,8 @@ export type RenderPassIR = {
   executionMode?: "executor" | "command" | "isolated";
   /** Original Wallpaper Engine material shader identifier, retained verbatim. */
   sourceShader?: string;
+  /** Package shader files for the generic WebGL2 executor, retained by stage. */
+  sourceShaderPaths?: { vertex: string; fragment: string };
   /** Wallpaper Engine image-level BLENDMODE combo, when present. */
   colorBlendMode?: number;
   colorSpace: RenderColorSpace;
@@ -162,6 +164,18 @@ function materialByPath(path: string | undefined, manifest: SceneManifest | unde
   if (!path) return undefined;
   const normalized = path.replaceAll("\\", "/").toLowerCase();
   return manifest?.dependencies.materials.find((material) => material.path.replaceAll("\\", "/").toLowerCase() === normalized);
+}
+
+/**
+ * A custom effect is executable by the generic program path only when its
+ * material declares both package stages. This is a capability test on the
+ * material contract, never on an effect name, Workshop id or directory.
+ */
+function packageShaderPaths(material: SceneMaterialDependency | undefined): { vertex: string; fragment: string } | undefined {
+  const shaders = material?.shaders ?? [];
+  const vertex = shaders.find((shader) => shader.source === "package" && /\.vert$/i.test(shader.path))?.path;
+  const fragment = shaders.find((shader) => shader.source === "package" && /\.frag$/i.test(shader.path))?.path;
+  return vertex && fragment ? { vertex, fragment } : undefined;
 }
 
 function passOverride(instance: SceneEffectInstanceDependency, passIndex: number) {
@@ -600,6 +614,7 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest): Re
         const override = passOverride(effectInstance, authoredPass.index);
         if (visibilityIsOff(override?.visible)) continue;
         const sourceMaterial = materialByPath(authoredPass.material, manifest);
+        const shaderPaths = packageShaderPaths(sourceMaterial);
         const sourceMaterialPasses = sourceMaterial?.passes?.length ? sourceMaterial.passes : [undefined];
         for (const [materialPassOffset, materialPass] of sourceMaterialPasses.entries()) {
           const binds = authoredPass.binds
@@ -662,13 +677,14 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest): Re
           const supported = commandKind !== undefined
             || identityCompose
             || mappedKind !== undefined
+            || shaderPaths !== undefined
             || (passAdapterSupportsCombos(profileKind, mergedCombos)
               && passAdapterSupportsInterface(profileKind, mergedCombos, mergedConstants, samplers));
           const passId = `pass:${node.id}:effect:${effectInstance.index}:${authoredPass.index}:${materialPassOffset}`;
           addPass({
             id: passId,
             nodeId: node.id,
-            kind: commandKind ?? adapterKind ?? "unsupported",
+            kind: commandKind ?? adapterKind ?? (shaderPaths ? "wpe-shader" : "unsupported"),
             inputs,
             output,
             samplers,
@@ -681,6 +697,7 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest): Re
             feedback: inputs.includes(output) ? "ping-pong" : undefined,
             sourceMaterialPath: authoredPass.material,
             sourceShader: materialPass?.shader,
+            ...(shaderPaths ? { sourceShaderPaths: shaderPaths } : {}),
             sourceEffectPath: effect.path,
             effectInstanceIndex: effectInstance.index,
             effectPassIndex: authoredPass.index,
@@ -1035,12 +1052,36 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest): Re
   }
   const useIndexes = new Map<string, number[]>();
   result.forEach((pass, index) => pass.inputs.forEach((input) => useIndexes.set(input, [...(useIndexes.get(input) ?? []), index])));
+  // A non-command copy/select is a physical texture alias in the graph
+  // backend. Its declared output has a distinct SSA resource, but no pixel
+  // copy occurs: downstream samplers still read one of its inputs. Propagate
+  // the output lifetime back through every possible source (including the
+  // gated select fallback) before assigning FBO slots. Without this, a later
+  // pass can recycle the source target for its output while sampling it — a
+  // WebGL feedback loop (notably localcontrast after a LUT select).
+  const lastUseByResource = new Map<string, number>();
+  for (const resource of resources.values()) {
+    const producerIndex = resource.producerPassId ? resultPassIndex.get(resource.producerPassId) ?? 0 : 0;
+    lastUseByResource.set(resource.id, Math.max(producerIndex, ...(useIndexes.get(resource.id) ?? [])));
+  }
+  let lifetimeChanged = true;
+  while (lifetimeChanged) {
+    lifetimeChanged = false;
+    for (const pass of result) {
+      if (pass.kind !== "copy" || pass.executionMode === "command" || !pass.output) continue;
+      const outputLastUse = lastUseByResource.get(pass.output) ?? 0;
+      for (const input of pass.inputs) {
+        if ((lastUseByResource.get(input) ?? 0) >= outputLastUse) continue;
+        lastUseByResource.set(input, outputLastUse);
+        lifetimeChanged = true;
+      }
+    }
+  }
   const allocated: { slot: number; lastUse: number; width: number; height: number; format?: string; colorSpace: RenderColorSpace; alphaMode: string; resourceId: string }[] = [];
   for (const resource of resources.values()) {
     if (resource.kind !== "temporary" && resource.kind !== "target") continue;
     const producerIndex = resource.producerPassId ? resultPassIndex.get(resource.producerPassId) ?? 0 : 0;
-    const consumers = useIndexes.get(resource.id) ?? [];
-    const lastUse = Math.max(producerIndex, ...consumers);
+    const lastUse = lastUseByResource.get(resource.id) ?? producerIndex;
     const reusable = allocated.find((entry) => entry.lastUse < producerIndex
       && entry.width === resource.width
       && entry.height === resource.height

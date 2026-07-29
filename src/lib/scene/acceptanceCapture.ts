@@ -86,6 +86,13 @@ function buildArtifacts(prepared: PreparedSceneWallpaper): Map<string, TextureAr
     const channelUrl = rawR ? sceneCacheFileUrl(prepared.rootDir, rawR) : undefined;
     if (url) artifacts.set(asset.path.toLocaleLowerCase(), { id: asset.path, url, channelUrl, colorSpace: asset.texture.colorSpace });
   }
+  for (const material of prepared.manifest.dependencies.materials) {
+    for (const shader of material.shaders) {
+      if (shader.source !== "package") continue;
+      const url = sceneCacheFileUrl(prepared.rootDir, shader.path);
+      if (url) artifacts.set(shader.path.toLocaleLowerCase(), { id: shader.path, url, colorSpace: "linear" });
+    }
+  }
   return artifacts;
 }
 
@@ -129,6 +136,7 @@ async function renderVariant(
   prefix: string,
   files: string[],
   onProgress: (message: string) => void,
+  dumpPasses: boolean,
 ): Promise<{ backendAccepted: boolean; status?: ReturnType<SceneRuntime["graphBackendStatus"]>; graph: ReturnType<typeof compileRenderGraph> }> {
   const projectProperties = withPropertyOverrides(prepared, overrides);
   const ir = parseSceneIr(prepared.scene, prepared.manifest, prepared.particlePresets, projectProperties);
@@ -162,6 +170,16 @@ async function renderVariant(
         passStates: status?.passStates ?? [],
       },
     }, null, 2))));
+    // The default project property can deliberately keep an effect disabled.
+    // Keep the variant's FBO outputs as separate artifacts so an enabled
+    // multi-pass shader chain can be inspected instead of being overwritten
+    // by the default (often empty) pass dumps.
+    if (dumpPasses) {
+      for (const dump of runtime.dumpGraphPassTargets()) {
+        const safeName = dump.resourceId.replace(/[^a-zA-Z0-9_-]/g, "_").slice(-96);
+        files.push(await saveArtifact(sceneId, `${prefix}_pass_${safeName}.png`, pixelsToPng(dump.pixels, dump.width, dump.height)));
+      }
+    }
     onProgress(`${sceneId}: ${prefix} 已捕获`);
     return { backendAccepted, status: runtime.graphBackendStatus(), graph };
   } finally {
@@ -205,7 +223,7 @@ async function captureScene(directory: string, onProgress: (message: string) => 
     const variantSummaries: Record<string, unknown>[] = [];
     for (const variant of options?.variants ?? []) {
       try {
-        const result = await renderVariant(sceneId, prepared, variant.properties, variant.suffix, files, onProgress);
+        const result = await renderVariant(sceneId, prepared, variant.properties, variant.suffix, files, onProgress, dumpPasses);
         variantSummaries.push({
           suffix: variant.suffix,
           properties: variant.properties,
@@ -263,7 +281,7 @@ async function captureScene(directory: string, onProgress: (message: string) => 
 export async function runSceneAcceptanceCapture(
   sceneDirectories?: string[],
   onProgress: (message: string) => void = (message) => console.info(`[acceptance] ${message}`),
-  options?: { dumpPasses?: boolean },
+  options?: { dumpPasses?: boolean; variants?: AcceptanceVariant[] },
 ): Promise<AcceptanceCaptureResult[]> {
   const directories = sceneDirectories ?? (await listExternalVisualResources())
     .filter((resource) => resource.kind === "scene")

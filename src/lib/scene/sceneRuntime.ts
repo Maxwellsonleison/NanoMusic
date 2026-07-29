@@ -479,6 +479,8 @@ export class SceneRuntime {
   private readonly finalCompositeScene = new THREE.Scene();
   private readonly finalCompositeCamera = new THREE.Camera();
   private readonly finalCompositeGeometry = new THREE.PlaneGeometry(2, 2);
+  private finalCompositeDecodeSrgb = false;
+  private finalCompositeShader: { uniforms: Record<string, { value: unknown }> } | undefined;
   private readonly finalCompositeMaterial = new THREE.MeshBasicMaterial({
     transparent: true,
     depthTest: false,
@@ -688,6 +690,17 @@ export class SceneRuntime {
     this.camera.position.set(0, 0, 10_000);
     this.camera.lookAt(0, 0, 0);
     this.scene.add(this.debugRoot);
+    this.finalCompositeMaterial.onBeforeCompile = (shader) => {
+      this.finalCompositeShader = shader;
+      shader.uniforms.uNanomusicDecodeSrgb = { value: this.finalCompositeDecodeSrgb };
+      shader.fragmentShader = shader.fragmentShader
+        .replace("void main() {", "uniform bool uNanomusicDecodeSrgb;\nvoid main() {")
+        .replace(
+          "#include <map_fragment>",
+          "#include <map_fragment>\nif (uNanomusicDecodeSrgb) diffuseColor.rgb = sRGBTransferEOTF(vec4(diffuseColor.rgb, 1.0)).rgb;",
+        );
+    };
+    this.finalCompositeMaterial.customProgramCacheKey = () => "nanomusic-final-composite-srgb-decode-v1";
     this.finalCompositeScene.add(new THREE.Mesh(this.finalCompositeGeometry, this.finalCompositeMaterial));
     this.sceneBlendScene.add(new THREE.Mesh(this.finalCompositeGeometry, this.sceneBlendMaterial));
     this.sceneTargetCopyScene.add(new THREE.Mesh(this.finalCompositeGeometry, this.sceneTargetCopyMaterial));
@@ -2654,8 +2667,14 @@ export class SceneRuntime {
     // retains its default framebuffer after an rAF stops.
     const finalCompositeTarget = this.ensureFinalCompositeTarget();
     if (useGraphBackend) {
+      // Graph targets hold the WPE chain's display-referred bytes in RGBA8.
+      // Decode them explicitly before MeshBasic's normal canvas encoding;
+      // changing RenderTarget.colorSpace after allocation does not change its
+      // WebGL internal format or sampling semantics.
+      this.setFinalCompositeDecodeSrgb(true);
       this.graphBackend!.renderFrame(finalCompositeTarget);
     } else {
+      this.setFinalCompositeDecodeSrgb(false);
       const compositionPasses = this.renderExecutor.getSceneCompositionPasses();
       const hasSceneCapture = [...this.generatedNodes.values()].some(({ source }) => source.kind === "scene-composite");
       if (hasSceneCapture || compositionPasses.some((pass) => pass.kind === "color-blend" || pass.kind === "particle-sprite" || pass.kind === "particle-refract")) {
@@ -2924,6 +2943,13 @@ export class SceneRuntime {
       this.finalCompositeTarget.setSize(width, height);
     }
     return this.finalCompositeTarget;
+  }
+
+  /** Controls the explicit display-referred decode in the presentation shader. */
+  private setFinalCompositeDecodeSrgb(enabled: boolean) {
+    if (this.finalCompositeDecodeSrgb === enabled) return;
+    this.finalCompositeDecodeSrgb = enabled;
+    if (this.finalCompositeShader) this.finalCompositeShader.uniforms.uNanomusicDecodeSrgb.value = enabled;
   }
 
   private ensureSceneCompositionTargets(reference: THREE.WebGLRenderTarget) {

@@ -107,6 +107,16 @@ export default function StaticSceneCanvas({ scene, analysisRef, playing, audioIn
       const channelUrl = rawR ? sceneCacheFileUrl(scene.rootDir, rawR) : undefined;
       if (url) artifacts.set(asset.path.toLocaleLowerCase(), { id: asset.path, url, channelUrl, colorSpace: asset.texture.colorSpace });
     }
+    // Generic WPE effect programs load their declared package stages through
+    // the same app-owned cache URL mechanism as textures. Shader selection is
+    // driven later by RenderPassIR.sourceShaderPaths, never by an effect name.
+    for (const material of scene.manifest.dependencies.materials) {
+      for (const shader of material.shaders) {
+        if (shader.source !== "package") continue;
+        const url = sceneCacheFileUrl(scene.rootDir, shader.path);
+        if (url) artifacts.set(shader.path.toLocaleLowerCase(), { id: shader.path, url, colorSpace: "linear" });
+      }
+    }
     for (const node of ir.nodes) {
       if (node.kind !== "image" || !node.rasterText?.fontPath) continue;
       const fontUrl = sceneCacheFileUrl(scene.rootDir, node.rasterText.fontPath);

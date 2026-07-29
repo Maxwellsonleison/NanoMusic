@@ -4,6 +4,8 @@ import { evaluateProperty } from "./sceneIr.ts";
 import type { RuntimeProperty } from "./sceneIr";
 import type { RenderExecutionEvent, RenderPassAdapter, SceneRenderExecutor } from "./sceneRenderExecutor.ts";
 import type { RenderGraphIR, RenderPassIR, RenderResourceIR } from "./sceneRenderGraph.ts";
+import { processWpeShader } from "./sceneShaderProcess.ts";
+import type { WpeUniformBinding } from "./sceneShaderProcess.ts";
 
 export type SceneRenderBackendId = "legacy-node-pipeline" | "resource-graph";
 
@@ -13,7 +15,7 @@ export type SceneRenderBackendId = "legacy-node-pipeline" | "resource-graph";
  * reported through `unimplementedKinds` — the backend never falls back to the
  * legacy effect-name pipeline.
  */
-export const GRAPH_BACKEND_PASS_KINDS = new Set(["copy", "base-texture", "tint", "opacity", "solid-color", "final-composite", "lut-color-grade", "scene-capture"]);
+export const GRAPH_BACKEND_PASS_KINDS = new Set(["copy", "base-texture", "tint", "opacity", "solid-color", "final-composite", "lut-color-grade", "scene-capture", "wpe-shader"]);
 
 export type ResourceGraphBackendHost = {
   renderer: THREE.WebGLRenderer;
@@ -49,6 +51,20 @@ type ChainState = {
   alpha: number;
 };
 
+type WpeProgram = {
+  material: THREE.RawShaderMaterial;
+  uniforms: WpeUniformBinding[];
+};
+
+type WpeExecutionResult = {
+  error?: string;
+  /** Data-only binding trace for acceptance reports; no shader source leaks. */
+  bindings: {
+    samplers: Record<string, Record<string, unknown> | undefined>;
+    uniforms: Record<string, unknown>;
+  };
+};
+
 /**
  * Executes the compiled render graph one pass at a time through
  * `SceneRenderExecutor.executeResources`. This is the B3a batch-1 backend:
@@ -60,7 +76,15 @@ type ChainState = {
  */
 export class ResourceGraphBackend {
   readonly id = "resource-graph" as const;
-  private readonly quad = new THREE.PlaneGeometry(2, 2);
+  private readonly quad = (() => {
+    const geometry = new THREE.PlaneGeometry(2, 2);
+    // WPE effect vertices use explicit a_Position/a_TexCoord attributes,
+    // whereas Three's stock plane exposes position/uv. Alias the same buffers
+    // so an effect quad needs no shader-name-specific vertex adapter.
+    geometry.setAttribute("a_Position", geometry.getAttribute("position"));
+    geometry.setAttribute("a_TexCoord", geometry.getAttribute("uv"));
+    return geometry;
+  })();
   private readonly fullscreenScene = new THREE.Scene();
   private readonly fullscreenCamera = new THREE.Camera();
   private readonly designCamera = new THREE.OrthographicCamera(0, 1, 1, 0, 0.1, 20_000);
@@ -147,6 +171,9 @@ export class ResourceGraphBackend {
     toneMapped: false,
   });
   private readonly samplerTextures = new Map<string, THREE.Texture>();
+  private readonly wpeProgramsByKey = new Map<string, WpeProgram>();
+  private readonly wpeProgramByPass = new Map<string, WpeProgram>();
+  private readonly wpeProgramErrors = new Map<string, string>();
   private executor?: SceneRenderExecutor;
   private finalSceneResourceId?: string;
   private lastSceneTarget?: THREE.WebGLRenderTarget;
@@ -170,6 +197,8 @@ export class ResourceGraphBackend {
     this.finalSceneResourceId = undefined;
     this.resourceKindById.clear();
     this.passByOutput.clear();
+    this.wpeProgramByPass.clear();
+    this.wpeProgramErrors.clear();
     for (const resource of graph.resources) this.resourceKindById.set(resource.id, resource.kind);
     for (const pass of graph.passes) if (pass.output) this.passByOutput.set(pass.output, pass);
     const [designWidth, designHeight] = this.host.designSize();
@@ -220,6 +249,93 @@ export class ResourceGraphBackend {
         this.host.registerTexture(texture);
       } catch { /* missing samplers surface as pass debug errors */ }
     }));
+    await this.prepareWpePrograms(graph);
+  }
+
+  /**
+   * Prepares generic package-shader permutations before the first frame. The
+   * cache key deliberately contains only shader paths and compile-time combos;
+   * runtime constants are assigned to uniforms at draw time. A preprocessing
+   * failure remains attached to the affected pass and never selects a legacy
+   * effect-name path.
+   */
+  private async prepareWpePrograms(graph: RenderGraphIR): Promise<void> {
+    const sourceCache = new Map<string, string>();
+    const load = async (path: string) => {
+      const key = path.replaceAll("\\", "/").toLowerCase();
+      const existing = sourceCache.get(key);
+      if (existing !== undefined) return existing;
+      const url = this.host.artifactUrl(path);
+      if (!url) return undefined;
+      try {
+        const response = await fetch(url);
+        if (!response.ok) return undefined;
+        const source = await response.text();
+        sourceCache.set(key, source);
+        return source;
+      } catch {
+        return undefined;
+      }
+    };
+    for (const pass of graph.passes) {
+      if (pass.kind !== "wpe-shader" || !pass.sourceShaderPaths) continue;
+      const { vertex, fragment } = pass.sourceShaderPaths;
+      const key = `${vertex}\u0000${fragment}\u0000${JSON.stringify(pass.combos)}`;
+      const cached = this.wpeProgramsByKey.get(key);
+      if (cached) {
+        this.wpeProgramByPass.set(pass.id, cached);
+        continue;
+      }
+      const [vertexSource, fragmentSource] = await Promise.all([load(vertex), load(fragment)]);
+      if (!vertexSource || !fragmentSource) {
+        this.wpeProgramErrors.set(pass.id, `shader-source-missing:${!vertexSource ? vertex : fragment}`);
+        continue;
+      }
+      const resolveInclude = (name: string) => sourceCache.get(name.replaceAll("\\", "/").toLowerCase()) ?? null;
+      const processedVertex = processWpeShader(vertexSource, { stage: "vertex", combos: Array.isArray(pass.combos) ? {} : pass.combos, resolveInclude });
+      const processedFragment = processWpeShader(fragmentSource, { stage: "fragment", combos: Array.isArray(pass.combos) ? {} : pass.combos, resolveInclude });
+      const diagnostics = [...processedVertex.diagnostics, ...processedFragment.diagnostics];
+      if (diagnostics.length > 0 || !processedVertex.source || !processedFragment.source) {
+        this.wpeProgramErrors.set(pass.id, `shader-preprocess-failed:${diagnostics.join(" | ") || "empty-source"}`);
+        continue;
+      }
+      const uniforms = new Map<string, WpeUniformBinding>();
+      for (const uniform of [...processedVertex.uniforms, ...processedFragment.uniforms]) uniforms.set(uniform.name, uniform);
+      const material = new THREE.RawShaderMaterial({
+        uniforms: Object.fromEntries([...uniforms.values()].map((uniform) => [uniform.name, { value: this.wpeUniformDefault(uniform) }])),
+        vertexShader: processedVertex.source.replace(/^\s*#version\s+300\s+es\s*/i, ""),
+        fragmentShader: processedFragment.source.replace(/^\s*#version\s+300\s+es\s*/i, ""),
+        glslVersion: THREE.GLSL3,
+        blending: THREE.NoBlending,
+        depthTest: false,
+        depthWrite: false,
+        transparent: false,
+        toneMapped: false,
+      });
+      material.name = `wpe:${pass.sourceShader ?? pass.id}`;
+      const program = { material, uniforms: [...uniforms.values()] };
+      this.wpeProgramsByKey.set(key, program);
+      this.wpeProgramByPass.set(pass.id, program);
+    }
+  }
+
+  private wpeUniformDefault(uniform: WpeUniformBinding): unknown {
+    if (uniform.type === "sampler2D") return null;
+    if (uniform.arraySize) {
+      const components = uniform.type === "vec2" ? 2 : uniform.type === "vec3" ? 3 : uniform.type === "vec4" ? 4 : 1;
+      const length = uniform.arraySize * components;
+      return uniform.type === "int" || uniform.type === "bool" ? new Int32Array(length) : new Float32Array(length);
+    }
+    const raw = uniform.defaultValue;
+    const values = Array.isArray(raw)
+      ? raw.map(Number)
+      : typeof raw === "string" ? raw.trim().split(/[\s,]+/).map(Number) : [Number(raw)];
+    const number = Number.isFinite(values[0]) ? values[0] : 0;
+    if (uniform.type === "vec2") return new THREE.Vector2(number, Number.isFinite(values[1]) ? values[1] : number);
+    if (uniform.type === "vec3") return new THREE.Vector3(number, Number.isFinite(values[1]) ? values[1] : number, Number.isFinite(values[2]) ? values[2] : number);
+    if (uniform.type === "vec4") return new THREE.Vector4(number, Number.isFinite(values[1]) ? values[1] : number, Number.isFinite(values[2]) ? values[2] : number, Number.isFinite(values[3]) ? values[3] : number);
+    if (uniform.type === "mat4") return new THREE.Matrix4();
+    return number;
   }
 
   get unimplementedKinds(): string[] {
@@ -353,6 +469,107 @@ export class ResourceGraphBackend {
       source: image?.src ? String(image.src).split("/").pop() : "render-target",
       uuid: texture.uuid.slice(0, 8),
     };
+  }
+
+  private wpeComboEnabled(pass: RenderPassIR, name: string) {
+    if (Array.isArray(pass.combos)) return pass.combos.includes(name);
+    return combosEnabled(pass.combos[name]);
+  }
+
+  private textureForWpeSampler(pass: RenderPassIR, index: number, inputChain: ChainState | undefined): THREE.Texture | undefined {
+    const boundResource = pass.binds?.find((bind) => bind.index === index)?.resourceId;
+    if (boundResource) {
+      const boundChain = this.resolveChain(boundResource);
+      return boundChain?.texture ?? this.targetsByResource.get(boundResource)?.texture;
+    }
+    const sampler = pass.samplers.find((candidate) => candidate.name === `g_Texture${index}`)
+      ?? pass.samplers[index];
+    if (sampler) return this.samplerTextures.get(sampler.textureId.toLowerCase());
+    return index === 0 ? inputChain?.texture : undefined;
+  }
+
+  private setWpeUniform(uniform: WpeUniformBinding, destination: THREE.IUniform<unknown>, value: unknown) {
+    if (value === undefined) return;
+    if (uniform.arraySize) {
+      const components = uniform.type === "vec2" ? 2 : uniform.type === "vec3" ? 3 : uniform.type === "vec4" ? 4 : 1;
+      const length = uniform.arraySize * components;
+      const integer = uniform.type === "int" || uniform.type === "bool";
+      const result = integer ? new Int32Array(length) : new Float32Array(length);
+      const source = ArrayBuffer.isView(value)
+        ? Array.from(value as unknown as ArrayLike<number>)
+        : Array.isArray(value) ? value.map(Number) : [Number(value)];
+      for (let index = 0; index < Math.min(length, source.length); index += 1) {
+        const number = Number(source[index]);
+        result[index] = Number.isFinite(number) ? (integer ? Math.round(number) : number) : 0;
+      }
+      destination.value = result;
+      return;
+    }
+    const values = Array.isArray(value)
+      ? value.map(Number)
+      : typeof value === "string" ? value.trim().split(/[\s,]+/).map(Number) : [Number(value)];
+    const number = Number.isFinite(values[0]) ? values[0] : 0;
+    if (uniform.type === "vec2") destination.value = new THREE.Vector2(number, Number.isFinite(values[1]) ? values[1] : number);
+    else if (uniform.type === "vec3") destination.value = new THREE.Vector3(number, Number.isFinite(values[1]) ? values[1] : number, Number.isFinite(values[2]) ? values[2] : number);
+    else if (uniform.type === "vec4") destination.value = new THREE.Vector4(number, Number.isFinite(values[1]) ? values[1] : number, Number.isFinite(values[2]) ? values[2] : number, Number.isFinite(values[3]) ? values[3] : number);
+    else if (uniform.type !== "sampler2D" && uniform.type !== "mat4") destination.value = uniform.type === "int" || uniform.type === "bool" ? Math.round(number) : number;
+  }
+
+  private executeWpeShader(pass: RenderPassIR, target: THREE.WebGLRenderTarget, inputChain: ChainState | undefined): WpeExecutionResult {
+    const program = this.wpeProgramByPass.get(pass.id);
+    const bindings: WpeExecutionResult["bindings"] = { samplers: {}, uniforms: {} };
+    if (!program) return { error: this.wpeProgramErrors.get(pass.id) ?? "shader-program-unavailable", bindings };
+    const samplerTextures = new Map<number, THREE.Texture>();
+    for (const uniform of program.uniforms) {
+      const slot = /^g_Texture(\d+)$/.exec(uniform.name);
+      if (!slot) continue;
+      const index = Number(slot[1]);
+      const texture = this.textureForWpeSampler(pass, index, inputChain);
+      if (!texture) {
+        // A sampler guarded by an off combo is intentionally not required.
+        if (uniform.combo && !this.wpeComboEnabled(pass, uniform.combo)) continue;
+        return { error: `sampler-missing:${uniform.name}`, bindings };
+      }
+      samplerTextures.set(index, texture);
+      bindings.samplers[uniform.name] = this.textureInfo(texture);
+      const destination = program.material.uniforms[uniform.name];
+      if (destination) destination.value = texture;
+    }
+    for (const uniform of program.uniforms) {
+      const destination = program.material.uniforms[uniform.name];
+      if (!destination || uniform.type === "sampler2D") continue;
+      const resolution = /^g_Texture(\d+)Resolution$/.exec(uniform.name);
+      if (resolution) {
+        const texture = samplerTextures.get(Number(resolution[1]));
+        const image = texture?.image as { width?: number; height?: number } | undefined;
+        const width = image?.width ?? texture?.width ?? 1;
+        const height = image?.height ?? texture?.height ?? 1;
+        destination.value = new THREE.Vector4(width, height, 1 / Math.max(1, width), 1 / Math.max(1, height));
+        bindings.uniforms[uniform.name] = [width, height, 1 / Math.max(1, width), 1 / Math.max(1, height)];
+        continue;
+      }
+      if (uniform.name === "g_ModelViewProjectionMatrix") {
+        destination.value = new THREE.Matrix4();
+        bindings.uniforms[uniform.name] = "identity";
+        continue;
+      }
+      if (uniform.name === "g_Time") {
+        destination.value = 0;
+        bindings.uniforms[uniform.name] = 0;
+        continue;
+      }
+      const constantName = uniform.property ?? uniform.name;
+      const raw = pass.constants[constantName];
+      const value = raw === undefined ? uniform.defaultValue : this.evaluateConstant<unknown>(raw, uniform.defaultValue);
+      this.setWpeUniform(uniform, destination, value);
+      bindings.uniforms[uniform.name] = value;
+    }
+    this.drawFullscreen(program.material, target, pass.clear);
+    // Shader compilation/link errors surface as INVALID_OPERATION on the
+    // guarded draw in WebGL.  Turn that into a pass-local failure rather than
+    // silently accepting a cleared (usually black) target as a valid result.
+    const error = this.host.renderer.getContext().getError();
+    return error === 0 ? { bindings } : { error: `webgl-error:0x${error.toString(16)}`, bindings };
   }
 
   private executePass(pass: RenderPassIR, inputs: (Handle | undefined)[], output: Handle | undefined) {
@@ -506,6 +723,21 @@ export class ResourceGraphBackend {
         this.drawFullscreen(this.lutMaterial, target, pass.clear);
         this.chainByResource.set(pass.output, { texture: target.texture, color: [1, 1, 1], alpha: 1 });
         record({ quadSize, lutTexture: this.textureInfo(lutTexture), inputTexture: this.textureInfo(inputChain.texture) });
+        return;
+      }
+      case "wpe-shader": {
+        if (!pass.output) {
+          record({ error: "shader-output-missing" });
+          return;
+        }
+        const result = this.executeWpeShader(pass, target, inputChain);
+        if (result.error) {
+          this.skippedKinds.add("wpe-shader");
+          record({ error: result.error, shaderPaths: pass.sourceShaderPaths, wpeBindings: result.bindings });
+          return;
+        }
+        this.chainByResource.set(pass.output, { texture: target.texture, color: [1, 1, 1], alpha: 1 });
+        record({ drewTarget: true, shaderPaths: pass.sourceShaderPaths, inputTexture: this.textureInfo(inputChain?.texture), wpeBindings: result.bindings });
         return;
       }
       case "final-composite": {

@@ -111,6 +111,27 @@ test("localcontrast gaussian: combo defaults injected and varying arrays survive
   assert.deepEqual(kernel?.options, { "13x13": 0, "7x7": 1, "3x3": 2 });
 });
 
+test("strict WebGL2 rewrite removes legacy reserved identifiers and coercions", () => {
+  const localContrast = processWpeShader(readFixtureShader("fixture-3", "effects/localcontrast_downsample4.frag"), { stage: "fragment" });
+  assert.match(localContrast.source, /vec4 wpe_sample =/);
+  assert.doesNotMatch(localContrast.source, /\bvec4 sample\b/);
+
+  const roundedMask = processWpeShader(
+    readFixtureShader("fixture-3", "workshop/3083593512/effects/rounded_mask.vert"),
+    { stage: "vertex" },
+  );
+  assert.match(roundedMask.source, /max\(1\.0, g_Texture0Resolution\.x/);
+  assert.match(roundedMask.source, /#define M_PI_2 /);
+  assert.doesNotMatch(roundedMask.source, /\d+\.\d+\.\d+/);
+
+  const audioBars = processWpeShader(
+    readFixtureShader("fixture-3", "workshop/2084198056/effects/Simple_Audio_Bars.frag"),
+    { stage: "fragment" },
+  );
+  assert.match(audioBars.source, /\? 1\.0 : 0\.0/);
+  assert.match(audioBars.source, /#define M_PI /);
+});
+
 test("material combos override [COMBO] metadata defaults", () => {
   const source = readFixtureShader("fixture-3", "effects/localcontrast_gaussian.vert");
   const processed = processWpeShader(source, { stage: "vertex", combos: { KERNEL: 2, VERTICAL: 1 } });

@@ -69,6 +69,10 @@ const WPE_COMMON_H = `
 #define atan2 atan
 #define mul(a, b) ((a) * (b))
 #define fmod(x, y) ((x) - (y) * trunc((x) / (y)))
+// Desktop Wallpaper Engine shaders receive these constants from the engine
+// preamble. GLSL ES does not provide them as built-ins.
+#define M_PI 3.1415926535897932384626433832795
+#define M_PI_2 1.5707963267948966192313216916398
 vec4 texSample2D(sampler2D source, vec2 uv) { return texture(source, uv); }
 vec4 texSample2DLod(sampler2D source, vec2 uv, float lod) { return textureLod(source, uv, lod); }
 vec2 rotateVec2(vec2 v, float angle) {
@@ -391,6 +395,95 @@ function buildDefines(
 }
 
 /**
+ * GLSL ES has no implicit int-to-float conversion and no bool-to-float cast.
+ * Desktop Workshop shaders use both forms freely. Keep this deliberately
+ * narrow: only literals passed as the first min/max operand and `float(...)`
+ * expressions which actually contain a boolean operator are rewritten.
+ */
+function rewriteStrictEsExpressions(source: string): string {
+  const floatFunctions = new Set([
+    "min", "max", "step", "smoothstep", "mix", "clamp", "pow", "mod",
+    "atan", "atan2", "vec2", "vec3", "vec4", "mat2", "mat3", "mat4",
+  ]);
+  const rewriteFloatArguments = (input: string) => {
+    let output = "";
+    let cursor = 0;
+    const call = /\b([A-Za-z_]\w*)\s*\(/g;
+    for (let match = call.exec(input); match; match = call.exec(input)) {
+      const name = match[1];
+      const open = match.index + match[0].lastIndexOf("(");
+      let depth = 0;
+      let close = -1;
+      for (let index = open; index < input.length; index += 1) {
+        if (input[index] === "(") depth += 1;
+        else if (input[index] === ")" && --depth === 0) { close = index; break; }
+      }
+      if (close < 0) break;
+      if (!floatFunctions.has(name)) continue;
+      const args: string[] = [];
+      let argumentStart = open + 1;
+      depth = 0;
+      for (let index = argumentStart; index <= close; index += 1) {
+        const char = input[index];
+        if (char === "(") depth += 1;
+        else if (char === ")") depth -= 1;
+        if ((char === "," && depth === 0) || index === close) {
+          args.push(input.slice(argumentStart, index));
+          argumentStart = index + 1;
+        }
+      }
+      output += input.slice(cursor, open + 1);
+      output += args.map((argument) => /^\s*(-?\d+)\s*$/.test(argument)
+        ? argument.replace(/(-?\d+)/, "$1.0")
+        : argument).join(",");
+      output += ")";
+      cursor = close + 1;
+      call.lastIndex = close + 1;
+    }
+    return output === "" ? input : `${output}${input.slice(cursor)}`;
+  };
+
+  // Iterate because a vec constructor can be nested inside a float builtin.
+  let result = rewriteFloatArguments(rewriteFloatArguments(source));
+
+  // Track declared numeric values so `xScale - 1` becomes `xScale - 1.0`,
+  // without corrupting integer loop counters or array indices.
+  const numericNames = new Set<string>();
+  for (const match of result.matchAll(/\b(?:float|vec[234]|mat[234])\s+(\w+)\b/g)) numericNames.add(match[1]);
+  const numericOperand = (value: string) => value.includes(".") || numericNames.has(value);
+  result = result.replace(/\b(\w+(?:\.[xyzwrgba]{1,4})?)\s*([+\-*/])\s*((?<![\d.])-?\d+(?![\d.]))/g, (whole, left: string, operator: string, right: string) => {
+    return numericOperand(left) ? `${left} ${operator} ${right}.0` : whole;
+  });
+  result = result.replace(/(?<![\d.])(-?\d+)(?![\d.])\s*([+\-*/])\s*(\w+(?:\.[xyzwrgba]{1,4})?)\b/g, (whole, left: string, operator: string, right: string) => {
+    return numericOperand(right) ? `${left}.0 ${operator} ${right}` : whole;
+  });
+  let cursor = 0;
+  while (cursor < result.length) {
+    const start = result.indexOf("float(", cursor);
+    if (start < 0) break;
+    let depth = 0;
+    let end = -1;
+    for (let index = start + "float".length; index < result.length; index += 1) {
+      const char = result[index];
+      if (char === "(") depth += 1;
+      else if (char === ")") {
+        depth -= 1;
+        if (depth === 0) { end = index; break; }
+      }
+    }
+    if (end < 0) break;
+    const expression = result.slice(start + "float(".length, end);
+    if (/(?:==|!=|<=|>=|&&|\|\||(?<!<)<(?!=)|(?<!>)>(?!=))/.test(expression)) {
+      result = `${result.slice(0, start)}((${expression}) ? 1.0 : 0.0)${result.slice(end + 1)}`;
+      cursor = start + expression.length + 16;
+    } else {
+      cursor = end + 1;
+    }
+  }
+  return result;
+}
+
+/**
  * Convert Wallpaper Engine shader source into GLSL 300 es. Never throws:
  * unrecoverable input yields an empty `source` plus diagnostics.
  */
@@ -421,6 +514,10 @@ export function processWpeShader(source: string, options: ProcessWpeShaderOption
   if (usesFragColor) body = body.replace(/\bgl_FragColor\b/g, "pc_fragColor");
   // HLSL-style float suffixes are illegal in GLSL ES 3.00.
   body = body.replace(/\b(\d+(?:\.\d*)?|\.\d+)([eE][+-]?\d+)?[fF]\b/g, (_match, digits: string, exponent: string | undefined) => digits + (exponent ?? ""));
+  // `sample` is legal in the legacy desktop dialect but reserved in GLSL ES
+  // 3.00. Rename the bare identifier before handing the program to WebGL2.
+  body = body.replace(/\bsample\b/g, "wpe_sample");
+  body = rewriteStrictEsExpressions(body);
 
   const defines = buildDefines(combos, uniforms, options.combos, body, diagnostics);
 

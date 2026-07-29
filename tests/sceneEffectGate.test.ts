@@ -34,9 +34,10 @@ function loadFixtureGraph() {
 
 test("user-gated localcontrast keeps its complete four-pass FBO topology in the graph", () => {
   const graph = loadFixtureGraph();
-  const chain = graph.passes.filter((pass) => pass.id.startsWith("pass:680:effect:1:"));
+  const chain = graph.passes.filter((pass) => /^pass:680:effect:1:\d+:/.test(pass.id));
   assert.equal(chain.length, 4, "downsample, gaussian x, gaussian y, combine");
-  assert.ok(chain.every((pass) => !pass.supported), "no shader adapter yet: passes stay inspectable, not faked");
+  assert.ok(chain.every((pass) => pass.supported && pass.kind === "wpe-shader"), "package stage pairs use the generic shader executor");
+  assert.ok(chain.every((pass) => pass.sourceShaderPaths?.vertex.endsWith(".vert") && pass.sourceShaderPaths.fragment.endsWith(".frag")));
   assert.ok(chain.every((pass) => pass.visibility?.kind === "user-property"
     && pass.visibility.propertyName === "newproperty3"
     && pass.visibility.defaultValue === false));
@@ -61,13 +62,22 @@ test("user-gated localcontrast keeps its complete four-pass FBO topology in the 
 
 test("user-gated lut chain ends in a select pass that bypasses to the effect input", () => {
   const graph = loadFixtureGraph();
-  const select = graph.passes.find((pass) => pass.id === "pass:680:effect:0:select");
-  assert.equal(select?.kind, "copy");
-  assert.equal(select?.supported, true);
-  assert.equal(select?.visibility?.kind, "user-property");
-  assert.equal(select?.fallbackInput, select?.inputs[1]);
+  const lutSelect = graph.passes.find((pass) => pass.id === "pass:680:effect:0:select");
+  assert.equal(lutSelect?.kind, "copy");
+  assert.equal(lutSelect?.supported, true);
+  assert.equal(lutSelect?.visibility?.kind, "user-property");
+  assert.equal(lutSelect?.fallbackInput, lutSelect?.inputs[1]);
+  const localContrastSelect = graph.passes.find((pass) => pass.id === "pass:680:effect:1:select");
+  assert.equal(localContrastSelect?.kind, "copy");
+  assert.equal(localContrastSelect?.inputs[1], lutSelect?.output, "localcontrast falls back to the LUT result");
   const final = graph.passes.find((pass) => pass.id === "pass:680:final");
-  assert.equal(final?.inputs[0], select?.output, "final reads the select output, not the raw lut result");
+  assert.equal(final?.inputs[0], localContrastSelect?.output, "final reads the latest gated effect select");
+  // The select aliases the LUT result at runtime. Its downstream localcontrast
+  // combine must therefore not reuse the LUT FBO for its own output.
+  const combine = graph.passes.find((pass) => pass.id === "pass:680:effect:1:3:0");
+  const lutResult = graph.resources.find((resource) => resource.id === lutSelect?.inputs[0]);
+  const combineResult = graph.resources.find((resource) => resource.id === combine?.output);
+  assert.notEqual(lutResult?.allocation?.slot, combineResult?.allocation?.slot);
 });
 
 const gatedManifest = {
