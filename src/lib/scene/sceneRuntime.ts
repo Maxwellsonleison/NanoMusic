@@ -15,6 +15,7 @@ import type { PuppetLayerClock, PuppetLayerPlayback } from "./scenePuppetPose.ts
 import { SceneRenderExecutor } from "./sceneRenderExecutor.ts";
 import type { RenderGraphIR, RenderPassIR } from "./sceneRenderGraph.ts";
 import { ResourceGraphBackend } from "./sceneGraphBackend.ts";
+import { FINAL_COMPOSITE_DECODE_CACHE_KEY, injectFinalCompositeSrgbDecode } from "./sceneColorBoundary.ts";
 import type { SceneRenderBackendId } from "./sceneGraphBackend.ts";
 import { sceneImageBlendKind } from "./sceneImageBlend.ts";
 
@@ -692,15 +693,9 @@ export class SceneRuntime {
     this.scene.add(this.debugRoot);
     this.finalCompositeMaterial.onBeforeCompile = (shader) => {
       this.finalCompositeShader = shader;
-      shader.uniforms.uNanomusicDecodeSrgb = { value: this.finalCompositeDecodeSrgb };
-      shader.fragmentShader = shader.fragmentShader
-        .replace("void main() {", "uniform bool uNanomusicDecodeSrgb;\nvoid main() {")
-        .replace(
-          "#include <map_fragment>",
-          "#include <map_fragment>\nif (uNanomusicDecodeSrgb) diffuseColor.rgb = sRGBTransferEOTF(vec4(diffuseColor.rgb, 1.0)).rgb;",
-        );
+      injectFinalCompositeSrgbDecode(shader, this.finalCompositeDecodeSrgb);
     };
-    this.finalCompositeMaterial.customProgramCacheKey = () => "nanomusic-final-composite-srgb-decode-v1";
+    this.finalCompositeMaterial.customProgramCacheKey = () => FINAL_COMPOSITE_DECODE_CACHE_KEY;
     this.finalCompositeScene.add(new THREE.Mesh(this.finalCompositeGeometry, this.finalCompositeMaterial));
     this.sceneBlendScene.add(new THREE.Mesh(this.finalCompositeGeometry, this.sceneBlendMaterial));
     this.sceneTargetCopyScene.add(new THREE.Mesh(this.finalCompositeGeometry, this.sceneTargetCopyMaterial));
@@ -2617,13 +2612,25 @@ export class SceneRuntime {
   /** Graph-backend acceptance data: execution events and unimplemented kinds. */
   graphBackendStatus() {
     return this.graphBackend
-      ? { events: this.graphBackend.executionEvents, unimplementedKinds: this.graphBackend.unimplementedKinds, passStates: this.graphBackend.passDebugStates }
+      ? {
+        events: this.graphBackend.executionEvents,
+        unimplementedKinds: this.graphBackend.unimplementedKinds,
+        passStates: this.graphBackend.passDebugStates,
+        effectFailure: this.graphBackend.effectFailure,
+        gpuMemory: this.graphBackend.gpuMemory,
+      }
       : undefined;
   }
 
   /** Current user-property snapshot driving visibility and material evaluation. */
   get userPropertySnapshot(): Readonly<Record<string, unknown>> {
     return this.userPropertyValues;
+  }
+
+  /** Enables immediate per-pass readback in the graph backend (acceptance
+   * capture only; expensive synchronous GPU stalls otherwise). */
+  setGraphPassDumpRecording(enabled: boolean) {
+    if (this.graphBackend) this.graphBackend.recordPassDumps = enabled;
   }
 
   /** Per-pass graph target pixels for acceptance debugging (graph backend only). */
@@ -2904,21 +2911,24 @@ export class SceneRuntime {
     this.renderer.domElement.removeEventListener("webglcontextrestored", this.contextRestoredHandler);
     this.audioProvider = undefined;
     this.audioFrame = silentSceneAudioFrame();
-    this.clearScene();
-    this.finalCompositeTarget?.dispose();
-    this.finalCompositeTarget = undefined;
-    this.sceneLayerTarget?.dispose();
-    this.sceneLayerTarget = undefined;
-    this.sceneBlendScratchTarget?.dispose();
-    this.sceneBlendScratchTarget = undefined;
-    this.pausedCompositeTarget?.dispose();
-    this.pausedCompositeTarget = undefined;
-    this.finalCompositeGeometry.dispose();
-    this.finalCompositeMaterial.dispose();
-    this.sceneBlendMaterial.dispose();
-    this.sceneTargetCopyMaterial.dispose();
-    this.pausedCompositeMaterial.dispose();
-    this.renderer.dispose();
+    // Once the context is gone, every GL object it owned is already freed by
+    // the driver. Deleting them again produces INVALID_OPERATION noise and
+    // can trip "too many errors" suppression; skip the teardown of GL
+    // resources and only release our JS references.
+    const contextLost = !this.hasUsableContext();
+    if (!contextLost) this.clearScene();
+    this.finalCompositeTarget = contextLost ? undefined : (this.finalCompositeTarget?.dispose(), undefined);
+    this.sceneLayerTarget = contextLost ? undefined : (this.sceneLayerTarget?.dispose(), undefined);
+    this.sceneBlendScratchTarget = contextLost ? undefined : (this.sceneBlendScratchTarget?.dispose(), undefined);
+    this.pausedCompositeTarget = contextLost ? undefined : (this.pausedCompositeTarget?.dispose(), undefined);
+    if (!contextLost) {
+      this.finalCompositeGeometry.dispose();
+      this.finalCompositeMaterial.dispose();
+      this.sceneBlendMaterial.dispose();
+      this.sceneTargetCopyMaterial.dispose();
+      this.pausedCompositeMaterial.dispose();
+      this.renderer.dispose();
+    }
   }
 
   private ensureFinalCompositeTarget() {

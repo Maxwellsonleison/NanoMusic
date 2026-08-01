@@ -34,6 +34,45 @@ const GRAPH_SETTLE_MS = 300;
 
 const sleep = (milliseconds: number) => new Promise<void>((resolve) => setTimeout(resolve, milliseconds));
 
+/**
+ * Captures console.error/warn output during a capture run into the artifact
+ * directory (THREE.WebGLProgram shader logs included), so desktop review no
+ * longer depends on hand-copied console text.
+ */
+type ConsoleCapture = { lines: string[]; restore(): void };
+
+function installConsoleCapture(onLine?: () => void): ConsoleCapture {
+  const lines: string[] = [];
+  const format = (args: unknown[]) => args.map((arg) => {
+    if (arg instanceof Error) return `${arg.message}\n${arg.stack ?? ""}`;
+    if (typeof arg === "object" && arg !== null) {
+      try { return JSON.stringify(arg); } catch { return String(arg); }
+    }
+    return String(arg);
+  }).join(" ");
+  const originalError = console.error;
+  const originalWarn = console.warn;
+  const push = (line: string) => {
+    if (lines.length < 4000) lines.push(line);
+    onLine?.();
+  };
+  console.error = (...args: unknown[]) => {
+    push(`[error] ${format(args)}`);
+    originalError.apply(console, args);
+  };
+  console.warn = (...args: unknown[]) => {
+    push(`[warn] ${format(args)}`);
+    originalWarn.apply(console, args);
+  };
+  return {
+    lines,
+    restore() {
+      console.error = originalError;
+      console.warn = originalWarn;
+    },
+  };
+}
+
 async function saveArtifact(sceneId: string, fileName: string, bytes: Uint8Array): Promise<string> {
   return invoke<string>("write_acceptance_artifact", { sceneId, fileName, contents: Array.from(bytes) });
 }
@@ -168,6 +207,8 @@ async function renderVariant(
         unimplementedKinds: status?.unimplementedKinds ?? [],
         eventSummary: summarizeEvents(status?.events),
         passStates: status?.passStates ?? [],
+        effectFailure: status?.effectFailure,
+        gpuMemory: status?.gpuMemory,
       },
     }, null, 2))));
     // The default project property can deliberately keep an effect disabled.
@@ -191,7 +232,12 @@ async function renderVariant(
 async function captureScene(directory: string, onProgress: (message: string) => void, options?: { dumpPasses?: boolean; variants?: AcceptanceVariant[] }): Promise<AcceptanceCaptureResult> {
   // Pass dumps default to on: without them a black frame cannot be attributed
   // to the first broken pass. Opt out explicitly with { dumpPasses: false }.
-  const dumpPasses = options?.dumpPasses !== false;
+  // Per-pass PNG dumps are opt-in: they exist for debugging a specific broken
+  // pass (pool-corrected, per-execution readback), and hundreds of files per
+  // scene are noise during routine acceptance. The report's passStates probes
+  // (per-pass mean RGBA, captured at execution time) always ship — enable
+  // dumps only when a probe actually points at a pass to inspect visually.
+  const dumpPasses = options?.dumpPasses === true;
   const sceneId = directory.replaceAll("\\", "/").split("/").filter(Boolean).pop() ?? directory;
   const files: string[] = [];
   const prepared = await prepareSceneWallpaper(directory);
@@ -213,6 +259,9 @@ async function captureScene(directory: string, onProgress: (message: string) => 
     onProgress(`${sceneId}: legacy 已捕获`);
     // Graph-backend capture.
     const backendAccepted = runtime.setRenderBackend("resource-graph");
+    // Immediate per-pass readback is required for trustworthy dumps; post-frame
+    // pool reuse would otherwise recycle targets before they are exported.
+    runtime.setGraphPassDumpRecording(true);
     runtime.render(true);
     await sleep(GRAPH_SETTLE_MS);
     runtime.render(true);
@@ -246,8 +295,11 @@ async function captureScene(directory: string, onProgress: (message: string) => 
         unimplementedKinds: status?.unimplementedKinds ?? [],
         eventSummary: summarizeEvents(status?.events),
         passStates: status?.passStates ?? [],
+        effectFailure: status?.effectFailure,
+        gpuMemory: status?.gpuMemory,
       },
       variants: variantSummaries,
+      effectiveUserPropertyValues: runtime.userPropertySnapshot,
       load: {
         renderedNodes: loadResult.renderedNodes,
         renderedImageNodes: loadResult.renderedImageNodes,
@@ -287,20 +339,48 @@ export async function runSceneAcceptanceCapture(
     .filter((resource) => resource.kind === "scene")
     .map((resource) => resource.projectDirectory);
   if (directories.length === 0) throw new Error("没有可用的 scene 视觉资源；请先添加视觉库目录。");
-  const results: AcceptanceCaptureResult[] = [];
-  for (const directory of directories) {
-    onProgress(`开始捕获 ${directory}`);
+  // The console log flushes on every captured error (debounced), not at scene
+  // end: a stalled or crashed run must still leave what it produced on disk.
+  let currentSceneIdForLog = "";
+  let flushTimer: ReturnType<typeof setTimeout> | undefined;
+  let flushChain: Promise<void> = Promise.resolve();
+  const writeConsoleLog = async () => {
+    if (!currentSceneIdForLog || consoleCapture.lines.length === 0) return;
     try {
-      results.push(await captureScene(directory, onProgress, options));
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      console.error(`[acceptance] ${directory} 失败:`, error);
-      const sceneId = directory.replaceAll("\\", "/").split("/").filter(Boolean).pop() ?? directory;
+      await saveArtifact(currentSceneIdForLog, "batch1_console.log", new TextEncoder().encode(consoleCapture.lines.join("\n")));
+    } catch { /* the run's other artifacts still stand */ }
+  };
+  const scheduleFlush = () => {
+    if (flushTimer !== undefined) return;
+    flushTimer = setTimeout(() => {
+      flushTimer = undefined;
+      flushChain = flushChain.then(writeConsoleLog);
+    }, 250);
+  };
+  const consoleCapture = installConsoleCapture(scheduleFlush);
+  const results: AcceptanceCaptureResult[] = [];
+  try {
+    for (const directory of directories) {
+      onProgress(`开始捕获 ${directory}`);
+      consoleCapture.lines.length = 0;
+      currentSceneIdForLog = directory.replaceAll("\\", "/").split("/").filter(Boolean).pop() ?? directory;
       try {
-        await saveArtifact(sceneId, "batch1_error.txt", new TextEncoder().encode(message));
-      } catch { /* ignore secondary failure */ }
-      results.push({ sceneId, directory, status: "failed", error: message });
+        results.push(await captureScene(directory, onProgress, options));
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        console.error(`[acceptance] ${directory} 失败:`, error);
+        try {
+          await saveArtifact(currentSceneIdForLog, "batch1_error.txt", new TextEncoder().encode(message));
+        } catch { /* ignore secondary failure */ }
+        results.push({ sceneId: currentSceneIdForLog, directory, status: "failed", error: message });
+      } finally {
+        await writeConsoleLog();
+      }
     }
+  } finally {
+    if (flushTimer !== undefined) clearTimeout(flushTimer);
+    await flushChain;
+    consoleCapture.restore();
   }
   onProgress(`全部完成：${results.filter((result) => result.status === "captured").length}/${results.length} 成功，产物在 tests/.scene-acceptance/`);
   // The index makes silently-missing scenes visible to the review agent.

@@ -1079,7 +1079,11 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest): Re
   }
   const allocated: { slot: number; lastUse: number; width: number; height: number; format?: string; colorSpace: RenderColorSpace; alphaMode: string; resourceId: string }[] = [];
   for (const resource of resources.values()) {
-    if (resource.kind !== "temporary" && resource.kind !== "target") continue;
+    // Scene accumulator versions join the same lifetime pool: scene:color:N
+    // stops being read once scene:color:N+1 is written, so a full design-sized
+    // scene ping-pong pair (two slots) serves every version instead of one
+    // full FBO per SSA version (30 × 5120×1440 exhausted the GL context).
+    if (resource.kind !== "temporary" && resource.kind !== "target" && resource.kind !== "scene-output") continue;
     const producerIndex = resource.producerPassId ? resultPassIndex.get(resource.producerPassId) ?? 0 : 0;
     const lastUse = lastUseByResource.get(resource.id) ?? producerIndex;
     const reusable = allocated.find((entry) => entry.lastUse < producerIndex

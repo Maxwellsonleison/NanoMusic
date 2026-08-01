@@ -1,0 +1,58 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import * as THREE from "three";
+
+import { createGraphRenderTarget, FINAL_COMPOSITE_DECODE_CACHE_KEY, injectFinalCompositeSrgbDecode } from "../src/lib/scene/sceneColorBoundary.ts";
+import { regionCaptureUv, wpeFailureFallback } from "../src/lib/scene/sceneGraphBackend.ts";
+
+test("presentation decode is injected exactly once with an explicit toggle", () => {
+  const shader = {
+    uniforms: {} as Record<string, { value: unknown }>,
+    fragmentShader: "#include <map_fragment>\nvoid main() {\n\tgl_FragColor = vec4(1.0);\n}\n",
+  };
+  injectFinalCompositeSrgbDecode(shader, true);
+  assert.equal(shader.uniforms.uNanomusicDecodeSrgb.value, true);
+  assert.ok(shader.fragmentShader.includes("uniform bool uNanomusicDecodeSrgb;"));
+  assert.ok(shader.fragmentShader.includes("sRGBTransferEOTF"), "graph presentation must decode display-referred bytes explicitly");
+  // Re-injection (program recompile) must not duplicate the branch.
+  injectFinalCompositeSrgbDecode(shader, false);
+  assert.equal(shader.uniforms.uNanomusicDecodeSrgb.value, false);
+  assert.equal(shader.fragmentShader.match(/sRGBTransferEOTF/g)?.length, 1);
+  assert.equal(FINAL_COMPOSITE_DECODE_CACHE_KEY, "nanomusic-final-composite-srgb-decode-v1");
+});
+
+test("graph render targets stay RGBA8 with no implicit colorSpace assignment", () => {
+  const target = createGraphRenderTarget(320, 180);
+  assert.equal(target.texture.format, THREE.RGBAFormat);
+  assert.equal(target.texture.type, THREE.UnsignedByteType);
+  assert.notEqual(target.texture.colorSpace, THREE.SRGBColorSpace, "implicit FBO colorSpace is the forbidden alternative to explicit decode");
+  target.dispose();
+});
+
+test("a missing framebuffer sampler fails a generator effect as transparent", () => {
+  assert.equal(wpeFailureFallback({ property: "framebuffer" }, true), "transparent");
+  assert.equal(wpeFailureFallback({ property: "framebuffer" }, false), "transparent");
+});
+
+test("a missing non-framebuffer sampler fails a processor effect as passthrough", () => {
+  assert.equal(wpeFailureFallback({ property: "noise" }, true), "passthrough");
+  assert.equal(wpeFailureFallback(undefined, true), "passthrough");
+  assert.equal(wpeFailureFallback({ property: "noise" }, false), "transparent");
+});
+
+test("a missing auxiliary sampler still isolates a framebuffer-driven generator", () => {
+  assert.equal(wpeFailureFallback({ property: "textbuffer" }, true, true), "transparent");
+});
+
+test("region capture UV maps the design-space quad into scene UV and clamps", () => {
+  const bounds = new THREE.Box3(new THREE.Vector3(960, 270, 0), new THREE.Vector3(2880, 810, 0));
+  assert.deepEqual(regionCaptureUv(bounds, [3840, 1080]), [0.25, 0.25, 0.5, 0.5]);
+  // Partially offscreen quads clamp instead of wrapping.
+  const clamped = regionCaptureUv(new THREE.Box3(new THREE.Vector3(-480, 0, 0), new THREE.Vector3(960, 540, 0)), [3840, 1080]);
+  assert.deepEqual(clamped, [0, 0, 0.375, 0.5]);
+});
+
+test("degenerate region capture bounds are rejected instead of sampling the whole scene", () => {
+  assert.equal(regionCaptureUv(new THREE.Box3(), [1920, 1080]), undefined);
+  assert.equal(regionCaptureUv(new THREE.Box3(new THREE.Vector3(100, 100, 0), new THREE.Vector3(100, 500, 0)), [1920, 1080]), undefined);
+});

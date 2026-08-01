@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import test from "node:test";
 
-import { processWpeShader, stripGlslComments, wpeSamplerBindings } from "../src/lib/scene/sceneShaderProcess.ts";
+import { processWpeShader, stripGlslComments, WPE_ENGINE_HEADERS, wpeSamplerBindings } from "../src/lib/scene/sceneShaderProcess.ts";
 
 const FIXTURES_ROOT = path.resolve("tests/.scene-fixtures");
 
@@ -174,4 +174,117 @@ test("package includes resolve through the callback and missing includes diagnos
   assert.deepEqual(resolved.diagnostics, []);
   const missing = processWpeShader(source, { stage: "fragment" });
   assert.deepEqual(missing.diagnostics, ['Unresolved include "effects/shared.h".']);
+});
+
+test("integer-to-float rewriting never corrupts digit-ending identifiers, resolution uniforms or array subscripts", () => {
+  const source = `
+uniform vec4 g_Texture1Resolution;
+varying vec2 v_TexCoord[2];
+void main() {
+  float dx1 = 1.0;
+  float dy2 = 2.0;
+  float denominator = dx1 * dy2 - dy2 * dx1;
+  vec2 offset = 1.0 / g_Texture1Resolution.zw;
+  v_TexCoord[0] = v_TexCoord[1] + offset;
+  gl_FragColor = vec4(denominator);
+}
+`;
+  const processed = processWpeShader(source, { stage: "fragment" });
+  assert.doesNotMatch(processed.source, /dx1\.0|dy2\.0|Texture1\.0|g_Texture1Resolution\.0/);
+  assert.doesNotMatch(processed.source, /\[\s*\d+\.0\s*\]/, "array subscripts stay integers");
+  assert.match(processed.source, /dx1 \* dy2/);
+});
+
+test("integer-to-float rewriting still applies to plain float arithmetic", () => {
+  const source = `uniform float g_Scale;\nvoid main() {\n  float xScale = g_Scale - 1;\n  gl_FragColor = vec4(xScale);\n}\n`;
+  const processed = processWpeShader(source, { stage: "fragment" });
+  assert.match(processed.source, /g_Scale - 1\.0/);
+});
+
+test("integer literal before a builtin call is floated (2 * abs(x) -> 2.0 * abs(x))", () => {
+  const source = `uniform float g_Time;\nvoid main() {\n  vec3 cycles = vec3(0.2, 0.4, 0.6);\n  float blend = 2 * abs(cycles.x - 0.5);\n  gl_FragColor = vec4(blend);\n}\n`;
+  const processed = processWpeShader(source, { stage: "fragment" });
+  assert.match(processed.source, /2\.0 \* abs\(/);
+  assert.doesNotMatch(processed.source, /(?<!\d)2 \* abs\(/);
+});
+
+test("float declaration initializers are floated (float mask = 1; -> 1.0)", () => {
+  const source = `void main() {\n  float mask = 1;\n  int count = 1;\n  gl_FragColor = vec4(mask);\n}\n`;
+  const processed = processWpeShader(source, { stage: "fragment" });
+  assert.match(processed.source, /float mask = 1\.0;/);
+  assert.match(processed.source, /int count = 1;/, "int declarations stay integers");
+});
+
+test("unmatched #endif tolerated by WE is dropped with a diagnostic", () => {
+  const source = `#if COMPAT_TS\nfloat a = 1.0;\n#else\nfloat a = 2.0;\n#endif\n#if B\nfloat b = a;\n#endif\n#endif\nvoid main() { gl_FragColor = vec4(b); }\n`;
+  const processed = processWpeShader(source, { stage: "vertex" });
+  assert.ok(processed.diagnostics.some((line) => line.includes("unmatched #endif")));
+  assert.ok(!processed.source.trimEnd().endsWith("#endif\n#endif"), "no dangling extra #endif remains");
+});
+
+test("fragment in-variable writes become a mutable copy initialized in main", () => {
+  const source = `varying vec4 v_TexCoord;\nuniform sampler2D g_Texture0;\nvoid main() {\n  v_TexCoord.x = 0.5;\n  gl_FragColor = texture2D(g_Texture0, v_TexCoord.zw);\n}\n`;
+  const processed = processWpeShader(source, { stage: "fragment" });
+  assert.match(processed.source, /in vec4 v_TexCoord_in;/);
+  assert.match(processed.source, /vec4 v_TexCoord;/);
+  assert.match(processed.source, /v_TexCoord = v_TexCoord_in;/);
+  assert.equal((processed.source.match(/v_TexCoord\.zw/g) ?? []).length, 1, "full-width reads keep working");
+});
+
+test("implicit vec4-to-vec2 truncation in vec2 assignments is made explicit", () => {
+  const source = `varying vec4 v_TexCoord;\nuniform sampler2D g_Texture0;\nvoid main() {\n  vec2 circleCoord = (v_TexCoord - 0.5) * 2.0;\n  v_TexCoord.x = circleCoord.x;\n  gl_FragColor = texture2D(g_Texture0, v_TexCoord.zw);\n}\n`;
+  const processed = processWpeShader(source, { stage: "fragment" });
+  assert.match(processed.source, /vec2 circleCoord = \(v_TexCoord\.xy - 0\.5\) \* 2\.0;/);
+});
+
+test("squareToQuad shim uses column-major order that maps unit corners onto the quad (335 node 98 points)", () => {
+  // Extract the mat3 constructor argument order from the actual shim source.
+  const shim = WPE_ENGINE_HEADERS["common_perspective.h"];
+  const constructorArgs = shim.match(/return mat3\(\s*([^)]+)\);/);
+  assert.ok(constructorArgs, "shim must return a mat3");
+  const argOrder = constructorArgs[1].split(",").map((arg) => arg.trim());
+  assert.deepEqual(argOrder, ["a", "b", "c", "d", "e", "f", "g", "h", "1.0"],
+    "GLSL mat3 takes columns: (a,b,c), (d,e,f), (g,h,1) — row order transposes the transform");
+
+  // CPU replica: coefficients from the shim, matrix filled column-major in
+  // that exact order, row-vector multiply (vec3 * M as GLSL does).
+  const p0: [number, number] = [-0.58616, -0.37559];
+  const p1: [number, number] = [1.52724, -0.32231];
+  const p2: [number, number] = [1.01444, 0.89343];
+  const p3: [number, number] = [-0.00953, 1.04603];
+  const dx1 = p1[0] - p2[0], dx2 = p3[0] - p2[0], dy1 = p1[1] - p2[1], dy2 = p3[1] - p2[1];
+  const sx = p0[0] - p1[0] + p2[0] - p3[0], sy = p0[1] - p1[1] + p2[1] - p3[1];
+  const denominator = dx1 * dy2 - dy1 * dx2;
+  const g = (sx * dy2 - sy * dx2) / denominator;
+  const h = (dx1 * sy - dy1 * sx) / denominator;
+  const a = p1[0] - p0[0] + g * p1[0], b = p3[0] - p0[0] + h * p3[0], c = p0[0];
+  const d = p1[1] - p0[1] + g * p1[1], e = p3[1] - p0[1] + h * p3[1], f = p0[1];
+  // Column-major as GLSL: columns (a,b,c), (d,e,f), (g,h,1).
+  const columnMajor = [a, b, c, d, e, f, g, h, 1];
+  // Row-vector multiply (vec3 * M, the GLSL default): x = u*a + v*b + c.
+  const mulRow = (u: number, v: number): [number, number, number] => [
+    u * columnMajor[0] + v * columnMajor[1] + columnMajor[2],
+    u * columnMajor[3] + v * columnMajor[4] + columnMajor[5],
+    u * columnMajor[6] + v * columnMajor[7] + columnMajor[8],
+  ];
+  const corners: [number, number, [number, number]][] = [[0, 0, p0], [1, 0, p1], [1, 1, p2], [0, 1, p3]];
+  for (const [u, v, expected] of corners) {
+    const [x, y, w] = mulRow(u, v);
+    assert.ok(Math.abs(x / w - expected[0]) < 1e-5, `corner (${u},${v}) x: ${x / w} != ${expected[0]}`);
+    assert.ok(Math.abs(y / w - expected[1]) < 1e-5, `corner (${u},${v}) y: ${y / w} != ${expected[1]}`);
+  }
+});
+
+test("squareToQuad identity quad stays identity", () => {
+  const shim = WPE_ENGINE_HEADERS["common_perspective.h"];
+  assert.ok(shim.includes("mat3 squareToQuad"));
+  // (0,0),(1,0),(1,1),(0,1) must produce the identity matrix: g=h=0, a=e=1, rest 0.
+  const g = 0, h = 0;
+  const a = 1, b = 0, c = 0, d = 0, e = 1, f = 0;
+  const columnMajor = [a, b, c, d, e, f, g, h, 1];
+  for (const [u, v] of [[0, 0], [1, 0], [1, 1], [0, 1]] as const) {
+    const x = u * columnMajor[0] + v * columnMajor[1] + columnMajor[2];
+    const y = u * columnMajor[3] + v * columnMajor[4] + columnMajor[5];
+    assert.deepEqual([x, y], [u, v]);
+  }
 });

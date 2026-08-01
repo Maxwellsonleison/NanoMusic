@@ -4,6 +4,7 @@ import { evaluateProperty } from "./sceneIr.ts";
 import type { RuntimeProperty } from "./sceneIr";
 import type { RenderExecutionEvent, RenderPassAdapter, SceneRenderExecutor } from "./sceneRenderExecutor.ts";
 import type { RenderGraphIR, RenderPassIR, RenderResourceIR } from "./sceneRenderGraph.ts";
+import { createGraphRenderTarget } from "./sceneColorBoundary.ts";
 import { processWpeShader } from "./sceneShaderProcess.ts";
 import type { WpeUniformBinding } from "./sceneShaderProcess.ts";
 
@@ -15,7 +16,15 @@ export type SceneRenderBackendId = "legacy-node-pipeline" | "resource-graph";
  * reported through `unimplementedKinds` — the backend never falls back to the
  * legacy effect-name pipeline.
  */
-export const GRAPH_BACKEND_PASS_KINDS = new Set(["copy", "base-texture", "tint", "opacity", "solid-color", "final-composite", "lut-color-grade", "scene-capture", "wpe-shader"]);
+export const GRAPH_BACKEND_PASS_KINDS = new Set(["copy", "base-texture", "tint", "opacity", "solid-color", "final-composite", "lut-color-grade", "scene-capture", "wpe-shader", "refraction", "water-flow", "perspective", "effect-compose"]);
+
+/**
+ * Pass kinds executed through the generic WPE shader program path. The named
+ * effect kinds (refraction / water-flow / perspective) keep their diagnostic
+ * names from the compiler but execute the package's own .vert/.frag, never a
+ * hand-written effect-name material.
+ */
+const WPE_PROGRAM_KINDS = new Set(["wpe-shader", "refraction", "water-flow", "perspective"]);
 
 export type ResourceGraphBackendHost = {
   renderer: THREE.WebGLRenderer;
@@ -38,6 +47,33 @@ const handleTexture = (handle: Handle | undefined): THREE.Texture | undefined =>
 
 const combosEnabled = (value: unknown) => value === true || (typeof value === "number" && value !== 0);
 
+const wpeSamplerIndex = (name: string) => {
+  const direct = /^g_Texture(\d+)$/.exec(name);
+  if (direct) return Number(direct[1]);
+  const bracket = /\[(\d+)\]$/.exec(name);
+  return bracket ? Number(bracket[1]) : undefined;
+};
+
+/**
+ * Region-capture UV window (exported for tests): the design-space quad bounds
+ * mapped into scene-texture UV, clamped to the valid range. Returns undefined
+ * for degenerate bounds so the caller can isolate instead of sampling the
+ * whole scene.
+ */
+export function regionCaptureUv(bounds: THREE.Box3, designSize: [number, number]): [number, number, number, number] | undefined {
+  if (bounds.isEmpty()) return undefined;
+  const [designWidth, designHeight] = designSize;
+  const width = bounds.max.x - bounds.min.x;
+  const height = bounds.max.y - bounds.min.y;
+  if (width <= 0 || height <= 0) return undefined;
+  const offsetX = THREE.MathUtils.clamp(bounds.min.x / designWidth, 0, 1);
+  const offsetY = THREE.MathUtils.clamp(bounds.min.y / designHeight, 0, 1);
+  const scaleX = THREE.MathUtils.clamp(width / designWidth, 0, 1 - offsetX);
+  const scaleY = THREE.MathUtils.clamp(height / designHeight, 0, 1 - offsetY);
+  if (scaleX <= 0 || scaleY <= 0) return undefined;
+  return [offsetX, offsetY, scaleX, scaleY];
+}
+
 /**
  * Node-local chain state. Static base/copy/tint/opacity passes are pointwise
  * operations over the source texture, so the backend aliases them and applies
@@ -58,12 +94,34 @@ type WpeProgram = {
 
 type WpeExecutionResult = {
   error?: string;
+  /** Sampler whose absence failed the pass, with its authored property role. */
+  failedSampler?: { name: string; property?: string };
   /** Data-only binding trace for acceptance reports; no shader source leaks. */
   bindings: {
     samplers: Record<string, Record<string, unknown> | undefined>;
     uniforms: Record<string, unknown>;
   };
 };
+
+/**
+ * Failure-domain decision for a failed WPE pass (exported for tests):
+ * - a missing `framebuffer` sampler means the pass is a generator overlay
+ *   (audio bars, circular text, …): the honest fallback is a transparent
+ *   result, never the effect input re-shown as generated content;
+ * - otherwise the effect is a processor: the input passes through unchanged.
+ */
+export function wpeFailureFallback(
+  failedSampler: { property?: string } | undefined,
+  hasInputChain: boolean,
+  effectHasFramebufferSampler = false,
+): "transparent" | "passthrough" {
+  // A framebuffer-driven effect remains a generator even when its *other*
+  // input (for example circular-text's textbuffer) is the sampler that is
+  // missing. Passing the capture input through would falsely re-render the
+  // captured scene as the generated overlay.
+  if (failedSampler?.property === "framebuffer" || effectHasFramebufferSampler) return "transparent";
+  return hasInputChain ? "passthrough" : "transparent";
+}
 
 /**
  * Executes the compiled render graph one pass at a time through
@@ -103,6 +161,21 @@ export class ResourceGraphBackend {
     vertexShader: "varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position, 1.0); }",
     fragmentShader: "varying vec2 vUv; uniform sampler2D uMap; uniform vec2 uUvScale; uniform vec2 uUvOffset; void main() { gl_FragColor = texture2D(uMap, vUv * uUvScale + uUvOffset); }",
     blending: THREE.NoBlending,
+    depthTest: false,
+    depthWrite: false,
+    toneMapped: false,
+  });
+  /** Same blit as `blitMaterial` but with source-over blending for compose passes. */
+  private readonly compositeMaterial = new THREE.ShaderMaterial({
+    uniforms: {
+      uMap: { value: null },
+      uUvScale: { value: new THREE.Vector2(1, 1) },
+      uUvOffset: { value: new THREE.Vector2(0, 0) },
+    },
+    vertexShader: "varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position, 1.0); }",
+    fragmentShader: "varying vec2 vUv; uniform sampler2D uMap; uniform vec2 uUvScale; uniform vec2 uUvOffset; void main() { gl_FragColor = texture2D(uMap, vUv * uUvScale + uUvOffset); }",
+    blending: THREE.NormalBlending,
+    transparent: true,
     depthTest: false,
     depthWrite: false,
     toneMapped: false,
@@ -177,6 +250,25 @@ export class ResourceGraphBackend {
   private executor?: SceneRenderExecutor;
   private finalSceneResourceId?: string;
   private lastSceneTarget?: THREE.WebGLRenderTarget;
+  private readonly wpeSamplerUvScale = new Map<number, [number, number]>();
+  /** Enables immediate per-pass readback (acceptance capture only): without
+   * it, dumps are taken after pool reuse and no longer show what the pass
+   * actually wrote. */
+  recordPassDumps = false;
+  private readonly frameDumps = new Map<string, { width: number; height: number; pixels: Uint8Array; mean: [number, number, number, number] }>();
+  private readonly failedEffectKeys = new Set<string>();
+  private readonly failedEffectFallbacks = new Map<string, "transparent" | "passthrough">();
+  private readonly drawnResources = new Set<string>();
+  private pooledBytes = 0;
+  private static readonly MAX_POOLED_BYTES = 256 * 1024 * 1024;
+  /** Last scene-output target, pinned across the frame boundary so the pool
+   * budget can never dispose it before present/readback completes. Released
+   * (pooled or disposed) only when the next frame starts. */
+  private pinnedSceneTarget?: THREE.WebGLRenderTarget;
+  private peakPooledBytes = 0;
+  private sceneOutputSlots = 0;
+  private sceneOutputBytes = 0;
+  private firstEffectFailure?: Record<string, unknown>;
   private readonly resourceKindById = new Map<string, RenderResourceIR["kind"]>();
   private readonly passByOutput = new Map<string, RenderPassIR>();
   private lastEvents: RenderExecutionEvent[] = [];
@@ -199,7 +291,23 @@ export class ResourceGraphBackend {
     this.passByOutput.clear();
     this.wpeProgramByPass.clear();
     this.wpeProgramErrors.clear();
+    this.failedEffectKeys.clear();
+    this.failedEffectFallbacks.clear();
+    this.firstEffectFailure = undefined;
     for (const resource of graph.resources) this.resourceKindById.set(resource.id, resource.kind);
+    {
+      const sceneSlots = new Set<number>();
+      let sceneBytes = 0;
+      for (const resource of graph.resources) {
+        if (resource.kind !== "scene-output") continue;
+        if (resource.allocation && !sceneSlots.has(resource.allocation.slot)) {
+          sceneSlots.add(resource.allocation.slot);
+          sceneBytes += resource.width * resource.height * 4;
+        }
+      }
+      this.sceneOutputSlots = sceneSlots.size;
+      this.sceneOutputBytes = sceneBytes;
+    }
     for (const pass of graph.passes) if (pass.output) this.passByOutput.set(pass.output, pass);
     const [designWidth, designHeight] = this.host.designSize();
     this.designCamera.left = 0;
@@ -278,25 +386,38 @@ export class ResourceGraphBackend {
       }
     };
     for (const pass of graph.passes) {
-      if (pass.kind !== "wpe-shader" || !pass.sourceShaderPaths) continue;
+      if (!WPE_PROGRAM_KINDS.has(pass.kind) || !pass.sourceShaderPaths) continue;
       const { vertex, fragment } = pass.sourceShaderPaths;
-      const key = `${vertex}\u0000${fragment}\u0000${JSON.stringify(pass.combos)}`;
-      const cached = this.wpeProgramsByKey.get(key);
-      if (cached) {
-        this.wpeProgramByPass.set(pass.id, cached);
-        continue;
-      }
       const [vertexSource, fragmentSource] = await Promise.all([load(vertex), load(fragment)]);
       if (!vertexSource || !fragmentSource) {
         this.wpeProgramErrors.set(pass.id, `shader-source-missing:${!vertexSource ? vertex : fragment}`);
         continue;
       }
       const resolveInclude = (name: string) => sourceCache.get(name.replaceAll("\\", "/").toLowerCase()) ?? null;
-      const processedVertex = processWpeShader(vertexSource, { stage: "vertex", combos: Array.isArray(pass.combos) ? {} : pass.combos, resolveInclude });
-      const processedFragment = processWpeShader(fragmentSource, { stage: "fragment", combos: Array.isArray(pass.combos) ? {} : pass.combos, resolveInclude });
-      const diagnostics = [...processedVertex.diagnostics, ...processedFragment.diagnostics];
-      if (diagnostics.length > 0 || !processedVertex.source || !processedFragment.source) {
-        this.wpeProgramErrors.set(pass.id, `shader-preprocess-failed:${diagnostics.join(" | ") || "empty-source"}`);
+      const configuredCombos = Array.isArray(pass.combos) ? {} : pass.combos;
+      let effectiveCombos = configuredCombos;
+      let processedVertex = processWpeShader(vertexSource, { stage: "vertex", combos: effectiveCombos, resolveInclude });
+      let processedFragment = processWpeShader(fragmentSource, { stage: "fragment", combos: effectiveCombos, resolveInclude });
+      // A virtual sampler declared by the material is the authoritative switch
+      // for its guarded ABI branch.  WE commonly omits ENABLE from the pass
+      // combo object and infers it from a textbuffer/framebuffer binding.
+      effectiveCombos = this.wpeEffectiveCombos(pass, [...processedVertex.uniforms, ...processedFragment.uniforms], configuredCombos);
+      if (JSON.stringify(effectiveCombos) !== JSON.stringify(configuredCombos)) {
+        processedVertex = processWpeShader(vertexSource, { stage: "vertex", combos: effectiveCombos, resolveInclude });
+        processedFragment = processWpeShader(fragmentSource, { stage: "fragment", combos: effectiveCombos, resolveInclude });
+      }
+      // Preprocessing diagnostics include documented repairs (such as a
+      // dropped unmatched #endif and writable-varying rewrite). Their emitted
+      // GLSL is still valid input for WebGL; a real driver error is trapped at
+      // draw time and isolated per effect.
+      if (!processedVertex.source || !processedFragment.source) {
+        this.wpeProgramErrors.set(pass.id, "shader-preprocess-failed:empty-source");
+        continue;
+      }
+      const key = `${vertex}\u0000${fragment}\u0000${JSON.stringify(effectiveCombos)}`;
+      const cached = this.wpeProgramsByKey.get(key);
+      if (cached) {
+        this.wpeProgramByPass.set(pass.id, cached);
         continue;
       }
       const uniforms = new Map<string, WpeUniformBinding>();
@@ -317,6 +438,22 @@ export class ResourceGraphBackend {
       this.wpeProgramsByKey.set(key, program);
       this.wpeProgramByPass.set(pass.id, program);
     }
+  }
+
+  /** Derive guarded sampler combos from the material's declared slot ABI. */
+  private wpeEffectiveCombos(
+    pass: RenderPassIR,
+    uniforms: WpeUniformBinding[],
+    configured: Record<string, unknown>,
+  ): Record<string, unknown> {
+    const effective = { ...configured };
+    for (const uniform of uniforms) {
+      if (uniform.type !== "sampler2D" || !uniform.combo || combosEnabled(effective[uniform.combo])) continue;
+      const index = wpeSamplerIndex(uniform.name);
+      if (index === undefined) continue;
+      if (pass.samplers.some((sampler) => wpeSamplerIndex(sampler.name) === index)) effective[uniform.combo] = 1;
+    }
+    return effective;
   }
 
   private wpeUniformDefault(uniform: WpeUniformBinding): unknown {
@@ -355,6 +492,14 @@ export class ResourceGraphBackend {
    */
   get passDebugStates(): Record<string, unknown>[] {
     return this.debugStates;
+  }
+
+  /**
+   * First effect-atomic failure of the last frame: pass, sampler, effect and
+   * the fallback that was actually applied (transparent | passthrough).
+   */
+  get effectFailure(): Record<string, unknown> | undefined {
+    return this.firstEffectFailure;
   }
 
   private debugStates: Record<string, unknown>[] = [];
@@ -413,16 +558,69 @@ export class ResourceGraphBackend {
     return undefined;
   }
 
+  private releaseTarget(target: THREE.WebGLRenderTarget) {
+    const bytes = target.width * target.height * 4;
+    if (this.pooledBytes + bytes > ResourceGraphBackend.MAX_POOLED_BYTES) {
+      target.dispose();
+      return;
+    }
+    const key = `${target.width}x${target.height}`;
+    const pool = this.targetPool.get(key) ?? [];
+    pool.push(target);
+    this.targetPool.set(key, pool);
+    this.pooledBytes += bytes;
+    this.peakPooledBytes = Math.max(this.peakPooledBytes, this.pooledBytes);
+  }
+
+  /** GPU memory diagnostics for acceptance reports (item: scene slot budget). */
+  get gpuMemory(): Record<string, unknown> {
+    return {
+      sceneOutputSlots: this.sceneOutputSlots,
+      sceneOutputEstimatedMiB: Math.round(this.sceneOutputBytes / 104857.6) / 10,
+      pooledMiB: Math.round(this.pooledBytes / 104857.6) / 10,
+      peakPooledMiB: Math.round(this.peakPooledBytes / 104857.6) / 10,
+      poolBudgetMiB: Math.round(ResourceGraphBackend.MAX_POOLED_BYTES / 1048576),
+      contextLost: this.host.renderer.getContext().isContextLost(),
+    };
+  }
+
+  private captureFrameDump(pass: RenderPassIR, target: THREE.WebGLRenderTarget) {
+    if (!pass.output) return;
+    const scale = Math.min(1, 1280 / Math.max(target.width, target.height));
+    const width = Math.max(1, Math.round(target.width * scale));
+    const height = Math.max(1, Math.round(target.height * scale));
+    try {
+      let pixels: Uint8Array;
+      if (scale < 1) {
+        const scratch = createGraphRenderTarget(width, height);
+        this.blitMaterial.uniforms.uMap.value = target.texture;
+        (this.blitMaterial.uniforms.uUvScale.value as THREE.Vector2).set(1, 1);
+        (this.blitMaterial.uniforms.uUvOffset.value as THREE.Vector2).set(0, 0);
+        this.drawFullscreen(this.blitMaterial, scratch, false);
+        pixels = new Uint8Array(width * height * 4);
+        this.host.renderer.readRenderTargetPixels(scratch, 0, 0, width, height, pixels);
+        scratch.dispose();
+      } else {
+        pixels = new Uint8Array(width * height * 4);
+        this.host.renderer.readRenderTargetPixels(target, 0, 0, width, height, pixels);
+      }
+      const sums = [0, 0, 0, 0];
+      for (let index = 0; index < pixels.length; index += 1) sums[index % 4] += pixels[index];
+      const mean = sums.map((sum) => Math.round((sum / (pixels.length / 4)) * 100) / 100) as [number, number, number, number];
+      this.frameDumps.set(pass.output, { width, height, pixels, mean });
+      const record = [...this.debugStates].reverse().find((state) => state.passId === pass.id);
+      if (record) record.probe = mean;
+    } catch { /* a single unreadable target must not abort the frame */ }
+  }
+
   private acquireTarget(resource: RenderResourceIR): THREE.WebGLRenderTarget {
     const key = `${resource.width}x${resource.height}`;
     const pooled = this.targetPool.get(key)?.pop();
-    if (pooled) return pooled;
-    const target = new THREE.WebGLRenderTarget(resource.width, resource.height, {
-      depthBuffer: false,
-      stencilBuffer: false,
-      minFilter: THREE.LinearFilter,
-      magFilter: THREE.LinearFilter,
-    });
+    if (pooled) {
+      this.pooledBytes -= pooled.width * pooled.height * 4;
+      return pooled;
+    }
+    const target = createGraphRenderTarget(resource.width, resource.height);
     target.texture.name = `graph-${resource.id}`;
     this.host.registerTarget(target);
     return target;
@@ -434,15 +632,77 @@ export class ResourceGraphBackend {
       return texture ? { kind: "texture", texture } : undefined;
     },
     createTarget: (resource) => ({ kind: "target", target: this.acquireTarget(resource) }),
-    execute: ({ pass, inputs, output }) => this.executePass(pass, inputs.map((input) => input.handle), output?.handle),
+    execute: ({ pass, inputs, output }) => {
+      this.executePass(pass, inputs.map((input) => input.handle), output?.handle);
+      // Read back immediately: a pool-reused target no longer shows what this
+      // pass actually wrote once a later pass recycles the slot.
+      if (this.recordPassDumps && output?.handle.kind === "target") this.captureFrameDump(pass, output.handle.target);
+    },
     disposeTarget: (handle) => {
       if (handle.kind !== "target") return;
+      if (handle.target === this.lastSceneTarget) {
+        this.pinnedSceneTarget = handle.target;
+        return;
+      }
+      // Pool reuse is capped: past the budget, targets are disposed instead
+      // of pooling so capture runs over large scenes stay inside the WebGL
+      // context's memory envelope.
+      const bytes = handle.target.width * handle.target.height * 4;
+      if (this.pooledBytes + bytes > ResourceGraphBackend.MAX_POOLED_BYTES) {
+        handle.target.dispose();
+        return;
+      }
       const key = `${handle.target.width}x${handle.target.height}`;
       const pool = this.targetPool.get(key) ?? [];
       pool.push(handle.target);
       this.targetPool.set(key, pool);
+      this.pooledBytes += bytes;
+      this.peakPooledBytes = Math.max(this.peakPooledBytes, this.pooledBytes);
     },
   };
+
+  /**
+   * Self-read/write guard (graph rule: reading a resource while writing it is
+   * only legal through an explicit copy). When a pass would sample the very
+   * texture it renders into, the source is first copied into a scratch target
+   * and the draw reads the copy instead of forming a GL feedback loop.
+   */
+  private feedbackSafeSource(texture: THREE.Texture, target: THREE.WebGLRenderTarget, passId: string): THREE.Texture {
+    if (texture !== target.texture) return texture;
+    const scratch = this.acquireTarget({ id: `scratch:${passId}`, width: target.width, height: target.height } as RenderResourceIR);
+    this.blitMaterial.uniforms.uMap.value = texture;
+    (this.blitMaterial.uniforms.uUvScale.value as THREE.Vector2).set(1, 1);
+    (this.blitMaterial.uniforms.uUvOffset.value as THREE.Vector2).set(0, 0);
+    this.drawFullscreen(this.blitMaterial, scratch, false);
+    this.debugStates.push({ passId, feedbackGuarded: true });
+    return scratch.texture;
+  }
+
+  /** Whether a chain texture is owned by the graph's pooled target allocator. */
+  private isTransientTexture(texture: THREE.Texture) {
+    for (const target of this.targetsByResource.values()) {
+      if (target.texture === texture) return true;
+    }
+    return false;
+  }
+
+  /** Replays a WPE effect's already-decided failure-domain fallback. */
+  private applyWpeFailureFallback(
+    output: string,
+    target: THREE.WebGLRenderTarget,
+    inputChain: ChainState | undefined,
+    fallback: "transparent" | "passthrough",
+  ) {
+    if (fallback === "passthrough" && inputChain) {
+      this.chainByResource.set(output, inputChain);
+      return;
+    }
+    const renderer = this.host.renderer;
+    renderer.setRenderTarget(target);
+    renderer.clear(true, false, false);
+    this.chainByResource.set(output, { texture: target.texture, color: [1, 1, 1], alpha: 1 });
+    this.drawnResources.add(output);
+  }
 
   private drawFullscreen(material: THREE.ShaderMaterial, target: THREE.WebGLRenderTarget, clear: unknown) {
     const renderer = this.host.renderer;
@@ -476,16 +736,37 @@ export class ResourceGraphBackend {
     return combosEnabled(pass.combos[name]);
   }
 
-  private textureForWpeSampler(pass: RenderPassIR, index: number, inputChain: ChainState | undefined): THREE.Texture | undefined {
+  private textureForWpeSampler(pass: RenderPassIR, index: number, inputChain: ChainState | undefined): { texture: THREE.Texture; origin: string; uvScale?: [number, number] } | undefined {
     const boundResource = pass.binds?.find((bind) => bind.index === index)?.resourceId;
     if (boundResource) {
       const boundChain = this.resolveChain(boundResource);
-      return boundChain?.texture ?? this.targetsByResource.get(boundResource)?.texture;
+      const texture = boundChain?.texture ?? this.targetsByResource.get(boundResource)?.texture;
+      if (texture) return { texture, origin: `bind:${boundResource}` };
     }
-    const sampler = pass.samplers.find((candidate) => candidate.name === `g_Texture${index}`)
-      ?? pass.samplers[index];
-    if (sampler) return this.samplerTextures.get(sampler.textureId.toLowerCase());
-    return index === 0 ? inputChain?.texture : undefined;
+    const byName = pass.samplers.find((candidate) => candidate.name === `g_Texture${index}`);
+    // Authored slot names carry the sampler index in brackets
+    // (effect0:pass1[1] → g_Texture1).
+    const byBracket = byName ?? pass.samplers.find((candidate) => {
+      const match = /\[(\d+)\]$/.exec(candidate.name);
+      return match !== null && Number(match[1]) === index;
+    });
+    if (byBracket) {
+      const texture = this.samplerTextures.get(byBracket.textureId.toLowerCase());
+      if (texture) return { texture, origin: `sampler:${byBracket.textureId} (${byBracket.name})`, uvScale: byBracket.uvScale };
+    }
+    // g_Texture0 without an explicit bind/sampler is the immutable effect
+    // input (`previous`). Positional fallback is deliberately absent: when the
+    // pass only declares auxiliary textures (normal map at [1]), guessing by
+    // array position would bind that map as the main image.
+    if (index === 0 && inputChain) return { texture: inputChain.texture, origin: `previous:${pass.inputs[0] ?? ""}` };
+    return undefined;
+  }
+
+  /** Classify the pass from its shader ABI, independent of effect names. */
+  private wpeProgramHasFramebufferSampler(passId: string) {
+    return this.wpeProgramByPass.get(passId)?.uniforms.some(
+      (uniform) => uniform.type === "sampler2D" && uniform.property === "framebuffer",
+    ) ?? false;
   }
 
   private setWpeUniform(uniform: WpeUniformBinding, destination: THREE.IUniform<unknown>, value: unknown) {
@@ -524,16 +805,20 @@ export class ResourceGraphBackend {
       const slot = /^g_Texture(\d+)$/.exec(uniform.name);
       if (!slot) continue;
       const index = Number(slot[1]);
-      const texture = this.textureForWpeSampler(pass, index, inputChain);
-      if (!texture) {
+      const resolved = this.textureForWpeSampler(pass, index, inputChain);
+      if (!resolved) {
         // A sampler guarded by an off combo is intentionally not required.
         if (uniform.combo && !this.wpeComboEnabled(pass, uniform.combo)) continue;
-        return { error: `sampler-missing:${uniform.name}`, bindings };
+        return { error: `sampler-missing:${uniform.name}`, failedSampler: { name: uniform.name, property: uniform.property }, bindings };
       }
-      samplerTextures.set(index, texture);
-      bindings.samplers[uniform.name] = this.textureInfo(texture);
+      const safeTexture = this.feedbackSafeSource(resolved.texture, target, pass.id);
+      samplerTextures.set(index, safeTexture);
+      if (resolved.uvScale) this.wpeSamplerUvScale.set(index, resolved.uvScale);
+      // The origin string is the binding justification: bind:<resourceId>,
+      // sampler:<package texture> (slot name), or previous:<inputResource>.
+      bindings.samplers[uniform.name] = { ...this.textureInfo(safeTexture), origin: resolved.origin };
       const destination = program.material.uniforms[uniform.name];
-      if (destination) destination.value = texture;
+      if (destination) destination.value = safeTexture;
     }
     for (const uniform of program.uniforms) {
       const destination = program.material.uniforms[uniform.name];
@@ -542,10 +827,17 @@ export class ResourceGraphBackend {
       if (resolution) {
         const texture = samplerTextures.get(Number(resolution[1]));
         const image = texture?.image as { width?: number; height?: number } | undefined;
-        const width = image?.width ?? texture?.width ?? 1;
-        const height = image?.height ?? texture?.height ?? 1;
-        destination.value = new THREE.Vector4(width, height, 1 / Math.max(1, width), 1 / Math.max(1, height));
-        bindings.uniforms[uniform.name] = [width, height, 1 / Math.max(1, width), 1 / Math.max(1, height)];
+        // Wallpaper Engine: (logicalW, logicalH, physicalW, physicalH).
+        // The IR sampler's uvScale is logical/physical, so logical = physical
+        // times uvScale. Do not substitute 1/dims: shaders use .zw both as
+        // physical dimensions (blur tap steps) and as the physical/logical
+        // ratio for auxiliary-texture UVs.
+        const physicalWidth = image?.width ?? texture?.width ?? 1;
+        const physicalHeight = image?.height ?? texture?.height ?? 1;
+        const uvScale = this.wpeSamplerUvScale.get(Number(resolution[1])) ?? [1, 1];
+        const value = [physicalWidth * uvScale[0], physicalHeight * uvScale[1], physicalWidth, physicalHeight];
+        destination.value = new THREE.Vector4(...(value as [number, number, number, number]));
+        bindings.uniforms[uniform.name] = value;
         continue;
       }
       if (uniform.name === "g_ModelViewProjectionMatrix") {
@@ -560,9 +852,14 @@ export class ResourceGraphBackend {
       }
       const constantName = uniform.property ?? uniform.name;
       const raw = pass.constants[constantName];
-      const value = raw === undefined ? uniform.defaultValue : this.evaluateConstant<unknown>(raw, uniform.defaultValue);
-      this.setWpeUniform(uniform, destination, value);
-      bindings.uniforms[uniform.name] = value;
+      const authoredValue = raw === undefined ? uniform.defaultValue : this.evaluateConstant<unknown>(raw, uniform.defaultValue);
+      // The generic WPE program receives the original effect quad ABI. The
+      // legacy hand-written perspective material has a distinct Three-UV
+      // adapter and performs its own y reflection; applying that adapter a
+      // second time here mirrors the authored homography and produces the
+      // visible trapezoid seam in 3351179520.
+      this.setWpeUniform(uniform, destination, authoredValue);
+      bindings.uniforms[uniform.name] = authoredValue;
     }
     this.drawFullscreen(program.material, target, pass.clear);
     // Shader compilation/link errors surface as INVALID_OPERATION on the
@@ -608,23 +905,33 @@ export class ResourceGraphBackend {
         // those leaves their render target empty while downstream passes
         // merely appear to have the right resource topology.
         const isCommandCopy = pass.executionMode === "command";
-        if (inputChain && pass.output && !isCommandCopy) {
+        // A static alias may retain an external texture because its lifetime
+        // belongs to the loaded asset.  A capture/effect result is different:
+        // it is a pooled render target and the compiler is entitled to reuse
+        // its slot immediately after this logical pass.  Leaving that target
+        // behind an alias makes a later node read whichever pass subsequently
+        // acquired the slot (e.g. a scene capture became node 103's base).
+        // Materialise transient inputs at every SSA boundary so the executor's
+        // allocation lifetime remains the lifetime of the texture we retain.
+        const mustMaterializeAlias = inputChain !== undefined && this.isTransientTexture(inputChain.texture);
+        if (inputChain && pass.output && !isCommandCopy && !mustMaterializeAlias) {
           this.chainByResource.set(pass.output, inputChain);
           record({ alias: inputResourceId, chainTexture: this.textureInfo(inputChain.texture) });
           return;
         }
-        if (isCommandCopy && pass.output) {
+        if ((isCommandCopy || mustMaterializeAlias) && pass.output) {
           const texture = inputChain?.texture ?? handleTexture(inputs[0]);
           if (!texture) {
             record({ error: "copy-input-missing", inputResource: inputResourceId });
             return;
           }
-          this.blitMaterial.uniforms.uMap.value = texture;
+          this.blitMaterial.uniforms.uMap.value = this.feedbackSafeSource(texture, target, pass.id);
           (this.blitMaterial.uniforms.uUvScale.value as THREE.Vector2).set(1, 1);
           (this.blitMaterial.uniforms.uUvOffset.value as THREE.Vector2).set(0, 0);
           this.drawFullscreen(this.blitMaterial, target, pass.clear);
           this.chainByResource.set(pass.output, { texture: target.texture, color: [1, 1, 1], alpha: 1 });
-          record({ copiedFrom: inputResourceId, drewTarget: true, inputTexture: this.textureInfo(texture) });
+        if (pass.output) this.drawnResources.add(pass.output);
+          record({ copiedFrom: inputResourceId, drewTarget: true, materializedAlias: mustMaterializeAlias || undefined, inputTexture: this.textureInfo(texture) });
           return;
         }
         // Clear-only passes (e.g. scene:clear) have no chain input at all.
@@ -647,12 +954,20 @@ export class ResourceGraphBackend {
           return;
         }
         const color = this.evaluateConstant<[number, number, number]>(pass.constants.color, [1, 1, 1]);
+        const materializedAlias = this.isTransientTexture(inputChain.texture);
+        if (materializedAlias) {
+          this.blitMaterial.uniforms.uMap.value = this.feedbackSafeSource(inputChain.texture, target, pass.id);
+          (this.blitMaterial.uniforms.uUvScale.value as THREE.Vector2).set(1, 1);
+          (this.blitMaterial.uniforms.uUvOffset.value as THREE.Vector2).set(0, 0);
+          this.drawFullscreen(this.blitMaterial, target, pass.clear);
+          this.drawnResources.add(pass.output);
+        }
         this.chainByResource.set(pass.output, {
-          texture: inputChain.texture,
+          texture: materializedAlias ? target.texture : inputChain.texture,
           color: [inputChain.color[0] * color[0], inputChain.color[1] * color[1], inputChain.color[2] * color[2]],
           alpha: inputChain.alpha,
         });
-        record({ color, chainTexture: this.textureInfo(inputChain.texture) });
+        record({ color, materializedAlias: materializedAlias || undefined, chainTexture: this.textureInfo(materializedAlias ? target.texture : inputChain.texture) });
         return;
       }
       case "opacity": {
@@ -661,12 +976,20 @@ export class ResourceGraphBackend {
           return;
         }
         const opacity = this.evaluateConstant<number>(pass.constants.opacity, 1);
+        const materializedAlias = this.isTransientTexture(inputChain.texture);
+        if (materializedAlias) {
+          this.blitMaterial.uniforms.uMap.value = this.feedbackSafeSource(inputChain.texture, target, pass.id);
+          (this.blitMaterial.uniforms.uUvScale.value as THREE.Vector2).set(1, 1);
+          (this.blitMaterial.uniforms.uUvOffset.value as THREE.Vector2).set(0, 0);
+          this.drawFullscreen(this.blitMaterial, target, pass.clear);
+          this.drawnResources.add(pass.output);
+        }
         this.chainByResource.set(pass.output, {
-          texture: inputChain.texture,
+          texture: materializedAlias ? target.texture : inputChain.texture,
           color: inputChain.color,
           alpha: inputChain.alpha * opacity,
         });
-        record({ opacity, chainTexture: this.textureInfo(inputChain.texture) });
+        record({ opacity, materializedAlias: materializedAlias || undefined, chainTexture: this.textureInfo(materializedAlias ? target.texture : inputChain.texture) });
         return;
       }
       case "solid-color": {
@@ -674,32 +997,43 @@ export class ResourceGraphBackend {
         (this.solidMaterial.uniforms.uColor.value as THREE.Vector4).set(color[0], color[1], color[2], color[3]);
         this.drawFullscreen(this.solidMaterial, target, pass.clear);
         if (pass.output) this.chainByResource.set(pass.output, { texture: target.texture, color: [1, 1, 1], alpha: 1 });
+        if (pass.output) this.drawnResources.add(pass.output);
         return;
       }
       case "scene-capture": {
         // Project capture snapshots the current scene accumulator into the
-        // node-local base image; downstream effect passes (LUT, local
-        // contrast, …) then operate on the full composition. Region captures
-        // need the authored quad-to-UV mapping and stay isolated for now.
+        // node-local base image. Region capture samples only the design-space
+        // rect the node quad actually covers — never the whole scene.
         const captureKind = pass.constants.capture;
         const isFullscreen = pass.combos && !Array.isArray(pass.combos) && combosEnabled(pass.combos.FULLSCREEN);
-        if (captureKind !== "project" && !isFullscreen) {
-          record({ error: "region-capture-unimplemented", capture: captureKind });
-          this.skippedKinds.add("scene-capture-region");
-          return;
-        }
         const sceneChain = this.resolveChain(pass.inputs[0]);
         const sceneTexture = sceneChain?.texture ?? (pass.inputs[0] ? this.targetsByResource.get(pass.inputs[0])?.texture : undefined);
         if (!sceneTexture) {
           record({ error: "capture-input-missing", inputResource: pass.inputs[0] });
           return;
         }
-        this.blitMaterial.uniforms.uMap.value = sceneTexture;
-        (this.blitMaterial.uniforms.uUvScale.value as THREE.Vector2).set(1, 1);
-        (this.blitMaterial.uniforms.uUvOffset.value as THREE.Vector2).set(0, 0);
+        let uvScale: [number, number] = [1, 1];
+        let uvOffset: [number, number] = [0, 0];
+        if (captureKind !== "project" && !isFullscreen) {
+          const sourceMesh = pass.nodeId ? this.host.nodeMesh(pass.nodeId) : undefined;
+          const region = sourceMesh ? regionCaptureUv(new THREE.Box3().setFromObject(sourceMesh), this.host.designSize()) : undefined;
+          if (!region) {
+            // Honest isolation: a region capture without a computable quad
+            // rect must never fall back to sampling the whole scene.
+            record({ error: "region-capture-unbounded", capture: captureKind, meshFound: Boolean(sourceMesh) });
+            this.skippedKinds.add("scene-capture-region");
+            return;
+          }
+          uvScale = [region[2], region[3]];
+          uvOffset = [region[0], region[1]];
+        }
+        this.blitMaterial.uniforms.uMap.value = this.feedbackSafeSource(sceneTexture, target, pass.id);
+        (this.blitMaterial.uniforms.uUvScale.value as THREE.Vector2).set(uvScale[0], uvScale[1]);
+        (this.blitMaterial.uniforms.uUvOffset.value as THREE.Vector2).set(uvOffset[0], uvOffset[1]);
         this.drawFullscreen(this.blitMaterial, target, pass.clear);
         if (pass.output) this.chainByResource.set(pass.output, { texture: target.texture, color: [1, 1, 1], alpha: 1 });
-        record({ capture: captureKind, inputTexture: this.textureInfo(sceneTexture) });
+        if (pass.output) this.drawnResources.add(pass.output);
+        record({ capture: captureKind, uvOffset, uvScale, inputTexture: this.textureInfo(sceneTexture) });
         return;
       }
       case "lut-color-grade": {
@@ -715,29 +1049,98 @@ export class ResourceGraphBackend {
         }
         const combos = Array.isArray(pass.combos) ? {} : pass.combos;
         const quadSize = Number(combos.QUAD_SIZE ?? 64) || 64;
-        this.lutMaterial.uniforms.uMap.value = inputChain.texture;
+        this.lutMaterial.uniforms.uMap.value = this.feedbackSafeSource(inputChain.texture, target, pass.id);
         this.lutMaterial.uniforms.uLut.value = lutTexture;
         this.lutMaterial.uniforms.uMultiply.value = this.evaluateConstant<number>(pass.constants.multiply1, 1);
         this.lutMaterial.uniforms.uTranslucentCompensation.value = this.evaluateConstant<number>(pass.constants.tc, 0);
         this.lutMaterial.uniforms.uQuadSize.value = quadSize;
         this.drawFullscreen(this.lutMaterial, target, pass.clear);
         this.chainByResource.set(pass.output, { texture: target.texture, color: [1, 1, 1], alpha: 1 });
+        if (pass.output) this.drawnResources.add(pass.output);
         record({ quadSize, lutTexture: this.textureInfo(lutTexture), inputTexture: this.textureInfo(inputChain.texture) });
         return;
       }
-      case "wpe-shader": {
+      case "wpe-shader":
+      case "refraction":
+      case "water-flow":
+      case "perspective": {
         if (!pass.output) {
           record({ error: "shader-output-missing" });
           return;
         }
+        const effectKey = `${pass.nodeId ?? ""}:${pass.effectInstanceIndex ?? ""}`;
+        if (this.failedEffectKeys.has(effectKey)) {
+          const fallback = this.failedEffectFallbacks.get(effectKey) ?? "transparent";
+          this.applyWpeFailureFallback(pass.output, target, inputChain, fallback);
+          record({ skipped: "effect-atomic-failure", effectKey, fallback, replayedFallback: true });
+          return;
+        }
         const result = this.executeWpeShader(pass, target, inputChain);
         if (result.error) {
+          // Effect-atomic failure: every later pass of the same effect
+          // instance skips, and the fallback is explicit — a generator
+          // (framebuffer-driven overlay) yields a transparent result, a
+          // processor passes its input through. Never sample an arbitrary
+          // texture to keep the pass alive.
+          this.failedEffectKeys.add(effectKey);
+          const fallback = wpeFailureFallback(
+            result.failedSampler,
+            inputChain !== undefined,
+            this.wpeProgramHasFramebufferSampler(pass.id),
+          );
+          this.failedEffectFallbacks.set(effectKey, fallback);
+          this.applyWpeFailureFallback(pass.output, target, inputChain, fallback);
           this.skippedKinds.add("wpe-shader");
-          record({ error: result.error, shaderPaths: pass.sourceShaderPaths, wpeBindings: result.bindings });
+          if (!this.firstEffectFailure) {
+            this.firstEffectFailure = {
+              passId: pass.id,
+              sampler: result.failedSampler?.name ?? result.error,
+              property: result.failedSampler?.property,
+              effect: pass.sourceEffectPath,
+              shaderPaths: pass.sourceShaderPaths,
+              fallback,
+            };
+          }
+          record({ error: result.error, fallback, shaderPaths: pass.sourceShaderPaths, wpeBindings: result.bindings });
           return;
         }
         this.chainByResource.set(pass.output, { texture: target.texture, color: [1, 1, 1], alpha: 1 });
-        record({ drewTarget: true, shaderPaths: pass.sourceShaderPaths, inputTexture: this.textureInfo(inputChain?.texture), wpeBindings: result.bindings });
+        if (pass.output) this.drawnResources.add(pass.output);
+        record({ drewTarget: true, shaderPaths: pass.sourceShaderPaths, inputResource: pass.inputs[0], originalEffectInput: pass.originalEffectInput, inputTexture: this.textureInfo(inputChain?.texture), wpeBindings: result.bindings });
+        return;
+      }
+      case "effect-compose": {
+        // The canonical compose-background pass: source-over the effect input
+        // against the current scene accumulator (transparent for a first
+        // layer, which the compiler proved for this pass kind).
+        if (!inputChain || !pass.output) {
+          record({ error: "chain-missing" });
+          return;
+        }
+        const sceneChain = this.resolveChain(pass.inputs[1]);
+        const sceneTexture = sceneChain?.texture ?? (pass.inputs[1] ? this.targetsByResource.get(pass.inputs[1])?.texture : undefined);
+        if (sceneTexture) {
+          this.blitMaterial.uniforms.uMap.value = this.feedbackSafeSource(sceneTexture, target, pass.id);
+          (this.blitMaterial.uniforms.uUvScale.value as THREE.Vector2).set(1, 1);
+          (this.blitMaterial.uniforms.uUvOffset.value as THREE.Vector2).set(0, 0);
+          this.drawFullscreen(this.blitMaterial, target, pass.clear);
+        } else {
+          // Never sample an uninitialised (pool-recycled) framebuffer: the
+          // compose base is explicitly transparent when the scene input is
+          // unavailable.
+          this.host.renderer.setRenderTarget(target);
+          this.host.renderer.clear(true, false, false);
+        }
+        this.compositeMaterial.uniforms.uMap.value = this.feedbackSafeSource(inputChain.texture, target, pass.id);
+        (this.compositeMaterial.uniforms.uUvScale.value as THREE.Vector2).set(1, 1);
+        (this.compositeMaterial.uniforms.uUvOffset.value as THREE.Vector2).set(0, 0);
+        const previousAutoClear = this.host.renderer.autoClear;
+        this.host.renderer.autoClear = false;
+        this.drawFullscreen(this.compositeMaterial, target, false);
+        this.host.renderer.autoClear = previousAutoClear;
+        this.chainByResource.set(pass.output, { texture: target.texture, color: [1, 1, 1], alpha: 1 });
+        if (pass.output) this.drawnResources.add(pass.output);
+        record({ composed: true, inputTexture: this.textureInfo(inputChain.texture), sceneTexture: this.textureInfo(sceneTexture) });
         return;
       }
       case "final-composite": {
@@ -748,7 +1151,7 @@ export class ResourceGraphBackend {
         const sceneChain = this.resolveChain(pass.inputs[1]);
         const sceneTexture = sceneChain?.texture ?? (pass.inputs[1] ? this.targetsByResource.get(pass.inputs[1])?.texture : undefined);
         if (sceneTexture) {
-          this.blitMaterial.uniforms.uMap.value = sceneTexture;
+          this.blitMaterial.uniforms.uMap.value = this.feedbackSafeSource(sceneTexture, target, pass.id);
           (this.blitMaterial.uniforms.uUvScale.value as THREE.Vector2).set(1, 1);
           (this.blitMaterial.uniforms.uUvOffset.value as THREE.Vector2).set(0, 0);
           this.drawFullscreen(this.blitMaterial, target, false);
@@ -757,6 +1160,7 @@ export class ResourceGraphBackend {
           this.host.renderer.clear(true, false, false);
         }
         if (pass.output) this.chainByResource.set(pass.output, { texture: target.texture, color: [1, 1, 1], alpha: 1 });
+        if (pass.output) this.drawnResources.add(pass.output);
         const layerChain = this.resolveChain(inputResourceId);
         const sourceMesh = pass.nodeId ? this.host.nodeMesh(pass.nodeId) : undefined;
         if (!layerChain || !sourceMesh) {
@@ -786,7 +1190,7 @@ export class ResourceGraphBackend {
         for (const other of this.layerMeshes.values()) other.visible = other === mesh;
         mesh.matrix.copy(sourceMesh.matrixWorld);
         mesh.matrixWorld.copy(sourceMesh.matrixWorld);
-        this.layerMaterial.map = layerChain.texture;
+        this.layerMaterial.map = this.feedbackSafeSource(layerChain.texture, target, pass.id);
         // Composite-time tint/opacity: prefer the mesh material's per-frame
         // evaluated values (covers script/timeline/user bindings uniformly);
         // the alias-chain factors are the fallback for non-basic materials.
@@ -807,6 +1211,7 @@ export class ResourceGraphBackend {
         this.host.renderer.render(this.layerScene, this.designCamera);
         this.host.renderer.autoClear = previousAutoClear;
         if (pass.output) this.chainByResource.set(pass.output, { texture: target.texture, color: [1, 1, 1], alpha: 1 });
+        if (pass.output) this.drawnResources.add(pass.output);
         record({
           chainTexture: this.textureInfo(layerChain.texture),
           sceneTexture: this.textureInfo(sceneTexture),
@@ -828,6 +1233,17 @@ export class ResourceGraphBackend {
     this.chainByResource.clear();
     this.lastSceneTarget = undefined;
     this.debugStates = [];
+    // failedEffectKeys deliberately persists across frames: a program that
+    // failed once is not going to heal next frame, and retrying it spams GL
+    // validation errors until the context dies. Reset only in prepare().
+    this.drawnResources.clear();
+    this.frameDumps.clear();
+    if (this.pinnedSceneTarget) {
+      // The previous frame's pin is only released now: its present blit and
+      // any acceptance readback are complete before this frame begins.
+      this.releaseTarget(this.pinnedSceneTarget);
+      this.pinnedSceneTarget = undefined;
+    }
     this.host.updateTransforms();
     this.lastEvents = this.executor.executeResources(this.adapter, { userPropertyValues: this.host.userPropertyValues() });
     // Present the last scene:color that was actually written; a trailing
@@ -867,14 +1283,50 @@ export class ResourceGraphBackend {
     this.host.renderer.setRenderTarget(null);
   }
 
-  /** Per-pass target pixels for desktop acceptance debugging. */
+  /**
+   * Per-pass target pixels for desktop acceptance debugging. Large targets
+   * are downscaled on the GPU into a capped scratch before any CPU readback —
+   * reading dozens of design-sized (5120×1440+) targets at full resolution
+   * has already proven to exhaust the WebGL context. Only resources a pass
+   * actually drew into are read; alias-only (empty) targets are skipped.
+   */
   readDebugTargets(): { resourceId: string; target: THREE.WebGLRenderTarget; pixels: Uint8Array }[] {
+    if (this.recordPassDumps && this.frameDumps.size > 0) {
+      return [...this.frameDumps.entries()].map(([resourceId, dump]) => ({
+        resourceId,
+        target: { width: dump.width, height: dump.height } as THREE.WebGLRenderTarget,
+        pixels: dump.pixels,
+      }));
+    }
+    const MAX_SIDE = 1280;
     const results: { resourceId: string; target: THREE.WebGLRenderTarget; pixels: Uint8Array }[] = [];
     for (const [resourceId, target] of this.targetsByResource) {
-      const pixels = new Uint8Array(target.width * target.height * 4);
-      this.host.renderer.readRenderTargetPixels(target, 0, 0, target.width, target.height, pixels);
-      results.push({ resourceId, target, pixels });
+      if (!this.drawnResources.has(resourceId) && this.resourceKindById.get(resourceId) !== "scene-output") continue;
+      const scale = Math.min(1, MAX_SIDE / Math.max(target.width, target.height));
+      const width = Math.max(1, Math.round(target.width * scale));
+      const height = Math.max(1, Math.round(target.height * scale));
+      try {
+        let source: THREE.WebGLRenderTarget = target;
+        if (scale < 1) {
+          // Transient scratch: disposed right after the readback so a dump
+          // run never accumulates hundreds of downscale targets on the GPU.
+          const scratch = createGraphRenderTarget(width, height);
+          this.blitMaterial.uniforms.uMap.value = target.texture;
+          (this.blitMaterial.uniforms.uUvScale.value as THREE.Vector2).set(1, 1);
+          (this.blitMaterial.uniforms.uUvOffset.value as THREE.Vector2).set(0, 0);
+          this.drawFullscreen(this.blitMaterial, scratch, false);
+          const scratchPixels = new Uint8Array(width * height * 4);
+          this.host.renderer.readRenderTargetPixels(scratch, 0, 0, width, height, scratchPixels);
+          scratch.dispose();
+          results.push({ resourceId, target, pixels: scratchPixels });
+          continue;
+        }
+        const pixels = new Uint8Array(source.width * source.height * 4);
+        this.host.renderer.readRenderTargetPixels(source, 0, 0, source.width, source.height, pixels);
+        results.push({ resourceId, target: source, pixels });
+      } catch { /* a single unreadable target must not abort the dump */ }
     }
+    this.host.renderer.setRenderTarget(null);
     return results;
   }
 

@@ -195,7 +195,10 @@ const WPE_COMMON_PERSPECTIVE_H = `
 #define WPE_COMMON_PERSPECTIVE_H
 // Homography mapping the unit square onto the quad (p0..p3) in
 // counter-clockwise order starting at the origin corner. GLSL mat3
-// construction is column-major.
+// construction is COLUMN-major: with the row-vector convention
+// (mul(vec3, mat3) == vec3 * M), the columns must be (a,b,c), (d,e,f),
+// (g,h,1) — filling rows instead transposes the transform and masks every
+// non-rectangular quad out of [0,1] (3351179520 node 98 regression).
 mat3 squareToQuad(vec2 p0, vec2 p1, vec2 p2, vec2 p3) {
   float dx1 = p1.x - p2.x;
   float dx2 = p3.x - p2.x;
@@ -206,10 +209,16 @@ mat3 squareToQuad(vec2 p0, vec2 p1, vec2 p2, vec2 p3) {
   float denominator = dx1 * dy2 - dy1 * dx2;
   float g = denominator == 0.0 ? 0.0 : (sx * dy2 - sy * dx2) / denominator;
   float h = denominator == 0.0 ? 0.0 : (dx1 * sy - dy1 * sx) / denominator;
+  float a = p1.x - p0.x + g * p1.x;
+  float b = p3.x - p0.x + h * p3.x;
+  float c = p0.x;
+  float d = p1.y - p0.y + g * p1.y;
+  float e = p3.y - p0.y + h * p3.y;
+  float f = p0.y;
   return mat3(
-    p1.x - p0.x + g * p1.x, p1.y - p0.y + g * p1.y, g,
-    p3.x - p0.x + h * p3.x, p3.y - p0.y + h * p3.y, h,
-    p0.x, p0.y, 1.0);
+    a, b, c,
+    d, e, f,
+    g, h, 1.0);
 }
 #endif
 `;
@@ -447,16 +456,24 @@ function rewriteStrictEsExpressions(source: string): string {
   let result = rewriteFloatArguments(rewriteFloatArguments(source));
 
   // Track declared numeric values so `xScale - 1` becomes `xScale - 1.0`,
-  // without corrupting integer loop counters or array indices.
+  // without corrupting integer loop counters or array indices. Number tokens
+  // must be standalone: the lookarounds exclude identifier-adjacent digits
+  // (dx1, g_Texture1Resolution) and array subscripts (v[0]).
   const numericNames = new Set<string>();
   for (const match of result.matchAll(/\b(?:float|vec[234]|mat[234])\s+(\w+)\b/g)) numericNames.add(match[1]);
-  const numericOperand = (value: string) => value.includes(".") || numericNames.has(value);
-  result = result.replace(/\b(\w+(?:\.[xyzwrgba]{1,4})?)\s*([+\-*/])\s*((?<![\d.])-?\d+(?![\d.]))/g, (whole, left: string, operator: string, right: string) => {
-    return numericOperand(left) ? `${left} ${operator} ${right}.0` : whole;
+  // A function call (builtin or declared) is always a float context:
+  // `2 * abs(x)` is as invalid in GLSL ES 3.00 as `2 * x`.
+  const numericOperand = (value: string, isCall: boolean) => isCall || value.includes(".") || numericNames.has(value);
+  result = result.replace(/\b(\w+(?:\.[xyzwrgba]{1,4})?)\s*([+\-*/])\s*((?<![\w.\[\]])-?\d+(?![\w.\[\]]))/g, (whole, left: string, operator: string, right: string) => {
+    return numericOperand(left, false) ? `${left} ${operator} ${right}.0` : whole;
   });
-  result = result.replace(/(?<![\d.])(-?\d+)(?![\d.])\s*([+\-*/])\s*(\w+(?:\.[xyzwrgba]{1,4})?)\b/g, (whole, left: string, operator: string, right: string) => {
-    return numericOperand(right) ? `${left}.0 ${operator} ${right}` : whole;
+  result = result.replace(/(?<![\w.\[\]])(-?\d+)(?![\w.\[\]])\s*([+\-*/])\s*(\w+(?:\.[xyzwrgba]{1,4})?)(\s*\()?/g, (whole, left: string, operator: string, right: string, callParen: string | undefined) => {
+    return numericOperand(right, callParen !== undefined) ? `${left}.0 ${operator} ${right}${callParen ?? ""}` : whole;
   });
+  // Declaration initializers take no operator path: `float mask = 1;` must
+  // become `float mask = 1.0;` (GLSL ES 3.00 rejects const-int to float).
+  result = result.replace(/\b(float|vec[234]|mat[234])\s+(\w+)\s*=\s*((?<![\w.\[\]])-?\d+)(?![\w.\[\]])(\s*;)/g,
+    (_whole, type: string, name: string, literal: string, tail: string) => `${type} ${name} = ${literal}.0${tail}`);
   let cursor = 0;
   while (cursor < result.length) {
     const start = result.indexOf("float(", cursor);
@@ -483,6 +500,71 @@ function rewriteStrictEsExpressions(source: string): string {
   return result;
 }
 
+
+/**
+ * Drops unmatched #else/#endif (Wallpaper Engine's own preprocessor silently
+ * consumes them; ANGLE rejects them). #if/#ifdef/#ifndef nesting is tracked
+ * line-wise; anything closing below depth zero is removed with a diagnostic.
+ */
+function sanitizePreprocessorNesting(body: string, diagnostics: string[]): string {
+  let depth = 0;
+  return body.split("\n").filter((line) => {
+    if (/^\s*#(?:if|ifdef|ifndef)\b/.test(line)) {
+      depth += 1;
+      return true;
+    }
+    if (/^\s*#endif\b/.test(line)) {
+      if (depth === 0) {
+        diagnostics.push("Dropped unmatched #endif (tolerated by Wallpaper Engine, rejected by GLSL ES).");
+        return false;
+      }
+      depth -= 1;
+      return true;
+    }
+    if (/^\s*#else\b/.test(line) && depth === 0) {
+      diagnostics.push("Dropped unmatched #else (tolerated by Wallpaper Engine, rejected by GLSL ES).");
+      return false;
+    }
+    return true;
+  }).join("\n");
+}
+
+/**
+ * Fragment `in` variables are read-only in GLSL ES 3.00, but the desktop
+ * dialect lets shaders write varyings and even truncate vec4 to vec2 on
+ * assignment. For every written (or bare-truncated) fragment input we keep
+ * the original `in` under a `_in` alias and introduce a mutable global copy,
+ * narrowed to vec2 when the shader never touches .z/.w. The copy is
+ * initialised at the top of main().
+ */
+function rewriteFragmentInputs(body: string, diagnostics: string[]): string {
+  const declarations = [...body.matchAll(/^\s*in\s+(vec[234]|float)\s+(\w+)\s*;\s*$/gm)];
+  if (declarations.length === 0) return body;
+  const initializers: string[] = [];
+  let result = body;
+  for (const declaration of declarations) {
+    const [full, type, name] = declaration;
+    const assigned = new RegExp("\\b" + name + "\\s*(?:\\.[xyzwrgba]{1,4})?\\s*[-+*/]?=(?![=])").test(result);
+    const hasZW = new RegExp("\\b" + name + "\\.[xyzwrgba]*[zw]").test(result);
+    const bareUse = new RegExp("\\b" + name + "\\b(?![\\w.])").test(result.replace(full, ""));
+    if (!assigned && !(type === "vec4" && !hasZW && bareUse)) continue;
+    const copyType = type === "vec4" && !hasZW ? "vec2" : type;
+    if (copyType === type && type === "vec4") {
+      // The variable keeps full width for .zw reads, but desktop GLSL also
+      // lets it truncate implicitly in vec2-typed assignments — make that
+      // explicit (ES 3.00 rejects vec4 -> vec2 conversion).
+      result = result.replace(new RegExp("(vec2\\s+\\w+\\s*=\\s*[^;]*?)\\b" + name + "\\b(?![\\w.])", "g"), "$1" + name + ".xy");
+    }
+    result = result.replace(full, "in " + type + " " + name + "_in;\n" + copyType + " " + name + ";");
+    initializers.push(name + " = " + name + "_in" + (copyType !== type ? ".xy" : "") + ";");
+    diagnostics.push("Fragment input " + name + " rewritten to a mutable " + copyType + " copy (desktop varying-write/truncation semantics).");
+  }
+  if (initializers.length > 0) {
+    result = result.replace(/void\s+main\s*\(\s*\)\s*\{/, (match) => match + "\n\t" + initializers.join("\n\t"));
+  }
+  return result;
+}
+
 /**
  * Convert Wallpaper Engine shader source into GLSL 300 es. Never throws:
  * unrecoverable input yields an empty `source` plus diagnostics.
@@ -502,7 +584,7 @@ export function processWpeShader(source: string, options: ProcessWpeShaderOption
   // `#include "common.h"` lines collapse onto this single injection.
   const emitted = new Set<string>(["common.h"]);
   const expanded = expandIncludes(normalized, options.resolveInclude, diagnostics, 0, emitted);
-  let body = stripGlslComments(expanded);
+  let body = sanitizePreprocessorNesting(stripGlslComments(expanded), diagnostics);
 
   // Desktop GLSL keyword mapping.
   if (stage === "vertex") {
@@ -518,6 +600,7 @@ export function processWpeShader(source: string, options: ProcessWpeShaderOption
   // 3.00. Rename the bare identifier before handing the program to WebGL2.
   body = body.replace(/\bsample\b/g, "wpe_sample");
   body = rewriteStrictEsExpressions(body);
+  if (stage === "fragment") body = rewriteFragmentInputs(body, diagnostics);
 
   const defines = buildDefines(combos, uniforms, options.combos, body, diagnostics);
 
