@@ -326,6 +326,13 @@ function harvestUniforms(source: string, diagnostics: string[]): WpeUniformBindi
   return uniforms;
 }
 
+/** Exported combo metadata scan used to unify compile-time combos across
+ * shader stages (see prepareWpePrograms). */
+export function harvestWpeCombos(source: string): WpeComboDefinition[] {
+  const diagnostics: string[] = [];
+  return harvestCombos(source, diagnostics);
+}
+
 function harvestCombos(source: string, diagnostics: string[]): WpeComboDefinition[] {
   const combos: WpeComboDefinition[] = [];
   const seen = new Set<string>();
@@ -555,9 +562,13 @@ function rewriteFragmentInputs(body: string, diagnostics: string[]): string {
       // explicit (ES 3.00 rejects vec4 -> vec2 conversion).
       result = result.replace(new RegExp("(vec2\\s+\\w+\\s*=\\s*[^;]*?)\\b" + name + "\\b(?![\\w.])", "g"), "$1" + name + ".xy");
     }
-    result = result.replace(full, "in " + type + " " + name + "_in;\n" + copyType + " " + name + ";");
-    initializers.push(name + " = " + name + "_in" + (copyType !== type ? ".xy" : "") + ";");
-    diagnostics.push("Fragment input " + name + " rewritten to a mutable " + copyType + " copy (desktop varying-write/truncation semantics).");
+    // Do NOT rename the `in` declaration: the vertex stage outputs the same
+    // name and varyings must match across stages. Instead, shadow the input
+    // with a mutable main-scope local of the same name — its initializer
+    // still reads the outer `in` (GLSL scoping), while every later use in
+    // main binds to the writable local.
+    initializers.push(copyType + " " + name + " = " + name + (copyType !== type ? ".xy" : "") + ";");
+    diagnostics.push("Fragment input " + name + " shadowed by a mutable main-scope " + copyType + " (desktop varying-write/truncation semantics).");
   }
   if (initializers.length > 0) {
     result = result.replace(/void\s+main\s*\(\s*\)\s*\{/, (match) => match + "\n\t" + initializers.join("\n\t"));

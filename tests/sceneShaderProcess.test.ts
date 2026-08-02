@@ -222,12 +222,12 @@ test("unmatched #endif tolerated by WE is dropped with a diagnostic", () => {
   assert.ok(!processed.source.trimEnd().endsWith("#endif\n#endif"), "no dangling extra #endif remains");
 });
 
-test("fragment in-variable writes become a mutable copy initialized in main", () => {
+test("fragment in-variable writes become a same-named mutable main-scope shadow", () => {
   const source = `varying vec4 v_TexCoord;\nuniform sampler2D g_Texture0;\nvoid main() {\n  v_TexCoord.x = 0.5;\n  gl_FragColor = texture2D(g_Texture0, v_TexCoord.zw);\n}\n`;
   const processed = processWpeShader(source, { stage: "fragment" });
-  assert.match(processed.source, /in vec4 v_TexCoord_in;/);
-  assert.match(processed.source, /vec4 v_TexCoord;/);
-  assert.match(processed.source, /v_TexCoord = v_TexCoord_in;/);
+  assert.match(processed.source, /in vec4 v_TexCoord;/, "the in declaration keeps its name so stage varyings match");
+  assert.doesNotMatch(processed.source, /v_TexCoord_in/, "no cross-stage rename");
+  assert.match(processed.source, /vec4 v_TexCoord = v_TexCoord;/, "main-scope shadow initialized from the input");
   assert.equal((processed.source.match(/v_TexCoord\.zw/g) ?? []).length, 1, "full-width reads keep working");
 });
 

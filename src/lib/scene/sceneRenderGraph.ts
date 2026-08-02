@@ -28,7 +28,7 @@ export type RenderSamplerIR = {
   /** Wallpaper Engine g_TextureNResolution.zw / .xy. */
   uvScale?: [number, number];
 };
-export type RenderPassKind = "base-texture" | "solid-color" | "scene-capture" | "particle-sprite" | "particle-refract" | "copy" | "tint" | "opacity" | "opacity-effect" | "lut-color-grade" | "procedural-worley" | "scroll" | "shake" | "pulse" | "spin" | "fisheye" | "iris" | "uv-displacement" | "water-ripple" | "multi-stage-wave" | "water-flow" | "perspective" | "refraction" | "effect-compose" | "blur-precise" | "swing" | "god-rays" | "color-blend" | "final-composite" | "wpe-shader" | "unsupported";
+export type RenderPassKind = "base-texture" | "solid-color" | "scene-capture" | "particle-sprite" | "particle-refract" | "copy" | "tint" | "opacity" | "opacity-effect" | "lut-color-grade" | "procedural-worley" | "scroll" | "shake" | "pulse" | "spin" | "fisheye" | "iris" | "uv-displacement" | "water-ripple" | "multi-stage-wave" | "water-flow" | "perspective" | "refraction" | "effect-compose" | "blur-precise" | "swing" | "god-rays" | "color-blend" | "final-composite" | "wpe-shader" | "color-convert" | "unsupported";
 export type RenderPassIR = {
   id: string;
   nodeId?: string;
@@ -598,6 +598,22 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest): Re
         return id;
       };
       const resolveAuthoredInput = (name: string) => {
+        if (name.toLowerCase() === "previousframe") {
+          // Cross-frame history: the completed scene:color of the PREVIOUS
+          // frame. Modeled as an external resource so the backend can supply
+          // its persistent history target; the current frame never writes it.
+          const id = "frame:history";
+          if (!resources.has(id)) addResource({
+            id,
+            kind: "external-texture",
+            logicalName: "previousframe",
+            width: scene.designSize[0],
+            height: scene.designSize[1],
+            colorSpace: "srgb",
+            alphaMode: "straight",
+          });
+          return id;
+        }
         if (name.toLowerCase() === "previous") return originalEffectInput;
         if (currentTargets.has(name)) return currentTargets.get(name)!;
         const unresolved = targetResource(name, false);
@@ -613,6 +629,26 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest): Re
       for (const authoredPass of effect.passes) {
         const override = passOverride(effectInstance, authoredPass.index);
         if (visibilityIsOff(override?.visible)) continue;
+        if (authoredPass.command?.toLowerCase() === "swap") {
+          // swap is an alias exchange, never a copy: the two named targets
+          // trade identities for all downstream binds, with zero GPU traffic.
+          const sourceName = authoredPass.source;
+          const targetName = authoredPass.target;
+          if (sourceName && targetName && currentTargets.has(sourceName) && currentTargets.has(targetName)) {
+            const sourceId = currentTargets.get(sourceName)!;
+            const targetId = currentTargets.get(targetName)!;
+            currentTargets.set(sourceName, targetId);
+            currentTargets.set(targetName, sourceId);
+          } else {
+            diagnostics.push({
+              code: "RenderGraphSwapUnresolved",
+              severity: "warning",
+              nodeId: node.id,
+              message: `Effect ${effect.path}#${authoredPass.index} 的 swap 命令引用了尚未写入的命名 Target（${sourceName ?? "?"} / ${targetName ?? "?"}），已忽略。`,
+            });
+          }
+          continue;
+        }
         const sourceMaterial = materialByPath(authoredPass.material, manifest);
         const shaderPaths = packageShaderPaths(sourceMaterial);
         const sourceMaterialPasses = sourceMaterial?.passes?.length ? sourceMaterial.passes : [undefined];
@@ -1033,6 +1069,42 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest): Re
     diagnostics.push({ code: "RenderGraphCycle", severity: "error", message: "Material Pass 图存在循环依赖，相关节点已隔离。" });
   }
   const result = ordered.length === passes.length ? ordered : passes;
+  // Explicit color/alpha conversion at resource boundaries: a pass never
+  // silently samples a resource whose colorSpace/alphaMode differs from its
+  // own contract — a color-convert pass is spliced in front of the consumer.
+  // (No current fixture produces a mismatch; the path is verified by the
+  // synthetic mismatch test and stays inert otherwise.)
+  const withConverts: RenderPassIR[] = [];
+  for (const pass of result) {
+    if (pass.supported && pass.kind !== "color-convert") {
+      for (let inputIndex = 0; inputIndex < pass.inputs.length; inputIndex += 1) {
+        const inputId = pass.inputs[inputIndex];
+        const input = resources.get(inputId);
+        if (!input || input.kind === "external-texture") continue;
+        const colorMismatch = input.colorSpace !== pass.colorSpace && input.colorSpace !== "data" && pass.colorSpace !== "data";
+        const alphaMismatch = input.alphaMode !== pass.alphaMode
+          && ["straight", "premultiplied"].includes(input.alphaMode)
+          && ["straight", "premultiplied"].includes(pass.alphaMode);
+        if (!colorMismatch && !alphaMismatch) continue;
+        const output = `${inputId}:convert:${pass.id}`;
+        if (!resources.has(output)) addResource({
+          id: output, kind: "temporary", width: input.width, height: input.height,
+          colorSpace: pass.colorSpace, alphaMode: pass.alphaMode, clearPolicy: "not-applicable",
+        });
+        withConverts.push({
+          id: `pass:convert:${pass.id}:${inputIndex}`, nodeId: pass.nodeId, kind: "color-convert",
+          inputs: [inputId], output, samplers: [], combos: [],
+          constants: { from: [input.colorSpace, input.alphaMode], to: [pass.colorSpace, pass.alphaMode] },
+          blend: "disabled", clear: false, colorSpace: pass.colorSpace, alphaMode: pass.alphaMode,
+          supported: true, diagnosticIds: [],
+        });
+        pass.inputs[inputIndex] = output;
+      }
+    }
+    withConverts.push(pass);
+  }
+  result.length = 0;
+  result.push(...withConverts);
   const resultPassIndex = new Map(result.map((pass, index) => [pass.id, index]));
   let capabilityChanged = true;
   while (capabilityChanged) {

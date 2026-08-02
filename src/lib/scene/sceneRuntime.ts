@@ -1964,6 +1964,7 @@ export class SceneRuntime {
       registerTarget: (target) => { this.renderTargets.add(target); },
       userPropertyValues: () => this.userPropertyValues,
       updateTransforms: () => { this.scene.updateMatrixWorld(true); },
+      sceneTimeSeconds: () => this.elapsedSeconds,
       artifactUrl: (path) => artifacts.get(path.toLocaleLowerCase())?.url,
       registerTexture: (texture) => { this.textures.add(texture); },
     }) : undefined;
@@ -2618,6 +2619,7 @@ export class SceneRuntime {
         passStates: this.graphBackend.passDebugStates,
         effectFailure: this.graphBackend.effectFailure,
         gpuMemory: this.graphBackend.gpuMemory,
+        criticalOutputCoverage: this.graphBackend.criticalOutputCoverage,
       }
       : undefined;
   }
@@ -2631,6 +2633,37 @@ export class SceneRuntime {
    * capture only; expensive synchronous GPU stalls otherwise). */
   setGraphPassDumpRecording(enabled: boolean) {
     if (this.graphBackend) this.graphBackend.recordPassDumps = enabled;
+  }
+
+  /**
+   * Deterministic single frame at an absolute scene time (acceptance capture
+   * only). Evaluates all time-driven state (timelines, puppet clocks, shader
+   * g_Time-adjacent values) at `seconds` and renders once, independent of the
+   * rAF clock — pause the loop first for full determinism.
+   */
+  renderAtTime(seconds: number) {
+    const target = Math.max(0, seconds);
+    // Advance simulation by the true delta so particle/puppet/animation state
+    // matches the absolute time instead of freezing at load state.
+    const delta = Math.max(0, target - this.elapsedSeconds);
+    this.elapsedSeconds = target;
+    this.applyFrame(delta);
+    this.render(true);
+  }
+
+  /**
+   * Rewinds simulation to a deterministic t=0 (acceptance capture only):
+   * resets the scene clock, previous-frame history and particle pools so a
+   * repeated baseline capture reproduces within tolerance.
+   */
+  resetSimulationState() {
+    this.elapsedSeconds = 0;
+    this.graphBackend?.resetHistory();
+    for (const node of this.particleNodes.values()) {
+      node.activeCount = 0;
+      node.spawnAccumulator = 0;
+      node.points.geometry.setDrawRange(0, 0);
+    }
   }
 
   /** Per-pass graph target pixels for acceptance debugging (graph backend only). */

@@ -42,6 +42,10 @@ import("./lib/scene/sentinelGraphCheck.ts").then(({ runSentinelGraphCheck }) => 
   (window as unknown as Record<string, unknown>).__nanomusicRunSentinel = () => runSentinelGraphCheck();
 });
 
+import("./lib/scene/b3cSentinel.ts").then(({ runB3cSentinel }) => {
+  (window as unknown as Record<string, unknown>).__nanomusicRunB3cSentinel = () => runB3cSentinel();
+});
+
 createRoot(document.getElementById("root")!).render(
   <StrictMode><App /></StrictMode>,
 );

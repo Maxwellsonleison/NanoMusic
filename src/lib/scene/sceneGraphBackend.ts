@@ -5,7 +5,7 @@ import type { RuntimeProperty } from "./sceneIr";
 import type { RenderExecutionEvent, RenderPassAdapter, SceneRenderExecutor } from "./sceneRenderExecutor.ts";
 import type { RenderGraphIR, RenderPassIR, RenderResourceIR } from "./sceneRenderGraph.ts";
 import { createGraphRenderTarget } from "./sceneColorBoundary.ts";
-import { processWpeShader } from "./sceneShaderProcess.ts";
+import { harvestWpeCombos, processWpeShader } from "./sceneShaderProcess.ts";
 import type { WpeUniformBinding } from "./sceneShaderProcess.ts";
 
 export type SceneRenderBackendId = "legacy-node-pipeline" | "resource-graph";
@@ -16,7 +16,7 @@ export type SceneRenderBackendId = "legacy-node-pipeline" | "resource-graph";
  * reported through `unimplementedKinds` — the backend never falls back to the
  * legacy effect-name pipeline.
  */
-export const GRAPH_BACKEND_PASS_KINDS = new Set(["copy", "base-texture", "tint", "opacity", "solid-color", "final-composite", "lut-color-grade", "scene-capture", "wpe-shader", "refraction", "water-flow", "perspective", "effect-compose"]);
+export const GRAPH_BACKEND_PASS_KINDS = new Set(["copy", "base-texture", "tint", "opacity", "solid-color", "final-composite", "lut-color-grade", "scene-capture", "wpe-shader", "refraction", "water-flow", "perspective", "effect-compose", "color-convert"]);
 
 /**
  * Pass kinds executed through the generic WPE shader program path. The named
@@ -29,6 +29,8 @@ const WPE_PROGRAM_KINDS = new Set(["wpe-shader", "refraction", "water-flow", "pe
 export type ResourceGraphBackendHost = {
   renderer: THREE.WebGLRenderer;
   designSize(): [number, number];
+  /** Absolute scene clock for engine uniforms (g_Time). */
+  sceneTimeSeconds(): number;
   nodeTexture(nodeId: string): THREE.Texture | undefined;
   nodeMesh(nodeId: string): THREE.Mesh | undefined;
   registerTarget(target: THREE.WebGLRenderTarget): void;
@@ -189,6 +191,40 @@ export class ResourceGraphBackend {
     depthWrite: false,
     toneMapped: false,
   });
+  /**
+   * Explicit color/alpha boundary conversion (color-convert): sRGB <-> linear
+   * and straight <-> premultiplied in one place, driven by the pass'
+   * from/to constants written by the compiler.
+   */
+  private readonly convertMaterial = new THREE.ShaderMaterial({
+    uniforms: {
+      uMap: { value: null },
+      uSrgbDecode: { value: 0 },
+      uPremultiply: { value: 0 },
+    },
+    vertexShader: "varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position, 1.0); }",
+    fragmentShader: `
+      varying vec2 vUv;
+      uniform sampler2D uMap;
+      uniform float uSrgbDecode;
+      uniform float uPremultiply;
+      vec3 decodeSrgb(vec3 c) { return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c)); }
+      vec3 encodeSrgb(vec3 c) { return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }
+      void main() {
+        vec4 texel = texture2D(uMap, vUv);
+        vec3 color = texel.rgb;
+        if (uSrgbDecode > 0.5) color = decodeSrgb(color);
+        else if (uSrgbDecode < -0.5) color = encodeSrgb(color);
+        if (uPremultiply > 0.5) color *= texel.a;
+        else if (uPremultiply < -0.5) color /= max(texel.a, 0.000001);
+        gl_FragColor = vec4(color, texel.a);
+      }
+    `,
+    blending: THREE.NoBlending,
+    depthTest: false,
+    depthWrite: false,
+    toneMapped: false,
+  });
   private readonly layerMaterial = new THREE.MeshBasicMaterial({
     transparent: true,
     depthTest: false,
@@ -257,6 +293,8 @@ export class ResourceGraphBackend {
   recordPassDumps = false;
   private readonly frameDumps = new Map<string, { width: number; height: number; pixels: Uint8Array; mean: [number, number, number, number] }>();
   private readonly failedEffectKeys = new Set<string>();
+  private readonly fallbackPassIds = new Set<string>();
+  private readonly atomicSkippedPassIds = new Set<string>();
   private readonly failedEffectFallbacks = new Map<string, "transparent" | "passthrough">();
   private readonly drawnResources = new Set<string>();
   private pooledBytes = 0;
@@ -291,6 +329,9 @@ export class ResourceGraphBackend {
     this.passByOutput.clear();
     this.wpeProgramByPass.clear();
     this.wpeProgramErrors.clear();
+    this.historyTarget?.dispose();
+    this.historyTarget = undefined;
+    this.historyTargetUsed = false;
     this.failedEffectKeys.clear();
     this.failedEffectFallbacks.clear();
     this.firstEffectFailure = undefined;
@@ -395,14 +436,25 @@ export class ResourceGraphBackend {
       }
       const resolveInclude = (name: string) => sourceCache.get(name.replaceAll("\\", "/").toLowerCase()) ?? null;
       const configuredCombos = Array.isArray(pass.combos) ? {} : pass.combos;
-      let effectiveCombos = configuredCombos;
-      let processedVertex = processWpeShader(vertexSource, { stage: "vertex", combos: effectiveCombos, resolveInclude });
-      let processedFragment = processWpeShader(fragmentSource, { stage: "fragment", combos: effectiveCombos, resolveInclude });
+      // Compile-time combos must be identical across stages. In-file [COMBO]
+      // defaults can disagree between .vert and .frag (circular_text defaults
+      // AUTO_SCALE=0 in the vertex but 1 in the fragment); the fragment's
+      // authored default wins on disagreement, pass combos always win overall.
+      const vertexDefaults = Object.fromEntries(harvestWpeCombos(vertexSource).map((combo) => [combo.name, combo.defaultValue]));
+      const fragmentDefaults = Object.fromEntries(harvestWpeCombos(fragmentSource).map((combo) => [combo.name, combo.defaultValue]));
+      for (const [name, value] of Object.entries(vertexDefaults)) {
+        if (name in fragmentDefaults && fragmentDefaults[name] !== value) {
+          this.debugStates.push({ passId: pass.id, comboDivergence: { name, vertex: value, fragment: fragmentDefaults[name], resolved: fragmentDefaults[name] } });
+        }
+      }
+      const stageCombos = { ...vertexDefaults, ...fragmentDefaults, ...configuredCombos };
+      let processedVertex = processWpeShader(vertexSource, { stage: "vertex", combos: stageCombos, resolveInclude });
+      let processedFragment = processWpeShader(fragmentSource, { stage: "fragment", combos: stageCombos, resolveInclude });
       // A virtual sampler declared by the material is the authoritative switch
       // for its guarded ABI branch.  WE commonly omits ENABLE from the pass
       // combo object and infers it from a textbuffer/framebuffer binding.
-      effectiveCombos = this.wpeEffectiveCombos(pass, [...processedVertex.uniforms, ...processedFragment.uniforms], configuredCombos);
-      if (JSON.stringify(effectiveCombos) !== JSON.stringify(configuredCombos)) {
+      const effectiveCombos = this.wpeEffectiveCombos(pass, [...processedVertex.uniforms, ...processedFragment.uniforms], stageCombos);
+      if (JSON.stringify(effectiveCombos) !== JSON.stringify(stageCombos)) {
         processedVertex = processWpeShader(vertexSource, { stage: "vertex", combos: effectiveCombos, resolveInclude });
         processedFragment = processWpeShader(fragmentSource, { stage: "fragment", combos: effectiveCombos, resolveInclude });
       }
@@ -572,6 +624,52 @@ export class ResourceGraphBackend {
     this.peakPooledBytes = Math.max(this.peakPooledBytes, this.pooledBytes);
   }
 
+  /**
+   * Critical-output coverage: from the presented scene:color backwards
+   * through producers, how many passes in the dependency cone actually
+   * executed. This is the honest success metric — a weak shimmer failing at
+   * the edge of the cone is irrelevant, the first background pass failing is
+   * not. Fallback stability is reported alongside: failed effects persist
+   * across frames (reset only in prepare), so their fallback is identical
+   * every frame.
+   */
+  get criticalOutputCoverage(): Record<string, unknown> | undefined {
+    if (!this.executor || !this.finalSceneResourceId) return undefined;
+    const eventByPass = new Map(this.lastEvents.map((event) => [event.passId, event]));
+    const passIds = new Set<string>();
+    const visit = (resourceId: string) => {
+      const producer = this.passByOutput.get(resourceId);
+      if (!producer || passIds.has(producer.id)) return;
+      passIds.add(producer.id);
+      for (const input of producer.inputs) visit(input);
+    };
+    visit(this.finalSceneResourceId);
+    let executed = 0;
+    let visibilityOff = 0;
+    let failed = 0;
+    for (const passId of passIds) {
+      const event = eventByPass.get(passId);
+      if (event?.executed) executed += 1;
+      else if (event?.reason === "visibility-off") visibilityOff += 1;
+      else failed += 1;
+    }
+    // Fallback and atomic-skipped passes are NOT clean executions: reporting
+    // them as success would hide the very failures the metric exists for.
+    const fallback = [...passIds].filter((id) => this.fallbackPassIds.has(id)).length;
+    const atomicSkipped = [...passIds].filter((id) => this.atomicSkippedPassIds.has(id)).length;
+    const executedClean = executed - fallback - atomicSkipped;
+    return {
+      criticalPasses: passIds.size,
+      executed: executedClean,
+      fallback,
+      atomicSkipped,
+      visibilityOff,
+      executionFailure: failed + atomicSkipped,
+      coverage: passIds.size > 0 ? Math.round((executedClean / passIds.size) * 1000) / 1000 : 1,
+      stableFailures: [...this.failedEffectKeys],
+    };
+  }
+
   /** GPU memory diagnostics for acceptance reports (item: scene slot budget). */
   get gpuMemory(): Record<string, unknown> {
     return {
@@ -582,6 +680,31 @@ export class ResourceGraphBackend {
       poolBudgetMiB: Math.round(ResourceGraphBackend.MAX_POOLED_BYTES / 1048576),
       contextLost: this.host.renderer.getContext().isContextLost(),
     };
+  }
+
+  /**
+   * Previous-frame history (B3c): the completed scene:color of the last frame,
+   * persistent across frames and never pooled. First use starts transparent.
+   */
+  private historyTarget?: THREE.WebGLRenderTarget;
+  private historyTargetUsed = false;
+  private historyFrameTarget(): THREE.WebGLRenderTarget {
+    if (!this.historyTarget) {
+      const [designWidth, designHeight] = this.host.designSize();
+      this.historyTarget = createGraphRenderTarget(designWidth, designHeight);
+      this.host.registerTarget(this.historyTarget);
+      this.host.renderer.setRenderTarget(this.historyTarget);
+      this.host.renderer.clear(true, false, false);
+    }
+    this.historyTargetUsed = true;
+    return this.historyTarget;
+  }
+
+  /** Drops the previous-frame history (deterministic seek/replay). */
+  resetHistory() {
+    this.historyTarget?.dispose();
+    this.historyTarget = undefined;
+    this.historyTargetUsed = false;
   }
 
   private captureFrameDump(pass: RenderPassIR, target: THREE.WebGLRenderTarget) {
@@ -628,6 +751,7 @@ export class ResourceGraphBackend {
 
   private readonly adapter: RenderPassAdapter<Handle> = {
     resolveExternal: (resource) => {
+      if (resource.id === "frame:history") return { kind: "target", target: this.historyFrameTarget() };
       const texture = this.externalTextureByResource.get(resource.id);
       return texture ? { kind: "texture", texture } : undefined;
     },
@@ -846,8 +970,11 @@ export class ResourceGraphBackend {
         continue;
       }
       if (uniform.name === "g_Time") {
-        destination.value = 0;
-        bindings.uniforms[uniform.name] = 0;
+        // The scene clock, not a constant: time-driven effects (waterflow,
+        // waves, pulse) must advance with renderAtTime / the rAF loop.
+        const time = this.host.sceneTimeSeconds();
+        destination.value = time;
+        bindings.uniforms[uniform.name] = time;
         continue;
       }
       const constantName = uniform.property ?? uniform.name;
@@ -1072,6 +1199,7 @@ export class ResourceGraphBackend {
         if (this.failedEffectKeys.has(effectKey)) {
           const fallback = this.failedEffectFallbacks.get(effectKey) ?? "transparent";
           this.applyWpeFailureFallback(pass.output, target, inputChain, fallback);
+          this.atomicSkippedPassIds.add(pass.id);
           record({ skipped: "effect-atomic-failure", effectKey, fallback, replayedFallback: true });
           return;
         }
@@ -1083,6 +1211,7 @@ export class ResourceGraphBackend {
           // processor passes its input through. Never sample an arbitrary
           // texture to keep the pass alive.
           this.failedEffectKeys.add(effectKey);
+          this.fallbackPassIds.add(pass.id);
           const fallback = wpeFailureFallback(
             result.failedSampler,
             inputChain !== undefined,
@@ -1141,6 +1270,23 @@ export class ResourceGraphBackend {
         this.chainByResource.set(pass.output, { texture: target.texture, color: [1, 1, 1], alpha: 1 });
         if (pass.output) this.drawnResources.add(pass.output);
         record({ composed: true, inputTexture: this.textureInfo(inputChain.texture), sceneTexture: this.textureInfo(sceneTexture) });
+        return;
+      }
+      case "color-convert": {
+        const texture = inputChain?.texture ?? handleTexture(inputs[0]);
+        if (!texture || !pass.output) {
+          record({ error: "chain-missing" });
+          return;
+        }
+        const from = (pass.constants.from as [string, string] | undefined) ?? ["srgb", "straight"];
+        const to = (pass.constants.to as [string, string] | undefined) ?? ["srgb", "straight"];
+        this.convertMaterial.uniforms.uMap.value = this.feedbackSafeSource(texture, target, pass.id);
+        this.convertMaterial.uniforms.uSrgbDecode.value = from[0] === to[0] ? 0 : from[0] === "srgb" ? 1 : -1;
+        this.convertMaterial.uniforms.uPremultiply.value = to[1] === "premultiplied" ? 1 : from[1] === "premultiplied" ? -1 : 0;
+        this.drawFullscreen(this.convertMaterial, target, pass.clear);
+        this.chainByResource.set(pass.output, { texture: target.texture, color: [1, 1, 1], alpha: 1 });
+        if (pass.output) this.drawnResources.add(pass.output);
+        record({ from, to, inputTexture: this.textureInfo(texture) });
         return;
       }
       case "final-composite": {
@@ -1237,6 +1383,8 @@ export class ResourceGraphBackend {
     // failed once is not going to heal next frame, and retrying it spams GL
     // validation errors until the context dies. Reset only in prepare().
     this.drawnResources.clear();
+    this.fallbackPassIds.clear();
+    this.atomicSkippedPassIds.clear();
     this.frameDumps.clear();
     if (this.pinnedSceneTarget) {
       // The previous frame's pin is only released now: its present blit and
@@ -1250,6 +1398,13 @@ export class ResourceGraphBackend {
     // final-composite that did not execute must not blank the frame.
     const sceneTarget = this.lastSceneTarget ?? (this.finalSceneResourceId ? this.targetsByResource.get(this.finalSceneResourceId) : undefined);
     this.debugStates.push({ passId: "<present>", sceneTarget: this.textureInfo(sceneTarget?.texture) });
+    if (this.historyTargetUsed && sceneTarget && this.historyTarget) {
+      this.blitMaterial.uniforms.uMap.value = sceneTarget.texture;
+      (this.blitMaterial.uniforms.uUvScale.value as THREE.Vector2).set(1, 1);
+      (this.blitMaterial.uniforms.uUvOffset.value as THREE.Vector2).set(0, 0);
+      this.drawFullscreen(this.blitMaterial, this.historyTarget, false);
+      this.historyTargetUsed = false;
+    }
     if (sceneTarget) {
       // The scene accumulator is design-sized; the runtime camera fits the
       // design into the viewport with cover semantics (see resize()). Apply

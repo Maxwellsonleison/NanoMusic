@@ -167,6 +167,68 @@ function withPropertyOverrides(prepared: PreparedSceneWallpaper, overrides: Reco
   return properties;
 }
 
+const ACCEPTANCE_TIMES = [0, 1, 5, 10] as const;
+
+/**
+ * Fixed-time deterministic captures (B4): pauses the runtime and renders both
+ * backends at t = 0/1/5/10 so animation state, gates and fallbacks can be
+ * diffed across the timeline instead of at an arbitrary wall-clock frame.
+ */
+const CRITICAL_PROBE_KINDS = new Set(["effect-compose", "refraction", "water-flow", "perspective", "wpe-shader", "lut-color-grade", "final-composite", "scene-capture"]);
+
+async function captureTimeSeries(
+  runtime: SceneRuntime,
+  canvas: HTMLCanvasElement,
+  sceneId: string,
+  prefix: string,
+  files: string[],
+): Promise<Record<string, unknown>[]> {
+  runtime.setPlaying(false);
+  // Deterministic baseline: rewound clock, cleared history and particle pools
+  // make a repeated t=0 reproducible within tolerance.
+  runtime.resetSimulationState();
+  const series: Record<string, unknown>[] = [];
+  let t0GraphBytes: Uint8Array | undefined;
+  for (const t of ACCEPTANCE_TIMES) {
+    runtime.setRenderBackend("legacy-node-pipeline");
+    runtime.renderAtTime(t);
+    files.push(await saveArtifact(sceneId, `${prefix}_t${t}_legacy.png`, dataUrlToBytes(canvas.toDataURL("image/png"))));
+    runtime.setRenderBackend("resource-graph");
+    runtime.renderAtTime(t);
+    const graphBytes = dataUrlToBytes(canvas.toDataURL("image/png"));
+    if (t === ACCEPTANCE_TIMES[0]) t0GraphBytes = graphBytes;
+    files.push(await saveArtifact(sceneId, `${prefix}_t${t}_graph.png`, graphBytes));
+    const status = runtime.graphBackendStatus();
+    const probe = status?.passStates?.find((state) => state.passId === "<present-probe>");
+    series.push({
+      t,
+      graphCenterPixel: probe?.centerPixel,
+      criticalProbes: (status?.passStates ?? [])
+        .filter((state) => CRITICAL_PROBE_KINDS.has(String(state.kind)) && state.probe !== undefined)
+        .map((state) => ({ passId: state.passId, kind: state.kind, probe: state.probe })),
+      gTime: true,
+    });
+  }
+  // Repeatability baseline: rewind to t=0 and capture again — the repeat must
+  // match the first t=0 within tolerance, proving seek determinism.
+  runtime.resetSimulationState();
+  runtime.renderAtTime(0);
+  const repeatBytes = dataUrlToBytes(canvas.toDataURL("image/png"));
+  files.push(await saveArtifact(sceneId, `${prefix}_t0-repeat_graph.png`, repeatBytes));
+  series.push({ "t0-repeat": await hashCompare(t0GraphBytes, repeatBytes) });
+  return series;
+}
+
+async function hashCompare(first: Uint8Array | undefined, repeat: Uint8Array): Promise<Record<string, unknown>> {
+  if (!first) return { repeatability: "no-t0-baseline", pass: false };
+  const digest = async (bytes: Uint8Array) => {
+    const hash = await crypto.subtle.digest("SHA-256", bytes.buffer as ArrayBuffer);
+    return [...new Uint8Array(hash)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+  };
+  const [hashA, hashB] = await Promise.all([digest(first), digest(repeat)]);
+  return { repeatability: hashA === hashB ? "exact-match" : `hash-mismatch ${hashA.slice(0, 12)} vs ${hashB.slice(0, 12)}`, pass: hashA === hashB };
+}
+
 /** Renders one property variant with both backends and captures the PNG pair. */
 async function renderVariant(
   sceneId: string,
@@ -187,6 +249,9 @@ async function renderVariant(
   try {
     runtime.resize(CAPTURE_WIDTH, CAPTURE_HEIGHT);
     await runtime.load(ir, buildArtifacts(prepared), graph);
+    // Probe recording is independent of PNG export: every variant gets the
+    // same per-pass execution-time probes as the default run.
+    runtime.setGraphPassDumpRecording(true);
     await sleep(LEGACY_SETTLE_MS);
     runtime.render(true);
     files.push(await saveArtifact(sceneId, `${prefix}_legacy.png`, dataUrlToBytes(canvas.toDataURL("image/png"))));
@@ -195,6 +260,7 @@ async function renderVariant(
     await sleep(GRAPH_SETTLE_MS);
     runtime.render(true);
     files.push(await saveArtifact(sceneId, `${prefix}_graph.png`, dataUrlToBytes(canvas.toDataURL("image/png"))));
+    const timeSeries = await captureTimeSeries(runtime, canvas, sceneId, prefix, files);
     // Per-variant report: the effective property snapshot (so a gate that
     // silently failed to apply is visible), event summary and pass states.
     const status = runtime.graphBackendStatus();
@@ -209,7 +275,9 @@ async function renderVariant(
         passStates: status?.passStates ?? [],
         effectFailure: status?.effectFailure,
         gpuMemory: status?.gpuMemory,
+        criticalOutputCoverage: status?.criticalOutputCoverage,
       },
+      timeSeries,
     }, null, 2))));
     // The default project property can deliberately keep an effect disabled.
     // Keep the variant's FBO outputs as separate artifacts so an enabled
@@ -269,6 +337,7 @@ async function captureScene(directory: string, onProgress: (message: string) => 
     files.push(await saveArtifact(sceneId, "batch1_graph.png", graphBytes));
     const status = runtime.graphBackendStatus();
     onProgress(`${sceneId}: graph 已捕获`);
+    const timeSeries = await captureTimeSeries(runtime, canvas, sceneId, "batch1", files);
     const variantSummaries: Record<string, unknown>[] = [];
     for (const variant of options?.variants ?? []) {
       try {
@@ -297,8 +366,10 @@ async function captureScene(directory: string, onProgress: (message: string) => 
         passStates: status?.passStates ?? [],
         effectFailure: status?.effectFailure,
         gpuMemory: status?.gpuMemory,
+        criticalOutputCoverage: status?.criticalOutputCoverage,
       },
       variants: variantSummaries,
+      timeSeries,
       effectiveUserPropertyValues: runtime.userPropertySnapshot,
       load: {
         renderedNodes: loadResult.renderedNodes,

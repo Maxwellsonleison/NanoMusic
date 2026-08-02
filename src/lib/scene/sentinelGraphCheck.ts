@@ -124,6 +124,7 @@ export async function runSentinelGraphCheck(
     renderer,
     designSize: () => [SIZE, SIZE],
     nodeTexture: () => patternTexture,
+    sceneTimeSeconds: () => 0,
     nodeMesh: () => mesh,
     registerTarget: () => {},
     userPropertyValues: () => ({}),
