@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import type { AudioNodeIR, BuiltinEffectIR, GroupNodeIR, ImageNodeIR, ParticleNodeIR, PuppetAnimationLayerIR, RuntimeProperty, SceneCompositeNodeIR, SceneIR, SceneDiagnostic, SolidLayerNodeIR } from "./sceneIr.ts";
+import type { AudioNodeIR, BuiltinEffectIR, GroupNodeIR, ImageNodeIR, LightNodeIR, ParticleNodeIR, PuppetAnimationLayerIR, RuntimeProperty, SceneCompositeNodeIR, SceneIR, SceneDiagnostic, SolidLayerNodeIR } from "./sceneIr.ts";
 import { evaluateIrisOffset, evaluateProperty, evaluateScrollUv, evaluateSpriteSequenceFrame, isBuiltinEffectEnabled, partitionLocalShakeEffects, segmentOrderedLayerEffects } from "./sceneIr.ts";
 import { evaluateDynamicText } from "./sceneDynamicText.ts";
 import type { SceneAudioFrame } from "./sceneAudioBridge.ts";
@@ -123,6 +123,12 @@ type RuntimeNode = {
   /** Local transform after Scene properties/effects, before an MDAT parent is applied. */
   authoredLocalMatrix: THREE.Matrix4;
   puppet?: RuntimePuppet;
+};
+
+type RuntimeLightNode = {
+  source: LightNodeIR;
+  root: THREE.Object3D;
+  light: THREE.PointLight | THREE.DirectionalLight;
 };
 
 type RuntimePuppet = {
@@ -456,6 +462,10 @@ export class SceneRuntime {
   private readonly nodes = new Map<string, RuntimeNode>();
   private readonly generatedNodes = new Map<string, RuntimeGeneratedNode>();
   private readonly groupNodes = new Map<string, RuntimeGroupNode>();
+  /** Formal light inputs. MeshBasic/RawShader paths do not consume these yet,
+   * but retaining real Three lights keeps transforms/parenting ready for the
+   * genericimage and WPE uniform adapters. */
+  private readonly lightNodes = new Map<string, RuntimeLightNode>();
   private readonly particleNodes = new Map<string, RuntimeParticleNode>();
   private readonly audioNodes = new Map<string, RuntimeAudioNode>();
   private readonly textures = new Set<THREE.Texture>();
@@ -1047,6 +1057,27 @@ export class SceneRuntime {
       root.scale.set(scale[0], scale[1], scale[2]);
       root.rotation.set(THREE.MathUtils.degToRad(rotation[0]), THREE.MathUtils.degToRad(rotation[1]), THREE.MathUtils.degToRad(rotation[2]));
       this.groupNodes.set(node.id, { source: node, root });
+    }
+    for (const node of ir.lights.slice(0, 64)) {
+      const color = evaluateProperty(node.color, 0, this.userPropertyValues);
+      const intensity = evaluateProperty(node.intensity, 0, this.userPropertyValues);
+      const light = node.kind === "point"
+        ? new THREE.PointLight(new THREE.Color(color[0], color[1], color[2]), intensity, Math.max(0, evaluateProperty(node.radius!, 0, this.userPropertyValues)))
+        : new THREE.DirectionalLight(new THREE.Color(color[0], color[1], color[2]), intensity);
+      light.castShadow = node.castShadow;
+      // First P2 iteration preserves shadow intent but deliberately does not
+      // allocate a map until a material/consumer requests it.
+      light.shadow.autoUpdate = false;
+      const root = new THREE.Object3D();
+      root.name = node.name ?? `light:${node.id}`;
+      root.add(light);
+      if (light instanceof THREE.DirectionalLight) {
+        const target = new THREE.Object3D();
+        target.position.set(0, 0, -1);
+        root.add(target);
+        light.target = target;
+      }
+      this.lightNodes.set(node.id, { source: node, root, light });
     }
     for (const node of generatedNodes) {
       const geometry = new THREE.PlaneGeometry(node.size[0], node.size[1]);
@@ -1910,6 +1941,14 @@ export class SceneRuntime {
         : undefined;
       (parent ?? this.scene).add(runtimeNode.root);
     }
+    for (const node of ir.lights) {
+      const runtimeLight = this.lightNodes.get(node.id);
+      if (!runtimeLight) continue;
+      const parent = node.parentId
+        ? this.nodes.get(node.parentId)?.root ?? this.generatedNodes.get(node.parentId)?.root ?? this.groupNodes.get(node.parentId)?.root
+        : undefined;
+      (parent ?? this.scene).add(runtimeLight.root);
+    }
     for (const node of particleNodes) {
       const runtimeNode = this.particleNodes.get(node.id);
       if (!runtimeNode) continue;
@@ -1967,6 +2006,7 @@ export class SceneRuntime {
       sceneTimeSeconds: () => this.elapsedSeconds,
       artifactUrl: (path) => artifacts.get(path.toLocaleLowerCase())?.url,
       registerTexture: (texture) => { this.textures.add(texture); },
+      sceneLights: () => this.lightInputSnapshot,
     }) : undefined;
     if (renderGraph) {
       this.graphBackend?.prepare(this.renderExecutor, renderGraph);
@@ -2629,6 +2669,24 @@ export class SceneRuntime {
     return this.userPropertyValues;
   }
 
+  /** Evaluated light inputs, exposed to capture reports and the next WPE ABI
+   * stage. This is data, not a claim that every material already shades it. */
+  get lightInputSnapshot() {
+    this.scene.updateMatrixWorld(true);
+    return [...this.lightNodes.values()].map(({ source, root, light }) => ({
+      id: source.id,
+      kind: source.kind,
+      visible: root.visible,
+      color: [light.color.r, light.color.g, light.color.b] as [number, number, number],
+      intensity: light.intensity,
+      radius: light instanceof THREE.PointLight ? light.distance : undefined,
+      castShadow: source.castShadow,
+      cascadeDistances: source.cascadeDistances,
+      worldPosition: root.getWorldPosition(new THREE.Vector3()).toArray(),
+      worldDirection: light instanceof THREE.DirectionalLight ? light.getWorldDirection(new THREE.Vector3()).toArray() : undefined,
+    }));
+  }
+
   /** Enables immediate per-pass readback in the graph backend (acceptance
    * capture only; expensive synchronous GPU stalls otherwise). */
   setGraphPassDumpRecording(enabled: boolean) {
@@ -3038,6 +3096,11 @@ export class SceneRuntime {
       node.root.removeFromParent();
     }
     this.generatedNodes.clear();
+    for (const node of this.lightNodes.values()) {
+      node.light.shadow.map?.dispose();
+      node.root.removeFromParent();
+    }
+    this.lightNodes.clear();
     for (const node of this.groupNodes.values()) node.root.removeFromParent();
     this.groupNodes.clear();
     this.suppressImageLayers = false;
@@ -3185,6 +3248,18 @@ export class SceneRuntime {
       runtimeGroup.root.position.set(position[0], position[1], position[2]);
       runtimeGroup.root.scale.set(scale[0], scale[1], scale[2]);
       runtimeGroup.root.rotation.set(THREE.MathUtils.degToRad(rotation[0]), THREE.MathUtils.degToRad(rotation[1]), THREE.MathUtils.degToRad(rotation[2]));
+    }
+    for (const runtimeLight of this.lightNodes.values()) {
+      const node = runtimeLight.source;
+      const position = evaluateProperty(node.position, this.elapsedSeconds, this.userPropertyValues);
+      const rotation = evaluateProperty(node.rotation, this.elapsedSeconds, this.userPropertyValues);
+      const color = evaluateProperty(node.color, this.elapsedSeconds, this.userPropertyValues);
+      runtimeLight.root.visible = evaluateProperty(node.visible, this.elapsedSeconds, this.userPropertyValues);
+      runtimeLight.root.position.set(position[0], position[1], position[2]);
+      runtimeLight.root.rotation.set(THREE.MathUtils.degToRad(rotation[0]), THREE.MathUtils.degToRad(rotation[1]), THREE.MathUtils.degToRad(rotation[2]));
+      runtimeLight.light.color.setRGB(color[0], color[1], color[2]);
+      runtimeLight.light.intensity = Math.max(0, evaluateProperty(node.intensity, this.elapsedSeconds, this.userPropertyValues));
+      if (runtimeLight.light instanceof THREE.PointLight && node.radius) runtimeLight.light.distance = Math.max(0, evaluateProperty(node.radius, this.elapsedSeconds, this.userPropertyValues));
     }
     for (const runtimeNode of this.generatedNodes.values()) {
       const node = runtimeNode.source;

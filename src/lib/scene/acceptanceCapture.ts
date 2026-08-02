@@ -268,6 +268,7 @@ async function renderVariant(
       variant: prefix,
       propertyOverrides: overrides,
       effectiveUserPropertyValues: runtime.userPropertySnapshot,
+      lightInputs: runtime.lightInputSnapshot,
       backend: {
         accepted: backendAccepted,
         unimplementedKinds: status?.unimplementedKinds ?? [],
@@ -371,6 +372,7 @@ async function captureScene(directory: string, onProgress: (message: string) => 
       variants: variantSummaries,
       timeSeries,
       effectiveUserPropertyValues: runtime.userPropertySnapshot,
+      lightInputs: runtime.lightInputSnapshot,
       load: {
         renderedNodes: loadResult.renderedNodes,
         renderedImageNodes: loadResult.renderedImageNodes,

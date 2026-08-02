@@ -6,7 +6,7 @@ import { isSupportedSceneImageBlendMode } from "./sceneImageBlend.ts";
 export type RenderColorSpace = "srgb" | "linear" | "data";
 export type RenderResourceIR = {
   id: string;
-  kind: "external-texture" | "target" | "temporary" | "scene-output";
+  kind: "external-texture" | "external-light" | "target" | "temporary" | "scene-output";
   /** Authored framebuffer/special resource name before SSA versioning. */
   logicalName?: string;
   version?: number;
@@ -413,6 +413,19 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest): Re
       if (resource) resource.producerPassId = pass.id;
     }
   };
+  // Lights are graph inputs rather than image layers. Registering them here
+  // gives future genericimage/WPE/shadow consumers an SSA-stable resource id
+  // without pretending that a light can be allocated as a colour target.
+  for (const light of scene.lights) {
+    addResource({
+      id: `light:${light.id}`,
+      kind: "external-light",
+      width: 1,
+      height: 1,
+      colorSpace: "data",
+      alphaMode: "opaque",
+    });
+  }
   const textureByPath = new Map((manifest?.assets ?? []).filter((asset) => asset.texture).map((asset) => [asset.path.toLowerCase(), asset]));
   type GraphVisualNode = ImageNodeIR | SolidLayerNodeIR | SceneCompositeNodeIR | ParticleNodeIR;
   const visible = scene.nodes.filter((node): node is GraphVisualNode => (

@@ -10,6 +10,35 @@ import type { WpeUniformBinding } from "./sceneShaderProcess.ts";
 
 export type SceneRenderBackendId = "legacy-node-pipeline" | "resource-graph";
 
+/** Evaluated, world-space scene light data supplied by SceneRuntime. */
+export type SceneLightInput = {
+  id: string;
+  kind: "point" | "directional";
+  visible: boolean;
+  color: [number, number, number];
+  intensity: number;
+  radius?: number;
+  castShadow: boolean;
+  worldPosition: [number, number, number];
+  worldDirection?: [number, number, number];
+};
+
+/**
+ * Wallpaper Engine authors effect-quad control points with a top-left UV
+ * origin. Three's PlaneGeometry (also the quad used by the generic WPE
+ * executor) exposes bottom-left UVs.  Keep this conversion at the ABI
+ * boundary rather than in a perspective-effect special case: any package
+ * shader declaring the standard g_Point0..3 interface receives the same
+ * coordinates as the legacy off-screen pipeline.
+ */
+export function wpeEffectQuadPointToThreeUv(value: unknown): unknown {
+  const parts = Array.isArray(value)
+    ? value.map(Number)
+    : typeof value === "string" ? value.trim().split(/[\s,]+/).map(Number) : [];
+  if (parts.length < 2 || !Number.isFinite(parts[0]) || !Number.isFinite(parts[1])) return value;
+  return [parts[0], 1 - parts[1]];
+}
+
 /**
  * Batch-1 scope of the resource-graph backend: static layer passes only.
  * Every other kind is skipped in-graph (its output stays an empty target) and
@@ -39,6 +68,7 @@ export type ResourceGraphBackendHost = {
   /** Converted-asset URL for a package path (materials/lut.tex etc.). */
   artifactUrl(path: string): string | undefined;
   registerTexture(texture: THREE.Texture): void;
+  sceneLights?(): readonly SceneLightInput[];
 };
 
 type Handle = { kind: "texture"; texture: THREE.Texture } | { kind: "target"; target: THREE.WebGLRenderTarget };
@@ -48,6 +78,20 @@ const handleTexture = (handle: Handle | undefined): THREE.Texture | undefined =>
   : handle.kind === "texture" ? handle.texture : handle.target.texture;
 
 const combosEnabled = (value: unknown) => value === true || (typeof value === "number" && value !== 0);
+
+/** True only for the genericimage4 permutation whose base material consumes
+ * scene lights. Reflection remains separately reported because an environment
+ * map/shadow pass is not interchangeable with diffuse lighting. */
+export function genericImageLightingProfile(pass: Pick<RenderPassIR, "sourceShader" | "combos">): { lighting: boolean; reflection: boolean } {
+  if (!/^genericimage4$/i.test(pass.sourceShader ?? "")) return { lighting: false, reflection: false };
+  const combos = Array.isArray(pass.combos)
+    ? new Map(pass.combos.map((name) => [name.toLocaleLowerCase(), true]))
+    : new Map(Object.entries(pass.combos).map(([name, value]) => [name.toLocaleLowerCase(), value]));
+  return {
+    lighting: combosEnabled(combos.get("lighting")),
+    reflection: combosEnabled(combos.get("reflection")),
+  };
+}
 
 const wpeSamplerIndex = (name: string) => {
   const direct = /^g_Texture(\d+)$/.exec(name);
@@ -297,6 +341,9 @@ export class ResourceGraphBackend {
   private readonly atomicSkippedPassIds = new Set<string>();
   private readonly failedEffectFallbacks = new Map<string, "transparent" | "passthrough">();
   private readonly drawnResources = new Set<string>();
+  /** Scratch targets used only for a single guarded draw; never retain them
+   * across frames or they become an unbounded source of GPU memory pressure. */
+  private readonly feedbackScratchTargets: THREE.WebGLRenderTarget[] = [];
   private pooledBytes = 0;
   private static readonly MAX_POOLED_BYTES = 256 * 1024 * 1024;
   /** Last scene-output target, pinned across the frame boundary so the pool
@@ -309,6 +356,7 @@ export class ResourceGraphBackend {
   private firstEffectFailure?: Record<string, unknown>;
   private readonly resourceKindById = new Map<string, RenderResourceIR["kind"]>();
   private readonly passByOutput = new Map<string, RenderPassIR>();
+  private readonly lightingProfileByNode = new Map<string, { lighting: boolean; reflection: boolean }>();
   private lastEvents: RenderExecutionEvent[] = [];
   private readonly skippedKinds = new Set<string>();
   private readonly host: ResourceGraphBackendHost;
@@ -327,6 +375,7 @@ export class ResourceGraphBackend {
     this.finalSceneResourceId = undefined;
     this.resourceKindById.clear();
     this.passByOutput.clear();
+    this.lightingProfileByNode.clear();
     this.wpeProgramByPass.clear();
     this.wpeProgramErrors.clear();
     this.historyTarget?.dispose();
@@ -349,7 +398,10 @@ export class ResourceGraphBackend {
       this.sceneOutputSlots = sceneSlots.size;
       this.sceneOutputBytes = sceneBytes;
     }
-    for (const pass of graph.passes) if (pass.output) this.passByOutput.set(pass.output, pass);
+    for (const pass of graph.passes) {
+      if (pass.output) this.passByOutput.set(pass.output, pass);
+      if (pass.kind === "base-texture" && pass.nodeId) this.lightingProfileByNode.set(pass.nodeId, genericImageLightingProfile(pass));
+    }
     const [designWidth, designHeight] = this.host.designSize();
     this.designCamera.left = 0;
     this.designCamera.right = designWidth;
@@ -757,10 +809,18 @@ export class ResourceGraphBackend {
     },
     createTarget: (resource) => ({ kind: "target", target: this.acquireTarget(resource) }),
     execute: ({ pass, inputs, output }) => {
-      this.executePass(pass, inputs.map((input) => input.handle), output?.handle);
+      try {
+        this.executePass(pass, inputs.map((input) => input.handle), output?.handle);
+      } finally {
+        this.releaseFeedbackScratchTargets();
+      }
       // Read back immediately: a pool-reused target no longer shows what this
-      // pass actually wrote once a later pass recycles the slot.
-      if (this.recordPassDumps && output?.handle.kind === "target") this.captureFrameDump(pass, output.handle.target);
+      // pass actually wrote once a later pass recycles the slot. Alias-only
+      // resources deliberately have no target pixels; dumping them produced
+      // stale data from a different pass sharing the allocation slot.
+      if (this.recordPassDumps && pass.output && this.drawnResources.has(pass.output) && output?.handle.kind === "target") {
+        this.captureFrameDump(pass, output.handle.target);
+      }
     },
     disposeTarget: (handle) => {
       if (handle.kind !== "target") return;
@@ -794,12 +854,22 @@ export class ResourceGraphBackend {
   private feedbackSafeSource(texture: THREE.Texture, target: THREE.WebGLRenderTarget, passId: string): THREE.Texture {
     if (texture !== target.texture) return texture;
     const scratch = this.acquireTarget({ id: `scratch:${passId}`, width: target.width, height: target.height } as RenderResourceIR);
-    this.blitMaterial.uniforms.uMap.value = texture;
-    (this.blitMaterial.uniforms.uUvScale.value as THREE.Vector2).set(1, 1);
-    (this.blitMaterial.uniforms.uUvOffset.value as THREE.Vector2).set(0, 0);
-    this.drawFullscreen(this.blitMaterial, scratch, false);
-    this.debugStates.push({ passId, feedbackGuarded: true });
-    return scratch.texture;
+    try {
+      this.blitMaterial.uniforms.uMap.value = texture;
+      (this.blitMaterial.uniforms.uUvScale.value as THREE.Vector2).set(1, 1);
+      (this.blitMaterial.uniforms.uUvOffset.value as THREE.Vector2).set(0, 0);
+      this.drawFullscreen(this.blitMaterial, scratch, false);
+      this.feedbackScratchTargets.push(scratch);
+      this.debugStates.push({ passId, feedbackGuarded: true });
+      return scratch.texture;
+    } catch (error) {
+      this.releaseTarget(scratch);
+      throw error;
+    }
+  }
+
+  private releaseFeedbackScratchTargets() {
+    while (this.feedbackScratchTargets.length > 0) this.releaseTarget(this.feedbackScratchTargets.pop()!);
   }
 
   /** Whether a chain texture is owned by the graph's pooled target allocator. */
@@ -924,6 +994,27 @@ export class ResourceGraphBackend {
     const program = this.wpeProgramByPass.get(pass.id);
     const bindings: WpeExecutionResult["bindings"] = { samplers: {}, uniforms: {} };
     if (!program) return { error: this.wpeProgramErrors.get(pass.id) ?? "shader-program-unavailable", bindings };
+    // Material-declared sampler slots are semantic requirements even when a
+    // preprocessing combo happens to remove the corresponding GLSL uniform.
+    // In particular, a virtual text/framebuffer sampler often enables the
+    // shader branch that produces an overlay.  Treating an unresolved slot as
+    // "combo off" would instead execute the fallback branch, which commonly
+    // copies the scene capture and turns a missing overlay into an opaque
+    // duplicate layer.  Fail the Effect atomically before drawing in that
+    // case; wpeFailureFallback then selects transparent for generator passes.
+    for (const sampler of pass.samplers) {
+      const match = /(?:g_Texture|\[)(\d+)\]?$/i.exec(sampler.name);
+      if (!match) continue;
+      const index = Number(match[1]);
+      if (this.textureForWpeSampler(pass, index, inputChain)) continue;
+      const uniform = program.uniforms.find((candidate) => candidate.name === `g_Texture${index}`);
+      bindings.samplers[`g_Texture${index}`] = undefined;
+      return {
+        error: `sampler-missing:g_Texture${index}`,
+        failedSampler: { name: `g_Texture${index}`, property: uniform?.property },
+        bindings,
+      };
+    }
     const samplerTextures = new Map<number, THREE.Texture>();
     for (const uniform of program.uniforms) {
       const slot = /^g_Texture(\d+)$/.exec(uniform.name);
@@ -980,13 +1071,11 @@ export class ResourceGraphBackend {
       const constantName = uniform.property ?? uniform.name;
       const raw = pass.constants[constantName];
       const authoredValue = raw === undefined ? uniform.defaultValue : this.evaluateConstant<unknown>(raw, uniform.defaultValue);
-      // The generic WPE program receives the original effect quad ABI. The
-      // legacy hand-written perspective material has a distinct Three-UV
-      // adapter and performs its own y reflection; applying that adapter a
-      // second time here mirrors the authored homography and produces the
-      // visible trapezoid seam in 3351179520.
-      this.setWpeUniform(uniform, destination, authoredValue);
-      bindings.uniforms[uniform.name] = authoredValue;
+      const value = pass.geometry === "effect-quad" && /^g_Point[0-3]$/.test(uniform.name)
+        ? wpeEffectQuadPointToThreeUv(authoredValue)
+        : authoredValue;
+      this.setWpeUniform(uniform, destination, value);
+      bindings.uniforms[uniform.name] = value;
     }
     this.drawFullscreen(program.material, target, pass.clear);
     // Shader compilation/link errors surface as INVALID_OPERATION on the
@@ -1069,6 +1158,7 @@ export class ResourceGraphBackend {
           renderer.setClearColor(new THREE.Color(r, g, b), a);
         }
         renderer.clear(true, false, false);
+        if (pass.output) this.drawnResources.add(pass.output);
         if (pass.output) {
           const texture = handleTexture(inputs[0]);
           if (texture) this.chainByResource.set(pass.output, { texture, color: [1, 1, 1], alpha: 1 });
@@ -1323,9 +1413,15 @@ export class ResourceGraphBackend {
           record({ skipped: "layer-hidden" });
           return;
         }
+        const lightingProfile = this.lightingProfileByNode.get(pass.nodeId!) ?? { lighting: false, reflection: false };
+        // Three's Lambert lighting is not WE genericimage4: it changed alpha
+        // and produced opaque black bands on the real node-98 fixture. Until
+        // the original genericimage4 lighting ABI is implemented, preserve the
+        // established unlit pixels and report the semantic input as deferred.
+        const layerMaterial = this.layerMaterial;
         let mesh = this.layerMeshes.get(pass.nodeId!);
         if (!mesh || mesh.geometry !== sourceMesh.geometry) {
-          mesh = new THREE.Mesh(sourceMesh.geometry, this.layerMaterial);
+          mesh = new THREE.Mesh(sourceMesh.geometry, layerMaterial);
           // Copy the authored world matrix verbatim: with both auto-updates
           // disabled the renderer cannot clobber it with an identity recompute.
           mesh.matrixAutoUpdate = false;
@@ -1333,24 +1429,25 @@ export class ResourceGraphBackend {
           this.layerMeshes.set(pass.nodeId!, mesh);
           this.layerScene.add(mesh);
         }
+        mesh.material = layerMaterial;
         for (const other of this.layerMeshes.values()) other.visible = other === mesh;
         mesh.matrix.copy(sourceMesh.matrixWorld);
         mesh.matrixWorld.copy(sourceMesh.matrixWorld);
-        this.layerMaterial.map = this.feedbackSafeSource(layerChain.texture, target, pass.id);
+        layerMaterial.map = this.feedbackSafeSource(layerChain.texture, target, pass.id);
         // Composite-time tint/opacity: prefer the mesh material's per-frame
         // evaluated values (covers script/timeline/user bindings uniformly);
         // the alias-chain factors are the fallback for non-basic materials.
         const sourceMaterial = sourceMesh.material as THREE.MeshBasicMaterial | undefined;
         if (sourceMaterial && (sourceMaterial as THREE.MeshBasicMaterial).isMeshBasicMaterial) {
-          this.layerMaterial.color.copy(sourceMaterial.color);
-          this.layerMaterial.opacity = sourceMaterial.opacity;
+          layerMaterial.color.copy(sourceMaterial.color);
+          layerMaterial.opacity = sourceMaterial.opacity;
         } else {
-          this.layerMaterial.color.setRGB(layerChain.color[0], layerChain.color[1], layerChain.color[2]);
-          this.layerMaterial.opacity = layerChain.alpha;
+          layerMaterial.color.setRGB(layerChain.color[0], layerChain.color[1], layerChain.color[2]);
+          layerMaterial.opacity = layerChain.alpha;
         }
         // Mirrors configureBlendMode in sceneRuntime: additive uses additive
         // factors, everything else uses standard source-over.
-        this.layerMaterial.blending = pass.blend === "additive" ? THREE.AdditiveBlending : THREE.NormalBlending;
+        layerMaterial.blending = pass.blend === "additive" ? THREE.AdditiveBlending : THREE.NormalBlending;
         const previousAutoClear = this.host.renderer.autoClear;
         this.host.renderer.autoClear = false;
         this.host.renderer.setRenderTarget(target);
@@ -1366,6 +1463,7 @@ export class ResourceGraphBackend {
           matrixElements: [...sourceMesh.matrixWorld.elements].map((value) => Math.round(value * 1000) / 1000),
           color: layerChain.color,
           alpha: layerChain.alpha,
+          ...(lightingProfile.lighting ? { lighting: { model: "deferred-unlit-preserved", lightIds: (this.host.sceneLights?.() ?? []).filter((light) => light.visible).map((light) => light.id), reflection: lightingProfile.reflection ? "deferred" : "off", reason: "genericimage4 lighting ABI is not equivalent to Three Lambert" } } : {}),
         });
         return;
       }

@@ -314,6 +314,28 @@ export type AudioNodeIR = {
   startSilent: boolean;
   loop: boolean;
 };
+/**
+ * A non-drawable Wallpaper Engine light.  Lights are deliberately kept out
+ * of `SceneNodeIR`: they do not contribute a layer to SceneColor themselves,
+ * but are first-class scene inputs for material and shadow passes.
+ */
+export type LightNodeIR = {
+  kind: "point" | "directional";
+  id: string;
+  name?: string;
+  parentId?: string;
+  visible: RuntimeProperty<boolean>;
+  position: RuntimeProperty<[number, number, number]>;
+  rotation: RuntimeProperty<[number, number, number]>;
+  color: RuntimeProperty<[number, number, number]>;
+  intensity: RuntimeProperty<number>;
+  /** Point-light radius, in design-space units. Directional lights omit it. */
+  radius?: RuntimeProperty<number>;
+  castShadow: boolean;
+  /** WE cascade distances are retained even when the first shadow adapter
+   * intentionally approximates them with one map. */
+  cascadeDistances?: [number, number, number];
+};
 export type SceneNodeIR = ImageNodeIR | SolidLayerNodeIR | SceneCompositeNodeIR | ParticleNodeIR | GroupNodeIR | AudioNodeIR | UnsupportedNodeIR;
 export type SceneIR = {
   version?: number;
@@ -321,6 +343,7 @@ export type SceneIR = {
   clearColor: [number, number, number, number];
   primaryLayerId?: string;
   nodes: SceneNodeIR[];
+  lights: LightNodeIR[];
   diagnostics: SceneDiagnostic[];
   scriptInventory: SceneScriptInventory;
   userProperties: Record<string, SceneUserPropertyDefinition>;
@@ -1411,7 +1434,37 @@ function nodeType(object: JsonRecord) {
   if (object.text !== undefined) return "text";
   if (typeof object.particle === "string") return "particle";
   if (typeof object.sound === "string" || Array.isArray(object.sound)) return "audio";
+  if (typeof object.light === "string") return "light";
   return String(object.type ?? "unknown").toLowerCase();
+}
+
+function lightNode(object: JsonRecord, index: number): LightNodeIR | undefined {
+  const authoredKind = String(object.light ?? "").trim().toLocaleLowerCase();
+  const kind = authoredKind === "lpoint"
+    ? "point"
+    : authoredKind === "ldirectional" || authoredKind === "ldir"
+      ? "directional"
+      : undefined;
+  if (!kind) return undefined;
+  const id = String(object.id ?? `light-${index}`);
+  const parentId = object.parent === undefined || object.parent === null ? undefined : String(object.parent);
+  const name = typeof object.name === "string" ? object.name : undefined;
+  const cascade = [object.cascadedistance0, object.cascadedistance1, object.cascadedistance2]
+    .map((value) => Math.max(0, finite(value, 0))) as [number, number, number];
+  return {
+    kind,
+    id,
+    ...(name === undefined ? {} : { name }),
+    parentId,
+    visible: runtimeProperty(object.visible, true, (value, fallback) => typeof value === "boolean" ? value : fallback),
+    position: runtimeProperty(object.position ?? object.origin, [0, 0, 0], vec3),
+    rotation: runtimeProperty(object.angles ?? object.rotation, [0, 0, 0], vec3),
+    color: runtimeProperty(object.color, [1, 1, 1], vec3),
+    intensity: runtimeProperty(object.intensity, 1, (value, fallback) => Math.max(0, finite(value, fallback))),
+    ...(kind === "point" ? { radius: runtimeProperty(object.radius, 1_000, (value, fallback) => Math.max(0, finite(value, fallback))) } : {}),
+    castShadow: object.castshadow === true,
+    ...(cascade.some((value) => value > 0) ? { cascadeDistances: cascade } : {}),
+  };
 }
 
 function isEffectMaterialPath(path: string) {
@@ -1584,7 +1637,7 @@ export function parseSceneIr(
   const scriptInventory = scanSceneScriptInventory(source);
   const userPropertyValues = Object.fromEntries(Object.entries(userProperties).map(([name, definition]) => [name, definition.value]));
   if (!isRecord(source)) {
-    return { designSize: [1920, 1080], clearColor: [0, 0, 0, 1], nodes: [], diagnostics: [{ code: "SceneRootInvalid", severity: "error", message: "Scene root is not an object." }], scriptInventory, userProperties, userPropertyValues };
+    return { designSize: [1920, 1080], clearColor: [0, 0, 0, 1], nodes: [], lights: [], diagnostics: [{ code: "SceneRootInvalid", severity: "error", message: "Scene root is not an object." }], scriptInventory, userProperties, userPropertyValues };
   }
   if (scriptInventory.summary.total > 0) {
     diagnostics.push({
@@ -1609,6 +1662,15 @@ export function parseSceneIr(
   const textureAssetByPath = new Map((manifest?.assets ?? []).filter((asset) => asset.texture).map((asset) => [asset.path.toLocaleLowerCase(), asset]));
   const particlePresetByPath = new Map(Object.entries(particlePresets).map(([path, preset]) => [path.replaceAll("\\", "/").toLowerCase(), preset]));
   const rawObjects = Array.isArray(source.objects) ? source.objects : [];
+  const lights = rawObjects.flatMap((raw, index) => {
+    const object = isRecord(raw) ? raw : {};
+    if (nodeType(object) !== "light") return [];
+    const light = lightNode(object, index);
+    if (light) return [light];
+    const id = String(object.id ?? `light-${index}`);
+    diagnostics.push({ code: "LightTypeUnsupported", severity: "warning", nodeId: id, message: `光源 ${String(object.light ?? "unknown")} 尚未映射，已保留在源场景但不参与图资源。` });
+    return [];
+  });
   const referencedParentIds = new Set(rawObjects.flatMap((raw) => {
     const object = isRecord(raw) ? raw : {};
     return object.parent === undefined || object.parent === null ? [] : [String(object.parent)];
@@ -1629,6 +1691,10 @@ export function parseSceneIr(
         message: `节点 ${name ?? id} 的 ${conflictingProperties.join(", ")} 已保留 Timeline → SceneScript 逐帧组合；脚本未映射或故障时回退到当前 Timeline 帧。`,
       });
     }
+    // Lights are scene inputs, not drawable layers. They were collected into
+    // SceneIR.lights above so they cannot become a misleading unsupported
+    // node or accidentally advance SceneColor.
+    if (sourceType === "light") return { kind: "unsupported", id, name, sourceType: "light-input", reason: "Light is represented by SceneIR.lights." };
     if (sourceType === "particle") {
       const presetPath = String(object.particle ?? "").replaceAll("\\", "/");
       const presetSource = particlePresetByPath.get(presetPath.toLowerCase());
@@ -1976,7 +2042,7 @@ export function parseSceneIr(
       puppetAnimationLayers: parsedPuppetLayers,
     };
   });
-  const expandedNodes = [...nodes];
+  const expandedNodes = nodes.filter((node) => !(node.kind === "unsupported" && node.sourceType === "light-input"));
   const maximumParticleChildDepth = 4;
   const maximumParticleChildSystems = 64;
   let particleChildSystems = 0;
@@ -2071,7 +2137,7 @@ export function parseSceneIr(
     const area = Math.max(0, node.size[0]) * Math.max(0, node.size[1]);
     return !best || area > best.area ? { id: node.id, area } : best;
   }, undefined)?.id;
-  return { version: typeof source.version === "number" ? source.version : undefined, designSize, clearColor, primaryLayerId, nodes: expandedNodes, diagnostics, scriptInventory, userProperties, userPropertyValues };
+  return { version: typeof source.version === "number" ? source.version : undefined, designSize, clearColor, primaryLayerId, nodes: expandedNodes, lights, diagnostics, scriptInventory, userProperties, userPropertyValues };
 }
 
 export function isBuiltinEffectEnabled(effect: BuiltinEffectIR, userPropertyValues: Readonly<Record<string, unknown>>) {

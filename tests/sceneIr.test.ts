@@ -135,6 +135,29 @@ test("keeps a one-texture genericimage4 LIGHTING/REFLECTION material as an expli
   assert.ok(ir.diagnostics.some((diagnostic) => diagnostic.code === "UnlitGenericLightingReflectionBasePreview"));
 });
 
+test("preserves point and directional lights as non-drawable SceneIR inputs", () => {
+  const ir = parseSceneIr({
+    objects: [
+      { id: 10, light: "lpoint", parent: 7, origin: "10 20 30", color: "0.1 0.2 0.3", intensity: 25, radius: 512, castshadow: true },
+      { id: 11, light: "ldirectional", angles: "0 45 0", cascadedistance0: 100, cascadedistance1: 200, cascadedistance2: 400 },
+    ],
+  });
+  assert.equal(ir.nodes.length, 0, "lights must not become unsupported draw nodes");
+  assert.equal(ir.lights.length, 2);
+  assert.deepEqual(ir.lights[0], {
+    kind: "point", id: "10", parentId: "7",
+    visible: { kind: "constant", value: true },
+    position: { kind: "constant", value: [10, 20, 30] },
+    rotation: { kind: "constant", value: [0, 0, 0] },
+    color: { kind: "constant", value: [0.1, 0.2, 0.3] },
+    intensity: { kind: "constant", value: 25 },
+    radius: { kind: "constant", value: 512 },
+    castShadow: true,
+  });
+  assert.equal(ir.lights[1]?.kind, "directional");
+  assert.deepEqual(ir.lights[1]?.cascadeDistances, [100, 200, 400]);
+});
+
 test("does not flatten genericimage4 lighting/reflection when PBR controls are non-zero", () => {
   const ir = parseSceneIr({ objects: [{ id: "variant", image: "models/variant.json", size: "1920 1080" }] }, {
     assets: [{ path: "materials/variant.tex", texture: { channelLayout: "rgba", width: 1920, height: 1080 } }],

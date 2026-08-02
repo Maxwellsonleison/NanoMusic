@@ -3,6 +3,7 @@ import test from "node:test";
 
 import { parseSceneIr } from "../src/lib/scene/sceneIr.ts";
 import { compileRenderGraph } from "../src/lib/scene/sceneRenderGraph.ts";
+import { genericImageLightingProfile, wpeEffectQuadPointToThreeUv } from "../src/lib/scene/sceneGraphBackend.ts";
 
 const manifest = {
   assets: [{ path: "materials/base.tex", texture: { width: 320, height: 180, channelLayout: "rgba", colorSpace: "srgb", alphaMode: "straight" } }],
@@ -24,6 +25,35 @@ test("compiles base, effect and final passes into a resource graph with temporar
   assert.equal(graph.passes[1]?.samplers[0]?.textureId, "materials/base.tex");
   assert.ok(graph.resources.some((resource) => resource.kind === "temporary" && resource.allocation));
   assert.equal(graph.coverage.visibleNodeCoverage, 1);
+});
+
+test("registers parsed lights as graph inputs without adding a SceneColor pass", () => {
+  const scene = parseSceneIr({
+    general: { orthogonalprojection: { width: 320, height: 180 } },
+    objects: [
+      { id: "base", image: "models/base.json", size: "320 180" },
+      { id: "lamp", light: "lpoint", origin: "20 30 40", intensity: 3, radius: 80 },
+    ],
+  }, manifest);
+  const graph = compileRenderGraph(scene, manifest);
+  assert.deepEqual(graph.resources.filter((resource) => resource.kind === "external-light").map((resource) => resource.id), ["light:lamp"]);
+  assert.equal(graph.passes.some((pass) => pass.nodeId === "lamp"), false);
+});
+
+test("recognises only enabled genericimage4 lighting/reflection permutations", () => {
+  assert.deepEqual(genericImageLightingProfile({ sourceShader: "genericimage4", combos: { LIGHTING: 1, REFLECTION: true } }), { lighting: true, reflection: true });
+  assert.deepEqual(genericImageLightingProfile({ sourceShader: "genericimage4", combos: { LIGHTING: 0, REFLECTION: 0 } }), { lighting: false, reflection: false });
+  assert.deepEqual(genericImageLightingProfile({ sourceShader: "genericimage2", combos: ["LIGHTING"] }), { lighting: false, reflection: false });
+});
+
+test("adapts generic WPE effect-quad points from top-left to Three UV", () => {
+  const first = wpeEffectQuadPointToThreeUv("-0.58616 -0.37559") as number[];
+  const second = wpeEffectQuadPointToThreeUv([1.01444, 0.89343]) as number[];
+  assert.equal(first[0], -0.58616);
+  assert.ok(Math.abs(first[1] - 1.37559) < 1e-12);
+  assert.equal(second[0], 1.01444);
+  assert.ok(Math.abs(second[1] - 0.10657) < 1e-12);
+  assert.equal(wpeEffectQuadPointToThreeUv("not-a-point"), "not-a-point");
 });
 
 test("compiles solid and passthrough models as generated/captured resources", () => {
