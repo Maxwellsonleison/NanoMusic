@@ -430,5 +430,5 @@ button { color: inherit; }
   .downloader-template-row { flex-direction: column; align-items: stretch; }
 }
 
-.track-number.now-playing { display: grid; width: 28px; height: 28px; place-items: center; border: 1px solid rgba(186,160,255,.62); border-radius: 50%; background: rgba(139,92,246,.24); color: #f3efff; box-shadow: 0 3px 12px rgba(95,58,184,.25); }
+.track-number.now-playing { display: grid; width: 28px; height: 28px; place-items: center; color: #cbb9ff; }
 .track-number.now-playing svg { width: 13px; height: 13px; fill: currentColor; }

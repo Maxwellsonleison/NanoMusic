@@ -463,8 +463,8 @@ export default function App() {
     let disposed = false;
     const restore = async () => {
       try {
-        const [savedTheme, savedVisualMode, savedReduceMotion, savedSceneAudioIntensity, savedHideDelay, savedLoopMode, savedExternalDisclaimer, savedHomeHeroCoverIds, savedArtistImageOnline, savedLastFmApiKey, savedFanartApiKey, savedLanguage] = await Promise.all([
-          readPreference<ThemeId>("theme"), readPreference<VisualMode>("visualMode"), readPreference<boolean>("reduceMotion"), readPreference<SceneAudioIntensity>("sceneAudioIntensity"), readPreference<number | null>("hideDelay"), readPreference<LoopMode>("loopMode"), readPreference<boolean>("externalDisclaimerAccepted"), readPreference<string[]>("homeHeroCoverIds"), readPreference<boolean>("artistImageOnline"), readPreference<string>("lastFmApiKey"), readPreference<string>("fanartApiKey"), readPreference<SupportedLanguage>("language"),
+        const [savedTheme, savedVisualMode, savedReduceMotion, savedSceneAudioIntensity, savedHideDelay, savedLoopMode, savedExternalDisclaimer, savedHomeHeroCoverIds, savedArtistImageOnline, savedLastFmApiKey, savedFanartApiKey, savedLanguage, savedVolume, savedMuted] = await Promise.all([
+          readPreference<ThemeId>("theme"), readPreference<VisualMode>("visualMode"), readPreference<boolean>("reduceMotion"), readPreference<SceneAudioIntensity>("sceneAudioIntensity"), readPreference<number | null>("hideDelay"), readPreference<LoopMode>("loopMode"), readPreference<boolean>("externalDisclaimerAccepted"), readPreference<string[]>("homeHeroCoverIds"), readPreference<boolean>("artistImageOnline"), readPreference<string>("lastFmApiKey"), readPreference<string>("fanartApiKey"), readPreference<SupportedLanguage>("language"), readPreference<number>("volume"), readPreference<boolean>("muted"),
         ]);
         if (disposed) return;
         if (savedTheme) setTheme(savedTheme);
@@ -479,6 +479,8 @@ export default function App() {
         if (typeof savedArtistImageOnline === "boolean") setArtistImageOnline(savedArtistImageOnline);
         if (typeof savedLastFmApiKey === "string") setLastFmApiKey(savedLastFmApiKey);
         if (typeof savedFanartApiKey === "string") setFanartApiKey(savedFanartApiKey);
+        if (typeof savedVolume === "number" && Number.isFinite(savedVolume) && savedVolume >= 0 && savedVolume <= 1) setVolume(savedVolume);
+        if (typeof savedMuted === "boolean") setMuted(savedMuted);
         if (savedLanguage === "zh-CN" || savedLanguage === "en") {
           setLanguage(savedLanguage);
           setLyrics(getDemoLyrics(savedLanguage));
@@ -513,8 +515,10 @@ export default function App() {
       writePreference("lastFmApiKey", lastFmApiKey),
       writePreference("fanartApiKey", fanartApiKey),
       writePreference("language", language),
+      writePreference("volume", volume),
+      writePreference("muted", muted),
     ]);
-  }, [artistImageOnline, fanartApiKey, hideDelay, homeHeroCoverIds, language, lastFmApiKey, loopMode, preferencesReady, reduceMotion, sceneAudioIntensity, theme, visualMode]);
+  }, [artistImageOnline, fanartApiKey, hideDelay, homeHeroCoverIds, language, lastFmApiKey, loopMode, muted, preferencesReady, reduceMotion, sceneAudioIntensity, theme, visualMode, volume]);
 
   useEffect(() => {
     let animation = 0;
