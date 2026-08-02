@@ -942,6 +942,44 @@ export default function App() {
 
   useEffect(() => { moveTrackRef.current = moveTrack; });
 
+  // WebView2 exposes this session to Windows' system media controls, so media
+  // keys continue to reach the player while the app is in the background.
+  useEffect(() => {
+    if (!("mediaSession" in navigator)) return;
+    const mediaSession = navigator.mediaSession;
+    const setHandler = (action: MediaSessionAction, handler: MediaSessionActionHandler | null) => {
+      try { mediaSession.setActionHandler(action, handler); } catch { /* Unsupported action on this WebView runtime. */ }
+    };
+    setHandler("play", () => {
+      if (activeMediaElement()?.paused) void togglePlay();
+    });
+    setHandler("pause", () => {
+      if (!activeMediaElement()?.paused) void togglePlay();
+    });
+    setHandler("nexttrack", () => moveTrack(1, false, false));
+    setHandler("previoustrack", () => moveTrack(-1, false, false));
+    return () => {
+      setHandler("play", null);
+      setHandler("pause", null);
+      setHandler("nexttrack", null);
+      setHandler("previoustrack", null);
+    };
+  }, [activeIsVideo, activeTrackId, hasAudio, loopMode, queue, togglePlay]);
+
+  useEffect(() => {
+    if (!("mediaSession" in navigator)) return;
+    const activeTrack = library.find((item) => item.id === activeTrackId);
+    navigator.mediaSession.playbackState = hasAudio ? (playing ? "playing" : "paused") : "none";
+    navigator.mediaSession.metadata = hasAudio && typeof MediaMetadata !== "undefined"
+      ? new MediaMetadata({
+        title: track.title,
+        artist: track.artist,
+        album: activeTrack?.album,
+        artwork: activeTrack?.coverUrl ? [{ src: activeTrack.coverUrl }] : undefined,
+      })
+      : null;
+  }, [activeTrackId, hasAudio, library, playing, track]);
+
   const currentTime = hasAudio ? position + lyricOffset : position % (getDemoLyrics(language).length * 3.8);
   const lyricIndex = lyricIndexAt(lyrics, currentTime);
   const currentLyric = lyrics[lyricIndex]?.text ?? (hasAudio ? lyricState === "loading" ? t("player.lyricLoading") : lyricState === "missing" ? t("player.lyricMissing") : "" : "");
