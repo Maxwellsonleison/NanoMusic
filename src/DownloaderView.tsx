@@ -23,8 +23,8 @@ import type {
   BilibiliVideoInfo,
 } from "./lib/bilibili";
 
-const QUALITY_OPTIONS: BilibiliAudioQuality[] = ["64k", "128k", "192k", "320k", "flac"];
-const FORMAT_OPTIONS: BilibiliDownloadFormat[] = ["m4a", "mp3"];
+const QUALITY_OPTIONS: BilibiliAudioQuality[] = ["64k", "128k", "192k", "320k"];
+const FORMAT_OPTIONS: BilibiliDownloadFormat[] = ["m4a"];
 const SETTINGS_KEY = "bilibiliDownloadSettings";
 const HISTORY_KEY = "bilibiliDownloadHistory";
 const HISTORY_LIMIT = 50;
@@ -33,7 +33,6 @@ const DEFAULT_SETTINGS: BilibiliDownloadSettings = {
   directory: "",
   maxConcurrent: 3,
   fileNameTemplate: "{title} - {artist}",
-  embedTags: true,
 };
 
 function formatBytes(value?: number) {
@@ -454,10 +453,6 @@ export default function DownloaderView({ language }: { language: string }) {
         <span><strong>{t("downloader.fileNameTemplate")}</strong><small>{t("downloader.fileNameTemplateHint")}</small></span>
         <input value={settings.fileNameTemplate} onChange={(event) => updateSettings({ fileNameTemplate: event.target.value })} spellCheck={false} />
       </div>
-      <label className="setting-row">
-        <span><strong>{t("downloader.embedTags")}</strong><small>{t("downloader.embedTagsDesc")}</small></span>
-        <input className="setting-toggle" type="checkbox" checked={settings.embedTags} onChange={(event) => updateSettings({ embedTags: event.target.checked })} />
-      </label>
     </div>
 
     <div className="downloader-section-heading">

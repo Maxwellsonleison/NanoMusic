@@ -41,7 +41,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     // Test 3: Fetch audio URL
     println!("\n--- Test 3: Fetch audio URL ---");
     let first_page = &video_info.pages[0];
-    let audio_url = bilibili::fetch_audio_url(&client, &bvid, first_page.cid).await
+    let audio_url = bilibili::fetch_audio_url(&client, &bvid, first_page.cid, "192k").await
         .map_err(|e| format!("Failed to fetch audio URL: {}", e))?;
     println!("✓ Audio URL: {}", audio_url);
 

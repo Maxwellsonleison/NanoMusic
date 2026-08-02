@@ -38,8 +38,8 @@ export type BilibiliVideoInfo = {
   pages: BilibiliVideoPage[];
 };
 
-export type BilibiliAudioQuality = "64k" | "128k" | "192k" | "320k" | "flac";
-export type BilibiliDownloadFormat = "m4a" | "mp3";
+export type BilibiliAudioQuality = "64k" | "128k" | "192k" | "320k";
+export type BilibiliDownloadFormat = "m4a";
 export type BilibiliDownloadStatus = "queued" | "downloading" | "paused" | "completed" | "failed" | "canceled";
 
 export type BilibiliDownloadTask = {
@@ -67,7 +67,6 @@ export type BilibiliDownloadSettings = {
   directory: string; // 空字符串 = 使用系统默认下载目录
   maxConcurrent: number;
   fileNameTemplate: string; // 支持 {title} {artist} {page}
-  embedTags: boolean; // 下载完成后嵌入封面与标签
 };
 
 export type BilibiliDownloadProgressEvent = {

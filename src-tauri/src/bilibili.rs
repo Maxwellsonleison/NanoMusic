@@ -18,6 +18,7 @@ use tokio::sync::RwLock;
 // ────────────────────────────────────────────────────────────────
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct BilibiliVideoPage {
     pub cid: i64,
     pub page: i32,
@@ -26,6 +27,7 @@ pub struct BilibiliVideoPage {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct BilibiliVideoInfo {
     pub bvid: String,
     pub aid: i64,
@@ -83,15 +85,12 @@ pub struct BilibiliDownloadSettings {
     pub max_concurrent: usize,
     #[serde(default = "default_filename_template")]
     pub file_name_template: String,
-    #[serde(default = "default_embed_tags")]
-    pub embed_tags: bool,
 }
 
 fn default_max_concurrent() -> usize { 3 }
 fn default_filename_template() -> String { "{title} - {artist}".to_string() }
-fn default_embed_tags() -> bool { true }
-
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct BilibiliDownloadProgressEvent {
     pub id: String,
     pub status: BilibiliDownloadStatus,
@@ -301,7 +300,7 @@ pub async fn fetch_video_info(client: &Client, bvid: &str) -> Result<BilibiliVid
     })
 }
 
-pub async fn fetch_audio_url(client: &Client, bvid: &str, cid: i64) -> Result<String, Box<dyn std::error::Error + Send + Sync>> {
+pub async fn fetch_audio_url(client: &Client, bvid: &str, cid: i64, quality: &str) -> Result<String, Box<dyn std::error::Error + Send + Sync>> {
     let url = format!(
         "https://api.bilibili.com/x/player/playurl?bvid={}&cid={}&qn=80&fnval=16&fnver=0&fourk=1",
         bvid, cid
@@ -325,8 +324,15 @@ pub async fn fetch_audio_url(client: &Client, bvid: &str, cid: i64) -> Result<St
         .and_then(|d| d.dash)
         .ok_or("No dash data")?;
 
+    let target_bitrate = match quality {
+        "64k" => 64_000,
+        "128k" => 128_000,
+        "192k" => 192_000,
+        "320k" => 320_000,
+        _ => return Err(format!("Unsupported audio quality: {quality}").into()),
+    };
     let audio = dash.audio.iter()
-        .max_by_key(|a| a.bandwidth_)
+        .min_by_key(|a| (a.bandwidth_ - target_bitrate).unsigned_abs())
         .ok_or("No audio streams")?;
 
     Ok(audio.base_url.clone())
@@ -432,7 +438,12 @@ pub async fn start_bilibili_download(
     let task_id = task.id.clone();
     let bvid = task.bvid.clone();
     let cid = task.cid;
+    let quality = task.quality.clone();
     let format = task.format.clone();
+
+    if format != "m4a" {
+        return Err("Only M4A downloads are supported; transcoding is not implemented".to_string());
+    }
 
     // Store initial task and settings
     {
@@ -455,14 +466,22 @@ pub async fn start_bilibili_download(
     let manager_clone = manager.clone();
     let app_clone = app.clone();
     let task_id_clone = task_id.clone();
+    let max_concurrent = settings.max_concurrent.max(1);
 
     let handle = tokio::spawn(async move {
-        // Update status to downloading
-        {
+        loop {
             let mut state = manager_clone.write().await;
-            if let Some(t) = state.tasks.get_mut(&task_id_clone) {
-                t.status = BilibiliDownloadStatus::Downloading;
+            let active_count = state.tasks.values()
+                .filter(|task| matches!(task.status, BilibiliDownloadStatus::Downloading))
+                .count();
+            if active_count < max_concurrent {
+                if let Some(t) = state.tasks.get_mut(&task_id_clone) {
+                    t.status = BilibiliDownloadStatus::Downloading;
+                }
+                break;
             }
+            drop(state);
+            tokio::time::sleep(Duration::from_millis(200)).await;
         }
 
         let client = Client::builder()
@@ -471,7 +490,7 @@ pub async fn start_bilibili_download(
             .unwrap();
 
         // Fetch audio URL
-        let audio_url = match fetch_audio_url(&client, &bvid, cid).await {
+        let audio_url = match fetch_audio_url(&client, &bvid, cid, &quality).await {
             Ok(url) => url,
             Err(e) => {
                 let mut state = manager_clone.write().await;
@@ -578,20 +597,28 @@ pub async fn resume_bilibili_download(
     // Clone task data for restart
     let (task, settings) = {
         let state = manager.read().await;
-        let task = state.tasks.get(&id).cloned();
+        let task = state.tasks.get(&id).cloned().and_then(|task| {
+            matches!(task.status, BilibiliDownloadStatus::Paused).then(|| BilibiliDownloadTask {
+                status: BilibiliDownloadStatus::Queued,
+                progress: 0.0,
+                speed_bps: 0.0,
+                downloaded_bytes: 0,
+                total_bytes: None,
+                saved_path: None,
+                error: None,
+                ..task
+            })
+        });
         let settings = state.settings.get(&id).cloned().unwrap_or(BilibiliDownloadSettings {
             directory: String::new(),
             max_concurrent: 3,
             file_name_template: "{title} - {artist}".to_string(),
-            embed_tags: true,
         });
         (task, settings)
     };
 
     if let Some(task) = task {
-        if matches!(task.status, BilibiliDownloadStatus::Paused) {
-            start_bilibili_download(task, settings, app).await?;
-        }
+        start_bilibili_download(task, settings, app).await?;
     }
 
     Ok(())
@@ -623,10 +650,9 @@ pub async fn retry_bilibili_download(
             directory: String::new(),
             max_concurrent: 3,
             file_name_template: "{title} - {artist}".to_string(),
-            embed_tags: true,
         });
 
-        if let Some(ref t) = task {
+        let task = if let Some(ref t) = task {
             // Reset task state
             let new_task = BilibiliDownloadTask {
                 status: BilibiliDownloadStatus::Queued,
@@ -636,8 +662,11 @@ pub async fn retry_bilibili_download(
                 error: None,
                 ..t.clone()
             };
-            state.tasks.insert(id.clone(), new_task);
-        }
+            state.tasks.insert(id.clone(), new_task.clone());
+            Some(new_task)
+        } else {
+            None
+        };
 
         (task, settings)
     };
