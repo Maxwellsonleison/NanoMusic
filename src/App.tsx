@@ -113,6 +113,7 @@ export default function App() {
   const lyricRequestRef = useRef(0);
   const playbackRequestRef = useRef(0);
   const metadataEnrichmentTimerRef = useRef<number | null>(null);
+  const pageTransitionTimerRef = useRef<number | null>(null);
   const queueListRef = useRef<HTMLDivElement | null>(null);
   const activeQueueItemRef = useRef<HTMLButtonElement | null>(null);
 
@@ -135,6 +136,7 @@ export default function App() {
   const [controlsVisible, setControlsVisible] = useState(true);
   const [notice, setNotice] = useState(t("player.noAudioNotice"));
   const [page, setPage] = useState<AppPage>("home");
+  const [playerTransition, setPlayerTransition] = useState<"idle" | "minimizing" | "restoring">("idle");
   const [library, setLibrary] = useState<LocalTrack[]>([]);
   const [libraryFolders, setLibraryFolders] = useState<DesktopLibraryFolder[]>([]);
   const [playlists, setPlaylists] = useState<DesktopPlaylist[]>([]);
@@ -1100,8 +1102,32 @@ export default function App() {
     }
   };
 
+  const minimizePlayerTo = (destination: Exclude<AppPage, "player">) => {
+    if (playerTransition === "minimizing") return;
+    setQueueOpen(false);
+    setMoreOpen(false);
+    setPlayerTransition("minimizing");
+    if (pageTransitionTimerRef.current) window.clearTimeout(pageTransitionTimerRef.current);
+    pageTransitionTimerRef.current = window.setTimeout(() => {
+      setPage(destination);
+      setPlayerTransition("idle");
+      pageTransitionTimerRef.current = null;
+    }, 280);
+  };
+
+  const restorePlayerFromDock = () => {
+    if (playerTransition === "restoring") return;
+    setPage("player");
+    setPlayerTransition("restoring");
+    window.requestAnimationFrame(() => window.requestAnimationFrame(() => setPlayerTransition("idle")));
+  };
+
+  useEffect(() => () => {
+    if (pageTransitionTimerRef.current) window.clearTimeout(pageTransitionTimerRef.current);
+  }, []);
+
   return (
-    <main className="player-shell" onContextMenu={(event) => event.preventDefault()} onPointerMove={revealControls} onPointerDown={revealControls}>
+    <main className={`player-shell ${playerTransition === "idle" ? "" : `is-${playerTransition}`}`} onContextMenu={(event) => event.preventDefault()} onPointerMove={revealControls} onPointerDown={revealControls}>
       <video ref={videoRef} className={page === "player" && activeIsVideo ? "video-player" : "video-player is-hidden"} preload="metadata" playsInline onPlay={onVideoPlay} onPause={onVideoPause} onLoadedMetadata={onVideoMetadata} onEnded={onVideoEnded} onSeeking={onVideoSeeking} onSeeked={onVideoSeeking} />
       {page === "player" ? <>
         {!activeIsVideo && <><div className="ambient ambient-one" /><div className="ambient ambient-two" /><section className="visual-layer">{showTheme()}</section>{!activeExternalVisual && effectiveTheme !== "spatial" && effectiveTheme !== "spectrum" && effectiveTheme !== "earth" && effectiveTheme !== "rain" && <LyricGather key={currentLyric} text={currentLyric} />}</>}
@@ -1112,9 +1138,9 @@ export default function App() {
             <p>{track.artist}</p>
           </div>
           <div className="top-actions">
-            <button className="outline-button" onClick={() => setPage("home")}>{t("nav.home")}</button>
+            <button className="outline-button" onClick={() => minimizePlayerTo("home")}>{t("nav.home")}</button>
             <button className="outline-button" onClick={() => setQueueOpen((open) => !open)}>{t("controls.queue")} {queueTracks.length}</button>
-            <div className="more-wrap"><button className="outline-button icon-only" onClick={() => setMoreOpen((open) => !open)} aria-label={t("controls.moreOptions")}>···</button>{moreOpen && <div className="more-menu"><button onClick={() => { setPage("settings"); setMoreOpen(false); }}>{t("nav.settings")}</button><button onClick={() => { setReduceMotion((value) => !value); setMoreOpen(false); }}>{t("controls.reduceMotion")}：{reduceMotion ? t("controls.reduceMotionOn") : t("controls.reduceMotionOff")}</button></div>}</div>
+            <div className="more-wrap"><button className="outline-button icon-only" onClick={() => setMoreOpen((open) => !open)} aria-label={t("controls.moreOptions")}>···</button>{moreOpen && <div className="more-menu"><button onClick={() => minimizePlayerTo("settings")}>{t("nav.settings")}</button><button onClick={() => { setReduceMotion((value) => !value); setMoreOpen(false); }}>{t("controls.reduceMotion")}：{reduceMotion ? t("controls.reduceMotionOn") : t("controls.reduceMotionOff")}</button></div>}</div>
             <button className="outline-button icon-only" onClick={() => { void toggleFullscreen(); }} aria-label={t("controls.fullscreen")}>⛶</button>
           </div>
         </header>
@@ -1152,7 +1178,7 @@ export default function App() {
         </section>
       </> : <>
         <BrowseViews page={page} library={library} playlists={playlists} activePlaylist={activePlaylist} activePlaylistTracks={activePlaylistTracks} activeSmartCollection={activeSmartCollection} smartCollectionCovers={smartCollectionCovers} playlistCovers={playlistCovers} homeHeroCoverUrls={homeHeroCoverIds.flatMap((id) => { const coverUrl = library.find((track) => track.id === id)?.coverUrl; return coverUrl ? [coverUrl] : []; })} artistAvatarUrls={artistAvatarUrls} recommendedArtists={artistRecommendations} currentTrackId={activeTrackId} playing={playing} visualMode={visualMode} reduceMotion={reduceMotion} sceneAudioIntensity={sceneAudioIntensity} artistImageOnline={artistImageOnline} lastFmApiKey={lastFmApiKey} fanartApiKey={fanartApiKey} hideDelay={hideDelay} sleepTimerMinutes={sleepTimerMinutes} language={language} libraryFolders={libraryFolders} libraryStatus={libraryStatus} visualLibraries={visualLibraries} externalVisuals={externalVisuals} visualLibraryStatus={visualLibraryStatus} externalDisclaimerAccepted={externalDisclaimerAccepted} onNavigate={setPage} onOpenPlaylist={(playlistId) => { void openPlaylist(playlistId); }} onOpenSmartCollection={(kind) => { void openSmartCollection(kind); }} onOpenStats={() => setPage("stats")} onOpenArtist={openArtistCollection} onImport={() => { void importMusic(); }} onPlayTrack={(selected, sourceTracks) => { void playTrack(selected, sourceTracks ?? library); }} onPlayPlaylistTrack={(selected, sourceTracks) => { void playTrack(selected, sourceTracks ?? activePlaylistTracks); }} onPlaySmartTrack={(selected, sourceTracks) => { void playTrack(selected, sourceTracks ?? activeSmartCollection?.tracks ?? []); }} onToggleFavorite={toggleFavorite} onCreatePlaylist={(title, description, cover, trackIds) => createPlaylist(title, description, cover, trackIds)} onUpdatePlaylist={updatePlaylist} onUpdatePlaylistTracks={updatePlaylistTracks} onDeletePlaylist={removePlaylist} onChoosePlaylistCover={() => choosePlaylistCover(t("dialog.choosePlaylistCover"), t("library.imageFilter"))} onVisualMode={(mode) => switchVisualMode(mode as VisualMode)} onReduceMotion={setReduceMotion} onSceneAudioIntensity={setSceneAudioIntensity} onArtistImageOnline={setArtistImageOnline} onLastFmApiKey={setLastFmApiKey} onFanartApiKey={setFanartApiKey} onHideDelay={setHideDelay} onSleepTimer={setSleepTimerMinutes} onLanguage={setLanguage} onAddLibraryFolder={() => { void importMusic(); }} onSyncLibrary={() => { void syncLibrary(); }} onRemoveLibraryFolder={(directory) => { void removeLibraryFolder(directory); }} onAddVisualLibrary={() => { void addVisualLibrary(); }} onSyncVisualLibraries={() => { void refreshVisualLibraries(); }} onRemoveVisualLibrary={(directory) => { void deleteVisualLibrary(directory); }} onAcceptExternalDisclaimer={() => { setExternalDisclaimerAccepted(true); void writePreference("externalDisclaimerAccepted", true); }} />
-        {hasAudio && <div className="mini-player" role="button" tabIndex={0} onClick={() => setPage("player")} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setPage("player"); } }}>
+        {hasAudio && <div className="mini-player" role="button" tabIndex={0} onClick={restorePlayerFromDock} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); restorePlayerFromDock(); } }}>
           <CoverDot coverUrl={library.find((item) => item.id === activeTrackId)?.coverUrl} /><span className="mini-track-meta"><strong>{track.title}</strong><small>{track.artist}</small></span>
           <span className="mini-controls" onClick={(event) => event.stopPropagation()}>
             <button title={t("controls.previous")} aria-label={t("controls.previous")} disabled={library.length < 2} onClick={() => moveTrack(-1, false, false)}>⏮</button>
