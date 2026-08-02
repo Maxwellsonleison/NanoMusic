@@ -8,6 +8,7 @@ import type { DesktopLibraryFolder, DesktopPlaylist } from "./lib/desktopLibrary
 import type { ExternalVisualResource, VisualLibraryFolder } from "./lib/visualLibrary";
 import StatsView from "./StatsView";
 import DownloaderView from "./DownloaderView";
+import NowPlayingIcon from "./NowPlayingIcon";
 
 export type AppPage = "home" | "list" | "playlist" | "smart" | "settings" | "player" | "stats" | "downloader";
 
@@ -127,7 +128,7 @@ function TrackText({ track, subtitle, language }: { track: LocalTrack; subtitle:
 
 function TrackNumber({ index, isPlaying }: { index: number; isPlaying: boolean }) {
   return <span className={isPlaying ? "track-number now-playing" : "track-number"}>{isPlaying
-    ? <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="4.25" y="3.5" width="2.5" height="9" rx="1" /><rect x="9.25" y="3.5" width="2.5" height="9" rx="1" /></svg>
+    ? <NowPlayingIcon />
     : index + 1}</span>;
 }
 

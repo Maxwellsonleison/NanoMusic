@@ -431,4 +431,5 @@ button { color: inherit; }
 }
 
 .track-number.now-playing { display: grid; width: 28px; height: 28px; place-items: center; color: #cbb9ff; }
-.track-number.now-playing svg { width: 13px; height: 13px; fill: currentColor; }
+.now-playing-icon { width: 13px; height: 13px; fill: currentColor; }
+.queue-item > span:first-child.now-playing { display: grid; height: 28px; place-items: center; color: #cbb9ff; }
