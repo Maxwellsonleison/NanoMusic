@@ -3,5 +3,20 @@ import react from "@vitejs/plugin-react";
 
 export default defineConfig({
   plugins: [react()],
-  server: { host: "127.0.0.1" },
+  server: {
+    host: "127.0.0.1",
+    watch: {
+      // Use polling instead of native file watching on Windows to avoid EBUSY errors
+      usePolling: true,
+      // Poll every 1 second (1000ms)
+      interval: 1000,
+      // Completely exclude src-tauri directory from watching
+      ignored: [
+        '**/src-tauri/**',
+        '**/target/**',
+        '**/dist/**',
+        '**/node_modules/**'
+      ]
+    }
+  }
 });
