@@ -113,6 +113,8 @@ export default function App() {
   const lyricRequestRef = useRef(0);
   const playbackRequestRef = useRef(0);
   const metadataEnrichmentTimerRef = useRef<number | null>(null);
+  const queueListRef = useRef<HTMLDivElement | null>(null);
+  const activeQueueItemRef = useRef<HTMLButtonElement | null>(null);
 
   const [theme, setTheme] = useState<ThemeId>("spatial");
   const [visualMode, setVisualMode] = useState<VisualMode>("spatial");
@@ -158,6 +160,7 @@ export default function App() {
   const [hideDelay, setHideDelay] = useState<number | null>(3000);
   const [queue, setQueue] = useState<string[]>([]);
   const [queueOpen, setQueueOpen] = useState(false);
+  const [queueCanLocate, setQueueCanLocate] = useState(false);
   const [effectsOpen, setEffectsOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [compactControlsOpen, setCompactControlsOpen] = useState(false);
@@ -926,6 +929,21 @@ export default function App() {
 
   const queueTracks = queue.map((id) => library.find((item) => item.id === id)).filter((item): item is LocalTrack => Boolean(item));
 
+  useEffect(() => {
+    if (!queueOpen) { setQueueCanLocate(false); return; }
+    const list = queueListRef.current;
+    if (!list) return;
+    const updateOverflow = () => setQueueCanLocate(list.scrollHeight > list.clientHeight + 1);
+    updateOverflow();
+    const observer = new ResizeObserver(updateOverflow);
+    observer.observe(list);
+    return () => observer.disconnect();
+  }, [queueOpen, queueTracks.length]);
+
+  const locateCurrentQueueTrack = () => {
+    activeQueueItemRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+  };
+
   const moveTrack = (direction: -1 | 1, naturalEnd = false, openPlayer = true) => {
     const audio = activeMediaElement();
     if (!audio || !activeTrackId || !queueTracks.length) return;
@@ -1106,7 +1124,8 @@ export default function App() {
         {queueOpen && <aside className="queue-drawer" aria-label={t("controls.queue")}>
           <header><span>{t("controls.queue")}</span><button onClick={() => setQueueOpen(false)} aria-label={t("controls.closeQueue")}>×</button></header>
           <p>{queueTracks.length} {t("list.songsCount", { count: queueTracks.length })} · {t(`loopMode.${loopMode}`)}</p>
-          <div className="queue-list">{queueTracks.map((item, index) => <button key={item.id} className={item.id === activeTrackId ? "queue-item active" : "queue-item"} onClick={() => { void startTrack(item); setQueueOpen(false); }}><span className={item.id === activeTrackId && playing ? "now-playing" : undefined}>{item.id === activeTrackId && playing ? <NowPlayingIcon /> : index + 1}</span><span><strong>{item.title}</strong><small>{item.artist}</small></span></button>)}</div>
+          <div className="queue-list" ref={queueListRef}>{queueTracks.map((item, index) => <button ref={item.id === activeTrackId ? activeQueueItemRef : undefined} key={item.id} className={item.id === activeTrackId ? "queue-item active" : "queue-item"} onClick={() => { void startTrack(item); setQueueOpen(false); }}><span className={item.id === activeTrackId && playing ? "now-playing" : undefined}>{item.id === activeTrackId && playing ? <NowPlayingIcon /> : index + 1}</span><span><strong>{item.title}</strong><small>{item.artist}</small></span></button>)}</div>
+          {queueCanLocate && activeTrackId && <button className="queue-locate-button" onClick={locateCurrentQueueTrack} aria-label={t("list.locateCurrent")} title={t("list.locateCurrent")}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 3v3M12 18v3M3 12h3M18 12h3" /></svg></button>}
           {!queueTracks.length && <div className="queue-empty">{t("queue.empty")}</div>}
         </aside>}
 

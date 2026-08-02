@@ -433,3 +433,7 @@ button { color: inherit; }
 .track-number.now-playing { display: grid; width: 28px; height: 28px; place-items: center; color: #cbb9ff; }
 .now-playing-icon { width: 13px; height: 13px; fill: currentColor; }
 .queue-item > span:first-child.now-playing { display: grid; height: 28px; place-items: center; color: #cbb9ff; }
+.queue-list { padding-bottom: 58px; }
+.queue-locate-button { position: absolute; z-index: 1; right: 17px; bottom: 17px; display: grid; width: 36px; height: 36px; padding: 0; place-items: center; border: 1px solid rgba(190,162,255,.45); border-radius: 50%; background: rgba(38,29,62,.94); box-shadow: 0 7px 18px rgba(0,0,0,.3); color: #cfbdff; cursor: pointer; backdrop-filter: blur(12px); transition: background .16s ease, color .16s ease, transform .16s ease; }
+.queue-locate-button:hover { background: #8b5cf6; color: #fff; transform: translateY(-1px); }
+.queue-locate-button svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-width: 2; }
