@@ -447,3 +447,10 @@ button { color: inherit; }
 .browse-shell { animation: browse-dock-enter .28s cubic-bezier(.2,.82,.2,1) both; }
 @keyframes browse-dock-enter { from { opacity: .35; transform: scale(.985); } to { opacity: 1; transform: scale(1); } }
 @media (prefers-reduced-motion: reduce) { .player-page-layer, .browse-shell { animation: none; transition: none; } }
+
+.playlist-track-search { display: flex; align-items: center; gap: 8px; padding: 0 10px; border: 1px solid rgba(255,255,255,.13); border-radius: 10px; background: rgba(255,255,255,.045); transition: border-color .16s ease, box-shadow .16s ease; }
+.playlist-track-search:focus-within { border-color: rgba(164,125,255,.75); box-shadow: 0 0 0 3px rgba(139,92,246,.13); }
+.playlist-track-search svg { flex: 0 0 auto; width: 16px; height: 16px; fill: none; stroke: #bba5ff; stroke-linecap: round; stroke-width: 2; }
+.playlist-track-search input { min-width: 0; height: 36px; margin: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; }
+.playlist-track-search button { width: 22px; height: 22px; padding: 0; border: 0; border-radius: 50%; background: rgba(255,255,255,.08); color: rgba(255,255,255,.76); cursor: pointer; font-size: 16px; line-height: 1; }
+.playlist-track-empty { margin: 0; padding: 24px 12px; color: rgba(255,255,255,.5); font-size: 12px; text-align: center; }
