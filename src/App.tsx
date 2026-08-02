@@ -122,6 +122,7 @@ export default function App() {
 
   const [lyrics, setLyrics] = useState<LyricLine[]>(getDemoLyrics(language));
   const [lyricState, setLyricState] = useState<"ready" | "loading" | "missing">("ready");
+  const [showMissingLyricNotice, setShowMissingLyricNotice] = useState(false);
   const [lyricOffset, setLyricOffset] = useState(0);
   const [position, setPosition] = useState(0);
   const [duration, setDuration] = useState(0);
@@ -573,6 +574,16 @@ export default function App() {
   }, [language]);
 
   useEffect(() => {
+    if (!hasAudio || lyricState !== "missing") {
+      setShowMissingLyricNotice(false);
+      return;
+    }
+    setShowMissingLyricNotice(true);
+    const timer = window.setTimeout(() => setShowMissingLyricNotice(false), 10_000);
+    return () => window.clearTimeout(timer);
+  }, [activeTrackId, hasAudio, lyricState]);
+
+  useEffect(() => {
     if (!playing) {
       if (hideTimerRef.current) window.clearTimeout(hideTimerRef.current);
       setControlsVisible(true);
@@ -982,7 +993,7 @@ export default function App() {
 
   const currentTime = hasAudio ? position + lyricOffset : position % (getDemoLyrics(language).length * 3.8);
   const lyricIndex = lyricIndexAt(lyrics, currentTime);
-  const currentLyric = lyrics[lyricIndex]?.text ?? (hasAudio ? lyricState === "loading" ? t("player.lyricLoading") : lyricState === "missing" ? t("player.lyricMissing") : "" : "");
+  const currentLyric = lyrics[lyricIndex]?.text ?? (hasAudio ? lyricState === "loading" ? t("player.lyricLoading") : lyricState === "missing" && showMissingLyricNotice ? t("player.lyricMissing") : "" : "");
   const progress = duration ? Math.min(position / duration, 1) : 0;
   const effectiveTheme = reduceMotion ? "wave" : theme;
   const showTheme = () => {
