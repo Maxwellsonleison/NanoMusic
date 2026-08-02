@@ -155,7 +155,6 @@ const QUALITY_BITRATE: Record<BilibiliAudioQuality, number> = {
   "128k": 128_000,
   "192k": 192_000,
   "320k": 320_000,
-  flac: 900_000,
 };
 
 const MOCK_TITLES = [
