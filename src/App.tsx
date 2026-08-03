@@ -329,7 +329,14 @@ export default function App() {
   const applyDesktopLibrary = (records: Awaited<ReturnType<typeof listDesktopLibrary>>) => {
     const items: LocalTrack[] = records.map(toLocalTrack);
     setLibrary(items);
-    setQueue(items.map((item) => item.id));
+    setQueue((currentQueue) => {
+      // A library refresh must not replace the user's active source queue
+      // (playlist, smart collection, search result, or full library). It only
+      // removes entries that no longer exist after a scan or folder removal.
+      const availableIds = new Set(items.map((item) => item.id));
+      const retainedQueue = currentQueue.filter((id) => availableIds.has(id));
+      return retainedQueue.length ? retainedQueue : items.map((item) => item.id);
+    });
     return items;
   };
 
