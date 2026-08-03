@@ -145,8 +145,8 @@ export default function App() {
   const [libraryFolders, setLibraryFolders] = useState<DesktopLibraryFolder[]>([]);
   const [playlists, setPlaylists] = useState<DesktopPlaylist[]>([]);
   const [activePlaylist, setActivePlaylist] = useState<DesktopPlaylist>();
-  const [activePlaylistTracks, setActivePlaylistTracks] = useState<LocalTrack[]>([]);
-  const [activeSmartCollection, setActiveSmartCollection] = useState<{ title: string; description: string; tracks: LocalTrack[]; kind?: "artist" }>();
+  const [activePlaylistTrackIds, setActivePlaylistTrackIds] = useState<string[]>([]);
+  const [activeSmartCollection, setActiveSmartCollection] = useState<{ title: string; description: string; kind: "favorites" | "daily" | "recent" | "artist"; artist?: string; trackIds?: string[] }>();
   const [smartCollectionCovers, setSmartCollectionCovers] = useState<SmartCollectionCover>({});
   const [playlistCovers, setPlaylistCovers] = useState<PlaylistCover>({});
   const [homeHeroCoverIds, setHomeHeroCoverIds] = useState<string[]>([]);
@@ -173,6 +173,26 @@ export default function App() {
   const [loopMode, setLoopMode] = useState<LoopMode>("all");
   const [volume, setVolume] = useState(0.72);
   const [muted, setMuted] = useState(false);
+
+  const tracksById = useMemo(() => new Map(library.map((item) => [item.id, item])), [library]);
+  const activePlaylistTracks = useMemo(() => activePlaylistTrackIds.flatMap((id) => {
+    const track = tracksById.get(id);
+    return track ? [track] : [];
+  }), [activePlaylistTrackIds, tracksById]);
+  const activeSmartCollectionTracks = useMemo(() => {
+    if (!activeSmartCollection) return [];
+    if (activeSmartCollection.kind === "favorites") return library.filter((track) => track.favorite);
+    if (activeSmartCollection.kind === "recent") {
+      const weekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
+      return library.filter((track) => (track.lastPlayedMs ?? 0) >= weekAgo).sort((left, right) => (right.lastPlayedMs ?? 0) - (left.lastPlayedMs ?? 0) || (right.playCount ?? 0) - (left.playCount ?? 0));
+    }
+    if (activeSmartCollection.kind === "artist") return library.filter((track) => track.artist === activeSmartCollection.artist);
+    return (activeSmartCollection.trackIds ?? []).flatMap((id) => {
+      const track = tracksById.get(id);
+      return track ? [track] : [];
+    });
+  }, [activeSmartCollection, library, tracksById]);
+  const activeSmartCollectionView = activeSmartCollection ? { ...activeSmartCollection, tracks: activeSmartCollectionTracks } : undefined;
   const [sleepTimerMinutes, setSleepTimerMinutes] = useState(0);
 
   const visualChoices = useMemo<VisualChoice[]>(() => [
@@ -696,11 +716,18 @@ export default function App() {
       if (!quiet) setNotice(t("library.indexed", { count: records.length }));
       if (!quiet) setLibraryStatus(t("library.scanComplete", { count: records.length }));
     } catch (error) {
+      if (quiet) return;
       const message = operationError(error, t("library.syncFailed"));
       setNotice(message);
       setLibraryStatus(message);
     }
   };
+
+  useEffect(() => {
+    if (!isTauriRuntime()) return;
+    const initial = window.setTimeout(() => { void syncLibrary(true); }, 3000);
+    return () => window.clearTimeout(initial);
+  }, []);
 
   const removeLibraryFolder = async (directory: string) => {
     if (!isTauriRuntime()) return;
@@ -754,7 +781,7 @@ export default function App() {
       const records = await getDesktopPlaylistTracks(playlistId);
       setPlaylists(saved);
       setActivePlaylist(saved.find((item) => item.id === playlistId));
-      setActivePlaylistTracks(records.map(toLocalTrack));
+      setActivePlaylistTrackIds(records.map((item) => item.path));
       setNotice(t("playlist.tracksUpdated", { count: records.length }));
     } catch (error) {
       const message = operationError(error, t("playlist.tracksUpdateFailed"));
@@ -769,7 +796,7 @@ export default function App() {
       const saved = await deleteDesktopPlaylist(playlistId);
       setPlaylists(saved);
       setActivePlaylist(undefined);
-      setActivePlaylistTracks([]);
+      setActivePlaylistTrackIds([]);
       setPage("home");
       setNotice(t("playlist.deleted"));
     } catch (error) {
@@ -785,7 +812,7 @@ export default function App() {
     try {
       const records = await getDesktopPlaylistTracks(playlistId);
       setActivePlaylist(playlist);
-      setActivePlaylistTracks(records.map(toLocalTrack));
+      setActivePlaylistTrackIds(records.map((item) => item.path));
       setPage("playlist");
     } catch (error) { setNotice(operationError(error, t("playlist.openFailed"))); }
   };
@@ -793,28 +820,26 @@ export default function App() {
   const openSmartCollection = async (kind: "favorites" | "daily" | "recent") => {
     let title = "";
     let description = "";
-    let tracks: LocalTrack[] = [];
     if (kind === "favorites") {
       title = t("smart.favorites");
       description = t("smart.favoritesDesc");
-      tracks = library.filter((track) => track.favorite);
     } else if (kind === "recent") {
       title = t("smart.recent");
       description = t("smart.recentDesc");
-      const weekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
-      tracks = library.filter((track) => (track.lastPlayedMs ?? 0) >= weekAgo).sort((left, right) => (right.lastPlayedMs ?? 0) - (left.lastPlayedMs ?? 0) || (right.playCount ?? 0) - (left.playCount ?? 0));
     } else {
       title = t("smart.daily");
       description = t("smart.dailyDesc");
-      if (isTauriRuntime()) tracks = (await getDailyRecommendations()).map(toLocalTrack);
+      const trackIds = isTauriRuntime() ? (await getDailyRecommendations()).map((item) => item.path) : [];
+      setActiveSmartCollection({ title, description, kind, trackIds });
+      setPage("smart");
+      return;
     }
-    setActiveSmartCollection({ title, description, tracks });
+    setActiveSmartCollection({ title, description, kind });
     setPage("smart");
   };
 
   const openArtistCollection = (artist: string) => {
-    const tracks = library.filter((track) => track.artist === artist);
-    setActiveSmartCollection({ title: artist, description: t("artist.collectionDesc", { artist }), tracks, kind: "artist" });
+    setActiveSmartCollection({ title: artist, description: t("artist.collectionDesc", { artist }), kind: "artist", artist });
     setPage("smart");
   };
 
@@ -900,8 +925,6 @@ export default function App() {
           if (!enriched) return;
           const next = toLocalTrack(enriched);
           setLibrary((items) => items.map((item) => item.id === next.id ? next : item));
-          setActivePlaylistTracks((items) => items.map((item) => item.id === next.id ? next : item));
-          setActiveSmartCollection((collection) => collection ? { ...collection, tracks: collection.tracks.map((item) => item.id === next.id ? next : item) } : collection);
         }).catch(() => undefined);
       }, 800);
     }
@@ -991,8 +1014,6 @@ export default function App() {
 
     setQueue((items) => items.filter((id) => id !== failedTrack.id));
     setLibrary((items) => items.filter((item) => item.id !== failedTrack.id));
-    setActivePlaylistTracks((items) => items.filter((item) => item.id !== failedTrack.id));
-    setActiveSmartCollection((collection) => collection ? { ...collection, tracks: collection.tracks.filter((item) => item.id !== failedTrack.id) } : collection);
     setNotice(t("notice.mediaUnavailable", { title: failedTrack.title }));
 
     if (failedTrack.nativePath && isTauriRuntime()) {
@@ -1273,7 +1294,7 @@ export default function App() {
         </section>
       </section>}
       {page !== "player" && <>
-        <BrowseViews page={page} library={library} playlists={playlists} activePlaylist={activePlaylist} activePlaylistTracks={activePlaylistTracks} activeSmartCollection={activeSmartCollection} smartCollectionCovers={smartCollectionCovers} playlistCovers={playlistCovers} homeHeroCoverUrls={homeHeroCoverIds.flatMap((id) => { const coverUrl = library.find((track) => track.id === id)?.coverUrl; return coverUrl ? [coverUrl] : []; })} artistAvatarUrls={artistAvatarUrls} recommendedArtists={artistRecommendations} currentTrackId={activeTrackId} playing={playing} visualMode={visualMode} reduceMotion={reduceMotion} sceneAudioIntensity={sceneAudioIntensity} artistImageOnline={artistImageOnline} lastFmApiKey={lastFmApiKey} fanartApiKey={fanartApiKey} hideDelay={hideDelay} sleepTimerMinutes={sleepTimerMinutes} language={language} libraryFolders={libraryFolders} libraryStatus={libraryStatus} visualLibraries={visualLibraries} externalVisuals={externalVisuals} visualLibraryStatus={visualLibraryStatus} externalDisclaimerAccepted={externalDisclaimerAccepted} onNavigate={setPage} onOpenPlaylist={(playlistId) => { void openPlaylist(playlistId); }} onOpenSmartCollection={(kind) => { void openSmartCollection(kind); }} onOpenStats={() => setPage("stats")} onOpenArtist={openArtistCollection} onImport={() => { void importMusic(); }} onPlayTrack={(selected, sourceTracks) => { void playTrack(selected, sourceTracks ?? library); }} onPlayPlaylistTrack={(selected, sourceTracks) => { void playTrack(selected, sourceTracks ?? activePlaylistTracks); }} onPlaySmartTrack={(selected, sourceTracks) => { void playTrack(selected, sourceTracks ?? activeSmartCollection?.tracks ?? []); }} onToggleFavorite={toggleFavorite} onCreatePlaylist={(title, description, cover, trackIds) => createPlaylist(title, description, cover, trackIds)} onUpdatePlaylist={updatePlaylist} onUpdatePlaylistTracks={updatePlaylistTracks} onDeletePlaylist={removePlaylist} onChoosePlaylistCover={() => choosePlaylistCover(t("dialog.choosePlaylistCover"), t("library.imageFilter"))} onVisualMode={(mode) => switchVisualMode(mode as VisualMode)} onReduceMotion={setReduceMotion} onSceneAudioIntensity={setSceneAudioIntensity} onArtistImageOnline={setArtistImageOnline} onLastFmApiKey={setLastFmApiKey} onFanartApiKey={setFanartApiKey} onHideDelay={setHideDelay} onSleepTimer={setSleepTimerMinutes} onLanguage={setLanguage} onAddLibraryFolder={() => { void importMusic(); }} onSyncLibrary={() => { void syncLibrary(); }} onRemoveLibraryFolder={(directory) => { void removeLibraryFolder(directory); }} onAddVisualLibrary={() => { void addVisualLibrary(); }} onSyncVisualLibraries={() => { void refreshVisualLibraries(); }} onRemoveVisualLibrary={(directory) => { void deleteVisualLibrary(directory); }} onAcceptExternalDisclaimer={() => { setExternalDisclaimerAccepted(true); void writePreference("externalDisclaimerAccepted", true); }} />
+        <BrowseViews page={page} library={library} playlists={playlists} activePlaylist={activePlaylist} activePlaylistTracks={activePlaylistTracks} activeSmartCollection={activeSmartCollectionView} smartCollectionCovers={smartCollectionCovers} playlistCovers={playlistCovers} homeHeroCoverUrls={homeHeroCoverIds.flatMap((id) => { const coverUrl = library.find((track) => track.id === id)?.coverUrl; return coverUrl ? [coverUrl] : []; })} artistAvatarUrls={artistAvatarUrls} recommendedArtists={artistRecommendations} currentTrackId={activeTrackId} playing={playing} visualMode={visualMode} reduceMotion={reduceMotion} sceneAudioIntensity={sceneAudioIntensity} artistImageOnline={artistImageOnline} lastFmApiKey={lastFmApiKey} fanartApiKey={fanartApiKey} hideDelay={hideDelay} sleepTimerMinutes={sleepTimerMinutes} language={language} libraryFolders={libraryFolders} libraryStatus={libraryStatus} visualLibraries={visualLibraries} externalVisuals={externalVisuals} visualLibraryStatus={visualLibraryStatus} externalDisclaimerAccepted={externalDisclaimerAccepted} onNavigate={setPage} onOpenPlaylist={(playlistId) => { void openPlaylist(playlistId); }} onOpenSmartCollection={(kind) => { void openSmartCollection(kind); }} onOpenStats={() => setPage("stats")} onOpenArtist={openArtistCollection} onImport={() => { void importMusic(); }} onPlayTrack={(selected, sourceTracks) => { void playTrack(selected, sourceTracks ?? library); }} onPlayPlaylistTrack={(selected, sourceTracks) => { void playTrack(selected, sourceTracks ?? activePlaylistTracks); }} onPlaySmartTrack={(selected, sourceTracks) => { void playTrack(selected, sourceTracks ?? activeSmartCollectionTracks); }} onToggleFavorite={toggleFavorite} onCreatePlaylist={(title, description, cover, trackIds) => createPlaylist(title, description, cover, trackIds)} onUpdatePlaylist={updatePlaylist} onUpdatePlaylistTracks={updatePlaylistTracks} onDeletePlaylist={removePlaylist} onChoosePlaylistCover={() => choosePlaylistCover(t("dialog.choosePlaylistCover"), t("library.imageFilter"))} onVisualMode={(mode) => switchVisualMode(mode as VisualMode)} onReduceMotion={setReduceMotion} onSceneAudioIntensity={setSceneAudioIntensity} onArtistImageOnline={setArtistImageOnline} onLastFmApiKey={setLastFmApiKey} onFanartApiKey={setFanartApiKey} onHideDelay={setHideDelay} onSleepTimer={setSleepTimerMinutes} onLanguage={setLanguage} onAddLibraryFolder={() => { void importMusic(); }} onSyncLibrary={() => { void syncLibrary(); }} onRemoveLibraryFolder={(directory) => { void removeLibraryFolder(directory); }} onAddVisualLibrary={() => { void addVisualLibrary(); }} onSyncVisualLibraries={() => { void refreshVisualLibraries(); }} onRemoveVisualLibrary={(directory) => { void deleteVisualLibrary(directory); }} onAcceptExternalDisclaimer={() => { setExternalDisclaimerAccepted(true); void writePreference("externalDisclaimerAccepted", true); }} />
         {hasAudio && <div className="mini-player" role="button" tabIndex={0} onClick={restorePlayerFromDock} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); restorePlayerFromDock(); } }}>
           <CoverDot coverUrl={library.find((item) => item.id === activeTrackId)?.coverUrl} /><span className="mini-track-meta"><strong>{track.title}</strong><small>{track.artist}</small></span>
           <span className="mini-controls" onClick={(event) => event.stopPropagation()}>
