@@ -118,12 +118,24 @@ function buildArtifacts(prepared: PreparedSceneWallpaper): Map<string, TextureAr
       }
       continue;
     }
-    const display = asset.debugPreviews.find((candidate) => /(?:display\.png|embedded\.(?:png|jpe?g|gif))$/i.test(candidate));
-    if (!display) continue;
-    const url = sceneCacheFileUrl(prepared.rootDir, display);
     const rawR = asset.debugPreviews.find((candidate) => /(?:^|[\\/])r\.png$/i.test(candidate));
+    const display = asset.debugPreviews.find((candidate) => /(?:display\.png|embedded\.(?:png|jpe?g|gif))$/i.test(candidate));
+    // Particle sprites are often authored as an R-only alpha atlas.  It is
+    // not a safe generic image preview, but it is an exact enough particle
+    // mask to retain the preset colour and alpha semantics instead of
+    // dropping the whole particle system.
+    const channelFallback = !display && rawR !== undefined;
+    const preview = display ?? rawR;
+    if (!preview) continue;
+    const url = sceneCacheFileUrl(prepared.rootDir, preview);
     const channelUrl = rawR ? sceneCacheFileUrl(prepared.rootDir, rawR) : undefined;
-    if (url) artifacts.set(asset.path.toLocaleLowerCase(), { id: asset.path, url, channelUrl, colorSpace: asset.texture.colorSpace });
+    if (url) artifacts.set(asset.path.toLocaleLowerCase(), {
+      id: asset.path,
+      url,
+      channelUrl,
+      channelFallback,
+      colorSpace: asset.texture.colorSpace,
+    });
   }
   for (const material of prepared.manifest.dependencies.materials) {
     for (const shader of material.shaders) {
@@ -182,6 +194,7 @@ async function captureTimeSeries(
   sceneId: string,
   prefix: string,
   files: string[],
+  dumpPasses = false,
 ): Promise<Record<string, unknown>[]> {
   runtime.setPlaying(false);
   // Deterministic baseline: rewound clock, cleared history and particle pools
@@ -193,11 +206,35 @@ async function captureTimeSeries(
     runtime.setRenderBackend("legacy-node-pipeline");
     runtime.renderAtTime(t);
     files.push(await saveArtifact(sceneId, `${prefix}_t${t}_legacy.png`, dataUrlToBytes(canvas.toDataURL("image/png"))));
+    if (dumpPasses && t === 0) {
+      const finalTarget = runtime.dumpFinalCompositeTarget();
+      if (finalTarget) {
+        files.push(await saveArtifact(
+          sceneId,
+          `${prefix}_t0_legacy_final-composite.png`,
+          pixelsToPng(finalTarget.pixels, finalTarget.width, finalTarget.height),
+        ));
+      }
+      for (const dump of runtime.dumpLegacyCompositionTargets()) {
+        const safeName = dump.resourceId.replace(/[^a-zA-Z0-9_-]/g, "_").slice(-96);
+        files.push(await saveArtifact(sceneId, `${prefix}_t0_${safeName}.png`, pixelsToPng(dump.pixels, dump.width, dump.height)));
+      }
+    }
     runtime.setRenderBackend("resource-graph");
     runtime.renderAtTime(t);
     const graphBytes = dataUrlToBytes(canvas.toDataURL("image/png"));
     if (t === ACCEPTANCE_TIMES[0]) t0GraphBytes = graphBytes;
     files.push(await saveArtifact(sceneId, `${prefix}_t${t}_graph.png`, graphBytes));
+    if (dumpPasses && t === 0) {
+      const finalTarget = runtime.dumpFinalCompositeTarget();
+      if (finalTarget) {
+        files.push(await saveArtifact(
+          sceneId,
+          `${prefix}_t0_graph_final-composite.png`,
+          pixelsToPng(finalTarget.pixels, finalTarget.width, finalTarget.height),
+        ));
+      }
+    }
     const status = runtime.graphBackendStatus();
     const probe = status?.passStates?.find((state) => state.passId === "<present-probe>");
     series.push({
@@ -252,6 +289,7 @@ async function renderVariant(
     // Probe recording is independent of PNG export: every variant gets the
     // same per-pass execution-time probes as the default run.
     runtime.setGraphPassDumpRecording(true);
+    runtime.setLegacyCompositionDumpRecording(dumpPasses);
     await sleep(LEGACY_SETTLE_MS);
     runtime.render(true);
     files.push(await saveArtifact(sceneId, `${prefix}_legacy.png`, dataUrlToBytes(canvas.toDataURL("image/png"))));
@@ -260,7 +298,7 @@ async function renderVariant(
     await sleep(GRAPH_SETTLE_MS);
     runtime.render(true);
     files.push(await saveArtifact(sceneId, `${prefix}_graph.png`, dataUrlToBytes(canvas.toDataURL("image/png"))));
-    const timeSeries = await captureTimeSeries(runtime, canvas, sceneId, prefix, files);
+    const timeSeries = await captureTimeSeries(runtime, canvas, sceneId, prefix, files, dumpPasses);
     // Per-variant report: the effective property snapshot (so a gate that
     // silently failed to apply is visible), event summary and pass states.
     const status = runtime.graphBackendStatus();
@@ -275,6 +313,7 @@ async function renderVariant(
         eventSummary: summarizeEvents(status?.events),
         passStates: status?.passStates ?? [],
         effectFailure: status?.effectFailure,
+        effectFailures: status?.effectFailures ?? [],
         gpuMemory: status?.gpuMemory,
         criticalOutputCoverage: status?.criticalOutputCoverage,
       },
@@ -320,6 +359,7 @@ async function captureScene(directory: string, onProgress: (message: string) => 
   try {
     runtime.resize(CAPTURE_WIDTH, CAPTURE_HEIGHT);
     const loadResult = await runtime.load(ir, buildArtifacts(prepared), graph);
+    runtime.setLegacyCompositionDumpRecording(dumpPasses);
     // Legacy capture.
     await sleep(LEGACY_SETTLE_MS);
     runtime.render(true);
@@ -338,7 +378,7 @@ async function captureScene(directory: string, onProgress: (message: string) => 
     files.push(await saveArtifact(sceneId, "batch1_graph.png", graphBytes));
     const status = runtime.graphBackendStatus();
     onProgress(`${sceneId}: graph 已捕获`);
-    const timeSeries = await captureTimeSeries(runtime, canvas, sceneId, "batch1", files);
+    const timeSeries = await captureTimeSeries(runtime, canvas, sceneId, "batch1", files, dumpPasses);
     const variantSummaries: Record<string, unknown>[] = [];
     for (const variant of options?.variants ?? []) {
       try {
@@ -366,6 +406,7 @@ async function captureScene(directory: string, onProgress: (message: string) => 
         eventSummary: summarizeEvents(status?.events),
         passStates: status?.passStates ?? [],
         effectFailure: status?.effectFailure,
+        effectFailures: status?.effectFailures ?? [],
         gpuMemory: status?.gpuMemory,
         criticalOutputCoverage: status?.criticalOutputCoverage,
       },
@@ -378,7 +419,10 @@ async function captureScene(directory: string, onProgress: (message: string) => 
         renderedImageNodes: loadResult.renderedImageNodes,
         renderedParticleNodes: loadResult.renderedParticleNodes,
         executionPaths: loadResult.executionPaths,
-        diagnostics: loadResult.diagnostics.map((diagnostic) => `${diagnostic.severity}:${diagnostic.code}`),
+        // Keep the diagnostic payload structured.  Stringifying it used to
+        // hide the node id and exact texture path required to repair a missing
+        // particle adapter, forcing a second blind capture.
+        diagnostics: loadResult.diagnostics,
       },
       graph: summarizeGraph(graph),
       userPropertyDefaults: properties,

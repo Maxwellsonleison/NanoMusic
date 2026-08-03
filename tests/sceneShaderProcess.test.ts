@@ -253,6 +253,12 @@ test("float declaration initializers are floated (float mask = 1; -> 1.0)", () =
   assert.match(processed.source, /int count = 1;/, "int declarations stay integers");
 });
 
+test("nested float builtins rewrite their integer operands before the outer call advances", () => {
+  const source = `uniform float g_Rough;\nvoid main() {\n  vec2 a = vec2(0.0);\n  vec2 b = vec2(1.0);\n  vec2 value = mix(a, b, smoothstep(1.0 - g_Rough, 1, 0.5));\n  gl_Position = vec4(value, 0.0, 1.0);\n}`;
+  const processed = processWpeShader(source, { stage: "vertex" });
+  assert.match(processed.source, /smoothstep\(1\.0 - g_Rough,\s*1\.0,\s*0\.5\)/);
+});
+
 test("unmatched #endif tolerated by WE is dropped with a diagnostic", () => {
   const source = `#if COMPAT_TS\nfloat a = 1.0;\n#else\nfloat a = 2.0;\n#endif\n#if B\nfloat b = a;\n#endif\n#endif\nvoid main() { gl_FragColor = vec4(b); }\n`;
   const processed = processWpeShader(source, { stage: "vertex" });

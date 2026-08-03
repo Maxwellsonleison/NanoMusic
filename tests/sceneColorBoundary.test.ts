@@ -13,7 +13,7 @@ test("presentation decode is injected exactly once with an explicit toggle", () 
   injectFinalCompositeSrgbDecode(shader, true);
   assert.equal(shader.uniforms.uNanomusicDecodeSrgb.value, true);
   assert.ok(shader.fragmentShader.includes("uniform bool uNanomusicDecodeSrgb;"));
-  assert.ok(shader.fragmentShader.includes("sRGBTransferEOTF"), "graph presentation must decode display-referred bytes explicitly");
+  assert.ok(shader.fragmentShader.includes("sRGBTransferEOTF"), "the optional presentation branch must remain available and idempotent");
   // Re-injection (program recompile) must not duplicate the branch.
   injectFinalCompositeSrgbDecode(shader, false);
   assert.equal(shader.uniforms.uNanomusicDecodeSrgb.value, false);
@@ -57,6 +57,12 @@ test("multi-stage-wave derives a missing node-count permutation from its ABI con
   assert.equal(inferWpeNodeCount({ center1: "0 0", size1: 0.4, angle1: 0, center6: "1 1", size6: 0.2 }), 6);
   assert.equal(inferWpeNodeCount({ center1: "0 0" }), undefined);
   assert.equal(GRAPH_BACKEND_PASS_KINDS.has("multi-stage-wave"), true);
+});
+
+test("compiler-gated standard WPE profiles execute through the generic graph ABI", () => {
+  for (const kind of ["iris", "opacity-effect", "pulse", "spin", "fisheye", "uv-displacement", "water-ripple", "scroll", "shake"]) {
+    assert.equal(GRAPH_BACKEND_PASS_KINDS.has(kind), true, `${kind} must not bypass the resource graph`);
+  }
 });
 
 test("verified image-level color blend is admitted as an explicit scene ping-pong pass", () => {

@@ -459,9 +459,17 @@ function rewriteStrictEsExpressions(source: string): string {
         }
       }
       output += input.slice(cursor, open + 1);
-      output += args.map((argument) => /^\s*(-?\d+)\s*$/.test(argument)
-        ? argument.replace(/(-?\d+)/, "$1.0")
-        : argument).join(",");
+      // Process nested calls before inspecting literal arguments.  A regex
+      // scan sees `mix(...)` before its nested `smoothstep(...)`; without
+      // this descent the inner call is skipped when the outer close-paren
+      // advances the cursor, leaving e.g. `smoothstep(x, 1, y)` invalid in
+      // GLSL ES (all three operands must share the float type).
+      output += args.map((argument) => {
+        const nested = rewriteFloatArguments(argument);
+        return /^\s*(-?\d+)\s*$/.test(nested)
+          ? nested.replace(/(-?\d+)/, "$1.0")
+          : nested;
+      }).join(",");
       output += ")";
       cursor = close + 1;
       call.lastIndex = close + 1;

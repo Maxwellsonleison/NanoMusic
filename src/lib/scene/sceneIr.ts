@@ -1402,6 +1402,15 @@ function particleFallbackShape(textureId: string | undefined, preset: ParticlePr
   if (preset.renderer.kind === "sprite-trail") return "soft-trail";
   const normalized = textureId?.toLowerCase() ?? "";
   if (/(?:^|[/_\-])star(?:[/_\-.]|$)/.test(normalized)) return "skip";
+  // These are Wallpaper Engine's global default particle masks.  They are
+  // referenced by many workshop packages but are not embedded in a scene
+  // package, so a texture lookup can never succeed in a self-contained
+  // capture.  Their semantics are sufficiently specific to retain a bounded
+  // procedural primitive: smoke is a soft blob; lightning is a soft streak.
+  // This is deliberately a narrow allow-list, not a fallback for arbitrary
+  // missing particle artwork.
+  if (/(?:^|[/_\-])smoke(?:\d+)?(?:light)?(?:[/_\-.]|$)/.test(normalized)) return "soft-circle";
+  if (/(?:^|[/_\-])lightning(?:\d+)?(?:[/_\-.]|$)/.test(normalized)) return "soft-trail";
   if (/(?:halo|glow|chromaticdot|softdot|spark)/.test(normalized)) return "soft-circle";
   return "skip";
 }

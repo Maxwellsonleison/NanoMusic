@@ -8,14 +8,15 @@ import * as THREE from "three";
  * never given an implicit `texture.colorSpace`: assigning colorSpace after
  * allocation does not change the WebGL internal format or sampling semantics,
  * it only smuggles an extra conversion into an arbitrary later draw. The one
- * and only conversion point is the presentation shader, controlled per
- * backend:
+ * and only conversion point is Three's normal canvas presentation transform.
+ * The final material deliberately does not apply an additional decode for
+ * either backend:
  *
- * - resource-graph backend: `uNanomusicDecodeSrgb = true` — the presentation
- *   decodes display-referred bytes explicitly (`sRGBTransferEOTF`) before the
- *   canvas' normal encoding;
- * - legacy pipeline: `false` — its content is already encoded by its own
- *   material chain.
+ * - resource-graph backend: `uNanomusicDecodeSrgb = false`;
+ * - legacy pipeline: `uNanomusicDecodeSrgb = false`.
+ *
+ * This was pinned by desktop readback: their pre-presentation RGBA8 targets
+ * agree, while an extra graph decode darkens only the graph canvas result.
  */
 
 export const FINAL_COMPOSITE_DECODE_CACHE_KEY = "nanomusic-final-composite-srgb-decode-v1";

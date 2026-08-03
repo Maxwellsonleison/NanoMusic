@@ -1411,6 +1411,30 @@ test("skips a missing built-in sparkle texture instead of drawing a giant fallba
   assert.deepEqual(node.preset.size, [50, 512]);
 });
 
+test("uses only recognised global smoke and lightning masks as bounded particle fallbacks", () => {
+  const smokePath = "particles/presets/smoke.json";
+  const lightningPath = "particles/presets/lightning.json";
+  const fallbackManifest = {
+    dependencies: {
+      nodes: [],
+      materials: [
+        { path: "materials/presets/smoke.json", blendMode: "translucent", textures: [{ path: "materials/particle/smoke/smoke2light.tex", slot: "pass0[0]" }], shaders: [], referencedByNodes: [] },
+        { path: "materials/presets/lightning.json", blendMode: "additive", textures: [{ path: "materials/particle/lightning/lightning3.tex", slot: "pass0[0]" }], shaders: [], referencedByNodes: [] },
+      ],
+    },
+  } as never;
+  const presets = {
+    [smokePath]: { material: "materials/presets/smoke.json", emitter: [{ name: "boxrandom", rate: 2 }], renderer: [{ name: "sprite" }], maxcount: 10 },
+    [lightningPath]: { material: "materials/presets/lightning.json", emitter: [{ name: "boxrandom", rate: 2 }], renderer: [{ name: "sprite" }], maxcount: 10 },
+  };
+  const ir = parseSceneIr({ objects: [{ id: 454, particle: smokePath }, { id: 455, particle: lightningPath }] }, fallbackManifest, presets);
+  const [smoke, lightning] = ir.nodes;
+  assert.equal(smoke?.kind, "particle");
+  assert.equal(lightning?.kind, "particle");
+  if (smoke?.kind === "particle") assert.equal(smoke.fallbackShape, "soft-circle");
+  if (lightning?.kind === "particle") assert.equal(lightning.fallbackShape, "soft-trail");
+});
+
 test("maps a bounded SpriteTrail and approximates an explicit velocity remap", () => {
   const path = "particles/presets/rain_screen_4k.json";
   const fastPath = "particles/presets/rain_fast.json";

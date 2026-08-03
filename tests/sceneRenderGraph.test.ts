@@ -3,7 +3,7 @@ import test from "node:test";
 
 import { parseSceneIr } from "../src/lib/scene/sceneIr.ts";
 import { compileRenderGraph } from "../src/lib/scene/sceneRenderGraph.ts";
-import { genericImageLightingProfile, isEmbeddedAudioMutedScript, wpeEffectQuadPointToThreeUv } from "../src/lib/scene/sceneGraphBackend.ts";
+import { builtinWpeSamplerDefault, genericImageLightingProfile, isEmbeddedAudioMutedScript, wpeEffectQuadPointToThreeUv } from "../src/lib/scene/sceneGraphBackend.ts";
 
 const manifest = {
   assets: [{ path: "materials/base.tex", texture: { width: 320, height: 180, channelLayout: "rgba", colorSpace: "srgb", alphaMode: "straight" } }],
@@ -81,19 +81,38 @@ test("models hidden raster text as the explicit source of a virtual text-buffer 
   assert.equal(graph.passes.some((candidate) => candidate.nodeId === "text" && candidate.kind === "final-composite"), false);
 });
 
+test("registers normal image layers as virtual image-composite sampler sources", () => {
+  const scene = parseSceneIr({
+    general: { orthogonalprojection: { width: 320, height: 180 } },
+    objects: [{ id: "base", image: "models/base.json", size: "320 180" }],
+  }, manifest);
+  const graph = compileRenderGraph(scene, manifest);
+  const resource = graph.resources.find((candidate) => candidate.id === "node:base:virtual-text");
+  assert.equal(resource?.logicalName, "materials/_rt_imageLayerComposite_base_a.tex");
+  assert.equal(resource?.kind, "external-texture");
+});
+
+test("recognises only explicit Wallpaper Engine utility sampler defaults", () => {
+  assert.equal(builtinWpeSamplerDefault("util/white"), "white");
+  assert.equal(builtinWpeSamplerDefault(".\\util\\noise"), "noise");
+  assert.equal(builtinWpeSamplerDefault("util/clouds_256"), "clouds_256");
+  assert.equal(builtinWpeSamplerDefault("materials/masks/noise.tex"), undefined);
+  assert.equal(builtinWpeSamplerDefault(undefined), undefined);
+});
+
 test("recognises only enabled genericimage4 lighting/reflection permutations", () => {
   assert.deepEqual(genericImageLightingProfile({ sourceShader: "genericimage4", combos: { LIGHTING: 1, REFLECTION: true } }), { lighting: true, reflection: true });
   assert.deepEqual(genericImageLightingProfile({ sourceShader: "genericimage4", combos: { LIGHTING: 0, REFLECTION: 0 } }), { lighting: false, reflection: false });
   assert.deepEqual(genericImageLightingProfile({ sourceShader: "genericimage2", combos: ["LIGHTING"] }), { lighting: false, reflection: false });
 });
 
-test("adapts generic WPE effect-quad points from top-left to Three UV", () => {
+test("preserves authored generic WPE effect-quad points at the shared UV ABI", () => {
   const first = wpeEffectQuadPointToThreeUv("-0.58616 -0.37559") as number[];
   const second = wpeEffectQuadPointToThreeUv([1.01444, 0.89343]) as number[];
   assert.equal(first[0], -0.58616);
-  assert.ok(Math.abs(first[1] - 1.37559) < 1e-12);
+  assert.ok(Math.abs(first[1] + 0.37559) < 1e-12);
   assert.equal(second[0], 1.01444);
-  assert.ok(Math.abs(second[1] - 0.10657) < 1e-12);
+  assert.ok(Math.abs(second[1] - 0.89343) < 1e-12);
   assert.equal(wpeEffectQuadPointToThreeUv("not-a-point"), "not-a-point");
 });
 

@@ -25,7 +25,7 @@ export type RenderSamplerIR = {
   textureId: string;
   /**
    * Optional graph-owned source for a sampler whose authored path is virtual
-   * (for example `_rt_imageLayerComposite_<text-node>_a.tex`).  File-backed
+   * (for example `_rt_imageLayerComposite_<node>_a.tex`).  File-backed
    * samplers intentionally leave this unset and are loaded from the cache.
    */
   resourceId?: string;
@@ -433,14 +433,16 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest): Re
     });
   }
   const textureByPath = new Map((manifest?.assets ?? []).filter((asset) => asset.texture).map((asset) => [asset.path.toLowerCase(), asset]));
-  // Text layers can be hidden in the scene while still acting as a producer
-  // for a material's `_rt_imageLayerComposite_<id>_a` sampler.  Keep such
-  // layers out of SceneColor composition, but make their runtime CanvasTexture
-  // an explicit external graph resource.  This prevents a missing text buffer
-  // from being mistaken for a file texture or, worse, for SceneColor.
+  // An image-layer composite may name either a raster-text CanvasTexture or a
+  // normal image layer (for example a media-default cover).  Make every image
+  // node addressable by its authored `_rt_imageLayerComposite_<id>_a` name;
+  // unused declarations are inert, while a referenced one resolves through
+  // the runtime node texture instead of being mistaken for a file texture or
+  // for SceneColor.  Keep the historical `virtual-text` suffix so existing
+  // text-buffer resource IDs remain stable.
   const virtualTextResources = new Map<string, string>();
   for (const node of scene.nodes) {
-    if (node.kind !== "image" || !node.rasterText) continue;
+    if (node.kind !== "image") continue;
     const textureId = `materials/_rt_imageLayerComposite_${node.id}_a.tex`;
     const id = resourceId(node.id, "virtual-text");
     addResource({

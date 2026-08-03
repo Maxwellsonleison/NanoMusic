@@ -24,19 +24,19 @@ export type SceneLightInput = {
 };
 
 /**
- * Wallpaper Engine authors effect-quad control points with a top-left UV
- * origin. Three's PlaneGeometry (also the quad used by the generic WPE
- * executor) exposes bottom-left UVs.  Keep this conversion at the ABI
- * boundary rather than in a perspective-effect special case: any package
- * shader declaring the standard g_Point0..3 interface receives the same
- * coordinates as the legacy off-screen pipeline.
+ * Effect-quad control points are consumed in the same UV basis as the
+ * package shader's `a_TexCoord`.  The legacy composition material already
+ * feeds its PlaneGeometry UVs to the shader without an origin conversion;
+ * doing an extra Y flip only in the graph path makes perspective procedural
+ * effects (notably scene-composite clouds) disagree with legacy.  Preserve
+ * the authored coordinates at the shared ABI boundary.
  */
 export function wpeEffectQuadPointToThreeUv(value: unknown): unknown {
   const parts = Array.isArray(value)
     ? value.map(Number)
     : typeof value === "string" ? value.trim().split(/[\s,]+/).map(Number) : [];
   if (parts.length < 2 || !Number.isFinite(parts[0]) || !Number.isFinite(parts[1])) return value;
-  return [parts[0], 1 - parts[1]];
+  return [parts[0], parts[1]];
 }
 
 /**
@@ -45,7 +45,7 @@ export function wpeEffectQuadPointToThreeUv(value: unknown): unknown {
  * reported through `unimplementedKinds` — the backend never falls back to the
  * legacy effect-name pipeline.
  */
-export const GRAPH_BACKEND_PASS_KINDS = new Set(["copy", "base-texture", "tint", "opacity", "solid-color", "final-composite", "color-blend", "lut-color-grade", "scene-capture", "wpe-shader", "refraction", "water-flow", "perspective", "procedural-worley", "multi-stage-wave", "effect-compose", "color-convert"]);
+export const GRAPH_BACKEND_PASS_KINDS = new Set(["copy", "base-texture", "tint", "opacity", "solid-color", "final-composite", "color-blend", "particle-sprite", "particle-refract", "lut-color-grade", "scene-capture", "wpe-shader", "refraction", "water-flow", "perspective", "procedural-worley", "multi-stage-wave", "iris", "opacity-effect", "pulse", "spin", "fisheye", "uv-displacement", "water-ripple", "scroll", "shake", "effect-compose", "color-convert"]);
 
 /**
  * An unavailable processor can honestly preserve its input, but a generator
@@ -63,7 +63,13 @@ export function unimplementedPassFallback(kind: string): "transparent" | "passth
  * names from the compiler but execute the package's own .vert/.frag, never a
  * hand-written effect-name material.
  */
-const WPE_PROGRAM_KINDS = new Set(["wpe-shader", "refraction", "water-flow", "perspective", "procedural-worley", "multi-stage-wave"]);
+const WPE_PROGRAM_KINDS = new Set([
+  "wpe-shader", "refraction", "water-flow", "perspective", "procedural-worley", "multi-stage-wave",
+  // These are compiler-gated, standard WPE shader profiles.  They share the
+  // exact same RawShaderMaterial ABI as package effects; no name-specific
+  // renderer is introduced here.
+  "iris", "opacity-effect", "pulse", "spin", "fisheye", "uv-displacement", "water-ripple", "scroll", "shake",
+]);
 
 /**
  * Multi-stage-wave stores every authored stage as ordinary material
@@ -87,6 +93,10 @@ export type ResourceGraphBackendHost = {
   sceneTimeSeconds(): number;
   nodeTexture(nodeId: string): THREE.Texture | undefined;
   nodeMesh(nodeId: string): THREE.Mesh | undefined;
+  /** Generic-particle GPU primitive prepared by SceneRuntime's preset loader.
+   * The graph backend owns only its accumulator pass; it never dispatches an
+   * effect-name pipeline to render it. */
+  particlePoints?(nodeId: string): THREE.Points<THREE.BufferGeometry, THREE.ShaderMaterial> | undefined;
   registerTarget(target: THREE.WebGLRenderTarget): void;
   userPropertyValues(): Readonly<Record<string, unknown>>;
   updateTransforms(): void;
@@ -124,6 +134,20 @@ const wpeSamplerIndex = (name: string) => {
   const bracket = /\[(\d+)\]$/.exec(name);
   return bracket ? Number(bracket[1]) : undefined;
 };
+
+/**
+ * Wallpaper Engine supplies a very small set of well-known utility textures
+ * even when a material does not list them in its pass texture array.  Keep
+ * this allow-list deliberately closed: package paths and virtual framebuffers
+ * must still resolve from the render graph and fail honestly when absent.
+ */
+export function builtinWpeSamplerDefault(path: string | undefined): "white" | "noise" | "clouds_256" | undefined {
+  const normalized = path?.replaceAll("\\", "/").replace(/^\.\//, "").toLowerCase();
+  if (normalized === "util/white") return "white";
+  if (normalized === "util/noise") return "noise";
+  if (normalized === "util/clouds_256") return "clouds_256";
+  return undefined;
+}
 
 /**
  * Region-capture UV window (exported for tests): the design-space quad bounds
@@ -244,6 +268,8 @@ export class ResourceGraphBackend {
   private readonly designCamera = new THREE.OrthographicCamera(0, 1, 1, 0, 0.1, 20_000);
   private readonly layerScene = new THREE.Scene();
   private readonly layerMeshes = new Map<string, THREE.Mesh>();
+  private readonly particleScene = new THREE.Scene();
+  private readonly particlePoints = new Map<string, THREE.Points<THREE.BufferGeometry, THREE.ShaderMaterial>>();
   private readonly targetPool = new Map<string, THREE.WebGLRenderTarget[]>();
   private readonly targetsByResource = new Map<string, THREE.WebGLRenderTarget>();
   private readonly chainByResource = new Map<string, ChainState>();
@@ -448,6 +474,9 @@ export class ResourceGraphBackend {
   private sceneOutputSlots = 0;
   private sceneOutputBytes = 0;
   private firstEffectFailure?: Record<string, unknown>;
+  /** First failure for every effect instance, retained across later frames so
+   * acceptance reports do not lose the original cause to replayedFallback. */
+  private readonly effectFailuresByKey = new Map<string, Record<string, unknown>>();
   private readonly resourceKindById = new Map<string, RenderResourceIR["kind"]>();
   private readonly passByOutput = new Map<string, RenderPassIR>();
   private readonly lightingProfileByNode = new Map<string, { lighting: boolean; reflection: boolean }>();
@@ -489,6 +518,7 @@ export class ResourceGraphBackend {
     this.failedEffectKeys.clear();
     this.failedEffectFallbacks.clear();
     this.firstEffectFailure = undefined;
+    this.effectFailuresByKey.clear();
     for (const resource of graph.resources) this.resourceKindById.set(resource.id, resource.kind);
     {
       const sceneSlots = new Set<number>();
@@ -537,7 +567,7 @@ export class ResourceGraphBackend {
    */
   async prepareSamplers(graph: RenderGraphIR): Promise<void> {
     const loader = new THREE.TextureLoader();
-    const paths = new Map<string, { flipY: boolean }>();
+    const paths = new Map<string, { flipY: boolean; lutTable: boolean }>();
     for (const pass of graph.passes) {
       if (!GRAPH_BACKEND_PASS_KINDS.has(pass.kind)) continue;
       for (const sampler of pass.samplers) {
@@ -545,16 +575,31 @@ export class ResourceGraphBackend {
         // LUT atlases are data tables: the shader's tile rows start at the
         // image's top row (verified against the CPU reference on fixture-3),
         // so they must not be flipped at upload.
-        paths.set(sampler.textureId, { flipY: pass.kind !== "lut-color-grade" });
+        const existing = paths.get(sampler.textureId);
+        const lutTable = pass.kind === "lut-color-grade";
+        // One converted TEX can be referenced by more than one pass. LUT
+        // semantics win for the shared upload: its atlas is a display-space
+        // colour table, not a raw auxiliary map.
+        paths.set(sampler.textureId, {
+          flipY: lutTable ? false : (existing?.flipY ?? true),
+          lutTable: existing?.lutTable === true || lutTable,
+        });
       }
     }
-    await Promise.all([...paths].map(async ([path, { flipY }]) => {
+    await Promise.all([...paths].map(async ([path, { flipY, lutTable }]) => {
       if (this.samplerTextures.has(path.toLowerCase())) return;
       const url = this.host.artifactUrl(path);
       if (!url) return;
       try {
         const texture = await loader.loadAsync(url);
         texture.flipY = flipY;
+        // `createSceneLutMaterial` in the legacy backend uploads the same
+        // converted atlas as sRGB.  Keeping this NoColorSpace in graph made
+        // the LUT sample encoded table values as linear light, visibly
+        // lifting the dark scene and pushing it cyan.  This is intentionally
+        // limited to compiler-verified lut-color-grade samplers; normal and
+        // flow/normal data textures remain uncoloured.
+        if (lutTable) texture.colorSpace = THREE.SRGBColorSpace;
         texture.minFilter = THREE.LinearFilter;
         texture.magFilter = THREE.LinearFilter;
         texture.generateMipmaps = false;
@@ -751,6 +796,10 @@ export class ResourceGraphBackend {
    */
   get effectFailure(): Record<string, unknown> | undefined {
     return this.firstEffectFailure;
+  }
+
+  get effectFailures(): Record<string, unknown>[] {
+    return [...this.effectFailuresByKey.values()];
   }
 
   private debugStates: Record<string, unknown>[] = [];
@@ -1078,7 +1127,73 @@ export class ResourceGraphBackend {
     return Object.entries(uniform.requires ?? {}).every(([name, expected]) => program.defines[name] === expected);
   }
 
-  private textureForWpeSampler(pass: RenderPassIR, index: number, inputChain: ChainState | undefined): { texture: THREE.Texture; origin: string; uvScale?: [number, number] } | undefined {
+  private builtinWpeSamplerTexture(defaultPath: string | undefined): { texture: THREE.Texture; origin: string } | undefined {
+    const builtin = builtinWpeSamplerDefault(defaultPath);
+    if (!builtin) return undefined;
+    const key = `__nanomusic_builtin_${builtin}`;
+    const existing = this.samplerTextures.get(key);
+    if (existing) return { texture: existing, origin: `builtin:util/${builtin}` };
+    const size = builtin === "clouds_256" ? 256 : builtin === "noise" ? 64 : 1;
+    const data = new Uint8Array(size * size * 4);
+    // A fixed xorshift stream makes utility textures stable across reset and
+    // capture runs. They are data textures, not color-managed images.
+    let state = 0x6d2b79f5;
+    for (let pixel = 0; pixel < size * size; pixel += 1) {
+      state ^= state << 13;
+      state ^= state >>> 17;
+      state ^= state << 5;
+      const value = builtin === "white" ? 255 : state >>> 24;
+      const offset = pixel * 4;
+      data[offset] = value;
+      data[offset + 1] = value;
+      data[offset + 2] = value;
+      data[offset + 3] = 255;
+    }
+    if (builtin === "clouds_256") {
+      // WE's clouds utility is a smooth scalar field, unlike util/noise.
+      // Blur the deterministic seed field in-place with a small wrapped box
+      // filter so gradient-mask consumers retain an authored-looking soft
+      // transition rather than receiving arbitrary high-frequency speckles.
+      const source = data.slice();
+      for (let y = 0; y < size; y += 1) {
+        for (let x = 0; x < size; x += 1) {
+          let total = 0;
+          for (let oy = -3; oy <= 3; oy += 1) {
+            for (let ox = -3; ox <= 3; ox += 1) {
+              const sx = (x + ox + size) % size;
+              const sy = (y + oy + size) % size;
+              total += source[(sy * size + sx) * 4]!;
+            }
+          }
+          const offset = (y * size + x) * 4;
+          const value = Math.round(total / 49);
+          data[offset] = value;
+          data[offset + 1] = value;
+          data[offset + 2] = value;
+        }
+      }
+    }
+    const texture = new THREE.DataTexture(data, size, size, THREE.RGBAFormat, THREE.UnsignedByteType);
+    texture.name = key;
+    texture.colorSpace = THREE.NoColorSpace;
+    texture.flipY = false;
+    texture.wrapS = THREE.RepeatWrapping;
+    texture.wrapT = THREE.RepeatWrapping;
+    texture.minFilter = THREE.LinearFilter;
+    texture.magFilter = THREE.LinearFilter;
+    texture.generateMipmaps = false;
+        texture.needsUpdate = true;
+    this.samplerTextures.set(key, texture);
+    this.host.registerTexture(texture);
+    return { texture, origin: `builtin:util/${builtin}` };
+  }
+
+  private textureForWpeSampler(
+    pass: RenderPassIR,
+    index: number,
+    inputChain: ChainState | undefined,
+    defaultPath?: string,
+  ): { texture: THREE.Texture; origin: string; uvScale?: [number, number] } | undefined {
     const boundResource = pass.binds?.find((bind) => bind.index === index)?.resourceId;
     if (boundResource) {
       const boundChain = this.resolveChain(boundResource);
@@ -1101,13 +1216,17 @@ export class ResourceGraphBackend {
       }
       const texture = this.samplerTextures.get(byBracket.textureId.toLowerCase());
       if (texture) return { texture, origin: `sampler:${byBracket.textureId} (${byBracket.name})`, uvScale: byBracket.uvScale };
+      // An explicitly authored sampler never falls through to a shader
+      // metadata default.  Doing so would silently replace a missing virtual
+      // framebuffer with util/white and hide a broken resource edge.
+      return undefined;
     }
     // g_Texture0 without an explicit bind/sampler is the immutable effect
     // input (`previous`). Positional fallback is deliberately absent: when the
     // pass only declares auxiliary textures (normal map at [1]), guessing by
     // array position would bind that map as the main image.
     if (index === 0 && inputChain) return { texture: inputChain.texture, origin: `previous:${pass.inputs[0] ?? ""}` };
-    return undefined;
+    return this.builtinWpeSamplerTexture(defaultPath);
   }
 
   /** Classify the pass from its shader ABI, independent of effect names. */
@@ -1195,7 +1314,7 @@ export class ResourceGraphBackend {
       if (!slot) continue;
       if (!this.wpeUniformEnabled(program, uniform)) continue;
       const index = Number(slot[1]);
-      const resolved = this.textureForWpeSampler(pass, index, inputChain);
+      const resolved = this.textureForWpeSampler(pass, index, inputChain, uniform.textureDefault);
       if (!resolved) {
         return { error: `sampler-missing:${uniform.name}`, failedSampler: { name: uniform.name, property: uniform.property }, bindings };
       }
@@ -1471,7 +1590,16 @@ export class ResourceGraphBackend {
       case "water-flow":
       case "perspective":
       case "procedural-worley":
-      case "multi-stage-wave": {
+      case "multi-stage-wave":
+      case "iris":
+      case "opacity-effect":
+      case "pulse":
+      case "spin":
+      case "fisheye":
+      case "uv-displacement":
+      case "water-ripple":
+      case "scroll":
+      case "shake": {
         if (!pass.output) {
           record({ error: "shader-output-missing" });
           return;
@@ -1501,14 +1629,22 @@ export class ResourceGraphBackend {
           this.failedEffectFallbacks.set(effectKey, fallback);
           this.applyWpeFailureFallback(pass.output, target, inputChain, fallback);
           this.skippedKinds.add("wpe-shader");
+          const failure = {
+            effectKey,
+            passId: pass.id,
+            kind: pass.kind,
+            error: result.error,
+            sampler: result.failedSampler?.name,
+            property: result.failedSampler?.property,
+            effect: pass.sourceEffectPath,
+            shaderPaths: pass.sourceShaderPaths,
+            fallback,
+          };
+          this.effectFailuresByKey.set(effectKey, failure);
           if (!this.firstEffectFailure) {
             this.firstEffectFailure = {
-              passId: pass.id,
+              ...failure,
               sampler: result.failedSampler?.name ?? result.error,
-              property: result.failedSampler?.property,
-              effect: pass.sourceEffectPath,
-              shaderPaths: pass.sourceShaderPaths,
-              fallback,
             };
           }
           record({ error: result.error, fallback, shaderPaths: pass.sourceShaderPaths, wpeBindings: result.bindings });
@@ -1534,6 +1670,19 @@ export class ResourceGraphBackend {
             error: !layerChain ? "layer-chain-missing" : !sceneTexture ? "scene-chain-missing" : "mesh-missing",
             meshFound: Boolean(sourceMesh),
           });
+          return;
+        }
+        // effectpassthrough/color-blend still belongs to the authored image
+        // layer.  Unlike scene-composite meshes (which legacy deliberately
+        // keeps hidden until its capture draw), an image mesh's own visible
+        // flag is its evaluated visibility contract.  Rendering it
+        // unconditionally here resurrects script/animation-hidden glow
+        // layers and can brighten the entire SceneColor accumulator.
+        let visible = sourceMesh.visible;
+        for (let parent = sourceMesh.parent; visible && parent; parent = parent.parent) visible = parent.visible;
+        if (!visible) {
+          record({ skipped: "layer-hidden", meshFound: true });
+          if (pass.output && sceneChain) this.chainByResource.set(pass.output, sceneChain);
           return;
         }
         const layerTarget = this.acquireTarget({
@@ -1640,6 +1789,101 @@ export class ResourceGraphBackend {
         this.chainByResource.set(pass.output, { texture: target.texture, color: [1, 1, 1], alpha: 1 });
         if (pass.output) this.drawnResources.add(pass.output);
         record({ from, to, inputTexture: this.textureInfo(texture) });
+        return;
+      }
+      case "particle-sprite":
+      case "particle-refract": {
+        // Particle presets already have a generic GPU primitive (Points + a
+        // data-driven sprite/trail material) prepared by SceneRuntime.  The
+        // graph owns where it is composited: copy the immutable lower
+        // scene:color into this SSA output, then render exactly this one
+        // particle system on top.  This is intentionally not a callback to
+        // the legacy scene-composition/effect-name pipeline.
+        const sceneChain = this.resolveChain(pass.inputs[0]);
+        const sceneTexture = sceneChain?.texture ?? (pass.inputs[0] ? this.targetsByResource.get(pass.inputs[0])?.texture : undefined);
+        const sourcePoints = pass.nodeId ? this.host.particlePoints?.(pass.nodeId) : undefined;
+        if (sceneTexture) {
+          this.blitMaterial.uniforms.uMap.value = this.feedbackSafeSource(sceneTexture, target, pass.id);
+          (this.blitMaterial.uniforms.uUvScale.value as THREE.Vector2).set(1, 1);
+          (this.blitMaterial.uniforms.uUvOffset.value as THREE.Vector2).set(0, 0);
+          this.drawFullscreen(this.blitMaterial, target, false);
+        } else {
+          this.host.renderer.setRenderTarget(target);
+          this.host.renderer.setClearColor(0x000000, 0);
+          this.host.renderer.clear(true, false, false);
+        }
+        if (pass.output) this.chainByResource.set(pass.output, { texture: target.texture, color: [1, 1, 1], alpha: 1 });
+        if (pass.output) this.drawnResources.add(pass.output);
+        if (!sourcePoints) {
+          // A missing runtime Points object is actionable only when the
+          // capture report preserves the authored material interface.  Do not
+          // reduce this to a generic renderer failure: P1 needs to distinguish
+          // an absent converted texture from an unsupported material profile.
+          const preset = pass.constants.preset as { maxCount?: unknown; rate?: unknown; renderer?: { kind?: unknown } } | undefined;
+          record({
+            error: "particle-points-missing",
+            sceneTexture: this.textureInfo(sceneTexture),
+            particleSource: {
+              nodeId: pass.nodeId,
+              materialPath: pass.sourceMaterialPath,
+              shader: pass.sourceShader,
+              samplers: pass.samplers.map((sampler) => ({ name: sampler.name, textureId: sampler.textureId, colorSpace: sampler.colorSpace, alphaMode: sampler.alphaMode })),
+              preset: preset && { maxCount: preset.maxCount, rate: preset.rate, renderer: preset.renderer?.kind },
+            },
+          });
+          return;
+        }
+        let visible = sourcePoints.visible;
+        for (let parent = sourcePoints.parent; visible && parent; parent = parent.parent) visible = parent.visible;
+        if (!visible || sourcePoints.geometry.drawRange.count <= 0) {
+          record({ skipped: !visible ? "particle-hidden" : "particle-empty", sceneTexture: this.textureInfo(sceneTexture), activeVertices: sourcePoints.geometry.drawRange.count });
+          return;
+        }
+        let points = this.particlePoints.get(pass.nodeId!);
+        if (!points || points.geometry !== sourcePoints.geometry || points.material !== sourcePoints.material) {
+          points?.removeFromParent();
+          points = new THREE.Points(sourcePoints.geometry, sourcePoints.material);
+          points.matrixAutoUpdate = false;
+          points.matrixWorldAutoUpdate = false;
+          points.frustumCulled = false;
+          this.particlePoints.set(pass.nodeId!, points);
+          this.particleScene.add(points);
+        }
+        for (const other of this.particlePoints.values()) other.visible = other === points;
+        points.matrix.copy(sourcePoints.matrixWorld);
+        points.matrixWorld.copy(sourcePoints.matrixWorld);
+        const material = sourcePoints.material;
+        material.uniforms.uViewportScale.value = target.height / Math.max(1, this.host.designSize()[1]);
+        material.uniforms.uViewport.value.set(target.width, target.height);
+        let refractionTexture: THREE.Texture | undefined;
+        if (pass.kind === "particle-refract") {
+          // The particle shader samples SceneColor. It must read a snapshot,
+          // never the output framebuffer currently being written.
+          const scratch = this.acquireTarget({ id: `particle-refract:${pass.id}`, width: target.width, height: target.height } as RenderResourceIR);
+          this.blitMaterial.uniforms.uMap.value = target.texture;
+          (this.blitMaterial.uniforms.uUvScale.value as THREE.Vector2).set(1, 1);
+          (this.blitMaterial.uniforms.uUvOffset.value as THREE.Vector2).set(0, 0);
+          this.drawFullscreen(this.blitMaterial, scratch, false);
+          this.feedbackScratchTargets.push(scratch);
+          refractionTexture = scratch.texture;
+          material.uniforms.uSceneColor.value = refractionTexture;
+        }
+        const renderer = this.host.renderer;
+        const previousAutoClear = renderer.autoClear;
+        renderer.autoClear = false;
+        renderer.setRenderTarget(target);
+        renderer.render(this.particleScene, this.designCamera);
+        renderer.autoClear = previousAutoClear;
+        record({
+          drewParticle: true,
+          refract: pass.kind === "particle-refract" || undefined,
+          sceneTexture: this.textureInfo(sceneTexture),
+          spriteTexture: this.textureInfo(material.uniforms.uMap.value as THREE.Texture | undefined),
+          normalTexture: this.textureInfo(material.uniforms.uNormalMap.value as THREE.Texture | undefined),
+          sceneSnapshot: this.textureInfo(refractionTexture),
+          activeVertices: sourcePoints.geometry.drawRange.count,
+          matrixElements: [...sourcePoints.matrixWorld.elements].map((value) => Math.round(value * 1000) / 1000),
+        });
         return;
       }
       case "final-composite": {
