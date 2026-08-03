@@ -23,6 +23,9 @@ export type TextureArtifact = {
   id: string;
   url: string;
   channelUrl?: string;
+  /** `url` is an extracted single-channel preview rather than an RGBA display
+   * preview.  It is safe as a particle alpha mask, never as a generic image. */
+  channelFallback?: boolean;
   colorSpace: string;
 };
 
@@ -170,6 +173,9 @@ type RuntimeParticleNode = {
   stretches: Float32Array<ArrayBuffer>;
   activeCount: number;
   spawnAccumulator: number;
+  /** Per-system deterministic PRNG state. Acceptance seeks reproduce the
+   * exact same particle field after reset, not a merely similar random one. */
+  randomState: number;
 };
 
 type RuntimeGroupNode = { source: GroupNodeIR; root: THREE.Object3D };
@@ -467,6 +473,8 @@ export class SceneRuntime {
    * genericimage and WPE uniform adapters. */
   private readonly lightNodes = new Map<string, RuntimeLightNode>();
   private readonly particleNodes = new Map<string, RuntimeParticleNode>();
+  /** Fractional fixed-step time retained between render frames. */
+  private particleSimulationRemainderSeconds = 0;
   private readonly audioNodes = new Map<string, RuntimeAudioNode>();
   private readonly textures = new Set<THREE.Texture>();
   private readonly renderTargets = new Set<THREE.WebGLRenderTarget>();
@@ -500,6 +508,9 @@ export class SceneRuntime {
   });
   private sceneLayerTarget: THREE.WebGLRenderTarget | undefined;
   private sceneBlendScratchTarget: THREE.WebGLRenderTarget | undefined;
+  /** Opt-in acceptance evidence for legacy SceneColor operations. */
+  private recordLegacyCompositionDumps = false;
+  private legacyCompositionDumps: { resourceId: string; width: number; height: number; pixels: Uint8Array }[] = [];
   private readonly sceneBlendScene = new THREE.Scene();
   private readonly sceneBlendMaterial = new THREE.ShaderMaterial({
     uniforms: {
@@ -1848,6 +1859,7 @@ export class SceneRuntime {
     for (const node of particleNodes) {
       try {
         let spriteTexture: THREE.Texture | undefined;
+        let spriteIsAlphaMask = false;
         let normalTexture: THREE.Texture | undefined;
         let skipParticle = false;
         if (!node.textureId && node.fallbackShape === "skip") {
@@ -1869,7 +1881,9 @@ export class SceneRuntime {
             if (!spriteTexture) {
               try {
                 spriteTexture = await awaitLoad(loader.loadAsync(artifact.url));
-                spriteTexture.colorSpace = artifact.colorSpace === "linear" ? THREE.LinearSRGBColorSpace : THREE.SRGBColorSpace;
+                spriteTexture.colorSpace = artifact.channelFallback
+                  ? THREE.NoColorSpace
+                  : artifact.colorSpace === "linear" ? THREE.LinearSRGBColorSpace : THREE.SRGBColorSpace;
                 spriteTexture.minFilter = THREE.LinearFilter;
                 spriteTexture.magFilter = THREE.LinearFilter;
                 spriteTexture.generateMipmaps = false;
@@ -1883,6 +1897,15 @@ export class SceneRuntime {
                   diagnostics.push({ code: "ParticleTextureLoadFailed", severity: "warning", nodeId: node.id, message: `粒子 Sprite ${node.textureId} 加载失败，将使用语义化降级：${String(error)}` });
                 }
               }
+            }
+            spriteIsAlphaMask = artifact.channelFallback === true;
+            if (spriteIsAlphaMask) {
+              diagnostics.push({
+                code: "ParticleTextureChannelFallback",
+                severity: "warning",
+                nodeId: node.id,
+                message: `粒子 Sprite ${node.textureId} 没有 RGBA 预览，已使用已验证的 R 通道作为 alpha 遮罩；颜色仍取粒子预设。`,
+              });
             }
           }
         }
@@ -1912,7 +1935,7 @@ export class SceneRuntime {
           }
         }
         if (skipParticle) continue;
-        this.particleNodes.set(node.id, this.createParticleNode(node, spriteTexture, normalTexture));
+        this.particleNodes.set(node.id, this.createParticleNode(node, spriteTexture, normalTexture, spriteIsAlphaMask));
       } catch (error) {
         diagnostics.push({ code: "ParticleRuntimeFailed", severity: "warning", nodeId: node.id, message: `粒子节点 ${node.name ?? node.id} 创建失败：${String(error)}` });
       }
@@ -2000,6 +2023,7 @@ export class SceneRuntime {
       designSize: () => this.designSize,
       nodeTexture: (nodeId) => this.nodes.get(nodeId)?.texture,
       nodeMesh: (nodeId) => this.nodes.get(nodeId)?.mesh ?? this.generatedNodes.get(nodeId)?.mesh,
+      particlePoints: (nodeId) => this.particleNodes.get(nodeId)?.points,
       registerTarget: (target) => { this.renderTargets.add(target); },
       userPropertyValues: () => this.userPropertyValues,
       updateTransforms: () => { this.scene.updateMatrixWorld(true); },
@@ -2658,6 +2682,7 @@ export class SceneRuntime {
         unimplementedKinds: this.graphBackend.unimplementedKinds,
         passStates: this.graphBackend.passDebugStates,
         effectFailure: this.graphBackend.effectFailure,
+        effectFailures: this.graphBackend.effectFailures,
         gpuMemory: this.graphBackend.gpuMemory,
         criticalOutputCoverage: this.graphBackend.criticalOutputCoverage,
       }
@@ -2693,6 +2718,14 @@ export class SceneRuntime {
     if (this.graphBackend) this.graphBackend.recordPassDumps = enabled;
   }
 
+  /** Captures only legacy SceneColor blend boundaries when explicitly asked
+   * for pass dumps. This lets acceptance compare the two backends at the
+   * first framebuffer operation without making routine captures noisy. */
+  setLegacyCompositionDumpRecording(enabled: boolean) {
+    this.recordLegacyCompositionDumps = enabled;
+    this.legacyCompositionDumps = [];
+  }
+
   /**
    * Deterministic single frame at an absolute scene time (acceptance capture
    * only). Evaluates all time-driven state (timelines, puppet clocks, shader
@@ -2716,12 +2749,9 @@ export class SceneRuntime {
    */
   resetSimulationState() {
     this.elapsedSeconds = 0;
+    this.particleSimulationRemainderSeconds = 0;
     this.graphBackend?.resetHistory();
-    for (const node of this.particleNodes.values()) {
-      node.activeCount = 0;
-      node.spawnAccumulator = 0;
-      node.points.geometry.setDrawRange(0, 0);
-    }
+    for (const node of this.particleNodes.values()) this.resetParticleNode(node);
   }
 
   /** Per-pass graph target pixels for acceptance debugging (graph backend only). */
@@ -2730,12 +2760,31 @@ export class SceneRuntime {
       .map(({ resourceId, target, pixels }) => ({ resourceId, width: target.width, height: target.height, pixels })) ?? [];
   }
 
+  /**
+   * Read the pre-presentation composite.  Keeping this separate from the
+   * canvas capture makes a colour-boundary mismatch diagnosable: if this
+   * target agrees between backends but the canvas does not, the fault is in
+   * final presentation rather than in the scene/pass graph.
+   */
+  dumpFinalCompositeTarget(): { width: number; height: number; pixels: Uint8Array } | undefined {
+    const target = this.finalCompositeTarget;
+    if (!target || !this.hasUsableContext()) return undefined;
+    const pixels = new Uint8Array(target.width * target.height * 4);
+    this.renderer.readRenderTargetPixels(target, 0, 0, target.width, target.height, pixels);
+    return { width: target.width, height: target.height, pixels };
+  }
+
+  dumpLegacyCompositionTargets(): { resourceId: string; width: number; height: number; pixels: Uint8Array }[] {
+    return this.legacyCompositionDumps.map((dump) => ({ ...dump, pixels: dump.pixels.slice() }));
+  }
+
   render(force = false) {
     // `setPlaying(false)` is only meaningful if *all* later paths retain the
     // already-presented composite. ResizeObserver and DEV trace readback used
     // to bypass that promise and redraw a newly-mutated, paused graph.
     if (!force && this.initialCompositeReady && !this.playing) return;
     if (!this.hasUsableContext()) return;
+    if (this.renderBackendId === "legacy-node-pipeline") this.legacyCompositionDumps = [];
     if (this.debug) {
       this.debugRoot.traverse((object) => {
         if (object instanceof THREE.BoxHelper) object.update();
@@ -2765,11 +2814,12 @@ export class SceneRuntime {
     // retains its default framebuffer after an rAF stops.
     const finalCompositeTarget = this.ensureFinalCompositeTarget();
     if (useGraphBackend) {
-      // Graph targets hold the WPE chain's display-referred bytes in RGBA8.
-      // Decode them explicitly before MeshBasic's normal canvas encoding;
-      // changing RenderTarget.colorSpace after allocation does not change its
-      // WebGL internal format or sampling semantics.
-      this.setFinalCompositeDecodeSrgb(true);
+      // Both backends keep display-referred RGBA8 bytes in the final target.
+      // The MeshBasic presentation draw already receives the same renderer
+      // output transform as legacy; decoding here would cancel that transform
+      // and make graph visibly darker.  This is verified by the acceptance
+      // final-composite snapshots, not inferred from texture metadata.
+      this.setFinalCompositeDecodeSrgb(false);
       this.graphBackend!.renderFrame(finalCompositeTarget);
     } else {
       this.setFinalCompositeDecodeSrgb(false);
@@ -2862,6 +2912,16 @@ export class SceneRuntime {
           : undefined;
         if (generated?.source.kind === "scene-composite") {
           if (!generated.root.visible) continue;
+          if (this.recordLegacyCompositionDumps) {
+            const pixels = new Uint8Array(finalTarget.width * finalTarget.height * 4);
+            this.renderer.readRenderTargetPixels(finalTarget, 0, 0, finalTarget.width, finalTarget.height, pixels);
+            this.legacyCompositionDumps.push({
+              resourceId: `legacy:scene-color:before:${node.id}`,
+              width: finalTarget.width,
+              height: finalTarget.height,
+              pixels,
+            });
+          }
           // Preserve the lower-layer accumulator before making the capture
           // mesh visible. Sampling FinalComposite directly here would be an
           // undefined same-pass framebuffer feedback loop.
@@ -2878,6 +2938,16 @@ export class SceneRuntime {
           generated.mesh.visible = true;
           this.renderer.setRenderTarget(finalTarget);
           this.renderer.render(this.scene, this.camera);
+          if (this.recordLegacyCompositionDumps) {
+            const pixels = new Uint8Array(finalTarget.width * finalTarget.height * 4);
+            this.renderer.readRenderTargetPixels(finalTarget, 0, 0, finalTarget.width, finalTarget.height, pixels);
+            this.legacyCompositionDumps.push({
+              resourceId: `legacy:scene-color:after:${node.id}`,
+              width: finalTarget.width,
+              height: finalTarget.height,
+              pixels,
+            });
+          }
           continue;
         }
         node.mesh.visible = authoredVisible;
@@ -2905,6 +2975,16 @@ export class SceneRuntime {
         this.renderer.setRenderTarget(finalTarget);
         this.renderer.clear(true, false, false);
         this.renderer.render(this.sceneTargetCopyScene, this.finalCompositeCamera);
+        if (this.recordLegacyCompositionDumps) {
+          const pixels = new Uint8Array(finalTarget.width * finalTarget.height * 4);
+          this.renderer.readRenderTargetPixels(finalTarget, 0, 0, finalTarget.width, finalTarget.height, pixels);
+          this.legacyCompositionDumps.push({
+            resourceId: `legacy:scene-color:after:${node.id}`,
+            width: finalTarget.width,
+            height: finalTarget.height,
+            pixels,
+          });
+        }
       }
       // Debug helpers are not authored Scene layers and are composited last.
       hideImages();
@@ -3449,7 +3529,19 @@ export class SceneRuntime {
       const position = evaluateProperty(runtimeParticle.source.position, this.elapsedSeconds, this.userPropertyValues);
       runtimeParticle.points.position.set(position[0], position[1], position[2]);
     }
-    if (deltaSeconds > 0) this.updateParticles(deltaSeconds);
+    if (deltaSeconds > 0) this.advanceParticleSimulation(deltaSeconds);
+  }
+
+  /** Fixed step prevents capture cadence from changing spawn/respawn order.
+   * Keep catch-up bounded so a tab returning after a long suspension cannot
+   * monopolise the renderer for minutes. */
+  private advanceParticleSimulation(deltaSeconds: number) {
+    const stepSeconds = 1 / 60;
+    const maxSteps = 600; // ten seconds of deterministic catch-up per frame
+    this.particleSimulationRemainderSeconds += Math.min(Math.max(0, deltaSeconds), 10);
+    const steps = Math.min(maxSteps, Math.floor(this.particleSimulationRemainderSeconds / stepSeconds + 1e-8));
+    for (let index = 0; index < steps; index += 1) this.updateParticles(stepSeconds);
+    this.particleSimulationRemainderSeconds = Math.max(0, this.particleSimulationRemainderSeconds - steps * stepSeconds);
   }
 
   /**
@@ -3593,7 +3685,7 @@ export class SceneRuntime {
     return target;
   }
 
-  private createParticleNode(source: ParticleNodeIR, spriteTexture?: THREE.Texture, normalTexture?: THREE.Texture): RuntimeParticleNode {
+  private createParticleNode(source: ParticleNodeIR, spriteTexture?: THREE.Texture, normalTexture?: THREE.Texture, spriteIsAlphaMask = false): RuntimeParticleNode {
     const count = source.preset.maxCount;
     const positions = new Float32Array(count * 3);
     const basePositions = new Float32Array(count * 3);
@@ -3633,13 +3725,17 @@ export class SceneRuntime {
         uBrightness: { value: materialOverbright },
         uMap: { value: spriteTexture ?? null },
         uUseMap: { value: spriteTexture ? 1 : 0 },
+        uMapIsAlphaMask: { value: spriteIsAlphaMask ? 1 : 0 },
         uNormalMap: { value: normalTexture ?? null },
         uUseRefraction: { value: normalTexture ? 1 : 0 },
         uSceneColor: { value: null },
         uViewport: { value: new THREE.Vector2(1, 1) },
         uRefractAmount: { value: Math.max(0, Number(source.material?.constants.ui_editor_properties_refract_amount ?? 0.05)) },
         uAtlasGrid: { value: new THREE.Vector2(source.sequence?.columns ?? 1, source.sequence?.rows ?? 1) },
-        uTrailMode: { value: source.preset.renderer.kind === "sprite-trail" ? 1 : 0 },
+        // A missing, recognised global lightning mask is represented by the
+        // same bounded primitive as a SpriteTrail.  This remains a visible
+        // semantic fallback, not a claim that the absent artwork was loaded.
+        uTrailMode: { value: source.preset.renderer.kind === "sprite-trail" || source.fallbackShape === "soft-trail" ? 1 : 0 },
       },
       vertexShader: `
         attribute vec3 particleColor;
@@ -3678,6 +3774,7 @@ export class SceneRuntime {
         uniform sampler2D uNormalMap;
         uniform sampler2D uSceneColor;
         uniform float uUseMap;
+        uniform float uMapIsAlphaMask;
         uniform float uUseRefraction;
         uniform float uRefractAmount;
         uniform vec2 uViewport;
@@ -3700,8 +3797,9 @@ export class SceneRuntime {
           vec2 atlasUv = (vec2(spriteUv.x, 1.0 - spriteUv.y) + vec2(column, uAtlasGrid.y - row - 1.0)) / uAtlasGrid;
           vec4 sprite = texture2D(uMap, atlasUv);
           vec4 normalSample = texture2D(uNormalMap, atlasUv);
-          vec3 spriteColor = mix(vec3(1.0), sprite.rgb, uUseMap);
-          float spriteAlpha = mix(softEdge, sprite.a, uUseMap);
+          vec3 spriteColor = mix(vec3(1.0), mix(sprite.rgb, vec3(1.0), uMapIsAlphaMask), uUseMap);
+          float mapAlpha = mix(sprite.a, sprite.r, uMapIsAlphaMask);
+          float spriteAlpha = mix(softEdge, mapAlpha, uUseMap);
           float outputAlpha = vAlpha * spriteAlpha;
           vec3 outputColor = vColor * spriteColor * uBrightness;
           if (uUseRefraction > 0.5) {
@@ -3741,10 +3839,6 @@ export class SceneRuntime {
     points.visible = evaluateProperty(source.visible, 0, this.userPropertyValues);
     points.renderOrder = source.zIndex;
     points.frustumCulled = false;
-    const averageLifetime = (source.preset.lifetime[0] + source.preset.lifetime[1]) / 2;
-    const activeCount = source.spawnMode === "event-follow"
-      ? 0
-      : Math.min(count, Math.ceil(source.preset.rate * Math.min(source.preset.prewarmSeconds, averageLifetime)));
     const runtime: RuntimeParticleNode = {
       source,
       points,
@@ -3767,69 +3861,93 @@ export class SceneRuntime {
       frameSeeds,
       frames,
       stretches,
-      activeCount,
+      activeCount: 0,
       spawnAccumulator: 0,
+      randomState: particleSeed(source.id),
     };
-    for (let index = 0; index < activeCount; index += 1) {
-      this.spawnParticle(runtime, index, Math.random() * Math.min(source.preset.prewarmSeconds, averageLifetime));
-    }
-    geometry.setDrawRange(0, activeCount);
+    this.resetParticleNode(runtime);
     return runtime;
+  }
+
+  /** Reset one particle system to its authored prewarm state.  This is shared
+   * by initial load and renderAtTime's deterministic rewind. */
+  private resetParticleNode(node: RuntimeParticleNode) {
+    const { preset } = node.source;
+    const averageLifetime = (preset.lifetime[0] + preset.lifetime[1]) / 2;
+    const prewarmSeconds = Math.min(preset.prewarmSeconds, averageLifetime);
+    node.randomState = particleSeed(node.source.id);
+    node.activeCount = node.source.spawnMode === "event-follow"
+      ? 0
+      : Math.min(preset.maxCount, Math.ceil(preset.rate * prewarmSeconds));
+    node.spawnAccumulator = 0;
+    for (let index = 0; index < node.activeCount; index += 1) {
+      this.spawnParticle(node, index, nextParticleRandom(node) * prewarmSeconds);
+    }
+    node.points.geometry.setDrawRange(0, node.activeCount);
+    // `resetSimulationState` mutates the CPU-side typed arrays after this
+    // geometry has already been uploaded.  Without these flags Three keeps
+    // the t=10 VBO contents for the repeated t=0 draw, making the graph
+    // capture non-deterministic even though the PRNG state was rewound.
+    for (const name of ["position", "particleColor", "particleSize", "particleAlpha", "particleRotation", "particleFrame", "particleStretch"]) {
+      const attribute = node.points.geometry.getAttribute(name) as THREE.BufferAttribute | undefined;
+      if (attribute) attribute.needsUpdate = true;
+    }
   }
 
   private spawnParticle(node: RuntimeParticleNode, index: number, initialAge = 0) {
     const { preset } = node.source;
+    const random = () => nextParticleRandom(node);
     const offset = index * 3;
-    const radius = randomBetween(preset.emitterDistance[0], preset.emitterDistance[1]);
-    const angle = Math.random() * Math.PI * 2;
-    let emitterX = preset.emitterOrigin[0] + (preset.emitterShape === "box" ? randomBetween(preset.emitterBox[0][0], preset.emitterBox[1][0]) : Math.cos(angle) * radius);
-    let emitterY = preset.emitterOrigin[1] + (preset.emitterShape === "box" ? randomBetween(preset.emitterBox[0][1], preset.emitterBox[1][1]) : Math.sin(angle) * radius);
-    let emitterZ = preset.emitterOrigin[2] + (preset.emitterShape === "box" ? randomBetween(preset.emitterBox[0][2], preset.emitterBox[1][2]) : 0);
+    const radius = randomBetween(preset.emitterDistance[0], preset.emitterDistance[1], random);
+    const angle = random() * Math.PI * 2;
+    let emitterX = preset.emitterOrigin[0] + (preset.emitterShape === "box" ? randomBetween(preset.emitterBox[0][0], preset.emitterBox[1][0], random) : Math.cos(angle) * radius);
+    let emitterY = preset.emitterOrigin[1] + (preset.emitterShape === "box" ? randomBetween(preset.emitterBox[0][1], preset.emitterBox[1][1], random) : Math.sin(angle) * radius);
+    let emitterZ = preset.emitterOrigin[2] + (preset.emitterShape === "box" ? randomBetween(preset.emitterBox[0][2], preset.emitterBox[1][2], random) : 0);
     if (node.source.spawnMode === "event-follow" && node.source.parentId) {
       const parent = this.particleNodes.get(node.source.parentId);
       if (parent && parent.activeCount > 0) {
-        const parentIndex = Math.min(parent.activeCount - 1, Math.floor(Math.random() * parent.activeCount));
+        const parentIndex = Math.min(parent.activeCount - 1, Math.floor(random() * parent.activeCount));
         const parentOffset = parentIndex * 3;
         emitterX += parent.positions[parentOffset];
         emitterY += parent.positions[parentOffset + 1];
         emitterZ += parent.positions[parentOffset + 2];
       }
     }
-    const lifetime = randomBetween(preset.lifetime[0], preset.lifetime[1]);
+    const lifetime = randomBetween(preset.lifetime[0], preset.lifetime[1], random);
     const age = Math.min(initialAge, lifetime * 0.95);
     node.ages[index] = age;
     node.lifetimes[index] = lifetime;
-    node.phases[index] = Math.random() * Math.PI * 2;
-    node.frequencies[index] = preset.oscillation ? randomBetween(preset.oscillation.frequency[0], preset.oscillation.frequency[1]) : 0;
-    node.oscillationScales[index] = preset.oscillation ? randomBetween(preset.oscillation.scale[0], preset.oscillation.scale[1]) : 0;
-    node.turbulenceSpeeds[index] = preset.turbulence ? randomBetween(preset.turbulence.speed[0], preset.turbulence.speed[1]) : 0;
-    node.rotations[index] = randomBetween(preset.rotation[0], preset.rotation[1]);
-    node.angularVelocities[index] = randomBetween(preset.angularVelocity[0], preset.angularVelocity[1]);
-    node.alphaFrequencies[index] = preset.alphaOscillation ? randomBetween(preset.alphaOscillation.frequency[0], preset.alphaOscillation.frequency[1]) : 0;
-    node.alphaPhases[index] = Math.random() * Math.PI * 2;
-    node.sizeFrequencies[index] = preset.sizeOscillation ? randomBetween(preset.sizeOscillation.frequency[0], preset.sizeOscillation.frequency[1]) : 0;
-    node.sizePhases[index] = Math.random() * Math.PI * 2;
-    node.frameSeeds[index] = node.source.sequence ? Math.floor(Math.random() * node.source.sequence.frameCount) : 0;
+    node.phases[index] = random() * Math.PI * 2;
+    node.frequencies[index] = preset.oscillation ? randomBetween(preset.oscillation.frequency[0], preset.oscillation.frequency[1], random) : 0;
+    node.oscillationScales[index] = preset.oscillation ? randomBetween(preset.oscillation.scale[0], preset.oscillation.scale[1], random) : 0;
+    node.turbulenceSpeeds[index] = preset.turbulence ? randomBetween(preset.turbulence.speed[0], preset.turbulence.speed[1], random) : 0;
+    node.rotations[index] = randomBetween(preset.rotation[0], preset.rotation[1], random);
+    node.angularVelocities[index] = randomBetween(preset.angularVelocity[0], preset.angularVelocity[1], random);
+    node.alphaFrequencies[index] = preset.alphaOscillation ? randomBetween(preset.alphaOscillation.frequency[0], preset.alphaOscillation.frequency[1], random) : 0;
+    node.alphaPhases[index] = random() * Math.PI * 2;
+    node.sizeFrequencies[index] = preset.sizeOscillation ? randomBetween(preset.sizeOscillation.frequency[0], preset.sizeOscillation.frequency[1], random) : 0;
+    node.sizePhases[index] = random() * Math.PI * 2;
+    node.frameSeeds[index] = node.source.sequence ? Math.floor(random() * node.source.sequence.frameCount) : 0;
     node.frames[index] = node.frameSeeds[index];
     node.stretches[index] = 1;
     const hsv = preset.hsvColor ? hsvToRgb(
-      randomBetween(preset.hsvColor.hue[0], preset.hsvColor.hue[1]),
-      randomBetween(preset.hsvColor.saturation[0], preset.hsvColor.saturation[1]),
-      randomBetween(preset.hsvColor.value[0], preset.hsvColor.value[1]),
+      randomBetween(preset.hsvColor.hue[0], preset.hsvColor.hue[1], random),
+      randomBetween(preset.hsvColor.saturation[0], preset.hsvColor.saturation[1], random),
+      randomBetween(preset.hsvColor.value[0], preset.hsvColor.value[1], random),
     ) : undefined;
     for (let axis = 0; axis < 3; axis += 1) {
-      const velocity = randomBetween(preset.velocity[0][axis], preset.velocity[1][axis]);
+      const velocity = randomBetween(preset.velocity[0][axis], preset.velocity[1][axis], random);
       node.velocities[offset + axis] = velocity;
       const emitter = axis === 0 ? emitterX : axis === 1 ? emitterY : emitterZ;
       node.basePositions[offset + axis] = emitter + velocity * age;
       node.positions[offset + axis] = node.basePositions[offset + axis];
       const colorAttribute = node.points.geometry.getAttribute("particleColor") as THREE.BufferAttribute;
-      colorAttribute.array[offset + axis] = hsv?.[axis] ?? randomBetween(preset.color[0][axis], preset.color[1][axis]) / 255;
+      colorAttribute.array[offset + axis] = hsv?.[axis] ?? randomBetween(preset.color[0][axis], preset.color[1][axis], random) / 255;
     }
     const sizeAttribute = node.points.geometry.getAttribute("particleSize") as THREE.BufferAttribute;
     const alphaAttribute = node.points.geometry.getAttribute("particleAlpha") as THREE.BufferAttribute;
     const stretchAttribute = node.points.geometry.getAttribute("particleStretch") as THREE.BufferAttribute;
-    node.baseSizes[index] = randomBetween(preset.size[0], preset.size[1]);
+    node.baseSizes[index] = randomBetween(preset.size[0], preset.size[1], random);
     sizeAttribute.array[index] = node.baseSizes[index];
     alphaAttribute.array[index] = 0;
     stretchAttribute.array[index] = 1;
@@ -5544,9 +5662,40 @@ function roundTrace(value: number) {
   return Number.isFinite(value) ? Math.round(value * 10_000) / 10_000 : 0;
 }
 
-function randomBetween(left: number, right: number) {
+export function particleSeedForId(id: string) {
+  let hash = 2166136261;
+  for (let index = 0; index < id.length; index += 1) hash = Math.imul(hash ^ id.charCodeAt(index), 16777619);
+  // xorshift/LCG generators cannot use zero as their only state.
+  return (hash >>> 0) || 0x6d2b79f5;
+}
+
+function particleSeed(id: string) {
+  return particleSeedForId(id);
+}
+
+function nextParticleRandomState(state: number) {
+  return (Math.imul(state, 1664525) + 1013904223) >>> 0;
+}
+
+function nextParticleRandom(node: RuntimeParticleNode) {
+  node.randomState = nextParticleRandomState(node.randomState);
+  return node.randomState / 0x1_0000_0000;
+}
+
+/** Deterministic PRNG trace used by unit tests and acceptance diagnostics. */
+export function particleRandomTrace(id: string, count: number) {
+  let state = particleSeedForId(id);
+  const values: number[] = [];
+  for (let index = 0; index < Math.max(0, Math.floor(count)); index += 1) {
+    state = nextParticleRandomState(state);
+    values.push(state / 0x1_0000_0000);
+  }
+  return values;
+}
+
+function randomBetween(left: number, right: number, random: () => number = Math.random) {
   const minimum = Math.min(left, right);
-  return minimum + Math.random() * Math.abs(right - left);
+  return minimum + random() * Math.abs(right - left);
 }
 
 function randomWave(age: number, frequency: number, phase: number, scale: [number, number]) {
