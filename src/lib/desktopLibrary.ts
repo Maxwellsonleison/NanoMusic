@@ -22,6 +22,8 @@ export type DesktopLibraryTrack = {
 export type DesktopLibraryFolder = { path: string; available: boolean };
 export type DesktopPlaylist = { id: number; title: string; description: string; coverPath?: string; trackCount: number };
 export type DesktopArtistProfile = { artist: string; imagePath?: string; source?: "lastfm" | "fanart" | "deezer" };
+export type OnlineLyricCandidate = { id: string; source: "netease" | "qq"; title: string; artist: string; album: string; durationMs?: number };
+export type OnlineLyricSearchResult = { source: "netease" | "qq"; candidates: OnlineLyricCandidate[] };
 export type DesktopPlaybackStats = {
   totalPlays: number;
   totalListeningTimeMs: number;
@@ -97,6 +99,18 @@ export async function isDesktopTrackAccessible(path: string) {
 
 export async function loadDesktopTrackLyrics(path: string) {
   return invoke<string | null>("load_track_lyrics", { path });
+}
+
+export async function searchOnlineLyrics(artist: string, title: string, album: string) {
+  return invoke<OnlineLyricSearchResult>("search_online_lyrics", { artist, title, album });
+}
+
+export async function searchMoreOnlineLyrics(artist: string, title: string, album: string) {
+  return invoke<OnlineLyricCandidate[]>("search_more_online_lyrics", { artist, title, album });
+}
+
+export async function downloadOnlineLyrics(path: string, source: OnlineLyricCandidate["source"], songId: string) {
+  return invoke<string>("download_online_lyrics", { path, source, songId });
 }
 
 // Performs one silent, cached MusicBrainz/Cover Art Archive lookup only for a
