@@ -87,6 +87,14 @@ export async function removeDesktopLibraryFolder(directory: string) {
   return invoke<DesktopLibraryTrack[]>("remove_media_directory", { directory });
 }
 
+export async function removeUnavailableDesktopTrack(path: string) {
+  return invoke<DesktopPlaylist[]>("remove_unavailable_library_track", { path });
+}
+
+export async function isDesktopTrackAccessible(path: string) {
+  return invoke<boolean>("is_media_track_accessible", { path });
+}
+
 export async function loadDesktopTrackLyrics(path: string) {
   return invoke<string | null>("load_track_lyrics", { path });
 }

@@ -16,7 +16,7 @@ import { getDemoLyrics, lyricIndexAt, parseLrc } from "./lib/lyrics";
 import { readPreference, writePreference } from "./lib/preferences";
 import { chooseDesktopAudio, isTauriRuntime } from "./lib/nativeDialog";
 import { getLocale, useTranslation, type SupportedLanguage } from "./i18n";
-import { chooseAndScanDesktopDirectory, choosePlaylistCover, createDesktopPlaylist, deleteDesktopPlaylist, desktopMediaUrl, enrichDesktopArtistImage, enrichDesktopTrackMetadata, getDailyRecommendations, getDesktopPlaylistTracks, listDesktopLibrary, listDesktopLibraryFolders, listDesktopPlaylists, loadDesktopTrackLyrics, persistDesktopFavorite, recordDesktopPlayback, removeDesktopLibraryFolder, replaceDesktopPlaylistTracks, syncDesktopLibrary, updateDesktopPlaylist } from "./lib/desktopLibrary";
+import { chooseAndScanDesktopDirectory, choosePlaylistCover, createDesktopPlaylist, deleteDesktopPlaylist, desktopMediaUrl, enrichDesktopArtistImage, enrichDesktopTrackMetadata, getDailyRecommendations, getDesktopPlaylistTracks, isDesktopTrackAccessible, listDesktopLibrary, listDesktopLibraryFolders, listDesktopPlaylists, loadDesktopTrackLyrics, persistDesktopFavorite, recordDesktopPlayback, removeDesktopLibraryFolder, removeUnavailableDesktopTrack, replaceDesktopPlaylistTracks, syncDesktopLibrary, updateDesktopPlaylist } from "./lib/desktopLibrary";
 import type { DesktopLibraryFolder, DesktopLibraryTrack, DesktopPlaylist } from "./lib/desktopLibrary";
 import { chooseAndScanVisualDirectory, listExternalVisualResources, listVisualLibraries, removeVisualLibrary, syncVisualLibraries, visualFileUrl } from "./lib/visualLibrary";
 import type { ExternalVisualResource, VisualLibraryFolder } from "./lib/visualLibrary";
@@ -116,6 +116,10 @@ export default function App() {
   const pageTransitionTimerRef = useRef<number | null>(null);
   const queueListRef = useRef<HTMLDivElement | null>(null);
   const activeQueueItemRef = useRef<HTMLButtonElement | null>(null);
+  const activeMediaTrackRef = useRef<LocalTrack | undefined>(undefined);
+  const activeMediaElementRef = useRef<HTMLMediaElement | undefined>(undefined);
+  const handledUnavailableTrackIdsRef = useRef(new Set<string>());
+  const mediaErrorHandlerRef = useRef<(media: HTMLMediaElement) => void>(() => undefined);
 
   const [theme, setTheme] = useState<ThemeId>("spatial");
   const [visualMode, setVisualMode] = useState<VisualMode>("spatial");
@@ -141,8 +145,8 @@ export default function App() {
   const [libraryFolders, setLibraryFolders] = useState<DesktopLibraryFolder[]>([]);
   const [playlists, setPlaylists] = useState<DesktopPlaylist[]>([]);
   const [activePlaylist, setActivePlaylist] = useState<DesktopPlaylist>();
-  const [activePlaylistTracks, setActivePlaylistTracks] = useState<LocalTrack[]>([]);
-  const [activeSmartCollection, setActiveSmartCollection] = useState<{ title: string; description: string; tracks: LocalTrack[]; kind?: "artist" }>();
+  const [activePlaylistTrackIds, setActivePlaylistTrackIds] = useState<string[]>([]);
+  const [activeSmartCollection, setActiveSmartCollection] = useState<{ title: string; description: string; kind: "favorites" | "daily" | "recent" | "artist"; artist?: string; trackIds?: string[] }>();
   const [smartCollectionCovers, setSmartCollectionCovers] = useState<SmartCollectionCover>({});
   const [playlistCovers, setPlaylistCovers] = useState<PlaylistCover>({});
   const [homeHeroCoverIds, setHomeHeroCoverIds] = useState<string[]>([]);
@@ -169,6 +173,26 @@ export default function App() {
   const [loopMode, setLoopMode] = useState<LoopMode>("all");
   const [volume, setVolume] = useState(0.72);
   const [muted, setMuted] = useState(false);
+
+  const tracksById = useMemo(() => new Map(library.map((item) => [item.id, item])), [library]);
+  const activePlaylistTracks = useMemo(() => activePlaylistTrackIds.flatMap((id) => {
+    const track = tracksById.get(id);
+    return track ? [track] : [];
+  }), [activePlaylistTrackIds, tracksById]);
+  const activeSmartCollectionTracks = useMemo(() => {
+    if (!activeSmartCollection) return [];
+    if (activeSmartCollection.kind === "favorites") return library.filter((track) => track.favorite);
+    if (activeSmartCollection.kind === "recent") {
+      const weekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
+      return library.filter((track) => (track.lastPlayedMs ?? 0) >= weekAgo).sort((left, right) => (right.lastPlayedMs ?? 0) - (left.lastPlayedMs ?? 0) || (right.playCount ?? 0) - (left.playCount ?? 0));
+    }
+    if (activeSmartCollection.kind === "artist") return library.filter((track) => track.artist === activeSmartCollection.artist);
+    return (activeSmartCollection.trackIds ?? []).flatMap((id) => {
+      const track = tracksById.get(id);
+      return track ? [track] : [];
+    });
+  }, [activeSmartCollection, library, tracksById]);
+  const activeSmartCollectionView = activeSmartCollection ? { ...activeSmartCollection, tracks: activeSmartCollectionTracks } : undefined;
   const [sleepTimerMinutes, setSleepTimerMinutes] = useState(0);
 
   const visualChoices = useMemo<VisualChoice[]>(() => [
@@ -238,11 +262,13 @@ export default function App() {
       setDuration(audio.duration || 0);
     };
     const onEnded = () => moveTrackRef.current(1, true);
+    const onError = () => mediaErrorHandlerRef.current(audio);
     const onSeeking = () => setPosition(audio.currentTime);
     audio.addEventListener("play", onPlay);
     audio.addEventListener("pause", onPause);
     audio.addEventListener("loadedmetadata", onMetadata);
     audio.addEventListener("ended", onEnded);
+    audio.addEventListener("error", onError);
     audio.addEventListener("seeking", onSeeking);
     audio.addEventListener("seeked", onSeeking);
     return () => {
@@ -252,6 +278,7 @@ export default function App() {
       audio.removeEventListener("pause", onPause);
       audio.removeEventListener("loadedmetadata", onMetadata);
       audio.removeEventListener("ended", onEnded);
+      audio.removeEventListener("error", onError);
       audio.removeEventListener("seeking", onSeeking);
       audio.removeEventListener("seeked", onSeeking);
       audioContextRef.current?.close();
@@ -328,9 +355,23 @@ export default function App() {
 
   const applyDesktopLibrary = (records: Awaited<ReturnType<typeof listDesktopLibrary>>) => {
     const items: LocalTrack[] = records.map(toLocalTrack);
-    setLibrary(items);
-    setQueue(items.map((item) => item.id));
-    return items;
+    const activeTrack = activeMediaTrackRef.current;
+    const activeMedia = activeMediaElementRef.current;
+    // A file can be deleted after the media element has buffered it. Keep that
+    // active track alive until the user changes tracks or playback needs it again.
+    const nextLibrary = activeTrack && activeMedia && !activeMedia.paused && !items.some((item) => item.id === activeTrack.id)
+      ? [activeTrack, ...items]
+      : items;
+    setLibrary(nextLibrary);
+    setQueue((currentQueue) => {
+      // A library refresh must not replace the user's active source queue
+      // (playlist, smart collection, search result, or full library). It only
+      // removes entries that no longer exist after a scan or folder removal.
+      const availableIds = new Set(nextLibrary.map((item) => item.id));
+      const retainedQueue = currentQueue.filter((id) => availableIds.has(id));
+      return retainedQueue.length ? retainedQueue : nextLibrary.map((item) => item.id);
+    });
+    return nextLibrary;
   };
 
   useEffect(() => {
@@ -675,6 +716,7 @@ export default function App() {
       if (!quiet) setNotice(t("library.indexed", { count: records.length }));
       if (!quiet) setLibraryStatus(t("library.scanComplete", { count: records.length }));
     } catch (error) {
+      if (quiet) return;
       const message = operationError(error, t("library.syncFailed"));
       setNotice(message);
       setLibraryStatus(message);
@@ -684,8 +726,7 @@ export default function App() {
   useEffect(() => {
     if (!isTauriRuntime()) return;
     const initial = window.setTimeout(() => { void syncLibrary(true); }, 3000);
-    const timer = window.setInterval(() => { void syncLibrary(true); }, 5 * 60_000);
-    return () => { window.clearTimeout(initial); window.clearInterval(timer); };
+    return () => window.clearTimeout(initial);
   }, []);
 
   const removeLibraryFolder = async (directory: string) => {
@@ -740,7 +781,7 @@ export default function App() {
       const records = await getDesktopPlaylistTracks(playlistId);
       setPlaylists(saved);
       setActivePlaylist(saved.find((item) => item.id === playlistId));
-      setActivePlaylistTracks(records.map(toLocalTrack));
+      setActivePlaylistTrackIds(records.map((item) => item.path));
       setNotice(t("playlist.tracksUpdated", { count: records.length }));
     } catch (error) {
       const message = operationError(error, t("playlist.tracksUpdateFailed"));
@@ -755,7 +796,7 @@ export default function App() {
       const saved = await deleteDesktopPlaylist(playlistId);
       setPlaylists(saved);
       setActivePlaylist(undefined);
-      setActivePlaylistTracks([]);
+      setActivePlaylistTrackIds([]);
       setPage("home");
       setNotice(t("playlist.deleted"));
     } catch (error) {
@@ -771,7 +812,7 @@ export default function App() {
     try {
       const records = await getDesktopPlaylistTracks(playlistId);
       setActivePlaylist(playlist);
-      setActivePlaylistTracks(records.map(toLocalTrack));
+      setActivePlaylistTrackIds(records.map((item) => item.path));
       setPage("playlist");
     } catch (error) { setNotice(operationError(error, t("playlist.openFailed"))); }
   };
@@ -779,28 +820,26 @@ export default function App() {
   const openSmartCollection = async (kind: "favorites" | "daily" | "recent") => {
     let title = "";
     let description = "";
-    let tracks: LocalTrack[] = [];
     if (kind === "favorites") {
       title = t("smart.favorites");
       description = t("smart.favoritesDesc");
-      tracks = library.filter((track) => track.favorite);
     } else if (kind === "recent") {
       title = t("smart.recent");
       description = t("smart.recentDesc");
-      const weekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
-      tracks = library.filter((track) => (track.lastPlayedMs ?? 0) >= weekAgo).sort((left, right) => (right.lastPlayedMs ?? 0) - (left.lastPlayedMs ?? 0) || (right.playCount ?? 0) - (left.playCount ?? 0));
     } else {
       title = t("smart.daily");
       description = t("smart.dailyDesc");
-      if (isTauriRuntime()) tracks = (await getDailyRecommendations()).map(toLocalTrack);
+      const trackIds = isTauriRuntime() ? (await getDailyRecommendations()).map((item) => item.path) : [];
+      setActiveSmartCollection({ title, description, kind, trackIds });
+      setPage("smart");
+      return;
     }
-    setActiveSmartCollection({ title, description, tracks });
+    setActiveSmartCollection({ title, description, kind });
     setPage("smart");
   };
 
   const openArtistCollection = (artist: string) => {
-    const tracks = library.filter((track) => track.artist === artist);
-    setActiveSmartCollection({ title: artist, description: t("artist.collectionDesc", { artist }), tracks, kind: "artist" });
+    setActiveSmartCollection({ title: artist, description: t("artist.collectionDesc", { artist }), kind: "artist", artist });
     setPage("smart");
   };
 
@@ -838,14 +877,25 @@ export default function App() {
   const onVideoSeeking = () => setPosition(videoRef.current?.currentTime ?? 0);
   const onVideoEnded = () => moveTrackRef.current(1, true);
 
-  const startTrack = async (selected: LocalTrack, openPlayer = true) => {
+  const startTrack = async (selected: LocalTrack, openPlayer = true, recoverOnUnavailable = false) => {
     const isVideo = selected.mediaKind === "video";
     const audio = audioRef.current;
     const video = videoRef.current;
     const media = isVideo ? video : audio;
-    if (!media) return;
+    if (!media) return false;
     const playbackRequest = ++playbackRequestRef.current;
     const lyricRequest = ++lyricRequestRef.current;
+    handledUnavailableTrackIdsRef.current.delete(selected.id);
+    if (selected.nativePath && isTauriRuntime()) {
+      const accessible = await isDesktopTrackAccessible(selected.nativePath).catch(() => false);
+      if (playbackRequest !== playbackRequestRef.current) return false;
+      if (!accessible) {
+        removeUnavailableTrack(selected, recoverOnUnavailable, recoverOnUnavailable);
+        return false;
+      }
+    }
+    activeMediaTrackRef.current = selected;
+    activeMediaElementRef.current = media;
     if (visualMode === "auto" && activeTrackId && activeTrackId !== selected.id && !isVideo) {
       const candidates = visualChoices.filter((item) => item.id !== activeVisualChoiceId);
       const source = candidates.length ? candidates : visualChoices;
@@ -875,8 +925,6 @@ export default function App() {
           if (!enriched) return;
           const next = toLocalTrack(enriched);
           setLibrary((items) => items.map((item) => item.id === next.id ? next : item));
-          setActivePlaylistTracks((items) => items.map((item) => item.id === next.id ? next : item));
-          setActiveSmartCollection((collection) => collection ? { ...collection, tracks: collection.tracks.map((item) => item.id === next.id ? next : item) } : collection);
         }).catch(() => undefined);
       }, 800);
     }
@@ -886,13 +934,21 @@ export default function App() {
       setLibrary((items) => items.map((item) => item.id === selected.id ? { ...item, playCount: (item.playCount ?? 0) + 1, lastPlayedMs: playedAt } : item));
     }
     if (!isVideo) ensureAudioGraph();
-    try { await media.play(); } catch { if (playbackRequest === playbackRequestRef.current) setNotice(isVideo ? t("player.videoSelected") : t("player.audioSelected")); }
+    try {
+      await media.play();
+    } catch {
+      if (playbackRequest !== playbackRequestRef.current) return false;
+      if (media.error) mediaErrorHandlerRef.current(media);
+      else setNotice(isVideo ? t("player.videoSelected") : t("player.audioSelected"));
+    }
+    return true;
   };
 
   const playTrack = (selected: LocalTrack, sourceTracks = library) => {
     const nextQueue = sourceTracks.some((item) => item.id === selected.id) ? sourceTracks : [...sourceTracks, selected];
-    setQueue(nextQueue.map((item) => item.id));
-    void startTrack(selected);
+    void startTrack(selected).then((started) => {
+      if (started) setQueue(nextQueue.map((item) => item.id));
+    });
   };
 
   const toggleFavorite = (id: string) => {
@@ -946,6 +1002,53 @@ export default function App() {
     activeQueueItemRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
   };
 
+  const removeUnavailableTrack = (failedTrack: LocalTrack, recoverPlayback: boolean, returnHomeWhenExhausted: boolean) => {
+    if (handledUnavailableTrackIdsRef.current.has(failedTrack.id)) return;
+    handledUnavailableTrackIdsRef.current.add(failedTrack.id);
+    ++playbackRequestRef.current;
+
+    const currentIndex = queueTracks.findIndex((item) => item.id === failedTrack.id);
+    const nextTrack = currentIndex >= 0 ? queueTracks.slice(currentIndex + 1).find((item) => !handledUnavailableTrackIdsRef.current.has(item.id)) : undefined;
+    const previousTrack = currentIndex >= 0 ? [...queueTracks.slice(0, currentIndex)].reverse().find((item) => !handledUnavailableTrackIdsRef.current.has(item.id)) : undefined;
+    const recoveryTrack = recoverPlayback ? nextTrack ?? previousTrack : undefined;
+
+    setQueue((items) => items.filter((id) => id !== failedTrack.id));
+    setLibrary((items) => items.filter((item) => item.id !== failedTrack.id));
+    setNotice(t("notice.mediaUnavailable", { title: failedTrack.title }));
+
+    if (failedTrack.nativePath && isTauriRuntime()) {
+      void removeUnavailableDesktopTrack(failedTrack.nativePath)
+        .then(setPlaylists)
+        .catch(() => undefined);
+    }
+
+    if (recoveryTrack) {
+      void startTrack(recoveryTrack, true, true);
+      return;
+    }
+
+    if (!returnHomeWhenExhausted) return;
+    const media = activeMediaElementRef.current;
+    media?.pause();
+    media?.removeAttribute("src");
+    media?.load();
+    activeMediaTrackRef.current = undefined;
+    activeMediaElementRef.current = undefined;
+    setActiveTrackId(undefined);
+    setHasAudio(false);
+    setDuration(0);
+    setPosition(0);
+    setPage("home");
+  };
+
+  const handleUnavailableMedia = (media: HTMLMediaElement) => {
+    const failedTrack = activeMediaTrackRef.current;
+    if (!failedTrack || media !== activeMediaElementRef.current) return;
+    removeUnavailableTrack(failedTrack, true, true);
+  };
+
+  mediaErrorHandlerRef.current = handleUnavailableMedia;
+
   const moveTrack = (direction: -1 | 1, naturalEnd = false, openPlayer = true) => {
     const audio = activeMediaElement();
     if (!audio || !activeTrackId || !queueTracks.length) return;
@@ -957,8 +1060,7 @@ export default function App() {
       return;
     }
     if (naturalEnd && loopMode === "single") {
-      audio.currentTime = 0;
-      void audio.play();
+      void startTrack(queueTracks[currentIndex], openPlayer, true);
       return;
     }
     let nextIndex = currentIndex + direction;
@@ -968,12 +1070,26 @@ export default function App() {
     if (nextIndex < 0 || nextIndex >= queueTracks.length) {
       if (loopMode === "all" || loopMode === "shuffle") nextIndex = nextIndex < 0 ? queueTracks.length - 1 : 0;
       else {
-        audio.pause();
-        setNotice(naturalEnd ? t("notice.queueFinished") : t("notice.queueBoundary"));
+        const currentTrack = queueTracks[currentIndex];
+        if (currentTrack.nativePath && isTauriRuntime()) {
+          void isDesktopTrackAccessible(currentTrack.nativePath)
+            .then((accessible) => {
+              if (activeMediaTrackRef.current?.id !== currentTrack.id) return;
+              if (!accessible) removeUnavailableTrack(currentTrack, true, true);
+              else {
+                audio.pause();
+                setNotice(naturalEnd ? t("notice.queueFinished") : t("notice.queueBoundary"));
+              }
+            })
+            .catch(() => removeUnavailableTrack(currentTrack, true, true));
+        } else {
+          audio.pause();
+          setNotice(naturalEnd ? t("notice.queueFinished") : t("notice.queueBoundary"));
+        }
         return;
       }
     }
-    void startTrack(queueTracks[nextIndex], openPlayer);
+    void startTrack(queueTracks[nextIndex], openPlayer, true);
   };
 
   useEffect(() => { moveTrackRef.current = moveTrack; });
@@ -1128,7 +1244,7 @@ export default function App() {
 
   return (
     <main className="player-shell" onContextMenu={(event) => event.preventDefault()} onPointerMove={revealControls} onPointerDown={revealControls}>
-      <video ref={videoRef} className={(page === "player" || playerTransition === "minimizing") && activeIsVideo ? `video-player ${playerTransition === "idle" ? "" : `is-${playerTransition}`}` : "video-player is-hidden"} preload="metadata" playsInline onPlay={onVideoPlay} onPause={onVideoPause} onLoadedMetadata={onVideoMetadata} onEnded={onVideoEnded} onSeeking={onVideoSeeking} onSeeked={onVideoSeeking} />
+      <video ref={videoRef} className={(page === "player" || playerTransition === "minimizing") && activeIsVideo ? `video-player ${playerTransition === "idle" ? "" : `is-${playerTransition}`}` : "video-player is-hidden"} preload="metadata" playsInline onPlay={onVideoPlay} onPause={onVideoPause} onError={() => { if (videoRef.current) mediaErrorHandlerRef.current(videoRef.current); }} onLoadedMetadata={onVideoMetadata} onEnded={onVideoEnded} onSeeking={onVideoSeeking} onSeeked={onVideoSeeking} />
       {(page === "player" || playerTransition === "minimizing") && <section className={`player-page-layer ${playerTransition === "idle" ? "" : `is-${playerTransition}`}`}>
         {!activeIsVideo && <><div className="ambient ambient-one" /><div className="ambient ambient-two" /><section className="visual-layer">{showTheme()}</section>{!activeExternalVisual && effectiveTheme !== "spatial" && effectiveTheme !== "spectrum" && effectiveTheme !== "earth" && effectiveTheme !== "rain" && <LyricGather key={currentLyric} text={currentLyric} />}</>}
 
@@ -1178,7 +1294,7 @@ export default function App() {
         </section>
       </section>}
       {page !== "player" && <>
-        <BrowseViews page={page} library={library} playlists={playlists} activePlaylist={activePlaylist} activePlaylistTracks={activePlaylistTracks} activeSmartCollection={activeSmartCollection} smartCollectionCovers={smartCollectionCovers} playlistCovers={playlistCovers} homeHeroCoverUrls={homeHeroCoverIds.flatMap((id) => { const coverUrl = library.find((track) => track.id === id)?.coverUrl; return coverUrl ? [coverUrl] : []; })} artistAvatarUrls={artistAvatarUrls} recommendedArtists={artistRecommendations} currentTrackId={activeTrackId} playing={playing} visualMode={visualMode} reduceMotion={reduceMotion} sceneAudioIntensity={sceneAudioIntensity} artistImageOnline={artistImageOnline} lastFmApiKey={lastFmApiKey} fanartApiKey={fanartApiKey} hideDelay={hideDelay} sleepTimerMinutes={sleepTimerMinutes} language={language} libraryFolders={libraryFolders} libraryStatus={libraryStatus} visualLibraries={visualLibraries} externalVisuals={externalVisuals} visualLibraryStatus={visualLibraryStatus} externalDisclaimerAccepted={externalDisclaimerAccepted} onNavigate={setPage} onOpenPlaylist={(playlistId) => { void openPlaylist(playlistId); }} onOpenSmartCollection={(kind) => { void openSmartCollection(kind); }} onOpenStats={() => setPage("stats")} onOpenArtist={openArtistCollection} onImport={() => { void importMusic(); }} onPlayTrack={(selected, sourceTracks) => { void playTrack(selected, sourceTracks ?? library); }} onPlayPlaylistTrack={(selected, sourceTracks) => { void playTrack(selected, sourceTracks ?? activePlaylistTracks); }} onPlaySmartTrack={(selected, sourceTracks) => { void playTrack(selected, sourceTracks ?? activeSmartCollection?.tracks ?? []); }} onToggleFavorite={toggleFavorite} onCreatePlaylist={(title, description, cover, trackIds) => createPlaylist(title, description, cover, trackIds)} onUpdatePlaylist={updatePlaylist} onUpdatePlaylistTracks={updatePlaylistTracks} onDeletePlaylist={removePlaylist} onChoosePlaylistCover={() => choosePlaylistCover(t("dialog.choosePlaylistCover"), t("library.imageFilter"))} onVisualMode={(mode) => switchVisualMode(mode as VisualMode)} onReduceMotion={setReduceMotion} onSceneAudioIntensity={setSceneAudioIntensity} onArtistImageOnline={setArtistImageOnline} onLastFmApiKey={setLastFmApiKey} onFanartApiKey={setFanartApiKey} onHideDelay={setHideDelay} onSleepTimer={setSleepTimerMinutes} onLanguage={setLanguage} onAddLibraryFolder={() => { void importMusic(); }} onSyncLibrary={() => { void syncLibrary(); }} onRemoveLibraryFolder={(directory) => { void removeLibraryFolder(directory); }} onAddVisualLibrary={() => { void addVisualLibrary(); }} onSyncVisualLibraries={() => { void refreshVisualLibraries(); }} onRemoveVisualLibrary={(directory) => { void deleteVisualLibrary(directory); }} onAcceptExternalDisclaimer={() => { setExternalDisclaimerAccepted(true); void writePreference("externalDisclaimerAccepted", true); }} />
+        <BrowseViews page={page} library={library} playlists={playlists} activePlaylist={activePlaylist} activePlaylistTracks={activePlaylistTracks} activeSmartCollection={activeSmartCollectionView} smartCollectionCovers={smartCollectionCovers} playlistCovers={playlistCovers} homeHeroCoverUrls={homeHeroCoverIds.flatMap((id) => { const coverUrl = library.find((track) => track.id === id)?.coverUrl; return coverUrl ? [coverUrl] : []; })} artistAvatarUrls={artistAvatarUrls} recommendedArtists={artistRecommendations} currentTrackId={activeTrackId} playing={playing} visualMode={visualMode} reduceMotion={reduceMotion} sceneAudioIntensity={sceneAudioIntensity} artistImageOnline={artistImageOnline} lastFmApiKey={lastFmApiKey} fanartApiKey={fanartApiKey} hideDelay={hideDelay} sleepTimerMinutes={sleepTimerMinutes} language={language} libraryFolders={libraryFolders} libraryStatus={libraryStatus} visualLibraries={visualLibraries} externalVisuals={externalVisuals} visualLibraryStatus={visualLibraryStatus} externalDisclaimerAccepted={externalDisclaimerAccepted} onNavigate={setPage} onOpenPlaylist={(playlistId) => { void openPlaylist(playlistId); }} onOpenSmartCollection={(kind) => { void openSmartCollection(kind); }} onOpenStats={() => setPage("stats")} onOpenArtist={openArtistCollection} onImport={() => { void importMusic(); }} onPlayTrack={(selected, sourceTracks) => { void playTrack(selected, sourceTracks ?? library); }} onPlayPlaylistTrack={(selected, sourceTracks) => { void playTrack(selected, sourceTracks ?? activePlaylistTracks); }} onPlaySmartTrack={(selected, sourceTracks) => { void playTrack(selected, sourceTracks ?? activeSmartCollectionTracks); }} onToggleFavorite={toggleFavorite} onCreatePlaylist={(title, description, cover, trackIds) => createPlaylist(title, description, cover, trackIds)} onUpdatePlaylist={updatePlaylist} onUpdatePlaylistTracks={updatePlaylistTracks} onDeletePlaylist={removePlaylist} onChoosePlaylistCover={() => choosePlaylistCover(t("dialog.choosePlaylistCover"), t("library.imageFilter"))} onVisualMode={(mode) => switchVisualMode(mode as VisualMode)} onReduceMotion={setReduceMotion} onSceneAudioIntensity={setSceneAudioIntensity} onArtistImageOnline={setArtistImageOnline} onLastFmApiKey={setLastFmApiKey} onFanartApiKey={setFanartApiKey} onHideDelay={setHideDelay} onSleepTimer={setSleepTimerMinutes} onLanguage={setLanguage} onAddLibraryFolder={() => { void importMusic(); }} onSyncLibrary={() => { void syncLibrary(); }} onRemoveLibraryFolder={(directory) => { void removeLibraryFolder(directory); }} onAddVisualLibrary={() => { void addVisualLibrary(); }} onSyncVisualLibraries={() => { void refreshVisualLibraries(); }} onRemoveVisualLibrary={(directory) => { void deleteVisualLibrary(directory); }} onAcceptExternalDisclaimer={() => { setExternalDisclaimerAccepted(true); void writePreference("externalDisclaimerAccepted", true); }} />
         {hasAudio && <div className="mini-player" role="button" tabIndex={0} onClick={restorePlayerFromDock} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); restorePlayerFromDock(); } }}>
           <CoverDot coverUrl={library.find((item) => item.id === activeTrackId)?.coverUrl} /><span className="mini-track-meta"><strong>{track.title}</strong><small>{track.artist}</small></span>
           <span className="mini-controls" onClick={(event) => event.stopPropagation()}>

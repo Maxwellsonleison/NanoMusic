@@ -58,6 +58,7 @@ export default {
   "notice.timerEnded": "定时播放已结束",
   "notice.queueFinished": "队列播放完成",
   "notice.queueBoundary": "已经是队列边界",
+  "notice.mediaUnavailable": "已移除无法访问的歌曲：{{title}}",
   "notice.libraryRestored": "已恢复 {{count}} 首本地音乐",
   "notice.libraryReadFailed": "无法读取本地媒体库，请重新选择音乐目录",
   "notice.storageUnavailable": "浏览器偏好存储不可用，设置只在本次会话生效",
