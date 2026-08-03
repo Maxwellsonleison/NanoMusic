@@ -3,7 +3,7 @@ import test from "node:test";
 import * as THREE from "three";
 
 import { createGraphRenderTarget, FINAL_COMPOSITE_DECODE_CACHE_KEY, injectFinalCompositeSrgbDecode } from "../src/lib/scene/sceneColorBoundary.ts";
-import { regionCaptureUv, wpeFailureFallback } from "../src/lib/scene/sceneGraphBackend.ts";
+import { GRAPH_BACKEND_PASS_KINDS, inferWpeNodeCount, regionCaptureUv, unimplementedPassFallback, wpeFailureFallback } from "../src/lib/scene/sceneGraphBackend.ts";
 
 test("presentation decode is injected exactly once with an explicit toggle", () => {
   const shader = {
@@ -42,6 +42,25 @@ test("a missing non-framebuffer sampler fails a processor effect as passthrough"
 
 test("a missing auxiliary sampler still isolates a framebuffer-driven generator", () => {
   assert.equal(wpeFailureFallback({ property: "textbuffer" }, true, true), "transparent");
+});
+
+test("an unavailable procedural generator is transparent while processors retain their input", () => {
+  assert.equal(unimplementedPassFallback("procedural-worley"), "transparent");
+  assert.equal(unimplementedPassFallback("spin"), "passthrough");
+});
+
+test("procedural Worley is admitted through the generic WPE backend", () => {
+  assert.equal(GRAPH_BACKEND_PASS_KINDS.has("procedural-worley"), true);
+});
+
+test("multi-stage-wave derives a missing node-count permutation from its ABI constants", () => {
+  assert.equal(inferWpeNodeCount({ center1: "0 0", size1: 0.4, angle1: 0, center6: "1 1", size6: 0.2 }), 6);
+  assert.equal(inferWpeNodeCount({ center1: "0 0" }), undefined);
+  assert.equal(GRAPH_BACKEND_PASS_KINDS.has("multi-stage-wave"), true);
+});
+
+test("verified image-level color blend is admitted as an explicit scene ping-pong pass", () => {
+  assert.equal(GRAPH_BACKEND_PASS_KINDS.has("color-blend"), true);
 });
 
 test("region capture UV maps the design-space quad into scene UV and clamps", () => {

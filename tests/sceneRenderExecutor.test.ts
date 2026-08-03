@@ -81,6 +81,40 @@ test("per-pass executor resolves resources and reuses only compiler-assigned tar
   assert.deepEqual(disposed.sort(), ["target-0", "target-1"]);
 });
 
+test("unsupported post-effects alias their input instead of allocating an output slot", () => {
+  const resourceGraph: RenderGraphIR = {
+    schemaVersion: 2,
+    diagnostics: [],
+    coverage: graph.coverage,
+    resources: [
+      { id: "external", kind: "external-texture", width: 16, height: 16, colorSpace: "srgb", alphaMode: "straight" },
+      { id: "source", kind: "temporary", width: 16, height: 16, colorSpace: "srgb", alphaMode: "straight" },
+      // This is intentionally allocated: the regression was caused when a
+      // later consumer resolved this nominal resource after an unsupported
+      // pass and recycled an unrelated slot.
+      { id: "isolated", kind: "temporary", width: 16, height: 16, colorSpace: "srgb", alphaMode: "straight" },
+      { id: "scene", kind: "scene-output", width: 16, height: 16, colorSpace: "srgb", alphaMode: "straight" },
+    ],
+    passes: [
+      { id: "source", kind: "copy", inputs: ["external"], output: "source", samplers: [], combos: {}, constants: {}, blend: "disabled", clear: false, colorSpace: "srgb", alphaMode: "straight", supported: true, diagnosticIds: [] },
+      { id: "unsupported-post", kind: "unsupported", inputs: ["source"], output: "isolated", samplers: [], combos: {}, constants: {}, blend: "disabled", clear: false, colorSpace: "srgb", alphaMode: "straight", supported: false, blocksNode: false, diagnosticIds: [] },
+      { id: "final", kind: "final-composite", inputs: ["isolated"], output: "scene", samplers: [], combos: {}, constants: {}, blend: "normal", clear: false, colorSpace: "srgb", alphaMode: "straight", supported: true, diagnosticIds: [] },
+    ],
+  };
+  const executor = new SceneRenderExecutor();
+  executor.prepare(resourceGraph);
+  let targetCount = 0;
+  const commands: { id: string; inputs: string[]; output?: string }[] = [];
+  executor.executeResources({
+    resolveExternal: () => "external-handle",
+    createTarget: () => `target-${targetCount++}`,
+    execute: ({ pass, inputs, output }) => commands.push({ id: pass.id, inputs: inputs.map((input) => input.handle), output: output?.handle }),
+  });
+  assert.deepEqual(commands.map((command) => command.id), ["source", "final"]);
+  assert.equal(commands[1]?.inputs[0], commands[0]?.output, "the final consumer receives the isolated pass input handle");
+  assert.equal(targetCount, 2, "the isolated output never allocates a target");
+});
+
 test("target alias validator rejects overlapping lifetimes and descriptor mismatches", () => {  const conflict: RenderGraphIR = {
     ...graph,
     resources: [

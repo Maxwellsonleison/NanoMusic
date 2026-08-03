@@ -120,6 +120,18 @@ export class SceneRenderExecutor {
     const events: RenderExecutionEvent[] = [];
     for (const pass of this.graph.passes) {
       if (!pass.supported) {
+        // Isolated post-effects are identity-bypassed by the graph backend.
+        // Preserve that same concrete handle here.  Leaving the output
+        // unresolved makes a later consumer allocate its nominal slot, which
+        // can recycle the input target before resolveChain reaches it and turn
+        // an isolated pass into an unrelated black/foreign texture.
+        if (pass.output && pass.inputs.length > 0) {
+          const fallbackId = pass.fallbackInput ?? pass.inputs[0];
+          const fallbackResource = resourceById.get(fallbackId);
+          const outputResource = resourceById.get(pass.output);
+          const fallbackHandle = fallbackResource ? resolve(fallbackResource) : undefined;
+          if (outputResource && fallbackHandle !== undefined) handleByResource.set(outputResource.id, fallbackHandle);
+        }
         events.push({ passId: pass.id, nodeId: pass.nodeId, executed: false, reason: "unsupported" });
         continue;
       }

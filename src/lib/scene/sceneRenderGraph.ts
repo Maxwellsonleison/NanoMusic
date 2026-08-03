@@ -23,6 +23,12 @@ export type RenderResourceIR = {
 export type RenderSamplerIR = {
   name: string;
   textureId: string;
+  /**
+   * Optional graph-owned source for a sampler whose authored path is virtual
+   * (for example `_rt_imageLayerComposite_<text-node>_a.tex`).  File-backed
+   * samplers intentionally leave this unset and are loaded from the cache.
+   */
+  resourceId?: string;
   colorSpace: RenderColorSpace;
   alphaMode: string;
   /** Wallpaper Engine g_TextureNResolution.zw / .xy. */
@@ -427,6 +433,28 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest): Re
     });
   }
   const textureByPath = new Map((manifest?.assets ?? []).filter((asset) => asset.texture).map((asset) => [asset.path.toLowerCase(), asset]));
+  // Text layers can be hidden in the scene while still acting as a producer
+  // for a material's `_rt_imageLayerComposite_<id>_a` sampler.  Keep such
+  // layers out of SceneColor composition, but make their runtime CanvasTexture
+  // an explicit external graph resource.  This prevents a missing text buffer
+  // from being mistaken for a file texture or, worse, for SceneColor.
+  const virtualTextResources = new Map<string, string>();
+  for (const node of scene.nodes) {
+    if (node.kind !== "image" || !node.rasterText) continue;
+    const textureId = `materials/_rt_imageLayerComposite_${node.id}_a.tex`;
+    const id = resourceId(node.id, "virtual-text");
+    addResource({
+      id,
+      kind: "external-texture",
+      logicalName: textureId,
+      width: Math.max(1, Math.round(node.size[0])),
+      height: Math.max(1, Math.round(node.size[1])),
+      colorSpace: "srgb",
+      alphaMode: "straight",
+      clearPolicy: "not-applicable",
+    });
+    virtualTextResources.set(textureId.toLowerCase(), id);
+  }
   type GraphVisualNode = ImageNodeIR | SolidLayerNodeIR | SceneCompositeNodeIR | ParticleNodeIR;
   const visible = scene.nodes.filter((node): node is GraphVisualNode => (
     (node.kind === "image" && !node.rasterText) || node.kind === "solid-layer" || node.kind === "scene-composite" || node.kind === "particle"
@@ -700,6 +728,7 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest): Re
             return {
               name: sampler.slot || `g_Texture${index}`,
               textureId: sampler.path,
+              resourceId: virtualTextResources.get(sampler.path.toLowerCase()),
               colorSpace: colorSpace(materialPass?.colorSpace ?? samplerTexture?.colorSpace, samplerTexture?.channelLayout),
               alphaMode: samplerTexture?.alphaMode ?? "straight",
               uvScale: textureUvScale(samplerTexture),
@@ -834,6 +863,7 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest): Re
           return {
             name: sampler.slot || `g_Texture${index}`,
             textureId: sampler.path,
+            resourceId: virtualTextResources.get(sampler.path.toLowerCase()),
             colorSpace: colorSpace(sourceMaterialPass.colorSpace ?? samplerTexture?.colorSpace, samplerTexture?.channelLayout),
             alphaMode: samplerTexture?.alphaMode ?? "straight",
             uvScale: textureUvScale(samplerTexture),
