@@ -114,6 +114,7 @@ export default function App() {
   const playbackRequestRef = useRef(0);
   const metadataEnrichmentTimerRef = useRef<number | null>(null);
   const pageTransitionTimerRef = useRef<number | null>(null);
+  const visualRefreshTimerRef = useRef<number | null>(null);
   const queueListRef = useRef<HTMLDivElement | null>(null);
   const activeQueueItemRef = useRef<HTMLButtonElement | null>(null);
   const activeMediaTrackRef = useRef<LocalTrack | undefined>(undefined);
@@ -141,6 +142,7 @@ export default function App() {
   const [notice, setNotice] = useState(t("player.noAudioNotice"));
   const [page, setPage] = useState<AppPage>("home");
   const [playerTransition, setPlayerTransition] = useState<"idle" | "minimizing" | "restoring">("idle");
+  const [visualViewportVersion, setVisualViewportVersion] = useState(0);
   const [library, setLibrary] = useState<LocalTrack[]>([]);
   const [libraryFolders, setLibraryFolders] = useState<DesktopLibraryFolder[]>([]);
   const [playlists, setPlaylists] = useState<DesktopPlaylist[]>([]);
@@ -1235,18 +1237,26 @@ export default function App() {
     if (playerTransition === "restoring") return;
     setPage("player");
     setPlayerTransition("restoring");
-    window.requestAnimationFrame(() => window.requestAnimationFrame(() => setPlayerTransition("idle")));
+    window.requestAnimationFrame(() => window.requestAnimationFrame(() => {
+      setPlayerTransition("idle");
+      if (visualRefreshTimerRef.current) window.clearTimeout(visualRefreshTimerRef.current);
+      visualRefreshTimerRef.current = window.setTimeout(() => {
+        setVisualViewportVersion((version) => version + 1);
+        visualRefreshTimerRef.current = null;
+      }, 300);
+    }));
   };
 
   useEffect(() => () => {
     if (pageTransitionTimerRef.current) window.clearTimeout(pageTransitionTimerRef.current);
+    if (visualRefreshTimerRef.current) window.clearTimeout(visualRefreshTimerRef.current);
   }, []);
 
   return (
     <main className="player-shell" onContextMenu={(event) => event.preventDefault()} onPointerMove={revealControls} onPointerDown={revealControls}>
       <video ref={videoRef} className={(page === "player" || playerTransition === "minimizing") && activeIsVideo ? `video-player ${playerTransition === "idle" ? "" : `is-${playerTransition}`}` : "video-player is-hidden"} preload="metadata" playsInline onPlay={onVideoPlay} onPause={onVideoPause} onError={() => { if (videoRef.current) mediaErrorHandlerRef.current(videoRef.current); }} onLoadedMetadata={onVideoMetadata} onEnded={onVideoEnded} onSeeking={onVideoSeeking} onSeeked={onVideoSeeking} />
       {(page === "player" || playerTransition === "minimizing") && <section className={`player-page-layer ${playerTransition === "idle" ? "" : `is-${playerTransition}`}`}>
-        {!activeIsVideo && <><div className="ambient ambient-one" /><div className="ambient ambient-two" /><section className="visual-layer">{showTheme()}</section>{!activeExternalVisual && effectiveTheme !== "spatial" && effectiveTheme !== "spectrum" && effectiveTheme !== "earth" && effectiveTheme !== "rain" && <LyricGather key={currentLyric} text={currentLyric} />}</>}
+        {!activeIsVideo && <><div className="ambient ambient-one" /><div className="ambient ambient-two" /><section className="visual-layer" key={activeExternalVisual ? "external" : `builtin-${visualViewportVersion}`}>{showTheme()}</section>{!activeExternalVisual && effectiveTheme !== "spatial" && effectiveTheme !== "spectrum" && effectiveTheme !== "earth" && effectiveTheme !== "rain" && <LyricGather key={currentLyric} text={currentLyric} />}</>}
 
         <header className={`topbar ${controlsVisible ? "" : "is-hidden"}`}>
           <div className="track-meta">
