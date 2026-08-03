@@ -926,6 +926,11 @@ pub fn remove_unavailable_library_track(
 }
 
 #[tauri::command]
+pub fn is_media_track_accessible(path: String) -> bool {
+    Path::new(&path).is_file() && fs::File::open(path).is_ok()
+}
+
+#[tauri::command]
 pub async fn load_track_lyrics(app: AppHandle, path: String) -> Result<Option<String>, String> {
     run_blocking(move || {
         let connection = database(&app)?;

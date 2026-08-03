@@ -16,7 +16,7 @@ import { getDemoLyrics, lyricIndexAt, parseLrc } from "./lib/lyrics";
 import { readPreference, writePreference } from "./lib/preferences";
 import { chooseDesktopAudio, isTauriRuntime } from "./lib/nativeDialog";
 import { getLocale, useTranslation, type SupportedLanguage } from "./i18n";
-import { chooseAndScanDesktopDirectory, choosePlaylistCover, createDesktopPlaylist, deleteDesktopPlaylist, desktopMediaUrl, enrichDesktopArtistImage, enrichDesktopTrackMetadata, getDailyRecommendations, getDesktopPlaylistTracks, listDesktopLibrary, listDesktopLibraryFolders, listDesktopPlaylists, loadDesktopTrackLyrics, persistDesktopFavorite, recordDesktopPlayback, removeDesktopLibraryFolder, removeUnavailableDesktopTrack, replaceDesktopPlaylistTracks, syncDesktopLibrary, updateDesktopPlaylist } from "./lib/desktopLibrary";
+import { chooseAndScanDesktopDirectory, choosePlaylistCover, createDesktopPlaylist, deleteDesktopPlaylist, desktopMediaUrl, enrichDesktopArtistImage, enrichDesktopTrackMetadata, getDailyRecommendations, getDesktopPlaylistTracks, isDesktopTrackAccessible, listDesktopLibrary, listDesktopLibraryFolders, listDesktopPlaylists, loadDesktopTrackLyrics, persistDesktopFavorite, recordDesktopPlayback, removeDesktopLibraryFolder, removeUnavailableDesktopTrack, replaceDesktopPlaylistTracks, syncDesktopLibrary, updateDesktopPlaylist } from "./lib/desktopLibrary";
 import type { DesktopLibraryFolder, DesktopLibraryTrack, DesktopPlaylist } from "./lib/desktopLibrary";
 import { chooseAndScanVisualDirectory, listExternalVisualResources, listVisualLibraries, removeVisualLibrary, syncVisualLibraries, visualFileUrl } from "./lib/visualLibrary";
 import type { ExternalVisualResource, VisualLibraryFolder } from "./lib/visualLibrary";
@@ -335,16 +335,23 @@ export default function App() {
 
   const applyDesktopLibrary = (records: Awaited<ReturnType<typeof listDesktopLibrary>>) => {
     const items: LocalTrack[] = records.map(toLocalTrack);
-    setLibrary(items);
+    const activeTrack = activeMediaTrackRef.current;
+    const activeMedia = activeMediaElementRef.current;
+    // A file can be deleted after the media element has buffered it. Keep that
+    // active track alive until the user changes tracks or playback needs it again.
+    const nextLibrary = activeTrack && activeMedia && !activeMedia.paused && !items.some((item) => item.id === activeTrack.id)
+      ? [activeTrack, ...items]
+      : items;
+    setLibrary(nextLibrary);
     setQueue((currentQueue) => {
       // A library refresh must not replace the user's active source queue
       // (playlist, smart collection, search result, or full library). It only
       // removes entries that no longer exist after a scan or folder removal.
-      const availableIds = new Set(items.map((item) => item.id));
+      const availableIds = new Set(nextLibrary.map((item) => item.id));
       const retainedQueue = currentQueue.filter((id) => availableIds.has(id));
-      return retainedQueue.length ? retainedQueue : items.map((item) => item.id);
+      return retainedQueue.length ? retainedQueue : nextLibrary.map((item) => item.id);
     });
-    return items;
+    return nextLibrary;
   };
 
   useEffect(() => {
@@ -852,17 +859,25 @@ export default function App() {
   const onVideoSeeking = () => setPosition(videoRef.current?.currentTime ?? 0);
   const onVideoEnded = () => moveTrackRef.current(1, true);
 
-  const startTrack = async (selected: LocalTrack, openPlayer = true) => {
+  const startTrack = async (selected: LocalTrack, openPlayer = true, recoverOnUnavailable = false) => {
     const isVideo = selected.mediaKind === "video";
     const audio = audioRef.current;
     const video = videoRef.current;
     const media = isVideo ? video : audio;
-    if (!media) return;
+    if (!media) return false;
     const playbackRequest = ++playbackRequestRef.current;
     const lyricRequest = ++lyricRequestRef.current;
+    handledUnavailableTrackIdsRef.current.delete(selected.id);
+    if (selected.nativePath && isTauriRuntime()) {
+      const accessible = await isDesktopTrackAccessible(selected.nativePath).catch(() => false);
+      if (playbackRequest !== playbackRequestRef.current) return false;
+      if (!accessible) {
+        removeUnavailableTrack(selected, recoverOnUnavailable, recoverOnUnavailable);
+        return false;
+      }
+    }
     activeMediaTrackRef.current = selected;
     activeMediaElementRef.current = media;
-    handledUnavailableTrackIdsRef.current.delete(selected.id);
     if (visualMode === "auto" && activeTrackId && activeTrackId !== selected.id && !isVideo) {
       const candidates = visualChoices.filter((item) => item.id !== activeVisualChoiceId);
       const source = candidates.length ? candidates : visualChoices;
@@ -906,16 +921,18 @@ export default function App() {
     try {
       await media.play();
     } catch {
-      if (playbackRequest !== playbackRequestRef.current) return;
+      if (playbackRequest !== playbackRequestRef.current) return false;
       if (media.error) mediaErrorHandlerRef.current(media);
       else setNotice(isVideo ? t("player.videoSelected") : t("player.audioSelected"));
     }
+    return true;
   };
 
   const playTrack = (selected: LocalTrack, sourceTracks = library) => {
     const nextQueue = sourceTracks.some((item) => item.id === selected.id) ? sourceTracks : [...sourceTracks, selected];
-    setQueue(nextQueue.map((item) => item.id));
-    void startTrack(selected);
+    void startTrack(selected).then((started) => {
+      if (started) setQueue(nextQueue.map((item) => item.id));
+    });
   };
 
   const toggleFavorite = (id: string) => {
@@ -969,16 +986,15 @@ export default function App() {
     activeQueueItemRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
   };
 
-  const handleUnavailableMedia = (media: HTMLMediaElement) => {
-    const failedTrack = activeMediaTrackRef.current;
-    if (!failedTrack || media !== activeMediaElementRef.current || handledUnavailableTrackIdsRef.current.has(failedTrack.id)) return;
+  const removeUnavailableTrack = (failedTrack: LocalTrack, recoverPlayback: boolean, returnHomeWhenExhausted: boolean) => {
+    if (handledUnavailableTrackIdsRef.current.has(failedTrack.id)) return;
     handledUnavailableTrackIdsRef.current.add(failedTrack.id);
     ++playbackRequestRef.current;
 
     const currentIndex = queueTracks.findIndex((item) => item.id === failedTrack.id);
     const nextTrack = currentIndex >= 0 ? queueTracks.slice(currentIndex + 1).find((item) => !handledUnavailableTrackIdsRef.current.has(item.id)) : undefined;
     const previousTrack = currentIndex >= 0 ? [...queueTracks.slice(0, currentIndex)].reverse().find((item) => !handledUnavailableTrackIdsRef.current.has(item.id)) : undefined;
-    const recoveryTrack = nextTrack ?? previousTrack;
+    const recoveryTrack = recoverPlayback ? nextTrack ?? previousTrack : undefined;
 
     setQueue((items) => items.filter((id) => id !== failedTrack.id));
     setLibrary((items) => items.filter((item) => item.id !== failedTrack.id));
@@ -993,19 +1009,28 @@ export default function App() {
     }
 
     if (recoveryTrack) {
-      void startTrack(recoveryTrack);
+      void startTrack(recoveryTrack, true, true);
       return;
     }
 
-    media.pause();
-    media.removeAttribute("src");
-    media.load();
+    if (!returnHomeWhenExhausted) return;
+    const media = activeMediaElementRef.current;
+    media?.pause();
+    media?.removeAttribute("src");
+    media?.load();
     activeMediaTrackRef.current = undefined;
     activeMediaElementRef.current = undefined;
     setActiveTrackId(undefined);
     setHasAudio(false);
     setDuration(0);
     setPosition(0);
+    setPage("home");
+  };
+
+  const handleUnavailableMedia = (media: HTMLMediaElement) => {
+    const failedTrack = activeMediaTrackRef.current;
+    if (!failedTrack || media !== activeMediaElementRef.current) return;
+    removeUnavailableTrack(failedTrack, true, true);
   };
 
   mediaErrorHandlerRef.current = handleUnavailableMedia;
@@ -1021,8 +1046,7 @@ export default function App() {
       return;
     }
     if (naturalEnd && loopMode === "single") {
-      audio.currentTime = 0;
-      void audio.play();
+      void startTrack(queueTracks[currentIndex], openPlayer, true);
       return;
     }
     let nextIndex = currentIndex + direction;
@@ -1032,12 +1056,26 @@ export default function App() {
     if (nextIndex < 0 || nextIndex >= queueTracks.length) {
       if (loopMode === "all" || loopMode === "shuffle") nextIndex = nextIndex < 0 ? queueTracks.length - 1 : 0;
       else {
-        audio.pause();
-        setNotice(naturalEnd ? t("notice.queueFinished") : t("notice.queueBoundary"));
+        const currentTrack = queueTracks[currentIndex];
+        if (currentTrack.nativePath && isTauriRuntime()) {
+          void isDesktopTrackAccessible(currentTrack.nativePath)
+            .then((accessible) => {
+              if (activeMediaTrackRef.current?.id !== currentTrack.id) return;
+              if (!accessible) removeUnavailableTrack(currentTrack, true, true);
+              else {
+                audio.pause();
+                setNotice(naturalEnd ? t("notice.queueFinished") : t("notice.queueBoundary"));
+              }
+            })
+            .catch(() => removeUnavailableTrack(currentTrack, true, true));
+        } else {
+          audio.pause();
+          setNotice(naturalEnd ? t("notice.queueFinished") : t("notice.queueBoundary"));
+        }
         return;
       }
     }
-    void startTrack(queueTracks[nextIndex], openPlayer);
+    void startTrack(queueTracks[nextIndex], openPlayer, true);
   };
 
   useEffect(() => { moveTrackRef.current = moveTrack; });
