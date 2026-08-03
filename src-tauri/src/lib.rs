@@ -41,6 +41,7 @@ pub fn run() {
             library::is_media_track_accessible,
             library::load_track_lyrics,
             library::search_online_lyrics,
+            library::search_more_online_lyrics,
             library::download_online_lyrics,
             library::enrich_track_metadata,
             library::enrich_artist_image,

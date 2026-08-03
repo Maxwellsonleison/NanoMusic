@@ -891,11 +891,19 @@ pub fn remove_media_directory(
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OnlineLyricCandidate {
-    pub id: i64,
+    pub id: String,
+    pub source: String,
     pub title: String,
     pub artist: String,
     pub album: String,
     pub duration_ms: Option<u64>,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct OnlineLyricSearchResult {
+    pub source: String,
+    pub candidates: Vec<OnlineLyricCandidate>,
 }
 
 #[tauri::command]
@@ -1002,6 +1010,46 @@ struct NeteaseLyricBody {
     lyric: Option<String>,
 }
 
+#[derive(Deserialize)]
+struct QqSearchResponse {
+    data: Option<QqSearchData>,
+}
+
+#[derive(Deserialize)]
+struct QqSearchData {
+    song: Option<QqSongPage>,
+}
+
+#[derive(Deserialize)]
+struct QqSongPage {
+    list: Option<Vec<QqSong>>,
+}
+
+#[derive(Deserialize)]
+struct QqSong {
+    mid: String,
+    name: String,
+    singer: Option<Vec<QqSinger>>,
+    album: Option<QqAlbum>,
+    interval: Option<u64>,
+}
+
+#[derive(Deserialize)]
+struct QqSinger {
+    name: String,
+}
+
+#[derive(Deserialize)]
+struct QqAlbum {
+    name: String,
+}
+
+#[derive(Deserialize)]
+struct QqLyricResponse {
+    code: Option<i64>,
+    lyric: Option<String>,
+}
+
 fn netease_client() -> Result<reqwest::Client, String> {
     reqwest::Client::builder()
         .user_agent("Mozilla/5.0 (compatible; NanoMusic/0.1)")
@@ -1010,9 +1058,66 @@ fn netease_client() -> Result<reqwest::Client, String> {
         .map_err(|error| error.to_string())
 }
 
+fn qq_client() -> Result<reqwest::Client, String> {
+    reqwest::Client::builder()
+        .user_agent("Mozilla/5.0 (compatible; NanoMusic/0.1)")
+        .default_headers({
+            let mut headers = reqwest::header::HeaderMap::new();
+            headers.insert(reqwest::header::REFERER, reqwest::header::HeaderValue::from_static("https://y.qq.com/"));
+            headers
+        })
+        .timeout(Duration::from_secs(12))
+        .build()
+        .map_err(|error| error.to_string())
+}
+
+async fn search_netease_lyrics(terms: &str) -> Result<Vec<OnlineLyricCandidate>, String> {
+    let response = netease_client()?
+        .get("https://music.163.com/api/search/get/web")
+        .query(&[("s", terms), ("type", "1"), ("offset", "0"), ("total", "true"), ("limit", "30")])
+        .send()
+        .await
+        .map_err(|error| format!("网易云歌词搜索请求失败：{error}"))?
+        .error_for_status()
+        .map_err(|error| format!("网易云歌词搜索服务不可用：{error}"))?
+        .json::<NeteaseSearchResponse>()
+        .await
+        .map_err(|error| format!("网易云歌词搜索结果无法解析：{error}"))?;
+    Ok(response.result.and_then(|result| result.songs).unwrap_or_default().into_iter().map(|song| OnlineLyricCandidate {
+        id: song.id.to_string(),
+        source: "netease".to_string(),
+        title: song.name,
+        artist: song.artists.unwrap_or_default().into_iter().map(|artist| artist.name).collect::<Vec<_>>().join(" / "),
+        album: song.album.map(|album| album.name).unwrap_or_default(),
+        duration_ms: song.duration_ms,
+    }).collect())
+}
+
+async fn search_qq_lyrics(terms: &str) -> Result<Vec<OnlineLyricCandidate>, String> {
+    let response = qq_client()?
+        .get("https://c.y.qq.com/soso/fcgi-bin/client_search_cp")
+        .query(&[("p", "1"), ("n", "30"), ("w", terms), ("format", "json"), ("new_json", "1"), ("platform", "yqq.json"), ("needNewCode", "0")])
+        .send()
+        .await
+        .map_err(|error| format!("QQ 音乐歌词搜索请求失败：{error}"))?
+        .error_for_status()
+        .map_err(|error| format!("QQ 音乐歌词搜索服务不可用：{error}"))?
+        .json::<QqSearchResponse>()
+        .await
+        .map_err(|error| format!("QQ 音乐歌词搜索结果无法解析：{error}"))?;
+    Ok(response.data.and_then(|data| data.song).and_then(|page| page.list).unwrap_or_default().into_iter().map(|song| OnlineLyricCandidate {
+        id: song.mid,
+        source: "qq".to_string(),
+        title: song.name,
+        artist: song.singer.unwrap_or_default().into_iter().map(|artist| artist.name).collect::<Vec<_>>().join(" / "),
+        album: song.album.map(|album| album.name).unwrap_or_default(),
+        duration_ms: song.interval.map(|seconds| seconds * 1000),
+    }).collect())
+}
+
 /// Searches only when the user explicitly opens the lyric matcher and presses Search.
 #[tauri::command]
-pub async fn search_online_lyrics(artist: String, title: String, album: String) -> Result<Vec<OnlineLyricCandidate>, String> {
+pub async fn search_online_lyrics(artist: String, title: String, album: String) -> Result<OnlineLyricSearchResult, String> {
     let terms = [artist.trim(), title.trim(), album.trim()]
         .into_iter()
         .filter(|value| !value.is_empty())
@@ -1021,32 +1126,33 @@ pub async fn search_online_lyrics(artist: String, title: String, album: String) 
     if terms.is_empty() {
         return Err("请输入歌曲名、艺术家或专辑名后再搜索".to_string());
     }
-    let response = netease_client()?
-        .get("https://music.163.com/api/search/get/web")
-        .query(&[("s", terms.as_str()), ("type", "1"), ("offset", "0"), ("total", "true"), ("limit", "30")])
-        .send()
-        .await
-        .map_err(|error| format!("歌词搜索请求失败：{error}"))?
-        .error_for_status()
-        .map_err(|error| format!("歌词搜索服务不可用：{error}"))?
-        .json::<NeteaseSearchResponse>()
-        .await
-        .map_err(|error| format!("歌词搜索结果无法解析：{error}"))?;
-    Ok(response.result.and_then(|result| result.songs).unwrap_or_default().into_iter().map(|song| OnlineLyricCandidate {
-        id: song.id,
-        title: song.name,
-        artist: song.artists.unwrap_or_default().into_iter().map(|artist| artist.name).collect::<Vec<_>>().join(" / "),
-        album: song.album.map(|album| album.name).unwrap_or_default(),
-        duration_ms: song.duration_ms,
-    }).collect())
+    match search_netease_lyrics(&terms).await {
+        Ok(candidates) if !candidates.is_empty() => Ok(OnlineLyricSearchResult { source: "netease".to_string(), candidates }),
+        // QQ is deliberately a fallback: use it only when NetEase is unavailable or empty.
+        Ok(_) | Err(_) => Ok(OnlineLyricSearchResult { source: "qq".to_string(), candidates: search_qq_lyrics(&terms).await? }),
+    }
+}
+
+#[tauri::command]
+pub async fn search_more_online_lyrics(artist: String, title: String, album: String) -> Result<Vec<OnlineLyricCandidate>, String> {
+    let terms = [artist.trim(), title.trim(), album.trim()]
+        .into_iter()
+        .filter(|value| !value.is_empty())
+        .collect::<Vec<_>>()
+        .join(" ");
+    if terms.is_empty() {
+        return Err("请输入歌曲名、艺术家或专辑名后再搜索".to_string());
+    }
+    search_qq_lyrics(&terms).await
 }
 
 /// Downloads a selected candidate and pairs it with the local media filename.
 #[tauri::command]
-pub async fn download_online_lyrics(app: AppHandle, path: String, song_id: i64) -> Result<String, String> {
-    let lyric = netease_client()?
+pub async fn download_online_lyrics(app: AppHandle, path: String, source: String, song_id: String) -> Result<String, String> {
+    let lyric = if source == "netease" {
+        netease_client()?
         .get("https://music.163.com/api/song/lyric")
-        .query(&[("id", song_id.to_string()), ("lv", "-1".to_string()), ("kv", "-1".to_string()), ("tv", "-1".to_string())])
+        .query(&[("id", song_id.as_str()), ("lv", "-1"), ("kv", "-1"), ("tv", "-1")])
         .send()
         .await
         .map_err(|error| format!("歌词下载请求失败：{error}"))?
@@ -1058,7 +1164,24 @@ pub async fn download_online_lyrics(app: AppHandle, path: String, song_id: i64) 
         .lrc
         .and_then(|body| body.lyric)
         .filter(|value| !value.trim().is_empty())
-        .ok_or_else(|| "该歌曲没有可下载的逐行歌词".to_string())?;
+        .ok_or_else(|| "该歌曲没有可下载的逐行歌词".to_string())?
+    } else if source == "qq" {
+        let response = qq_client()?
+            .get("https://c.y.qq.com/lyric/fcgi-bin/fcg_query_lyric_new.fcg")
+            .query(&[("songmid", song_id.as_str()), ("g_tk", "5381"), ("format", "json"), ("nobase64", "1"), ("platform", "yqq.json"), ("needNewCode", "0")])
+            .send().await
+            .map_err(|error| format!("QQ 音乐歌词下载请求失败：{error}"))?
+            .error_for_status()
+            .map_err(|error| format!("QQ 音乐歌词下载服务不可用：{error}"))?
+            .json::<QqLyricResponse>().await
+            .map_err(|error| format!("QQ 音乐歌词内容无法解析：{error}"))?;
+        if response.code.unwrap_or_default() != 0 {
+            return Err("QQ 音乐未返回可下载歌词".to_string());
+        }
+        response.lyric.filter(|value| !value.trim().is_empty()).ok_or_else(|| "该歌曲没有可下载的逐行歌词".to_string())?
+    } else {
+        return Err("不支持的歌词来源".to_string());
+    };
     if !lyric.contains('[') {
         return Err("该歌曲没有可用的 LRC 时间轴歌词".to_string());
     }
