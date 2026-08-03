@@ -1001,7 +1001,13 @@ export default function App() {
   }, [queueOpen, queueTracks.length]);
 
   const locateCurrentQueueTrack = () => {
-    activeQueueItemRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    const list = queueListRef.current;
+    const item = activeQueueItemRef.current;
+    if (!list || !item) return;
+    const listBounds = list.getBoundingClientRect();
+    const itemBounds = item.getBoundingClientRect();
+    const targetTop = list.scrollTop + itemBounds.top - listBounds.top - (list.clientHeight - itemBounds.height) / 2;
+    list.scrollTo({ top: Math.max(0, targetTop), behavior: "smooth" });
   };
 
   const removeUnavailableTrack = (failedTrack: LocalTrack, recoverPlayback: boolean, returnHomeWhenExhausted: boolean) => {
