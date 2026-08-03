@@ -25,7 +25,7 @@ use crate::{
 };
 
 const MANIFEST_LIMIT: u64 = 1024 * 1024;
-const SCENE_MANIFEST_VERSION: u32 = 13;
+const SCENE_MANIFEST_VERSION: u32 = 14;
 
 /// Scene preparation is normally invoked from a React effect. Development
 /// StrictMode may invoke that effect twice, so two blocking tasks can prepare
@@ -81,6 +81,7 @@ pub struct PreparedScene {
     scene: Option<Value>,
     particle_presets: HashMap<String, Value>,
     project_properties: HashMap<String, Value>,
+    asset_roots: Vec<SceneAssetRoot>,
 }
 
 #[derive(Clone, Deserialize, Serialize)]
@@ -99,6 +100,8 @@ pub struct CachedSceneManifest {
     compatibility: SceneCompatibility,
     #[serde(default)]
     dependencies: SceneDependencies,
+    #[serde(default)]
+    asset_resolutions: Vec<SceneAssetResolution>,
 }
 
 #[derive(Clone, Deserialize, Serialize)]
@@ -108,6 +111,7 @@ struct SceneSource {
     package_version: String,
     project_id: Option<String>,
     scene_version: Option<u64>,
+    asset_root_fingerprint: String,
 }
 
 #[derive(Clone, Deserialize, Serialize)]
@@ -119,6 +123,44 @@ struct SceneAsset {
     texture: Option<TextureDescriptor>,
     texture_cache_key: Option<String>,
     debug_previews: Vec<String>,
+    #[serde(default)]
+    provenance: Option<SceneAssetProvenance>,
+}
+
+/// Only filesystem roots explicitly configured by the user or discovered from
+/// a local Steam installation are searched.  We never download, copy or
+/// redistribute Wallpaper Engine assets; decoded previews are derived cache
+/// data required by the renderer.
+#[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SceneAssetRoot {
+    path: String,
+    source: String,
+    available: bool,
+}
+
+#[derive(Clone, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct SceneAssetProvenance {
+    source: String,
+    logical_path: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    content_hash: Option<String>,
+}
+
+#[derive(Clone, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct SceneAssetResolution {
+    path: String,
+    status: String,
+    #[serde(default)]
+    roles: Vec<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    source: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    content_hash: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    message: Option<String>,
 }
 
 #[derive(Clone, Default, Deserialize, Serialize)]
@@ -384,6 +426,191 @@ fn canonical_directory(value: String) -> Result<PathBuf, String> {
         return Err("选择的路径不是目录".to_string());
     }
     Ok(directory)
+}
+
+#[derive(Clone)]
+struct ResolvedAssetRoot {
+    path: PathBuf,
+    source: String,
+}
+
+fn asset_root_candidates(directory: &Path) -> Vec<PathBuf> {
+    let mut candidates = vec![directory.to_path_buf()];
+    candidates.push(directory.join("assets"));
+    candidates.push(
+        directory
+            .join("steamapps")
+            .join("common")
+            .join("wallpaper_engine")
+            .join("assets"),
+    );
+    candidates
+}
+
+fn normalize_asset_root(directory: &Path) -> Option<PathBuf> {
+    asset_root_candidates(directory).into_iter().find_map(|candidate| {
+        let canonical = fs::canonicalize(candidate).ok()?;
+        // An asset root has at least one of the established top-level WPE
+        // namespaces. Avoid treating an arbitrary configured directory as a
+        // recursive search root.
+        (canonical.join("materials").is_dir()
+            || canonical.join("models").is_dir()
+            || canonical.join("particle").is_dir())
+        .then_some(canonical)
+    })
+}
+
+fn configured_scene_asset_paths(app: &AppHandle) -> Result<Vec<PathBuf>, String> {
+    let connection = database(app)?;
+    let mut statement = connection
+        .prepare("SELECT path FROM scene_asset_roots ORDER BY added_at_ms, path")
+        .map_err(|error| error.to_string())?;
+    let rows = statement
+        .query_map([], |row| row.get::<_, String>(0))
+        .map_err(|error| error.to_string())?;
+    Ok(rows
+        .filter_map(Result::ok)
+        .map(PathBuf::from)
+        .collect())
+}
+
+fn steam_installation_roots() -> Vec<PathBuf> {
+    let mut roots = Vec::new();
+    for variable in ["PROGRAMFILES(X86)", "PROGRAMFILES"] {
+        if let Some(value) = std::env::var_os(variable) {
+            roots.push(PathBuf::from(value).join("Steam"));
+        }
+    }
+    roots.extend([
+        PathBuf::from(r"C:\\Program Files (x86)\\Steam"),
+        PathBuf::from(r"C:\\Program Files\\Steam"),
+        PathBuf::from(r"C:\\Steam"),
+    ]);
+    roots
+}
+
+fn steam_library_roots(steam_root: &Path) -> Vec<PathBuf> {
+    let mut libraries = vec![steam_root.to_path_buf()];
+    let vdf = steam_root.join("steamapps").join("libraryfolders.vdf");
+    let Ok(text) = fs::read_to_string(vdf) else {
+        return libraries;
+    };
+    // Steam VDF escapes Windows separators as `\\`. We intentionally parse
+    // only the `path` scalar rather than attempting to interpret arbitrary VDF.
+    for line in text.lines() {
+        let lower = line.to_ascii_lowercase();
+        if !lower.contains("\"path\"") {
+            continue;
+        }
+        let quoted: Vec<_> = line.split('"').collect();
+        if let Some(index) = quoted.iter().position(|value| value.eq_ignore_ascii_case("path")) {
+            if let Some(value) = quoted.get(index + 2) {
+                let value = value.replace("\\\\", "\\");
+                if !value.trim().is_empty() {
+                    libraries.push(PathBuf::from(value));
+                }
+            }
+        }
+    }
+    libraries
+}
+
+fn resolved_scene_asset_roots(app: &AppHandle) -> Result<Vec<ResolvedAssetRoot>, String> {
+    let mut roots = Vec::new();
+    for steam_root in steam_installation_roots() {
+        for library_root in steam_library_roots(&steam_root) {
+            let assets = library_root
+                .join("steamapps")
+                .join("common")
+                .join("wallpaper_engine")
+                .join("assets");
+            if let Some(path) = normalize_asset_root(&assets) {
+                roots.push(ResolvedAssetRoot {
+                    path,
+                    source: "we-assets".to_string(),
+                });
+            }
+        }
+    }
+    for configured in configured_scene_asset_paths(app)? {
+        if let Some(path) = normalize_asset_root(&configured) {
+            roots.push(ResolvedAssetRoot {
+                path,
+                source: "user-assets".to_string(),
+            });
+        }
+    }
+    let mut seen = HashSet::new();
+    roots.retain(|root| seen.insert(normalized_path(&root.path).to_ascii_lowercase()));
+    Ok(roots)
+}
+
+fn asset_root_fingerprint(roots: &[ResolvedAssetRoot]) -> String {
+    let mut hasher = blake3::Hasher::new();
+    for root in roots {
+        hasher.update(root.source.as_bytes());
+        hasher.update(&[0]);
+        hasher.update(normalized_path(&root.path).to_ascii_lowercase().as_bytes());
+        hasher.update(&[0]);
+    }
+    hasher.finalize().to_hex().to_string()
+}
+
+fn resolve_external_asset(roots: &[ResolvedAssetRoot], logical_path: &str) -> Option<(PathBuf, String)> {
+    let relative = safe_relative_path(&logical_path.replace('\\', "/"))?;
+    for root in roots {
+        let candidate = root.path.join(&relative);
+        let Ok(canonical) = fs::canonicalize(candidate) else {
+            continue;
+        };
+        if canonical.starts_with(&root.path) && canonical.is_file() {
+            return Some((canonical, root.source.clone()));
+        }
+    }
+    None
+}
+
+#[tauri::command]
+pub fn list_scene_asset_roots(app: AppHandle) -> Result<Vec<SceneAssetRoot>, String> {
+    let configured = configured_scene_asset_paths(&app)?;
+    let mut result = Vec::new();
+    for root in resolved_scene_asset_roots(&app)? {
+        result.push(SceneAssetRoot {
+            path: normalized_path(&root.path),
+            source: root.source,
+            available: true,
+        });
+    }
+    for configured in configured {
+        if normalize_asset_root(&configured).is_none() {
+            result.push(SceneAssetRoot {
+                path: normalized_path(&configured),
+                source: "user-assets".to_string(),
+                available: false,
+            });
+        }
+    }
+    Ok(result)
+}
+
+#[tauri::command]
+pub fn add_scene_asset_root(app: AppHandle, directory: String) -> Result<Vec<SceneAssetRoot>, String> {
+    let directory = canonical_directory(directory)?;
+    database(&app)?
+        .execute(
+            "INSERT OR REPLACE INTO scene_asset_roots(path, added_at_ms) VALUES (?1, ?2)",
+            params![normalized_path(&directory), now_ms()],
+        )
+        .map_err(|error| error.to_string())?;
+    list_scene_asset_roots(app)
+}
+
+#[tauri::command]
+pub fn remove_scene_asset_root(app: AppHandle, directory: String) -> Result<Vec<SceneAssetRoot>, String> {
+    database(&app)?
+        .execute("DELETE FROM scene_asset_roots WHERE lower(path)=lower(?1)", params![directory])
+        .map_err(|error| error.to_string())?;
+    list_scene_asset_roots(app)
 }
 
 fn safe_relative_path(value: &str) -> Option<PathBuf> {
@@ -900,6 +1127,148 @@ fn asset_kind(path: &str) -> &'static str {
         "wav" | "mp3" | "ogg" => "audio",
         _ => "other",
     }
+}
+
+fn cache_external_tex(
+    root: &Path,
+    logical_path: &str,
+    source_path: &Path,
+    diagnostics: &mut Vec<SceneDiagnostic>,
+) -> Option<SceneAsset> {
+    let source = fs::read(source_path).ok()?;
+    let descriptor = match inspect_tex(&source) {
+        Ok(value) => value,
+        Err(error) => {
+            diagnostics.push(SceneDiagnostic {
+                code: "ExternalTextureMetadataUnreadable".to_string(),
+                severity: "warning".to_string(),
+                message: format!("无法读取外部纹理 {logical_path} 的 TEX 元数据：{error}"),
+            });
+            return None;
+        }
+    };
+    let mut hasher = blake3::Hasher::new();
+    hasher.update(&source);
+    hasher.update(&DECODER_SCHEMA_VERSION.to_le_bytes());
+    hasher.update(b"raw-channels+debug-rgba-v2");
+    let key = hasher.finalize().to_hex().to_string();
+    let cache_dir = root.join("converted").join(&key);
+    let (decoded_descriptor, decoded) = match decode_tex(&source) {
+        Ok(value) => value,
+        Err(error) => {
+            diagnostics.push(SceneDiagnostic {
+                code: "ExternalTextureDecodeFailed".to_string(),
+                severity: "warning".to_string(),
+                message: format!("无法解码外部纹理 {logical_path}：{error}"),
+            });
+            return Some(SceneAsset {
+                path: logical_path.to_string(),
+                kind: "texture".to_string(),
+                size: source.len() as u64,
+                texture: Some(descriptor),
+                texture_cache_key: Some(key),
+                debug_previews: Vec::new(),
+                provenance: None,
+            });
+        }
+    };
+    let mut debug_previews = Vec::new();
+    let mut write_preview = |name: &str, profile: &str, previews: &mut Vec<String>| {
+        let output = cache_dir.join(name);
+        if !output.is_file() {
+            if let Err(error) = write_debug_preview(&output, &decoded_descriptor, &decoded, profile) {
+                diagnostics.push(SceneDiagnostic {
+                    code: "ExternalTexturePreviewWriteFailed".to_string(),
+                    severity: "warning".to_string(),
+                    message: format!("无法生成外部纹理 {logical_path} 的 {profile} 预览：{error}"),
+                });
+            }
+        }
+        if output.is_file() {
+            previews.push(
+                output
+                    .strip_prefix(root)
+                    .map(normalized_path)
+                    .unwrap_or_else(|_| normalized_path(&output)),
+            );
+        }
+    };
+    match &decoded {
+        DecodedTexture::Embedded { bytes, mime } => {
+            let extension = match mime.as_str() {
+                "image/png" => "png",
+                "image/jpeg" => "jpg",
+                _ => "gif",
+            };
+            let output = cache_dir.join(format!("embedded.{extension}"));
+            if !output.is_file() {
+                if let Err(error) = write_atomic(&output, bytes) {
+                    diagnostics.push(SceneDiagnostic {
+                        code: "ExternalTextureCacheWriteFailed".to_string(),
+                        severity: "warning".to_string(),
+                        message: format!("无法缓存外部纹理 {logical_path}：{error}"),
+                    });
+                }
+            }
+            if output.is_file() {
+                debug_previews.push(
+                    output
+                        .strip_prefix(root)
+                        .map(normalized_path)
+                        .unwrap_or_else(|_| normalized_path(&output)),
+                );
+            }
+        }
+        DecodedTexture::Rgba { .. } => write_preview("display.png", "display", &mut debug_previews),
+        DecodedTexture::Channels { channels, .. } => {
+            write_preview("display.png", "display", &mut debug_previews);
+            write_preview("r.png", "r", &mut debug_previews);
+            if *channels == 2 {
+                write_preview("g.png", "g", &mut debug_previews);
+            }
+        }
+    }
+    Some(SceneAsset {
+        path: logical_path.to_string(),
+        kind: "texture".to_string(),
+        size: source.len() as u64,
+        texture: Some(decoded_descriptor),
+        texture_cache_key: Some(key),
+        debug_previews,
+        provenance: None,
+    })
+}
+
+fn referenced_texture_paths(dependencies: &SceneDependencies) -> Vec<(String, Vec<String>)> {
+    let mut values: Vec<(String, Vec<String>)> = Vec::new();
+    let mut push = |value: &str, role: &str| {
+        let value = value.replace('\\', "/");
+        if let Some((_, roles)) = values.iter_mut().find(|(existing, _)| existing.eq_ignore_ascii_case(&value)) {
+            push_unique_string(roles, role.to_string());
+        } else {
+            values.push((value, vec![role.to_string()]));
+        }
+    };
+    for material in &dependencies.materials {
+        for texture in &material.textures {
+            push(&texture.path, &format!("material:{}:{}", material.path, texture.slot));
+        }
+        for pass in &material.passes {
+            for texture in &pass.textures {
+                push(&texture.path, &format!("material:{}:pass{}:{}", material.path, pass.index, texture.slot));
+            }
+        }
+    }
+    for node in &dependencies.nodes {
+        for effect in &node.effects {
+            for pass in &effect.passes {
+                for texture in pass.textures.iter().chain(&pass.user_textures) {
+                    push(&texture.path, &format!("effect:{}:pass{}:{}", effect.file, pass.index, texture.slot));
+                }
+            }
+        }
+    }
+    values
 }
 
 fn json_asset(root: &Path, path: &str) -> Option<Value> {
@@ -1492,6 +1861,8 @@ fn build_scene_manifest(
     project_source: &Path,
     cache_key: String,
     package: PkgManifest,
+    asset_roots: &[ResolvedAssetRoot],
+    asset_root_fingerprint: String,
 ) -> CachedSceneManifest {
     let mut capabilities = SceneCapabilities::default();
     let mut diagnostics = Vec::new();
@@ -1655,6 +2026,11 @@ fn build_scene_manifest(
             kind: kind.to_string(),
             size: entry.size,
             texture,
+            provenance: Some(SceneAssetProvenance {
+                source: "scene-pkg".to_string(),
+                logical_path: entry.path.clone(),
+                content_hash: texture_cache_key.clone(),
+            }),
             texture_cache_key,
             debug_previews,
         });
@@ -1726,6 +2102,71 @@ fn build_scene_manifest(
     }
     let dependencies =
         analyze_dependencies(root, project_source, &package, scene_document.as_ref());
+    let mut asset_resolutions = Vec::new();
+    for (path, roles) in referenced_texture_paths(&dependencies) {
+        if let Some(asset) = assets.iter().find(|asset| asset.path.eq_ignore_ascii_case(&path)) {
+            asset_resolutions.push(SceneAssetResolution {
+                path,
+                status: "resolved".to_string(),
+                roles,
+                source: Some("scene-pkg".to_string()),
+                content_hash: asset.texture_cache_key.clone(),
+                message: None,
+            });
+            continue;
+        }
+        let Some((source_path, source)) = resolve_external_asset(asset_roots, &path) else {
+            asset_resolutions.push(SceneAssetResolution {
+                path,
+                status: "missing".to_string(),
+                roles,
+                source: None,
+                content_hash: None,
+                message: Some("未在场景包、已发现的 Wallpaper Engine assets 或用户配置目录中找到。".to_string()),
+            });
+            continue;
+        };
+        if asset_kind(&path) != "texture" {
+            asset_resolutions.push(SceneAssetResolution {
+                path,
+                status: "resolved-unconverted".to_string(),
+                roles,
+                source: Some(source),
+                content_hash: None,
+                message: Some("已精确找到外部资源；当前统一缓存器只转换 TEX 纹理。".to_string()),
+            });
+            continue;
+        }
+        let Some(mut asset) = cache_external_tex(root, &path, &source_path, &mut diagnostics) else {
+            asset_resolutions.push(SceneAssetResolution {
+                path,
+                status: "decode-failed".to_string(),
+                roles,
+                source: Some(source),
+                content_hash: None,
+                message: Some("外部 TEX 已找到，但无法转换为渲染缓存。".to_string()),
+            });
+            continue;
+        };
+        let content_hash = asset.texture_cache_key.clone();
+        if let Some(texture) = &asset.texture {
+            push_unique(&mut capabilities.texture_formats, texture_format_name(&texture.format));
+        }
+        asset.provenance = Some(SceneAssetProvenance {
+            source: source.clone(),
+            logical_path: path.clone(),
+            content_hash: content_hash.clone(),
+        });
+        assets.push(asset);
+        asset_resolutions.push(SceneAssetResolution {
+            path,
+            status: "resolved".to_string(),
+            roles,
+            source: Some(source),
+            content_hash,
+            message: None,
+        });
+    }
     let renderable_nodes = dependencies
         .nodes
         .iter()
@@ -1763,6 +2204,7 @@ fn build_scene_manifest(
             package_version: package.magic.clone(),
             project_id,
             scene_version,
+            asset_root_fingerprint,
         },
         scene_json_path: scene_json.map(|path| {
             path.strip_prefix(root)
@@ -1772,6 +2214,7 @@ fn build_scene_manifest(
         cache_key,
         package,
         assets,
+        asset_resolutions,
         capabilities,
         dependencies,
         compatibility: SceneCompatibility {
@@ -1831,13 +2274,16 @@ fn scene_cache_header_is_current(bytes: &[u8]) -> bool {
     })
 }
 
-fn scene_cache_is_current(root: &Path, bytes: &[u8]) -> bool {
+fn scene_cache_is_current(root: &Path, bytes: &[u8], asset_root_fingerprint: &str) -> bool {
     if !scene_cache_header_is_current(bytes) {
         return false;
     }
     let Ok(manifest) = serde_json::from_slice::<CachedSceneManifest>(bytes) else {
         return false;
     };
+    if manifest.source.asset_root_fingerprint != asset_root_fingerprint {
+        return false;
+    }
 
     // A manifest alone is not a committed cache. Every package entry must be
     // present at its authored size. This catches interrupted extraction and,
@@ -1904,6 +2350,8 @@ fn prepare_scene_sync(
         .join("wallpaper-scenes");
     let final_dir = cache_base.join(&cache_key);
     let manifest_path = final_dir.join("scene-manifest.json");
+    let asset_roots = resolved_scene_asset_roots(app)?;
+    let asset_root_fingerprint = asset_root_fingerprint(&asset_roots);
 
     let _prepare_guard = SCENE_CACHE_PREPARE_LOCK
         .get_or_init(|| Mutex::new(()))
@@ -1912,7 +2360,7 @@ fn prepare_scene_sync(
 
     let cache_is_current = fs::read(&manifest_path)
         .ok()
-        .is_some_and(|bytes| scene_cache_is_current(&final_dir, &bytes));
+        .is_some_and(|bytes| scene_cache_is_current(&final_dir, &bytes, &asset_root_fingerprint));
     if !cache_is_current {
         fs::create_dir_all(&cache_base)
             .map_err(|error| format!("无法创建场景缓存目录：{error}"))?;
@@ -1932,7 +2380,14 @@ fn prepare_scene_sync(
             let package = extract_pkg(&package_path, &temporary_dir)?;
             copy_scene_metadata(&project, &temporary_dir)?;
             let cache_manifest =
-                build_scene_manifest(&temporary_dir, &project, cache_key.clone(), package);
+                build_scene_manifest(
+                    &temporary_dir,
+                    &project,
+                    cache_key.clone(),
+                    package,
+                    &asset_roots,
+                    asset_root_fingerprint.clone(),
+                );
             let file = File::create(temporary_dir.join("scene-manifest.json"))
                 .map_err(|error| format!("无法创建场景清单：{error}"))?;
             serde_json::to_writer_pretty(BufWriter::new(file), &cache_manifest)
@@ -1997,6 +2452,14 @@ fn prepare_scene_sync(
         scene,
         particle_presets,
         project_properties,
+        asset_roots: asset_roots
+            .iter()
+            .map(|root| SceneAssetRoot {
+                path: normalized_path(&root.path),
+                source: root.source.clone(),
+                available: true,
+            })
+            .collect(),
     })
 }
 
@@ -2184,6 +2647,45 @@ mod tests {
     }
 
     #[test]
+    fn external_asset_resolver_is_ordered_and_path_confined() {
+        let first = fixture("asset-root-first");
+        let second = fixture("asset-root-second");
+        fs::create_dir_all(first.join("materials/particle/smoke")).unwrap();
+        fs::create_dir_all(second.join("materials/particle/smoke")).unwrap();
+        fs::write(first.join("materials/particle/smoke/smoke2light.tex"), b"first").unwrap();
+        fs::write(second.join("materials/particle/smoke/smoke2light.tex"), b"second").unwrap();
+        let roots = vec![
+            ResolvedAssetRoot { path: fs::canonicalize(&first).unwrap(), source: "we-assets".to_string() },
+            ResolvedAssetRoot { path: fs::canonicalize(&second).unwrap(), source: "user-assets".to_string() },
+        ];
+        let (path, source) = resolve_external_asset(&roots, "materials/particle/smoke/smoke2light.tex").unwrap();
+        assert_eq!(source, "we-assets");
+        assert_eq!(fs::read(path).unwrap(), b"first");
+        assert!(resolve_external_asset(&roots, "../outside.tex").is_none());
+        assert!(resolve_external_asset(&roots, r"C:\\outside.tex").is_none());
+        fs::remove_dir_all(first).unwrap();
+        fs::remove_dir_all(second).unwrap();
+    }
+
+    #[test]
+    fn steam_vdf_library_paths_are_discovered_without_recursive_search() {
+        let steam = fixture("steam-vdf");
+        fs::create_dir_all(steam.join("steamapps")).unwrap();
+        fs::write(
+            steam.join("steamapps/libraryfolders.vdf"),
+            r#""libraryfolders"
+{
+  "0" { "path" "D:\\SteamLibrary" }
+}"#,
+        )
+        .unwrap();
+        let libraries = steam_library_roots(&steam);
+        assert!(libraries.iter().any(|path| path == &steam));
+        assert!(libraries.iter().any(|path| path == &PathBuf::from(r"D:\\SteamLibrary")));
+        fs::remove_dir_all(steam).unwrap();
+    }
+
+    #[test]
     fn compatibility_manifest_reports_scene_capabilities_and_texture_diagnostics() {
         let root = fixture("compatibility");
         fs::write(
@@ -2208,7 +2710,7 @@ mod tests {
             ],
         };
 
-        let manifest = build_scene_manifest(&root, &root, "test-hash".to_string(), package);
+        let manifest = build_scene_manifest(&root, &root, "test-hash".to_string(), package, &[], String::new());
         assert_eq!(manifest.manifest_version, SCENE_MANIFEST_VERSION);
         assert_eq!(manifest.source.scene_version, Some(2));
         assert_eq!(manifest.capabilities.image_layers, 1);
@@ -2253,7 +2755,8 @@ mod tests {
                 "packageHash": "fixture",
                 "packageVersion": "PKGV0024",
                 "projectId": null,
-                "sceneVersion": 1
+                "sceneVersion": 1,
+                "assetRootFingerprint": ""
             },
             "assets": [],
             "capabilities": {
@@ -2280,9 +2783,9 @@ mod tests {
         });
         let bytes = serde_json::to_vec(&manifest).unwrap();
 
-        assert!(!scene_cache_is_current(&root, &bytes));
+        assert!(!scene_cache_is_current(&root, &bytes, ""));
         fs::write(root.join("scene.json"), b"{}").unwrap();
-        assert!(scene_cache_is_current(&root, &bytes));
+        assert!(scene_cache_is_current(&root, &bytes, ""));
 
         fs::remove_dir_all(root).unwrap();
     }
@@ -2448,7 +2951,7 @@ mod tests {
             extract_pkg(&project.join("scene.pkg"), &output).expect("extract real scene package");
         fs::copy(project.join("project.json"), output.join("project.json"))
             .expect("copy project metadata");
-        let manifest = build_scene_manifest(&output, &project, "fixture".to_string(), package);
+        let manifest = build_scene_manifest(&output, &project, "fixture".to_string(), package, &[], String::new());
         let scene = manifest
             .scene_json_path
             .as_deref()
@@ -2552,7 +3055,7 @@ mod tests {
             }
             let package = extract_pkg(&project.join("scene.pkg"), &output).expect("extract registered scene package");
             fs::copy(project.join("project.json"), output.join("project.json")).expect("copy project metadata");
-            let manifest = build_scene_manifest(&output, &project, format!("local-fixture-{index}"), package);
+            let manifest = build_scene_manifest(&output, &project, format!("local-fixture-{index}"), package, &[], String::new());
             let manifest_path = output.join("scene-manifest.json");
             serde_json::to_writer_pretty(File::create(&manifest_path).expect("create manifest output"), &manifest).expect("write manifest output");
             exported.push(serde_json::json!({

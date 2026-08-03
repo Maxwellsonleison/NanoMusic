@@ -32,6 +32,19 @@ export type PreparedSceneWallpaper = {
   scene?: unknown;
   particlePresets?: Record<string, unknown>;
   projectProperties?: Record<string, SceneUserPropertyDefinition>;
+  assetRoots?: SceneAssetRoot[];
+};
+
+export type SceneAssetRoot = {
+  path: string;
+  source: "we-assets" | "user-assets";
+  available: boolean;
+};
+
+export type SceneAssetProvenance = {
+  source: "scene-pkg" | "we-assets" | "user-assets";
+  logicalPath: string;
+  contentHash?: string;
 };
 
 export type SceneUserPropertyDefinition = {
@@ -158,6 +171,15 @@ export type SceneManifest = {
     texture?: SceneTextureDescriptor;
     textureCacheKey?: string;
     debugPreviews: string[];
+    provenance?: SceneAssetProvenance;
+  }[];
+  assetResolutions?: {
+    path: string;
+    status: "resolved" | "resolved-unconverted" | "missing" | "decode-failed";
+    roles: string[];
+    source?: SceneAssetProvenance["source"];
+    contentHash?: string;
+    message?: string;
   }[];
   dependencies: {
     materials: SceneMaterialDependency[];
@@ -228,6 +250,24 @@ export async function removeVisualLibrary(directory: string) {
 
 export function prepareSceneWallpaper(wallpaperDirectory: string) {
   return invoke<PreparedSceneWallpaper>("prepare_scene_wallpaper", { wallpaperDirectory });
+}
+
+export function listSceneAssetRoots() {
+  return invoke<SceneAssetRoot[]>("list_scene_asset_roots");
+}
+
+export function addSceneAssetRoot(directory: string) {
+  return invoke<SceneAssetRoot[]>("add_scene_asset_root", { directory });
+}
+
+export function removeSceneAssetRoot(directory: string) {
+  return invoke<SceneAssetRoot[]>("remove_scene_asset_root", { directory });
+}
+
+export async function chooseSceneAssetRoot(title?: string) {
+  const directory = await open({ multiple: false, directory: true, title });
+  if (!directory || Array.isArray(directory)) return null;
+  return addSceneAssetRoot(directory);
 }
 
 export function visualFileUrl(path?: string) {

@@ -200,6 +200,10 @@ pub(crate) fn database(app: &AppHandle) -> Result<Connection, String> {
           provider TEXT NOT NULL DEFAULT 'wallpaper-engine',
           added_at_ms INTEGER NOT NULL
         );
+        CREATE TABLE IF NOT EXISTS scene_asset_roots (
+          path TEXT PRIMARY KEY NOT NULL,
+          added_at_ms INTEGER NOT NULL
+        );
         CREATE TABLE IF NOT EXISTS visual_resources (
           id TEXT PRIMARY KEY NOT NULL,
           library_root TEXT NOT NULL,

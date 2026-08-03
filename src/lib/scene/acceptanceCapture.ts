@@ -306,6 +306,8 @@ async function renderVariant(
       variant: prefix,
       propertyOverrides: overrides,
       effectiveUserPropertyValues: runtime.userPropertySnapshot,
+      assetResolution: prepared.manifest.assetResolutions ?? [],
+      assetRoots: prepared.assetRoots ?? [],
       lightInputs: runtime.lightInputSnapshot,
       backend: {
         accepted: backendAccepted,
@@ -426,6 +428,8 @@ async function captureScene(directory: string, onProgress: (message: string) => 
       },
       graph: summarizeGraph(graph),
       userPropertyDefaults: properties,
+      assetResolution: prepared.manifest.assetResolutions ?? [],
+      assetRoots: prepared.assetRoots ?? [],
     };
     files.push(await saveArtifact(sceneId, "batch1_report.json", new TextEncoder().encode(JSON.stringify(report, null, 2))));
     if (dumpPasses) {
