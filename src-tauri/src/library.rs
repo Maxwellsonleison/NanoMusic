@@ -888,6 +888,16 @@ pub fn remove_media_directory(
     query_tracks(&connection)
 }
 
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct OnlineLyricCandidate {
+    pub id: i64,
+    pub title: String,
+    pub artist: String,
+    pub album: String,
+    pub duration_ms: Option<u64>,
+}
+
 #[tauri::command]
 pub fn remove_unavailable_library_track(
     app: AppHandle,
@@ -941,9 +951,131 @@ pub async fn load_track_lyrics(app: AppHandle, path: String) -> Result<Option<St
                 |row| row.get(0),
             )
             .unwrap_or(None);
-        Ok(lyric_cache)
+        if lyric_cache.is_some() {
+            return Ok(lyric_cache);
+        }
+        // One-off files selected from the system picker may not have been added
+        // to the library database. They still support a same-name LRC beside the media.
+        let lyric_path = paired_lyric(Path::new(&path));
+        Ok(lyric_path.and_then(|candidate| fs::read(candidate).ok()).map(|bytes| decode_lyric(&bytes)))
     })
     .await
+}
+
+#[derive(Deserialize)]
+struct NeteaseSearchResponse {
+    result: Option<NeteaseSearchResult>,
+}
+
+#[derive(Deserialize)]
+struct NeteaseSearchResult {
+    songs: Option<Vec<NeteaseSong>>,
+}
+
+#[derive(Deserialize)]
+struct NeteaseSong {
+    id: i64,
+    name: String,
+    artists: Option<Vec<NeteaseArtist>>,
+    album: Option<NeteaseAlbum>,
+    #[serde(rename = "duration")]
+    duration_ms: Option<u64>,
+}
+
+#[derive(Deserialize)]
+struct NeteaseArtist {
+    name: String,
+}
+
+#[derive(Deserialize)]
+struct NeteaseAlbum {
+    name: String,
+}
+
+#[derive(Deserialize)]
+struct NeteaseLyricResponse {
+    lrc: Option<NeteaseLyricBody>,
+}
+
+#[derive(Deserialize)]
+struct NeteaseLyricBody {
+    lyric: Option<String>,
+}
+
+fn netease_client() -> Result<reqwest::Client, String> {
+    reqwest::Client::builder()
+        .user_agent("Mozilla/5.0 (compatible; NanoMusic/0.1)")
+        .timeout(Duration::from_secs(12))
+        .build()
+        .map_err(|error| error.to_string())
+}
+
+/// Searches only when the user explicitly opens the lyric matcher and presses Search.
+#[tauri::command]
+pub async fn search_online_lyrics(artist: String, title: String, album: String) -> Result<Vec<OnlineLyricCandidate>, String> {
+    let terms = [artist.trim(), title.trim(), album.trim()]
+        .into_iter()
+        .filter(|value| !value.is_empty())
+        .collect::<Vec<_>>()
+        .join(" ");
+    if terms.is_empty() {
+        return Err("请输入歌曲名、艺术家或专辑名后再搜索".to_string());
+    }
+    let response = netease_client()?
+        .get("https://music.163.com/api/search/get/web")
+        .query(&[("s", terms.as_str()), ("type", "1"), ("offset", "0"), ("total", "true"), ("limit", "30")])
+        .send()
+        .await
+        .map_err(|error| format!("歌词搜索请求失败：{error}"))?
+        .error_for_status()
+        .map_err(|error| format!("歌词搜索服务不可用：{error}"))?
+        .json::<NeteaseSearchResponse>()
+        .await
+        .map_err(|error| format!("歌词搜索结果无法解析：{error}"))?;
+    Ok(response.result.and_then(|result| result.songs).unwrap_or_default().into_iter().map(|song| OnlineLyricCandidate {
+        id: song.id,
+        title: song.name,
+        artist: song.artists.unwrap_or_default().into_iter().map(|artist| artist.name).collect::<Vec<_>>().join(" / "),
+        album: song.album.map(|album| album.name).unwrap_or_default(),
+        duration_ms: song.duration_ms,
+    }).collect())
+}
+
+/// Downloads a selected candidate and pairs it with the local media filename.
+#[tauri::command]
+pub async fn download_online_lyrics(app: AppHandle, path: String, song_id: i64) -> Result<String, String> {
+    let lyric = netease_client()?
+        .get("https://music.163.com/api/song/lyric")
+        .query(&[("id", song_id.to_string()), ("lv", "-1".to_string()), ("kv", "-1".to_string()), ("tv", "-1".to_string())])
+        .send()
+        .await
+        .map_err(|error| format!("歌词下载请求失败：{error}"))?
+        .error_for_status()
+        .map_err(|error| format!("歌词下载服务不可用：{error}"))?
+        .json::<NeteaseLyricResponse>()
+        .await
+        .map_err(|error| format!("歌词内容无法解析：{error}"))?
+        .lrc
+        .and_then(|body| body.lyric)
+        .filter(|value| !value.trim().is_empty())
+        .ok_or_else(|| "该歌曲没有可下载的逐行歌词".to_string())?;
+    if !lyric.contains('[') {
+        return Err("该歌曲没有可用的 LRC 时间轴歌词".to_string());
+    }
+    let media_path = PathBuf::from(&path);
+    let lyric_path = media_path.with_extension("lrc");
+    fs::write(&lyric_path, &lyric).map_err(|error| format!("无法写入歌词文件：{error}"))?;
+    let lyric_path_string = normalized_path_string(&lyric_path);
+    let cached_lyric_path = lyric_path_string.clone();
+    run_blocking(move || {
+        let connection = database(&app)?;
+        connection.execute(
+            "UPDATE library_tracks SET lyric_path=?1, lyric_cache=?2 WHERE path=?3",
+            params![cached_lyric_path, lyric, path],
+        ).map_err(|error| error.to_string())?;
+        Ok(())
+    }).await?;
+    Ok(lyric_path_string)
 }
 
 #[derive(Deserialize)]

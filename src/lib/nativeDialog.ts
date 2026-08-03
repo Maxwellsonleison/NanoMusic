@@ -5,7 +5,7 @@ export function isTauriRuntime() {
 export async function chooseDesktopAudio(
   title?: string,
   filterName?: string,
-): Promise<{ name: string; url: string } | null> {
+): Promise<{ name: string; url: string; path: string } | null> {
   const [{ open }, { convertFileSrc }] = await Promise.all([
     import("@tauri-apps/plugin-dialog"),
     import("@tauri-apps/api/core"),
@@ -18,5 +18,5 @@ export async function chooseDesktopAudio(
   });
   if (!selected || Array.isArray(selected)) return null;
   const name = selected.split(/[\\/]/).pop() ?? selected;
-  return { name, url: convertFileSrc(selected) };
+  return { name, url: convertFileSrc(selected), path: selected };
 }

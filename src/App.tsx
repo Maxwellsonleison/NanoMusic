@@ -11,6 +11,7 @@ import RainWindowTheme from "./themes/RainWindowTheme";
 import ExternalVisualTheme from "./themes/ExternalVisualTheme";
 import BrowseViews from "./BrowseViews";
 import NowPlayingIcon from "./NowPlayingIcon";
+import LyricMatchDialog from "./LyricMatchDialog";
 import type { AppPage, LocalTrack, PlaylistCover, SmartCollectionCover } from "./BrowseViews";
 import { getDemoLyrics, lyricIndexAt, parseLrc } from "./lib/lyrics";
 import { readPreference, writePreference } from "./lib/preferences";
@@ -132,6 +133,7 @@ export default function App() {
   const [lyrics, setLyrics] = useState<LyricLine[]>(getDemoLyrics(language));
   const [lyricState, setLyricState] = useState<"ready" | "loading" | "missing">("ready");
   const [showMissingLyricNotice, setShowMissingLyricNotice] = useState(false);
+  const [lyricMatchOpen, setLyricMatchOpen] = useState(false);
   const [lyricOffset, setLyricOffset] = useState(0);
   const [position, setPosition] = useState(0);
   const [duration, setDuration] = useState(0);
@@ -645,12 +647,13 @@ export default function App() {
     revealControls();
   }, [playing, revealControls]);
 
-  const addAudioSource = (url: string, name: string) => {
+  const addAudioSource = (url: string, name: string, nativePath?: string) => {
     if (!audioRef.current) return;
+    const lyricRequest = ++lyricRequestRef.current;
     audioRef.current.src = url;
     audioRef.current.load();
     const meta = fileNameToMeta(name, t("track.unknownArtist"));
-    const localTrack: LocalTrack = { id: crypto.randomUUID(), ...meta, url, favorite: false };
+    const localTrack: LocalTrack = { id: crypto.randomUUID(), ...meta, url, nativePath, favorite: false };
     setLibrary((items) => {
       const next = [...items, localTrack];
       setQueue(next.map((item) => item.id));
@@ -660,8 +663,12 @@ export default function App() {
     setTrack(meta);
     setHasAudio(true);
     setPosition(0);
+    setLyrics([]);
+    setLyricOffset(0);
+    setLyricState(nativePath && isTauriRuntime() ? "loading" : "missing");
     setNotice(t("player.audioLoaded"));
     setPage("player");
+    if (nativePath && isTauriRuntime()) void loadMatchedLyrics(localTrack, lyricRequest);
     revealControls();
   };
 
@@ -681,7 +688,7 @@ export default function App() {
     }
     try {
       const selected = await chooseDesktopAudio(t("dialog.chooseAudio"), t("library.audioFilter"));
-      if (selected) addAudioSource(selected.url, selected.name);
+      if (selected) addAudioSource(selected.url, selected.name, selected.path);
     } catch {
       setNotice(t("dialog.chooseAudioFailed"));
     }
@@ -1141,6 +1148,8 @@ export default function App() {
   }, [activeTrackId, hasAudio, library, playing, track]);
 
   const currentTime = hasAudio ? position + lyricOffset : position % (getDemoLyrics(language).length * 3.8);
+  const activeTrack = library.find((item) => item.id === activeTrackId);
+  const canMatchLyrics = lyricState === "missing" && !activeIsVideo && Boolean(activeTrack?.nativePath) && isTauriRuntime();
   const lyricIndex = lyricIndexAt(lyrics, currentTime);
   const currentLyric = lyrics[lyricIndex]?.text ?? (hasAudio ? lyricState === "loading" ? t("player.lyricLoading") : lyricState === "missing" && showMissingLyricNotice ? t("player.lyricMissing") : "" : "");
   const progress = duration ? Math.min(position / duration, 1) : 0;
@@ -1271,6 +1280,7 @@ export default function App() {
           </div>
           <div className="top-actions">
             <button className="outline-button" onClick={() => minimizePlayerTo("home")}>{t("nav.home")}</button>
+            {canMatchLyrics && <button className="outline-button lyric-match-button" onClick={() => setLyricMatchOpen(true)}>匹配歌词</button>}
             <button className="outline-button" onClick={() => setQueueOpen((open) => !open)}>{t("controls.queue")} {queueTracks.length}</button>
             <div className="more-wrap"><button className="outline-button icon-only" onClick={() => setMoreOpen((open) => !open)} aria-label={t("controls.moreOptions")}>···</button>{moreOpen && <div className="more-menu"><button onClick={() => minimizePlayerTo("settings")}>{t("nav.settings")}</button><button onClick={() => { setReduceMotion((value) => !value); setMoreOpen(false); }}>{t("controls.reduceMotion")}：{reduceMotion ? t("controls.reduceMotionOn") : t("controls.reduceMotionOff")}</button></div>}</div>
             <button className="outline-button icon-only" onClick={() => { void toggleFullscreen(); }} aria-label={t("controls.fullscreen")}>⛶</button>
@@ -1309,6 +1319,7 @@ export default function App() {
           <span className="time-box">{readableTime(position)} / {readableTime(duration)}</span>
         </section>
       </section>}
+      {lyricMatchOpen && activeTrack && <LyricMatchDialog track={activeTrack} onClose={() => setLyricMatchOpen(false)} onSaved={(matchedLyrics) => { setLyrics(matchedLyrics); setLyricOffset(0); setLyricState("ready"); setNotice(`歌词已下载并保存（${matchedLyrics.length} 行）`); }} />}
       {page !== "player" && <>
         <BrowseViews page={page} library={library} playlists={playlists} activePlaylist={activePlaylist} activePlaylistTracks={activePlaylistTracks} activeSmartCollection={activeSmartCollectionView} smartCollectionCovers={smartCollectionCovers} playlistCovers={playlistCovers} homeHeroCoverUrls={homeHeroCoverIds.flatMap((id) => { const coverUrl = library.find((track) => track.id === id)?.coverUrl; return coverUrl ? [coverUrl] : []; })} artistAvatarUrls={artistAvatarUrls} recommendedArtists={artistRecommendations} currentTrackId={activeTrackId} playing={playing} visualMode={visualMode} reduceMotion={reduceMotion} sceneAudioIntensity={sceneAudioIntensity} artistImageOnline={artistImageOnline} lastFmApiKey={lastFmApiKey} fanartApiKey={fanartApiKey} hideDelay={hideDelay} sleepTimerMinutes={sleepTimerMinutes} language={language} libraryFolders={libraryFolders} libraryStatus={libraryStatus} visualLibraries={visualLibraries} externalVisuals={externalVisuals} visualLibraryStatus={visualLibraryStatus} externalDisclaimerAccepted={externalDisclaimerAccepted} onNavigate={setPage} onOpenPlaylist={(playlistId) => { void openPlaylist(playlistId); }} onOpenSmartCollection={(kind) => { void openSmartCollection(kind); }} onOpenStats={() => setPage("stats")} onOpenArtist={openArtistCollection} onImport={() => { void importMusic(); }} onPlayTrack={(selected, sourceTracks) => { void playTrack(selected, sourceTracks ?? library); }} onPlayPlaylistTrack={(selected, sourceTracks) => { void playTrack(selected, sourceTracks ?? activePlaylistTracks); }} onPlaySmartTrack={(selected, sourceTracks) => { void playTrack(selected, sourceTracks ?? activeSmartCollectionTracks); }} onToggleFavorite={toggleFavorite} onCreatePlaylist={(title, description, cover, trackIds) => createPlaylist(title, description, cover, trackIds)} onUpdatePlaylist={updatePlaylist} onUpdatePlaylistTracks={updatePlaylistTracks} onDeletePlaylist={removePlaylist} onChoosePlaylistCover={() => choosePlaylistCover(t("dialog.choosePlaylistCover"), t("library.imageFilter"))} onVisualMode={(mode) => switchVisualMode(mode as VisualMode)} onReduceMotion={setReduceMotion} onSceneAudioIntensity={setSceneAudioIntensity} onArtistImageOnline={setArtistImageOnline} onLastFmApiKey={setLastFmApiKey} onFanartApiKey={setFanartApiKey} onHideDelay={setHideDelay} onSleepTimer={setSleepTimerMinutes} onLanguage={setLanguage} onAddLibraryFolder={() => { void importMusic(); }} onSyncLibrary={() => { void syncLibrary(); }} onRemoveLibraryFolder={(directory) => { void removeLibraryFolder(directory); }} onAddVisualLibrary={() => { void addVisualLibrary(); }} onSyncVisualLibraries={() => { void refreshVisualLibraries(); }} onRemoveVisualLibrary={(directory) => { void deleteVisualLibrary(directory); }} onAcceptExternalDisclaimer={() => { setExternalDisclaimerAccepted(true); void writePreference("externalDisclaimerAccepted", true); }} />
         {hasAudio && <div className="mini-player" role="button" tabIndex={0} onClick={restorePlayerFromDock} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); restorePlayerFromDock(); } }}>
