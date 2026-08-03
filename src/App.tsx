@@ -10,6 +10,7 @@ import MatrixEarthTheme from "./themes/MatrixEarthTheme";
 import RainWindowTheme from "./themes/RainWindowTheme";
 import ExternalVisualTheme from "./themes/ExternalVisualTheme";
 import BrowseViews from "./BrowseViews";
+import NowPlayingIcon from "./NowPlayingIcon";
 import type { AppPage, LocalTrack, PlaylistCover, SmartCollectionCover } from "./BrowseViews";
 import { getDemoLyrics, lyricIndexAt, parseLrc } from "./lib/lyrics";
 import { readPreference, writePreference } from "./lib/preferences";
@@ -112,6 +113,9 @@ export default function App() {
   const lyricRequestRef = useRef(0);
   const playbackRequestRef = useRef(0);
   const metadataEnrichmentTimerRef = useRef<number | null>(null);
+  const pageTransitionTimerRef = useRef<number | null>(null);
+  const queueListRef = useRef<HTMLDivElement | null>(null);
+  const activeQueueItemRef = useRef<HTMLButtonElement | null>(null);
 
   const [theme, setTheme] = useState<ThemeId>("spatial");
   const [visualMode, setVisualMode] = useState<VisualMode>("spatial");
@@ -122,6 +126,7 @@ export default function App() {
 
   const [lyrics, setLyrics] = useState<LyricLine[]>(getDemoLyrics(language));
   const [lyricState, setLyricState] = useState<"ready" | "loading" | "missing">("ready");
+  const [showMissingLyricNotice, setShowMissingLyricNotice] = useState(false);
   const [lyricOffset, setLyricOffset] = useState(0);
   const [position, setPosition] = useState(0);
   const [duration, setDuration] = useState(0);
@@ -131,6 +136,7 @@ export default function App() {
   const [controlsVisible, setControlsVisible] = useState(true);
   const [notice, setNotice] = useState(t("player.noAudioNotice"));
   const [page, setPage] = useState<AppPage>("home");
+  const [playerTransition, setPlayerTransition] = useState<"idle" | "minimizing" | "restoring">("idle");
   const [library, setLibrary] = useState<LocalTrack[]>([]);
   const [libraryFolders, setLibraryFolders] = useState<DesktopLibraryFolder[]>([]);
   const [playlists, setPlaylists] = useState<DesktopPlaylist[]>([]);
@@ -156,6 +162,7 @@ export default function App() {
   const [hideDelay, setHideDelay] = useState<number | null>(3000);
   const [queue, setQueue] = useState<string[]>([]);
   const [queueOpen, setQueueOpen] = useState(false);
+  const [queueCanLocate, setQueueCanLocate] = useState(false);
   const [effectsOpen, setEffectsOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [compactControlsOpen, setCompactControlsOpen] = useState(false);
@@ -462,8 +469,8 @@ export default function App() {
     let disposed = false;
     const restore = async () => {
       try {
-        const [savedTheme, savedVisualMode, savedReduceMotion, savedSceneAudioIntensity, savedHideDelay, savedLoopMode, savedExternalDisclaimer, savedHomeHeroCoverIds, savedArtistImageOnline, savedLastFmApiKey, savedFanartApiKey, savedLanguage] = await Promise.all([
-          readPreference<ThemeId>("theme"), readPreference<VisualMode>("visualMode"), readPreference<boolean>("reduceMotion"), readPreference<SceneAudioIntensity>("sceneAudioIntensity"), readPreference<number | null>("hideDelay"), readPreference<LoopMode>("loopMode"), readPreference<boolean>("externalDisclaimerAccepted"), readPreference<string[]>("homeHeroCoverIds"), readPreference<boolean>("artistImageOnline"), readPreference<string>("lastFmApiKey"), readPreference<string>("fanartApiKey"), readPreference<SupportedLanguage>("language"),
+        const [savedTheme, savedVisualMode, savedReduceMotion, savedSceneAudioIntensity, savedHideDelay, savedLoopMode, savedExternalDisclaimer, savedHomeHeroCoverIds, savedArtistImageOnline, savedLastFmApiKey, savedFanartApiKey, savedLanguage, savedVolume, savedMuted] = await Promise.all([
+          readPreference<ThemeId>("theme"), readPreference<VisualMode>("visualMode"), readPreference<boolean>("reduceMotion"), readPreference<SceneAudioIntensity>("sceneAudioIntensity"), readPreference<number | null>("hideDelay"), readPreference<LoopMode>("loopMode"), readPreference<boolean>("externalDisclaimerAccepted"), readPreference<string[]>("homeHeroCoverIds"), readPreference<boolean>("artistImageOnline"), readPreference<string>("lastFmApiKey"), readPreference<string>("fanartApiKey"), readPreference<SupportedLanguage>("language"), readPreference<number>("volume"), readPreference<boolean>("muted"),
         ]);
         if (disposed) return;
         if (savedTheme) setTheme(savedTheme);
@@ -478,6 +485,8 @@ export default function App() {
         if (typeof savedArtistImageOnline === "boolean") setArtistImageOnline(savedArtistImageOnline);
         if (typeof savedLastFmApiKey === "string") setLastFmApiKey(savedLastFmApiKey);
         if (typeof savedFanartApiKey === "string") setFanartApiKey(savedFanartApiKey);
+        if (typeof savedVolume === "number" && Number.isFinite(savedVolume) && savedVolume >= 0 && savedVolume <= 1) setVolume(savedVolume);
+        if (typeof savedMuted === "boolean") setMuted(savedMuted);
         if (savedLanguage === "zh-CN" || savedLanguage === "en") {
           setLanguage(savedLanguage);
           setLyrics(getDemoLyrics(savedLanguage));
@@ -512,8 +521,10 @@ export default function App() {
       writePreference("lastFmApiKey", lastFmApiKey),
       writePreference("fanartApiKey", fanartApiKey),
       writePreference("language", language),
+      writePreference("volume", volume),
+      writePreference("muted", muted),
     ]);
-  }, [artistImageOnline, fanartApiKey, hideDelay, homeHeroCoverIds, language, lastFmApiKey, loopMode, preferencesReady, reduceMotion, sceneAudioIntensity, theme, visualMode]);
+  }, [artistImageOnline, fanartApiKey, hideDelay, homeHeroCoverIds, language, lastFmApiKey, loopMode, muted, preferencesReady, reduceMotion, sceneAudioIntensity, theme, visualMode, volume]);
 
   useEffect(() => {
     let animation = 0;
@@ -571,6 +582,16 @@ export default function App() {
   useEffect(() => {
     if (!hasAudio) setLyrics(getDemoLyrics(language));
   }, [language]);
+
+  useEffect(() => {
+    if (!hasAudio || lyricState !== "missing") {
+      setShowMissingLyricNotice(false);
+      return;
+    }
+    setShowMissingLyricNotice(true);
+    const timer = window.setTimeout(() => setShowMissingLyricNotice(false), 10_000);
+    return () => window.clearTimeout(timer);
+  }, [activeTrackId, hasAudio, lyricState]);
 
   useEffect(() => {
     if (!playing) {
@@ -910,6 +931,21 @@ export default function App() {
 
   const queueTracks = queue.map((id) => library.find((item) => item.id === id)).filter((item): item is LocalTrack => Boolean(item));
 
+  useEffect(() => {
+    if (!queueOpen) { setQueueCanLocate(false); return; }
+    const list = queueListRef.current;
+    if (!list) return;
+    const updateOverflow = () => setQueueCanLocate(list.scrollHeight > list.clientHeight + 1);
+    updateOverflow();
+    const observer = new ResizeObserver(updateOverflow);
+    observer.observe(list);
+    return () => observer.disconnect();
+  }, [queueOpen, queueTracks.length]);
+
+  const locateCurrentQueueTrack = () => {
+    activeQueueItemRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+  };
+
   const moveTrack = (direction: -1 | 1, naturalEnd = false, openPlayer = true) => {
     const audio = activeMediaElement();
     if (!audio || !activeTrackId || !queueTracks.length) return;
@@ -942,9 +978,47 @@ export default function App() {
 
   useEffect(() => { moveTrackRef.current = moveTrack; });
 
+  // WebView2 exposes this session to Windows' system media controls, so media
+  // keys continue to reach the player while the app is in the background.
+  useEffect(() => {
+    if (!("mediaSession" in navigator)) return;
+    const mediaSession = navigator.mediaSession;
+    const setHandler = (action: MediaSessionAction, handler: MediaSessionActionHandler | null) => {
+      try { mediaSession.setActionHandler(action, handler); } catch { /* Unsupported action on this WebView runtime. */ }
+    };
+    setHandler("play", () => {
+      if (activeMediaElement()?.paused) void togglePlay();
+    });
+    setHandler("pause", () => {
+      if (!activeMediaElement()?.paused) void togglePlay();
+    });
+    setHandler("nexttrack", () => moveTrack(1, false, false));
+    setHandler("previoustrack", () => moveTrack(-1, false, false));
+    return () => {
+      setHandler("play", null);
+      setHandler("pause", null);
+      setHandler("nexttrack", null);
+      setHandler("previoustrack", null);
+    };
+  }, [activeIsVideo, activeTrackId, hasAudio, loopMode, queue, togglePlay]);
+
+  useEffect(() => {
+    if (!("mediaSession" in navigator)) return;
+    const activeTrack = library.find((item) => item.id === activeTrackId);
+    navigator.mediaSession.playbackState = hasAudio ? (playing ? "playing" : "paused") : "none";
+    navigator.mediaSession.metadata = hasAudio && typeof MediaMetadata !== "undefined"
+      ? new MediaMetadata({
+        title: track.title,
+        artist: track.artist,
+        album: activeTrack?.album,
+        artwork: activeTrack?.coverUrl ? [{ src: activeTrack.coverUrl }] : undefined,
+      })
+      : null;
+  }, [activeTrackId, hasAudio, library, playing, track]);
+
   const currentTime = hasAudio ? position + lyricOffset : position % (getDemoLyrics(language).length * 3.8);
   const lyricIndex = lyricIndexAt(lyrics, currentTime);
-  const currentLyric = lyrics[lyricIndex]?.text ?? (hasAudio ? lyricState === "loading" ? t("player.lyricLoading") : lyricState === "missing" ? t("player.lyricMissing") : "" : "");
+  const currentLyric = lyrics[lyricIndex]?.text ?? (hasAudio ? lyricState === "loading" ? t("player.lyricLoading") : lyricState === "missing" && showMissingLyricNotice ? t("player.lyricMissing") : "" : "");
   const progress = duration ? Math.min(position / duration, 1) : 0;
   const effectiveTheme = reduceMotion ? "wave" : theme;
   const showTheme = () => {
@@ -1028,10 +1102,34 @@ export default function App() {
     }
   };
 
+  const minimizePlayerTo = (destination: Exclude<AppPage, "player">) => {
+    if (playerTransition === "minimizing") return;
+    setQueueOpen(false);
+    setMoreOpen(false);
+    setPlayerTransition("minimizing");
+    setPage(destination);
+    if (pageTransitionTimerRef.current) window.clearTimeout(pageTransitionTimerRef.current);
+    pageTransitionTimerRef.current = window.setTimeout(() => {
+      setPlayerTransition("idle");
+      pageTransitionTimerRef.current = null;
+    }, 280);
+  };
+
+  const restorePlayerFromDock = () => {
+    if (playerTransition === "restoring") return;
+    setPage("player");
+    setPlayerTransition("restoring");
+    window.requestAnimationFrame(() => window.requestAnimationFrame(() => setPlayerTransition("idle")));
+  };
+
+  useEffect(() => () => {
+    if (pageTransitionTimerRef.current) window.clearTimeout(pageTransitionTimerRef.current);
+  }, []);
+
   return (
     <main className="player-shell" onContextMenu={(event) => event.preventDefault()} onPointerMove={revealControls} onPointerDown={revealControls}>
-      <video ref={videoRef} className={page === "player" && activeIsVideo ? "video-player" : "video-player is-hidden"} preload="metadata" playsInline onPlay={onVideoPlay} onPause={onVideoPause} onLoadedMetadata={onVideoMetadata} onEnded={onVideoEnded} onSeeking={onVideoSeeking} onSeeked={onVideoSeeking} />
-      {page === "player" ? <>
+      <video ref={videoRef} className={(page === "player" || playerTransition === "minimizing") && activeIsVideo ? `video-player ${playerTransition === "idle" ? "" : `is-${playerTransition}`}` : "video-player is-hidden"} preload="metadata" playsInline onPlay={onVideoPlay} onPause={onVideoPause} onLoadedMetadata={onVideoMetadata} onEnded={onVideoEnded} onSeeking={onVideoSeeking} onSeeked={onVideoSeeking} />
+      {(page === "player" || playerTransition === "minimizing") && <section className={`player-page-layer ${playerTransition === "idle" ? "" : `is-${playerTransition}`}`}>
         {!activeIsVideo && <><div className="ambient ambient-one" /><div className="ambient ambient-two" /><section className="visual-layer">{showTheme()}</section>{!activeExternalVisual && effectiveTheme !== "spatial" && effectiveTheme !== "spectrum" && effectiveTheme !== "earth" && effectiveTheme !== "rain" && <LyricGather key={currentLyric} text={currentLyric} />}</>}
 
         <header className={`topbar ${controlsVisible ? "" : "is-hidden"}`}>
@@ -1040,9 +1138,9 @@ export default function App() {
             <p>{track.artist}</p>
           </div>
           <div className="top-actions">
-            <button className="outline-button" onClick={() => setPage("home")}>{t("nav.home")}</button>
+            <button className="outline-button" onClick={() => minimizePlayerTo("home")}>{t("nav.home")}</button>
             <button className="outline-button" onClick={() => setQueueOpen((open) => !open)}>{t("controls.queue")} {queueTracks.length}</button>
-            <div className="more-wrap"><button className="outline-button icon-only" onClick={() => setMoreOpen((open) => !open)} aria-label={t("controls.moreOptions")}>···</button>{moreOpen && <div className="more-menu"><button onClick={() => { setPage("settings"); setMoreOpen(false); }}>{t("nav.settings")}</button><button onClick={() => { setReduceMotion((value) => !value); setMoreOpen(false); }}>{t("controls.reduceMotion")}：{reduceMotion ? t("controls.reduceMotionOn") : t("controls.reduceMotionOff")}</button></div>}</div>
+            <div className="more-wrap"><button className="outline-button icon-only" onClick={() => setMoreOpen((open) => !open)} aria-label={t("controls.moreOptions")}>···</button>{moreOpen && <div className="more-menu"><button onClick={() => minimizePlayerTo("settings")}>{t("nav.settings")}</button><button onClick={() => { setReduceMotion((value) => !value); setMoreOpen(false); }}>{t("controls.reduceMotion")}：{reduceMotion ? t("controls.reduceMotionOn") : t("controls.reduceMotionOff")}</button></div>}</div>
             <button className="outline-button icon-only" onClick={() => { void toggleFullscreen(); }} aria-label={t("controls.fullscreen")}>⛶</button>
           </div>
         </header>
@@ -1052,7 +1150,8 @@ export default function App() {
         {queueOpen && <aside className="queue-drawer" aria-label={t("controls.queue")}>
           <header><span>{t("controls.queue")}</span><button onClick={() => setQueueOpen(false)} aria-label={t("controls.closeQueue")}>×</button></header>
           <p>{queueTracks.length} {t("list.songsCount", { count: queueTracks.length })} · {t(`loopMode.${loopMode}`)}</p>
-          <div className="queue-list">{queueTracks.map((item, index) => <button key={item.id} className={item.id === activeTrackId ? "queue-item active" : "queue-item"} onClick={() => { void startTrack(item); setQueueOpen(false); }}><span>{item.id === activeTrackId && playing ? "▮▮" : index + 1}</span><span><strong>{item.title}</strong><small>{item.artist}</small></span></button>)}</div>
+          <div className="queue-list" ref={queueListRef}>{queueTracks.map((item, index) => <button ref={item.id === activeTrackId ? activeQueueItemRef : undefined} key={item.id} className={item.id === activeTrackId ? "queue-item active" : "queue-item"} onClick={() => { void startTrack(item); setQueueOpen(false); }}><span className={item.id === activeTrackId && playing ? "now-playing" : undefined}>{item.id === activeTrackId && playing ? <NowPlayingIcon /> : index + 1}</span><span><strong>{item.title}</strong><small>{item.artist}</small></span></button>)}</div>
+          {queueCanLocate && activeTrackId && <button className="queue-locate-button" onClick={locateCurrentQueueTrack} aria-label={t("list.locateCurrent")} title={t("list.locateCurrent")}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 3v3M12 18v3M3 12h3M18 12h3" /></svg></button>}
           {!queueTracks.length && <div className="queue-empty">{t("queue.empty")}</div>}
         </aside>}
 
@@ -1077,9 +1176,10 @@ export default function App() {
           <div className="compact-controls"><button className="offset-button" onClick={() => setCompactControlsOpen((open) => !open)} aria-label={t("controls.more")}>···</button>{compactControlsOpen && <div className="compact-controls-menu"><button onClick={() => { setLyricOffset((value) => Number((value + 0.5).toFixed(1))); setCompactControlsOpen(false); }}>{t("controls.offsetPlus")}</button><button onClick={() => { const order: LoopMode[] = ["order", "all", "single", "shuffle"]; setLoopMode(order[(order.indexOf(loopMode) + 1) % order.length]); setCompactControlsOpen(false); }}>{t("controls.switch")}：{t(`loopMode.${loopMode}`)}</button></div>}</div>
           <span className="time-box">{readableTime(position)} / {readableTime(duration)}</span>
         </section>
-      </> : <>
+      </section>}
+      {page !== "player" && <>
         <BrowseViews page={page} library={library} playlists={playlists} activePlaylist={activePlaylist} activePlaylistTracks={activePlaylistTracks} activeSmartCollection={activeSmartCollection} smartCollectionCovers={smartCollectionCovers} playlistCovers={playlistCovers} homeHeroCoverUrls={homeHeroCoverIds.flatMap((id) => { const coverUrl = library.find((track) => track.id === id)?.coverUrl; return coverUrl ? [coverUrl] : []; })} artistAvatarUrls={artistAvatarUrls} recommendedArtists={artistRecommendations} currentTrackId={activeTrackId} playing={playing} visualMode={visualMode} reduceMotion={reduceMotion} sceneAudioIntensity={sceneAudioIntensity} artistImageOnline={artistImageOnline} lastFmApiKey={lastFmApiKey} fanartApiKey={fanartApiKey} hideDelay={hideDelay} sleepTimerMinutes={sleepTimerMinutes} language={language} libraryFolders={libraryFolders} libraryStatus={libraryStatus} visualLibraries={visualLibraries} externalVisuals={externalVisuals} visualLibraryStatus={visualLibraryStatus} externalDisclaimerAccepted={externalDisclaimerAccepted} onNavigate={setPage} onOpenPlaylist={(playlistId) => { void openPlaylist(playlistId); }} onOpenSmartCollection={(kind) => { void openSmartCollection(kind); }} onOpenStats={() => setPage("stats")} onOpenArtist={openArtistCollection} onImport={() => { void importMusic(); }} onPlayTrack={(selected, sourceTracks) => { void playTrack(selected, sourceTracks ?? library); }} onPlayPlaylistTrack={(selected, sourceTracks) => { void playTrack(selected, sourceTracks ?? activePlaylistTracks); }} onPlaySmartTrack={(selected, sourceTracks) => { void playTrack(selected, sourceTracks ?? activeSmartCollection?.tracks ?? []); }} onToggleFavorite={toggleFavorite} onCreatePlaylist={(title, description, cover, trackIds) => createPlaylist(title, description, cover, trackIds)} onUpdatePlaylist={updatePlaylist} onUpdatePlaylistTracks={updatePlaylistTracks} onDeletePlaylist={removePlaylist} onChoosePlaylistCover={() => choosePlaylistCover(t("dialog.choosePlaylistCover"), t("library.imageFilter"))} onVisualMode={(mode) => switchVisualMode(mode as VisualMode)} onReduceMotion={setReduceMotion} onSceneAudioIntensity={setSceneAudioIntensity} onArtistImageOnline={setArtistImageOnline} onLastFmApiKey={setLastFmApiKey} onFanartApiKey={setFanartApiKey} onHideDelay={setHideDelay} onSleepTimer={setSleepTimerMinutes} onLanguage={setLanguage} onAddLibraryFolder={() => { void importMusic(); }} onSyncLibrary={() => { void syncLibrary(); }} onRemoveLibraryFolder={(directory) => { void removeLibraryFolder(directory); }} onAddVisualLibrary={() => { void addVisualLibrary(); }} onSyncVisualLibraries={() => { void refreshVisualLibraries(); }} onRemoveVisualLibrary={(directory) => { void deleteVisualLibrary(directory); }} onAcceptExternalDisclaimer={() => { setExternalDisclaimerAccepted(true); void writePreference("externalDisclaimerAccepted", true); }} />
-        {hasAudio && <div className="mini-player" role="button" tabIndex={0} onClick={() => setPage("player")} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setPage("player"); } }}>
+        {hasAudio && <div className="mini-player" role="button" tabIndex={0} onClick={restorePlayerFromDock} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); restorePlayerFromDock(); } }}>
           <CoverDot coverUrl={library.find((item) => item.id === activeTrackId)?.coverUrl} /><span className="mini-track-meta"><strong>{track.title}</strong><small>{track.artist}</small></span>
           <span className="mini-controls" onClick={(event) => event.stopPropagation()}>
             <button title={t("controls.previous")} aria-label={t("controls.previous")} disabled={library.length < 2} onClick={() => moveTrack(-1, false, false)}>⏮</button>

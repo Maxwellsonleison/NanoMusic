@@ -2,6 +2,7 @@ mod library;
 mod scene_pkg;
 mod scene_tex;
 mod visuals;
+mod bilibili;
 
 use tauri::{Manager, WebviewUrl, WebviewWindowBuilder};
 
@@ -57,6 +58,14 @@ pub fn run() {
             visuals::prepare_scene_wallpaper,
             visuals::write_scene_trace,
             visuals::write_acceptance_artifact,
+            bilibili::resolve_bilibili_video,
+            bilibili::start_bilibili_download,
+            bilibili::pause_bilibili_download,
+            bilibili::resume_bilibili_download,
+            bilibili::cancel_bilibili_download,
+            bilibili::retry_bilibili_download,
+            bilibili::list_bilibili_downloads,
+            bilibili::reveal_bilibili_download,
         ])
         .run(tauri::generate_context!())
         .expect("error while running NanoMusic");
