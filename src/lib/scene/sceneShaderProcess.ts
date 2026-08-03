@@ -27,6 +27,8 @@ export type WpeUniformBinding = {
   defaultValue?: unknown;
   /** Sampler combo name (e.g. opacity-mask `combo: "MASK"`). */
   combo?: string;
+  /** Exact combo values required for this uniform to be active. */
+  requires?: Record<string, number>;
   /** Texture default path (e.g. `util/noise`) for samplers. */
   textureDefault?: string;
   hidden?: boolean;
@@ -318,6 +320,14 @@ function harvestUniforms(source: string, diagnostics: string[]): WpeUniformBindi
       if (typeof metadata.material === "string") binding.property = metadata.material;
       if ("default" in metadata) binding.defaultValue = metadata.default;
       if (typeof metadata.combo === "string") binding.combo = metadata.combo;
+      if (metadata.require && typeof metadata.require === "object" && !Array.isArray(metadata.require)) {
+        const requires: Record<string, number> = {};
+        for (const [name, value] of Object.entries(metadata.require as Record<string, unknown>)) {
+          const number = typeof value === "number" ? value : Number(value);
+          if (Number.isFinite(number)) requires[name] = number;
+        }
+        if (Object.keys(requires).length > 0) binding.requires = requires;
+      }
       if (typeof metadata.default === "string" && match[1] === "sampler2D") binding.textureDefault = metadata.default;
       if (metadata.hidden === true) binding.hidden = true;
     }
@@ -507,6 +517,115 @@ function rewriteStrictEsExpressions(source: string): string {
   return result;
 }
 
+/**
+ * Desktop WPE GLSL permits a small set of HLSL-like vector conveniences that
+ * GLSL ES rejects: a vec4 can be passed where a vec2 is expected, scalars can
+ * initialise a vec2, and a vec2 operation can silently truncate a vec4
+ * resolution uniform.  Lower those operations explicitly.  These are syntax
+ * and ABI repairs (rather than an effect-name special case), so they benefit all
+ * package shaders using the same desktop dialect.
+ */
+function rewriteDesktopVectorConveniences(source: string): string {
+  let result = source;
+  // WPE's common helper accepts a 2D vector. Some package vertices pass their
+  // vec4 varying directly and rely on desktop GLSL silently selecting .xy.
+  result = result.replace(/\brotateVec2\s*\(\s*([A-Za-z_]\w*)\s*,/g, "rotateVec2($1.xy,");
+  // Scalar products commonly initialise a vec2 strength factor. vec2(scalar)
+  // is the GLSL ES spelling of the desktop scalar broadcast and remains a
+  // no-op when the expression has already become a vector expression.
+  result = result.replace(
+    /(\bvec2\s+\w+\s*=\s*)(?!vec2\s*\()([A-Za-z_]\w*(?:\.[xyzwrgba]{1,4})?\s*[+\-*/]\s*[A-Za-z_]\w*(?:\.[xyzwrgba]{1,4})?)(\s*;)/g,
+    "$1vec2($2)$3",
+  );
+  // A TextureNResolution ABI value is vec4 (logical width/height followed by
+  // physical width/height). Desktop shaders that multiply a vec2 by
+  // `scalar / resolution` use its first two components implicitly.
+  result = result.replace(
+    /(\b\w+\s*\*=\s*)([^;]+?)\s*\/\s*(g_Texture\d+Resolution)(\s*;)/g,
+    (_whole, prefix: string, numerator: string, resolution: string, tail: string) => `${prefix}vec2(${numerator.trim()}) / ${resolution}.xy${tail}`,
+  );
+  return result;
+}
+
+function splitTopLevelArguments(source: string): string[] {
+  const arguments_: string[] = [];
+  let start = 0;
+  let depth = 0;
+  for (let index = 0; index < source.length; index += 1) {
+    const char = source[index];
+    if (char === "(") depth += 1;
+    else if (char === ")") depth -= 1;
+    else if (char === "," && depth === 0) {
+      arguments_.push(source.slice(start, index));
+      start = index + 1;
+    }
+  }
+  arguments_.push(source.slice(start));
+  return arguments_;
+}
+
+/**
+ * Desktop WPE GLSL implicitly converts a float expression to an `int`
+ * function parameter. GLSL ES requires an explicit constructor. Discover the
+ * declared integer parameter positions from the shader itself, then lower
+ * calls at those positions. This keeps the rule ABI-based and works for any
+ * package helper, not just the wave shader.
+ */
+function rewriteDesktopFunctionArgumentCoercions(source: string): string {
+  const integerParameters = new Map<string, Set<number>>();
+  for (const definition of source.matchAll(/\b(?:void|float|int|vec[234]|mat[234])\s+(\w+)\s*\(([^)]*)\)\s*\{/g)) {
+    const parameters = splitTopLevelArguments(definition[2]);
+    const integerIndexes = new Set<number>();
+    parameters.forEach((parameter, index) => {
+      if (/^(?:\s*(?:in|out|inout)\s+)?int\b/.test(parameter)) integerIndexes.add(index);
+    });
+    if (integerIndexes.size > 0) integerParameters.set(definition[1], integerIndexes);
+  }
+  if (integerParameters.size === 0) return source;
+
+  let result = "";
+  let cursor = 0;
+  const call = /\b([A-Za-z_]\w*)\s*\(/g;
+  for (let match = call.exec(source); match; match = call.exec(source)) {
+    const integerIndexes = integerParameters.get(match[1]);
+    if (!integerIndexes) continue;
+    const open = match.index + match[0].lastIndexOf("(");
+    let depth = 0;
+    let close = -1;
+    for (let index = open; index < source.length; index += 1) {
+      if (source[index] === "(") depth += 1;
+      else if (source[index] === ")" && --depth === 0) { close = index; break; }
+    }
+    if (close < 0) break;
+    // A declaration is followed by `{`; calls are not. Leave declarations
+    // intact even if their return type was not recognised above.
+    if (source.slice(close + 1).match(/^\s*\{/)) {
+      call.lastIndex = close + 1;
+      continue;
+    }
+    const arguments_ = splitTopLevelArguments(source.slice(open + 1, close));
+    let changed = false;
+    for (const index of integerIndexes) {
+      const argument = arguments_[index];
+      if (argument === undefined) continue;
+      const trimmed = argument.trim();
+      if (/^-?\d+$/.test(trimmed) || /^int\s*\(/.test(trimmed)) continue;
+      const leading = argument.match(/^\s*/)?.[0] ?? "";
+      const trailing = argument.match(/\s*$/)?.[0] ?? "";
+      arguments_[index] = `${leading}int(${trimmed})${trailing}`;
+      changed = true;
+    }
+    if (!changed) {
+      call.lastIndex = close + 1;
+      continue;
+    }
+    result += source.slice(cursor, open + 1) + arguments_.join(",") + ")";
+    cursor = close + 1;
+    call.lastIndex = close + 1;
+  }
+  return result === "" ? source : `${result}${source.slice(cursor)}`;
+}
+
 
 /**
  * Drops unmatched #else/#endif (Wallpaper Engine's own preprocessor silently
@@ -539,10 +658,9 @@ function sanitizePreprocessorNesting(body: string, diagnostics: string[]): strin
 /**
  * Fragment `in` variables are read-only in GLSL ES 3.00, but the desktop
  * dialect lets shaders write varyings and even truncate vec4 to vec2 on
- * assignment. For every written (or bare-truncated) fragment input we keep
- * the original `in` under a `_in` alias and introduce a mutable global copy,
- * narrowed to vec2 when the shader never touches .z/.w. The copy is
- * initialised at the top of main().
+ * assignment. For every written fragment input we introduce a mutable local
+ * copy at the top of main(). Explicit vec4-to-vec2 initializer truncations
+ * are lowered in place without changing the varying's ABI width.
  */
 function rewriteFragmentInputs(body: string, diagnostics: string[]): string {
   const declarations = [...body.matchAll(/^\s*in\s+(vec[234]|float)\s+(\w+)\s*;\s*$/gm)];
@@ -552,10 +670,14 @@ function rewriteFragmentInputs(body: string, diagnostics: string[]): string {
   for (const declaration of declarations) {
     const [full, type, name] = declaration;
     const assigned = new RegExp("\\b" + name + "\\s*(?:\\.[xyzwrgba]{1,4})?\\s*[-+*/]?=(?![=])").test(result);
-    const hasZW = new RegExp("\\b" + name + "\\.[xyzwrgba]*[zw]").test(result);
-    const bareUse = new RegExp("\\b" + name + "\\b(?![\\w.])").test(result.replace(full, ""));
-    if (!assigned && !(type === "vec4" && !hasZW && bareUse)) continue;
-    const copyType = type === "vec4" && !hasZW ? "vec2" : type;
+    // A bare vec4 use is not evidence of a vec4 -> vec2 truncation: it may
+    // be an argument to a vec4 ABI helper (multi-stage-wave's calWaveData is
+    // one real example). Only rewrite an explicit vec2 initializer.
+    const vec2Initializer = type === "vec4" && new RegExp(
+      "\\bvec2\\s+\\w+\\s*=\\s*[^;]*\\b" + name + "\\b(?![\\w.])",
+    ).test(result);
+    if (!assigned && !vec2Initializer) continue;
+    const copyType = type;
     if (copyType === type && type === "vec4") {
       // The variable keeps full width for .zw reads, but desktop GLSL also
       // lets it truncate implicitly in vec2-typed assignments — make that
@@ -567,8 +689,10 @@ function rewriteFragmentInputs(body: string, diagnostics: string[]): string {
     // with a mutable main-scope local of the same name — its initializer
     // still reads the outer `in` (GLSL scoping), while every later use in
     // main binds to the writable local.
-    initializers.push(copyType + " " + name + " = " + name + (copyType !== type ? ".xy" : "") + ";");
-    diagnostics.push("Fragment input " + name + " shadowed by a mutable main-scope " + copyType + " (desktop varying-write/truncation semantics).");
+    if (assigned) {
+      initializers.push(copyType + " " + name + " = " + name + ";");
+      diagnostics.push("Fragment input " + name + " shadowed by a mutable main-scope " + copyType + " (desktop varying-write semantics).");
+    }
   }
   if (initializers.length > 0) {
     result = result.replace(/void\s+main\s*\(\s*\)\s*\{/, (match) => match + "\n\t" + initializers.join("\n\t"));
@@ -611,6 +735,8 @@ export function processWpeShader(source: string, options: ProcessWpeShaderOption
   // 3.00. Rename the bare identifier before handing the program to WebGL2.
   body = body.replace(/\bsample\b/g, "wpe_sample");
   body = rewriteStrictEsExpressions(body);
+  body = rewriteDesktopVectorConveniences(body);
+  body = rewriteDesktopFunctionArgumentCoercions(body);
   if (stage === "fragment") body = rewriteFragmentInputs(body, diagnostics);
 
   const defines = buildDefines(combos, uniforms, options.combos, body, diagnostics);

@@ -3,7 +3,7 @@ import test from "node:test";
 
 import { parseSceneIr } from "../src/lib/scene/sceneIr.ts";
 import { compileRenderGraph } from "../src/lib/scene/sceneRenderGraph.ts";
-import { genericImageLightingProfile, wpeEffectQuadPointToThreeUv } from "../src/lib/scene/sceneGraphBackend.ts";
+import { genericImageLightingProfile, isEmbeddedAudioMutedScript, wpeEffectQuadPointToThreeUv } from "../src/lib/scene/sceneGraphBackend.ts";
 
 const manifest = {
   assets: [{ path: "materials/base.tex", texture: { width: 320, height: 180, channelLayout: "rgba", colorSpace: "srgb", alphaMode: "straight" } }],
@@ -40,6 +40,47 @@ test("registers parsed lights as graph inputs without adding a SceneColor pass",
   assert.equal(graph.passes.some((pass) => pass.nodeId === "lamp"), false);
 });
 
+test("models hidden raster text as the explicit source of a virtual text-buffer sampler", () => {
+  const textEffectManifest = {
+    assets: [{ path: "materials/base.tex", texture: { width: 320, height: 180, channelLayout: "rgba", colorSpace: "srgb", alphaMode: "straight" } }],
+    dependencies: {
+      nodes: [
+        { id: "base", materials: ["materials/base.json", "materials/circular.json"], shaders: [], compatibility: "fully-supported", effects: [{ index: 0, file: "effects/circular/effect.json", passes: [{ index: 0, textures: [{ path: "materials/_rt_imageLayerComposite_text_a.tex", slot: "pass0[1]" }], userTextures: [] }] }] },
+        { id: "text", materials: [], shaders: [], compatibility: "fully-supported", effects: [] },
+      ],
+      materials: [
+        manifest.dependencies.materials[0],
+        {
+          path: "materials/circular.json", blendMode: "normal", textures: [],
+          shaders: [
+            { path: "shaders/circular.vert", source: "package", role: "effect" },
+            { path: "shaders/circular.frag", source: "package", role: "effect" },
+          ],
+          passes: [{ index: 0, shader: "workshop/circular", blendMode: "disabled", textures: [], combos: {}, constants: {} }],
+          referencedByNodes: ["base"],
+        },
+      ],
+      effects: [{ path: "effects/circular/effect.json", framebuffers: [], passes: [{ index: 0, material: "materials/circular.json", compose: false, binds: [] }], dependencies: [] }],
+    },
+  } as never;
+  const scene = parseSceneIr({
+    general: { orthogonalprojection: { width: 320, height: 180 } },
+    objects: [
+      { id: "text", text: "Hello", visible: false, size: "300 60" },
+      { id: "base", image: "models/base.json", size: "320 180", effects: [{ file: "effects/circular/effect.json", passes: [{ textures: [null, "_rt_imageLayerComposite_text_a"] }] }] },
+    ],
+  }, textEffectManifest);
+  const graph = compileRenderGraph(scene, textEffectManifest);
+  const resource = graph.resources.find((candidate) => candidate.id === "node:text:virtual-text");
+  const sampler = graph.passes.find((candidate) => candidate.sourceShader === "workshop/circular")?.samplers[0];
+  assert.equal(resource?.logicalName, "materials/_rt_imageLayerComposite_text_a.tex");
+  assert.equal(resource?.width, 300);
+  assert.equal(resource?.height, 60);
+  assert.equal(sampler?.textureId, "materials/_rt_imageLayerComposite_text_a.tex");
+  assert.equal(sampler?.resourceId, "node:text:virtual-text");
+  assert.equal(graph.passes.some((candidate) => candidate.nodeId === "text" && candidate.kind === "final-composite"), false);
+});
+
 test("recognises only enabled genericimage4 lighting/reflection permutations", () => {
   assert.deepEqual(genericImageLightingProfile({ sourceShader: "genericimage4", combos: { LIGHTING: 1, REFLECTION: true } }), { lighting: true, reflection: true });
   assert.deepEqual(genericImageLightingProfile({ sourceShader: "genericimage4", combos: { LIGHTING: 0, REFLECTION: 0 } }), { lighting: false, reflection: false });
@@ -54,6 +95,12 @@ test("adapts generic WPE effect-quad points from top-left to Three UV", () => {
   assert.equal(second[0], 1.01444);
   assert.ok(Math.abs(second[1] - 0.10657) < 1e-12);
   assert.equal(wpeEffectQuadPointToThreeUv("not-a-point"), "not-a-point");
+});
+
+test("identifies only the silent embedded-audio script initialization pattern", () => {
+  assert.equal(isEmbeddedAudioMutedScript({ script: "const audio = engine.registerAudioBuffers(16); function init() { return oldState ? maxOpacity : 0; }" }), true);
+  assert.equal(isEmbeddedAudioMutedScript({ script: "const audio = engine.registerAudioBuffers(16); function init() { return 1; }" }), false);
+  assert.equal(isEmbeddedAudioMutedScript({ value: 0 }), false);
 });
 
 test("compiles solid and passthrough models as generated/captured resources", () => {

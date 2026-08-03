@@ -140,6 +140,44 @@ test("material combos override [COMBO] metadata defaults", () => {
   assert.match(processed.source, /#define KERNEL 2\n/);
 });
 
+test("procedural noise retains exact sampler require conditions for runtime ABI gating", () => {
+  const processed = processWpeShader(
+    readFixtureShader("fixture-3", "workshop/2924967132/effects/procedural_noise.frag"),
+    { stage: "fragment", combos: { AB_TYPECOLOR: 3, LAYERED: 1, PERSPSWITCH: 1, WORLEYMIX: 1, WRITEALPHA: 1 } },
+  );
+  const gradient = processed.uniforms.find((uniform) => uniform.name === "g_Texture2");
+  assert.deepEqual(gradient?.requires, { AA_CATEGORY: 0, AC_COLORMODE: 1 });
+  assert.equal(processed.defines.AC_COLORMODE, 0, "Clouds uses high-low colors and must not require a gradient texture");
+});
+
+test("multi-stage-wave accepts the six-stage 335 permutation with an optional mask sampler", () => {
+  const combos = { NODE_COUNT: 6, GLOBAL_ROTATION: 1, GLOBAL_STRENGTH: 1, FEATHER: 0, TIMEOFFSET: 0, MASK: 1 };
+  const processed = processWpeShader(
+    readFixtureShader("fixture-3", "workshop/3344883766/effects/multistage_wave.frag"),
+    { stage: "fragment", combos },
+  );
+  const vertex = processWpeShader(
+    readFixtureShader("fixture-3", "workshop/3344883766/effects/multistage_wave.vert"),
+    { stage: "vertex", combos },
+  );
+  assert.equal(processed.defines.NODE_COUNT, 6);
+  assert.equal(processed.defines.MASK, 1);
+  assert.equal(processed.uniforms.find((uniform) => uniform.name === "g_Texture1")?.combo, "MASK");
+  assert.match(processed.source, /in vec4 v_Direction5;/);
+  assert.match(vertex.source, /rotateVec2\(v_Direction5\.xy, g_DirectionOffset\)/);
+  assert.match(processed.source, /vec2 strength = vec2\(g_Strength \* g_Strength\);/);
+  assert.match(processed.source, /strength \*= vec2\(500\.0\) \/ g_Texture0Resolution\.xy;/);
+  assert.match(processed.source, /g_Size2, g_Size3, int\(waveMask1\)\)/);
+  assert.doesNotMatch(processed.source, /vec2 v_Direction[1-5] = v_Direction[1-5]\.xy;/);
+
+  const elevenStage = processWpeShader(
+    readFixtureShader("fixture-3", "workshop/3344883766/effects/multistage_wave.frag"),
+    { stage: "fragment", combos: { ...combos, NODE_COUNT: 11 } },
+  );
+  assert.match(elevenStage.source, /in vec4 v_Direction10;/);
+  assert.doesNotMatch(elevenStage.source, /vec2 v_Direction(?:[6-9]|10) = v_Direction/);
+});
+
 test("lens flare: engine includes expand once and HLSL float suffixes are stripped", () => {
   const processed = processWpeShader(
     readFixtureShader("fixture-6", "workshop/2487531853/effects/lens_flare_sun.frag"),
