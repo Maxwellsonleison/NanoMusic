@@ -702,13 +702,6 @@ export default function App() {
     }
   };
 
-  useEffect(() => {
-    if (!isTauriRuntime()) return;
-    const initial = window.setTimeout(() => { void syncLibrary(true); }, 3000);
-    const timer = window.setInterval(() => { void syncLibrary(true); }, 5 * 60_000);
-    return () => { window.clearTimeout(initial); window.clearInterval(timer); };
-  }, []);
-
   const removeLibraryFolder = async (directory: string) => {
     if (!isTauriRuntime()) return;
     try {
