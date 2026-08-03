@@ -58,6 +58,7 @@ export default {
   "notice.timerEnded": "Sleep timer ended",
   "notice.queueFinished": "Queue finished",
   "notice.queueBoundary": "Reached the end of the queue",
+  "notice.mediaUnavailable": "Removed unavailable track: {{title}}",
   "notice.libraryRestored": "Restored {{count}} local tracks",
   "notice.libraryReadFailed": "Could not read local library, please reselect a music folder",
   "notice.storageUnavailable": "Browser storage is unavailable, settings only apply to this session",

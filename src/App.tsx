@@ -16,7 +16,7 @@ import { getDemoLyrics, lyricIndexAt, parseLrc } from "./lib/lyrics";
 import { readPreference, writePreference } from "./lib/preferences";
 import { chooseDesktopAudio, isTauriRuntime } from "./lib/nativeDialog";
 import { getLocale, useTranslation, type SupportedLanguage } from "./i18n";
-import { chooseAndScanDesktopDirectory, choosePlaylistCover, createDesktopPlaylist, deleteDesktopPlaylist, desktopMediaUrl, enrichDesktopArtistImage, enrichDesktopTrackMetadata, getDailyRecommendations, getDesktopPlaylistTracks, listDesktopLibrary, listDesktopLibraryFolders, listDesktopPlaylists, loadDesktopTrackLyrics, persistDesktopFavorite, recordDesktopPlayback, removeDesktopLibraryFolder, replaceDesktopPlaylistTracks, syncDesktopLibrary, updateDesktopPlaylist } from "./lib/desktopLibrary";
+import { chooseAndScanDesktopDirectory, choosePlaylistCover, createDesktopPlaylist, deleteDesktopPlaylist, desktopMediaUrl, enrichDesktopArtistImage, enrichDesktopTrackMetadata, getDailyRecommendations, getDesktopPlaylistTracks, listDesktopLibrary, listDesktopLibraryFolders, listDesktopPlaylists, loadDesktopTrackLyrics, persistDesktopFavorite, recordDesktopPlayback, removeDesktopLibraryFolder, removeUnavailableDesktopTrack, replaceDesktopPlaylistTracks, syncDesktopLibrary, updateDesktopPlaylist } from "./lib/desktopLibrary";
 import type { DesktopLibraryFolder, DesktopLibraryTrack, DesktopPlaylist } from "./lib/desktopLibrary";
 import { chooseAndScanVisualDirectory, listExternalVisualResources, listVisualLibraries, removeVisualLibrary, syncVisualLibraries, visualFileUrl } from "./lib/visualLibrary";
 import type { ExternalVisualResource, VisualLibraryFolder } from "./lib/visualLibrary";
@@ -116,6 +116,10 @@ export default function App() {
   const pageTransitionTimerRef = useRef<number | null>(null);
   const queueListRef = useRef<HTMLDivElement | null>(null);
   const activeQueueItemRef = useRef<HTMLButtonElement | null>(null);
+  const activeMediaTrackRef = useRef<LocalTrack | undefined>(undefined);
+  const activeMediaElementRef = useRef<HTMLMediaElement | undefined>(undefined);
+  const handledUnavailableTrackIdsRef = useRef(new Set<string>());
+  const mediaErrorHandlerRef = useRef<(media: HTMLMediaElement) => void>(() => undefined);
 
   const [theme, setTheme] = useState<ThemeId>("spatial");
   const [visualMode, setVisualMode] = useState<VisualMode>("spatial");
@@ -238,11 +242,13 @@ export default function App() {
       setDuration(audio.duration || 0);
     };
     const onEnded = () => moveTrackRef.current(1, true);
+    const onError = () => mediaErrorHandlerRef.current(audio);
     const onSeeking = () => setPosition(audio.currentTime);
     audio.addEventListener("play", onPlay);
     audio.addEventListener("pause", onPause);
     audio.addEventListener("loadedmetadata", onMetadata);
     audio.addEventListener("ended", onEnded);
+    audio.addEventListener("error", onError);
     audio.addEventListener("seeking", onSeeking);
     audio.addEventListener("seeked", onSeeking);
     return () => {
@@ -252,6 +258,7 @@ export default function App() {
       audio.removeEventListener("pause", onPause);
       audio.removeEventListener("loadedmetadata", onMetadata);
       audio.removeEventListener("ended", onEnded);
+      audio.removeEventListener("error", onError);
       audio.removeEventListener("seeking", onSeeking);
       audio.removeEventListener("seeked", onSeeking);
       audioContextRef.current?.close();
@@ -853,6 +860,9 @@ export default function App() {
     if (!media) return;
     const playbackRequest = ++playbackRequestRef.current;
     const lyricRequest = ++lyricRequestRef.current;
+    activeMediaTrackRef.current = selected;
+    activeMediaElementRef.current = media;
+    handledUnavailableTrackIdsRef.current.delete(selected.id);
     if (visualMode === "auto" && activeTrackId && activeTrackId !== selected.id && !isVideo) {
       const candidates = visualChoices.filter((item) => item.id !== activeVisualChoiceId);
       const source = candidates.length ? candidates : visualChoices;
@@ -893,7 +903,13 @@ export default function App() {
       setLibrary((items) => items.map((item) => item.id === selected.id ? { ...item, playCount: (item.playCount ?? 0) + 1, lastPlayedMs: playedAt } : item));
     }
     if (!isVideo) ensureAudioGraph();
-    try { await media.play(); } catch { if (playbackRequest === playbackRequestRef.current) setNotice(isVideo ? t("player.videoSelected") : t("player.audioSelected")); }
+    try {
+      await media.play();
+    } catch {
+      if (playbackRequest !== playbackRequestRef.current) return;
+      if (media.error) mediaErrorHandlerRef.current(media);
+      else setNotice(isVideo ? t("player.videoSelected") : t("player.audioSelected"));
+    }
   };
 
   const playTrack = (selected: LocalTrack, sourceTracks = library) => {
@@ -952,6 +968,47 @@ export default function App() {
   const locateCurrentQueueTrack = () => {
     activeQueueItemRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
   };
+
+  const handleUnavailableMedia = (media: HTMLMediaElement) => {
+    const failedTrack = activeMediaTrackRef.current;
+    if (!failedTrack || media !== activeMediaElementRef.current || handledUnavailableTrackIdsRef.current.has(failedTrack.id)) return;
+    handledUnavailableTrackIdsRef.current.add(failedTrack.id);
+    ++playbackRequestRef.current;
+
+    const currentIndex = queueTracks.findIndex((item) => item.id === failedTrack.id);
+    const nextTrack = currentIndex >= 0 ? queueTracks.slice(currentIndex + 1).find((item) => !handledUnavailableTrackIdsRef.current.has(item.id)) : undefined;
+    const previousTrack = currentIndex >= 0 ? [...queueTracks.slice(0, currentIndex)].reverse().find((item) => !handledUnavailableTrackIdsRef.current.has(item.id)) : undefined;
+    const recoveryTrack = nextTrack ?? previousTrack;
+
+    setQueue((items) => items.filter((id) => id !== failedTrack.id));
+    setLibrary((items) => items.filter((item) => item.id !== failedTrack.id));
+    setActivePlaylistTracks((items) => items.filter((item) => item.id !== failedTrack.id));
+    setActiveSmartCollection((collection) => collection ? { ...collection, tracks: collection.tracks.filter((item) => item.id !== failedTrack.id) } : collection);
+    setNotice(t("notice.mediaUnavailable", { title: failedTrack.title }));
+
+    if (failedTrack.nativePath && isTauriRuntime()) {
+      void removeUnavailableDesktopTrack(failedTrack.nativePath)
+        .then(setPlaylists)
+        .catch(() => undefined);
+    }
+
+    if (recoveryTrack) {
+      void startTrack(recoveryTrack);
+      return;
+    }
+
+    media.pause();
+    media.removeAttribute("src");
+    media.load();
+    activeMediaTrackRef.current = undefined;
+    activeMediaElementRef.current = undefined;
+    setActiveTrackId(undefined);
+    setHasAudio(false);
+    setDuration(0);
+    setPosition(0);
+  };
+
+  mediaErrorHandlerRef.current = handleUnavailableMedia;
 
   const moveTrack = (direction: -1 | 1, naturalEnd = false, openPlayer = true) => {
     const audio = activeMediaElement();
@@ -1135,7 +1192,7 @@ export default function App() {
 
   return (
     <main className="player-shell" onContextMenu={(event) => event.preventDefault()} onPointerMove={revealControls} onPointerDown={revealControls}>
-      <video ref={videoRef} className={(page === "player" || playerTransition === "minimizing") && activeIsVideo ? `video-player ${playerTransition === "idle" ? "" : `is-${playerTransition}`}` : "video-player is-hidden"} preload="metadata" playsInline onPlay={onVideoPlay} onPause={onVideoPause} onLoadedMetadata={onVideoMetadata} onEnded={onVideoEnded} onSeeking={onVideoSeeking} onSeeked={onVideoSeeking} />
+      <video ref={videoRef} className={(page === "player" || playerTransition === "minimizing") && activeIsVideo ? `video-player ${playerTransition === "idle" ? "" : `is-${playerTransition}`}` : "video-player is-hidden"} preload="metadata" playsInline onPlay={onVideoPlay} onPause={onVideoPause} onError={() => { if (videoRef.current) mediaErrorHandlerRef.current(videoRef.current); }} onLoadedMetadata={onVideoMetadata} onEnded={onVideoEnded} onSeeking={onVideoSeeking} onSeeked={onVideoSeeking} />
       {(page === "player" || playerTransition === "minimizing") && <section className={`player-page-layer ${playerTransition === "idle" ? "" : `is-${playerTransition}`}`}>
         {!activeIsVideo && <><div className="ambient ambient-one" /><div className="ambient ambient-two" /><section className="visual-layer">{showTheme()}</section>{!activeExternalVisual && effectiveTheme !== "spatial" && effectiveTheme !== "spectrum" && effectiveTheme !== "earth" && effectiveTheme !== "rain" && <LyricGather key={currentLyric} text={currentLyric} />}</>}
 

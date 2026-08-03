@@ -889,6 +889,43 @@ pub fn remove_media_directory(
 }
 
 #[tauri::command]
+pub fn remove_unavailable_library_track(
+    app: AppHandle,
+    path: String,
+) -> Result<Vec<LibraryPlaylist>, String> {
+    let mut connection = database(&app)?;
+    let transaction = connection
+        .transaction()
+        .map_err(|error| error.to_string())?;
+
+    // Foreign-key enforcement may not be enabled on databases created by older
+    // app versions, so remove every dependent record explicitly.
+    transaction
+        .execute(
+            "DELETE FROM library_playlist_tracks WHERE track_path=?1",
+            params![&path],
+        )
+        .map_err(|error| error.to_string())?;
+    transaction
+        .execute(
+            "DELETE FROM daily_recommendations WHERE track_path=?1",
+            params![&path],
+        )
+        .map_err(|error| error.to_string())?;
+    transaction
+        .execute(
+            "DELETE FROM play_history WHERE track_path=?1",
+            params![&path],
+        )
+        .map_err(|error| error.to_string())?;
+    transaction
+        .execute("DELETE FROM library_tracks WHERE path=?1", params![path])
+        .map_err(|error| error.to_string())?;
+    transaction.commit().map_err(|error| error.to_string())?;
+    query_playlists(&connection)
+}
+
+#[tauri::command]
 pub async fn load_track_lyrics(app: AppHandle, path: String) -> Result<Option<String>, String> {
     run_blocking(move || {
         let connection = database(&app)?;
