@@ -18,7 +18,7 @@ import("./lib/scene/acceptanceCapture.ts").then(({ runSceneAcceptanceCapture }) 
     }
     overlay.textContent = `[验收捕获] ${message}`;
   };
-  type AcceptanceOptions = { dumpPasses?: boolean; variants?: import("./lib/scene/acceptanceCapture.ts").AcceptanceVariant[] };
+  type AcceptanceOptions = import("./lib/scene/acceptanceCapture.ts").AcceptanceOptions;
   (window as unknown as Record<string, unknown>).__nanomusicRunAcceptance = (
     sceneDirectories?: string[],
     second?: AcceptanceOptions | null,

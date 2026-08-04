@@ -524,6 +524,7 @@ export class SceneRuntime {
   private sceneBlendScratchTarget: THREE.WebGLRenderTarget | undefined;
   /** Opt-in acceptance evidence for legacy SceneColor operations. */
   private recordLegacyCompositionDumps = false;
+  private legacyCompositionDumpNodeIds: ReadonlySet<string> | undefined;
   private legacyCompositionDumps: { resourceId: string; width: number; height: number; pixels: Uint8Array }[] = [];
   private readonly sceneBlendScene = new THREE.Scene();
   private readonly sceneBlendMaterial = new THREE.ShaderMaterial({
@@ -2737,8 +2738,12 @@ export class SceneRuntime {
 
   /** Enables immediate per-pass readback in the graph backend (acceptance
    * capture only; expensive synchronous GPU stalls otherwise). */
-  setGraphPassDumpRecording(enabled: boolean) {
-    if (this.graphBackend) this.graphBackend.recordPassDumps = enabled;
+  setGraphPassDumpRecording(enabled: boolean, resourcePrefixes?: readonly string[], nodeIds?: readonly string[]) {
+    if (this.graphBackend) {
+      this.graphBackend.recordPassDumps = enabled;
+      this.graphBackend.passDumpResourcePrefixes = resourcePrefixes?.length ? [...resourcePrefixes] : undefined;
+      this.graphBackend.passDumpNodeIds = nodeIds?.length ? [...nodeIds] : undefined;
+    }
   }
 
   /** Records compact per-pass report probes without retaining full PNG dumps. */
@@ -2749,8 +2754,9 @@ export class SceneRuntime {
   /** Captures only legacy SceneColor blend boundaries when explicitly asked
    * for pass dumps. This lets acceptance compare the two backends at the
    * first framebuffer operation without making routine captures noisy. */
-  setLegacyCompositionDumpRecording(enabled: boolean) {
+  setLegacyCompositionDumpRecording(enabled: boolean, nodeIds?: readonly string[]) {
     this.recordLegacyCompositionDumps = enabled;
+    this.legacyCompositionDumpNodeIds = nodeIds?.length ? new Set(nodeIds) : undefined;
     this.legacyCompositionDumps = [];
   }
 
@@ -2804,6 +2810,29 @@ export class SceneRuntime {
 
   dumpLegacyCompositionTargets(): { resourceId: string; width: number; height: number; pixels: Uint8Array }[] {
     return this.legacyCompositionDumps.map((dump) => ({ ...dump, pixels: dump.pixels.slice() }));
+  }
+
+  /**
+   * Opt-in node-pipeline evidence for a small, named set of image layers.
+   * This is intentionally separate from SceneColor composition dumps: it lets
+   * a graph WPE pass be compared with the legacy intermediate that fed the
+   * same node, without exporting every target in the scene.
+   */
+  dumpLegacyColorPassTargets(nodeIds?: readonly string[]): { resourceId: string; width: number; height: number; pixels: Uint8Array }[] {
+    if (!this.hasUsableContext()) return [];
+    const selected = nodeIds?.length ? new Set(nodeIds) : undefined;
+    const dumps: { resourceId: string; width: number; height: number; pixels: Uint8Array }[] = [];
+    for (const node of this.nodes.values()) {
+      if (selected && !selected.has(node.id)) continue;
+      node.colorPasses.forEach((pass, index) => {
+        try {
+          const pixels = new Uint8Array(pass.target.width * pass.target.height * 4);
+          this.renderer.readRenderTargetPixels(pass.target, 0, 0, pass.target.width, pass.target.height, pixels);
+          dumps.push({ resourceId: `legacy:node:${node.id}:color-pass:${index}`, width: pass.target.width, height: pass.target.height, pixels });
+        } catch { /* one unreadable debug target must not abort acceptance */ }
+      });
+    }
+    return dumps;
   }
 
   render(force = false) {
@@ -2940,7 +2969,7 @@ export class SceneRuntime {
           : undefined;
         if (generated?.source.kind === "scene-composite") {
           if (!generated.root.visible) continue;
-          if (this.recordLegacyCompositionDumps) {
+          if (this.recordLegacyCompositionDumps && (!this.legacyCompositionDumpNodeIds || this.legacyCompositionDumpNodeIds.has(node.id))) {
             const pixels = new Uint8Array(finalTarget.width * finalTarget.height * 4);
             this.renderer.readRenderTargetPixels(finalTarget, 0, 0, finalTarget.width, finalTarget.height, pixels);
             this.legacyCompositionDumps.push({
@@ -2966,7 +2995,7 @@ export class SceneRuntime {
           generated.mesh.visible = true;
           this.renderer.setRenderTarget(finalTarget);
           this.renderer.render(this.scene, this.camera);
-          if (this.recordLegacyCompositionDumps) {
+          if (this.recordLegacyCompositionDumps && (!this.legacyCompositionDumpNodeIds || this.legacyCompositionDumpNodeIds.has(node.id))) {
             const pixels = new Uint8Array(finalTarget.width * finalTarget.height * 4);
             this.renderer.readRenderTargetPixels(finalTarget, 0, 0, finalTarget.width, finalTarget.height, pixels);
             this.legacyCompositionDumps.push({
@@ -2983,6 +3012,16 @@ export class SceneRuntime {
         if (pass?.kind !== "color-blend") {
           this.renderer.setRenderTarget(finalTarget);
           this.renderer.render(this.scene, this.camera);
+          if (this.recordLegacyCompositionDumps && (!this.legacyCompositionDumpNodeIds || this.legacyCompositionDumpNodeIds.has(node.id))) {
+            const pixels = new Uint8Array(finalTarget.width * finalTarget.height * 4);
+            this.renderer.readRenderTargetPixels(finalTarget, 0, 0, finalTarget.width, finalTarget.height, pixels);
+            this.legacyCompositionDumps.push({
+              resourceId: `legacy:scene-color:after:${node.id}`,
+              width: finalTarget.width,
+              height: finalTarget.height,
+              pixels,
+            });
+          }
           continue;
         }
         const blendKind = sceneImageBlendKind(pass.colorBlendMode);
@@ -3003,7 +3042,7 @@ export class SceneRuntime {
         this.renderer.setRenderTarget(finalTarget);
         this.renderer.clear(true, false, false);
         this.renderer.render(this.sceneTargetCopyScene, this.finalCompositeCamera);
-        if (this.recordLegacyCompositionDumps) {
+        if (this.recordLegacyCompositionDumps && (!this.legacyCompositionDumpNodeIds || this.legacyCompositionDumpNodeIds.has(node.id))) {
           const pixels = new Uint8Array(finalTarget.width * finalTarget.height * 4);
           this.renderer.readRenderTargetPixels(finalTarget, 0, 0, finalTarget.width, finalTarget.height, pixels);
           this.legacyCompositionDumps.push({

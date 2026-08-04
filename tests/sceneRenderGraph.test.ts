@@ -3,7 +3,7 @@ import test from "node:test";
 
 import { parseSceneIr } from "../src/lib/scene/sceneIr.ts";
 import { compileRenderGraph } from "../src/lib/scene/sceneRenderGraph.ts";
-import { builtinWpeSamplerDefault, genericImageLightingProfile, isEmbeddedAudioMutedScript, wpeEffectQuadPointToThreeUv } from "../src/lib/scene/sceneGraphBackend.ts";
+import { builtinWpeSamplerDefault, genericImage4DirectLights, genericImageLightingProfile, isEmbeddedAudioMutedScript, wpeEffectQuadPointToThreeUv } from "../src/lib/scene/sceneGraphBackend.ts";
 
 const manifest = {
   assets: [{ path: "materials/base.tex", texture: { width: 320, height: 180, channelLayout: "rgba", colorSpace: "srgb", alphaMode: "straight" } }],
@@ -104,6 +104,17 @@ test("recognises only enabled genericimage4 lighting/reflection permutations", (
   assert.deepEqual(genericImageLightingProfile({ sourceShader: "genericimage4", combos: { LIGHTING: 1, REFLECTION: true } }), { lighting: true, reflection: true });
   assert.deepEqual(genericImageLightingProfile({ sourceShader: "genericimage4", combos: { LIGHTING: 0, REFLECTION: 0 } }), { lighting: false, reflection: false });
   assert.deepEqual(genericImageLightingProfile({ sourceShader: "genericimage2", combos: ["LIGHTING"] }), { lighting: false, reflection: false });
+});
+
+test("genericimage4 direct-light profile keeps only visible, positive lights in authored order", () => {
+  const lights = genericImage4DirectLights([
+    { id: "hidden", kind: "directional", visible: false, color: [1, 1, 1], intensity: 3, castShadow: false, worldPosition: [0, 0, 0], worldDirection: [0, 0, -1] },
+    { id: "zero", kind: "point", visible: true, color: [1, 1, 1], intensity: 0, castShadow: false, worldPosition: [1, 2, 3], radius: 12 },
+    { id: "sun", kind: "directional", visible: true, color: [0.5, 0.6, 0.7], intensity: 2, castShadow: true, worldPosition: [0, 0, 0], worldDirection: [0, -1, 0] },
+    { id: "lamp", kind: "point", visible: true, color: [1, 0.5, 0.25], intensity: 1, castShadow: false, worldPosition: [4, 5, 6], radius: 100 },
+  ]);
+  assert.deepEqual(lights.map((light) => light.id), ["sun", "lamp"]);
+  assert.equal(genericImage4DirectLights(lights, 1)[0]?.id, "sun");
 });
 
 test("converts authored generic WPE effect-quad points to Three's UV ABI", () => {
