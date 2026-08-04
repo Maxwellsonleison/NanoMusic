@@ -281,17 +281,18 @@ test("implicit vec4-to-vec2 truncation in vec2 assignments is made explicit", ()
   assert.match(processed.source, /vec2 circleCoord = \(v_TexCoord\.xy - 0\.5\) \* 2\.0;/);
 });
 
-test("squareToQuad shim uses column-major order that maps unit corners onto the quad (335 node 98 points)", () => {
+test("squareToQuad shim preserves Wallpaper Engine's column-major m[column][row] ABI (335 node 98 points)", () => {
   // Extract the mat3 constructor argument order from the actual shim source.
   const shim = WPE_ENGINE_HEADERS["common_perspective.h"];
   const constructorArgs = shim.match(/return mat3\(\s*([^)]+)\);/);
   assert.ok(constructorArgs, "shim must return a mat3");
   const argOrder = constructorArgs[1].split(",").map((arg) => arg.trim());
-  assert.deepEqual(argOrder, ["a", "b", "c", "d", "e", "f", "g", "h", "1.0"],
-    "GLSL mat3 takes columns: (a,b,c), (d,e,f), (g,h,1) — row order transposes the transform");
+  assert.deepEqual(argOrder, ["a", "d", "g", "b", "e", "h", "c", "f", "1.0"],
+    "GLSL mat3 takes columns: (a,d,g), (b,e,h), (c,f,1), matching WE's m[column][row] writes");
 
   // CPU replica: coefficients from the shim, matrix filled column-major in
-  // that exact order, row-vector multiply (vec3 * M as GLSL does).
+  // that exact order, then column-vector multiplied. WPE's mul(vec, mat)
+  // compatibility ABI deliberately maps to M * vec under GLSL.
   const p0: [number, number] = [-0.58616, -0.37559];
   const p1: [number, number] = [1.52724, -0.32231];
   const p2: [number, number] = [1.01444, 0.89343];
@@ -303,17 +304,17 @@ test("squareToQuad shim uses column-major order that maps unit corners onto the 
   const h = (dx1 * sy - dy1 * sx) / denominator;
   const a = p1[0] - p0[0] + g * p1[0], b = p3[0] - p0[0] + h * p3[0], c = p0[0];
   const d = p1[1] - p0[1] + g * p1[1], e = p3[1] - p0[1] + h * p3[1], f = p0[1];
-  // Column-major as GLSL: columns (a,b,c), (d,e,f), (g,h,1).
-  const columnMajor = [a, b, c, d, e, f, g, h, 1];
-  // Row-vector multiply (vec3 * M, the GLSL default): x = u*a + v*b + c.
-  const mulRow = (u: number, v: number): [number, number, number] => [
-    u * columnMajor[0] + v * columnMajor[1] + columnMajor[2],
-    u * columnMajor[3] + v * columnMajor[4] + columnMajor[5],
-    u * columnMajor[6] + v * columnMajor[7] + columnMajor[8],
+  // Column-major as GLSL: columns (a,d,g), (b,e,h), (c,f,1).
+  const columnMajor = [a, d, g, b, e, h, c, f, 1];
+  // For mat3 * vec3, output row j is sum_i(m[i][j] * v_i).
+  const mulColumn = (u: number, v: number): [number, number, number] => [
+    columnMajor[0] * u + columnMajor[3] * v + columnMajor[6],
+    columnMajor[1] * u + columnMajor[4] * v + columnMajor[7],
+    columnMajor[2] * u + columnMajor[5] * v + columnMajor[8],
   ];
   const corners: [number, number, [number, number]][] = [[0, 0, p0], [1, 0, p1], [1, 1, p2], [0, 1, p3]];
   for (const [u, v, expected] of corners) {
-    const [x, y, w] = mulRow(u, v);
+    const [x, y, w] = mulColumn(u, v);
     assert.ok(Math.abs(x / w - expected[0]) < 1e-5, `corner (${u},${v}) x: ${x / w} != ${expected[0]}`);
     assert.ok(Math.abs(y / w - expected[1]) < 1e-5, `corner (${u},${v}) y: ${y / w} != ${expected[1]}`);
   }
@@ -325,10 +326,17 @@ test("squareToQuad identity quad stays identity", () => {
   // (0,0),(1,0),(1,1),(0,1) must produce the identity matrix: g=h=0, a=e=1, rest 0.
   const g = 0, h = 0;
   const a = 1, b = 0, c = 0, d = 0, e = 1, f = 0;
-  const columnMajor = [a, b, c, d, e, f, g, h, 1];
+  const columnMajor = [a, d, g, b, e, h, c, f, 1];
   for (const [u, v] of [[0, 0], [1, 0], [1, 1], [0, 1]] as const) {
-    const x = u * columnMajor[0] + v * columnMajor[1] + columnMajor[2];
-    const y = u * columnMajor[3] + v * columnMajor[4] + columnMajor[5];
+    const x = columnMajor[0] * u + columnMajor[3] * v + columnMajor[6];
+    const y = columnMajor[1] * u + columnMajor[4] * v + columnMajor[7];
     assert.deepEqual([x, y], [u, v]);
   }
+});
+
+test("mul shim follows Wallpaper Engine vector-matrix transform semantics", () => {
+  const shim = WPE_ENGINE_HEADERS["common.h"];
+  assert.match(shim, /vec3 mul\(vec3 v, mat3 m\) \{ return m \* v; \}/);
+  assert.match(shim, /vec4 mul\(vec4 v, mat4 m\) \{ return m \* v; \}/);
+  assert.doesNotMatch(shim, /#define mul\(/);
 });

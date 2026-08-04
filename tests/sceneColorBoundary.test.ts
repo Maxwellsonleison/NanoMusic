@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import * as THREE from "three";
 
-import { createGraphRenderTarget, FINAL_COMPOSITE_DECODE_CACHE_KEY, injectFinalCompositeSrgbDecode } from "../src/lib/scene/sceneColorBoundary.ts";
-import { GRAPH_BACKEND_PASS_KINDS, inferWpeNodeCount, regionCaptureUv, unimplementedPassFallback, wpeFailureFallback } from "../src/lib/scene/sceneGraphBackend.ts";
+import { createGraphRenderTarget, FINAL_COMPOSITE_DECODE_CACHE_KEY, injectFinalCompositeSrgbDecode, requiresSceneColorConversion, sceneColorConversionConstants } from "../src/lib/scene/sceneColorBoundary.ts";
+import { GRAPH_BACKEND_PASS_KINDS, inferWpeNodeCount, regionCaptureUv, summarizeRgbaSpatialProbe, unimplementedPassFallback, wpeFailureFallback } from "../src/lib/scene/sceneGraphBackend.ts";
 
 test("presentation decode is injected exactly once with an explicit toggle", () => {
   const shader = {
@@ -27,6 +27,30 @@ test("graph render targets stay RGBA8 with no implicit colorSpace assignment", (
   assert.equal(target.texture.type, THREE.UnsignedByteType);
   assert.notEqual(target.texture.colorSpace, THREE.SRGBColorSpace, "implicit FBO colorSpace is the forbidden alternative to explicit decode");
   target.dispose();
+});
+
+test("colour contracts convert colour and alpha edges but never gamma-convert data", () => {
+  assert.equal(requiresSceneColorConversion({ colorSpace: "srgb", alphaMode: "straight" }, { colorSpace: "linear", alphaMode: "straight" }), true);
+  assert.equal(requiresSceneColorConversion({ colorSpace: "data", alphaMode: "straight" }, { colorSpace: "linear", alphaMode: "straight" }), false);
+  assert.equal(requiresSceneColorConversion({ colorSpace: "linear", alphaMode: "straight" }, { colorSpace: "linear", alphaMode: "premultiplied" }), true);
+  assert.deepEqual(
+    sceneColorConversionConstants({ colorSpace: "srgb", alphaMode: "straight" }, { colorSpace: "linear", alphaMode: "premultiplied" }),
+    { from: ["srgb", "straight"], to: ["linear", "premultiplied"] },
+  );
+});
+
+test("spatial probe exposes alpha coverage and stable grid positions without another readback", () => {
+  const pixels = new Uint8Array([
+    1, 2, 3, 0, 4, 5, 6, 255,
+    7, 8, 9, 128, 10, 11, 12, 255,
+  ]);
+  const probe = summarizeRgbaSpatialProbe(pixels, 2, 2);
+  assert.deepEqual(probe.min, [1, 2, 3, 0]);
+  assert.deepEqual(probe.max, [10, 11, 12, 255]);
+  assert.equal(probe.alphaCoverage, 0.75);
+  assert.equal(probe.grid3x3.length, 9);
+  assert.deepEqual(probe.grid3x3[0], [1, 2, 3, 0]);
+  assert.deepEqual(probe.grid3x3[8], [10, 11, 12, 255]);
 });
 
 test("a missing framebuffer sampler fails a generator effect as transparent", () => {

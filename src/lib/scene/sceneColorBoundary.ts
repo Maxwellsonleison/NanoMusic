@@ -1,22 +1,50 @@
 import * as THREE from "three";
 
+/** The only colour encodings allowed to cross a resource-graph edge. */
+export type SceneColorSpace = "srgb" | "linear" | "data";
+
+/** A resource contract is descriptive data, not a Three.js texture hint. */
+export type SceneColorContract = Readonly<{
+  colorSpace: SceneColorSpace;
+  alphaMode: string;
+}>;
+
+const convertibleAlpha = (value: string) => value === "straight" || value === "premultiplied";
+
+/**
+ * Whether an edge needs an explicit conversion pass. `data` intentionally
+ * never undergoes gamma conversion: normal maps, LUT coordinates and masks
+ * are values, not colours. Alpha conversion remains valid for colour data.
+ */
+export function requiresSceneColorConversion(from: SceneColorContract, to: SceneColorContract): boolean {
+  const colorMismatch = from.colorSpace !== to.colorSpace && from.colorSpace !== "data" && to.colorSpace !== "data";
+  const alphaMismatch = from.alphaMode !== to.alphaMode && convertibleAlpha(from.alphaMode) && convertibleAlpha(to.alphaMode);
+  return colorMismatch || alphaMismatch;
+}
+
+/** Constants consumed by the graph's one conversion shader. */
+export function sceneColorConversionConstants(from: SceneColorContract, to: SceneColorContract) {
+  return { from: [from.colorSpace, from.alphaMode], to: [to.colorSpace, to.alphaMode] } as const;
+}
+
 /**
  * Color boundary between the render graph's framebuffer resources and the
  * canvas (see doc/WallpaperEngine_Scene_Shader_Pipeline.md §7).
  *
- * Graph FBOs hold the WPE chain's display-referred bytes in RGBA8. They are
+ * Graph FBOs carry RGBA8 bytes plus an explicit SceneColorContract. They are
  * never given an implicit `texture.colorSpace`: assigning colorSpace after
  * allocation does not change the WebGL internal format or sampling semantics,
- * it only smuggles an extra conversion into an arbitrary later draw. The one
- * and only conversion point is Three's normal canvas presentation transform.
+ * it only smuggles a conversion into an arbitrary later draw. The compiler
+ * inserts a colour-convert pass when two declared contracts differ.
+ *
  * The final material deliberately does not apply an additional decode for
- * either backend:
+ * either backend until the graph contract says that it is required:
  *
  * - resource-graph backend: `uNanomusicDecodeSrgb = false`;
  * - legacy pipeline: `uNanomusicDecodeSrgb = false`.
  *
- * This was pinned by desktop readback: their pre-presentation RGBA8 targets
- * agree, while an extra graph decode darkens only the graph canvas result.
+ * This keeps the legacy and graph presentation code from independently
+ * guessing the state of an intermediate framebuffer.
  */
 
 export const FINAL_COMPOSITE_DECODE_CACHE_KEY = "nanomusic-final-composite-srgb-decode-v1";

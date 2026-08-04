@@ -24,19 +24,17 @@ export type SceneLightInput = {
 };
 
 /**
- * Effect-quad control points are consumed in the same UV basis as the
- * package shader's `a_TexCoord`.  The legacy composition material already
- * feeds its PlaneGeometry UVs to the shader without an origin conversion;
- * doing an extra Y flip only in the graph path makes perspective procedural
- * effects (notably scene-composite clouds) disagree with legacy.  Preserve
- * the authored coordinates at the shared ABI boundary.
+ * Wallpaper Engine authors effect-quad points in a top-left UV domain. Three's
+ * PlaneGeometry (including this backend's `a_TexCoord` alias) is bottom-left.
+ * `perspective.vert` multiplies those points directly into its homography, so
+ * this is an ABI boundary conversion, not a named-effect workaround.
  */
 export function wpeEffectQuadPointToThreeUv(value: unknown): unknown {
   const parts = Array.isArray(value)
     ? value.map(Number)
     : typeof value === "string" ? value.trim().split(/[\s,]+/).map(Number) : [];
   if (parts.length < 2 || !Number.isFinite(parts[0]) || !Number.isFinite(parts[1])) return value;
-  return [parts[0], parts[1]];
+  return [parts[0], 1 - parts[1]];
 }
 
 /**
@@ -128,6 +126,18 @@ export function genericImageLightingProfile(pass: Pick<RenderPassIR, "sourceShad
   };
 }
 
+/**
+ * A deterministic, renderer-agnostic projection of the scene lights consumed
+ * by the first genericimage4 material adapter.  Keeping this separate from
+ * Three objects makes the material contract testable and ensures that hidden
+ * or zero-intensity lights never accidentally affect a graph frame.
+ */
+export function genericImage4DirectLights(lights: readonly SceneLightInput[], limit = 8): SceneLightInput[] {
+  return lights
+    .filter((light) => light.visible && Number.isFinite(light.intensity) && light.intensity > 0)
+    .slice(0, Math.max(0, limit));
+}
+
 const wpeSamplerIndex = (name: string) => {
   const direct = /^g_Texture(\d+)$/.exec(name);
   if (direct) return Number(direct[1]);
@@ -167,6 +177,49 @@ export function regionCaptureUv(bounds: THREE.Box3, designSize: [number, number]
   const scaleY = THREE.MathUtils.clamp(height / designHeight, 0, 1 - offsetY);
   if (scaleX <= 0 || scaleY <= 0) return undefined;
   return [offsetX, offsetY, scaleX, scaleY];
+}
+
+export type RgbaSpatialProbe = {
+  min: [number, number, number, number];
+  max: [number, number, number, number];
+  /** Fraction of sampled pixels with non-zero alpha, rounded to 4 decimals. */
+  alphaCoverage: number;
+  /** Nine stable samples in row-major top-left → bottom-right order. */
+  grid3x3: [number, number, number, number][];
+};
+
+/**
+ * Small, deterministic spatial witness for a render target. This is computed
+ * from the already-read acceptance pixels: no additional GPU readback and no
+ * default PNG output. A mean alone cannot distinguish a misplaced layer from
+ * a correctly placed layer of the same average colour.
+ */
+export function summarizeRgbaSpatialProbe(pixels: Uint8Array, width: number, height: number): RgbaSpatialProbe {
+  const min = [255, 255, 255, 255];
+  const max = [0, 0, 0, 0];
+  let covered = 0;
+  for (let index = 0; index < pixels.length; index += 4) {
+    for (let channel = 0; channel < 4; channel += 1) {
+      min[channel] = Math.min(min[channel]!, pixels[index + channel]!);
+      max[channel] = Math.max(max[channel]!, pixels[index + channel]!);
+    }
+    if (pixels[index + 3]! > 0) covered += 1;
+  }
+  const grid3x3: [number, number, number, number][] = [];
+  for (const yRatio of [1 / 6, 1 / 2, 5 / 6]) {
+    for (const xRatio of [1 / 6, 1 / 2, 5 / 6]) {
+      const x = Math.min(width - 1, Math.max(0, Math.round((width - 1) * xRatio)));
+      const y = Math.min(height - 1, Math.max(0, Math.round((height - 1) * yRatio)));
+      const index = (y * width + x) * 4;
+      grid3x3.push([pixels[index]!, pixels[index + 1]!, pixels[index + 2]!, pixels[index + 3]!]);
+    }
+  }
+  return {
+    min: min as [number, number, number, number],
+    max: max as [number, number, number, number],
+    alphaCoverage: Math.round((covered / Math.max(1, width * height)) * 10000) / 10000,
+    grid3x3,
+  };
 }
 
 /**
@@ -268,6 +321,10 @@ export class ResourceGraphBackend {
   private readonly designCamera = new THREE.OrthographicCamera(0, 1, 1, 0, 0.1, 20_000);
   private readonly layerScene = new THREE.Scene();
   private readonly layerMeshes = new Map<string, THREE.Mesh>();
+  /** Graph-owned copies of verified runtime generic-image materials used only
+   * at the final-composite boundary. They preserve the base-material ABI while the
+   * graph still owns every effect/FBO pass that produced their uMap. */
+  private readonly graphBaseLayerMaterials = new Map<string, THREE.ShaderMaterial>();
   private readonly particleScene = new THREE.Scene();
   private readonly particlePoints = new Map<string, THREE.Points<THREE.BufferGeometry, THREE.ShaderMaterial>>();
   private readonly targetPool = new Map<string, THREE.WebGLRenderTarget[]>();
@@ -455,7 +512,20 @@ export class ResourceGraphBackend {
    * it, dumps are taken after pool reuse and no longer show what the pass
    * actually wrote. */
   recordPassDumps = false;
+  /** Optional resource prefixes restrict an opt-in debug dump at its source. */
+  passDumpResourcePrefixes: readonly string[] | undefined;
+  /** Selected node ids also include their final SceneColor write, whose
+   * resource id is globally versioned rather than node-prefixed. */
+  passDumpNodeIds: readonly string[] | undefined;
+  /**
+   * Captures a compact execution-time probe for acceptance reports without
+   * retaining or reading back the full pass target.  Full dumps remain opt-in:
+   * a 5120x1440 target per pass makes a routine time-series capture appear to
+   * keep capturing long after its PNG pair has been written.
+   */
+  recordPassProbes = false;
   private readonly frameDumps = new Map<string, { width: number; height: number; pixels: Uint8Array; mean: [number, number, number, number] }>();
+  private passProbeTarget?: THREE.WebGLRenderTarget;
   private readonly failedEffectKeys = new Set<string>();
   private readonly fallbackPassIds = new Set<string>();
   private readonly atomicSkippedPassIds = new Set<string>();
@@ -479,10 +549,64 @@ export class ResourceGraphBackend {
   private readonly effectFailuresByKey = new Map<string, Record<string, unknown>>();
   private readonly resourceKindById = new Map<string, RenderResourceIR["kind"]>();
   private readonly passByOutput = new Map<string, RenderPassIR>();
+  /**
+   * A procedural-worley pass whose result flows directly into a scene final
+   * composite is a SceneColor material, not a node-local image filter.  Keep
+   * the graph dependency explicit, then execute it over the final node mesh
+   * with an immutable scene snapshot (the same coordinate contract as the
+   * legacy composition scheduler).
+   */
+  private readonly proceduralSceneCompositeByOutput = new Map<string, RenderPassIR>();
   private readonly lightingProfileByNode = new Map<string, { lighting: boolean; reflection: boolean }>();
   private lastEvents: RenderExecutionEvent[] = [];
   private readonly skippedKinds = new Set<string>();
   private readonly host: ResourceGraphBackendHost;
+
+  private graphFinalMaterial(
+    nodeId: string,
+    sourceMaterial: THREE.Material,
+    texture: THREE.Texture,
+  ): THREE.Material {
+    if (sourceMaterial instanceof THREE.ShaderMaterial && sourceMaterial.userData.sceneBaseMaterial === true) {
+      let material = this.graphBaseLayerMaterials.get(nodeId);
+      if (!material || material.vertexShader !== sourceMaterial.vertexShader || material.fragmentShader !== sourceMaterial.fragmentShader) {
+        material?.dispose();
+        // Do not use ShaderMaterial.clone() here. The legacy material's uMap
+        // can point at a WebGLRenderTarget texture; Three intentionally cannot
+        // clone those uniforms and emits a warning for every composited layer.
+        // This is the small, explicit ABI of createGraphBaseMaterial: graph
+        // owns uMap while tint/opacity are copied from the evaluated legacy
+        // material below.
+        material = new THREE.ShaderMaterial({
+          uniforms: {
+            uMap: { value: texture },
+            uTint: { value: new THREE.Color(1, 1, 1) },
+            uOpacity: { value: 1 },
+          },
+          vertexShader: sourceMaterial.vertexShader,
+          fragmentShader: sourceMaterial.fragmentShader,
+          transparent: sourceMaterial.transparent,
+          blending: sourceMaterial.blending,
+          depthTest: sourceMaterial.depthTest,
+          depthWrite: sourceMaterial.depthWrite,
+          side: sourceMaterial.side,
+        });
+        material.userData.sceneBaseMaterial = true;
+        this.graphBaseLayerMaterials.set(nodeId, material);
+      }
+      const sourceUniforms = sourceMaterial.uniforms;
+      // `uMap` is graph-owned. The remaining per-frame values retain the
+      // evaluated generic-image material contract without sharing mutable
+      // uniforms with the legacy scene mesh.
+      if (material.uniforms.uMap) material.uniforms.uMap.value = texture;
+      if (material.uniforms.uTint && sourceUniforms.uTint) {
+        (material.uniforms.uTint.value as THREE.Color).copy(sourceUniforms.uTint.value as THREE.Color);
+      }
+      if (material.uniforms.uOpacity && sourceUniforms.uOpacity) material.uniforms.uOpacity.value = sourceUniforms.uOpacity.value;
+      return material;
+    }
+    return this.layerMaterial;
+  }
 
   constructor(host: ResourceGraphBackendHost) {
     this.host = host;
@@ -507,6 +631,7 @@ export class ResourceGraphBackend {
     this.finalSceneResourceId = undefined;
     this.resourceKindById.clear();
     this.passByOutput.clear();
+    this.proceduralSceneCompositeByOutput.clear();
     this.lightingProfileByNode.clear();
     this.wpeProgramByPass.clear();
     this.wpeProgramErrors.clear();
@@ -536,6 +661,12 @@ export class ResourceGraphBackend {
     for (const pass of graph.passes) {
       if (pass.output) this.passByOutput.set(pass.output, pass);
       if (pass.kind === "base-texture" && pass.nodeId) this.lightingProfileByNode.set(pass.nodeId, genericImageLightingProfile(pass));
+    }
+    for (const pass of graph.passes) {
+      if (pass.kind !== "procedural-worley" || !pass.output) continue;
+      if (graph.passes.some((consumer) => consumer.kind === "final-composite" && consumer.inputs[0] === pass.output)) {
+        this.proceduralSceneCompositeByOutput.set(pass.output, pass);
+      }
     }
     const [designWidth, designHeight] = this.host.designSize();
     this.designCamera.left = 0;
@@ -980,7 +1111,42 @@ export class ResourceGraphBackend {
       const mean = sums.map((sum) => Math.round((sum / (pixels.length / 4)) * 100) / 100) as [number, number, number, number];
       this.frameDumps.set(pass.output, { width, height, pixels, mean });
       const record = [...this.debugStates].reverse().find((state) => state.passId === pass.id);
-      if (record) record.probe = mean;
+      if (record) {
+        record.probe = mean;
+        record.probeSpatial = summarizeRgbaSpatialProbe(pixels, width, height);
+      }
+    } catch { /* a single unreadable target must not abort the frame */ }
+  }
+
+  /**
+   * A report probe is deliberately a small, evenly resampled image rather
+   * than a full target readback.  It still sees transparent/black/solid-pass
+   * failures and provides spatial samples, but does not allocate multi-MiB
+   * typed arrays for every pass of every deterministic time point.
+   */
+  private capturePassProbe(pass: RenderPassIR, target: THREE.WebGLRenderTarget) {
+    if (!pass.output) return;
+    const width = 16;
+    const height = 16;
+    try {
+      if (!this.passProbeTarget) {
+        this.passProbeTarget = createGraphRenderTarget(width, height);
+        this.passProbeTarget.texture.name = "graph-pass-probe";
+      }
+      this.blitMaterial.uniforms.uMap.value = target.texture;
+      (this.blitMaterial.uniforms.uUvScale.value as THREE.Vector2).set(1, 1);
+      (this.blitMaterial.uniforms.uUvOffset.value as THREE.Vector2).set(0, 0);
+      this.drawFullscreen(this.blitMaterial, this.passProbeTarget, false);
+      const pixels = new Uint8Array(width * height * 4);
+      this.host.renderer.readRenderTargetPixels(this.passProbeTarget, 0, 0, width, height, pixels);
+      const sums = [0, 0, 0, 0];
+      for (let index = 0; index < pixels.length; index += 1) sums[index % 4] += pixels[index];
+      const mean = sums.map((sum) => Math.round((sum / (pixels.length / 4)) * 100) / 100) as [number, number, number, number];
+      const record = [...this.debugStates].reverse().find((state) => state.passId === pass.id);
+      if (record) {
+        record.probe = mean;
+        record.probeSpatial = summarizeRgbaSpatialProbe(pixels, width, height);
+      }
     } catch { /* a single unreadable target must not abort the frame */ }
   }
 
@@ -1014,8 +1180,14 @@ export class ResourceGraphBackend {
       // pass actually wrote once a later pass recycles the slot. Alias-only
       // resources deliberately have no target pixels; dumping them produced
       // stale data from a different pass sharing the allocation slot.
-      if (this.recordPassDumps && pass.output && this.drawnResources.has(pass.output) && output?.handle.kind === "target") {
-        this.captureFrameDump(pass, output.handle.target);
+      const outputId = pass.output;
+      if (outputId && this.drawnResources.has(outputId) && output?.handle.kind === "target") {
+        const hasResourceFilter = Boolean(this.passDumpResourcePrefixes?.length || this.passDumpNodeIds?.length);
+        const dumpSelected = !hasResourceFilter
+          || this.passDumpResourcePrefixes?.some((prefix) => outputId.startsWith(prefix)) === true
+          || (pass.nodeId !== undefined && this.passDumpNodeIds?.includes(pass.nodeId) === true);
+        if (this.recordPassDumps && dumpSelected) this.captureFrameDump(pass, output.handle.target);
+        else if (this.recordPassProbes) this.capturePassProbe(pass, output.handle.target);
       }
     },
     disposeTarget: (handle) => {
@@ -1118,6 +1290,13 @@ export class ResourceGraphBackend {
       height: image?.height ?? texture.height,
       source: image?.src ? String(image.src).split("/").pop() : "render-target",
       uuid: texture.uuid.slice(0, 8),
+      runtimeColorSpace: texture.colorSpace,
+      flipY: texture.flipY,
+      wrapS: texture.wrapS,
+      wrapT: texture.wrapT,
+      minFilter: texture.minFilter,
+      magFilter: texture.magFilter,
+      premultiplyAlpha: texture.premultiplyAlpha,
     };
   }
 
@@ -1323,7 +1502,20 @@ export class ResourceGraphBackend {
       if (resolved.uvScale) this.wpeSamplerUvScale.set(index, resolved.uvScale);
       // The origin string is the binding justification: bind:<resourceId>,
       // sampler:<package texture> (slot name), or previous:<inputResource>.
-      bindings.samplers[uniform.name] = { ...this.textureInfo(safeTexture), origin: resolved.origin };
+      const declared = pass.samplers.find((sampler) => wpeSamplerIndex(sampler.name) === index);
+      bindings.samplers[uniform.name] = {
+        ...this.textureInfo(safeTexture),
+        origin: resolved.origin,
+        declaredContract: declared && {
+          textureId: declared.textureId,
+          /** Authored TEX/image storage encoding. */
+          colorSpace: declared.colorSpace,
+          /** GPU sampler result consumed by the graph shader. */
+          sampledColorSpace: declared.colorSpace === "data" ? "data" : "linear",
+          alphaMode: declared.alphaMode,
+          uvScale: declared.uvScale,
+        },
+      };
       const destination = program.material.uniforms[uniform.name];
       if (destination) destination.value = safeTexture;
     }
@@ -1585,11 +1777,27 @@ export class ResourceGraphBackend {
         record({ quadSize, lutTexture: this.textureInfo(lutTexture), inputTexture: this.textureInfo(inputChain.texture) });
         return;
       }
+      case "procedural-worley": {
+        // A SceneColor procedural is evaluated when its final-composite pass
+        // owns the immutable accumulator snapshot.  Running the package
+        // fullscreen shader here would first resample a node-local region,
+        // changing gl_FragCoord/uViewport semantics before it ever reaches
+        // the authored mesh.  Preserve the SSA handle so visibility/select
+        // routing stays intact; the direct final consumer below owns pixels.
+        if (pass.output && this.proceduralSceneCompositeByOutput.has(pass.output)) {
+          if (!inputChain) {
+            record({ error: "procedural-scene-input-missing" });
+            return;
+          }
+          this.chainByResource.set(pass.output, inputChain);
+          record({ deferredTo: "final-composite", execution: "procedural-worley-scene-composite", inputResource: inputResourceId });
+          return;
+        }
+      }
       case "wpe-shader":
       case "refraction":
       case "water-flow":
       case "perspective":
-      case "procedural-worley":
       case "multi-stage-wave":
       case "iris":
       case "opacity-effect":
@@ -1904,10 +2112,9 @@ export class ResourceGraphBackend {
         }
         if (pass.output) this.chainByResource.set(pass.output, { texture: target.texture, color: [1, 1, 1], alpha: 1 });
         if (pass.output) this.drawnResources.add(pass.output);
-        const layerChain = this.resolveChain(inputResourceId);
         const sourceMesh = pass.nodeId ? this.host.nodeMesh(pass.nodeId) : undefined;
-        if (!layerChain || !sourceMesh) {
-          record({ error: !layerChain ? "layer-chain-missing" : "mesh-missing", meshFound: Boolean(sourceMesh), inputResource: inputResourceId });
+        if (!sourceMesh) {
+          record({ error: "mesh-missing", meshFound: false, inputResource: inputResourceId });
           return;
         }
         // Layers the runtime hides stay hidden in the graph backend as well.
@@ -1920,15 +2127,61 @@ export class ResourceGraphBackend {
           record({ skipped: "layer-hidden" });
           return;
         }
+        const directProcedural = this.proceduralSceneCompositeByOutput.get(inputResourceId);
+        const sourceMaterial = sourceMesh.material as THREE.MeshBasicMaterial | THREE.ShaderMaterial;
+        if (directProcedural && sceneTexture && sourceMaterial instanceof THREE.ShaderMaterial
+          && sourceMaterial.uniforms.uSceneColor && sourceMaterial.uniforms.uViewport) {
+          // This is intentionally a render-graph *profile*, keyed by the
+          // compiler-verified pass kind and its direct final consumer—not by
+          // a package effect name or node.  The source material is already
+          // built from that same RenderPassIR and refreshed by SceneRuntime at
+          // frame start.  Sampling the immutable scene target here gives it
+          // the legacy gl_FragCoord/uViewport contract without feedback.
+          sourceMaterial.uniforms.uSceneColor.value = this.feedbackSafeSource(sceneTexture, target, pass.id);
+          (sourceMaterial.uniforms.uViewport.value as THREE.Vector2).set(target.width, target.height);
+          if (sourceMaterial.uniforms.uTime) sourceMaterial.uniforms.uTime.value = this.host.sceneTimeSeconds();
+          let mesh = this.layerMeshes.get(pass.nodeId!);
+          if (!mesh || mesh.geometry !== sourceMesh.geometry) {
+            mesh = new THREE.Mesh(sourceMesh.geometry, sourceMaterial);
+            mesh.matrixAutoUpdate = false;
+            mesh.matrixWorldAutoUpdate = false;
+            mesh.frustumCulled = sourceMesh.frustumCulled;
+            this.layerMeshes.set(pass.nodeId!, mesh);
+            this.layerScene.add(mesh);
+          }
+          mesh.material = sourceMaterial;
+          for (const other of this.layerMeshes.values()) other.visible = other === mesh;
+          mesh.matrix.copy(sourceMesh.matrixWorld);
+          mesh.matrixWorld.copy(sourceMesh.matrixWorld);
+          const previousAutoClear = this.host.renderer.autoClear;
+          this.host.renderer.autoClear = false;
+          this.host.renderer.setRenderTarget(target);
+          this.host.renderer.render(this.layerScene, this.designCamera);
+          this.host.renderer.autoClear = previousAutoClear;
+          record({
+            execution: "procedural-worley-scene-composite",
+            proceduralPassId: directProcedural.id,
+            sceneTexture: this.textureInfo(sceneTexture),
+            meshFound: true,
+            drewLayer: true,
+            matrixElements: [...sourceMesh.matrixWorld.elements].map((value) => Math.round(value * 1000) / 1000),
+          });
+          return;
+        }
+        const layerChain = this.resolveChain(inputResourceId);
+        if (!layerChain) {
+          record({ error: "layer-chain-missing", meshFound: true, inputResource: inputResourceId });
+          return;
+        }
         const lightingProfile = this.lightingProfileByNode.get(pass.nodeId!) ?? { lighting: false, reflection: false };
         // Three's Lambert lighting is not WE genericimage4: it changed alpha
         // and produced opaque black bands on the real node-98 fixture. Until
         // the original genericimage4 lighting ABI is implemented, preserve the
         // established unlit pixels and report the semantic input as deferred.
-        const layerMaterial = this.layerMaterial;
+        const graphMaterial = this.graphFinalMaterial(pass.nodeId!, sourceMaterial, layerChain.texture);
         let mesh = this.layerMeshes.get(pass.nodeId!);
         if (!mesh || mesh.geometry !== sourceMesh.geometry) {
-          mesh = new THREE.Mesh(sourceMesh.geometry, layerMaterial);
+          mesh = new THREE.Mesh(sourceMesh.geometry, graphMaterial);
           // Copy the authored world matrix verbatim: with both auto-updates
           // disabled the renderer cannot clobber it with an identity recompute.
           mesh.matrixAutoUpdate = false;
@@ -1936,25 +2189,28 @@ export class ResourceGraphBackend {
           this.layerMeshes.set(pass.nodeId!, mesh);
           this.layerScene.add(mesh);
         }
-        mesh.material = layerMaterial;
+        mesh.material = graphMaterial;
         for (const other of this.layerMeshes.values()) other.visible = other === mesh;
         mesh.matrix.copy(sourceMesh.matrixWorld);
         mesh.matrixWorld.copy(sourceMesh.matrixWorld);
-        layerMaterial.map = this.feedbackSafeSource(layerChain.texture, target, pass.id);
+        const safeLayerTexture = this.feedbackSafeSource(layerChain.texture, target, pass.id);
+        if (graphMaterial instanceof THREE.ShaderMaterial && graphMaterial.uniforms.uMap) graphMaterial.uniforms.uMap.value = safeLayerTexture;
+        else if (graphMaterial instanceof THREE.MeshBasicMaterial) graphMaterial.map = safeLayerTexture;
         // Composite-time tint/opacity: prefer the mesh material's per-frame
         // evaluated values (covers script/timeline/user bindings uniformly);
         // the alias-chain factors are the fallback for non-basic materials.
-        const sourceMaterial = sourceMesh.material as THREE.MeshBasicMaterial | undefined;
-        if (sourceMaterial && (sourceMaterial as THREE.MeshBasicMaterial).isMeshBasicMaterial) {
-          layerMaterial.color.copy(sourceMaterial.color);
-          layerMaterial.opacity = sourceMaterial.opacity;
+        if (sourceMaterial instanceof THREE.MeshBasicMaterial && graphMaterial instanceof THREE.MeshBasicMaterial) {
+          graphMaterial.color.copy(sourceMaterial.color);
+          graphMaterial.opacity = sourceMaterial.opacity;
         } else {
-          layerMaterial.color.setRGB(layerChain.color[0], layerChain.color[1], layerChain.color[2]);
-          layerMaterial.opacity = layerChain.alpha;
+          if (graphMaterial instanceof THREE.MeshBasicMaterial) {
+            graphMaterial.color.setRGB(layerChain.color[0], layerChain.color[1], layerChain.color[2]);
+            graphMaterial.opacity = layerChain.alpha;
+          }
         }
         // Mirrors configureBlendMode in sceneRuntime: additive uses additive
         // factors, everything else uses standard source-over.
-        layerMaterial.blending = pass.blend === "additive" ? THREE.AdditiveBlending : THREE.NormalBlending;
+        graphMaterial.blending = pass.blend === "additive" ? THREE.AdditiveBlending : THREE.NormalBlending;
         const previousAutoClear = this.host.renderer.autoClear;
         this.host.renderer.autoClear = false;
         this.host.renderer.setRenderTarget(target);
@@ -2091,12 +2347,16 @@ export class ResourceGraphBackend {
   }
 
   dispose() {
+    this.passProbeTarget?.dispose();
+    this.passProbeTarget = undefined;
     this.layerMaterial.dispose();
     this.blitMaterial.dispose();
     this.compositeMaterial.dispose();
     this.colorBlendMaterial.dispose();
     this.solidMaterial.dispose();
     this.convertMaterial.dispose();
+    for (const material of this.graphBaseLayerMaterials.values()) material.dispose();
+    this.graphBaseLayerMaterials.clear();
     for (const program of this.wpeProgramsByKey.values()) {
       program.material.dispose();
     }

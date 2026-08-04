@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { parseSceneIr } from "../src/lib/scene/sceneIr.ts";
-import { compileRenderGraph } from "../src/lib/scene/sceneRenderGraph.ts";
+import { compileRenderGraph, insertSceneColorConversions } from "../src/lib/scene/sceneRenderGraph.ts";
 import type { SceneManifest } from "../src/lib/visualLibrary.ts";
 
 /** B3c compiler mechanics: swap alias exchange, previous-frame history
@@ -83,4 +83,17 @@ test("no mismatch means no convert passes", () => {
   ]);
   const graph = compileRenderGraph(parseSceneIr(sceneSource(), manifest), manifest);
   assert.equal(graph.passes.filter((pass) => pass.kind === "color-convert").length, 0);
+});
+
+test("an external texture mismatch also receives an explicit conversion", () => {
+  const source = { id: "external:colour", kind: "external-texture", width: 16, height: 16, colorSpace: "srgb", alphaMode: "straight" } as const;
+  const consumer = {
+    id: "pass:test:linear-consumer", kind: "copy", inputs: [source.id], output: "target:linear", samplers: [], combos: [], constants: {},
+    blend: "disabled", clear: false, colorSpace: "linear", alphaMode: "straight", supported: true, diagnosticIds: [],
+  } as const;
+  const resources = new Map([[source.id, { ...source }]]);
+  const converted = insertSceneColorConversions(resources, [{ ...consumer, inputs: [...consumer.inputs] }], (resource) => resources.set(resource.id, resource));
+  assert.equal(converted[0]?.kind, "color-convert");
+  assert.equal(converted[1]?.inputs[0], `${source.id}:convert:${consumer.id}`);
+  assert.equal(resources.get(`${source.id}:convert:${consumer.id}`)?.kind, "temporary");
 });

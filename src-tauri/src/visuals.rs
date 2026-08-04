@@ -474,6 +474,42 @@ fn configured_scene_asset_paths(app: &AppHandle) -> Result<Vec<PathBuf>, String>
         .collect())
 }
 
+fn registry_query_path(output: &str) -> Option<PathBuf> {
+    output.lines().find_map(|line| {
+        let marker = line.find("REG_SZ")?;
+        let value = line[marker + "REG_SZ".len()..].trim();
+        (!value.is_empty()).then(|| PathBuf::from(value))
+    })
+}
+
+#[cfg(windows)]
+fn windows_registry_steam_roots() -> Vec<PathBuf> {
+    let mut roots = Vec::new();
+    for (key, value) in [
+        (r"HKCU\Software\Valve\Steam", "SteamPath"),
+        (r"HKLM\SOFTWARE\Valve\Steam", "InstallPath"),
+        (r"HKLM\SOFTWARE\WOW6432Node\Valve\Steam", "InstallPath"),
+    ] {
+        let Ok(output) = std::process::Command::new("reg")
+            .args(["query", key, "/v", value])
+            .output()
+        else {
+            continue;
+        };
+        if output.status.success() {
+            if let Some(path) = registry_query_path(&String::from_utf8_lossy(&output.stdout)) {
+                roots.push(path);
+            }
+        }
+    }
+    roots
+}
+
+#[cfg(not(windows))]
+fn windows_registry_steam_roots() -> Vec<PathBuf> {
+    Vec::new()
+}
+
 fn steam_installation_roots() -> Vec<PathBuf> {
     let mut roots = Vec::new();
     for variable in ["PROGRAMFILES(X86)", "PROGRAMFILES"] {
@@ -486,6 +522,9 @@ fn steam_installation_roots() -> Vec<PathBuf> {
         PathBuf::from(r"C:\\Program Files\\Steam"),
         PathBuf::from(r"C:\\Steam"),
     ]);
+    roots.extend(windows_registry_steam_roots());
+    let mut seen = HashSet::new();
+    roots.retain(|root| seen.insert(normalized_path(root).to_ascii_lowercase()));
     roots
 }
 
@@ -2683,6 +2722,13 @@ mod tests {
         assert!(libraries.iter().any(|path| path == &steam));
         assert!(libraries.iter().any(|path| path == &PathBuf::from(r"D:\\SteamLibrary")));
         fs::remove_dir_all(steam).unwrap();
+    }
+
+    #[test]
+    fn parses_windows_registry_steam_install_path_without_assuming_drive() {
+        let output = "HKEY_LOCAL_MACHINE\\SOFTWARE\\Valve\\Steam\n    InstallPath    REG_SZ    D:\\steam\n";
+        assert_eq!(registry_query_path(output), Some(PathBuf::from(r"D:\\steam")));
+        assert_eq!(registry_query_path("no registry value"), None);
     }
 
     #[test]

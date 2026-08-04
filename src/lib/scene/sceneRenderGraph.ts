@@ -2,6 +2,7 @@ import type { SceneEffectDependency, SceneEffectInstanceDependency, SceneManifes
 import { evaluateProperty } from "./sceneIr.ts";
 import type { BuiltinEffectIR, ImageNodeIR, ParticleNodeIR, RuntimeProperty, SceneCompositeNodeIR, SceneDiagnostic, SceneIR, SolidLayerNodeIR, UnsupportedNodeIR } from "./sceneIr";
 import { isSupportedSceneImageBlendMode } from "./sceneImageBlend.ts";
+import { requiresSceneColorConversion, sceneColorConversionConstants } from "./sceneColorBoundary.ts";
 
 export type RenderColorSpace = "srgb" | "linear" | "data";
 export type RenderResourceIR = {
@@ -110,6 +111,50 @@ const colorSpace = (value: string | undefined, layout?: string): RenderColorSpac
   if (layout === "r" || layout === "rg") return "data";
   return value?.toLowerCase() === "linear" ? "linear" : "srgb";
 };
+/**
+ * Three allocates sRGB images as sRGB GPU textures, whose sampler result is
+ * already linear. All graph-owned RGBA FBOs are likewise linear working
+ * targets. `srgb` remains useful on RenderSamplerIR as the authored storage
+ * declaration, but it must not leak into a sampled RenderResourceIR.
+ */
+const sceneWorkingColorSpace = (storage: RenderColorSpace): RenderColorSpace => storage === "data" ? "data" : "linear";
+
+/**
+ * Materialize every declared colour/alpha edge, including file-backed
+ * external textures. Keeping this as a pure compiler step makes it possible
+ * to test that an external image is never granted a hidden Three.js exception.
+ */
+export function insertSceneColorConversions(
+  resources: Map<string, RenderResourceIR>,
+  passes: RenderPassIR[],
+  addResource: (resource: RenderResourceIR) => void,
+): RenderPassIR[] {
+  const withConverts: RenderPassIR[] = [];
+  for (const pass of passes) {
+    if (pass.supported && pass.kind !== "color-convert") {
+      for (let inputIndex = 0; inputIndex < pass.inputs.length; inputIndex += 1) {
+        const inputId = pass.inputs[inputIndex];
+        const input = resources.get(inputId);
+        if (!input || !requiresSceneColorConversion(input, pass)) continue;
+        const output = `${inputId}:convert:${pass.id}`;
+        if (!resources.has(output)) addResource({
+          id: output, kind: "temporary", width: input.width, height: input.height,
+          colorSpace: pass.colorSpace, alphaMode: pass.alphaMode, clearPolicy: "not-applicable",
+        });
+        withConverts.push({
+          id: `pass:convert:${pass.id}:${inputIndex}`, nodeId: pass.nodeId, kind: "color-convert",
+          inputs: [inputId], output, samplers: [], combos: [],
+          constants: sceneColorConversionConstants(input, pass),
+          blend: "disabled", clear: false, colorSpace: pass.colorSpace, alphaMode: pass.alphaMode,
+          supported: true, diagnosticIds: [],
+        });
+        pass.inputs[inputIndex] = output;
+      }
+    }
+    withConverts.push(pass);
+  }
+  return withConverts;
+}
 const textureUvScale = (texture: NonNullable<SceneManifest["assets"]>[number]["texture"]): [number, number] | undefined => {
   if (!texture) return undefined;
   const physicalWidth = texture.storageWidth || texture.width;
@@ -451,7 +496,7 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest): Re
       logicalName: textureId,
       width: Math.max(1, Math.round(node.size[0])),
       height: Math.max(1, Math.round(node.size[1])),
-      colorSpace: "srgb",
+      colorSpace: "linear",
       alphaMode: "straight",
       clearPolicy: "not-applicable",
     });
@@ -468,11 +513,11 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest): Re
   // legal framebuffer ping-pong from accidental same-texture feedback.
   let sceneColor = "scene:color:0";
   if (visible.length) {
-    addResource({ id: sceneColor, kind: "scene-output", width: scene.designSize[0], height: scene.designSize[1], colorSpace: "srgb", alphaMode: "straight" });
+    addResource({ id: sceneColor, kind: "scene-output", width: scene.designSize[0], height: scene.designSize[1], colorSpace: "linear", alphaMode: "straight" });
     addPass({
       id: "pass:scene:clear", kind: "copy", inputs: [], output: sceneColor,
       samplers: [], combos: [], constants: {}, blend: "disabled", clear: [0, 0, 0, 0], target: sceneColor,
-      colorSpace: "srgb", alphaMode: "straight", supported: true, diagnosticIds: [],
+      colorSpace: "linear", alphaMode: "straight", supported: true, diagnosticIds: [],
     });
   }
 
@@ -487,7 +532,7 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest): Re
         colorSpace: colorSpace(texture.colorSpace),
         alphaMode: texture.alphaMode,
       })) ?? [];
-      addResource({ id: output, kind: "scene-output", width: scene.designSize[0], height: scene.designSize[1], colorSpace: "srgb", alphaMode: "straight" });
+      addResource({ id: output, kind: "scene-output", width: scene.designSize[0], height: scene.designSize[1], colorSpace: "linear", alphaMode: "straight" });
       addPass({
         id: `pass:${node.id}:particle`, nodeId: node.id, kind: adapterKind ?? "unsupported",
         inputs: [sceneColor], output, samplers, combos: node.material?.combos ?? [],
@@ -495,7 +540,7 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest): Re
         blend: node.blendMode, clear: false, target: output, feedback: "ping-pong",
         sourceMaterialPath: node.material?.path, sourceShader: node.material?.shader,
         geometry: "layer", executionMode: supported ? "executor" : "isolated",
-        colorSpace: "srgb", alphaMode: "straight", supported, blocksNode: !supported,
+        colorSpace: "linear", alphaMode: "straight", supported, blocksNode: !supported,
         diagnosticIds: supported ? [] : ["RenderGraphParticleMaterialUnsupported"],
       });
       if (supported) {
@@ -519,42 +564,46 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest): Re
     const width = Math.max(1, Math.round(node.size[0]));
     const height = Math.max(1, Math.round(node.size[1]));
     const sourceColorSpace = colorSpace(sourcePass?.colorSpace ?? texture?.colorSpace, texture?.channelLayout);
-    addResource({ id: baseOutput, kind: "temporary", width, height, colorSpace: sourceColorSpace, alphaMode: texture?.alphaMode ?? "straight" });
+    const workingColorSpace = sceneWorkingColorSpace(sourceColorSpace);
+    addResource({ id: baseOutput, kind: "temporary", width, height, colorSpace: workingColorSpace, alphaMode: texture?.alphaMode ?? "straight" });
     if (node.kind === "image") {
-      addResource({ id: input, kind: "external-texture", width: texture?.width ?? width, height: texture?.height ?? height, colorSpace: sourceColorSpace, alphaMode: texture?.alphaMode ?? "straight" });
+      // The image file may be sRGB-encoded, but sampling an sRGB GPU texture
+      // produces linear values. The resource therefore advertises the sampled
+      // contract while its sampler keeps the authored storage declaration.
+      addResource({ id: input, kind: "external-texture", width: texture?.width ?? width, height: texture?.height ?? height, colorSpace: workingColorSpace, alphaMode: texture?.alphaMode ?? "straight" });
       addPass({
         id: `pass:${node.id}:base`, nodeId: node.id, kind: "base-texture", inputs: [input], output: baseOutput,
         samplers: [{ name: "g_Texture0", textureId: node.textureId, colorSpace: sourceColorSpace, alphaMode: texture?.alphaMode ?? "straight", uvScale: textureUvScale(texture) }],
         combos: sourcePass?.combos ?? [], constants: sourcePass?.constants ?? {}, blend: sourcePass?.blendMode ?? node.blendMode,
         clear: sourcePass?.clear ?? false, target: sourcePass?.target, input: sourcePass?.input, sourceMaterialPath: material?.path, sourceShader: sourcePass?.shader,
-        geometry: "layer", executionMode: "executor", colorSpace: sourceColorSpace, alphaMode: texture?.alphaMode ?? "straight",
+        geometry: "layer", executionMode: "executor", colorSpace: workingColorSpace, alphaMode: texture?.alphaMode ?? "straight",
         supported: true, diagnosticIds: [],
       });
     } else if (node.kind === "solid-layer") {
       addPass({
         id: `pass:${node.id}:solid`, nodeId: node.id, kind: "solid-color", inputs: [], output: baseOutput,
         samplers: [], combos: [], constants: { color: [1, 1, 1, 1] }, blend: "disabled", clear: [1, 1, 1, 1],
-        geometry: "layer", executionMode: "executor", colorSpace: "srgb", alphaMode: "straight",
+        geometry: "layer", executionMode: "executor", colorSpace: "linear", alphaMode: "straight",
         supported: true, diagnosticIds: [],
       });
     } else {
       addPass({
         id: `pass:${node.id}:capture`, nodeId: node.id, kind: "scene-capture", inputs: [sceneColor], output: baseOutput,
-        samplers: [{ name: "g_Texture0", textureId: sceneColor, colorSpace: "srgb", alphaMode: "straight" }],
+        samplers: [{ name: "g_Texture0", textureId: sceneColor, colorSpace: "linear", alphaMode: "straight" }],
         combos: { PASSTHROUGH: 1, FULLSCREEN: node.capture === "project" ? 1 : 0 },
         constants: { capture: node.capture, position: node.position, scale: node.scale, rotation: node.rotation, size: node.size },
         blend: "disabled", clear: [0, 0, 0, 0], input: sceneColor,
-        geometry: "layer", executionMode: "executor", colorSpace: "srgb", alphaMode: "straight",
+        geometry: "layer", executionMode: "executor", colorSpace: "linear", alphaMode: "straight",
         supported: true, diagnosticIds: [],
       });
     }
     let previous = baseOutput;
     const addBuiltinPass = (kind: Extract<RenderPassKind, "copy" | "tint" | "opacity">, constants: Record<string, unknown>) => {
       const output = resourceId(node.id, `${kind}-${passes.length}`);
-      addResource({ id: output, kind: "temporary", width, height, colorSpace: sourceColorSpace, alphaMode: "straight" });
+      addResource({ id: output, kind: "temporary", width, height, colorSpace: workingColorSpace, alphaMode: "straight" });
       addPass({
         id: `pass:${node.id}:${kind}:${passes.length}`, nodeId: node.id, kind, inputs: [previous], output,
-        samplers: [], combos: [], constants, blend: "normal", clear: false, colorSpace: sourceColorSpace, alphaMode: "straight", supported: true, diagnosticIds: [],
+        samplers: [], combos: [], constants, blend: "normal", clear: false, colorSpace: workingColorSpace, alphaMode: "straight", supported: true, diagnosticIds: [],
       });
       previous = output;
     };
@@ -570,7 +619,7 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest): Re
       const kind = effectKind(effect);
       if (!kind) continue;
       const output = resourceId(node.id, `${kind}-${passes.length}`);
-      addResource({ id: output, kind: "temporary", width, height, colorSpace: sourceColorSpace, alphaMode: "straight" });
+      addResource({ id: output, kind: "temporary", width, height, colorSpace: workingColorSpace, alphaMode: "straight" });
       const samplers = effect.kind === "multi-stage-wave"
         ? effect.maskTextureId
           ? [{ name: "g_Texture1", textureId: effect.maskTextureId, colorSpace: "data" as const, alphaMode: "straight", uvScale: textureUvScale(textureByPath.get(effect.maskTextureId.toLowerCase())?.texture) }]
@@ -578,7 +627,7 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest): Re
         : [];
       addPass({
         id: `pass:${node.id}:${kind}:${passes.length}`, nodeId: node.id, kind, inputs: [previous], output, samplers, combos: [], constants: { effect },
-        blend: "normal", clear: false, colorSpace: sourceColorSpace, alphaMode: "straight", supported: true, diagnosticIds: [],
+        blend: "normal", clear: false, colorSpace: workingColorSpace, alphaMode: "straight", supported: true, diagnosticIds: [],
       });
       previous = output;
     }
@@ -633,7 +682,7 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest): Re
           height: Math.max(1, Math.ceil(height / scale)),
           format: fbo?.format ?? "rgba8888",
           scale,
-          colorSpace: sourceColorSpace,
+          colorSpace: "linear",
           alphaMode: "straight",
           clearPolicy: "preserve",
         });
@@ -652,7 +701,7 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest): Re
             logicalName: "previousframe",
             width: scene.designSize[0],
             height: scene.designSize[1],
-            colorSpace: "srgb",
+            colorSpace: "linear",
             alphaMode: "straight",
           });
           return id;
@@ -718,7 +767,7 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest): Re
             height: targetName ? resources.get(output)?.height ?? height : height,
             format: targetName ? framebuffer.get(targetName)?.format ?? "rgba8888" : "rgba8888",
             scale: targetName ? scalarScale(framebuffer.get(targetName)?.scale) : 1,
-            colorSpace: colorSpace(materialPass?.colorSpace, texture?.channelLayout),
+            colorSpace: sceneWorkingColorSpace(colorSpace(materialPass?.colorSpace, texture?.channelLayout)),
             alphaMode: texture?.alphaMode ?? "straight",
             clearPolicy: materialPass?.clear === undefined || materialPass.clear === false ? "preserve" : "explicit",
           });
@@ -787,7 +836,7 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest): Re
             originalEffectInput,
             geometry: "effect-quad",
             executionMode: commandKind ? "command" : supported ? "executor" : "isolated",
-            colorSpace: colorSpace(materialPass?.colorSpace, texture?.channelLayout),
+            colorSpace: sceneWorkingColorSpace(colorSpace(materialPass?.colorSpace, texture?.channelLayout)),
             alphaMode: texture?.alphaMode ?? "straight",
             supported,
             blocksNode: false,
@@ -809,14 +858,14 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest): Re
           // A gated executable chain ends in a select pass: enabled copies the
           // chain output forward, disabled aliases the original effect input.
           const selectOutput = resourceId(node.id, `effect:${effectInstance.index}:select`);
-          addResource({ id: selectOutput, kind: "temporary", width, height, colorSpace: sourceColorSpace, alphaMode: "straight" });
+          addResource({ id: selectOutput, kind: "temporary", width, height, colorSpace: workingColorSpace, alphaMode: "straight" });
           addPass({
             id: `pass:${node.id}:effect:${effectInstance.index}:select`, nodeId: node.id, kind: "copy",
             inputs: [effectTopologyCurrent, originalEffectInput], output: selectOutput,
             samplers: [], combos: [], constants: {}, blend: "disabled", clear: false,
             executionMode: "executor",
             visibility, fallbackInput: originalEffectInput,
-            colorSpace: sourceColorSpace, alphaMode: "straight", supported: true, blocksNode: false, diagnosticIds: [],
+            colorSpace: workingColorSpace, alphaMode: "straight", supported: true, blocksNode: false, diagnosticIds: [],
           });
           previous = selectOutput;
         } else {
@@ -854,7 +903,7 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest): Re
             kind: sourceMaterialPass.target ? "target" : "temporary",
             width,
             height,
-            colorSpace: colorSpace(sourceMaterialPass.colorSpace, texture?.channelLayout),
+            colorSpace: sceneWorkingColorSpace(colorSpace(sourceMaterialPass.colorSpace, texture?.channelLayout)),
             alphaMode: texture?.alphaMode ?? "straight",
           });
         }
@@ -887,7 +936,7 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest): Re
           feedback: sourceMaterialPass.input && sourceMaterialPass.input === sourceMaterialPass.target ? "ping-pong" : undefined,
           sourceMaterialPath: materialPath,
           sourceShader: sourceMaterialPass.shader,
-          colorSpace: colorSpace(sourceMaterialPass.colorSpace, texture?.channelLayout),
+          colorSpace: sceneWorkingColorSpace(colorSpace(sourceMaterialPass.colorSpace, texture?.channelLayout)),
           alphaMode: texture?.alphaMode ?? "straight",
           supported,
           blocksNode: false,
@@ -903,7 +952,7 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest): Re
       }
     }
     const final = `scene:color:${nodeIndex + 1}`;
-    addResource({ id: final, kind: "scene-output", width: scene.designSize[0], height: scene.designSize[1], colorSpace: "srgb", alphaMode: "straight" });
+    addResource({ id: final, kind: "scene-output", width: scene.designSize[0], height: scene.designSize[1], colorSpace: "linear", alphaMode: "straight" });
     let advancesSceneColor = true;
     if (node.colorBlendMode && node.colorBlendMode > 0) {
       // Wallpaper Engine represents this as a synthetic `effectpassthrough`
@@ -915,7 +964,7 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest): Re
       addPass({
         id: `pass:${node.id}:color-blend`, nodeId: node.id, kind: "color-blend", inputs: [previous, sceneColor], output: final,
         samplers: [], combos: ["blendmode"], constants: {}, blend: "disabled", clear: false, target: final, feedback: "ping-pong",
-        sourceShader: "genericimage2/effectpassthrough", colorBlendMode: node.colorBlendMode, colorSpace: "srgb", alphaMode: "straight",
+        sourceShader: "genericimage2/effectpassthrough", colorBlendMode: node.colorBlendMode, colorSpace: "linear", alphaMode: "straight",
         supported, blocksNode: !supported, diagnosticIds: supported ? [] : ["RenderGraphColorBlendModeUnsupported"],
       });
       diagnostics.push(supported
@@ -929,7 +978,7 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest): Re
       addPass({
         id: `pass:${node.id}:final`, nodeId: node.id, kind: "final-composite", inputs: [previous, sceneColor], output: final,
         samplers: [], combos: [], constants: {}, blend: node.blendMode, clear: false, target: final, feedback: "ping-pong",
-        colorSpace: "srgb", alphaMode: "straight", supported: true,
+        colorSpace: "linear", alphaMode: "straight", supported: true,
         // A missing earlier scene-composition capability must not suppress a
         // verified node-local Puppet/Image pipeline. The scene accumulator is
         // isolated independently until the real compositor executes it.
@@ -1119,35 +1168,7 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest): Re
   // own contract — a color-convert pass is spliced in front of the consumer.
   // (No current fixture produces a mismatch; the path is verified by the
   // synthetic mismatch test and stays inert otherwise.)
-  const withConverts: RenderPassIR[] = [];
-  for (const pass of result) {
-    if (pass.supported && pass.kind !== "color-convert") {
-      for (let inputIndex = 0; inputIndex < pass.inputs.length; inputIndex += 1) {
-        const inputId = pass.inputs[inputIndex];
-        const input = resources.get(inputId);
-        if (!input || input.kind === "external-texture") continue;
-        const colorMismatch = input.colorSpace !== pass.colorSpace && input.colorSpace !== "data" && pass.colorSpace !== "data";
-        const alphaMismatch = input.alphaMode !== pass.alphaMode
-          && ["straight", "premultiplied"].includes(input.alphaMode)
-          && ["straight", "premultiplied"].includes(pass.alphaMode);
-        if (!colorMismatch && !alphaMismatch) continue;
-        const output = `${inputId}:convert:${pass.id}`;
-        if (!resources.has(output)) addResource({
-          id: output, kind: "temporary", width: input.width, height: input.height,
-          colorSpace: pass.colorSpace, alphaMode: pass.alphaMode, clearPolicy: "not-applicable",
-        });
-        withConverts.push({
-          id: `pass:convert:${pass.id}:${inputIndex}`, nodeId: pass.nodeId, kind: "color-convert",
-          inputs: [inputId], output, samplers: [], combos: [],
-          constants: { from: [input.colorSpace, input.alphaMode], to: [pass.colorSpace, pass.alphaMode] },
-          blend: "disabled", clear: false, colorSpace: pass.colorSpace, alphaMode: pass.alphaMode,
-          supported: true, diagnosticIds: [],
-        });
-        pass.inputs[inputIndex] = output;
-      }
-    }
-    withConverts.push(pass);
-  }
+  const withConverts = insertSceneColorConversions(resources, result, addResource);
   result.length = 0;
   result.push(...withConverts);
   const resultPassIndex = new Map(result.map((pass, index) => [pass.id, index]));

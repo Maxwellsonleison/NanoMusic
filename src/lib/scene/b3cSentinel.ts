@@ -11,8 +11,10 @@ import { ResourceGraphBackend } from "./sceneGraphBackend.ts";
  * level:
  * - previous-frame history: frame 1 reads a transparent history, frame 2
  *   reads frame 1's completed scene:color;
- * - color-convert: linear→sRGB and straight→premultiplied produce the exact
- *   expected values.
+ * - external sRGB textures are sampled as linear exactly once by their GPU
+ *   storage format; the graph then round-trips that linear value through an
+ *   explicit linear→sRGB conversion. Straight→premultiplied also produces the
+ *   exact expected values.
  * swap is intentionally verified at compiler level (sceneB3c.test.ts): it is
  * an alias exchange with zero GPU traffic by design.
  * Trigger with `__nanomusicRunB3cSentinel()`.
@@ -47,8 +49,12 @@ function buildGraph(): RenderGraphIR {
     coverage: { visibleImageNodes: 1, graphVisibleNodes: 1, visibleNodeCoverage: 1, estimatedVisibleArea: 1, graphArea: 1, estimatedAreaCoverage: 1, isolatedPrimaryLayers: 0, bypassedOptionalEffects: 0 },
     resources: [
       { id: "scene:color:0", kind: "scene-output", width: SIZE, height: SIZE, colorSpace: "srgb", alphaMode: "straight" },
-      { id: "node:1:albedo", kind: "external-texture", width: 4, height: 4, colorSpace: "srgb", alphaMode: "straight" },
+      // The PNG/canvas bytes are sRGB, but the hardware sampler returns
+      // linear values because the runtime texture is SRGBColorSpace.
+      { id: "node:1:albedo", kind: "external-texture", width: 4, height: 4, colorSpace: "linear", alphaMode: "straight" },
       { id: "node:1:base", kind: "temporary", width: SIZE, height: SIZE, colorSpace: "srgb", alphaMode: "straight" },
+      { id: "node:1:external-sampled", kind: "temporary", width: SIZE, height: SIZE, colorSpace: "linear", alphaMode: "straight" },
+      { id: "node:1:external-roundtrip", kind: "temporary", width: SIZE, height: SIZE, colorSpace: "srgb", alphaMode: "straight" },
       { id: "frame:history", kind: "external-texture", logicalName: "previousframe", width: SIZE, height: SIZE, colorSpace: "srgb", alphaMode: "straight" },
       { id: "node:1:histResult", kind: "temporary", width: SIZE, height: SIZE, colorSpace: "srgb", alphaMode: "straight" },
       { id: "scene:color:1", kind: "scene-output", width: SIZE, height: SIZE, colorSpace: "srgb", alphaMode: "straight" },
@@ -61,6 +67,8 @@ function buildGraph(): RenderGraphIR {
     passes: [
       pass({ id: "pass:scene:clear", kind: "copy", inputs: [], output: "scene:color:0", clear: [0, 0, 0, 0], target: "scene:color:0", blend: "disabled" }),
       pass({ id: "pass:1:base", nodeId: "1", kind: "base-texture", inputs: ["node:1:albedo"], output: "node:1:base", samplers: [{ name: "g_Texture0", textureId: "node:1:albedo", colorSpace: "srgb", alphaMode: "straight" }] }),
+      pass({ id: "pass:1:external-sampled", nodeId: "1", kind: "copy", inputs: ["node:1:albedo"], output: "node:1:external-sampled", executionMode: "command", blend: "disabled", colorSpace: "linear" }),
+      pass({ id: "pass:1:external-encode", nodeId: "1", kind: "color-convert", inputs: ["node:1:external-sampled"], output: "node:1:external-roundtrip", constants: { from: ["linear", "straight"], to: ["srgb", "straight"] } }),
       pass({ id: "pass:1:history", nodeId: "1", kind: "copy", inputs: ["frame:history"], output: "node:1:histResult", executionMode: "command", blend: "disabled" }),
       pass({ id: "pass:1:final-base", nodeId: "1", kind: "final-composite", inputs: ["node:1:base", "scene:color:0"], output: "scene:color:1", target: "scene:color:1" }),
       pass({ id: "pass:1:final-history", nodeId: "1", kind: "final-composite", inputs: ["node:1:histResult", "scene:color:1"], output: "scene:color:2", target: "scene:color:2", blend: "disabled" }),
@@ -83,7 +91,8 @@ export async function runB3cSentinel(
   renderer.toneMapping = THREE.NoToneMapping;
   renderer.setSize(SIZE, SIZE, false);
 
-  const texture = makeSolidTexture(200, 40, 40);
+  const texture = makeSolidTexture(128, 128, 128);
+  texture.colorSpace = THREE.SRGBColorSpace;
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(SIZE, SIZE), new THREE.MeshBasicMaterial({ map: texture }));
   mesh.position.set(SIZE / 2, SIZE / 2, 0);
   mesh.updateMatrixWorld(true);
@@ -128,8 +137,20 @@ export async function runB3cSentinel(
   });
   checks.push({
     name: "previous-frame-history-frame2-carries-prior-scene",
-    pass: Math.abs(historyF2[0] - 200) < 12 && historyF2[3] > 250,
-    detail: `frame2 histResult mean=${historyF2.join(",")} (expected ≈ frame1 scene, red 200)`,
+    pass: Math.abs(historyF2[0] - 55) < 8 && historyF2[3] > 250,
+    detail: `frame2 histResult mean=${historyF2.join(",")} (expected ≈ frame1 linear scene, gray 55)`,
+  });
+  const externalLinear = mean(frame2.get("node:1:external-sampled"));
+  checks.push({
+    name: "external-srgb-samples-linear-once",
+    pass: Math.abs(externalLinear[0] - 55) <= 4 && Math.abs(externalLinear[1] - 55) <= 4 && Math.abs(externalLinear[2] - 55) <= 4,
+    detail: `external-sampled mean=${externalLinear.join(",")} (expected ≈55 from sRGB byte 128)`,
+  });
+  const externalRoundtrip = mean(frame2.get("node:1:external-roundtrip"));
+  checks.push({
+    name: "external-linear-srgb-roundtrip",
+    pass: Math.abs(externalRoundtrip[0] - 128) <= 4 && Math.abs(externalRoundtrip[1] - 128) <= 4 && Math.abs(externalRoundtrip[2] - 128) <= 4,
+    detail: `external-roundtrip mean=${externalRoundtrip.join(",")} (expected ≈128)`,
   });
   const srgb = mean(frame2.get("node:1:gray-srgb"));
   checks.push({
