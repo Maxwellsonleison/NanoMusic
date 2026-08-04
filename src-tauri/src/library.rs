@@ -953,6 +953,42 @@ pub fn is_media_track_accessible(path: String) -> bool {
 }
 
 #[tauri::command]
+pub fn reveal_library_track(path: String) -> Result<(), String> {
+    if !Path::new(&path).is_file() {
+        return Err("歌曲文件不存在".to_string());
+    }
+    #[cfg(target_os = "windows")]
+    std::process::Command::new("explorer").args(["/select,", &path]).spawn().map_err(|error| format!("无法打开文件位置：{error}"))?;
+    #[cfg(target_os = "macos")]
+    std::process::Command::new("open").args(["-R", &path]).spawn().map_err(|error| format!("无法打开 Finder：{error}"))?;
+    #[cfg(target_os = "linux")]
+    std::process::Command::new("xdg-open").arg(Path::new(&path).parent().unwrap_or(Path::new("."))).spawn().map_err(|error| format!("无法打开文件位置：{error}"))?;
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn set_track_cover(app: AppHandle, path: String, cover_source_path: String) -> Result<Option<LibraryTrack>, String> {
+    let app_for_copy = app.clone();
+    let source = PathBuf::from(cover_source_path);
+    let cached_cover = run_blocking(move || {
+        if !source.is_file() { return Err("封面图片不存在".to_string()); }
+        let bytes = fs::read(&source).map_err(|error| error.to_string())?;
+        let extension = source.extension().and_then(|value| value.to_str()).unwrap_or("jpg").to_ascii_lowercase();
+        let mut hasher = std::collections::hash_map::DefaultHasher::new();
+        source.to_string_lossy().hash(&mut hasher);
+        bytes.hash(&mut hasher);
+        let destination = cover_cache_directory(&app_for_copy)?.join(format!("manual-{:016x}.{extension}", hasher.finish()));
+        if !destination.exists() { fs::write(&destination, bytes).map_err(|error| error.to_string())?; }
+        Ok(normalized_path_string(&destination))
+    }).await?;
+    run_blocking(move || {
+        let connection = database(&app)?;
+        connection.execute("UPDATE library_tracks SET cover_path=?2 WHERE path=?1", params![&path, &cached_cover]).map_err(|error| error.to_string())?;
+        Ok(query_tracks(&connection)?.into_iter().find(|track| track.path == path))
+    }).await
+}
+
+#[tauri::command]
 pub async fn load_track_lyrics(app: AppHandle, path: String) -> Result<Option<String>, String> {
     run_blocking(move || {
         let connection = database(&app)?;

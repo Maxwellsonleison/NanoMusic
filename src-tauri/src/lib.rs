@@ -38,6 +38,8 @@ pub fn run() {
             library::sync_media_library,
             library::remove_media_directory,
             library::remove_unavailable_library_track,
+            library::reveal_library_track,
+            library::set_track_cover,
             library::is_media_track_accessible,
             library::load_track_lyrics,
             library::search_online_lyrics,

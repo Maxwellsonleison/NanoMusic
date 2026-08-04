@@ -93,6 +93,14 @@ export async function removeUnavailableDesktopTrack(path: string) {
   return invoke<DesktopPlaylist[]>("remove_unavailable_library_track", { path });
 }
 
+export async function revealDesktopTrack(path: string) {
+  await invoke("reveal_library_track", { path });
+}
+
+export async function setDesktopTrackCover(path: string, coverSourcePath: string) {
+  return invoke<DesktopLibraryTrack | null>("set_track_cover", { path, coverSourcePath });
+}
+
 export async function isDesktopTrackAccessible(path: string) {
   return invoke<boolean>("is_media_track_accessible", { path });
 }
