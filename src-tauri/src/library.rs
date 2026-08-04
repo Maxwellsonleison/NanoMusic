@@ -896,6 +896,7 @@ pub fn remove_media_directory(
 #[serde(rename_all = "camelCase")]
 pub struct OnlineLyricCandidate {
     pub id: String,
+    pub cover_id: String,
     pub source: String,
     pub title: String,
     pub artist: String,
@@ -1082,6 +1083,7 @@ struct QqSinger {
 #[derive(Deserialize)]
 struct QqAlbum {
     name: String,
+    mid: String,
 }
 
 #[derive(Deserialize)]
@@ -1124,7 +1126,7 @@ async fn search_netease_lyrics(terms: &str) -> Result<Vec<OnlineLyricCandidate>,
         .await
         .map_err(|error| format!("网易云歌词搜索结果无法解析：{error}"))?;
     Ok(response.result.and_then(|result| result.songs).unwrap_or_default().into_iter().map(|song| OnlineLyricCandidate {
-        id: song.id.to_string(),
+        id: song.id.to_string(), cover_id: song.id.to_string(),
         source: "netease".to_string(),
         title: song.name,
         artist: song.artists.unwrap_or_default().into_iter().map(|artist| artist.name).collect::<Vec<_>>().join(" / "),
@@ -1145,14 +1147,16 @@ async fn search_qq_lyrics(terms: &str) -> Result<Vec<OnlineLyricCandidate>, Stri
         .json::<QqSearchResponse>()
         .await
         .map_err(|error| format!("QQ 音乐歌词搜索结果无法解析：{error}"))?;
-    Ok(response.data.and_then(|data| data.song).and_then(|page| page.list).unwrap_or_default().into_iter().map(|song| OnlineLyricCandidate {
-        id: song.mid,
+    Ok(response.data.and_then(|data| data.song).and_then(|page| page.list).unwrap_or_default().into_iter().map(|song| {
+        let album = song.album;
+        OnlineLyricCandidate {
+        id: song.mid, cover_id: album.as_ref().map(|album| album.mid.clone()).unwrap_or_default(),
         source: "qq".to_string(),
         title: song.name,
         artist: song.singer.unwrap_or_default().into_iter().map(|artist| artist.name).collect::<Vec<_>>().join(" / "),
-        album: song.album.map(|album| album.name).unwrap_or_default(),
+        album: album.map(|album| album.name).unwrap_or_default(),
         duration_ms: song.interval.map(|seconds| seconds * 1000),
-    }).collect())
+    }}).collect())
 }
 
 /// Searches only when the user explicitly opens the lyric matcher and presses Search.
@@ -1240,6 +1244,35 @@ pub async fn download_online_lyrics(app: AppHandle, path: String, source: String
     }).await?;
     Ok(lyric_path_string)
 }
+
+#[tauri::command]
+pub async fn download_online_cover(app: AppHandle, path: String, source: String, cover_id: String) -> Result<Option<LibraryTrack>, String> {
+    let url = if source == "qq" {
+        if cover_id.is_empty() { return Err("QQ 音乐未提供专辑封面".to_string()); }
+        format!("https://y.gtimg.cn/music/photo_new/T002R500x500M000{cover_id}.jpg")
+    } else if source == "netease" {
+        let detail: NeteaseDetailResponse = netease_client()?.get("https://music.163.com/api/song/detail/")
+            .query(&[("id", cover_id.as_str()), ("ids", format!("[{}]", cover_id).as_str())])
+            .send().await.map_err(|error| format!("网易云封面请求失败：{error}"))?.error_for_status().map_err(|error| error.to_string())?
+            .json().await.map_err(|error| format!("网易云封面结果无法解析：{error}"))?;
+        detail.songs.into_iter().next().and_then(|song| song.album.and_then(|album| album.pic_url)).ok_or_else(|| "网易云未提供专辑封面".to_string())?
+    } else { return Err("不支持的封面来源".to_string()); };
+    let response = reqwest::Client::new().get(&url).send().await.map_err(|error| format!("封面下载失败：{error}"))?.error_for_status().map_err(|error| error.to_string())?;
+    let content_type = response.headers().get(reqwest::header::CONTENT_TYPE).and_then(|value| value.to_str().ok()).map(str::to_string);
+    let bytes = response.bytes().await.map_err(|error| format!("封面读取失败：{error}"))?;
+    if bytes.is_empty() { return Err("下载的封面为空".to_string()); }
+    let cover_path = online_cover_cache_path(&app, &format!("{source}-{cover_id}"), content_type.as_deref(), &bytes)?;
+    fs::write(&cover_path, &bytes).map_err(|error| format!("无法保存封面：{error}"))?;
+    let cover_path = normalized_path_string(&cover_path);
+    run_blocking(move || { let connection = database(&app)?; connection.execute("UPDATE library_tracks SET cover_path=?2 WHERE path=?1", params![&path, &cover_path]).map_err(|error| error.to_string())?; Ok(query_tracks(&connection)?.into_iter().find(|track| track.path == path)) }).await
+}
+
+#[derive(Deserialize)]
+struct NeteaseDetailResponse { songs: Vec<NeteaseDetailSong> }
+#[derive(Deserialize)]
+struct NeteaseDetailSong { album: Option<NeteaseDetailAlbum> }
+#[derive(Deserialize)]
+struct NeteaseDetailAlbum { #[serde(rename = "picUrl")] pic_url: Option<String> }
 
 #[derive(Deserialize)]
 struct MusicBrainzSearch {
