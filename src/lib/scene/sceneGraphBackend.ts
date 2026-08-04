@@ -24,19 +24,17 @@ export type SceneLightInput = {
 };
 
 /**
- * Effect-quad control points are consumed in the same UV basis as the
- * package shader's `a_TexCoord`.  The legacy composition material already
- * feeds its PlaneGeometry UVs to the shader without an origin conversion;
- * doing an extra Y flip only in the graph path makes perspective procedural
- * effects (notably scene-composite clouds) disagree with legacy.  Preserve
- * the authored coordinates at the shared ABI boundary.
+ * Wallpaper Engine authors effect-quad points in a top-left UV domain. Three's
+ * PlaneGeometry (including this backend's `a_TexCoord` alias) is bottom-left.
+ * `perspective.vert` multiplies those points directly into its homography, so
+ * this is an ABI boundary conversion, not a named-effect workaround.
  */
 export function wpeEffectQuadPointToThreeUv(value: unknown): unknown {
   const parts = Array.isArray(value)
     ? value.map(Number)
     : typeof value === "string" ? value.trim().split(/[\s,]+/).map(Number) : [];
   if (parts.length < 2 || !Number.isFinite(parts[0]) || !Number.isFinite(parts[1])) return value;
-  return [parts[0], parts[1]];
+  return [parts[0], 1 - parts[1]];
 }
 
 /**
@@ -167,6 +165,49 @@ export function regionCaptureUv(bounds: THREE.Box3, designSize: [number, number]
   const scaleY = THREE.MathUtils.clamp(height / designHeight, 0, 1 - offsetY);
   if (scaleX <= 0 || scaleY <= 0) return undefined;
   return [offsetX, offsetY, scaleX, scaleY];
+}
+
+export type RgbaSpatialProbe = {
+  min: [number, number, number, number];
+  max: [number, number, number, number];
+  /** Fraction of sampled pixels with non-zero alpha, rounded to 4 decimals. */
+  alphaCoverage: number;
+  /** Nine stable samples in row-major top-left → bottom-right order. */
+  grid3x3: [number, number, number, number][];
+};
+
+/**
+ * Small, deterministic spatial witness for a render target. This is computed
+ * from the already-read acceptance pixels: no additional GPU readback and no
+ * default PNG output. A mean alone cannot distinguish a misplaced layer from
+ * a correctly placed layer of the same average colour.
+ */
+export function summarizeRgbaSpatialProbe(pixels: Uint8Array, width: number, height: number): RgbaSpatialProbe {
+  const min = [255, 255, 255, 255];
+  const max = [0, 0, 0, 0];
+  let covered = 0;
+  for (let index = 0; index < pixels.length; index += 4) {
+    for (let channel = 0; channel < 4; channel += 1) {
+      min[channel] = Math.min(min[channel]!, pixels[index + channel]!);
+      max[channel] = Math.max(max[channel]!, pixels[index + channel]!);
+    }
+    if (pixels[index + 3]! > 0) covered += 1;
+  }
+  const grid3x3: [number, number, number, number][] = [];
+  for (const yRatio of [1 / 6, 1 / 2, 5 / 6]) {
+    for (const xRatio of [1 / 6, 1 / 2, 5 / 6]) {
+      const x = Math.min(width - 1, Math.max(0, Math.round((width - 1) * xRatio)));
+      const y = Math.min(height - 1, Math.max(0, Math.round((height - 1) * yRatio)));
+      const index = (y * width + x) * 4;
+      grid3x3.push([pixels[index]!, pixels[index + 1]!, pixels[index + 2]!, pixels[index + 3]!]);
+    }
+  }
+  return {
+    min: min as [number, number, number, number],
+    max: max as [number, number, number, number],
+    alphaCoverage: Math.round((covered / Math.max(1, width * height)) * 10000) / 10000,
+    grid3x3,
+  };
 }
 
 /**
@@ -455,7 +496,15 @@ export class ResourceGraphBackend {
    * it, dumps are taken after pool reuse and no longer show what the pass
    * actually wrote. */
   recordPassDumps = false;
+  /**
+   * Captures a compact execution-time probe for acceptance reports without
+   * retaining or reading back the full pass target.  Full dumps remain opt-in:
+   * a 5120x1440 target per pass makes a routine time-series capture appear to
+   * keep capturing long after its PNG pair has been written.
+   */
+  recordPassProbes = false;
   private readonly frameDumps = new Map<string, { width: number; height: number; pixels: Uint8Array; mean: [number, number, number, number] }>();
+  private passProbeTarget?: THREE.WebGLRenderTarget;
   private readonly failedEffectKeys = new Set<string>();
   private readonly fallbackPassIds = new Set<string>();
   private readonly atomicSkippedPassIds = new Set<string>();
@@ -980,7 +1029,42 @@ export class ResourceGraphBackend {
       const mean = sums.map((sum) => Math.round((sum / (pixels.length / 4)) * 100) / 100) as [number, number, number, number];
       this.frameDumps.set(pass.output, { width, height, pixels, mean });
       const record = [...this.debugStates].reverse().find((state) => state.passId === pass.id);
-      if (record) record.probe = mean;
+      if (record) {
+        record.probe = mean;
+        record.probeSpatial = summarizeRgbaSpatialProbe(pixels, width, height);
+      }
+    } catch { /* a single unreadable target must not abort the frame */ }
+  }
+
+  /**
+   * A report probe is deliberately a small, evenly resampled image rather
+   * than a full target readback.  It still sees transparent/black/solid-pass
+   * failures and provides spatial samples, but does not allocate multi-MiB
+   * typed arrays for every pass of every deterministic time point.
+   */
+  private capturePassProbe(pass: RenderPassIR, target: THREE.WebGLRenderTarget) {
+    if (!pass.output) return;
+    const width = 16;
+    const height = 16;
+    try {
+      if (!this.passProbeTarget) {
+        this.passProbeTarget = createGraphRenderTarget(width, height);
+        this.passProbeTarget.texture.name = "graph-pass-probe";
+      }
+      this.blitMaterial.uniforms.uMap.value = target.texture;
+      (this.blitMaterial.uniforms.uUvScale.value as THREE.Vector2).set(1, 1);
+      (this.blitMaterial.uniforms.uUvOffset.value as THREE.Vector2).set(0, 0);
+      this.drawFullscreen(this.blitMaterial, this.passProbeTarget, false);
+      const pixels = new Uint8Array(width * height * 4);
+      this.host.renderer.readRenderTargetPixels(this.passProbeTarget, 0, 0, width, height, pixels);
+      const sums = [0, 0, 0, 0];
+      for (let index = 0; index < pixels.length; index += 1) sums[index % 4] += pixels[index];
+      const mean = sums.map((sum) => Math.round((sum / (pixels.length / 4)) * 100) / 100) as [number, number, number, number];
+      const record = [...this.debugStates].reverse().find((state) => state.passId === pass.id);
+      if (record) {
+        record.probe = mean;
+        record.probeSpatial = summarizeRgbaSpatialProbe(pixels, width, height);
+      }
     } catch { /* a single unreadable target must not abort the frame */ }
   }
 
@@ -1014,8 +1098,9 @@ export class ResourceGraphBackend {
       // pass actually wrote once a later pass recycles the slot. Alias-only
       // resources deliberately have no target pixels; dumping them produced
       // stale data from a different pass sharing the allocation slot.
-      if (this.recordPassDumps && pass.output && this.drawnResources.has(pass.output) && output?.handle.kind === "target") {
-        this.captureFrameDump(pass, output.handle.target);
+      if (pass.output && this.drawnResources.has(pass.output) && output?.handle.kind === "target") {
+        if (this.recordPassDumps) this.captureFrameDump(pass, output.handle.target);
+        else if (this.recordPassProbes) this.capturePassProbe(pass, output.handle.target);
       }
     },
     disposeTarget: (handle) => {
@@ -1118,6 +1203,13 @@ export class ResourceGraphBackend {
       height: image?.height ?? texture.height,
       source: image?.src ? String(image.src).split("/").pop() : "render-target",
       uuid: texture.uuid.slice(0, 8),
+      runtimeColorSpace: texture.colorSpace,
+      flipY: texture.flipY,
+      wrapS: texture.wrapS,
+      wrapT: texture.wrapT,
+      minFilter: texture.minFilter,
+      magFilter: texture.magFilter,
+      premultiplyAlpha: texture.premultiplyAlpha,
     };
   }
 
@@ -1323,7 +1415,20 @@ export class ResourceGraphBackend {
       if (resolved.uvScale) this.wpeSamplerUvScale.set(index, resolved.uvScale);
       // The origin string is the binding justification: bind:<resourceId>,
       // sampler:<package texture> (slot name), or previous:<inputResource>.
-      bindings.samplers[uniform.name] = { ...this.textureInfo(safeTexture), origin: resolved.origin };
+      const declared = pass.samplers.find((sampler) => wpeSamplerIndex(sampler.name) === index);
+      bindings.samplers[uniform.name] = {
+        ...this.textureInfo(safeTexture),
+        origin: resolved.origin,
+        declaredContract: declared && {
+          textureId: declared.textureId,
+          /** Authored TEX/image storage encoding. */
+          colorSpace: declared.colorSpace,
+          /** GPU sampler result consumed by the graph shader. */
+          sampledColorSpace: declared.colorSpace === "data" ? "data" : "linear",
+          alphaMode: declared.alphaMode,
+          uvScale: declared.uvScale,
+        },
+      };
       const destination = program.material.uniforms[uniform.name];
       if (destination) destination.value = safeTexture;
     }
@@ -2091,6 +2196,8 @@ export class ResourceGraphBackend {
   }
 
   dispose() {
+    this.passProbeTarget?.dispose();
+    this.passProbeTarget = undefined;
     this.layerMaterial.dispose();
     this.blitMaterial.dispose();
     this.compositeMaterial.dispose();

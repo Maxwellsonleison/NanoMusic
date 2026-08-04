@@ -106,13 +106,13 @@ test("recognises only enabled genericimage4 lighting/reflection permutations", (
   assert.deepEqual(genericImageLightingProfile({ sourceShader: "genericimage2", combos: ["LIGHTING"] }), { lighting: false, reflection: false });
 });
 
-test("preserves authored generic WPE effect-quad points at the shared UV ABI", () => {
+test("converts authored generic WPE effect-quad points to Three's UV ABI", () => {
   const first = wpeEffectQuadPointToThreeUv("-0.58616 -0.37559") as number[];
   const second = wpeEffectQuadPointToThreeUv([1.01444, 0.89343]) as number[];
   assert.equal(first[0], -0.58616);
-  assert.ok(Math.abs(first[1] + 0.37559) < 1e-12);
+  assert.ok(Math.abs(first[1] - 1.37559) < 1e-12);
   assert.equal(second[0], 1.01444);
-  assert.ok(Math.abs(second[1] - 0.89343) < 1e-12);
+  assert.ok(Math.abs(second[1] - 0.10657) < 1e-12);
   assert.equal(wpeEffectQuadPointToThreeUv("not-a-point"), "not-a-point");
 });
 

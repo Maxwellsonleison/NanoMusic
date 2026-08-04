@@ -69,7 +69,27 @@ const WPE_COMMON_H = `
 #define lerp mix
 #define frac fract
 #define atan2 atan
-#define mul(a, b) ((a) * (b))
+// WPE writes transforms as mul(vector, matrix).  Its effect ABI expects that
+// spelling to perform matrix * vector in GLSL's column-vector convention
+// (not GLSL's native vector * matrix product).  Keep the ordinary scalar and
+// component-wise forms as helpers too, instead of a generic macro that would
+// silently transpose projective transforms.
+float mul(float a, float b) { return a * b; }
+vec2 mul(vec2 a, float b) { return a * b; }
+vec3 mul(vec3 a, float b) { return a * b; }
+vec4 mul(vec4 a, float b) { return a * b; }
+vec2 mul(float a, vec2 b) { return a * b; }
+vec3 mul(float a, vec3 b) { return a * b; }
+vec4 mul(float a, vec4 b) { return a * b; }
+vec2 mul(vec2 v, mat2 m) { return m * v; }
+vec3 mul(vec3 v, mat3 m) { return m * v; }
+vec4 mul(vec4 v, mat4 m) { return m * v; }
+vec2 mul(mat2 m, vec2 v) { return m * v; }
+vec3 mul(mat3 m, vec3 v) { return m * v; }
+vec4 mul(mat4 m, vec4 v) { return m * v; }
+mat2 mul(mat2 a, mat2 b) { return a * b; }
+mat3 mul(mat3 a, mat3 b) { return a * b; }
+mat4 mul(mat4 a, mat4 b) { return a * b; }
 #define fmod(x, y) ((x) - (y) * trunc((x) / (y)))
 // Desktop Wallpaper Engine shaders receive these constants from the engine
 // preamble. GLSL ES does not provide them as built-ins.
@@ -197,10 +217,12 @@ const WPE_COMMON_PERSPECTIVE_H = `
 #define WPE_COMMON_PERSPECTIVE_H
 // Homography mapping the unit square onto the quad (p0..p3) in
 // counter-clockwise order starting at the origin corner. GLSL mat3
-// construction is COLUMN-major: with the row-vector convention
-// (mul(vec3, mat3) == vec3 * M), the columns must be (a,b,c), (d,e,f),
-// (g,h,1) — filling rows instead transposes the transform and masks every
-// non-rectangular quad out of [0,1] (3351179520 node 98 regression).
+// construction is COLUMN-major. Wallpaper Engine's common_perspective.h
+// assigns m[column][row], then its mul(vec3, mat3) compatibility ABI
+// evaluates the matrix against a column vector. Therefore the columns must
+// be (a,d,g), (b,e,h), (c,f,1). Supplying the visually tempting row order
+// transposes the homography and distorts every non-rectangular quad
+// (3351179520 node 98 regression).
 mat3 squareToQuad(vec2 p0, vec2 p1, vec2 p2, vec2 p3) {
   float dx1 = p1.x - p2.x;
   float dx2 = p3.x - p2.x;
@@ -218,9 +240,9 @@ mat3 squareToQuad(vec2 p0, vec2 p1, vec2 p2, vec2 p3) {
   float e = p3.y - p0.y + h * p3.y;
   float f = p0.y;
   return mat3(
-    a, b, c,
-    d, e, f,
-    g, h, 1.0);
+    a, d, g,
+    b, e, h,
+    c, f, 1.0);
 }
 #endif
 `;

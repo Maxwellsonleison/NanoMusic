@@ -53,6 +53,20 @@ type GlitterEffectIR = Extract<BuiltinEffectIR, { kind: "glitter" }>;
 type GodRaysEffectIR = Extract<BuiltinEffectIR, { kind: "god-rays" }>;
 type BlurEffectIR = Extract<BuiltinEffectIR, { kind: "blur" }>;
 type BlurPreciseEffectIR = Extract<BuiltinEffectIR, { kind: "blur-precise" }>;
+
+/**
+ * Legacy has a small, verified SceneColor adapter for tiled LUTs.  Its
+ * visibility must follow the compiler's pass contract; otherwise a property
+ * variant can apply LUT in one backend only and invalidate the comparison.
+ */
+export function legacySceneCompositeLutVisible(
+  pass: Pick<RenderPassIR, "visibility"> | undefined,
+  timeSeconds: number,
+  userPropertyValues: Readonly<Record<string, unknown>>,
+) {
+  return pass?.visibility === undefined
+    || evaluateProperty(pass.visibility, timeSeconds, userPropertyValues) !== false;
+}
 type OpacityMaskEffectIR = Extract<BuiltinEffectIR, { kind: "opacity-mask" }>;
 type SpinEffectIR = Extract<BuiltinEffectIR, { kind: "spin" }>;
 type FisheyeEffectIR = Extract<BuiltinEffectIR, { kind: "fisheye" }>;
@@ -600,6 +614,13 @@ export class SceneRuntime {
   private audioIntensity = 1;
   private audioFrame = silentSceneAudioFrame();
   private userPropertyValues: Record<string, unknown> = {};
+  /**
+   * The legacy composition adapter implements the verified LUT profile with
+   * its own material.  Retain that pass's compiler-owned visibility contract
+   * so a user gate bypasses the capture layer in both backends instead of
+   * applying LUT only in the resource graph.
+   */
+  private readonly legacyLutPassByNode = new Map<string, RenderPassIR>();
   private defaultFramebufferTrace: { target: [number, number]; alphaPixels: number; colorPixels: number; contributions: Record<string, { changedPixels: number }> } | undefined;
   private lastDefaultFramebufferTraceAt = -Infinity;
   // A Scene can look different a few minutes after opening even while its
@@ -767,6 +788,7 @@ export class SceneRuntime {
     this.recordLifecycle("load-start", undefined, `${ir.nodes.length} IR nodes`);
     this.designSize = ir.designSize;
     this.userPropertyValues = { ...ir.userPropertyValues };
+    this.legacyLutPassByNode.clear();
     this.scene.background = ir.clearColor[3] > 0
       ? new THREE.Color(ir.clearColor[0], ir.clearColor[1], ir.clearColor[2])
       : null;
@@ -810,6 +832,7 @@ export class SceneRuntime {
     const graphLutPassByNode = new Map<string, RenderPassIR>(renderGraph?.passes
       .filter((pass) => pass.supported && pass.nodeId && pass.kind === "lut-color-grade")
       .map((pass) => [pass.nodeId!, pass]) ?? []);
+    for (const [nodeId, pass] of graphLutPassByNode) this.legacyLutPassByNode.set(nodeId, pass);
     const graphProceduralPassByNode = new Map<string, RenderPassIR>(renderGraph?.passes
       .filter((pass) => pass.supported && pass.nodeId && pass.kind === "procedural-worley")
       .map((pass) => [pass.nodeId!, pass]) ?? []);
@@ -2718,6 +2741,11 @@ export class SceneRuntime {
     if (this.graphBackend) this.graphBackend.recordPassDumps = enabled;
   }
 
+  /** Records compact per-pass report probes without retaining full PNG dumps. */
+  setGraphPassProbeRecording(enabled: boolean) {
+    if (this.graphBackend) this.graphBackend.recordPassProbes = enabled;
+  }
+
   /** Captures only legacy SceneColor blend boundaries when explicitly asked
    * for pass dumps. This lets acceptance compare the two backends at the
    * first framebuffer operation without making routine captures noisy. */
@@ -3350,7 +3378,14 @@ export class SceneRuntime {
       const color = evaluateProperty(node.color, this.elapsedSeconds, this.userPropertyValues);
       const brightness = Math.max(0, evaluateProperty(node.brightness, this.elapsedSeconds, this.userPropertyValues));
       const opacity = THREE.MathUtils.clamp(evaluateProperty(node.opacity, this.elapsedSeconds, this.userPropertyValues), 0, 1);
-      runtimeNode.root.visible = evaluateProperty(node.visible, this.elapsedSeconds, this.userPropertyValues);
+      const nodeVisible = evaluateProperty(node.visible, this.elapsedSeconds, this.userPropertyValues);
+      // A scene-composite LUT has no independent visual layer: disabling it
+      // means preserving the already accumulated SceneColor.  The graph
+      // achieves that through its trailing select; legacy achieves the same
+      // contract by leaving this capture mesh out of the composition pass.
+      const lutPass = node.kind === "scene-composite" ? this.legacyLutPassByNode.get(node.id) : undefined;
+      const lutVisible = legacySceneCompositeLutVisible(lutPass, this.elapsedSeconds, this.userPropertyValues);
+      runtimeNode.root.visible = nodeVisible && lutVisible;
       runtimeNode.root.position.set(position[0], position[1], position[2]);
       runtimeNode.root.scale.set(scale[0], scale[1], scale[2]);
       runtimeNode.root.rotation.set(

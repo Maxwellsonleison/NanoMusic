@@ -154,6 +154,13 @@ function summarizeGraph(graph: ReturnType<typeof compileRenderGraph>) {
     passes: graph.passes.length,
     resources: graph.resources.length,
     kindCounts,
+    colorConversions: graph.passes.filter((pass) => pass.kind === "color-convert").map((pass) => ({
+      id: pass.id,
+      input: pass.inputs[0],
+      output: pass.output,
+      from: (pass.constants.from as unknown) ?? undefined,
+      to: (pass.constants.to as unknown) ?? undefined,
+    })),
     unsupportedPasses: graph.passes.filter((pass) => !pass.supported).map((pass) => ({ id: pass.id, kind: pass.kind, source: pass.sourceEffectPath ?? pass.sourceMaterialPath })),
     diagnostics: graph.diagnostics.map((diagnostic) => `${diagnostic.severity}:${diagnostic.code}:${diagnostic.nodeId ?? ""}`),
   };
@@ -242,7 +249,7 @@ async function captureTimeSeries(
       graphCenterPixel: probe?.centerPixel,
       criticalProbes: (status?.passStates ?? [])
         .filter((state) => CRITICAL_PROBE_KINDS.has(String(state.kind)) && state.probe !== undefined)
-        .map((state) => ({ passId: state.passId, kind: state.kind, probe: state.probe })),
+        .map((state) => ({ passId: state.passId, kind: state.kind, probe: state.probe, probeSpatial: state.probeSpatial })),
       gTime: true,
     });
   }
@@ -288,7 +295,8 @@ async function renderVariant(
     await runtime.load(ir, buildArtifacts(prepared), graph);
     // Probe recording is independent of PNG export: every variant gets the
     // same per-pass execution-time probes as the default run.
-    runtime.setGraphPassDumpRecording(true);
+    runtime.setGraphPassProbeRecording(true);
+    runtime.setGraphPassDumpRecording(dumpPasses);
     runtime.setLegacyCompositionDumpRecording(dumpPasses);
     await sleep(LEGACY_SETTLE_MS);
     runtime.render(true);
@@ -340,8 +348,6 @@ async function renderVariant(
 }
 
 async function captureScene(directory: string, onProgress: (message: string) => void, options?: { dumpPasses?: boolean; variants?: AcceptanceVariant[] }): Promise<AcceptanceCaptureResult> {
-  // Pass dumps default to on: without them a black frame cannot be attributed
-  // to the first broken pass. Opt out explicitly with { dumpPasses: false }.
   // Per-pass PNG dumps are opt-in: they exist for debugging a specific broken
   // pass (pool-corrected, per-execution readback), and hundreds of files per
   // scene are noise during routine acceptance. The report's passStates probes
@@ -370,9 +376,11 @@ async function captureScene(directory: string, onProgress: (message: string) => 
     onProgress(`${sceneId}: legacy 已捕获`);
     // Graph-backend capture.
     const backendAccepted = runtime.setRenderBackend("resource-graph");
-    // Immediate per-pass readback is required for trustworthy dumps; post-frame
-    // pool reuse would otherwise recycle targets before they are exported.
-    runtime.setGraphPassDumpRecording(true);
+    // Routine captures keep compact execution-time probes. Full per-pass
+    // readbacks are only needed when PNG dumps were explicitly requested;
+    // otherwise hundreds of target readbacks make a completed run look busy.
+    runtime.setGraphPassProbeRecording(true);
+    runtime.setGraphPassDumpRecording(dumpPasses);
     runtime.render(true);
     await sleep(GRAPH_SETTLE_MS);
     runtime.render(true);
