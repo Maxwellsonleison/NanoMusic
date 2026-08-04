@@ -355,7 +355,18 @@ export default function App() {
       favoriteAtMs: item.favoriteAtMs,
       qualityLabel: item.qualityLabel,
       mediaKind: item.mediaKind,
-    });
+  });
+
+  useEffect(() => {
+    const refreshCover = (event: Event) => {
+      const saved = (event as CustomEvent<DesktopLibraryTrack>).detail;
+      if (!saved) return;
+      const next = toLocalTrack(saved);
+      setLibrary((items) => items.map((item) => item.id === next.id ? next : item));
+    };
+    window.addEventListener("nanomusic:track-cover-updated", refreshCover);
+    return () => window.removeEventListener("nanomusic:track-cover-updated", refreshCover);
+  }, []);
 
   const applyDesktopLibrary = (records: Awaited<ReturnType<typeof listDesktopLibrary>>) => {
     const items: LocalTrack[] = records.map(toLocalTrack);
