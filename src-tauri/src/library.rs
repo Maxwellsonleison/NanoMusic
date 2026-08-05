@@ -897,6 +897,7 @@ pub fn remove_media_directory(
 pub struct OnlineLyricCandidate {
     pub id: String,
     pub cover_id: String,
+    pub cover_url: Option<String>,
     pub source: String,
     pub title: String,
     pub artist: String,
@@ -1039,6 +1040,8 @@ struct NeteaseArtist {
 #[derive(Deserialize)]
 struct NeteaseAlbum {
     name: String,
+    #[serde(rename = "picUrl")]
+    pic_url: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -1125,14 +1128,16 @@ async fn search_netease_lyrics(terms: &str) -> Result<Vec<OnlineLyricCandidate>,
         .json::<NeteaseSearchResponse>()
         .await
         .map_err(|error| format!("网易云歌词搜索结果无法解析：{error}"))?;
-    Ok(response.result.and_then(|result| result.songs).unwrap_or_default().into_iter().map(|song| OnlineLyricCandidate {
-        id: song.id.to_string(), cover_id: song.id.to_string(),
+    Ok(response.result.and_then(|result| result.songs).unwrap_or_default().into_iter().map(|song| {
+        let album = song.album;
+        OnlineLyricCandidate {
+        id: song.id.to_string(), cover_id: song.id.to_string(), cover_url: album.as_ref().and_then(|album| album.pic_url.clone()),
         source: "netease".to_string(),
         title: song.name,
         artist: song.artists.unwrap_or_default().into_iter().map(|artist| artist.name).collect::<Vec<_>>().join(" / "),
-        album: song.album.map(|album| album.name).unwrap_or_default(),
+        album: album.map(|album| album.name).unwrap_or_default(),
         duration_ms: song.duration_ms,
-    }).collect())
+    }}).collect())
 }
 
 async fn search_qq_lyrics(terms: &str) -> Result<Vec<OnlineLyricCandidate>, String> {
@@ -1150,7 +1155,7 @@ async fn search_qq_lyrics(terms: &str) -> Result<Vec<OnlineLyricCandidate>, Stri
     Ok(response.data.and_then(|data| data.song).and_then(|page| page.list).unwrap_or_default().into_iter().map(|song| {
         let album = song.album;
         OnlineLyricCandidate {
-        id: song.mid, cover_id: album.as_ref().map(|album| album.mid.clone()).unwrap_or_default(),
+        id: song.mid, cover_id: album.as_ref().map(|album| album.mid.clone()).unwrap_or_default(), cover_url: album.as_ref().map(|album| format!("https://y.gtimg.cn/music/photo_new/T002R300x300M000{}.jpg", album.mid)),
         source: "qq".to_string(),
         title: song.name,
         artist: song.singer.unwrap_or_default().into_iter().map(|artist| artist.name).collect::<Vec<_>>().join(" / "),

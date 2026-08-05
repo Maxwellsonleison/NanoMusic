@@ -22,7 +22,7 @@ export type DesktopLibraryTrack = {
 export type DesktopLibraryFolder = { path: string; available: boolean };
 export type DesktopPlaylist = { id: number; title: string; description: string; coverPath?: string; trackCount: number };
 export type DesktopArtistProfile = { artist: string; imagePath?: string; source?: "lastfm" | "fanart" | "deezer" };
-export type OnlineLyricCandidate = { id: string; coverId: string; source: "netease" | "qq"; title: string; artist: string; album: string; durationMs?: number };
+export type OnlineLyricCandidate = { id: string; coverId: string; coverUrl?: string; source: "netease" | "qq"; title: string; artist: string; album: string; durationMs?: number };
 export type OnlineLyricSearchResult = { source: "netease" | "qq"; candidates: OnlineLyricCandidate[] };
 export type DesktopPlaybackStats = {
   totalPlays: number;
