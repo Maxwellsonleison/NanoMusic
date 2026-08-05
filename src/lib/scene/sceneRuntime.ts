@@ -2,6 +2,7 @@ import * as THREE from "three";
 import type { AudioNodeIR, BuiltinEffectIR, GroupNodeIR, ImageNodeIR, LightNodeIR, ParticleNodeIR, PuppetAnimationLayerIR, RuntimeProperty, SceneCompositeNodeIR, SceneIR, SceneDiagnostic, SolidLayerNodeIR } from "./sceneIr.ts";
 import { evaluateIrisOffset, evaluateProperty, evaluateScrollUv, evaluateSpriteSequenceFrame, isBuiltinEffectEnabled, partitionLocalShakeEffects, segmentOrderedLayerEffects } from "./sceneIr.ts";
 import { evaluateDynamicText } from "./sceneDynamicText.ts";
+import { captureWallClockDate, captureWallClockMilliseconds } from "./sceneCaptureClock.ts";
 import type { SceneAudioFrame } from "./sceneAudioBridge.ts";
 import { silentSceneAudioFrame } from "./sceneAudioBridge.ts";
 import { buildSceneScriptCoverageReport, SceneScriptCoreRuntime } from "./sceneScriptCore.ts";
@@ -12,6 +13,7 @@ import { inspectPuppetTrackTimeline, PUPPET_ATLAS_FLIP_Y, parsePuppetModel, samp
 import type { PuppetAnimation, PuppetAnimationEvent, PuppetModel } from "./scenePuppet.ts";
 import { advancePuppetLayerClock, composePuppetAttachmentLocal, createPuppetBindPose, puppetEulerToQuaternion, setPuppetLayerClockPlayback } from "./scenePuppetPose.ts";
 import type { PuppetLayerClock, PuppetLayerPlayback } from "./scenePuppetPose.ts";
+import { puppetAtlasFrameUv, samplePuppetAtlasFrame } from "./scenePuppetAtlas.ts";
 import { SceneRenderExecutor } from "./sceneRenderExecutor.ts";
 import type { RenderGraphIR, RenderPassIR } from "./sceneRenderGraph.ts";
 import { ResourceGraphBackend } from "./sceneGraphBackend.ts";
@@ -28,6 +30,14 @@ export type TextureArtifact = {
   channelFallback?: boolean;
   colorSpace: string;
 };
+
+/**
+ * Acceptance-only Puppet playback isolation.  `full` is the authored runtime
+ * path.  The other modes deliberately hold one of the two independent Puppet
+ * animation inputs at its reference frame so a capture can tell a skeletal
+ * pose fault from a TEXS atlas fault without changing scene content.
+ */
+export type PuppetPlaybackMode = "full" | "atlas-only" | "pose-only";
 
 export type RuntimeLoadResult = {
   renderedNodes: number;
@@ -135,8 +145,8 @@ type RuntimeNode = {
   colorPasses: RuntimeColorPass[];
   animatedImage: boolean;
   audioPrimary: boolean;
-  dynamicText?: { lastValue: string; nextCheckAt: number };
-  scriptText?: { property: RuntimeProperty<string>; lastValue: string };
+  dynamicText?: { lastValue?: string; nextCheckAt: number };
+  scriptText?: { property: RuntimeProperty<string>; lastValue?: string };
   /** Local transform after Scene properties/effects, before an MDAT parent is applied. */
   authoredLocalMatrix: THREE.Matrix4;
   puppet?: RuntimePuppet;
@@ -162,6 +172,32 @@ type RuntimePuppet = {
   worldPoseMatrices: THREE.Matrix4[];
   poseMatrices: THREE.Matrix4[];
 };
+
+/**
+ * A Puppet texture atlas belongs to the primary pose layer, not the global
+ * scene stopwatch.  Prefer the first visible non-additive layer (the authored
+ * replacement pose); additive layers are overlays and must not restart the
+ * base atlas when they are enabled.
+ */
+function puppetAtlasController(
+  puppet: RuntimePuppet | undefined,
+  elapsedSeconds: number,
+  userPropertyValues: Readonly<Record<string, unknown>>,
+) {
+  if (!puppet) return undefined;
+  const candidates = puppet.layers.flatMap((candidate) => {
+    if (!evaluateProperty(candidate.source.visible, elapsedSeconds, userPropertyValues)) return [];
+    if (evaluateProperty(candidate.source.blend, elapsedSeconds, userPropertyValues) <= 0) return [];
+    const animation = puppet.animationById.get(candidate.source.animationId);
+    return animation ? [{ candidate, animation }] : [];
+  });
+  const selected = candidates.find(({ candidate }) => !candidate.source.additive) ?? candidates[0];
+  return selected ? {
+    animationId: selected.animation.id,
+    animation: selected.animation,
+    clock: selected.candidate.clock,
+  } : undefined;
+}
 
 type RuntimeParticleNode = {
   source: ParticleNodeIR;
@@ -320,7 +356,13 @@ function samplePuppetCurve(curves: PuppetAnimation["blendCurves"], boneIndex: nu
   return Number.isFinite(value) ? Math.max(0, value) : 1;
 }
 
-function updateRuntimePuppet(puppet: RuntimePuppet, deltaSeconds: number, sceneElapsedSeconds: number, userPropertyValues: Readonly<Record<string, unknown>>) {
+function updateRuntimePuppet(
+  puppet: RuntimePuppet,
+  deltaSeconds: number,
+  sceneElapsedSeconds: number,
+  userPropertyValues: Readonly<Record<string, unknown>>,
+  freezePose = false,
+) {
   // MDLV0023 uses the same bind-pose/inverse-bind skinning convention as the
   // other supported MDL profiles.  Its earlier static shortcut skipped the
   // final affine chain entirely, so attached body parts could never follow
@@ -361,7 +403,11 @@ function updateRuntimePuppet(puppet: RuntimePuppet, deltaSeconds: number, sceneE
     if (!animation) return [];
     const blend = THREE.MathUtils.clamp(evaluateProperty(layer.blend, sceneElapsedSeconds, userPropertyValues), 0, 1);
     if (blend <= 0) return [];
-    return [{ layer, animation, blend, sampleElapsedSeconds: runtimeLayer.clock.elapsedSeconds }];
+    // A sprite-sheet Puppet has two authored animation channels: MDLA changes
+    // mesh pose while TEXS changes the sampled cell.  Keeping the layer clock
+    // running but sampling pose at t=0 is an acceptance-only isolation mode;
+    // it is not a fallback and cannot affect ordinary playback.
+    return [{ layer, animation, blend, sampleElapsedSeconds: freezePose ? 0 : runtimeLayer.clock.elapsedSeconds }];
   });
   // MDLA layers are not averaged pose clips. A non-additive layer supplies
   // one absolute frame-zero replacement pose for each authored bone; every
@@ -615,6 +661,10 @@ export class SceneRuntime {
   private frameHandle: number | undefined;
   private lastFrameTime: number | undefined;
   private elapsedSeconds = 0;
+  /** See `setPuppetPlaybackMode`; always `full` outside targeted acceptance. */
+  private puppetPlaybackMode: PuppetPlaybackMode = "full";
+  /** Acceptance-only virtual civil clock. Undefined keeps real wall time. */
+  private captureWallClockEpochMs: number | undefined;
   private playing = true;
   /**
    * Once the first full composite has been submitted, pausing is a strict
@@ -1003,7 +1053,7 @@ export class SceneRuntime {
       severity: "warning",
       message: `SceneScript 图层查询限制为前 ${sceneQueryDiagnostics.indexedLayers} 层，共 ${sceneQueryDiagnostics.totalLayers} 层；超出部分不暴露给脚本。`,
     });
-    this.scriptCore.advance(0, new Date(), this.audioFrame, this.audioIntensity);
+    this.scriptCore.advance(0, this.sceneWallClockDate(), this.audioFrame, this.audioIntensity);
     // Preserve the fully registered, post-init script state as the
     // deterministic time-series baseline.  Rewinding only elapsedSeconds
     // leaves module locals and script-owned layer mutations at their t=10
@@ -1235,7 +1285,7 @@ export class SceneRuntime {
         try {
           const fontArtifact = node.rasterText.fontPath ? artifacts.get(node.rasterText.fontPath.toLocaleLowerCase()) : undefined;
           initialDynamicTextValue = node.rasterText.dynamicBinding
-            ? evaluateDynamicText(node.rasterText.dynamicBinding, new Date())
+            ? evaluateDynamicText(node.rasterText.dynamicBinding, this.sceneWallClockDate())
             : evaluateProperty(node.rasterText.valueProperty, 0, this.userPropertyValues);
           texture = await awaitLoad(createRasterTextTexture(node, fontArtifact, initialDynamicTextValue));
           texture.minFilter = THREE.LinearFilter;
@@ -2297,6 +2347,23 @@ export class SceneRuntime {
     return true;
   }
 
+  /** Samples the atlas with the same effective clock used by material UVs. */
+  private sampleRuntimePuppetAtlas(runtimeNode: RuntimeNode) {
+    const sequence = runtimeNode.source.puppetSequence;
+    if (!sequence) return undefined;
+    const controller = puppetAtlasController(runtimeNode.puppet, this.elapsedSeconds, this.userPropertyValues);
+    // `pose-only` deliberately locks only TEXS. Preserve the controller's
+    // state/metadata but replace the sampling cursor with its reference time.
+    const effectiveController = this.puppetPlaybackMode === "pose-only" && controller
+      ? { ...controller, clock: { ...controller.clock, elapsedSeconds: 0 } }
+      : controller;
+    return samplePuppetAtlasFrame(
+      sequence,
+      this.puppetPlaybackMode === "pose-only" ? 0 : this.elapsedSeconds,
+      effectiveController,
+    );
+  }
+
   /**
    * Produces a bounded, serializable snapshot for the development trace sink.
    * This is intentionally geometry/material state, not a screenshot: it lets
@@ -2355,6 +2422,7 @@ export class SceneRuntime {
       designSize: this.designSize,
       viewport: [this.width, this.height],
       suppressImageLayers: this.suppressImageLayers,
+      puppetPlaybackMode: this.puppetPlaybackMode,
       graphExecutor: this.renderExecutor.hasGraph,
       nodes: [...this.nodes.values()].map((runtimeNode) => {
         const material = runtimeNode.mesh.material;
@@ -2362,6 +2430,7 @@ export class SceneRuntime {
         const materialMap = material instanceof THREE.MeshBasicMaterial ? material.map : material.uniforms.uMap?.value as THREE.Texture | undefined;
         const worldBox = new THREE.Box3().setFromObject(runtimeNode.mesh);
         const puppet = runtimeNode.puppet;
+        const puppetAtlas = this.sampleRuntimePuppetAtlas(runtimeNode);
         const activeLayers = puppet?.layers.map(({ source: layer, clock }) => {
           const animation = puppet.animationById.get(layer.animationId);
           // One representative MDLA track is enough to make the runtime's
@@ -2421,6 +2490,16 @@ export class SceneRuntime {
             flipY: runtimeNode.texture.flipY,
             repeat: [roundTrace(runtimeNode.texture.repeat.x), roundTrace(runtimeNode.texture.repeat.y)],
             offset: [roundTrace(runtimeNode.texture.offset.x), roundTrace(runtimeNode.texture.offset.y)],
+            puppetAtlas: puppetAtlas ? {
+              frame: puppetAtlas.index,
+              timeSeconds: roundTrace(puppetAtlas.timeSeconds),
+              source: puppetAtlas.source,
+              loop: puppetAtlas.loop,
+              controllerAnimationId: puppetAtlas.controllerAnimationId,
+              controllerPlayback: puppetAtlas.controllerPlayback,
+              controllerMode: puppetAtlas.controllerMode,
+              controllerCycleSeconds: puppetAtlas.controllerCycleSeconds === undefined ? undefined : roundTrace(puppetAtlas.controllerCycleSeconds),
+            } : undefined,
           },
           pipeline: {
             colorPasses: runtimeNode.colorPasses.length,
@@ -2717,6 +2796,20 @@ export class SceneRuntime {
     return true;
   }
 
+  /**
+   * Selects a Puppet isolation mode for acceptance only.  It never chooses a
+   * rendering fallback: normal app construction and all production callers
+   * retain `full`.  Captures can compare `atlas-only` (TEXS moves, MDLA is
+   * held at its reference pose) with `pose-only` (MDLA moves, TEXS frame 0).
+   */
+  setPuppetPlaybackMode(mode: PuppetPlaybackMode = "full") {
+    this.puppetPlaybackMode = mode;
+  }
+
+  get puppetPlaybackModeSnapshot(): PuppetPlaybackMode {
+    return this.puppetPlaybackMode;
+  }
+
   /** Graph-backend acceptance data: execution events and unimplemented kinds. */
   graphBackendStatus() {
     return this.graphBackend
@@ -2770,6 +2863,30 @@ export class SceneRuntime {
     if (this.graphBackend) this.graphBackend.recordPassProbes = enabled;
   }
 
+  /**
+   * Pins civil time (`new Date()` / `Date.now()` SceneScript semantics) while
+   * an acceptance series seeks absolute scene time.  This is deliberately
+   * separate from elapsedSeconds: real playback must continue to expose the
+   * user's wall clock to clock/date wallpapers.
+   */
+  setCaptureWallClockEpoch(epochMilliseconds: number | undefined) {
+    this.captureWallClockEpochMs = Number.isFinite(epochMilliseconds)
+      ? Math.trunc(epochMilliseconds!)
+      : undefined;
+  }
+
+  private sceneWallClockMilliseconds() {
+    return this.captureWallClockEpochMs === undefined
+      ? Date.now()
+      : captureWallClockMilliseconds(this.captureWallClockEpochMs, this.elapsedSeconds);
+  }
+
+  private sceneWallClockDate() {
+    return this.captureWallClockEpochMs === undefined
+      ? new Date()
+      : captureWallClockDate(this.captureWallClockEpochMs, this.elapsedSeconds);
+  }
+
   /** Captures only legacy SceneColor blend boundaries when explicitly asked
    * for pass dumps. This lets acceptance compare the two backends at the
    * first framebuffer operation without making routine captures noisy. */
@@ -2807,6 +2924,14 @@ export class SceneRuntime {
     this.graphBackend?.resetHistory();
     for (const node of this.nodes.values()) {
       if (node.puppet) resetRuntimePuppet(node.puppet, this.userPropertyValues);
+      // Text bindings may read civil time.  The canvas contains the previous
+      // seek's glyphs until it is explicitly invalidated, even if the next
+      // virtual Date happens to format to the same string.
+      if (node.dynamicText) {
+        node.dynamicText.lastValue = undefined;
+        node.dynamicText.nextCheckAt = 0;
+      }
+      if (node.scriptText) node.scriptText.lastValue = undefined;
     }
     for (const node of this.particleNodes.values()) this.resetParticleNode(node);
   }
@@ -3408,7 +3533,7 @@ export class SceneRuntime {
 
   private applyFrame(deltaSeconds = 0) {
     this.syncSceneScriptNodeHosts();
-    this.scriptCore.advance(this.elapsedSeconds, new Date(), this.audioFrame, this.audioIntensity, deltaSeconds);
+    this.scriptCore.advance(this.elapsedSeconds, this.sceneWallClockDate(), this.audioFrame, this.audioIntensity, deltaSeconds);
     for (const runtimeGroup of this.groupNodes.values()) {
       const { source } = runtimeGroup;
       const position = evaluateProperty(source.position, this.elapsedSeconds, this.userPropertyValues);
@@ -3466,10 +3591,18 @@ export class SceneRuntime {
     }
     for (const runtimeNode of this.nodes.values()) {
       const node = runtimeNode.source;
-      if (runtimeNode.puppet) updateRuntimePuppet(runtimeNode.puppet, deltaSeconds, this.elapsedSeconds, this.userPropertyValues);
+      if (runtimeNode.puppet) {
+        updateRuntimePuppet(
+          runtimeNode.puppet,
+          deltaSeconds,
+          this.elapsedSeconds,
+          this.userPropertyValues,
+          this.puppetPlaybackMode === "atlas-only",
+        );
+      }
       applyEffectScriptBindings(node, this.elapsedSeconds, this.userPropertyValues);
       if (runtimeNode.dynamicText && node.rasterText?.dynamicBinding) {
-        const now = Date.now();
+        const now = this.sceneWallClockMilliseconds();
         if (now >= runtimeNode.dynamicText.nextCheckAt) {
           const value = evaluateDynamicText(node.rasterText.dynamicBinding, new Date(now));
           if (value !== runtimeNode.dynamicText.lastValue) {
@@ -3592,13 +3725,25 @@ export class SceneRuntime {
       let frameRepeatY = 1;
       const textureSequence = node.sequence ?? node.puppetSequence;
       if (textureSequence) {
-        const selected = evaluateSpriteSequenceFrame(textureSequence, this.elapsedSeconds);
+        const selected = node.puppetSequence
+          // The predicate proves `source.puppetSequence`; the helper returns
+          // undefined only when that same field is absent.
+          ? this.sampleRuntimePuppetAtlas(runtimeNode)!
+          : evaluateSpriteSequenceFrame(textureSequence, this.elapsedSeconds);
         if (selected.frame && textureSequence.textureSize) {
           const [textureWidth, textureHeight] = textureSequence.textureSize;
-          frameRepeatX = selected.frame.width / textureWidth;
-          frameRepeatY = selected.frame.height / textureHeight;
-          frameOffsetX = selected.frame.x / textureWidth;
-          frameOffsetY = 1 - (selected.frame.y + selected.frame.height) / textureHeight;
+          if (node.puppetSequence) {
+            const uv = puppetAtlasFrameUv(selected.frame, textureSequence.textureSize);
+            [frameRepeatX, frameRepeatY] = uv.repeat;
+            [frameOffsetX, frameOffsetY] = uv.offset;
+          } else {
+            // Screen-aligned image sequences retain Three's normal flipped
+            // image convention. Puppet TEXS uses its own top-origin helper.
+            frameRepeatX = selected.frame.width / textureWidth;
+            frameRepeatY = selected.frame.height / textureHeight;
+            frameOffsetX = selected.frame.x / textureWidth;
+            frameOffsetY = 1 - (selected.frame.y + selected.frame.height) / textureHeight;
+          }
         } else {
           const column = selected.index % textureSequence.columns;
           const row = Math.floor(selected.index / textureSequence.columns);

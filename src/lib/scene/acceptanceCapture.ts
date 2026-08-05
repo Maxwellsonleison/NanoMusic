@@ -4,8 +4,9 @@ import { listExternalVisualResources, prepareSceneWallpaper, sceneCacheFileUrl }
 import type { PreparedSceneWallpaper } from "../visualLibrary.ts";
 import { parseSceneIr } from "./sceneIr.ts";
 import { compileRenderGraph } from "./sceneRenderGraph.ts";
+import { captureWallClockDate, DEFAULT_ACCEPTANCE_WALL_CLOCK_EPOCH_MS } from "./sceneCaptureClock.ts";
 import { SceneRuntime } from "./sceneRuntime.ts";
-import type { TextureArtifact } from "./sceneRuntime.ts";
+import type { PuppetPlaybackMode, TextureArtifact } from "./sceneRuntime.ts";
 
 /**
  * B3a acceptance capture (see doc/WallpaperEngine_Scene_B3a_Acceptance.md).
@@ -176,8 +177,25 @@ function summarizeEvents(events: { passId: string; executed: boolean; reason?: s
   return summary;
 }
 
-export type AcceptanceVariant = { suffix: string; properties: Record<string, unknown> };
-export type AcceptanceOptions = { dumpPasses?: boolean; dumpNodeIds?: string[]; variants?: AcceptanceVariant[] };
+export type AcceptanceVariant = {
+  suffix: string;
+  properties: Record<string, unknown>;
+  /** Acceptance-only isolation of Puppet MDLA pose vs TEXS atlas playback. */
+  puppetPlaybackMode?: PuppetPlaybackMode;
+};
+export type AcceptanceOptions = {
+  dumpPasses?: boolean;
+  dumpNodeIds?: string[];
+  variants?: AcceptanceVariant[];
+  /** Optional deterministic scene times. t=0 is always retained for reset verification. */
+  timePoints?: number[];
+  /**
+   * Normal captures leave this unset (`full`).  Targeted diagnostics can hold
+   * either the MDLA pose or TEXS atlas at its reference frame without adding
+   * a renderer fallback or mutating the authored scene.
+   */
+  puppetPlaybackMode?: PuppetPlaybackMode;
+};
 
 function graphDumpPrefixes(nodeIds?: readonly string[]) {
   return nodeIds?.length ? nodeIds.map((id) => `node:${id}:`) : undefined;
@@ -193,12 +211,38 @@ function withPropertyOverrides(prepared: PreparedSceneWallpaper, overrides: Reco
 
 const ACCEPTANCE_TIMES = [0, 1, 5, 10] as const;
 
+function acceptanceTimes(timePoints?: readonly number[]) {
+  const requested = timePoints?.length ? timePoints : ACCEPTANCE_TIMES;
+  return [...new Set([0, ...requested]
+    .filter((time) => Number.isFinite(time) && time >= 0)
+    .map((time) => Math.round(time * 1_000_000) / 1_000_000))]
+    .sort((left, right) => left - right);
+}
+
+function puppetTimelineTrace(runtime: SceneRuntime) {
+  const trace = runtime.getTraceSnapshot() as {
+    nodes?: Array<{
+      id?: string;
+      name?: string;
+      texture?: { puppetAtlas?: unknown };
+      puppet?: { layers?: unknown };
+    }>;
+  };
+  return (trace.nodes ?? []).flatMap((node) => node.puppet ? [{
+    nodeId: node.id,
+    name: node.name,
+    atlas: node.texture?.puppetAtlas,
+    layers: node.puppet.layers,
+  }] : []);
+}
+
 /**
  * Fixed-time deterministic captures (B4): pauses the runtime and renders both
  * backends at t = 0/1/5/10 so animation state, gates and fallbacks can be
  * diffed across the timeline instead of at an arbitrary wall-clock frame.
  */
 const CRITICAL_PROBE_KINDS = new Set(["effect-compose", "refraction", "water-flow", "perspective", "wpe-shader", "lut-color-grade", "final-composite", "scene-capture"]);
+type CompositePixels = { width: number; height: number; pixels: Uint8Array };
 
 async function captureTimeSeries(
   runtime: SceneRuntime,
@@ -208,74 +252,86 @@ async function captureTimeSeries(
   files: string[],
   dumpPasses = false,
   dumpNodeIds?: readonly string[],
+  timePoints?: readonly number[],
 ): Promise<Record<string, unknown>[]> {
   runtime.setPlaying(false);
+  runtime.setCaptureWallClockEpoch(DEFAULT_ACCEPTANCE_WALL_CLOCK_EPOCH_MS);
   // Deterministic baseline: rewound clock, cleared history and particle pools
   // make a repeated t=0 reproducible within tolerance.
   const series: Record<string, unknown>[] = [];
   let t0GraphBytes: Uint8Array | undefined;
-  for (const t of ACCEPTANCE_TIMES) {
+  let t0GraphComposite: CompositePixels | undefined;
+  try {
+    const times = acceptanceTimes(timePoints);
+    for (const t of times) {
     // Legacy and graph must seek from the same pristine script/animation
     // state.  Rendering the legacy side first can legitimately mutate a
     // stateful SceneScript/puppet, so carrying it into graph would make this
     // a backend-order test rather than a backend-equivalence test.
-    runtime.resetSimulationState();
-    runtime.setRenderBackend("legacy-node-pipeline");
-    runtime.renderAtTime(t);
-    files.push(await saveArtifact(sceneId, `${prefix}_t${t}_legacy.png`, dataUrlToBytes(canvas.toDataURL("image/png"))));
-    if (dumpPasses && t === 0) {
-      const finalTarget = runtime.dumpFinalCompositeTarget();
-      if (finalTarget) {
-        files.push(await saveArtifact(
-          sceneId,
-          `${prefix}_t0_legacy_final-composite.png`,
-          pixelsToPng(finalTarget.pixels, finalTarget.width, finalTarget.height),
-        ));
+      runtime.resetSimulationState();
+      runtime.setRenderBackend("legacy-node-pipeline");
+      runtime.renderAtTime(t);
+      files.push(await saveArtifact(sceneId, `${prefix}_t${t}_legacy.png`, dataUrlToBytes(canvas.toDataURL("image/png"))));
+      if (dumpPasses && t === 0) {
+        const finalTarget = runtime.dumpFinalCompositeTarget();
+        if (finalTarget) {
+          files.push(await saveArtifact(
+            sceneId,
+            `${prefix}_t0_legacy_final-composite.png`,
+            pixelsToPng(finalTarget.pixels, finalTarget.width, finalTarget.height),
+          ));
+        }
+        for (const dump of runtime.dumpLegacyCompositionTargets()) {
+          const safeName = dump.resourceId.replace(/[^a-zA-Z0-9_-]/g, "_").slice(-96);
+          files.push(await saveArtifact(sceneId, `${prefix}_t0_${safeName}.png`, pixelsToPng(dump.pixels, dump.width, dump.height)));
+        }
+        for (const dump of runtime.dumpLegacyColorPassTargets(dumpNodeIds)) {
+          const safeName = dump.resourceId.replace(/[^a-zA-Z0-9_-]/g, "_").slice(-96);
+          files.push(await saveArtifact(sceneId, `${prefix}_t0_${safeName}.png`, pixelsToPng(dump.pixels, dump.width, dump.height)));
+        }
       }
-      for (const dump of runtime.dumpLegacyCompositionTargets()) {
-        const safeName = dump.resourceId.replace(/[^a-zA-Z0-9_-]/g, "_").slice(-96);
-        files.push(await saveArtifact(sceneId, `${prefix}_t0_${safeName}.png`, pixelsToPng(dump.pixels, dump.width, dump.height)));
+      runtime.resetSimulationState();
+      runtime.setRenderBackend("resource-graph");
+      runtime.renderAtTime(t);
+      const graphBytes = dataUrlToBytes(canvas.toDataURL("image/png"));
+      const graphComposite = runtime.dumpFinalCompositeTarget();
+      if (t === 0) {
+        t0GraphBytes = graphBytes;
+        t0GraphComposite = graphComposite;
       }
-      for (const dump of runtime.dumpLegacyColorPassTargets(dumpNodeIds)) {
-        const safeName = dump.resourceId.replace(/[^a-zA-Z0-9_-]/g, "_").slice(-96);
-        files.push(await saveArtifact(sceneId, `${prefix}_t0_${safeName}.png`, pixelsToPng(dump.pixels, dump.width, dump.height)));
-      }
-    }
-    runtime.resetSimulationState();
-    runtime.setRenderBackend("resource-graph");
-    runtime.renderAtTime(t);
-    const graphBytes = dataUrlToBytes(canvas.toDataURL("image/png"));
-    if (t === ACCEPTANCE_TIMES[0]) t0GraphBytes = graphBytes;
-    files.push(await saveArtifact(sceneId, `${prefix}_t${t}_graph.png`, graphBytes));
-    if (dumpPasses && t === 0) {
-      const finalTarget = runtime.dumpFinalCompositeTarget();
-      if (finalTarget) {
+      files.push(await saveArtifact(sceneId, `${prefix}_t${t}_graph.png`, graphBytes));
+      if (dumpPasses && t === 0 && graphComposite) {
         files.push(await saveArtifact(
           sceneId,
           `${prefix}_t0_graph_final-composite.png`,
-          pixelsToPng(finalTarget.pixels, finalTarget.width, finalTarget.height),
+          pixelsToPng(graphComposite.pixels, graphComposite.width, graphComposite.height),
         ));
       }
+      const status = runtime.graphBackendStatus();
+      const probe = status?.passStates?.find((state) => state.passId === "<present-probe>");
+      series.push({
+        t,
+        wallClock: captureWallClockDate(DEFAULT_ACCEPTANCE_WALL_CLOCK_EPOCH_MS, t).toISOString(),
+        graphCenterPixel: probe?.centerPixel,
+        criticalProbes: (status?.passStates ?? [])
+          .filter((state) => CRITICAL_PROBE_KINDS.has(String(state.kind)) && state.probe !== undefined)
+          .map((state) => ({ passId: state.passId, kind: state.kind, probe: state.probe, probeSpatial: state.probeSpatial })),
+        puppetTimelines: puppetTimelineTrace(runtime),
+        gTime: true,
+      });
     }
-    const status = runtime.graphBackendStatus();
-    const probe = status?.passStates?.find((state) => state.passId === "<present-probe>");
-    series.push({
-      t,
-      graphCenterPixel: probe?.centerPixel,
-      criticalProbes: (status?.passStates ?? [])
-        .filter((state) => CRITICAL_PROBE_KINDS.has(String(state.kind)) && state.probe !== undefined)
-        .map((state) => ({ passId: state.passId, kind: state.kind, probe: state.probe, probeSpatial: state.probeSpatial })),
-      gTime: true,
-    });
+    // Repeatability baseline: rewind to t=0 and capture again — the repeat
+    // compares the actual final composite pixels, not merely encoder bytes.
+    runtime.resetSimulationState();
+    runtime.renderAtTime(0);
+    const repeatBytes = dataUrlToBytes(canvas.toDataURL("image/png"));
+    const repeatComposite = runtime.dumpFinalCompositeTarget();
+    files.push(await saveArtifact(sceneId, `${prefix}_t0-repeat_graph.png`, repeatBytes));
+    series.push({ "t0-repeat": await compareRepeatability(t0GraphBytes, repeatBytes, t0GraphComposite, repeatComposite) });
+    return series;
+  } finally {
+    runtime.setCaptureWallClockEpoch(undefined);
   }
-  // Repeatability baseline: rewind to t=0 and capture again — the repeat must
-  // match the first t=0 within tolerance, proving seek determinism.
-  runtime.resetSimulationState();
-  runtime.renderAtTime(0);
-  const repeatBytes = dataUrlToBytes(canvas.toDataURL("image/png"));
-  files.push(await saveArtifact(sceneId, `${prefix}_t0-repeat_graph.png`, repeatBytes));
-  series.push({ "t0-repeat": await hashCompare(t0GraphBytes, repeatBytes) });
-  return series;
 }
 
 async function hashCompare(first: Uint8Array | undefined, repeat: Uint8Array): Promise<Record<string, unknown>> {
@@ -288,16 +344,75 @@ async function hashCompare(first: Uint8Array | undefined, repeat: Uint8Array): P
   return { repeatability: hashA === hashB ? "exact-match" : `hash-mismatch ${hashA.slice(0, 12)} vs ${hashB.slice(0, 12)}`, pass: hashA === hashB };
 }
 
+async function compareRepeatability(
+  firstPng: Uint8Array | undefined,
+  repeatPng: Uint8Array,
+  firstComposite: CompositePixels | undefined,
+  repeatComposite: CompositePixels | undefined,
+): Promise<Record<string, unknown>> {
+  const encoded = await hashCompare(firstPng, repeatPng);
+  if (!firstComposite || !repeatComposite) return { ...encoded, comparison: "png-hash-fallback" };
+  if (firstComposite.width !== repeatComposite.width || firstComposite.height !== repeatComposite.height) {
+    return {
+      repeatability: "size-mismatch",
+      pass: false,
+      comparison: "final-composite-pixels",
+      firstSize: [firstComposite.width, firstComposite.height],
+      repeatSize: [repeatComposite.width, repeatComposite.height],
+      pngHash: encoded.repeatability,
+    };
+  }
+  let changedPixels = 0;
+  let totalDelta = 0;
+  let maxChannelDelta = 0;
+  let minX = firstComposite.width;
+  let minY = firstComposite.height;
+  let maxX = -1;
+  let maxY = -1;
+  for (let offset = 0; offset < firstComposite.pixels.length; offset += 4) {
+    const delta = Math.max(
+      Math.abs(firstComposite.pixels[offset]! - repeatComposite.pixels[offset]!),
+      Math.abs(firstComposite.pixels[offset + 1]! - repeatComposite.pixels[offset + 1]!),
+      Math.abs(firstComposite.pixels[offset + 2]! - repeatComposite.pixels[offset + 2]!),
+      Math.abs(firstComposite.pixels[offset + 3]! - repeatComposite.pixels[offset + 3]!),
+    );
+    if (delta === 0) continue;
+    changedPixels += 1;
+    totalDelta += delta;
+    maxChannelDelta = Math.max(maxChannelDelta, delta);
+    const pixel = offset / 4;
+    const x = pixel % firstComposite.width;
+    const y = Math.floor(pixel / firstComposite.width);
+    minX = Math.min(minX, x);
+    minY = Math.min(minY, y);
+    maxX = Math.max(maxX, x);
+    maxY = Math.max(maxY, y);
+  }
+  const pass = changedPixels === 0;
+  return {
+    repeatability: pass ? "exact-match" : "pixel-mismatch",
+    pass,
+    comparison: "final-composite-pixels",
+    changedPixels,
+    meanChannelDelta: changedPixels === 0 ? 0 : totalDelta / changedPixels,
+    maxChannelDelta,
+    bounds: maxX >= 0 ? { min: [minX, minY], max: [maxX, maxY] } : undefined,
+    pngHash: encoded.repeatability,
+  };
+}
+
 /** Renders one property variant with both backends and captures the PNG pair. */
 async function renderVariant(
   sceneId: string,
   prepared: PreparedSceneWallpaper,
   overrides: Record<string, unknown>,
   prefix: string,
+  puppetPlaybackMode: PuppetPlaybackMode | undefined,
   files: string[],
   onProgress: (message: string) => void,
   dumpPasses: boolean,
   dumpNodeIds?: readonly string[],
+  timePoints?: readonly number[],
 ): Promise<{ backendAccepted: boolean; status?: ReturnType<SceneRuntime["graphBackendStatus"]>; graph: ReturnType<typeof compileRenderGraph> }> {
   const projectProperties = withPropertyOverrides(prepared, overrides);
   const ir = parseSceneIr(prepared.scene, prepared.manifest, prepared.particlePresets, projectProperties);
@@ -309,6 +424,7 @@ async function renderVariant(
   try {
     runtime.resize(CAPTURE_WIDTH, CAPTURE_HEIGHT);
     await runtime.load(ir, buildArtifacts(prepared), graph);
+    runtime.setPuppetPlaybackMode(puppetPlaybackMode ?? "full");
     // Probe recording is independent of PNG export: every variant gets the
     // same per-pass execution-time probes as the default run.
     runtime.setGraphPassProbeRecording(true);
@@ -322,13 +438,15 @@ async function renderVariant(
     await sleep(GRAPH_SETTLE_MS);
     runtime.render(true);
     files.push(await saveArtifact(sceneId, `${prefix}_graph.png`, dataUrlToBytes(canvas.toDataURL("image/png"))));
-    const timeSeries = await captureTimeSeries(runtime, canvas, sceneId, prefix, files, dumpPasses, dumpNodeIds);
+    const timeSeries = await captureTimeSeries(runtime, canvas, sceneId, prefix, files, dumpPasses, dumpNodeIds, timePoints);
     // Per-variant report: the effective property snapshot (so a gate that
     // silently failed to apply is visible), event summary and pass states.
     const status = runtime.graphBackendStatus();
     files.push(await saveArtifact(sceneId, `${prefix}_report.json`, new TextEncoder().encode(JSON.stringify({
       variant: prefix,
       propertyOverrides: overrides,
+      puppetPlaybackMode: runtime.puppetPlaybackModeSnapshot,
+      captureWallClock: new Date(DEFAULT_ACCEPTANCE_WALL_CLOCK_EPOCH_MS).toISOString(),
       effectiveUserPropertyValues: runtime.userPropertySnapshot,
       assetResolution: prepared.manifest.assetResolutions ?? [],
       assetRoots: prepared.assetRoots ?? [],
@@ -383,6 +501,7 @@ async function captureScene(directory: string, onProgress: (message: string) => 
   try {
     runtime.resize(CAPTURE_WIDTH, CAPTURE_HEIGHT);
     const loadResult = await runtime.load(ir, buildArtifacts(prepared), graph);
+    runtime.setPuppetPlaybackMode(options?.puppetPlaybackMode ?? "full");
     runtime.setLegacyCompositionDumpRecording(dumpPasses, options?.dumpNodeIds);
     // Legacy capture.
     await sleep(LEGACY_SETTLE_MS);
@@ -404,14 +523,26 @@ async function captureScene(directory: string, onProgress: (message: string) => 
     files.push(await saveArtifact(sceneId, "batch1_graph.png", graphBytes));
     const status = runtime.graphBackendStatus();
     onProgress(`${sceneId}: graph 已捕获`);
-    const timeSeries = await captureTimeSeries(runtime, canvas, sceneId, "batch1", files, dumpPasses, options?.dumpNodeIds);
+    const timeSeries = await captureTimeSeries(runtime, canvas, sceneId, "batch1", files, dumpPasses, options?.dumpNodeIds, options?.timePoints);
     const variantSummaries: Record<string, unknown>[] = [];
     for (const variant of options?.variants ?? []) {
       try {
-        const result = await renderVariant(sceneId, prepared, variant.properties, variant.suffix, files, onProgress, dumpPasses, options?.dumpNodeIds);
+        const result = await renderVariant(
+          sceneId,
+          prepared,
+          variant.properties,
+          variant.suffix,
+          variant.puppetPlaybackMode,
+          files,
+          onProgress,
+          dumpPasses,
+          options?.dumpNodeIds,
+          options?.timePoints,
+        );
         variantSummaries.push({
           suffix: variant.suffix,
           properties: variant.properties,
+          puppetPlaybackMode: variant.puppetPlaybackMode ?? "full",
           backendAccepted: result.backendAccepted,
           eventSummary: summarizeEvents(result.status?.events),
         });
@@ -425,6 +556,11 @@ async function captureScene(directory: string, onProgress: (message: string) => 
       directory,
       capturedAt: new Date().toISOString(),
       captureSize: [CAPTURE_WIDTH, CAPTURE_HEIGHT],
+      // Absolute scene time and civil time are separate inputs. The latter is
+      // pinned only for t=0/1/5/10 acceptance seeks, so clock widgets cannot
+      // make a repeated t=0 differ merely because the real second advanced.
+      captureWallClock: new Date(DEFAULT_ACCEPTANCE_WALL_CLOCK_EPOCH_MS).toISOString(),
+      puppetPlaybackMode: runtime.puppetPlaybackModeSnapshot,
       backend: {
         requested: "resource-graph",
         accepted: backendAccepted,

@@ -75,6 +75,12 @@ export default function StaticSceneCanvas({ scene, analysisRef, playing, audioIn
       console.info(`[scene] render backend -> ${runtime.renderBackend} (requested ${id}, accepted: ${accepted})`);
       return runtime.renderBackend;
     };
+    (window as unknown as Record<string, unknown>).__nanomusicSetPuppetPlaybackMode = (mode: string) => {
+      const resolved = mode === "atlas-only" || mode === "pose-only" ? mode : "full";
+      runtime.setPuppetPlaybackMode(resolved);
+      console.info(`[scene] puppet playback -> ${runtime.puppetPlaybackModeSnapshot} (requested ${mode})`);
+      return runtime.puppetPlaybackModeSnapshot;
+    };
     (window as unknown as Record<string, unknown>).__nanomusicGraphBackendStatus = () => runtime.graphBackendStatus();
     setScriptInspector(null);
     setPassRuntime(null);

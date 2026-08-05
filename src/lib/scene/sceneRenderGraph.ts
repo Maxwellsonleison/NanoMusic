@@ -443,8 +443,8 @@ function particleAdapterKind(
   return colorSafe && normalSafe ? "particle-refract" : undefined;
 }
 
-function isTransparentSceneClear(resource: string) {
-  return resource === "scene:color:0";
+function isTransparentSceneClear(scene: SceneIR, resource: string) {
+  return resource === "scene:color:0" && scene.clearColor[3] === 0;
 }
 
 function isBuiltinEffectComposeBackground(path: string | undefined) {
@@ -516,7 +516,11 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest): Re
     addResource({ id: sceneColor, kind: "scene-output", width: scene.designSize[0], height: scene.designSize[1], colorSpace: "linear", alphaMode: "straight" });
     addPass({
       id: "pass:scene:clear", kind: "copy", inputs: [], output: sceneColor,
-      samplers: [], combos: [], constants: {}, blend: "disabled", clear: [0, 0, 0, 0], target: sceneColor,
+      // SceneColor is an authored input, not an implicit transparent scratch
+      // target.  In particular, genericimage2 translucent source pixels must
+      // blend against `general.clearcolor` exactly as they do in the legacy
+      // renderer; starting from black silently changes their apparent tint.
+      samplers: [], combos: [], constants: {}, blend: "disabled", clear: scene.clearColor, target: sceneColor,
       colorSpace: "linear", alphaMode: "straight", supported: true, diagnosticIds: [],
     });
   }
@@ -800,7 +804,7 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest): Re
           const identityCompose = authoredPass.compose === true
             && isBuiltinEffectComposeBackground(authoredPass.material)
             && sourceMaterial === undefined
-            && isTransparentSceneClear(sceneColor);
+            && isTransparentSceneClear(scene, sceneColor);
           const adapterKind = identityCompose ? "effect-compose" : mappedKind ?? profileKind;
           const commandKind = authoredPass.command?.toLowerCase() === "copy" ? "copy" : undefined;
           const supported = commandKind !== undefined

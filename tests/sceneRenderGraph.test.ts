@@ -570,6 +570,36 @@ test("versions scene output for deterministic compositing instead of multiple wr
   assert.ok(graph.passes.find((pass) => pass.id === "pass:scene:clear"));
 });
 
+test("initialises SceneColor with the authored clear colour", () => {
+  const scene = parseSceneIr({
+    general: {
+      orthogonalprojection: { width: 320, height: 180 },
+      clearcolor: { user: "schemeColor", value: "0 0 0" },
+      clearenabled: true,
+    },
+    objects: [{ id: "base", image: "models/base.json", size: "320 180" }],
+  }, manifest, {}, {
+    schemeColor: { type: "color", value: "0.5 0.125 0.25" },
+  });
+  const graph = compileRenderGraph(scene, manifest);
+  const clear = graph.passes.find((pass) => pass.id === "pass:scene:clear");
+  assert.deepEqual(clear?.clear, [0.5, 0.125, 0.25, 1]);
+});
+
+test("keeps an explicitly disabled scene clear transparent", () => {
+  const scene = parseSceneIr({
+    general: {
+      orthogonalprojection: { width: 320, height: 180 },
+      clearcolor: "0.5 0.125 0.25",
+      clearenabled: false,
+    },
+    objects: [{ id: "base", image: "models/base.json", size: "320 180" }],
+  }, manifest);
+  const graph = compileRenderGraph(scene, manifest);
+  const clear = graph.passes.find((pass) => pass.id === "pass:scene:clear");
+  assert.deepEqual(clear?.clear, [0.5, 0.125, 0.25, 0]);
+});
+
 test("compiles authored effect FBO routing with immutable previous and versioned targets", () => {
   const effectMaterials = ["downsample", "gaussian-x", "gaussian-y", "combine"].map((name) => ({
     path: `materials/effects/${name}.json`,
@@ -792,7 +822,9 @@ test("executes canonical compose plus refraction only when SceneColor is proven 
     },
   } as never;
   const scene = parseSceneIr({
-    general: { orthogonalprojection: { width: 320, height: 180 } },
+    // The narrow first-layer optimisation applies only where the authored
+    // scene explicitly requests a transparent initial accumulator.
+    general: { orthogonalprojection: { width: 320, height: 180 }, clearenabled: false },
     objects: [
       { id: "base", image: "models/base.json", size: "320 180", effects: [{ file: "effects/refraction/effect.json", passes: [{}, { constantshadervalues: { scale: "0.5 0.5", strength: 0.25 }, textures: [null, "effects/refractnormal"] }] }] },
       { id: "top", image: "models/base.json", size: "320 180", effects: [{ file: "effects/refraction/effect.json", passes: [{}, { constantshadervalues: { scale: "0.5 0.5", strength: 0.25 }, textures: [null, "effects/refractnormal"] }] }] },
