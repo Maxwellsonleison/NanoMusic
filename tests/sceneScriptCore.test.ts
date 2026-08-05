@@ -67,6 +67,25 @@ test("executes a real runtime-driven rotation through the bounded Core interpret
   assert.deepEqual(property.defaultValue, [0, 0, 90]);
 });
 
+test("rewinds script module, property and host state to a captured deterministic baseline", () => {
+  const property: RuntimeProperty<number> = {
+    kind: "script",
+    defaultValue: 0,
+    scriptRef: `let phase = 0; export function update(value) { phase += 1; return value + phase; }`,
+  };
+  const runtime = runtimeFor("rewind", "opacity", property);
+  assert.equal(runtime.register("rewind", ["opacity"], property)?.status, "mapped");
+  runtime.advance(0);
+  assert.equal(property.defaultValue, 1);
+  runtime.captureDeterministicBaseline();
+  runtime.advance(1);
+  assert.equal(property.defaultValue, 3);
+  assert.equal(runtime.restoreDeterministicBaseline(), true);
+  assert.equal(property.defaultValue, 1);
+  runtime.advance(1);
+  assert.equal(property.defaultValue, 3, "the restored VM resumes from the same t=0 module state");
+});
+
 test("evaluates Timeline before SceneScript and resets only composed bindings each frame", () => {
   const source = "export function update(value) { return value + 10; }";
   const property: RuntimeProperty<number> = {

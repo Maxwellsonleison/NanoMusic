@@ -3,14 +3,17 @@ import test from "node:test";
 
 import { evaluateSceneImageBlend, sceneImageBlendKind } from "../src/lib/scene/sceneImageBlend.ts";
 
-test("maps only verified common_blending modes", () => {
+test("maps the complete official common_blending imageblending ABI", () => {
   assert.equal(sceneImageBlendKind(1), "darken");
   assert.equal(sceneImageBlendKind(2), "multiply");
   assert.equal(sceneImageBlendKind(3), "color-burn");
-  assert.equal(sceneImageBlendKind(6), "screen");
-  assert.equal(sceneImageBlendKind(7), "color-dodge");
+  assert.equal(sceneImageBlendKind(6), "lighten");
+  assert.equal(sceneImageBlendKind(7), "screen");
+  assert.equal(sceneImageBlendKind(8), "color-dodge");
+  assert.equal(sceneImageBlendKind(30), "tint");
   assert.equal(sceneImageBlendKind(31), "linear-dodge");
-  assert.equal(sceneImageBlendKind(30), undefined);
+  assert.equal(sceneImageBlendKind(32), "additive-modulation");
+  assert.equal(sceneImageBlendKind(33), undefined);
 });
 
 test("verified common_blending CPU references preserve backdrop/source order", () => {
@@ -23,7 +26,14 @@ test("verified common_blending CPU references preserve backdrop/source order", (
 test("linear-dodge CPU reference matches the SceneColor shader equation", () => {
   assert.deepEqual(
     evaluateSceneImageBlend("linear-dodge", [0.5, 0.25, 1], [0.4, 0.8, 0.25]),
-    [0.9, 1, 1],
+    [0.9, 1.05, 1.25],
+  );
+});
+
+test("mode 32 additive modulation matches the official glitter/effectpassthrough branch", () => {
+  assert.deepEqual(
+    evaluateSceneImageBlend("additive-modulation", [0.5, 0.25, 1], [0.4, 0.8, 0.25], .5),
+    [0.6, 0.35, 1.125],
   );
 });
 

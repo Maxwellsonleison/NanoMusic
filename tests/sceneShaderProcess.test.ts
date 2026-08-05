@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import test from "node:test";
 
-import { processWpeShader, stripGlslComments, WPE_ENGINE_HEADERS, wpeSamplerBindings } from "../src/lib/scene/sceneShaderProcess.ts";
+import { processWpeShader, reconcileWpeVaryingAbi, stripGlslComments, WPE_ENGINE_HEADERS, wpeSamplerBindings } from "../src/lib/scene/sceneShaderProcess.ts";
 
 const FIXTURES_ROOT = path.resolve("tests/.scene-fixtures");
 
@@ -251,6 +251,129 @@ test("float declaration initializers are floated (float mask = 1; -> 1.0)", () =
   const processed = processWpeShader(source, { stage: "fragment" });
   assert.match(processed.source, /float mask = 1\.0;/);
   assert.match(processed.source, /int count = 1;/, "int declarations stay integers");
+});
+
+test("desktop vector narrowing and component integer literals are explicit in GLSL ES", () => {
+  const hueShift = `
+varying vec4 albedo;
+void main() {
+  vec3 newAlbedo = vec3(1.0);
+  float mask = 0.5;
+  albedo.rgb = mix(albedo, newAlbedo, mask);
+  gl_FragColor = albedo;
+}`;
+  const hueProcessed = processWpeShader(hueShift, { stage: "fragment" });
+  assert.match(hueProcessed.source, /albedo\.rgb = mix\(albedo\.rgb, newAlbedo, mask\)/);
+
+  const gaussianVertex = `
+varying vec4 v_TexCoord;
+void main() {
+  v_TexCoord.w = 0;
+  gl_Position = vec4(0.0);
+}`;
+  const gaussianProcessed = processWpeShader(gaussianVertex, { stage: "vertex" });
+  assert.match(gaussianProcessed.source, /v_TexCoord\.w = 0\.0;/);
+});
+
+test("desktop GLSL coercions cover pointer vectors, frequency indices and float loop maths", () => {
+  const source = `
+varying vec4 timer;
+uniform vec2 g_PointerPosition;
+uniform float u_pointerSpeed;
+void main() {
+  float pointer = g_PointerPosition.yx * u_pointerSpeed;
+  const int sampleCount = 30;
+  const float sampleDrop = sampleCount - 1;
+  for (int i = 0; i < sampleCount; ++i) {
+    vec4 colour = vec4(float(i) / sampleDrop);
+  }
+  float frequency = 3.5;
+  uint barFreq1 = frequency % RESOLUTION;
+  uint barFreq2 = (barFreq1 + 1) % RESOLUTION;
+  timer = vec4(pointer, sampleDrop, 1.0);
+  gl_FragColor = timer;
+}`;
+  const processed = processWpeShader(source, { stage: "fragment" });
+  assert.match(processed.source, /vec2 pointer = vec2\(g_PointerPosition\.yx \* u_pointerSpeed\);/);
+  assert.match(processed.source, /const float sampleDrop = float\(sampleCount\) - 1\.0;/);
+  assert.match(processed.source, /float\(i\) \/ sampleDrop/);
+  assert.match(processed.source, /uint barFreq1 = uint\(mod\(floor\(frequency\), float\(RESOLUTION\)\)\);/);
+  assert.match(processed.source, /\(barFreq1 \+ uint\(1\)\) % uint\(RESOLUTION\)/);
+});
+
+test("fixture shader coercions cover sampled-vector math and integer combo scales", () => {
+  const ripple = processWpeShader(readFixtureShader("fixture-7", "effects/waterripple.frag"), { stage: "fragment" });
+  assert.match(ripple.source, /texSample2D\(g_Texture2, rippleCoords\.xy\)\.xyz \* 2\.0 - 1\.0/);
+  assert.match(ripple.source, /texSample2D\(g_Texture2, rippleCoords\.zw\)\.xyz \* 2\.0 - 1\.0/);
+
+  const glitterVertex = processWpeShader(readFixtureShader("fixture-7", "effects/glitter_prepare.vert"), { stage: "vertex" });
+  assert.match(glitterVertex.source, /vec2\(a_TexCoord\.x, a_TexCoord\.y\) \* 5\.0/);
+
+  const audioBars = processWpeShader(
+    readFixtureShader("fixture-7", "workshop/2779107487/workshop/2084198056/effects/Simple_Audio_Bars.frag"),
+    { stage: "fragment" },
+  );
+  assert.match(audioBars.source, /shapeCoord\.x \* float\(RESOLUTION\)/);
+  assert.match(audioBars.source, /u_BarCount \* float\(RESOLUTION\)/);
+  assert.match(audioBars.source, /lerp\(0\.0,\s*1\.0,\s*barVolume/);
+  assert.match(audioBars.source, /float barLeft = step\(/);
+  assert.match(audioBars.source, /barLeft \*= \(isLeftChannel \? 1\.0 : 0\.0\);/);
+});
+
+test("common blending shim keeps Wallpaper Engine imageblending mode 32 semantics", () => {
+  const blending = WPE_ENGINE_HEADERS["common_blending.h"];
+  assert.match(blending, /if \(mode == 6\) return max\(base, blend\);/, "mode 6 is Lighten, not Screen");
+  assert.match(blending, /if \(mode == 7\) return wpeScreen\(base, blend\);/, "mode 7 is Screen");
+  assert.match(blending, /if \(mode == 31\) return base \+ blend \* opacity;/, "mode 31 is additive");
+  assert.match(blending, /if \(mode == 32\) return mix\(base, base \+ base \* blend, opacity\);/, "mode 32 is WE's additive modulation used by glitter");
+});
+
+test("unused desktop varying with a mismatched ABI is stripped before WebGL linking", () => {
+  const vertex = "#version 300 es\nout vec2 v_TexCoord;\nout vec2 v_Used;\nvoid main() { v_TexCoord = vec2(0.0); v_Used = vec2(1.0); }";
+  const fragment = "#version 300 es\nin vec4 v_TexCoord;\nin vec2 v_Used;\nvoid main() { vec2 keep = v_Used; }";
+  const reconciled = reconcileWpeVaryingAbi(vertex, fragment);
+  assert.doesNotMatch(reconciled.fragmentSource, /in vec4 v_TexCoord;/);
+  assert.match(reconciled.fragmentSource, /in vec2 v_Used;/);
+  assert.deepEqual(reconciled.mismatches, [{ name: "v_TexCoord", vertexType: "vec2", fragmentType: "vec4", resolution: "fragment-unused" }]);
+});
+
+test("used cross-stage varying type mismatch remains an explicit ABI conflict", () => {
+  const reconciled = reconcileWpeVaryingAbi(
+    "out vec2 v_TexCoord;\nvoid main() { v_TexCoord = vec2(0.0); }",
+    "in vec4 v_TexCoord;\nvoid main() { vec4 useIt = v_TexCoord; }",
+  );
+  assert.equal(reconciled.mismatches[0]?.resolution, "semantic-conflict");
+});
+
+test("varying ABI reconciliation evaluates active combo branches and narrows prefix-only consumers", () => {
+  const conditional = reconcileWpeVaryingAbi(
+    "#define GLOBAL_ROTATION 1\n#if GLOBAL_ROTATION\nout vec4 v_Direction;\n#else\nout vec2 v_Direction;\n#endif\nvoid main() { v_Direction = vec4(0.0); }",
+    "#define GLOBAL_ROTATION 1\n#if GLOBAL_ROTATION\nin vec4 v_Direction;\n#else\nin vec2 v_Direction;\n#endif\nvoid main() { vec2 useIt = v_Direction.xy; }",
+  );
+  assert.deepEqual(conditional.mismatches, [], "inactive vec2 declarations must not be compared against active vec4 declarations");
+
+  const narrowed = reconcileWpeVaryingAbi(
+    "out vec2 v_TexCoord;\nvoid main() { v_TexCoord = vec2(0.0); }",
+    "in vec4 v_TexCoord;\nvoid main() { vec2 uv = v_TexCoord.xy; }",
+  );
+  assert.match(narrowed.fragmentSource, /in vec2 v_TexCoord;/);
+  assert.equal(narrowed.mismatches[0]?.resolution, "fragment-narrowed");
+});
+
+test("uniforms inside simple combo guards retain their active permutation", () => {
+  const godRays = processWpeShader(readFixtureShader("fixture-7", "effects/godrays_combine.frag"), { stage: "fragment" });
+  assert.equal(godRays.defines.COPYBG, 0);
+  assert.deepEqual(godRays.uniforms.find((uniform) => uniform.name === "g_Texture2")?.requires, { COPYBG: 1 });
+});
+
+test("fragment varying shadows ignore same-named local declarations", () => {
+  const source = `varying vec4 timer;
+void main() {
+  float timer = 1.0;
+  gl_FragColor = vec4(timer);
+}`;
+  const processed = processWpeShader(source, { stage: "fragment" });
+  assert.doesNotMatch(processed.source, /vec4 timer = timer;/);
 });
 
 test("nested float builtins rewrite their integer operands before the outer call advances", () => {

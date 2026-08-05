@@ -139,30 +139,82 @@ vec3 DecompressNormal(vec4 compressed) {
 #endif
 `;
 
-const WPE_COMMON_BLENDING_H = `
+export const WPE_COMMON_BLENDING_H = `
 #ifndef WPE_COMMON_BLENDING_H
 #define WPE_COMMON_BLENDING_H
-// Only blend modes verified against extracted engine scenes are implemented
-// (see sceneImageBlend.ts). Unverified modes fall back to source-over so the
-// pass stays renderable; the graph layer is responsible for isolating modes
-// it has explicitly marked unsupported.
+// Mirrors Wallpaper Engine's assets/shaders/common_blending.h.  These numbers
+// are the imageblending combo ABI, not Three.js blend-mode ids.  Keeping the
+// complete table here is important: effect shaders (for example glitter) use
+// mode 32, which is additive modulation rather than ordinary source-over.
+float wpeColorDodge(float base, float blend) { return blend == 1.0 ? blend : min(base / (1.0 - blend), 1.0); }
+float wpeColorBurn(float base, float blend) { return blend == 0.0 ? blend : max(1.0 - (1.0 - base) / blend, 0.0); }
+float wpeSoftLight(float base, float blend) { return blend < 0.5 ? 2.0 * base * blend + base * base * (1.0 - 2.0 * blend) : sqrt(base) * (2.0 * blend - 1.0) + 2.0 * base * (1.0 - blend); }
+vec3 wpeScreen(vec3 base, vec3 blend) { return 1.0 - (1.0 - base) * (1.0 - blend); }
+vec3 wpeOverlay(vec3 base, vec3 blend) { return mix(2.0 * base * blend, 1.0 - 2.0 * (1.0 - base) * (1.0 - blend), step(0.5, base)); }
+vec3 wpeColorDodge(vec3 base, vec3 blend) { return vec3(wpeColorDodge(base.r, blend.r), wpeColorDodge(base.g, blend.g), wpeColorDodge(base.b, blend.b)); }
+vec3 wpeColorBurn(vec3 base, vec3 blend) { return vec3(wpeColorBurn(base.r, blend.r), wpeColorBurn(base.g, blend.g), wpeColorBurn(base.b, blend.b)); }
+vec3 wpeSoftLight(vec3 base, vec3 blend) { return vec3(wpeSoftLight(base.r, blend.r), wpeSoftLight(base.g, blend.g), wpeSoftLight(base.b, blend.b)); }
+vec3 wpeHslToRgb(vec3 hsl) {
+  float f2 = hsl.z < 0.5 ? hsl.z * (1.0 + hsl.y) : hsl.z + hsl.y - hsl.y * hsl.z;
+  float f1 = 2.0 * hsl.z - f2;
+  vec3 hue = fract(hsl.x + vec3(1.0 / 3.0, 0.0, -1.0 / 3.0));
+  vec3 rgb = mix(vec3(f1), vec3(f2), step(hue, vec3(1.0 / 6.0)) * (6.0 * hue) + step(vec3(1.0 / 6.0), hue) * step(hue, vec3(0.5)));
+  rgb = mix(rgb, vec3(f1 + (f2 - f1) * (2.0 / 3.0 - hue) * 6.0), step(vec3(0.5), hue) * step(hue, vec3(2.0 / 3.0)));
+  rgb = mix(rgb, vec3(f1), step(vec3(2.0 / 3.0), hue));
+  return hsl.y == 0.0 ? vec3(hsl.z) : rgb;
+}
+vec3 wpeRgbToHsl(vec3 color) {
+  float lo = min(min(color.r, color.g), color.b);
+  float hi = max(max(color.r, color.g), color.b);
+  float delta = hi - lo;
+  float light = (hi + lo) * 0.5;
+  if (delta == 0.0) return vec3(0.0, 0.0, light);
+  float saturation = light < 0.5 ? delta / (hi + lo) : delta / (2.0 - hi - lo);
+  float dr = ((hi - color.r) / 6.0 + delta * 0.5) / delta;
+  float dg = ((hi - color.g) / 6.0 + delta * 0.5) / delta;
+  float db = ((hi - color.b) / 6.0 + delta * 0.5) / delta;
+  float hue = color.r == hi ? db - dg : (color.g == hi ? 1.0 / 3.0 + dr - db : 2.0 / 3.0 + dg - dr);
+  return vec3(fract(hue), saturation, light);
+}
 vec3 wpeBlendColor(int mode, vec3 base, vec3 blend) {
   if (mode == 1) return min(base, blend);
   if (mode == 2) return base * blend;
-  if (mode == 3) return vec3(
-    blend.r <= 0.0 ? 0.0 : max(0.0, 1.0 - (1.0 - base.r) / blend.r),
-    blend.g <= 0.0 ? 0.0 : max(0.0, 1.0 - (1.0 - base.g) / blend.g),
-    blend.b <= 0.0 ? 0.0 : max(0.0, 1.0 - (1.0 - base.b) / blend.b));
-  if (mode == 6) return 1.0 - (1.0 - base) * (1.0 - blend);
-  if (mode == 7) return vec3(
-    blend.r >= 1.0 ? 1.0 : min(1.0, base.r / (1.0 - blend.r)),
-    blend.g >= 1.0 ? 1.0 : min(1.0, base.g / (1.0 - blend.g)),
-    blend.b >= 1.0 ? 1.0 : min(1.0, base.b / (1.0 - blend.b)));
-  if (mode == 31) return min(base + blend, vec3(1.0));
+  if (mode == 3) return wpeColorBurn(base, blend);
+  if (mode == 4 || mode == 20) return max(base + blend - 1.0, 0.0);
+  if (mode == 5) return min(base, blend);
+  if (mode == 6) return max(base, blend);
+  if (mode == 7) return wpeScreen(base, blend);
+  if (mode == 8) return wpeColorDodge(base, blend);
+  if (mode == 9) return min(base + blend, 1.0);
+  if (mode == 10) return max(base, blend);
+  if (mode == 11) return wpeOverlay(base, blend);
+  if (mode == 12) return wpeSoftLight(base, blend);
+  if (mode == 13) return wpeOverlay(blend, base);
+  if (mode == 14) return mix(wpeColorBurn(base, 2.0 * blend), wpeColorDodge(base, 2.0 * (blend - 0.5)), step(0.5, blend));
+  if (mode == 15) return mix(max(base + 2.0 * blend - 1.0, 0.0), min(base + 2.0 * (blend - 0.5), 1.0), step(0.5, blend));
+  if (mode == 16) return mix(min(base, 2.0 * blend), max(base, 2.0 * (blend - 0.5)), step(0.5, blend));
+  if (mode == 17) return step(0.5, mix(wpeColorBurn(base, 2.0 * blend), wpeColorDodge(base, 2.0 * (blend - 0.5)), step(0.5, blend)));
+  if (mode == 18) return abs(base - blend);
+  if (mode == 19) return base + blend - 2.0 * base * blend;
+  if (mode == 21) return min(base * base / max(1.0 - blend, vec3(0.000001)), 1.0);
+  if (mode == 22) return min(blend * blend / max(1.0 - base, vec3(0.000001)), 1.0);
+  if (mode == 23) return min(base, blend) - max(base, blend) + 1.0;
+  if (mode == 24) return (base + blend) * 0.5;
+  if (mode == 25) return 1.0 - abs(1.0 - base - blend);
+  vec3 baseHsl = wpeRgbToHsl(base);
+  vec3 blendHsl = wpeRgbToHsl(blend);
+  if (mode == 26) return wpeHslToRgb(vec3(blendHsl.x, baseHsl.yz));
+  if (mode == 27) return wpeHslToRgb(vec3(baseHsl.x, blendHsl.y, baseHsl.z));
+  if (mode == 28) return wpeHslToRgb(vec3(blendHsl.xy, baseHsl.z));
+  if (mode == 29) return wpeHslToRgb(vec3(baseHsl.xy, blendHsl.z));
+  if (mode == 30) return vec3(max(max(base.r, base.g), base.b)) * blend;
   return blend;
 }
 vec3 ApplyBlending(int mode, vec3 base, vec3 blend, float alpha) {
-  return mix(base, wpeBlendColor(mode, base, blend), clamp(alpha, 0.0, 1.0));
+  float opacity = clamp(alpha, 0.0, 1.0);
+  if (mode == 31) return base + blend * opacity;
+  if (mode == 32) return mix(base, base + base * blend, opacity);
+  return mix(base, wpeBlendColor(mode, base, blend), opacity);
 }
 #endif
 `;
@@ -326,9 +378,68 @@ function expandIncludes(
   }).join("\n");
 }
 
+type PreprocessorRequirement = Record<string, number> | undefined;
+
+function simplePreprocessorRequirement(expression: string): PreprocessorRequirement {
+  const source = expression.trim();
+  const direct = /^([A-Za-z_]\w*)$/.exec(source);
+  if (direct) return { [direct[1]!]: 1 };
+  const negated = /^!\s*([A-Za-z_]\w*)$/.exec(source);
+  if (negated) return { [negated[1]!]: 0 };
+  const left = /^([A-Za-z_]\w*)\s*==\s*(-?\d+)$/.exec(source);
+  if (left) return { [left[1]!]: Number(left[2]) };
+  const right = /^(-?\d+)\s*==\s*([A-Za-z_]\w*)$/.exec(source);
+  if (right) return { [right[2]!]: Number(right[1]) };
+  return undefined;
+}
+
+function mergePreprocessorRequirements(stack: readonly PreprocessorRequirement[]): PreprocessorRequirement {
+  const merged: Record<string, number> = {};
+  for (const requirement of stack) {
+    if (!requirement) continue;
+    for (const [name, value] of Object.entries(requirement)) {
+      if (name in merged && merged[name] !== value) return undefined;
+      merged[name] = value;
+    }
+  }
+  return Object.keys(merged).length > 0 ? merged : undefined;
+}
+
+/**
+ * Attach simple surrounding #if requirements to uniforms. Shader metadata
+ * often omits this information (for example `#if COPYBG` around a global
+ * framebuffer sampler), yet an inactive sampler must never be resolved or
+ * preflighted. Complex expressions intentionally remain unspecified: only
+ * exact single-combo conditions are inferred.
+ */
 function harvestUniforms(source: string, diagnostics: string[]): WpeUniformBinding[] {
   const uniforms: WpeUniformBinding[] = [];
+  const conditionalStack: { ifRequirement: PreprocessorRequirement; activeRequirement: PreprocessorRequirement }[] = [];
   for (const line of source.split("\n")) {
+    const ifMatch = /^\s*#if\s+(.+)$/.exec(line);
+    if (ifMatch) {
+      const requirement = simplePreprocessorRequirement(ifMatch[1]!);
+      conditionalStack.push({ ifRequirement: requirement, activeRequirement: requirement });
+      continue;
+    }
+    if (/^\s*#else\b/.test(line)) {
+      const current = conditionalStack.at(-1);
+      if (current) {
+        const entries = current.ifRequirement ? Object.entries(current.ifRequirement) : [];
+        current.activeRequirement = entries.length === 1 ? { [entries[0]![0]]: entries[0]![1] === 0 ? 1 : 0 } : undefined;
+      }
+      continue;
+    }
+    const elifMatch = /^\s*#elif\s+(.+)$/.exec(line);
+    if (elifMatch) {
+      const current = conditionalStack.at(-1);
+      if (current) current.activeRequirement = simplePreprocessorRequirement(elifMatch[1]!);
+      continue;
+    }
+    if (/^\s*#endif\b/.test(line)) {
+      conditionalStack.pop();
+      continue;
+    }
     const match = line.match(UNIFORM_PATTERN);
     if (!match) continue;
     const metadata = parseJsonComment(match[4]);
@@ -338,6 +449,7 @@ function harvestUniforms(source: string, diagnostics: string[]): WpeUniformBindi
       type: match[1],
       ...(match[3] ? { arraySize: Number(match[3]) } : {}),
     };
+    const inferredRequires = mergePreprocessorRequirements(conditionalStack.map((entry) => entry.activeRequirement));
     if (metadata) {
       if (typeof metadata.material === "string") binding.property = metadata.material;
       if ("default" in metadata) binding.defaultValue = metadata.default;
@@ -352,6 +464,11 @@ function harvestUniforms(source: string, diagnostics: string[]): WpeUniformBindi
       }
       if (typeof metadata.default === "string" && match[1] === "sampler2D") binding.textureDefault = metadata.default;
       if (metadata.hidden === true) binding.hidden = true;
+    }
+    if (inferredRequires) {
+      const mergedRequires = { ...inferredRequires, ...(binding.requires ?? {}) };
+      const hasConflict = Object.entries(inferredRequires).some(([name, value]) => binding.requires?.[name] !== undefined && binding.requires[name] !== value);
+      if (!hasConflict) binding.requires = mergedRequires;
     }
     uniforms.push(binding);
   }
@@ -448,9 +565,9 @@ function buildDefines(
  * narrow: only literals passed as the first min/max operand and `float(...)`
  * expressions which actually contain a boolean operator are rewritten.
  */
-function rewriteStrictEsExpressions(source: string): string {
+function rewriteStrictEsExpressions(source: string, injectedDefines: Readonly<Record<string, number>> = {}): string {
   const floatFunctions = new Set([
-    "min", "max", "step", "smoothstep", "mix", "clamp", "pow", "mod",
+    "min", "max", "step", "smoothstep", "mix", "lerp", "clamp", "pow", "mod",
     "atan", "atan2", "vec2", "vec3", "vec4", "mat2", "mat3", "mat4",
   ]);
   const rewriteFloatArguments = (input: string) => {
@@ -508,6 +625,20 @@ function rewriteStrictEsExpressions(source: string): string {
   // (dx1, g_Texture1Resolution) and array subscripts (v[0]).
   const numericNames = new Set<string>();
   for (const match of result.matchAll(/\b(?:float|vec[234]|mat[234])\s+(\w+)\b/g)) numericNames.add(match[1]);
+  const integerNames = new Set<string>();
+  for (const match of result.matchAll(/\b(?:const\s+)?(?:int|uint)\s+(\w+)\b/g)) integerNames.add(match[1]);
+  const booleanNames = new Set<string>();
+  for (const match of result.matchAll(/\bbool\s+(\w+)\b/g)) booleanNames.add(match[1]);
+  // Combo values are injected as integer preprocessor defines. They are
+  // frequently used as a float scale (for example an audio spectrum's
+  // RESOLUTION), while still being required as integers for array sizes and
+  // #if expressions.  Cast only at a mixed numeric operation; never rewrite
+  // the define itself.
+  const integerMacroNames = new Set<string>();
+  for (const match of result.matchAll(/^\s*#define\s+(\w+)\s+(-?\d+)\s*$/gm)) integerMacroNames.add(match[1]);
+  for (const [name, value] of Object.entries(injectedDefines)) {
+    if (Number.isInteger(value)) integerMacroNames.add(name);
+  }
   // A function call (builtin or declared) is always a float context:
   // `2 * abs(x)` is as invalid in GLSL ES 3.00 as `2 * x`.
   const numericOperand = (value: string, isCall: boolean) => isCall || value.includes(".") || numericNames.has(value);
@@ -517,10 +648,69 @@ function rewriteStrictEsExpressions(source: string): string {
   result = result.replace(/(?<![\w.\[\]])(-?\d+)(?![\w.\[\]])\s*([+\-*/])\s*(\w+(?:\.[xyzwrgba]{1,4})?)(\s*\()?/g, (whole, left: string, operator: string, right: string, callParen: string | undefined) => {
     return numericOperand(right, callParen !== undefined) ? `${left}.0 ${operator} ${right}${callParen ?? ""}` : whole;
   });
+  // Mixed scalar expressions are common in desktop WPE shaders: a loop
+  // counter or a const int is divided by a declared float, or an integer
+  // constant participates in a decimal expression.  Only cast an identifier
+  // when the opposite side is known numeric; integer-only expressions keep
+  // their original type for loop bounds and array indices.
+  result = result.replace(/\b(\w+)\s*([+\-*/])\s*(\w+(?:\.[xyzwrgba]{1,4})?)/g, (whole, left: string, operator: string, right: string) => {
+    if (integerNames.has(left) && numericNames.has(right.split(".")[0]!)) return `float(${left}) ${operator} ${right}`;
+    if (numericNames.has(left.split(".")[0]!) && integerNames.has(right)) return `${left} ${operator} float(${right})`;
+    if (integerMacroNames.has(left) && numericNames.has(right.split(".")[0]!)) return `float(${left}) ${operator} ${right}`;
+    if (numericNames.has(left.split(".")[0]!) && integerMacroNames.has(right)) return `${left} ${operator} float(${right})`;
+    return whole;
+  });
+  result = result.replace(/(?<![\w.])(-?\d+)(?![\w.])\s*([+\-*/])\s*(-?\d+\.\d+(?:[eE][+-]?\d+)?)/g,
+    (_whole, left: string, operator: string, right: string) => `${left}.0 ${operator} ${right}`);
+  // Float builtin results are another common chain head.  `frac(x) * 2 - 1`
+  // must first become `frac(x) * 2.0`, after which the chain rule below turns
+  // the trailing `- 1` into `- 1.0`.
+  result = result.replace(/\b(?:frac|floor|ceil|abs|sin|cos|sqrt|length)\([^()]*\)\s*([+\-*/])\s*((?<![\w.])-?\d+)(?![\w.])/g,
+    (_whole, operator: string, literal: string) => _whole.slice(0, _whole.lastIndexOf(literal)) + `${literal}.0`);
+  // Continue a numeric vector/scalar chain after its first literal has been
+  // normalised: `pointer * 2 - 1` and `frac(x) * 2 - 1` both need the final
+  // literal to be a float as well.
+  result = result.replace(/\b(\w+(?:\.[xyzwrgba]{1,4})?)\s*[+\-*/]\s*-?\d+\.\d+\s*([+\-*/])\s*((?<![\w.])-?\d+)(?![\w.])/g,
+    (whole, first: string, operator: string, literal: string) => numericNames.has(first.split(".")[0]!)
+      ? whole.slice(0, whole.lastIndexOf(literal)) + `${literal}.0`
+      : whole);
+  result = result.replace(/\b(?:frac|floor|ceil|abs|sin|cos|sqrt|length)\([^()]*\)\s*[+\-*/]\s*-?\d+\.\d+\s*([+\-*/])\s*((?<![\w.])-?\d+)(?![\w.])/g,
+    (whole, _operator: string, literal: string) => whole.slice(0, whole.lastIndexOf(literal)) + `${literal}.0`);
+  // Desktop WPE also permits a sampled vector to participate directly in
+  // scalar arithmetic: `texture(...).xyz * 2 - 1`. GLSL ES has no implicit
+  // integer broadcast, so normalise both literals without touching sampler
+  // indices or integer-only expressions.
+  // Include constructors as well as sampled swizzles: both `vec2(a, b) * 5`
+  // and `texture(map, uv).xyz * 2 - 1` rely on desktop GLSL's implicit
+  // integer-to-vector broadcast.
+  const vectorExpression = "(?:\\bvec[234]\\([^()]*\\)|\\b[A-Za-z_]\\w*\\([^()]*\\)\\.[xyzwrgba]{2,4})";
+  result = result.replace(new RegExp(`(${vectorExpression})\\s*([+\\-*/])\\s*((?<![\\w.])-?\\d+)(?![\\w.])`, "g"),
+    (_whole, vector: string, operator: string, literal: string) => `${vector} ${operator} ${literal}.0`);
+  result = result.replace(new RegExp(`(${vectorExpression}\\s*[+\\-*/]\\s*-?\\d+\\.\\d+)\\s*([+\\-*/])\\s*((?<![\\w.])-?\\d+)(?![\\w.])`, "g"),
+    (_whole, prefix: string, operator: string, literal: string) => `${prefix} ${operator} ${literal}.0`);
   // Declaration initializers take no operator path: `float mask = 1;` must
   // become `float mask = 1.0;` (GLSL ES 3.00 rejects const-int to float).
   result = result.replace(/\b(float|vec[234]|mat[234])\s+(\w+)\s*=\s*((?<![\w.\[\]])-?\d+)(?![\w.\[\]])(\s*;)/g,
     (_whole, type: string, name: string, literal: string, tail: string) => `${type} ${name} = ${literal}.0${tail}`);
+  // `const float sampleDrop = sampleCount - 1` is valid in the desktop
+  // dialect although sampleCount is an int. Keep the count integer for its
+  // loop bound but make the float initializer explicit.
+  result = result.replace(/\b((?:const\s+)?float\s+\w+\s*=\s*)(\w+)\s*([+\-*/])\s*((?<![\w.])-?\d+)(?![\w.])(\s*;)/g,
+    (whole, prefix: string, left: string, operator: string, literal: string, tail: string) => integerNames.has(left)
+      ? `${prefix}float(${left}) ${operator} ${literal}.0${tail}`
+      : whole);
+  // `step` and `smoothstep` return float in every GLSL version. A number of
+  // desktop Workshop shaders declare their binary mask as int and rely on an
+  // implicit conversion, which WebGL2 rejects. Keep genuine integer math
+  // intact; only lower known float-producing builtins.
+  result = result.replace(/\bint\s+([A-Za-z_]\w*)\s*=\s*((?:smooth)?step\s*\([^;]+\))\s*;/g,
+    (_whole, name: string, expression: string) => `float ${name} = ${expression};`);
+  // Likewise, desktop WPE permits multiplying a numeric mask by a boolean.
+  // GLSL ES requires an explicit numeric form.
+  result = result.replace(/\b([A-Za-z_]\w*)\s*\*=\s*([A-Za-z_]\w*)\s*;/g,
+    (whole, left: string, right: string) => booleanNames.has(right)
+      ? `${left} *= (${right} ? 1.0 : 0.0);`
+      : whole);
   let cursor = 0;
   while (cursor < result.length) {
     const start = result.indexOf("float(", cursor);
@@ -557,6 +747,70 @@ function rewriteStrictEsExpressions(source: string): string {
  */
 function rewriteDesktopVectorConveniences(source: string): string {
   let result = source;
+  // Retain the declared vector widths for the two desktop conveniences below.
+  // Workshop's desktop compiler permits both scalar-component assignments from
+  // integer literals and narrowing a vector argument at a mix() call; GLSL ES
+  // permits neither.  Restricting the rewrites to declared vectors keeps loop
+  // counters, integer vectors and array indices untouched.
+  const vectorWidths = new Map<string, number>();
+  for (const match of result.matchAll(/\bvec([234])\s+([A-Za-z_]\w*)\b/g)) {
+    vectorWidths.set(match[2], Number(match[1]));
+  }
+  const floatNames = new Set<string>();
+  const uintNames = new Set<string>();
+  for (const match of result.matchAll(/\bfloat\s+([A-Za-z_]\w*)\b/g)) floatNames.add(match[1]);
+  for (const match of result.matchAll(/\buint\s+([A-Za-z_]\w*)\b/g)) uintNames.add(match[1]);
+  result = result.replace(
+    /\b([A-Za-z_]\w*)\.([xyzwrgba])\s*=\s*((?<![\w.])-?\d+)(?![\w.])(\s*;)/g,
+    (whole, vector: string, component: string, literal: string, tail: string) => vectorWidths.has(vector)
+      ? `${vector}.${component} = ${literal}.0${tail}`
+      : whole,
+  );
+  // g_PointerPosition is a vec2 engine ABI value. A few Workshop shaders
+  // declare the derived value as float yet subsequently subtract it from UV
+  // coordinates; desktop WPE accepts that loose declaration. Preserve the
+  // actual vector expression in GLSL ES, independent of the effect package.
+  result = result.replace(
+    /\bfloat\s+([A-Za-z_]\w*)\s*=\s*([^;]*\bg_PointerPosition\.[xy]{2}[^;]*);/g,
+    (_whole, name: string, expression: string) => `vec2 ${name} = ${expression};`,
+  );
+  // Narrow a vec4/vec3 argument to the declared vec2/vec3 target of mix().
+  // The swizzled-assignment form below handles `albedo.rgb = ...`; this form
+  // covers ordinary `vec3 colour = mix(albedo, ...)` declarations.
+  result = result.replace(
+    /\bvec([23])\s+([A-Za-z_]\w*)\s*=\s*mix\(\s*([A-Za-z_]\w*)\b/g,
+    (whole, width: string, _target: string, firstArgument: string) => (vectorWidths.get(firstArgument) ?? 0) > Number(width)
+      ? whole.slice(0, whole.lastIndexOf(firstArgument)) + `${firstArgument}.${Number(width) === 2 ? "xy" : "rgb"}`
+      : whole,
+  );
+  // WPE's audio bar shaders calculate a floating frequency, then use it as a
+  // discrete spectrum index. Desktop GLSL accepts `%`/assignment coercions;
+  // WebGL2 needs a defined floor/mod/uint conversion.
+  result = result.replace(
+    /\buint\s+([A-Za-z_]\w*)\s*=\s*([A-Za-z_]\w*)\s*%\s*([A-Za-z_]\w*|\d+)\s*;/g,
+    (whole, target: string, numerator: string, denominator: string) => floatNames.has(numerator)
+      ? `uint ${target} = uint(mod(floor(${numerator}), float(${denominator})));`
+      : whole,
+  );
+  result = result.replace(
+    /\(\s*([A-Za-z_]\w*)\s*\+\s*((?<![\w.])-?\d+)\s*\)\s*%\s*([A-Za-z_]\w*|\d+)/g,
+    (whole, left: string, literal: string, denominator: string) => uintNames.has(left)
+      ? `(${left} + uint(${literal})) % uint(${denominator})`
+      : whole,
+  );
+  // Example from hue_shift: `albedo.rgb = mix(albedo, newAlbedo, mask)`.
+  // The desktop dialect narrows the vec4 first argument to the vec3 target;
+  // make that target-width selection explicit. This handles every swizzled
+  // vec2/vec3 target and is not tied to an effect name or uniform.
+  result = result.replace(
+    /\b([A-Za-z_]\w*)\.([xyzwrgba]{2,3})\s*=\s*mix\(\s*([A-Za-z_]\w*)\b/g,
+    (whole, target: string, swizzle: string, firstArgument: string) => {
+      const targetWidth = swizzle.length;
+      return (vectorWidths.get(firstArgument) ?? 0) > targetWidth
+        ? `${target}.${swizzle} = mix(${firstArgument}.${swizzle}`
+        : whole;
+    },
+  );
   // WPE's common helper accepts a 2D vector. Some package vertices pass their
   // vec4 varying directly and rely on desktop GLSL silently selecting .xy.
   result = result.replace(/\brotateVec2\s*\(\s*([A-Za-z_]\w*)\s*,/g, "rotateVec2($1.xy,");
@@ -699,7 +953,11 @@ function rewriteFragmentInputs(body: string, diagnostics: string[]): string {
   let result = body;
   for (const declaration of declarations) {
     const [full, type, name] = declaration;
-    const assigned = new RegExp("\\b" + name + "\\s*(?:\\.[xyzwrgba]{1,4})?\\s*[-+*/]?=(?![=])").test(result);
+    // A local declaration such as `float timer = ...` shadows the desktop
+    // varying by design. It is not a write to the varying, so do not inject a
+    // same-named mutable copy (which would make GLSL ES redeclare timer).
+    const assignmentsOnly = result.replace(new RegExp("\\b(?:const\\s+)?(?:float|int|uint|bool|vec[234]|mat[234])\\s+" + name + "\\s*=(?!=)", "g"), "");
+    const assigned = new RegExp("\\b" + name + "\\s*(?:\\.[xyzwrgba]{1,4})?\\s*[-+*/]?=(?![=])").test(assignmentsOnly);
     // A bare vec4 use is not evidence of a vec4 -> vec2 truncation: it may
     // be an argument to a vec4 ABI helper (multi-stage-wave's calWaveData is
     // one real example). Only rewrite an explicit vec2 initializer.
@@ -764,12 +1022,14 @@ export function processWpeShader(source: string, options: ProcessWpeShaderOption
   // `sample` is legal in the legacy desktop dialect but reserved in GLSL ES
   // 3.00. Rename the bare identifier before handing the program to WebGL2.
   body = body.replace(/\bsample\b/g, "wpe_sample");
-  body = rewriteStrictEsExpressions(body);
+  // Build combo defines before coercion lowering: a combo such as RESOLUTION
+  // is emitted in the generated header, yet is already an integer operand in
+  // the authored body and must be cast at mixed float arithmetic sites.
+  const defines = buildDefines(combos, uniforms, options.combos, body, diagnostics);
+  body = rewriteStrictEsExpressions(body, defines);
   body = rewriteDesktopVectorConveniences(body);
   body = rewriteDesktopFunctionArgumentCoercions(body);
   if (stage === "fragment") body = rewriteFragmentInputs(body, diagnostics);
-
-  const defines = buildDefines(combos, uniforms, options.combos, body, diagnostics);
 
   const header: string[] = ["#version 300 es", "precision highp float;", "precision highp int;"];
   if (stage === "fragment" && usesFragColor) header.push("layout(location = 0) out vec4 pc_fragColor;");
@@ -789,4 +1049,134 @@ export function processWpeShader(source: string, options: ProcessWpeShaderOption
 /** Sampler uniforms of a processed shader, in declaration order. */
 export function wpeSamplerBindings(processed: ProcessedWpeShader): WpeUniformBinding[] {
   return processed.uniforms.filter((uniform) => uniform.type === "sampler2D");
+}
+
+export type WpeVaryingAbiMismatch = {
+  name: string;
+  vertexType: string;
+  fragmentType: string;
+  resolution: "vertex-unused" | "fragment-unused" | "fragment-narrowed" | "semantic-conflict";
+};
+
+type StageVarying = { declaration: string; type: string; name: string; suffix: string };
+
+function stageVaryings(source: string, qualifier: "in" | "out"): StageVarying[] {
+  // The source still contains #if branches; only the active branch reaches
+  // the driver. Looking at every textual declaration falsely turns an
+  // ordinary NODE_COUNT / GLOBAL_ROTATION permutation into a type conflict.
+  const numericDefines = new Map<string, number>();
+  const stack: { parentActive: boolean; active: boolean; matched: boolean }[] = [];
+  let active = true;
+  const result: StageVarying[] = [];
+  const declaration = new RegExp(
+    "^\\s*(?:flat\\s+)?" + qualifier + "\\s+(?:highp\\s+|mediump\\s+|lowp\\s+)?(\\w+)\\s+(\\w+)(\\s*\\[[^\\]]+\\])?\\s*;\\s*$",
+  );
+  const evaluate = (expression: string) => {
+    const normalized = expression
+      .replace(/defined\s*\(\s*([A-Za-z_]\w*)\s*\)/g, (_match, name: string) => String(numericDefines.has(name) ? 1 : 0))
+      .replace(/\b[A-Za-z_]\w*\b/g, (name) => String(numericDefines.get(name) ?? 0));
+    if (!/^[\d\s()+*/%<>=!&|.\-]+$/.test(normalized)) return false;
+    try { return Boolean(Function(`"use strict"; return (${normalized});`)()); } catch { return false; }
+  };
+  for (const line of source.split("\n")) {
+    const directive = /^\s*#\s*(if|ifdef|ifndef|elif|else|endif|define)\b\s*(.*)$/.exec(line);
+    if (directive) {
+      const [, command, rest] = directive;
+      if (command === "if" || command === "ifdef" || command === "ifndef") {
+        const condition = command === "ifdef" ? numericDefines.has(rest.trim())
+          : command === "ifndef" ? !numericDefines.has(rest.trim()) : evaluate(rest);
+        stack.push({ parentActive: active, active: active && condition, matched: active && condition });
+        active = active && condition;
+      } else if (command === "elif" && stack.length) {
+        const current = stack.at(-1)!;
+        current.active = current.parentActive && !current.matched && evaluate(rest);
+        current.matched ||= current.active;
+        active = current.active;
+      } else if (command === "else" && stack.length) {
+        const current = stack.at(-1)!;
+        current.active = current.parentActive && !current.matched;
+        current.matched ||= current.active;
+        active = current.active;
+      } else if (command === "endif" && stack.length) {
+        stack.pop();
+        active = stack.at(-1)?.active ?? true;
+      } else if (command === "define" && active) {
+        const match = /^([A-Za-z_]\w*)\s+(-?(?:\d+(?:\.\d*)?|\.\d+))\b/.exec(rest);
+        if (match) numericDefines.set(match[1], Number(match[2]));
+        else {
+          const name = /^([A-Za-z_]\w*)\b/.exec(rest)?.[1];
+          if (name) numericDefines.set(name, 1);
+        }
+      }
+      continue;
+    }
+    if (!active) continue;
+    const match = declaration.exec(line);
+    if (match) result.push({ declaration: match[0], type: match[1], name: match[2], suffix: match[3] ?? "" });
+  }
+  return result;
+}
+
+function identifierUseCount(source: string, name: string): number {
+  return (source.match(new RegExp("\\b" + name.replace(/[$()*+.?[\\]^{|}]/g, "\\$&") + "\\b", "g")) ?? []).length;
+}
+
+function vectorWidth(type: string): number | undefined {
+  return /^vec([234])$/.exec(type)?.[1] ? Number(/^vec([234])$/.exec(type)![1]) : undefined;
+}
+
+function varyingOnlyUsesPrefix(source: string, varying: StageVarying, width: number): boolean {
+  const withoutDeclaration = source.replace(varying.declaration, "");
+  const expression = new RegExp("\\b" + varying.name.replace(/[$()*+.?[\\]^{|}]/g, "\\$&") + "\\b(?![\\w])", "g");
+  let match: RegExpExecArray | null;
+  while ((match = expression.exec(withoutDeclaration))) {
+    const suffix = withoutDeclaration.slice(match.index + varying.name.length).match(/^\.([xyzwrgba]{1,4})/)?.[1];
+    if (!suffix) return false;
+    const allowed = width === 2 ? "xy" : width === 3 ? "xyz" : "xyzw";
+    if ([...suffix].some((component) => !allowed.includes(component))) return false;
+  }
+  return true;
+}
+
+/**
+ * Reconcile cross-stage varying declarations after desktop GLSL has been
+ * lowered to ES 3.0. Some official WPE shaders retain a stale, unused varying
+ * declaration in one stage (glitter_prepare is vec2 in the vertex and unused
+ * vec4 in the fragment). WebGL links that with a warning. We may safely strip
+ * the unused declaration; a mismatch used by both stages remains a hard ABI
+ * conflict for the caller to isolate instead of rendering undefined data.
+ */
+export function reconcileWpeVaryingAbi(vertexSource: string, fragmentSource: string): {
+  vertexSource: string;
+  fragmentSource: string;
+  mismatches: WpeVaryingAbiMismatch[];
+} {
+  let vertex = vertexSource;
+  let fragment = fragmentSource;
+  const mismatches: WpeVaryingAbiMismatch[] = [];
+  const fragmentByName = new Map(stageVaryings(fragment, "in").map((varying) => [varying.name, varying]));
+  for (const output of stageVaryings(vertex, "out")) {
+    const input = fragmentByName.get(output.name);
+    if (!input || (output.type === input.type && output.suffix === input.suffix)) continue;
+    if (identifierUseCount(fragment, input.name) === 1) {
+      fragment = fragment.replace(input.declaration, "");
+      mismatches.push({ name: input.name, vertexType: output.type + output.suffix, fragmentType: input.type + input.suffix, resolution: "fragment-unused" });
+      continue;
+    }
+    if (identifierUseCount(vertex, output.name) === 1) {
+      vertex = vertex.replace(output.declaration, "");
+      mismatches.push({ name: output.name, vertexType: output.type + output.suffix, fragmentType: input.type + input.suffix, resolution: "vertex-unused" });
+      continue;
+    }
+    const outputWidth = vectorWidth(output.type);
+    const inputWidth = vectorWidth(input.type);
+    if (outputWidth !== undefined && inputWidth !== undefined && outputWidth < inputWidth && !output.suffix && !input.suffix
+      && varyingOnlyUsesPrefix(fragment, input, outputWidth)) {
+      fragment = fragment.replace(input.declaration, input.declaration.replace(input.type, output.type));
+      mismatches.push({ name: input.name, vertexType: output.type, fragmentType: input.type, resolution: "fragment-narrowed" });
+      continue;
+    }
+    mismatches.push({ name: output.name, vertexType: output.type + output.suffix, fragmentType: input.type + input.suffix, resolution: "semantic-conflict" });
+  }
+  return { vertexSource: vertex, fragmentSource: fragment, mismatches };
 }

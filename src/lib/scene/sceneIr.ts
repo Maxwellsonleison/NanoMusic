@@ -207,6 +207,12 @@ export type ImageNodeIR = {
   compatibility: "fully-supported" | "supported-with-effect-fallback" | "base-layer-only";
   effects: BuiltinEffectIR[];
   sequence?: SpriteSequenceIR;
+  /**
+   * A Puppet retains its MDL mesh, but a `SPRITESHEET` material still selects
+   * a TEXS frame before that mesh samples the atlas.  This is intentionally
+   * separate from the screen-aligned image sequence adapter.
+   */
+  puppetSequence?: SpriteSequenceIR;
   puppetPath?: string;
   /** Named MDAT anchor on the parent Puppet, when the Scene object is attached. */
   puppetAttachment?: string;
@@ -1966,18 +1972,37 @@ export function parseSceneIr(
     const origin = vec3(isRecord(object.origin) ? object.origin.value : object.origin ?? object.position, imageOriginFallback);
     const size = vec2(isRecord(object.size) ? object.size.value : object.size, designSize).map((value) => Math.max(1, value)) as [number, number];
     let sequence = spriteSequence(object);
-    // A Puppet's material may declare SPRITESHEET because its albedo is an
-    // atlas.  That atlas is addressed by the MDL mesh UVs and bone pose, not
-    // by a screen-aligned frame crop.  Never let the generic sprite adapter
-    // replace a declared Puppet mesh.
+    let puppetSequence: SpriteSequenceIR | undefined;
+    // A Puppet's MDL mesh owns the geometry/UV addressing, while a
+    // SPRITESHEET texture transform selects the current TEXS cell.  Keeping
+    // only the first half makes every mesh triangle sample the full atlas.
     if (dependency?.puppetPath && sequence) {
+      puppetSequence = sequence;
       diagnostics.push({
-        code: "PuppetSpriteSequenceIgnored",
+        code: "PuppetSpriteSequenceMapped",
         severity: "warning",
         nodeId: id,
-        message: `节点 ${name ?? id} 同时声明 Puppet 与帧序列；已保留 Puppet 网格并忽略屏幕空间图集裁切。`,
+        message: `节点 ${name ?? id} 同时声明 Puppet 与帧序列；已保留 Puppet 网格，并将帧序列映射为图集纹理变换。`,
       });
       sequence = undefined;
+    }
+    if (dependency?.puppetPath && !puppetSequence && baseMaterial?.spriteSheet) {
+      const texture = baseTexture;
+      if (texture?.animationDiagnostic) {
+        diagnostics.push({
+          code: "PuppetSpriteSheetMetadataInvalid",
+          severity: "warning",
+          nodeId: id,
+          message: `Puppet 节点 ${name ?? id} 的 TEXS 元数据已隔离：${texture.animationDiagnostic}`,
+        });
+      }
+      if (texture?.animation) puppetSequence = textureAnimationSequence(id, name, texture, diagnostics);
+      if (!puppetSequence) diagnostics.push({
+        code: "PuppetSpriteSheetFrameUnavailable",
+        severity: "warning",
+        nodeId: id,
+        message: `Puppet 节点 ${name ?? id} 声明了 SPRITESHEET，但没有可验证的 TEXS 帧数据；保持静态图集采样。`,
+      });
     }
     if (!dependency?.puppetPath && !sequence && baseMaterial?.spriteSheet) {
       const texture = baseTexture;
@@ -2045,6 +2070,7 @@ export function parseSceneIr(
       compatibility,
       effects: mappedBuiltinEffects,
       sequence,
+      puppetSequence,
       puppetPath: dependency?.puppetPath,
       puppetAttachment: typeof object.attachment === "string" && object.attachment.length > 0 ? object.attachment : undefined,
       puppetCropOffset: dependency?.cropOffset,

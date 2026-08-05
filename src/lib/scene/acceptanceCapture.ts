@@ -212,10 +212,14 @@ async function captureTimeSeries(
   runtime.setPlaying(false);
   // Deterministic baseline: rewound clock, cleared history and particle pools
   // make a repeated t=0 reproducible within tolerance.
-  runtime.resetSimulationState();
   const series: Record<string, unknown>[] = [];
   let t0GraphBytes: Uint8Array | undefined;
   for (const t of ACCEPTANCE_TIMES) {
+    // Legacy and graph must seek from the same pristine script/animation
+    // state.  Rendering the legacy side first can legitimately mutate a
+    // stateful SceneScript/puppet, so carrying it into graph would make this
+    // a backend-order test rather than a backend-equivalence test.
+    runtime.resetSimulationState();
     runtime.setRenderBackend("legacy-node-pipeline");
     runtime.renderAtTime(t);
     files.push(await saveArtifact(sceneId, `${prefix}_t${t}_legacy.png`, dataUrlToBytes(canvas.toDataURL("image/png"))));
@@ -237,6 +241,7 @@ async function captureTimeSeries(
         files.push(await saveArtifact(sceneId, `${prefix}_t0_${safeName}.png`, pixelsToPng(dump.pixels, dump.width, dump.height)));
       }
     }
+    runtime.resetSimulationState();
     runtime.setRenderBackend("resource-graph");
     runtime.renderAtTime(t);
     const graphBytes = dataUrlToBytes(canvas.toDataURL("image/png"));

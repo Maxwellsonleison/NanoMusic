@@ -64,6 +64,33 @@ type InputEventVmEntry = {
 type MediaHostField = "title" | "artist" | "album" | "currentLyric" | "playbackState" | "positionText" | "durationText" | "playing" | "progress";
 type RuntimeEntry = CoreEntry | MediaEventEntry | InputEventVmEntry;
 
+type DeterministicEntrySnapshot = {
+  shadowValue: unknown;
+  defaultValue: unknown;
+  scriptProperties?: Record<string, unknown>;
+  moduleState: Record<string, unknown>;
+  lastTick: number;
+  faults: number;
+  disabled: boolean;
+  lifecycleFaults: number;
+  handlerFaults?: Record<string, number | undefined>;
+  hovered?: boolean;
+  pressed?: boolean;
+};
+
+type DeterministicBaseline = {
+  nodeHosts: Map<string, Record<string, unknown>>;
+  sharedState: Record<string, unknown>;
+  entries: Map<RuntimeProperty<unknown>, DeterministicEntrySnapshot>;
+  frameSequence: number;
+  runtimeSeconds: number;
+  frameTimeSeconds: number;
+  date: Date;
+  cursorWorldPosition: [number, number, number];
+  cursorScreenPosition: [number, number];
+  pointerButtons: number;
+};
+
 export type SceneScriptClockMode = "fixed-deterministic" | "render-synchronized";
 
 export type SceneScriptCoreRegistration = {
@@ -682,6 +709,7 @@ export class SceneScriptCoreRuntime {
   private totalFaultEvents = 0;
   private readonly faultCounts = new Map<string, number>();
   private readonly recentFaults: Omit<SceneScriptRuntimeFault, "disabled">[] = [];
+  private deterministicBaseline: DeterministicBaseline | undefined;
 
   constructor(options: { clockMode?: SceneScriptClockMode } = {}) {
     this.clockMode = options.clockMode ?? "fixed-deterministic";
@@ -711,6 +739,87 @@ export class SceneScriptCoreRuntime {
     this.totalFaultEvents = 0;
     this.faultCounts.clear();
     this.recentFaults.length = 0;
+    this.deterministicBaseline = undefined;
+  }
+
+  /**
+   * Capture the post-registration t=0 script state.  A time-series capture
+   * rewinds to this snapshot instead of merely rewinding the scene clock:
+   * module locals, ScriptProperties and layer-host mutations are otherwise
+   * stateful and make a second t=0 draw differ from the first one.
+   */
+  captureDeterministicBaseline() {
+    const cloneRecord = (value: Readonly<Record<string, unknown>>) => Object.fromEntries(
+      Object.entries(value).map(([key, item]) => [key, cloneValue(item)]),
+    );
+    const entries = new Map<RuntimeProperty<unknown>, DeterministicEntrySnapshot>();
+    for (const [property, entry] of this.entries) {
+      entries.set(property, {
+        shadowValue: cloneValue(entry.shadowValue),
+        defaultValue: cloneValue(entry.property.defaultValue),
+        scriptProperties: entry.property.scriptProperties ? cloneRecord(entry.property.scriptProperties) : undefined,
+        moduleState: cloneBoundedModuleState(entry.moduleState),
+        lastTick: entry.lastTick,
+        faults: entry.faults,
+        disabled: entry.disabled,
+        lifecycleFaults: entry.lifecycleFaults,
+        ...("handlerFaults" in entry ? { handlerFaults: { ...entry.handlerFaults } } : {}),
+        ...("hovered" in entry ? { hovered: entry.hovered, pressed: entry.pressed } : {}),
+      });
+    }
+    this.deterministicBaseline = {
+      nodeHosts: new Map([...this.nodeHosts].map(([id, host]) => [id, cloneRecord(host)])),
+      sharedState: cloneRecord(this.sharedState),
+      entries,
+      frameSequence: this.frameSequence,
+      runtimeSeconds: this.latestRuntimeSeconds,
+      frameTimeSeconds: this.latestFrameTimeSeconds,
+      date: new Date(this.latestDate.getTime()),
+      cursorWorldPosition: [...this.cursorWorldPosition],
+      cursorScreenPosition: [...this.cursorScreenPosition],
+      pointerButtons: this.pointerButtons,
+    };
+  }
+
+  /** Restore the baseline recorded by captureDeterministicBaseline(). */
+  restoreDeterministicBaseline() {
+    const baseline = this.deterministicBaseline;
+    if (!baseline) return false;
+    const cloneRecord = (value: Readonly<Record<string, unknown>>) => Object.fromEntries(
+      Object.entries(value).map(([key, item]) => [key, cloneValue(item)]),
+    );
+    this.nodeHosts.clear();
+    for (const [id, host] of baseline.nodeHosts) this.nodeHosts.set(id, cloneRecord(host));
+    for (const key of Object.keys(this.sharedState)) delete this.sharedState[key];
+    Object.assign(this.sharedState, cloneRecord(baseline.sharedState));
+    for (const [property, entry] of this.entries) {
+      const snapshot = baseline.entries.get(property);
+      if (!snapshot) continue;
+      entry.shadowValue = cloneValue(snapshot.shadowValue);
+      entry.property.defaultValue = cloneValue(snapshot.defaultValue);
+      if (snapshot.scriptProperties) entry.property.scriptProperties = cloneRecord(snapshot.scriptProperties);
+      entry.moduleState = cloneBoundedModuleState(snapshot.moduleState);
+      entry.lastTick = snapshot.lastTick;
+      entry.faults = snapshot.faults;
+      entry.disabled = snapshot.disabled;
+      entry.lifecycleFaults = snapshot.lifecycleFaults;
+      if ("handlerFaults" in entry) entry.handlerFaults = { ...(snapshot.handlerFaults ?? {}) };
+      if ("hovered" in entry) {
+        entry.hovered = snapshot.hovered ?? false;
+        entry.pressed = snapshot.pressed ?? false;
+      }
+    }
+    this.frameSequence = baseline.frameSequence;
+    this.latestRuntimeSeconds = baseline.runtimeSeconds;
+    this.latestFrameTimeSeconds = baseline.frameTimeSeconds;
+    this.latestDate = new Date(baseline.date.getTime());
+    this.cursorWorldPosition = [...baseline.cursorWorldPosition];
+    this.cursorScreenPosition = [...baseline.cursorScreenPosition];
+    this.pointerButtons = baseline.pointerButtons;
+    this.totalFaultEvents = 0;
+    this.faultCounts.clear();
+    this.recentFaults.length = 0;
+    return true;
   }
 
   private recordFault(entry: RuntimeEntry, domain: SceneScriptFaultDomain, error: unknown, handler?: string) {

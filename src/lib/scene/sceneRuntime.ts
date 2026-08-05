@@ -475,6 +475,19 @@ function updateRuntimePuppet(puppet: RuntimePuppet, deltaSeconds: number, sceneE
   puppet.positionAttribute.needsUpdate = true;
 }
 
+/** Restore a Puppet's animation cursors and skinned geometry to authored t=0. */
+function resetRuntimePuppet(puppet: RuntimePuppet, userPropertyValues: Readonly<Record<string, unknown>>) {
+  for (const layer of puppet.layers) {
+    layer.clock = {
+      playback: layer.source.initialPlayback === "stopped" ? "stopped" : "running",
+      elapsedSeconds: 0,
+    };
+    layer.consumedAnimationEvents.clear();
+  }
+  puppet.lastAnimationEvents = [];
+  updateRuntimePuppet(puppet, 0, 0, userPropertyValues);
+}
+
 export class SceneRuntime {
   private readonly renderer: THREE.WebGLRenderer;
   private readonly scene = new THREE.Scene();
@@ -991,6 +1004,11 @@ export class SceneRuntime {
       message: `SceneScript 图层查询限制为前 ${sceneQueryDiagnostics.indexedLayers} 层，共 ${sceneQueryDiagnostics.totalLayers} 层；超出部分不暴露给脚本。`,
     });
     this.scriptCore.advance(0, new Date(), this.audioFrame, this.audioIntensity);
+    // Preserve the fully registered, post-init script state as the
+    // deterministic time-series baseline.  Rewinding only elapsedSeconds
+    // leaves module locals and script-owned layer mutations at their t=10
+    // values, which is observably not a t=0 seek.
+    this.scriptCore.captureDeterministicBaseline();
     const scriptHealth = this.scriptCore.runtimeHealth;
     if (scriptHealth.status !== "healthy") {
       const latest = scriptHealth.recentFaults.at(-1);
@@ -1259,17 +1277,18 @@ export class SceneRuntime {
         diagnostics.push({ code: "ScrollEffectChainLimit", severity: "warning", nodeId: node.id, message: `节点 ${node.name ?? node.id} 包含 ${scrollEffects.length} 个 Scroll；当前仅执行第一组。` });
       }
       let nodeTexture = texture;
-      if (node.sequence || scrollEffects.length > 0) {
+      const textureSequence = node.sequence ?? node.puppetSequence;
+      if (textureSequence || scrollEffects.length > 0) {
         nodeTexture = texture.clone();
         nodeTexture.needsUpdate = true;
-        if (node.sequence) {
-          const initialFrame = evaluateSpriteSequenceFrame(node.sequence, 0).frame;
-          const textureSize = node.sequence.textureSize;
+        if (textureSequence) {
+          const initialFrame = evaluateSpriteSequenceFrame(textureSequence, 0).frame;
+          const textureSize = textureSequence.textureSize;
           if (initialFrame && textureSize) {
             nodeTexture.repeat.set(initialFrame.width / textureSize[0], initialFrame.height / textureSize[1]);
             nodeTexture.offset.set(initialFrame.x / textureSize[0], 1 - (initialFrame.y + initialFrame.height) / textureSize[1]);
           } else {
-            nodeTexture.repeat.set(1 / node.sequence.columns, 1 / node.sequence.rows);
+            nodeTexture.repeat.set(1 / textureSequence.columns, 1 / textureSequence.rows);
           }
         }
         if (scrollEffects.length > 0) {
@@ -1279,9 +1298,9 @@ export class SceneRuntime {
         this.textures.add(nodeTexture);
       }
       const image = nodeTexture.image as { width?: number; height?: number } | undefined;
-      const firstSequenceFrame = node.sequence ? evaluateSpriteSequenceFrame(node.sequence, 0).frame : undefined;
-      const imageWidth = firstSequenceFrame?.width ?? (image?.width || node.size[0]) / (node.sequence?.columns ?? 1);
-      const imageHeight = firstSequenceFrame?.height ?? (image?.height || node.size[1]) / (node.sequence?.rows ?? 1);
+      const firstSequenceFrame = textureSequence ? evaluateSpriteSequenceFrame(textureSequence, 0).frame : undefined;
+      const imageWidth = firstSequenceFrame?.width ?? (image?.width || node.size[0]) / (textureSequence?.columns ?? 1);
+      const imageHeight = firstSequenceFrame?.height ?? (image?.height || node.size[1]) / (textureSequence?.rows ?? 1);
       const [planeWidth, planeHeight] = fittedSize(node.size[0], node.size[1], imageWidth, imageHeight, node.fitMode);
       let geometry: THREE.BufferGeometry = new THREE.PlaneGeometry(planeWidth, planeHeight);
       let puppet: RuntimePuppet | undefined;
@@ -2784,7 +2803,11 @@ export class SceneRuntime {
   resetSimulationState() {
     this.elapsedSeconds = 0;
     this.particleSimulationRemainderSeconds = 0;
+    this.scriptCore.restoreDeterministicBaseline();
     this.graphBackend?.resetHistory();
+    for (const node of this.nodes.values()) {
+      if (node.puppet) resetRuntimePuppet(node.puppet, this.userPropertyValues);
+    }
     for (const node of this.particleNodes.values()) this.resetParticleNode(node);
   }
 
@@ -3567,29 +3590,47 @@ export class SceneRuntime {
       let frameOffsetY = 0;
       let frameRepeatX = 1;
       let frameRepeatY = 1;
-      if (node.sequence) {
-        const selected = evaluateSpriteSequenceFrame(node.sequence, this.elapsedSeconds);
-        if (selected.frame && node.sequence.textureSize) {
-          const [textureWidth, textureHeight] = node.sequence.textureSize;
+      const textureSequence = node.sequence ?? node.puppetSequence;
+      if (textureSequence) {
+        const selected = evaluateSpriteSequenceFrame(textureSequence, this.elapsedSeconds);
+        if (selected.frame && textureSequence.textureSize) {
+          const [textureWidth, textureHeight] = textureSequence.textureSize;
           frameRepeatX = selected.frame.width / textureWidth;
           frameRepeatY = selected.frame.height / textureHeight;
           frameOffsetX = selected.frame.x / textureWidth;
           frameOffsetY = 1 - (selected.frame.y + selected.frame.height) / textureHeight;
         } else {
-          const column = selected.index % node.sequence.columns;
-          const row = Math.floor(selected.index / node.sequence.columns);
-          frameRepeatX = 1 / node.sequence.columns;
-          frameRepeatY = 1 / node.sequence.rows;
-          frameOffsetX = column / node.sequence.columns;
-          frameOffsetY = 1 - (row + 1) / node.sequence.rows;
+          const column = selected.index % textureSequence.columns;
+          const row = Math.floor(selected.index / textureSequence.columns);
+          frameRepeatX = 1 / textureSequence.columns;
+          frameRepeatY = 1 / textureSequence.rows;
+          frameOffsetX = column / textureSequence.columns;
+          frameOffsetY = 1 - (row + 1) / textureSequence.rows;
         }
         runtimeNode.texture.repeat.set(frameRepeatX, frameRepeatY);
         runtimeNode.texture.offset.set(frameOffsetX, frameOffsetY);
       }
-      if (runtimeNode.scrollEffect) {
+      // A scroll effect has two deliberately separate implementations while
+      // the dual backend migration is active.  The legacy node pipeline
+      // applies it through Three's texture transform; the resource-graph
+      // backend executes the authored WPE scroll pass.  Applying both makes
+      // the WPE result get sampled a second time with the same offset, which
+      // is especially visible on cropped/static mesh layers and is not a
+      // valid Scene pass contract.
+      //
+      // Keep sequence framing on the texture in both backends.  It selects
+      // the source cell before an effect pass; only the time-varying scroll
+      // offset belongs exclusively to the legacy shortcut.
+      if (runtimeNode.scrollEffect && this.renderBackendId !== "resource-graph") {
         const scroll = evaluateScrollUv(runtimeNode.scrollEffect, this.elapsedSeconds, this.userPropertyValues);
         runtimeNode.texture.repeat.set(scroll.repeat[0] * frameRepeatX, scroll.repeat[1] * frameRepeatY);
         runtimeNode.texture.offset.set(frameOffsetX + scroll.offset[0] * frameRepeatX, frameOffsetY + scroll.offset[1] * frameRepeatY);
+      }
+      if (runtimeNode.mesh.material instanceof THREE.ShaderMaterial && runtimeNode.mesh.material.userData.sceneBaseMaterial === true) {
+        const uvRepeat = runtimeNode.mesh.material.uniforms.uUvRepeat?.value as THREE.Vector2 | undefined;
+        const uvOffset = runtimeNode.mesh.material.uniforms.uUvOffset?.value as THREE.Vector2 | undefined;
+        uvRepeat?.copy(runtimeNode.texture.repeat);
+        uvOffset?.copy(runtimeNode.texture.offset);
       }
       for (const animationMaterial of runtimeNode.animationMaterials) {
         animationMaterial.uniforms.uUvRepeat?.value.set(runtimeNode.texture.repeat.x, runtimeNode.texture.repeat.y);
@@ -5468,6 +5509,8 @@ function createGraphBaseMaterial(
       uMap: { value: map },
       uTint: { value: tint.clone() },
       uOpacity: { value: opacity },
+      uUvRepeat: { value: map.repeat.clone() },
+      uUvOffset: { value: map.offset.clone() },
     },
     vertexShader: `
       varying vec2 vUv;
@@ -5480,9 +5523,11 @@ function createGraphBaseMaterial(
       uniform sampler2D uMap;
       uniform vec3 uTint;
       uniform float uOpacity;
+      uniform vec2 uUvRepeat;
+      uniform vec2 uUvOffset;
       varying vec2 vUv;
       void main() {
-        vec4 albedo = texture2D(uMap, vUv);
+        vec4 albedo = texture2D(uMap, vUv * uUvRepeat + uUvOffset);
         gl_FragColor = vec4(albedo.rgb * uTint, albedo.a * uOpacity);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>

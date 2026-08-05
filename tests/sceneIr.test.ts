@@ -317,7 +317,7 @@ test("maps safe effects and sprite-sheet metadata without executing scripts", ()
   assert.equal(evaluateProperty(node.opacity, 100), 0.7);
 });
 
-test("keeps a material-declared Puppet atlas in mesh space instead of enabling the sprite adapter", () => {
+test("keeps a material-declared Puppet atlas in mesh space while preserving its texture frame selection", () => {
   const puppetManifest = {
     assets: [{ path: "materials/c010_idle00.tex", texture: { width: 4190, height: 7200 } }],
     dependencies: {
@@ -342,8 +342,9 @@ test("keeps a material-declared Puppet atlas in mesh space instead of enabling t
   assert.equal(node.kind, "image");
   if (node.kind !== "image") return;
   assert.equal(node.sequence, undefined);
+  assert.deepEqual(node.puppetSequence, { columns: 10, rows: 8, frameCount: 80, fps: 30, loop: true });
   assert.equal(node.puppetPath, "models/c010_idle00_puppet.mdl");
-  assert.ok(ir.diagnostics.some((diagnostic) => diagnostic.code === "PuppetSpriteSequenceIgnored"));
+  assert.ok(ir.diagnostics.some((diagnostic) => diagnostic.code === "PuppetSpriteSequenceMapped"));
 });
 
 test("preserves bounded Puppet animation layer controls for the runtime", () => {

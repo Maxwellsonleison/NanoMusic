@@ -96,6 +96,7 @@ test("recognises only explicit Wallpaper Engine utility sampler defaults", () =>
   assert.equal(builtinWpeSamplerDefault("util/white"), "white");
   assert.equal(builtinWpeSamplerDefault(".\\util\\noise"), "noise");
   assert.equal(builtinWpeSamplerDefault("util/clouds_256"), "clouds_256");
+  assert.equal(builtinWpeSamplerDefault("util/perlin_256"), "perlin_256");
   assert.equal(builtinWpeSamplerDefault("materials/masks/noise.tex"), undefined);
   assert.equal(builtinWpeSamplerDefault(undefined), undefined);
 });
@@ -532,7 +533,7 @@ test("an unsupported image blend drops only its node and preserves SceneColor fo
   const scene = parseSceneIr({
     general: { orthogonalprojection: { width: 320, height: 180 } },
     objects: [
-      { id: "base", image: "models/base.json", size: "320 180", colorBlendMode: 30 },
+      { id: "base", image: "models/base.json", size: "320 180", colorBlendMode: 33 },
       { id: "top", image: "models/base.json", size: "320 180" },
     ],
   }, twoNodeManifest);

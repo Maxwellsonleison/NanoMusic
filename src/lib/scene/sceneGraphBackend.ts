@@ -5,7 +5,7 @@ import type { RuntimeProperty } from "./sceneIr";
 import type { RenderExecutionEvent, RenderPassAdapter, SceneRenderExecutor } from "./sceneRenderExecutor.ts";
 import type { RenderGraphIR, RenderPassIR, RenderResourceIR } from "./sceneRenderGraph.ts";
 import { createGraphRenderTarget } from "./sceneColorBoundary.ts";
-import { harvestWpeCombos, processWpeShader } from "./sceneShaderProcess.ts";
+import { harvestWpeCombos, processWpeShader, reconcileWpeVaryingAbi, WPE_COMMON_BLENDING_H } from "./sceneShaderProcess.ts";
 import type { WpeUniformBinding } from "./sceneShaderProcess.ts";
 
 export type SceneRenderBackendId = "legacy-node-pipeline" | "resource-graph";
@@ -104,6 +104,32 @@ export type ResourceGraphBackendHost = {
   sceneLights?(): readonly SceneLightInput[];
 };
 
+/**
+ * Read the already-evaluated layer tint from the legacy runtime material.
+ * Image effects replace MeshBasicMaterial with ShaderMaterial, but retain the
+ * same layer colour/opacity ABI through `uTint` and `uOpacity`.  The graph
+ * must consume that state rather than re-evaluating properties on a parallel
+ * code path.
+ */
+export function evaluatedLayerTintOpacity(
+  material: THREE.Material | undefined,
+  fallbackColor: readonly [number, number, number],
+  fallbackOpacity: number,
+) {
+  if (material instanceof THREE.MeshBasicMaterial) return { color: material.color, opacity: material.opacity };
+  if (material instanceof THREE.ShaderMaterial) {
+    const tint = material.uniforms.uTint?.value;
+    const opacity = material.uniforms.uOpacity?.value;
+    if (tint instanceof THREE.Color) {
+      return { color: tint, opacity: typeof opacity === "number" && Number.isFinite(opacity) ? opacity : fallbackOpacity };
+    }
+  }
+  return {
+    color: new THREE.Color(fallbackColor[0], fallbackColor[1], fallbackColor[2]),
+    opacity: fallbackOpacity,
+  };
+}
+
 type Handle = { kind: "texture"; texture: THREE.Texture } | { kind: "target"; target: THREE.WebGLRenderTarget };
 
 const handleTexture = (handle: Handle | undefined): THREE.Texture | undefined => handle === undefined
@@ -151,11 +177,12 @@ const wpeSamplerIndex = (name: string) => {
  * this allow-list deliberately closed: package paths and virtual framebuffers
  * must still resolve from the render graph and fail honestly when absent.
  */
-export function builtinWpeSamplerDefault(path: string | undefined): "white" | "noise" | "clouds_256" | undefined {
+export function builtinWpeSamplerDefault(path: string | undefined): "white" | "noise" | "clouds_256" | "perlin_256" | undefined {
   const normalized = path?.replaceAll("\\", "/").replace(/^\.\//, "").toLowerCase();
   if (normalized === "util/white") return "white";
   if (normalized === "util/noise") return "noise";
   if (normalized === "util/clouds_256") return "clouds_256";
+  if (normalized === "util/perlin_256") return "perlin_256";
   return undefined;
 }
 
@@ -281,6 +308,25 @@ export function wpeFailureFallback(
 }
 
 /**
+ * Chooses the fallback at one concrete pass of an effect after the effect has
+ * already failed atomically.  A framebuffer-driven effect commonly has two
+ * distinct domains: its preparation passes generate an overlay and must turn
+ * transparent on failure, while its final combine pass explicitly samples
+ * `previous` and must preserve that image.  Applying the generator fallback
+ * to both domains erases an otherwise valid layer (instead of merely losing
+ * the unavailable overlay).
+ */
+export function wpeFailureFallbackForPass(
+  effectFallback: "transparent" | "passthrough",
+  hasExplicitPreviousComposite: boolean,
+  originalInputAvailable: boolean,
+): "transparent" | "passthrough" {
+  return effectFallback === "transparent" && hasExplicitPreviousComposite && originalInputAvailable
+    ? "passthrough"
+    : effectFallback;
+}
+
+/**
  * NanoMusic deliberately supplies silence for embedded Wallpaper Engine audio.
  * Do not execute an arbitrary SceneScript just to discover this.  The narrow
  * pattern below is the canonical audio-gated property form: it registers an
@@ -368,29 +414,17 @@ export class ResourceGraphBackend {
     },
     vertexShader: "varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position, 1.0); }",
     fragmentShader: `
+      ${WPE_COMMON_BLENDING_H}
       varying vec2 vUv;
       uniform sampler2D uSceneColor;
       uniform sampler2D uLayerColor;
       uniform int uBlendMode;
-      vec3 colorBurn(vec3 backdrop, vec3 source) {
-        return max(vec3(0.0), vec3(1.0) - (vec3(1.0) - backdrop) / max(source, vec3(0.000001)));
-      }
-      vec3 colorDodge(vec3 backdrop, vec3 source) {
-        return min(vec3(1.0), backdrop / max(vec3(1.0) - source, vec3(0.000001)));
-      }
       void main() {
         vec4 backdrop = texture2D(uSceneColor, vUv);
         vec4 source = texture2D(uLayerColor, vUv);
-        vec3 blended = source.rgb;
-        if (uBlendMode == 1) blended = min(backdrop.rgb, source.rgb);
-        if (uBlendMode == 2) blended = backdrop.rgb * source.rgb;
-        if (uBlendMode == 3) blended = colorBurn(backdrop.rgb, source.rgb);
-        if (uBlendMode == 6) blended = vec3(1.0) - (vec3(1.0) - backdrop.rgb) * (vec3(1.0) - source.rgb);
-        if (uBlendMode == 7) blended = colorDodge(backdrop.rgb, source.rgb);
-        if (uBlendMode == 31) blended = min(vec3(1.0), backdrop.rgb + source.rgb);
-        float alpha = source.a + backdrop.a * (1.0 - source.a);
-        vec3 premultiplied = blended * source.a + backdrop.rgb * backdrop.a * (1.0 - source.a);
-        gl_FragColor = vec4(alpha > 0.000001 ? premultiplied / alpha : vec3(0.0), alpha);
+        // Exact effectpassthrough ABI: SceneColor alpha survives the blend;
+        // the layer alpha is ApplyBlending's opacity, not source-over alpha.
+        gl_FragColor = vec4(ApplyBlending(uBlendMode, backdrop.rgb, source.rgb, source.a), backdrop.a);
       }
     `,
     blending: THREE.NoBlending,
@@ -582,6 +616,8 @@ export class ResourceGraphBackend {
             uMap: { value: texture },
             uTint: { value: new THREE.Color(1, 1, 1) },
             uOpacity: { value: 1 },
+            uUvRepeat: { value: new THREE.Vector2(1, 1) },
+            uUvOffset: { value: new THREE.Vector2(0, 0) },
           },
           vertexShader: sourceMaterial.vertexShader,
           fragmentShader: sourceMaterial.fragmentShader,
@@ -603,6 +639,21 @@ export class ResourceGraphBackend {
         (material.uniforms.uTint.value as THREE.Color).copy(sourceUniforms.uTint.value as THREE.Color);
       }
       if (material.uniforms.uOpacity && sourceUniforms.uOpacity) material.uniforms.uOpacity.value = sourceUniforms.uOpacity.value;
+      // A direct atlas texture keeps the source material's TEXS transform.
+      // An effect result is already node-local, so the original atlas crop
+      // must not be applied a second time to its render target.
+      const usesSourceAtlas = sourceUniforms.uMap?.value === texture;
+      const repeat = material.uniforms.uUvRepeat?.value as THREE.Vector2 | undefined;
+      const offset = material.uniforms.uUvOffset?.value as THREE.Vector2 | undefined;
+      if (usesSourceAtlas) {
+        const sourceRepeat = sourceUniforms.uUvRepeat?.value as THREE.Vector2 | undefined;
+        const sourceOffset = sourceUniforms.uUvOffset?.value as THREE.Vector2 | undefined;
+        repeat?.copy(sourceRepeat ?? new THREE.Vector2(1, 1));
+        offset?.copy(sourceOffset ?? new THREE.Vector2(0, 0));
+      } else {
+        repeat?.set(1, 1);
+        offset?.set(0, 0);
+      }
       return material;
     }
     return this.layerMaterial;
@@ -833,6 +884,16 @@ export class ResourceGraphBackend {
         this.wpeProgramErrors.set(pass.id, "shader-preprocess-failed:empty-source");
         continue;
       }
+      const varyingAbi = reconcileWpeVaryingAbi(processedVertex.source, processedFragment.source);
+      const semanticVaryingConflict = varyingAbi.mismatches.find((mismatch) => mismatch.resolution === "semantic-conflict");
+      if (semanticVaryingConflict) {
+        this.wpeProgramErrors.set(pass.id, `varying-type-mismatch:${semanticVaryingConflict.name}:${semanticVaryingConflict.vertexType}/${semanticVaryingConflict.fragmentType}`);
+        this.debugStates.push({ passId: pass.id, varyingAbi: varyingAbi.mismatches });
+        continue;
+      }
+      if (varyingAbi.mismatches.length > 0) {
+        this.debugStates.push({ passId: pass.id, varyingAbi: varyingAbi.mismatches });
+      }
       const key = `${vertex}\u0000${fragment}\u0000${JSON.stringify(effectiveCombos)}`;
       const cached = this.wpeProgramsByKey.get(key);
       if (cached) {
@@ -843,8 +904,8 @@ export class ResourceGraphBackend {
       for (const uniform of [...processedVertex.uniforms, ...processedFragment.uniforms]) uniforms.set(uniform.name, uniform);
       const material = new THREE.RawShaderMaterial({
         uniforms: Object.fromEntries([...uniforms.values()].map((uniform) => [uniform.name, { value: this.wpeUniformDefault(uniform) }])),
-        vertexShader: processedVertex.source.replace(/^\s*#version\s+300\s+es\s*/i, ""),
-        fragmentShader: processedFragment.source.replace(/^\s*#version\s+300\s+es\s*/i, ""),
+        vertexShader: varyingAbi.vertexSource.replace(/^\s*#version\s+300\s+es\s*/i, ""),
+        fragmentShader: varyingAbi.fragmentSource.replace(/^\s*#version\s+300\s+es\s*/i, ""),
         glslVersion: THREE.GLSL3,
         blending: THREE.NoBlending,
         depthTest: false,
@@ -1266,6 +1327,31 @@ export class ResourceGraphBackend {
     this.drawnResources.add(output);
   }
 
+  /**
+   * Effect-local framebuffer passes may honestly become transparent, whereas
+   * a later combine pass with an authored `previous` bind has a valid image
+   * to preserve.  Resolve that immutable effect input here rather than using
+   * the immediately preceding generated target (which is deliberately
+   * transparent after a generator failure).
+   */
+  private applyEffectFailureFallback(
+    pass: RenderPassIR,
+    target: THREE.WebGLRenderTarget,
+    inputChain: ChainState | undefined,
+    effectFallback: "transparent" | "passthrough",
+  ): { fallback: "transparent" | "passthrough"; preservedPrevious: boolean } {
+    const hasExplicitPreviousComposite = pass.originalEffectInput !== undefined
+      && pass.binds?.some((bind) => bind.resourceId === pass.originalEffectInput) === true;
+    const originalInput = hasExplicitPreviousComposite
+      ? this.resolveChain(pass.originalEffectInput)
+      : undefined;
+    const fallback = wpeFailureFallbackForPass(effectFallback, hasExplicitPreviousComposite, originalInput !== undefined);
+    this.applyWpeFailureFallback(pass.output!, target, fallback === "passthrough" && originalInput
+      ? originalInput
+      : inputChain, fallback);
+    return { fallback, preservedPrevious: fallback === "passthrough" && originalInput !== undefined };
+  }
+
   private drawFullscreen(material: THREE.ShaderMaterial, target: THREE.WebGLRenderTarget, clear: unknown) {
     const renderer = this.host.renderer;
     const quad = this.fullscreenScene.children[0] as THREE.Mesh;
@@ -1312,7 +1398,7 @@ export class ResourceGraphBackend {
     const key = `__nanomusic_builtin_${builtin}`;
     const existing = this.samplerTextures.get(key);
     if (existing) return { texture: existing, origin: `builtin:util/${builtin}` };
-    const size = builtin === "clouds_256" ? 256 : builtin === "noise" ? 64 : 1;
+    const size = builtin === "clouds_256" || builtin === "perlin_256" ? 256 : builtin === "noise" ? 64 : 1;
     const data = new Uint8Array(size * size * 4);
     // A fixed xorshift stream makes utility textures stable across reset and
     // capture runs. They are data textures, not color-managed images.
@@ -1324,7 +1410,12 @@ export class ResourceGraphBackend {
       const value = builtin === "white" ? 255 : state >>> 24;
       const offset = pixel * 4;
       data[offset] = value;
-      data[offset + 1] = value;
+      if (builtin === "perlin_256") {
+        state ^= state << 13;
+        state ^= state >>> 17;
+        state ^= state << 5;
+        data[offset + 1] = state >>> 24;
+      } else data[offset + 1] = value;
       data[offset + 2] = value;
       data[offset + 3] = 255;
     }
@@ -1814,10 +1905,10 @@ export class ResourceGraphBackend {
         }
         const effectKey = `${pass.nodeId ?? ""}:${pass.effectInstanceIndex ?? ""}`;
         if (this.failedEffectKeys.has(effectKey)) {
-          const fallback = this.failedEffectFallbacks.get(effectKey) ?? "transparent";
-          this.applyWpeFailureFallback(pass.output, target, inputChain, fallback);
+          const effectFallback = this.failedEffectFallbacks.get(effectKey) ?? "transparent";
+          const { fallback, preservedPrevious } = this.applyEffectFailureFallback(pass, target, inputChain, effectFallback);
           this.atomicSkippedPassIds.add(pass.id);
-          record({ skipped: "effect-atomic-failure", effectKey, fallback, replayedFallback: true });
+          record({ skipped: "effect-atomic-failure", effectKey, fallback, effectFallback, preservedPrevious, replayedFallback: true });
           return;
         }
         const result = this.executeWpeShader(pass, target, inputChain);
@@ -1835,7 +1926,7 @@ export class ResourceGraphBackend {
             this.wpeProgramHasFramebufferSampler(pass.id),
           );
           this.failedEffectFallbacks.set(effectKey, fallback);
-          this.applyWpeFailureFallback(pass.output, target, inputChain, fallback);
+          const applied = this.applyEffectFailureFallback(pass, target, inputChain, fallback);
           this.skippedKinds.add("wpe-shader");
           const failure = {
             effectKey,
@@ -1855,7 +1946,7 @@ export class ResourceGraphBackend {
               sampler: result.failedSampler?.name ?? result.error,
             };
           }
-          record({ error: result.error, fallback, shaderPaths: pass.sourceShaderPaths, wpeBindings: result.bindings });
+          record({ error: result.error, fallback: applied.fallback, effectFallback: fallback, preservedPrevious: applied.preservedPrevious, shaderPaths: pass.sourceShaderPaths, wpeBindings: result.bindings });
           return;
         }
         this.chainByResource.set(pass.output, { texture: target.texture, color: [1, 1, 1], alpha: 1 });
@@ -1899,28 +1990,44 @@ export class ResourceGraphBackend {
           height: target.height,
         } as RenderResourceIR);
         try {
+          const sourceMaterial = sourceMesh.material as THREE.Material | undefined;
+          // A colorBlend node still uses its authored base material (normally
+          // genericimage2) before effectpassthrough combines it with
+          // SceneColor.  Rendering only a MeshBasic map loses genericimage2's
+          // g_Color4 path; alpha-mask assets then contribute black RGB even
+          // though their evaluated tint is correct.
+          const graphLayerMaterial = this.graphFinalMaterial(pass.nodeId!, sourceMaterial ?? this.layerMaterial, layerChain.texture);
           let mesh = this.layerMeshes.get(pass.nodeId!);
           if (!mesh || mesh.geometry !== sourceMesh.geometry) {
-            mesh = new THREE.Mesh(sourceMesh.geometry, this.layerMaterial);
+            mesh = new THREE.Mesh(sourceMesh.geometry, graphLayerMaterial);
             mesh.matrixAutoUpdate = false;
             mesh.matrixWorldAutoUpdate = false;
+            // Puppet vertices move outside their reference-pose bounds. The
+            // runtime disables culling on those meshes, but this isolated
+            // color-blend draw owns a fresh mesh. Preserve that evaluated
+            // contract or a valid animated layer can be rejected before its
+            // material/blend pass ever runs.
+            mesh.frustumCulled = sourceMesh.frustumCulled;
             this.layerMeshes.set(pass.nodeId!, mesh);
             this.layerScene.add(mesh);
           }
           for (const other of this.layerMeshes.values()) other.visible = other === mesh;
-          mesh.material = this.layerMaterial;
+          mesh.material = graphLayerMaterial;
           mesh.matrix.copy(sourceMesh.matrixWorld);
           mesh.matrixWorld.copy(sourceMesh.matrixWorld);
-          this.layerMaterial.map = this.feedbackSafeSource(layerChain.texture, layerTarget, pass.id);
-          const sourceMaterial = sourceMesh.material as THREE.MeshBasicMaterial | undefined;
-          if (sourceMaterial?.isMeshBasicMaterial) {
-            this.layerMaterial.color.copy(sourceMaterial.color);
-            this.layerMaterial.opacity = sourceMaterial.opacity;
-          } else {
-            this.layerMaterial.color.setRGB(layerChain.color[0], layerChain.color[1], layerChain.color[2]);
-            this.layerMaterial.opacity = layerChain.alpha;
+          const safeLayerTexture = this.feedbackSafeSource(layerChain.texture, layerTarget, pass.id);
+          const evaluatedLayer = evaluatedLayerTintOpacity(sourceMaterial, layerChain.color, layerChain.alpha);
+          if (graphLayerMaterial instanceof THREE.MeshBasicMaterial) {
+            graphLayerMaterial.map = safeLayerTexture;
+            graphLayerMaterial.color.copy(evaluatedLayer.color);
+            graphLayerMaterial.opacity = evaluatedLayer.opacity;
+          } else if (graphLayerMaterial instanceof THREE.ShaderMaterial) {
+            if (graphLayerMaterial.uniforms.uMap) graphLayerMaterial.uniforms.uMap.value = safeLayerTexture;
+            const tint = graphLayerMaterial.uniforms.uTint?.value;
+            if (tint instanceof THREE.Color) tint.copy(evaluatedLayer.color);
+            if (graphLayerMaterial.uniforms.uOpacity) graphLayerMaterial.uniforms.uOpacity.value = evaluatedLayer.opacity;
           }
-          this.layerMaterial.blending = THREE.NormalBlending;
+          graphLayerMaterial.blending = THREE.NormalBlending;
           const renderer = this.host.renderer;
           renderer.setRenderTarget(layerTarget);
           renderer.setClearColor(0x000000, 0);
@@ -1929,6 +2036,20 @@ export class ResourceGraphBackend {
           renderer.autoClear = false;
           renderer.render(this.layerScene, this.designCamera);
           renderer.autoClear = previousAutoClear;
+
+          // `color-blend` has two writes: the authored layer is first drawn
+          // into an isolated transparent target, then effectpassthrough
+          // combines that target with SceneColor.  The latter is a graph
+          // resource and is already dumped as `scene:color:N`, but the former
+          // is deliberately transient.  Preserve it only for an explicitly
+          // selected pass dump so a colour/alpha mismatch can be assigned to
+          // one of those two writes instead of guessed from the final image.
+          const dumpSelected = this.passDumpNodeIds?.includes(pass.nodeId ?? "")
+            || this.passDumpResourcePrefixes?.some((prefix) => (pass.output ?? "").startsWith(prefix)) === true
+            || (!this.passDumpNodeIds?.length && !this.passDumpResourcePrefixes?.length);
+          if (this.recordPassDumps && dumpSelected && pass.output) {
+            this.captureFrameDump({ ...pass, output: `${pass.output}:layer` }, layerTarget);
+          }
 
           this.colorBlendMaterial.uniforms.uSceneColor.value = this.feedbackSafeSource(sceneTexture, target, pass.id);
           this.colorBlendMaterial.uniforms.uLayerColor.value = layerTarget.texture;
@@ -1939,6 +2060,9 @@ export class ResourceGraphBackend {
           record({
             drewLayer: true,
             blendMode: pass.colorBlendMode,
+            sourceMaterialType: sourceMaterial?.type,
+            appliedTint: evaluatedLayer.color.toArray(),
+            appliedOpacity: evaluatedLayer.opacity,
             sceneTexture: this.textureInfo(sceneTexture),
             layerTexture: this.textureInfo(layerChain.texture),
             matrixElements: [...sourceMesh.matrixWorld.elements].map((value) => Math.round(value * 1000) / 1000),
@@ -2199,14 +2323,10 @@ export class ResourceGraphBackend {
         // Composite-time tint/opacity: prefer the mesh material's per-frame
         // evaluated values (covers script/timeline/user bindings uniformly);
         // the alias-chain factors are the fallback for non-basic materials.
-        if (sourceMaterial instanceof THREE.MeshBasicMaterial && graphMaterial instanceof THREE.MeshBasicMaterial) {
-          graphMaterial.color.copy(sourceMaterial.color);
-          graphMaterial.opacity = sourceMaterial.opacity;
-        } else {
-          if (graphMaterial instanceof THREE.MeshBasicMaterial) {
-            graphMaterial.color.setRGB(layerChain.color[0], layerChain.color[1], layerChain.color[2]);
-            graphMaterial.opacity = layerChain.alpha;
-          }
+        if (graphMaterial instanceof THREE.MeshBasicMaterial) {
+          const evaluatedLayer = evaluatedLayerTintOpacity(sourceMaterial, layerChain.color, layerChain.alpha);
+          graphMaterial.color.copy(evaluatedLayer.color);
+          graphMaterial.opacity = evaluatedLayer.opacity;
         }
         // Mirrors configureBlendMode in sceneRuntime: additive uses additive
         // factors, everything else uses standard source-over.

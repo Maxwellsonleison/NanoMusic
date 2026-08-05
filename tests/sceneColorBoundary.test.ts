@@ -3,7 +3,7 @@ import test from "node:test";
 import * as THREE from "three";
 
 import { createGraphRenderTarget, FINAL_COMPOSITE_DECODE_CACHE_KEY, injectFinalCompositeSrgbDecode, requiresSceneColorConversion, sceneColorConversionConstants } from "../src/lib/scene/sceneColorBoundary.ts";
-import { GRAPH_BACKEND_PASS_KINDS, inferWpeNodeCount, regionCaptureUv, summarizeRgbaSpatialProbe, unimplementedPassFallback, wpeFailureFallback } from "../src/lib/scene/sceneGraphBackend.ts";
+import { evaluatedLayerTintOpacity, GRAPH_BACKEND_PASS_KINDS, inferWpeNodeCount, regionCaptureUv, summarizeRgbaSpatialProbe, unimplementedPassFallback, wpeFailureFallback, wpeFailureFallbackForPass } from "../src/lib/scene/sceneGraphBackend.ts";
 
 test("presentation decode is injected exactly once with an explicit toggle", () => {
   const shader = {
@@ -68,6 +68,13 @@ test("a missing auxiliary sampler still isolates a framebuffer-driven generator"
   assert.equal(wpeFailureFallback({ property: "textbuffer" }, true, true), "transparent");
 });
 
+test("a failed generator preserves previous at its explicit terminal composite", () => {
+  assert.equal(wpeFailureFallbackForPass("transparent", false, true), "transparent");
+  assert.equal(wpeFailureFallbackForPass("transparent", true, false), "transparent");
+  assert.equal(wpeFailureFallbackForPass("transparent", true, true), "passthrough");
+  assert.equal(wpeFailureFallbackForPass("passthrough", true, true), "passthrough");
+});
+
 test("an unavailable procedural generator is transparent while processors retain their input", () => {
   assert.equal(unimplementedPassFallback("procedural-worley"), "transparent");
   assert.equal(unimplementedPassFallback("spin"), "passthrough");
@@ -91,6 +98,16 @@ test("compiler-gated standard WPE profiles execute through the generic graph ABI
 
 test("verified image-level color blend is admitted as an explicit scene ping-pong pass", () => {
   assert.equal(GRAPH_BACKEND_PASS_KINDS.has("color-blend"), true);
+});
+
+test("effect-backed layers preserve SceneRuntime's evaluated tint at the graph boundary", () => {
+  const material = new THREE.ShaderMaterial({
+    uniforms: { uTint: { value: new THREE.Color(0.49412, 0.06667, 0.05098) }, uOpacity: { value: 0.75 } },
+  });
+  const state = evaluatedLayerTintOpacity(material, [1, 1, 1], 1);
+  assert.deepEqual(state.color.toArray().map((value) => Number(value.toFixed(5))), [0.49412, 0.06667, 0.05098]);
+  assert.equal(state.opacity, 0.75);
+  material.dispose();
 });
 
 test("region capture UV maps the design-space quad into scene UV and clamps", () => {
