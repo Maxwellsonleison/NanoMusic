@@ -161,6 +161,8 @@ export type ParticlePresetIR = {
   size: [number, number];
   velocity: [[number, number, number], [number, number, number]];
   color: [[number, number, number], [number, number, number]];
+  /** Authored initializer alpha. This multiplies alpha-fade at runtime. */
+  alpha: [number, number];
   hsvColor?: { hue: [number, number]; saturation: [number, number]; value: [number, number] };
   emitterOrigin: [number, number, number];
   emitterDistance: [number, number];
@@ -282,12 +284,16 @@ export type ParticleNodeIR = {
   parentId?: string;
   visible: RuntimeProperty<boolean>;
   position: RuntimeProperty<[number, number, number]>;
+  scale: RuntimeProperty<[number, number, number]>;
+  rotation: RuntimeProperty<[number, number, number]>;
   zIndex: number;
   presetPath: string;
   textureId?: string;
   fallbackShape: "soft-circle" | "soft-trail" | "skip";
   blendMode: "normal" | "translucent" | "additive";
   spawnMode: "independent" | "event-follow";
+  /** Object-level particle modifiers multiply, rather than replace, preset values. */
+  instanceOverride: { alpha: number; color: [number, number, number]; count: number };
   sequence?: { frameCount: number; columns: number; rows: number; fps: number; mode: "sequence" | "random-frame" };
   /** Preserved genericparticle material interface. The graph compiler, not
    * the runtime, decides whether this exact shader/sampler contract is safe. */
@@ -1147,11 +1153,36 @@ function particleSpriteSequence(
   textureId: string | undefined,
   textureWidth: number,
   textureHeight: number,
+  textureChannelLayout: string | undefined,
   sequenceMultiplier: unknown,
-): { sequence?: ParticleNodeIR["sequence"]; inferredFromAspect: boolean } {
-  if ((animationMode !== "sequence" && animationMode !== "randomframe") || textureWidth <= 0 || textureHeight <= 0) {
-    return { inferredFromAspect: false };
+): { sequence?: ParticleNodeIR["sequence"]; inferredFromAspect: boolean; inferredImplicitGrid: boolean; unsafeAtlas: boolean } {
+  const declaresFrames = animationMode === "sequence" || animationMode === "randomframe";
+  if (!declaresFrames) {
+    // Some first-party particle textures are packed, single-channel alpha
+    // atlases although their preset deliberately has no playback mode.  The
+    // engine chooses one shape at particle birth rather than animating the
+    // entire sheet.  Admit only the regular 8×8 R8 contract: it is a real
+    // texture interface (not a path/name exception), and avoids rendering all
+    // 64 cells inside each sprite as a visible matrix.
+    const implicitEightByEight = textureChannelLayout === "r"
+      && textureWidth === textureHeight
+      && textureWidth >= 512
+      && textureWidth <= 4096
+      && textureWidth % 8 === 0
+      && textureWidth / 8 >= 64;
+    return implicitEightByEight
+      ? {
+        sequence: { frameCount: 64, columns: 8, rows: 8, fps: 1, mode: "random-frame" },
+        inferredFromAspect: false,
+        inferredImplicitGrid: true,
+        unsafeAtlas: false,
+      }
+      : { inferredFromAspect: false, inferredImplicitGrid: false, unsafeAtlas: false };
   }
+  // A declared frame animation with no exact texture grid must never degrade
+  // to sampling the complete atlas as one sprite. That creates moving
+  // square/icon matrices instead of a particle animation.
+  if (textureWidth <= 0 || textureHeight <= 0) return { inferredFromAspect: false, inferredImplicitGrid: false, unsafeAtlas: true };
   const explicitMatch = textureId?.match(/(?:spritesheet|sheet)[-_]?(\d+)|[-_](\d+)[a-z]*\.tex$/i);
   const explicitCount = Math.floor(finite(explicitMatch?.[1] ?? explicitMatch?.[2], 0));
   let frameCount = explicitCount;
@@ -1166,7 +1197,7 @@ function particleSpriteSequence(
     const rawAspect = Math.max(textureWidth, textureHeight) / Math.min(textureWidth, textureHeight);
     const integralAspect = Math.round(rawAspect);
     if (integralAspect <= 1 || integralAspect > 128 || Math.abs(rawAspect - integralAspect) > 0.001) {
-      return { inferredFromAspect: false };
+      return { inferredFromAspect: false, inferredImplicitGrid: false, unsafeAtlas: true };
     }
     frameCount = integralAspect;
     columns = textureWidth > textureHeight ? frameCount : 1;
@@ -1183,6 +1214,8 @@ function particleSpriteSequence(
       mode: animationMode === "randomframe" ? "random-frame" : "sequence",
     },
     inferredFromAspect,
+    inferredImplicitGrid: false,
+    unsafeAtlas: false,
   };
 }
 
@@ -1323,6 +1356,7 @@ function particlePreset(source: unknown): ParticlePresetIR | undefined {
   const size = namedRecord(source.initializer, "sizerandom");
   const velocity = namedRecord(source.initializer, "velocityrandom");
   const color = namedRecord(source.initializer, "colorrandom");
+  const alpha = namedRecord(source.initializer, "alpharandom");
   const hsvColor = namedRecord(source.initializer, "hsvcolorrandom");
   const rotations = namedRecords(source.initializer, "rotationrandom");
   const rotation = rotations.find((item) => item.min !== undefined || item.max !== undefined) ?? rotations[0];
@@ -1358,6 +1392,7 @@ function particlePreset(source: unknown): ParticlePresetIR | undefined {
     size: sizeRange,
     velocity: [boundedVec3(velocityMin, [0, -20, 0], 10_000), boundedVec3(velocityMax, [0, -40, 0], 10_000)],
     color: [boundedVec3(color?.min, [255, 255, 255], 255), boundedVec3(color?.max, [255, 255, 255], 255)],
+    alpha: boundedPair(alpha?.min, alpha?.max, [1, 1], 0, 1),
     hsvColor: hsvColor ? {
       hue: boundedPair(hsvColor.huemin, hsvColor.huemax, [0, 1], 0, 1),
       saturation: boundedPair(hsvColor.saturationmin, hsvColor.saturationmax, [1, 1], 0, 1),
@@ -1544,6 +1579,30 @@ function isVerifiedGenericImage2Version2Base(pass: NonNullable<SceneManifest["de
 }
 
 /**
+ * A common MDLV0013 Puppet base material uses genericimage2 VERSION=2 with
+ * the exact three-sampler Lighting profile: albedo, normal and alpha/mask.
+ * The Runtime can already render the albedo through the authored MDL mesh,
+ * which is materially safer than dropping the whole animated character or
+ * drawing the raw atlas as a screen rectangle.  This admits only that exact
+ * profile and is used only for Puppet meshes; normal-map lighting remains a
+ * declared future capability rather than a hidden approximation.
+ */
+function isVerifiedGenericImage2Version2PuppetLightingBase(pass: NonNullable<SceneManifest["dependencies"]["materials"][number]["passes"]>[number] | undefined) {
+  if (!pass || !/^genericimage2$/i.test(pass.shader ?? "") || Array.isArray(pass.combos)) return false;
+  if (pass.textures.length !== 3 || Object.keys(pass.constants ?? {}).length !== 0) return false;
+  const textureSlots = pass.textures.map((texture) => texture.slot.trim().toLocaleLowerCase());
+  if (textureSlots[0] !== "pass0[0]" || textureSlots[1] !== "pass0[1]" || textureSlots[2] !== "pass0[2]") return false;
+  const combos = pass.combos ?? {};
+  const version = Object.entries(combos).find(([name]) => name.trim().toLocaleLowerCase() === "version")?.[1];
+  const lighting = Object.entries(combos).find(([name]) => name.trim().toLocaleLowerCase() === "lighting")?.[1];
+  if (Number(version) !== 2 || Number(lighting) !== 1) return false;
+  return Object.entries(combos)
+    .filter(([, value]) => value !== false && value !== 0 && value !== "0" && value !== null && value !== undefined)
+    .map(([name]) => name.trim().toLocaleLowerCase())
+    .every((name) => name === "version" || name === "lighting");
+}
+
+/**
  * The static runtime is allowed to flatten only a genuine one-texture raster
  * material.  A pass's first sampler is often an R8/RG mask, a normal map, or
  * a previous render target; showing it as an opaque image is worse than
@@ -1553,13 +1612,15 @@ function directRasterFailure(
   material: SceneManifest["dependencies"]["materials"][number] | undefined,
   texture: SceneTextureDescriptor | undefined,
   hasDecodedDisplay: boolean,
+  allowPuppetLightingBase = false,
 ) {
   if (!material) return "缺少材质依赖";
   const passes = material.passes;
   if (passes && passes.length !== 1) return `材质包含 ${passes.length} 个 Pass，需要渲染图`;
   const pass = passes?.[0];
   if (pass?.target) return `材质 Pass 输出到 ${pass.target}，需要临时渲染目标`;
-  if (pass && pass.textures.length !== 1) return `材质 Pass 绑定了 ${pass.textures.length} 张纹理，不能安全降级为单图层`;
+  const verifiedPuppetLightingBase = allowPuppetLightingBase && isVerifiedGenericImage2Version2PuppetLightingBase(pass);
+  if (pass && pass.textures.length !== 1 && !verifiedPuppetLightingBase) return `材质 Pass 绑定了 ${pass.textures.length} 张纹理，不能安全降级为单图层`;
   // A combo changes a base shader variant.  Until that variant has an
   // explicit executor adapter, preserving only the first sampler can expose
   // an atlas or data texture as a visible layer (for example GENERICIMAGE2's
@@ -1569,6 +1630,7 @@ function directRasterFailure(
   const unmappedCombos = materialComboNames(pass?.combos).filter((combo) => {
     const normalized = combo.toLocaleLowerCase();
     if (normalized === "spritesheet") return false;
+    if (verifiedPuppetLightingBase && (normalized === "version" || normalized === "lighting")) return false;
     return !(verifiedGenericImage2Version2 && normalized === "version");
   });
   if (isUnlitGenericLightingReflectionPreview(pass)) unmappedCombos.length = 0;
@@ -1735,8 +1797,24 @@ export function parseSceneIr(
       const animationMode = String(presetRecord.animationmode ?? "").toLowerCase();
       const textureWidth = textureAsset?.texture?.width ?? 0;
       const textureHeight = textureAsset?.texture?.height ?? 0;
-      const particleSequence = particleSpriteSequence(animationMode, textureId, textureWidth, textureHeight, presetRecord.sequencemultiplier);
+      const particleSequence = particleSpriteSequence(
+        animationMode,
+        textureId,
+        textureWidth,
+        textureHeight,
+        textureAsset?.texture?.channelLayout,
+        presetRecord.sequencemultiplier,
+      );
       const sequence = particleSequence.sequence;
+      if (particleSequence.unsafeAtlas) {
+        diagnostics.push({
+          code: "ParticleSequenceAtlasUnsupported",
+          severity: "warning",
+          nodeId: id,
+          message: `粒子节点 ${name ?? id} 声明 ${animationMode} 图集，但 TEX ${textureWidth}×${textureHeight} 没有可验证的帧网格；已隔离，避免把整张图集绘制为移动方块。`,
+        });
+        return { kind: "unsupported", id, name, sourceType, reason: "Declared particle frame atlas has no verified grid metadata." };
+      }
       if (particleSequence.inferredFromAspect && sequence) {
         diagnostics.push({
           code: "ParticleSequenceGridInferred",
@@ -1745,7 +1823,16 @@ export function parseSceneIr(
           message: `粒子节点 ${name ?? id} 的 ${animationMode} 图集已按 TEX ${textureWidth}×${textureHeight} 推导为 ${sequence.columns}×${sequence.rows}、${sequence.frameCount} 帧。`,
         });
       }
+      if (particleSequence.inferredImplicitGrid && sequence) {
+        diagnostics.push({
+          code: "ParticleImplicitR8AtlasMapped",
+          severity: "warning",
+          nodeId: id,
+          message: `粒子节点 ${name ?? id} 的 R8 TEX ${textureWidth}×${textureHeight} 已按已验证的 8×8 静态随机帧 Atlas 映射；每个粒子出生时选择一个雾形。`,
+        });
+      }
       if (!textureId) diagnostics.push({ code: "ParticleTextureUnresolved", severity: "warning", nodeId: id, message: `粒子节点 ${name ?? id} 未解析到 Sprite TEX，将使用软圆点降级。` });
+      const instanceOverride = isRecord(object.instanceoverride) ? object.instanceoverride : {};
       return {
         kind: "particle",
         id,
@@ -1753,12 +1840,19 @@ export function parseSceneIr(
         parentId,
         visible: runtimeProperty(object.visible, true, (value, fallback) => typeof value === "boolean" ? value : fallback),
         position: runtimeProperty(object.position ?? object.origin, vec3(object.origin ?? object.position, parentId ? [0, 0, 0] : [designSize[0] / 2, designSize[1], 0]), vec3),
+        scale: runtimeProperty(object.scale, [1, 1, 1], vec3),
+        rotation: runtimeProperty(object.angles ?? object.rotation, [0, 0, 0], vec3),
         zIndex: index,
         presetPath,
         textureId,
         fallbackShape: particleFallbackShape(textureId, preset),
         blendMode: particleMaterial?.blendMode === "additive" ? "additive" : particleMaterial?.blendMode === "translucent" ? "translucent" : "normal",
         spawnMode: "independent",
+        instanceOverride: {
+          alpha: Math.min(8, Math.max(0, finite(instanceOverride.alpha, 1))),
+          color: boundedVec3(instanceOverride.colorn ?? instanceOverride.color, [1, 1, 1], 8),
+          count: Math.min(100, Math.max(0, finite(instanceOverride.count, 1))),
+        },
         sequence,
         material: particleMaterialInterface(particleMaterial, textureAssetByPath),
         preset,
@@ -1923,7 +2017,16 @@ export function parseSceneIr(
     }
     const baseTextureAsset = textureAssetByPath.get(textureId.toLocaleLowerCase());
     const baseTexture = baseTextureAsset?.texture;
-    const baseRasterFailure = directRasterFailure(baseMaterial, baseTexture, Boolean(baseTextureAsset?.debugPreviews?.some((path) => /(?:display\.png|embedded\.(?:png|jpe?g|gif))$/i.test(path))));
+    // Only real MDL-backed Puppet nodes may preserve the verified three-sampler
+    // genericimage2 lighting base. A plane using the same material would expose
+    // its albedo atlas rather than its authored mesh geometry.
+    const isPuppetMesh = typeof dependency?.puppetPath === "string" && dependency.puppetPath.length > 0;
+    const baseRasterFailure = directRasterFailure(
+      baseMaterial,
+      baseTexture,
+      Boolean(baseTextureAsset?.debugPreviews?.some((path) => /(?:display\.png|embedded\.(?:png|jpe?g|gif))$/i.test(path))),
+      isPuppetMesh,
+    );
     const mappedBuiltinEffects = builtinEffects(object, id, diagnostics);
     if (baseMaterial?.passes?.some((pass) => isUnlitGenericLightingReflectionPreview(pass))) {
       diagnostics.push({
@@ -1941,6 +2044,14 @@ export function parseSceneIr(
         message: `节点 ${name ?? id} 的单纹理 genericimage2 VERSION=2 已映射为标准 BaseTexture Pass。`,
       });
     }
+    if (isPuppetMesh && baseMaterial?.passes?.some((pass) => isVerifiedGenericImage2Version2PuppetLightingBase(pass))) {
+      diagnostics.push({
+        code: "PuppetGenericImage2LightingBasePreview",
+        severity: "warning",
+        nodeId: id,
+        message: `节点 ${name ?? id} 的 genericimage2 VERSION=2/LIGHTING=1 三采样基础材质已保留 Puppet 网格与 albedo；normal/mask 光照将由后续 Material Pass 实现。`,
+      });
+    }
     // A Puppet's base pass is geometry-addressed by MDL UVs, so a verified
     // single RGBA generic base material remains safe to render even when a
     // later, optional effect material has no adapter yet. This does not expose
@@ -1952,7 +2063,6 @@ export function parseSceneIr(
     // Manifest extractors use `null` for ordinary image nodes with no MDL.
     // Treating that value as a Puppet identity accidentally permitted their
     // pre-effect atlas through the Puppet-only exception.
-    const isPuppetMesh = typeof dependency?.puppetPath === "string" && dependency.puppetPath.length > 0;
     const preserveVerifiedPuppetBase = isPuppetMesh && baseRasterFailure === undefined;
     const requiredShaderFailure = requiredNodeShaderFailure(dependency, materialByPath, manifest?.dependencies.effects, mappedBuiltinEffects);
     const rasterFailure = (preserveVerifiedPuppetBase ? undefined : requiredShaderFailure)
@@ -2122,16 +2232,40 @@ export function parseSceneIr(
       const animationMode = String(childPresetRecord.animationmode ?? "").toLowerCase();
       const textureWidth = textureAsset?.texture?.width ?? 0;
       const textureHeight = textureAsset?.texture?.height ?? 0;
-      const particleSequence = particleSpriteSequence(animationMode, textureId, textureWidth, textureHeight, childPresetRecord.sequencemultiplier);
+      const particleSequence = particleSpriteSequence(
+        animationMode,
+        textureId,
+        textureWidth,
+        textureHeight,
+        textureAsset?.texture?.channelLayout,
+        childPresetRecord.sequencemultiplier,
+      );
       const sequence = particleSequence.sequence;
       const childId = `${parent.id}:particle-child:${depth}:${childIndex}`;
       const childName = childPath.split("/").at(-1)?.replace(/\.json$/i, "") ?? childId;
+      if (particleSequence.unsafeAtlas) {
+        diagnostics.push({
+          code: "ParticleSequenceAtlasUnsupported",
+          severity: "warning",
+          nodeId: childId,
+          message: `粒子子系统 ${childPath} 声明 ${animationMode} 图集，但 TEX ${textureWidth}×${textureHeight} 没有可验证的帧网格；已隔离，避免把整张图集绘制为移动方块。`,
+        });
+        return;
+      }
       if (particleSequence.inferredFromAspect && sequence) {
         diagnostics.push({
           code: "ParticleSequenceGridInferred",
           severity: "warning",
           nodeId: childId,
           message: `粒子子系统 ${childPath} 的 ${animationMode} 图集已按 TEX ${textureWidth}×${textureHeight} 推导为 ${sequence.columns}×${sequence.rows}、${sequence.frameCount} 帧。`,
+        });
+      }
+      if (particleSequence.inferredImplicitGrid && sequence) {
+        diagnostics.push({
+          code: "ParticleImplicitR8AtlasMapped",
+          severity: "warning",
+          nodeId: childId,
+          message: `粒子子系统 ${childPath} 的 R8 TEX ${textureWidth}×${textureHeight} 已按已验证的 8×8 静态随机帧 Atlas 映射。`,
         });
       }
       const child: ParticleNodeIR = {
@@ -2141,12 +2275,15 @@ export function parseSceneIr(
         parentId: parent.id,
         visible: parent.visible,
         position: { kind: "constant", value: [0, 0, 0] },
+        scale: { kind: "constant", value: [1, 1, 1] },
+        rotation: { kind: "constant", value: [0, 0, 0] },
         zIndex: parent.zIndex + (childIndex + 1) / 1_000,
         presetPath: childPath,
         textureId,
         fallbackShape: particleFallbackShape(textureId, childPreset),
         blendMode: particleMaterial?.blendMode === "additive" ? "additive" : particleMaterial?.blendMode === "translucent" ? "translucent" : "normal",
         spawnMode: relation === "eventfollow" ? "event-follow" : "independent",
+        instanceOverride: { alpha: 1, color: [1, 1, 1], count: 1 },
         sequence,
         material: particleMaterialInterface(particleMaterial, textureAssetByPath),
         preset: childPreset,

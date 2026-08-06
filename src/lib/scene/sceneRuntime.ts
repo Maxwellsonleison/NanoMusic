@@ -201,7 +201,9 @@ function puppetAtlasController(
 
 type RuntimeParticleNode = {
   source: ParticleNodeIR;
-  points: THREE.Points<THREE.BufferGeometry, THREE.ShaderMaterial>;
+  /** An instanced quad mesh. `points` is retained as the runtime field name
+   * for the graph/legacy composition interface, not as a PointSprite claim. */
+  points: THREE.Mesh<THREE.InstancedBufferGeometry, THREE.ShaderMaterial>;
   positions: Float32Array<ArrayBuffer>;
   basePositions: Float32Array<ArrayBuffer>;
   velocities: Float32Array<ArrayBuffer>;
@@ -216,6 +218,7 @@ type RuntimeParticleNode = {
   angularVelocities: Float32Array<ArrayBuffer>;
   alphaFrequencies: Float32Array<ArrayBuffer>;
   alphaPhases: Float32Array<ArrayBuffer>;
+  baseAlphas: Float32Array<ArrayBuffer>;
   sizeFrequencies: Float32Array<ArrayBuffer>;
   sizePhases: Float32Array<ArrayBuffer>;
   frameSeeds: Float32Array<ArrayBuffer>;
@@ -223,6 +226,9 @@ type RuntimeParticleNode = {
   stretches: Float32Array<ArrayBuffer>;
   activeCount: number;
   spawnAccumulator: number;
+  colorDirty: boolean;
+  frameDirty: boolean;
+  stretchDirty: boolean;
   /** Per-system deterministic PRNG state. Acceptance seeks reproduce the
    * exact same particle field after reset, not a merely similar random one. */
   randomState: number;
@@ -660,6 +666,15 @@ export class SceneRuntime {
   private debugRoot = new THREE.Group();
   private frameHandle: number | undefined;
   private lastFrameTime: number | undefined;
+  /**
+   * Browser presentation cadence, deliberately separate from the graph
+   * backend's CPU submission time.  `requestAnimationFrame` is the earliest
+   * reliable place to see a missed frame caused by either CPU work, GPU queue
+   * pressure, or WebView scheduling.  Keep a bounded rolling window so a
+   * one-off shader compilation during load cannot taint a later diagnosis.
+   */
+  private readonly framePacingIntervalsMs: number[] = [];
+  private lastFramePacingMs = 0;
   private elapsedSeconds = 0;
   /** See `setPuppetPlaybackMode`; always `full` outside targeted acceptance. */
   private puppetPlaybackMode: PuppetPlaybackMode = "full";
@@ -2116,6 +2131,7 @@ export class SceneRuntime {
       designSize: () => this.designSize,
       nodeTexture: (nodeId) => this.nodes.get(nodeId)?.texture,
       nodeMesh: (nodeId) => this.nodes.get(nodeId)?.mesh ?? this.generatedNodes.get(nodeId)?.mesh,
+      nodeIsPuppet: (nodeId) => this.nodes.get(nodeId)?.puppet !== undefined,
       particlePoints: (nodeId) => this.particleNodes.get(nodeId)?.points,
       registerTarget: (target) => { this.renderTargets.add(target); },
       userPropertyValues: () => this.userPropertyValues,
@@ -2793,6 +2809,12 @@ export class SceneRuntime {
   setRenderBackend(id: SceneRenderBackendId): boolean {
     if (id === "resource-graph" && !this.graphBackend) return false;
     this.renderBackendId = id;
+    // A backend switch is an explicit request to show the other renderer.
+    // It must submit one frame even when the music-driven scene loop is
+    // paused; otherwise dev diagnostics can misleadingly report zero graph
+    // frames after an accepted switch.
+    this.render(true);
+    this.startLoop();
     return true;
   }
 
@@ -2814,15 +2836,46 @@ export class SceneRuntime {
   graphBackendStatus() {
     return this.graphBackend
       ? {
+        activeBackend: this.renderBackendId,
         events: this.graphBackend.executionEvents,
         unimplementedKinds: this.graphBackend.unimplementedKinds,
         passStates: this.graphBackend.passDebugStates,
         effectFailure: this.graphBackend.effectFailure,
         effectFailures: this.graphBackend.effectFailures,
         gpuMemory: this.graphBackend.gpuMemory,
+        frameTiming: this.graphBackend.frameTiming,
+        gpuTiming: this.graphBackend.gpuTiming,
+        framePacing: this.framePacing,
         criticalOutputCoverage: this.graphBackend.criticalOutputCoverage,
       }
       : undefined;
+  }
+
+  /** Recent requestAnimationFrame cadence, independent from render CPU cost. */
+  private get framePacing(): Record<string, number> {
+    const samples = this.framePacingIntervalsMs;
+    if (samples.length === 0) return {
+      lastIntervalMs: 0,
+      meanIntervalMs: 0,
+      p95IntervalMs: 0,
+      peakIntervalMs: 0,
+      over20Ms: 0,
+      over33Ms: 0,
+      samples: 0,
+    };
+    const sorted = [...samples].sort((left, right) => left - right);
+    const mean = samples.reduce((sum, value) => sum + value, 0) / samples.length;
+    const percentileIndex = Math.min(sorted.length - 1, Math.ceil(sorted.length * 0.95) - 1);
+    const round = (value: number) => Math.round(value * 100) / 100;
+    return {
+      lastIntervalMs: round(this.lastFramePacingMs),
+      meanIntervalMs: round(mean),
+      p95IntervalMs: round(sorted[percentileIndex]),
+      peakIntervalMs: round(sorted.at(-1) ?? 0),
+      over20Ms: samples.filter((value) => value > 20).length,
+      over33Ms: samples.filter((value) => value > 33).length,
+      samples: samples.length,
+    };
   }
 
   /** Current user-property snapshot driving visibility and material evaluation. */
@@ -2861,6 +2914,12 @@ export class SceneRuntime {
   /** Records compact per-pass report probes without retaining full PNG dumps. */
   setGraphPassProbeRecording(enabled: boolean) {
     if (this.graphBackend) this.graphBackend.recordPassProbes = enabled;
+  }
+
+  /** Enables lightweight CPU-side attribution for the current graph frame.
+   * This is an interactive diagnosis switch, never enabled for normal play. */
+  setGraphPassProfiling(enabled: boolean) {
+    if (this.graphBackend) this.graphBackend.profilePasses = enabled;
   }
 
   /**
@@ -3514,12 +3573,23 @@ export class SceneRuntime {
     this.lastFrameTime = undefined;
   }
 
+  private recordFramePacing(intervalMs: number) {
+    if (!Number.isFinite(intervalMs) || intervalMs < 0) return;
+    this.lastFramePacingMs = intervalMs;
+    this.framePacingIntervalsMs.push(intervalMs);
+    // Four seconds at 60Hz is enough to expose sustained frame misses while
+    // retaining a compact, current diagnostic in the console/status report.
+    if (this.framePacingIntervalsMs.length > 240) this.framePacingIntervalsMs.shift();
+  }
+
   private readonly tick = (now: number) => {
     this.frameHandle = undefined;
     if (!this.playing || document.hidden) return;
     let delta = 0;
     if (this.lastFrameTime !== undefined) {
-      delta = Math.min(0.1, Math.max(0, (now - this.lastFrameTime) / 1000));
+      const intervalMs = Math.max(0, now - this.lastFrameTime);
+      this.recordFramePacing(intervalMs);
+      delta = Math.min(0.1, intervalMs / 1000);
       this.elapsedSeconds += delta;
       if (this.audioProvider && this.audioIntensity > 0) this.audioFrame = this.audioProvider(delta);
     } else if (this.audioProvider && this.audioIntensity > 0) {
@@ -3787,7 +3857,11 @@ export class SceneRuntime {
     for (const runtimeParticle of this.particleNodes.values()) {
       runtimeParticle.points.visible = evaluateProperty(runtimeParticle.source.visible, this.elapsedSeconds, this.userPropertyValues);
       const position = evaluateProperty(runtimeParticle.source.position, this.elapsedSeconds, this.userPropertyValues);
+      const scale = evaluateProperty(runtimeParticle.source.scale, this.elapsedSeconds, this.userPropertyValues);
+      const rotation = evaluateProperty(runtimeParticle.source.rotation, this.elapsedSeconds, this.userPropertyValues);
       runtimeParticle.points.position.set(position[0], position[1], position[2]);
+      runtimeParticle.points.scale.set(scale[0], scale[1], scale[2]);
+      runtimeParticle.points.rotation.set(rotation[0], rotation[1], rotation[2]);
     }
     if (deltaSeconds > 0) this.advanceParticleSimulation(deltaSeconds);
   }
@@ -3964,19 +4038,33 @@ export class SceneRuntime {
     const angularVelocities = new Float32Array(count);
     const alphaFrequencies = new Float32Array(count);
     const alphaPhases = new Float32Array(count);
+    const baseAlphas = new Float32Array(count);
     const sizeFrequencies = new Float32Array(count);
     const sizePhases = new Float32Array(count);
     const frameSeeds = new Float32Array(count);
     const frames = new Float32Array(count);
     const stretches = new Float32Array(count);
-    const geometry = new THREE.BufferGeometry();
-    geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
-    geometry.setAttribute("particleColor", new THREE.BufferAttribute(colors, 3));
-    geometry.setAttribute("particleSize", new THREE.BufferAttribute(sizes, 1));
-    geometry.setAttribute("particleAlpha", new THREE.BufferAttribute(alphas, 1));
-    geometry.setAttribute("particleRotation", new THREE.BufferAttribute(rotations, 1));
-    geometry.setAttribute("particleFrame", new THREE.BufferAttribute(frames, 1));
-    geometry.setAttribute("particleStretch", new THREE.BufferAttribute(stretches, 1));
+    const geometry = new THREE.InstancedBufferGeometry();
+    // One unit quad per instance. Authored particle size lives in design
+    // space, so large fog is no longer constrained by WebGL PointSprite caps.
+    geometry.setAttribute("position", new THREE.Float32BufferAttribute([
+      -0.5, -0.5, 0,
+       0.5, -0.5, 0,
+       0.5,  0.5, 0,
+      -0.5,  0.5, 0,
+    ], 3));
+    geometry.setAttribute("uv", new THREE.Float32BufferAttribute([
+      0, 0, 1, 0, 1, 1, 0, 1,
+    ], 2));
+    geometry.setIndex([0, 1, 2, 0, 2, 3]);
+    geometry.setAttribute("particlePosition", new THREE.InstancedBufferAttribute(positions, 3));
+    geometry.setAttribute("particleColor", new THREE.InstancedBufferAttribute(colors, 3));
+    geometry.setAttribute("particleSize", new THREE.InstancedBufferAttribute(sizes, 1));
+    geometry.setAttribute("particleAlpha", new THREE.InstancedBufferAttribute(alphas, 1));
+    geometry.setAttribute("particleRotation", new THREE.InstancedBufferAttribute(rotations, 1));
+    geometry.setAttribute("particleFrame", new THREE.InstancedBufferAttribute(frames, 1));
+    geometry.setAttribute("particleStretch", new THREE.InstancedBufferAttribute(stretches, 1));
+    geometry.instanceCount = 0;
     const materialOverbrightValue = Number(source.material?.constants.ui_editor_properties_overbright ?? 1);
     const materialOverbright = Number.isFinite(materialOverbrightValue) ? Math.max(0, materialOverbrightValue) : 1;
     const material = new THREE.ShaderMaterial({
@@ -3998,6 +4086,7 @@ export class SceneRuntime {
         uTrailMode: { value: source.preset.renderer.kind === "sprite-trail" || source.fallbackShape === "soft-trail" ? 1 : 0 },
       },
       vertexShader: `
+        attribute vec3 particlePosition;
         attribute vec3 particleColor;
         attribute float particleSize;
         attribute float particleAlpha;
@@ -4009,17 +4098,26 @@ export class SceneRuntime {
         varying float vRotation;
         varying float vFrame;
         varying float vStretch;
-        varying float vPointSize;
+        varying float vFootprintPixels;
+        varying vec2 vSpriteUv;
         uniform float uViewportScale;
+        uniform float uTrailMode;
         void main() {
           vColor = particleColor;
           vAlpha = particleAlpha;
           vRotation = particleRotation;
           vFrame = particleFrame;
           vStretch = particleStretch;
-          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-          vPointSize = clamp(particleSize * max(1.0, particleStretch) * uViewportScale, 1.0, 192.0);
-          gl_PointSize = vPointSize;
+          float trailStretch = mix(1.0, max(1.0, particleStretch), uTrailMode);
+          vec2 local = position.xy;
+          local.x *= trailStretch;
+          float cosine = cos(particleRotation);
+          float sine = sin(particleRotation);
+          local = mat2(cosine, -sine, sine, cosine) * local;
+          vec3 world = particlePosition + vec3(local * particleSize, 0.0);
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(world, 1.0);
+          vFootprintPixels = particleSize * trailStretch * uViewportScale;
+          vSpriteUv = uv;
         }
       `,
       fragmentShader: `
@@ -4028,7 +4126,8 @@ export class SceneRuntime {
         varying float vRotation;
         varying float vFrame;
         varying float vStretch;
-        varying float vPointSize;
+        varying float vFootprintPixels;
+        varying vec2 vSpriteUv;
         uniform float uBrightness;
         uniform sampler2D uMap;
         uniform sampler2D uNormalMap;
@@ -4041,12 +4140,8 @@ export class SceneRuntime {
         uniform vec2 uAtlasGrid;
         uniform float uTrailMode;
         void main() {
-          float distanceToCenter = length(gl_PointCoord - vec2(0.5));
-          vec2 centered = gl_PointCoord - vec2(0.5);
-          float cosine = cos(vRotation);
-          float sine = sin(vRotation);
-          vec2 rotated = mat2(cosine, -sine, sine, cosine) * centered + vec2(0.5);
-          vec2 spriteUv = mix(rotated, vec2(rotated.x, (rotated.y - 0.5) * max(1.0, vStretch) + 0.5), uTrailMode);
+          float distanceToCenter = length(vSpriteUv - vec2(0.5));
+          vec2 spriteUv = vSpriteUv;
           if (uTrailMode > 0.5 && (spriteUv.x < 0.0 || spriteUv.x > 1.0 || spriteUv.y < 0.0 || spriteUv.y > 1.0)) discard;
           float circleEdge = 1.0 - smoothstep(0.28, 0.5, distanceToCenter);
           float trailSide = 1.0 - smoothstep(0.32, 0.5, abs(spriteUv.y - 0.5) * 2.0);
@@ -4077,7 +4172,7 @@ export class SceneRuntime {
             // small authored rain normals stay visible, while high material
             // values cannot turn a local particle into a full-screen warp.
             float displacementPixels = min(
-              vPointSize * authoredAmount * ${PARTICLE_REFRACTION_RESPONSE.toFixed(1)},
+              vFootprintPixels * authoredAmount * ${PARTICLE_REFRACTION_RESPONSE.toFixed(1)},
               ${MAX_PARTICLE_REFRACTION_PIXELS.toFixed(1)}
             );
             vec2 displacementUv = vec2(displacementPixels) / max(uViewport, vec2(1.0));
@@ -4092,10 +4187,14 @@ export class SceneRuntime {
       depthWrite: false,
     });
     configureBlendMode(material, source.blendMode);
-    const points = new THREE.Points(geometry, material);
+    const points = new THREE.Mesh(geometry, material);
     points.name = source.name ?? source.id;
     const position = evaluateProperty(source.position, 0, this.userPropertyValues);
+    const scale = evaluateProperty(source.scale, 0, this.userPropertyValues);
+    const rotation = evaluateProperty(source.rotation, 0, this.userPropertyValues);
     points.position.set(position[0], position[1], position[2]);
+    points.scale.set(scale[0], scale[1], scale[2]);
+    points.rotation.set(rotation[0], rotation[1], rotation[2]);
     points.visible = evaluateProperty(source.visible, 0, this.userPropertyValues);
     points.renderOrder = source.zIndex;
     points.frustumCulled = false;
@@ -4116,6 +4215,7 @@ export class SceneRuntime {
       angularVelocities,
       alphaFrequencies,
       alphaPhases,
+      baseAlphas,
       sizeFrequencies,
       sizePhases,
       frameSeeds,
@@ -4123,6 +4223,9 @@ export class SceneRuntime {
       stretches,
       activeCount: 0,
       spawnAccumulator: 0,
+      colorDirty: true,
+      frameDirty: true,
+      stretchDirty: true,
       randomState: particleSeed(source.id),
     };
     this.resetParticleNode(runtime);
@@ -4133,22 +4236,31 @@ export class SceneRuntime {
    * by initial load and renderAtTime's deterministic rewind. */
   private resetParticleNode(node: RuntimeParticleNode) {
     const { preset } = node.source;
-    const averageLifetime = (preset.lifetime[0] + preset.lifetime[1]) / 2;
-    const prewarmSeconds = Math.min(preset.prewarmSeconds, averageLifetime);
     node.randomState = particleSeed(node.source.id);
-    node.activeCount = node.source.spawnMode === "event-follow"
-      ? 0
-      : Math.min(preset.maxCount, Math.ceil(preset.rate * prewarmSeconds));
+    node.activeCount = 0;
     node.spawnAccumulator = 0;
-    for (let index = 0; index < node.activeCount; index += 1) {
-      this.spawnParticle(node, index, nextParticleRandom(node) * prewarmSeconds);
+    node.colorDirty = true;
+    node.frameDirty = true;
+    node.stretchDirty = true;
+    node.points.geometry.instanceCount = 0;
+    // Prewarm must use exactly the same spawn, integration, fade and recycle
+    // path as a live frame. Randomly assigning an initial age creates the
+    // right count but the wrong positions/density, especially for fog.
+    if (node.source.spawnMode !== "event-follow" && preset.prewarmSeconds > 0) {
+      const previousVisible = node.points.visible;
+      node.points.visible = true;
+      const fixedStep = 1 / 60;
+      const fullSteps = Math.floor(preset.prewarmSeconds / fixedStep + 1e-8);
+      for (let index = 0; index < fullSteps; index += 1) this.updateParticles(fixedStep, node);
+      const remainder = preset.prewarmSeconds - fullSteps * fixedStep;
+      if (remainder > 1e-8) this.updateParticles(remainder, node);
+      node.points.visible = previousVisible;
     }
-    node.points.geometry.setDrawRange(0, node.activeCount);
     // `resetSimulationState` mutates the CPU-side typed arrays after this
     // geometry has already been uploaded.  Without these flags Three keeps
     // the t=10 VBO contents for the repeated t=0 draw, making the graph
     // capture non-deterministic even though the PRNG state was rewound.
-    for (const name of ["position", "particleColor", "particleSize", "particleAlpha", "particleRotation", "particleFrame", "particleStretch"]) {
+    for (const name of ["particlePosition", "particleColor", "particleSize", "particleAlpha", "particleRotation", "particleFrame", "particleStretch"]) {
       const attribute = node.points.geometry.getAttribute(name) as THREE.BufferAttribute | undefined;
       if (attribute) attribute.needsUpdate = true;
     }
@@ -4190,6 +4302,9 @@ export class SceneRuntime {
     node.frameSeeds[index] = node.source.sequence ? Math.floor(random() * node.source.sequence.frameCount) : 0;
     node.frames[index] = node.frameSeeds[index];
     node.stretches[index] = 1;
+    node.colorDirty = true;
+    node.frameDirty = true;
+    node.stretchDirty = true;
     const hsv = preset.hsvColor ? hsvToRgb(
       randomBetween(preset.hsvColor.hue[0], preset.hsvColor.hue[1], random),
       randomBetween(preset.hsvColor.saturation[0], preset.hsvColor.saturation[1], random),
@@ -4202,20 +4317,23 @@ export class SceneRuntime {
       node.basePositions[offset + axis] = emitter + velocity * age;
       node.positions[offset + axis] = node.basePositions[offset + axis];
       const colorAttribute = node.points.geometry.getAttribute("particleColor") as THREE.BufferAttribute;
-      colorAttribute.array[offset + axis] = hsv?.[axis] ?? randomBetween(preset.color[0][axis], preset.color[1][axis], random) / 255;
+      const presetColor = hsv?.[axis] ?? randomBetween(preset.color[0][axis], preset.color[1][axis], random) / 255;
+      colorAttribute.array[offset + axis] = presetColor * node.source.instanceOverride.color[axis];
     }
     const sizeAttribute = node.points.geometry.getAttribute("particleSize") as THREE.BufferAttribute;
     const alphaAttribute = node.points.geometry.getAttribute("particleAlpha") as THREE.BufferAttribute;
     const stretchAttribute = node.points.geometry.getAttribute("particleStretch") as THREE.BufferAttribute;
     node.baseSizes[index] = randomBetween(preset.size[0], preset.size[1], random);
+    node.baseAlphas[index] = randomBetween(preset.alpha[0], preset.alpha[1], random) * node.source.instanceOverride.alpha;
     sizeAttribute.array[index] = node.baseSizes[index];
     alphaAttribute.array[index] = 0;
     stretchAttribute.array[index] = 1;
   }
 
-  private updateParticles(deltaSeconds: number) {
+  private updateParticles(deltaSeconds: number, onlyNode?: RuntimeParticleNode) {
     const motionRate = 1 + this.audioIntensity * this.audioFrame.energy * 0.12;
-    for (const node of this.particleNodes.values()) {
+    const nodes: Iterable<RuntimeParticleNode> = onlyNode ? [onlyNode] : this.particleNodes.values();
+    for (const node of nodes) {
       const { preset } = node.source;
       if (!node.points.visible) continue;
       let attractorTarget: THREE.Vector3 | undefined;
@@ -4223,7 +4341,7 @@ export class SceneRuntime {
         node.points.updateWorldMatrix(true, false);
         attractorTarget = node.points.worldToLocal(this.pointerWorld.clone()).add(new THREE.Vector3(...preset.attractor.origin));
       }
-      node.spawnAccumulator += preset.rate * deltaSeconds;
+      node.spawnAccumulator += preset.rate * node.source.instanceOverride.count * deltaSeconds;
       const eventParent = node.source.spawnMode === "event-follow" && node.source.parentId
         ? this.particleNodes.get(node.source.parentId)
         : undefined;
@@ -4233,7 +4351,7 @@ export class SceneRuntime {
         this.spawnParticle(node, node.activeCount);
         node.activeCount += 1;
         node.spawnAccumulator -= 1;
-        node.points.geometry.setDrawRange(0, node.activeCount);
+        node.points.geometry.instanceCount = node.activeCount;
       }
       const alphaAttribute = node.points.geometry.getAttribute("particleAlpha") as THREE.BufferAttribute;
       const sizeAttribute = node.points.geometry.getAttribute("particleSize") as THREE.BufferAttribute;
@@ -4276,7 +4394,7 @@ export class SceneRuntime {
         const alphaOscillation = preset.alphaOscillation
           ? randomWave(age, node.alphaFrequencies[index], node.alphaPhases[index], preset.alphaOscillation.scale)
           : 1;
-        alphaAttribute.array[index] = fadeIn * fadeOut * alphaOscillation;
+        alphaAttribute.array[index] = node.baseAlphas[index] * fadeIn * fadeOut * alphaOscillation;
         const sizeOscillation = preset.sizeOscillation
           ? randomWave(age, node.sizeFrequencies[index], node.sizePhases[index], preset.sizeOscillation.scale)
           : 1;
@@ -4302,12 +4420,22 @@ export class SceneRuntime {
       const materialOverbrightValue = Number(node.source.material?.constants.ui_editor_properties_overbright ?? 1);
       const materialOverbright = Number.isFinite(materialOverbrightValue) ? Math.max(0, materialOverbrightValue) : 1;
       node.points.material.uniforms.uBrightness.value = materialOverbright * (1 + this.audioIntensity * (this.audioFrame.treble * 0.2 + this.audioFrame.beat * 0.08));
-      (node.points.geometry.getAttribute("position") as THREE.BufferAttribute).needsUpdate = true;
-      (node.points.geometry.getAttribute("particleColor") as THREE.BufferAttribute).needsUpdate = true;
+      (node.points.geometry.getAttribute("particlePosition") as THREE.BufferAttribute).needsUpdate = true;
+      const colorAttribute = node.points.geometry.getAttribute("particleColor") as THREE.BufferAttribute;
+      if (node.colorDirty) {
+        colorAttribute.needsUpdate = true;
+        node.colorDirty = false;
+      }
       (node.points.geometry.getAttribute("particleSize") as THREE.BufferAttribute).needsUpdate = true;
       rotationAttribute.needsUpdate = true;
-      frameAttribute.needsUpdate = true;
-      stretchAttribute.needsUpdate = true;
+      if (node.frameDirty || node.source.sequence?.mode === "sequence") {
+        frameAttribute.needsUpdate = true;
+        node.frameDirty = false;
+      }
+      if (node.stretchDirty || preset.renderer.kind === "sprite-trail") {
+        stretchAttribute.needsUpdate = true;
+        node.stretchDirty = false;
+      }
       alphaAttribute.needsUpdate = true;
     }
   }

@@ -82,6 +82,11 @@ export default function StaticSceneCanvas({ scene, analysisRef, playing, audioIn
       return runtime.puppetPlaybackModeSnapshot;
     };
     (window as unknown as Record<string, unknown>).__nanomusicGraphBackendStatus = () => runtime.graphBackendStatus();
+    (window as unknown as Record<string, unknown>).__nanomusicSetGraphPassProfiling = (enabled: boolean) => {
+      runtime.setGraphPassProfiling(Boolean(enabled));
+      console.info(`[scene] graph pass profiling -> ${Boolean(enabled)}`);
+      return Boolean(enabled);
+    };
     setScriptInspector(null);
     setPassRuntime(null);
     const audioBridge = new SceneAudioBridge();
@@ -97,7 +102,7 @@ export default function StaticSceneCanvas({ scene, analysisRef, playing, audioIn
     // rendered through the wrong camera viewport.  Seed the measured canvas
     // size synchronously, then keep observing subsequent layout changes.
     runtime.resize(Math.max(1, canvas.clientWidth), Math.max(1, canvas.clientHeight));
-    const artifacts = new Map<string, { id: string; url: string; channelUrl?: string; colorSpace: string }>();
+    const artifacts = new Map<string, { id: string; url: string; channelUrl?: string; channelFallback?: boolean; colorSpace: string }>();
     for (const asset of scene.manifest.assets) {
       if (!asset.texture) {
         if (/\.(?:mp3|ogg|wav|m4a|aac|flac|mdl)$/i.test(asset.path)) {
@@ -106,12 +111,24 @@ export default function StaticSceneCanvas({ scene, analysisRef, playing, audioIn
         }
         continue;
       }
-      const display = asset.debugPreviews.find((path) => /(?:display\.png|embedded\.(?:png|jpe?g|gif))$/i.test(path));
-      if (!display) continue;
-      const url = sceneCacheFileUrl(scene.rootDir, display);
       const rawR = asset.debugPreviews.find((path) => /(?:^|[\\/])r\.png$/i.test(path));
+      const display = asset.debugPreviews.find((path) => /(?:display\.png|embedded\.(?:png|jpe?g|gif))$/i.test(path));
+      // A display preview is only an inspection image.  Preserve an authored
+      // R-only TEX as a particle alpha mask; treating its greyscale preview
+      // as an opaque colour sprite creates visible square matrices.  Keep
+      // this metadata-driven so every scene follows the same contract.
+      const channelFallback = asset.texture.channelLayout === "r" || (!display && rawR !== undefined);
+      const preview = channelFallback ? (rawR ?? display) : (display ?? rawR);
+      if (!preview) continue;
+      const url = sceneCacheFileUrl(scene.rootDir, preview);
       const channelUrl = rawR ? sceneCacheFileUrl(scene.rootDir, rawR) : undefined;
-      if (url) artifacts.set(asset.path.toLocaleLowerCase(), { id: asset.path, url, channelUrl, colorSpace: asset.texture.colorSpace });
+      if (url) artifacts.set(asset.path.toLocaleLowerCase(), {
+        id: asset.path,
+        url,
+        channelUrl,
+        channelFallback,
+        colorSpace: asset.texture.colorSpace,
+      });
     }
     // Generic WPE effect programs load their declared package stages through
     // the same app-owned cache URL mechanism as textures. Shader selection is

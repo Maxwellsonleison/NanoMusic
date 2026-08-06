@@ -91,10 +91,14 @@ export type ResourceGraphBackendHost = {
   sceneTimeSeconds(): number;
   nodeTexture(nodeId: string): THREE.Texture | undefined;
   nodeMesh(nodeId: string): THREE.Mesh | undefined;
+  /** True only for an MDL Puppet mesh.  Its base texture is a sparse parts
+   * atlas, so it must be rasterized through the mesh before image-space WPE
+   * filters can be applied. */
+  nodeIsPuppet?(nodeId: string): boolean;
   /** Generic-particle GPU primitive prepared by SceneRuntime's preset loader.
    * The graph backend owns only its accumulator pass; it never dispatches an
    * effect-name pipeline to render it. */
-  particlePoints?(nodeId: string): THREE.Points<THREE.BufferGeometry, THREE.ShaderMaterial> | undefined;
+  particlePoints?(nodeId: string): THREE.Mesh<THREE.InstancedBufferGeometry, THREE.ShaderMaterial> | undefined;
   registerTarget(target: THREE.WebGLRenderTarget): void;
   userPropertyValues(): Readonly<Record<string, unknown>>;
   updateTransforms(): void;
@@ -269,6 +273,13 @@ type WpeProgram = {
   defines: Readonly<Record<string, number>>;
 };
 
+/** WebGL2's asynchronous EXT_disjoint_timer_query_webgl2 surface.  Kept
+ * structural because TypeScript's DOM lib does not declare this extension. */
+type GpuTimerQueryExtension = {
+  TIME_ELAPSED_EXT: number;
+  GPU_DISJOINT_EXT: number;
+};
+
 type WpeExecutionResult = {
   error?: string;
   /** Sampler whose absence failed the pass, with its authored property role. */
@@ -372,7 +383,7 @@ export class ResourceGraphBackend {
    * graph still owns every effect/FBO pass that produced their uMap. */
   private readonly graphBaseLayerMaterials = new Map<string, THREE.ShaderMaterial>();
   private readonly particleScene = new THREE.Scene();
-  private readonly particlePoints = new Map<string, THREE.Points<THREE.BufferGeometry, THREE.ShaderMaterial>>();
+  private readonly particlePoints = new Map<string, THREE.Mesh<THREE.InstancedBufferGeometry, THREE.ShaderMaterial>>();
   private readonly targetPool = new Map<string, THREE.WebGLRenderTarget[]>();
   private readonly targetsByResource = new Map<string, THREE.WebGLRenderTarget>();
   private readonly chainByResource = new Map<string, ChainState>();
@@ -533,6 +544,9 @@ export class ResourceGraphBackend {
   private readonly wpeProgramsByKey = new Map<string, WpeProgram>();
   private readonly wpeProgramByPass = new Map<string, WpeProgram>();
   private readonly wpeProgramErrors = new Map<string, string>();
+  /** A shader/FBO validation read is synchronous in WebGL. Validate each
+   * prepared pass once, not after every animated draw. */
+  private readonly validatedWpePasses = new Set<string>();
   private executor?: SceneRenderExecutor;
   private finalSceneResourceId?: string;
   private lastSceneTarget?: THREE.WebGLRenderTarget;
@@ -576,13 +590,35 @@ export class ResourceGraphBackend {
   private pinnedSceneTarget?: THREE.WebGLRenderTarget;
   private peakPooledBytes = 0;
   private sceneOutputSlots = 0;
+  /** Design-resolution total; diagnostics expose the active physical total. */
   private sceneOutputBytes = 0;
+  /** All graph targets use one physical scale per frame. Logical design-space
+   * coordinates remain unchanged, so this is a raster-resolution decision,
+   * not a change to authored layout or WPE effect constants. */
+  private targetRenderScale = 1;
+  /** CPU submission timing; this intentionally does not call readback or a
+   * GPU timer query, so enabling it cannot itself introduce frame stalls. */
+  private lastFrameCpuMs = 0;
+  private meanFrameCpuMs = 0;
+  private peakFrameCpuMs = 0;
+  private timedFrameCount = 0;
+  /** GPU timings are resolved a few frames late; no readback or CPU stall. */
+  private gpuTimerExtension: GpuTimerQueryExtension | null | undefined;
+  private readonly pendingGpuFrameQueries: WebGLQuery[] = [];
+  private readonly gpuFrameSamplesMs: number[] = [];
+  private lastGpuFrameMs = 0;
   private firstEffectFailure?: Record<string, unknown>;
   /** First failure for every effect instance, retained across later frames so
    * acceptance reports do not lose the original cause to replayedFallback. */
   private readonly effectFailuresByKey = new Map<string, Record<string, unknown>>();
   private readonly resourceKindById = new Map<string, RenderResourceIR["kind"]>();
   private readonly passByOutput = new Map<string, RenderPassIR>();
+  private readonly passById = new Map<string, RenderPassIR>();
+  /** Opt-in CPU pass attribution. It never issues GPU timer queries/readback. */
+  profilePasses = false;
+  /** Base texture resource for each node. Used to keep sparse Puppet atlases
+   * out of node-local image-effect targets until mesh materialization exists. */
+  private readonly baseOutputByNode = new Map<string, string>();
   /**
    * A procedural-worley pass whose result flows directly into a scene final
    * composite is a SceneColor material, not a node-local image filter.  Keep
@@ -682,10 +718,14 @@ export class ResourceGraphBackend {
     this.finalSceneResourceId = undefined;
     this.resourceKindById.clear();
     this.passByOutput.clear();
+    this.passById.clear();
+    this.baseOutputByNode.clear();
     this.proceduralSceneCompositeByOutput.clear();
     this.lightingProfileByNode.clear();
     this.wpeProgramByPass.clear();
     this.wpeProgramErrors.clear();
+    this.validatedWpePasses.clear();
+    this.clearGpuFrameQueries();
     this.wpePreflightFailures.clear();
     this.wpeFramebufferSamplerPasses.clear();
     this.historyTarget?.dispose();
@@ -710,8 +750,12 @@ export class ResourceGraphBackend {
       this.sceneOutputBytes = sceneBytes;
     }
     for (const pass of graph.passes) {
+      this.passById.set(pass.id, pass);
       if (pass.output) this.passByOutput.set(pass.output, pass);
-      if (pass.kind === "base-texture" && pass.nodeId) this.lightingProfileByNode.set(pass.nodeId, genericImageLightingProfile(pass));
+      if (pass.kind === "base-texture" && pass.nodeId) {
+        this.lightingProfileByNode.set(pass.nodeId, genericImageLightingProfile(pass));
+        if (pass.output) this.baseOutputByNode.set(pass.nodeId, pass.output);
+      }
     }
     for (const pass of graph.passes) {
       if (pass.kind !== "procedural-worley" || !pass.output) continue;
@@ -1114,12 +1158,129 @@ export class ResourceGraphBackend {
   get gpuMemory(): Record<string, unknown> {
     return {
       sceneOutputSlots: this.sceneOutputSlots,
-      sceneOutputEstimatedMiB: Math.round(this.sceneOutputBytes / 104857.6) / 10,
+      sceneOutputEstimatedMiB: Math.round(this.sceneOutputBytes * this.targetRenderScale * this.targetRenderScale / 104857.6) / 10,
+      graphRenderScale: Math.round(this.targetRenderScale * 1000) / 1000,
       pooledMiB: Math.round(this.pooledBytes / 104857.6) / 10,
       peakPooledMiB: Math.round(this.peakPooledBytes / 104857.6) / 10,
       poolBudgetMiB: Math.round(ResourceGraphBackend.MAX_POOLED_BYTES / 1048576),
       contextLost: this.host.renderer.getContext().isContextLost(),
     };
+  }
+
+  get frameTiming(): Record<string, unknown> {
+    const topPassCpu = this.profilePasses
+      ? this.lastEvents
+        .filter((event) => event.cpuMs !== undefined)
+        .sort((left, right) => (right.cpuMs ?? 0) - (left.cpuMs ?? 0))
+        .slice(0, 8)
+        .map((event) => ({
+          passId: event.passId,
+          kind: this.passById.get(event.passId)?.kind,
+          cpuMs: event.cpuMs,
+          executed: event.executed,
+          reason: event.reason,
+        }))
+      : undefined;
+    return {
+      lastCpuMs: Math.round(this.lastFrameCpuMs * 100) / 100,
+      meanCpuMs: Math.round(this.meanFrameCpuMs * 100) / 100,
+      peakCpuMs: Math.round(this.peakFrameCpuMs * 100) / 100,
+      samples: this.timedFrameCount,
+      ...(topPassCpu ? { topPassCpu } : {}),
+    };
+  }
+
+  /**
+   * GPU execution time is deliberately collected through delayed WebGL2 query
+   * results. Unlike readPixels/getError it does not make the animated frame
+   * wait for the GPU, so this diagnostic can remain active in normal play.
+   */
+  get gpuTiming(): Record<string, unknown> {
+    this.pollGpuFrameQueries();
+    const samples = this.gpuFrameSamplesMs;
+    if (this.gpuTimerExtension === null) return { supported: false, samples: 0 };
+    if (samples.length === 0) return {
+      supported: true,
+      lastGpuMs: 0,
+      meanGpuMs: 0,
+      p95GpuMs: 0,
+      peakGpuMs: 0,
+      samples: 0,
+      pendingQueries: this.pendingGpuFrameQueries.length,
+    };
+    const sorted = [...samples].sort((left, right) => left - right);
+    const mean = samples.reduce((sum, value) => sum + value, 0) / samples.length;
+    const round = (value: number) => Math.round(value * 100) / 100;
+    return {
+      supported: true,
+      lastGpuMs: round(this.lastGpuFrameMs),
+      meanGpuMs: round(mean),
+      p95GpuMs: round(sorted[Math.min(sorted.length - 1, Math.ceil(sorted.length * 0.95) - 1)]),
+      peakGpuMs: round(sorted.at(-1) ?? 0),
+      samples: samples.length,
+      pendingQueries: this.pendingGpuFrameQueries.length,
+    };
+  }
+
+  private resolveGpuTimerExtension(): GpuTimerQueryExtension | null {
+    if (this.gpuTimerExtension !== undefined) return this.gpuTimerExtension;
+    const context = this.host.renderer.getContext() as WebGL2RenderingContext;
+    if (typeof context.createQuery !== "function" || typeof context.beginQuery !== "function") {
+      this.gpuTimerExtension = null;
+      return null;
+    }
+    this.gpuTimerExtension = context.getExtension("EXT_disjoint_timer_query_webgl2") as GpuTimerQueryExtension | null;
+    return this.gpuTimerExtension;
+  }
+
+  private pollGpuFrameQueries() {
+    const extension = this.resolveGpuTimerExtension();
+    if (!extension || this.pendingGpuFrameQueries.length === 0) return;
+    const context = this.host.renderer.getContext() as WebGL2RenderingContext;
+    if (context.isContextLost()) return;
+    const disjoint = Boolean(context.getParameter(extension.GPU_DISJOINT_EXT));
+    while (this.pendingGpuFrameQueries.length > 0) {
+      const query = this.pendingGpuFrameQueries[0]!;
+      if (!context.getQueryParameter(query, context.QUERY_RESULT_AVAILABLE)) break;
+      this.pendingGpuFrameQueries.shift();
+      const elapsedNanoseconds = Number(context.getQueryParameter(query, context.QUERY_RESULT));
+      context.deleteQuery(query);
+      if (disjoint || !Number.isFinite(elapsedNanoseconds) || elapsedNanoseconds < 0) continue;
+      this.lastGpuFrameMs = elapsedNanoseconds / 1_000_000;
+      this.gpuFrameSamplesMs.push(this.lastGpuFrameMs);
+      if (this.gpuFrameSamplesMs.length > 240) this.gpuFrameSamplesMs.shift();
+    }
+  }
+
+  private beginGpuFrameTimer(): WebGLQuery | undefined {
+    this.pollGpuFrameQueries();
+    const extension = this.resolveGpuTimerExtension();
+    if (!extension || this.pendingGpuFrameQueries.length >= 8) return undefined;
+    const context = this.host.renderer.getContext() as WebGL2RenderingContext;
+    if (context.isContextLost()) return undefined;
+    const query = context.createQuery();
+    if (!query) return undefined;
+    context.beginQuery(extension.TIME_ELAPSED_EXT, query);
+    return query;
+  }
+
+  private endGpuFrameTimer(query: WebGLQuery | undefined) {
+    if (!query) return;
+    const extension = this.resolveGpuTimerExtension();
+    const context = this.host.renderer.getContext() as WebGL2RenderingContext;
+    if (!extension || context.isContextLost()) return;
+    context.endQuery(extension.TIME_ELAPSED_EXT);
+    this.pendingGpuFrameQueries.push(query);
+  }
+
+  private clearGpuFrameQueries() {
+    const context = this.host.renderer.getContext() as WebGL2RenderingContext;
+    if (!context.isContextLost() && typeof context.deleteQuery === "function") {
+      for (const query of this.pendingGpuFrameQueries) context.deleteQuery(query);
+    }
+    this.pendingGpuFrameQueries.length = 0;
+    this.gpuFrameSamplesMs.length = 0;
+    this.lastGpuFrameMs = 0;
   }
 
   /**
@@ -1129,9 +1290,14 @@ export class ResourceGraphBackend {
   private historyTarget?: THREE.WebGLRenderTarget;
   private historyTargetUsed = false;
   private historyFrameTarget(): THREE.WebGLRenderTarget {
+    const [designWidth, designHeight] = this.host.designSize();
+    const [width, height] = this.targetDimensions(designWidth, designHeight);
+    if (this.historyTarget && (this.historyTarget.width !== width || this.historyTarget.height !== height)) {
+      this.historyTarget.dispose();
+      this.historyTarget = undefined;
+    }
     if (!this.historyTarget) {
-      const [designWidth, designHeight] = this.host.designSize();
-      this.historyTarget = createGraphRenderTarget(designWidth, designHeight);
+      this.historyTarget = createGraphRenderTarget(width, height);
       this.host.registerTarget(this.historyTarget);
       this.host.renderer.setRenderTarget(this.historyTarget);
       this.host.renderer.clear(true, false, false);
@@ -1211,14 +1377,24 @@ export class ResourceGraphBackend {
     } catch { /* a single unreadable target must not abort the frame */ }
   }
 
+  private targetDimensions(width: number, height: number, physical = false): [number, number] {
+    const scale = physical ? 1 : this.targetRenderScale;
+    return [Math.max(1, Math.round(width * scale)), Math.max(1, Math.round(height * scale))];
+  }
+
   private acquireTarget(resource: RenderResourceIR): THREE.WebGLRenderTarget {
-    const key = `${resource.width}x${resource.height}`;
+    // These targets are sized from an already-physical render target to break
+    // feedback / perform a one-frame composite. Never apply the graph scale a
+    // second time to them.
+    const physical = /^(?:scratch:|color-blend-layer:|particle-refract:)/.test(resource.id);
+    const [width, height] = this.targetDimensions(resource.width, resource.height, physical);
+    const key = `${width}x${height}`;
     const pooled = this.targetPool.get(key)?.pop();
     if (pooled) {
       this.pooledBytes -= pooled.width * pooled.height * 4;
       return pooled;
     }
-    const target = createGraphRenderTarget(resource.width, resource.height);
+    const target = createGraphRenderTarget(width, height);
     target.texture.name = `graph-${resource.id}`;
     this.host.registerTarget(target);
     return target;
@@ -1656,7 +1832,14 @@ export class ResourceGraphBackend {
     // Shader compilation/link errors surface as INVALID_OPERATION on the
     // guarded draw in WebGL.  Turn that into a pass-local failure rather than
     // silently accepting a cleared (usually black) target as a valid result.
+    // `getError()` may synchronize with the GPU, however, so doing it after
+    // every rAF draw converts a healthy animated scene into a periodic frame
+    // stall. Program/target validity is established on first successful draw
+    // of the prepared pass; a context restore rebuilds the backend and clears
+    // this set in prepare().
+    if (this.validatedWpePasses.has(pass.id)) return { bindings };
     const error = this.host.renderer.getContext().getError();
+    if (error === 0) this.validatedWpePasses.add(pass.id);
     return error === 0 ? { bindings } : { error: `webgl-error:0x${error.toString(16)}`, bindings };
   }
 
@@ -2125,8 +2308,9 @@ export class ResourceGraphBackend {
       }
       case "particle-sprite":
       case "particle-refract": {
-        // Particle presets already have a generic GPU primitive (Points + a
-        // data-driven sprite/trail material) prepared by SceneRuntime.  The
+        // Particle presets already have a generic GPU primitive (instanced
+        // quads + a data-driven sprite/trail material) prepared by
+        // SceneRuntime. The
         // graph owns where it is composited: copy the immutable lower
         // scene:color into this SSA output, then render exactly this one
         // particle system on top.  This is intentionally not a callback to
@@ -2167,14 +2351,14 @@ export class ResourceGraphBackend {
         }
         let visible = sourcePoints.visible;
         for (let parent = sourcePoints.parent; visible && parent; parent = parent.parent) visible = parent.visible;
-        if (!visible || sourcePoints.geometry.drawRange.count <= 0) {
-          record({ skipped: !visible ? "particle-hidden" : "particle-empty", sceneTexture: this.textureInfo(sceneTexture), activeVertices: sourcePoints.geometry.drawRange.count });
+        if (!visible || sourcePoints.geometry.instanceCount <= 0) {
+          record({ skipped: !visible ? "particle-hidden" : "particle-empty", sceneTexture: this.textureInfo(sceneTexture), activeVertices: sourcePoints.geometry.instanceCount });
           return;
         }
         let points = this.particlePoints.get(pass.nodeId!);
         if (!points || points.geometry !== sourcePoints.geometry || points.material !== sourcePoints.material) {
           points?.removeFromParent();
-          points = new THREE.Points(sourcePoints.geometry, sourcePoints.material);
+          points = new THREE.Mesh(sourcePoints.geometry, sourcePoints.material);
           points.matrixAutoUpdate = false;
           points.matrixWorldAutoUpdate = false;
           points.frustumCulled = false;
@@ -2208,12 +2392,14 @@ export class ResourceGraphBackend {
         renderer.autoClear = previousAutoClear;
         record({
           drewParticle: true,
+          primitive: "instanced-quad",
+          activeInstances: sourcePoints.geometry.instanceCount,
           refract: pass.kind === "particle-refract" || undefined,
           sceneTexture: this.textureInfo(sceneTexture),
           spriteTexture: this.textureInfo(material.uniforms.uMap.value as THREE.Texture | undefined),
           normalTexture: this.textureInfo(material.uniforms.uNormalMap.value as THREE.Texture | undefined),
           sceneSnapshot: this.textureInfo(refractionTexture),
-          activeVertices: sourcePoints.geometry.drawRange.count,
+          activeVertices: sourcePoints.geometry.instanceCount,
           matrixElements: [...sourcePoints.matrixWorld.elements].map((value) => Math.round(value * 1000) / 1000),
         });
         return;
@@ -2292,10 +2478,35 @@ export class ResourceGraphBackend {
           });
           return;
         }
-        const layerChain = this.resolveChain(inputResourceId);
+        let layerChain = this.resolveChain(inputResourceId);
         if (!layerChain) {
           record({ error: "layer-chain-missing", meshFound: true, inputResource: inputResourceId });
           return;
+        }
+        // An MDL Puppet's base image is a sparse atlas of limbs and mesh
+        // pieces. Image effects applied to that atlas before the MDL mesh is
+        // drawn are not equivalent to applying them to the visible character:
+        // transparent atlas cells become moving square/black matrices and the
+        // displaced limbs appear to stutter. Until the graph owns the proper
+        // `Puppet mesh -> node-local target -> WPE effects` stage, preserve
+        // the universally valid part of the contract: composite the source
+        // atlas through the animated mesh and explicitly report the deferred
+        // effect chain. This is keyed solely on Puppet capability, never on a
+        // scene, node name, or effect name.
+        let puppetAtlasEffectBypass: Record<string, unknown> | undefined;
+        if (pass.nodeId && this.host.nodeIsPuppet?.(pass.nodeId)) {
+          const baseResourceId = this.baseOutputByNode.get(pass.nodeId);
+          const baseChain = baseResourceId ? this.resolveChain(baseResourceId) : undefined;
+          if (baseResourceId && baseChain && baseChain.texture !== layerChain.texture) {
+            puppetAtlasEffectBypass = {
+              inputResource: inputResourceId,
+              baseResource: baseResourceId,
+              ignoredChainTexture: this.textureInfo(layerChain.texture),
+              selectedBaseTexture: this.textureInfo(baseChain.texture),
+              reason: "puppet-atlas-effects-require-mesh-materialization",
+            };
+            layerChain = baseChain;
+          }
         }
         const lightingProfile = this.lightingProfileByNode.get(pass.nodeId!) ?? { lighting: false, reflection: false };
         // Three's Lambert lighting is not WE genericimage4: it changed alpha
@@ -2310,6 +2521,13 @@ export class ResourceGraphBackend {
           // disabled the renderer cannot clobber it with an identity recompute.
           mesh.matrixAutoUpdate = false;
           mesh.matrixWorldAutoUpdate = false;
+          // MDL Puppet geometry is rewritten every frame and can move well
+          // outside its reference-pose bounding sphere. SceneRuntime disables
+          // culling on the source mesh for that reason; failing to retain the
+          // same contract on this graph-owned draw causes apparently frozen or
+          // intermittent character poses when the animated parts leave that
+          // stale sphere.
+          mesh.frustumCulled = sourceMesh.frustumCulled;
           this.layerMeshes.set(pass.nodeId!, mesh);
           this.layerScene.add(mesh);
         }
@@ -2346,6 +2564,10 @@ export class ResourceGraphBackend {
           matrixElements: [...sourceMesh.matrixWorld.elements].map((value) => Math.round(value * 1000) / 1000),
           color: layerChain.color,
           alpha: layerChain.alpha,
+          geometryVertices: sourceMesh.geometry.getAttribute("position")?.count ?? 0,
+          sourceFrustumCulled: sourceMesh.frustumCulled,
+          graphFrustumCulled: mesh.frustumCulled,
+          ...(puppetAtlasEffectBypass ? { puppetAtlasEffectBypass } : {}),
           ...(lightingProfile.lighting ? { lighting: { model: "deferred-unlit-preserved", lightIds: (this.host.sceneLights?.() ?? []).filter((light) => light.visible).map((light) => light.id), reflection: lightingProfile.reflection ? "deferred" : "off", reason: "genericimage4 lighting ABI is not equivalent to Three Lambert" } } : {}),
         });
         return;
@@ -2356,6 +2578,19 @@ export class ResourceGraphBackend {
   /** Executes the graph into the shared final composite target. */
   renderFrame(finalCompositeTarget: THREE.WebGLRenderTarget) {
     if (!this.executor) return;
+    const startedAt = performance.now();
+    const gpuQuery = this.beginGpuFrameTimer();
+    const [designWidth, designHeight] = this.host.designSize();
+    // Legacy renders directly at the drawable canvas resolution. Executing
+    // every graph FBO at the package's nominal 4K design size when presenting
+    // into (for example) a 1280x720 canvas wastes bandwidth and produces the
+    // visible animation hitch after switching backend. Keep the graph at the
+    // highest physical resolution the final target can show, never upscale it.
+    this.targetRenderScale = Math.min(
+      1,
+      finalCompositeTarget.width / Math.max(1, designWidth),
+      finalCompositeTarget.height / Math.max(1, designHeight),
+    );
     this.targetsByResource.clear();
     this.chainByResource.clear();
     this.lastSceneTarget = undefined;
@@ -2374,7 +2609,10 @@ export class ResourceGraphBackend {
       this.pinnedSceneTarget = undefined;
     }
     this.host.updateTransforms();
-    this.lastEvents = this.executor.executeResources(this.adapter, { userPropertyValues: this.host.userPropertyValues() });
+    this.lastEvents = this.executor.executeResources(this.adapter, {
+      userPropertyValues: this.host.userPropertyValues(),
+      profilePasses: this.profilePasses,
+    });
     // Present the last scene:color that was actually written; a trailing
     // final-composite that did not execute must not blank the frame.
     const sceneTarget = this.lastSceneTarget ?? (this.finalSceneResourceId ? this.targetsByResource.get(this.finalSceneResourceId) : undefined);
@@ -2390,7 +2628,6 @@ export class ResourceGraphBackend {
       // The scene accumulator is design-sized; the runtime camera fits the
       // design into the viewport with cover semantics (see resize()). Apply
       // the same crop here so the graph backend matches legacy framing.
-      const [designWidth, designHeight] = this.host.designSize();
       const viewportAspect = finalCompositeTarget.width / Math.max(1, finalCompositeTarget.height);
       const designAspect = designWidth / Math.max(1, designHeight);
       let viewWidth = designWidth;
@@ -2406,17 +2643,29 @@ export class ResourceGraphBackend {
       this.drawFullscreen(this.blitMaterial, finalCompositeTarget, false);
     }
     this.host.renderer.setRenderTarget(null);
-    // Center-pixel sanity readback: a black frame is visible in the report
-    // without opening the PNG.
-    const probe = new Uint8Array(4);
-    this.host.renderer.readRenderTargetPixels(
-      finalCompositeTarget,
-      Math.floor(finalCompositeTarget.width / 2),
-      Math.floor(finalCompositeTarget.height / 2),
-      1, 1, probe,
-    );
-    this.debugStates.push({ passId: "<present-probe>", centerPixel: [...probe] });
+    // A readRenderTargetPixels call synchronizes CPU and GPU.  It is useful
+    // acceptance evidence (a black present target is then obvious without
+    // opening the PNG), but doing it from every requestAnimationFrame makes
+    // all animated content stutter even when its timelines are correct.
+    // Per-pass probes/dumps are enabled explicitly by acceptanceCapture, so
+    // retain the diagnostic there and keep the interactive graph path fully
+    // asynchronous.
+    if (this.recordPassProbes || this.recordPassDumps) {
+      const probe = new Uint8Array(4);
+      this.host.renderer.readRenderTargetPixels(
+        finalCompositeTarget,
+        Math.floor(finalCompositeTarget.width / 2),
+        Math.floor(finalCompositeTarget.height / 2),
+        1, 1, probe,
+      );
+      this.debugStates.push({ passId: "<present-probe>", centerPixel: [...probe] });
+    }
     this.host.renderer.setRenderTarget(null);
+    this.endGpuFrameTimer(gpuQuery);
+    this.lastFrameCpuMs = performance.now() - startedAt;
+    this.timedFrameCount += 1;
+    this.meanFrameCpuMs += (this.lastFrameCpuMs - this.meanFrameCpuMs) / this.timedFrameCount;
+    this.peakFrameCpuMs = Math.max(this.peakFrameCpuMs, this.lastFrameCpuMs);
   }
 
   /**
@@ -2467,6 +2716,7 @@ export class ResourceGraphBackend {
   }
 
   dispose() {
+    this.clearGpuFrameQueries();
     this.passProbeTarget?.dispose();
     this.passProbeTarget = undefined;
     this.layerMaterial.dispose();

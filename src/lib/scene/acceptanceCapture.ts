@@ -121,12 +121,15 @@ function buildArtifacts(prepared: PreparedSceneWallpaper): Map<string, TextureAr
     }
     const rawR = asset.debugPreviews.find((candidate) => /(?:^|[\\/])r\.png$/i.test(candidate));
     const display = asset.debugPreviews.find((candidate) => /(?:display\.png|embedded\.(?:png|jpe?g|gif))$/i.test(candidate));
-    // Particle sprites are often authored as an R-only alpha atlas.  It is
-    // not a safe generic image preview, but it is an exact enough particle
-    // mask to retain the preset colour and alpha semantics instead of
-    // dropping the whole particle system.
-    const channelFallback = !display && rawR !== undefined;
-    const preview = display ?? rawR;
+    // Particle sprites are often authored as an R-only alpha atlas.  The
+    // decoder may still emit display.png for inspection, but that does not
+    // turn an R-only texture into an RGBA colour sprite: sampling the preview
+    // as opaque RGB produces a matrix of square particles.  Keep the source
+    // channel contract and use R as the particle alpha mask whenever the
+    // manifest declares it.  This is intentionally driven by texture
+    // metadata, never by an individual preset or scene name.
+    const channelFallback = asset.texture.channelLayout === "r" || (!display && rawR !== undefined);
+    const preview = channelFallback ? (rawR ?? display) : (display ?? rawR);
     if (!preview) continue;
     const url = sceneCacheFileUrl(prepared.rootDir, preview);
     const channelUrl = rawR ? sceneCacheFileUrl(prepared.rootDir, rawR) : undefined;

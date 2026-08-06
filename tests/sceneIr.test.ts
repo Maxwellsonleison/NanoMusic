@@ -841,6 +841,55 @@ test("maps the verified single-texture genericimage2 VERSION=2 base profile", ()
   assert.ok(ir.diagnostics.some((diagnostic) => diagnostic.code === "GenericImage2Version2BaseMapped"));
 });
 
+test("preserves the verified genericimage2 lighting base only for an authored Puppet mesh", () => {
+  const material = {
+    path: "materials/puppet.json",
+    blendMode: "translucent",
+    textures: [
+      { path: "materials/albedo.tex", slot: "pass0[0]" },
+      { path: "materials/normal.tex", slot: "pass0[1]" },
+      { path: "materials/mask.tex", slot: "pass0[2]" },
+    ],
+    shaders: [{ path: "shaders/genericimage2.frag", source: "builtin", role: "layer-required" }],
+    passes: [{
+      index: 0,
+      shader: "genericimage2",
+      blendMode: "translucent",
+      textures: [
+        { path: "materials/albedo.tex", slot: "pass0[0]" },
+        { path: "materials/normal.tex", slot: "pass0[1]" },
+        { path: "materials/mask.tex", slot: "pass0[2]" },
+      ],
+      combos: { VERSION: 2, LIGHTING: 1 },
+      constants: {},
+    }],
+    referencedByNodes: ["character"],
+  };
+  const assets = ["albedo", "normal", "mask"].map((name) => ({
+    path: `materials/${name}.tex`,
+    texture: { channelLayout: "rgba", width: 1024, height: 1024 },
+  }));
+  const scene = { objects: [{ id: "character", image: "models/character.json", size: "1920 1080" }] };
+  const withPuppet = parseSceneIr(scene, {
+    assets,
+    dependencies: {
+      nodes: [{ id: "character", materials: [material.path], puppetPath: "models/character_puppet.mdl", compatibility: "fully-supported" }],
+      materials: [material],
+    },
+  } as never);
+  assert.equal(withPuppet.nodes[0]?.kind, "image");
+  assert.ok(withPuppet.diagnostics.some((diagnostic) => diagnostic.code === "PuppetGenericImage2LightingBasePreview"));
+
+  const withoutPuppet = parseSceneIr(scene, {
+    assets,
+    dependencies: {
+      nodes: [{ id: "character", materials: [material.path], compatibility: "fully-supported" }],
+      materials: [material],
+    },
+  } as never);
+  assert.equal(withoutPuppet.nodes[0]?.kind, "unsupported");
+});
+
 test("keeps unknown genericimage2 revisions and active variants isolated", () => {
   for (const combos of [{ VERSION: 3 }, { VERSION: 2, LIGHTING: 1 }]) {
     const ir = parseSceneIr({ objects: [{ id: "variant", image: "models/variant.json", size: "1920 1080" }] }, {
@@ -1380,6 +1429,97 @@ test("infers an exact particle strip grid from TEX dimensions when playback mode
   if (node.kind !== "particle") return;
   assert.deepEqual(node.sequence, { frameCount: 5, columns: 5, rows: 1, fps: 10, mode: "random-frame" });
   assert.equal(ir.diagnostics.some((entry) => entry.code === "ParticleSequenceGridInferred" && entry.nodeId === "92"), true);
+});
+
+test("maps a regular R8 square particle atlas to one random birth frame", () => {
+  const path = "particles/presets/fog.json";
+  const atlasPath = "materials/particle/fog.tex";
+  const atlasManifest = {
+    assets: [{ path: atlasPath, texture: { width: 1024, height: 1024, channelLayout: "r" } }],
+    dependencies: {
+      nodes: [],
+      materials: [{
+        path: "materials/presets/fog.json",
+        blendMode: "additive",
+        textures: [{ path: atlasPath, slot: "pass0[0]" }],
+        shaders: [],
+        referencedByNodes: [],
+      }],
+    },
+  } as never;
+  const ir = parseSceneIr({ objects: [{ id: 94, particle: path }] }, atlasManifest, {
+    [path]: {
+      animationmode: null,
+      material: "materials/presets/fog.json",
+      emitter: [{ name: "sphererandom", rate: 2 }],
+      initializer: [{ name: "lifetimerandom", min: 3, max: 5 }],
+      operator: [{ name: "movement" }],
+      renderer: [{ name: "sprite" }],
+      maxcount: 20,
+    },
+  });
+  const node = ir.nodes[0];
+  assert.equal(node.kind, "particle");
+  if (node.kind !== "particle") return;
+  assert.deepEqual(node.sequence, { frameCount: 64, columns: 8, rows: 8, fps: 1, mode: "random-frame" });
+  assert.equal(ir.diagnostics.some((entry) => entry.code === "ParticleImplicitR8AtlasMapped" && entry.nodeId === "94"), true);
+});
+
+test("preserves particle initializer alpha and object instance multipliers", () => {
+  const path = "particles/presets/fog.json";
+  const ir = parseSceneIr({ objects: [{
+    id: 95,
+    particle: path,
+    origin: "10 20 0",
+    scale: "1.5 2 1",
+    angles: "0 0 0.25",
+    instanceoverride: { alpha: 0.6, colorn: "0.75 0.5 0.25", count: 1.5 },
+  }] }, manifest, {
+    [path]: {
+      emitter: [{ name: "sphererandom", rate: 2 }],
+      initializer: [{ name: "lifetimerandom", min: 3, max: 5 }, { name: "alpharandom", min: 0.15, max: 0.2 }],
+      operator: [{ name: "movement" }],
+      renderer: [{ name: "sprite" }],
+    },
+  });
+  const node = ir.nodes[0];
+  assert.equal(node.kind, "particle");
+  if (node.kind !== "particle") return;
+  assert.deepEqual(node.preset.alpha, [0.15, 0.2]);
+  assert.deepEqual(node.instanceOverride, { alpha: 0.6, color: [0.75, 0.5, 0.25], count: 1.5 });
+  assert.deepEqual(evaluateProperty(node.scale), [1.5, 2, 1]);
+  assert.deepEqual(evaluateProperty(node.rotation), [0, 0, 0.25]);
+});
+
+test("isolates a declared particle atlas without a verifiable frame grid", () => {
+  const path = "particles/workshop/bird.json";
+  const atlasPath = "materials/workshop/particle/bird sprite sheet.tex";
+  const atlasManifest = {
+    assets: [{ path: atlasPath, texture: { width: 1603, height: 616 } }],
+    dependencies: {
+      nodes: [],
+      materials: [{
+        path: "materials/workshop/particle/bird.json",
+        blendMode: "translucent",
+        textures: [{ path: atlasPath, slot: "pass0[0]" }],
+        shaders: [],
+        referencedByNodes: [],
+      }],
+    },
+  } as never;
+  const ir = parseSceneIr({ objects: [{ id: 93, name: "Bird", particle: path }] }, atlasManifest, {
+    [path]: {
+      animationmode: "sequence",
+      material: "materials/workshop/particle/bird.json",
+      emitter: [{ name: "boxrandom", rate: 2 }],
+      initializer: [{ name: "lifetimerandom", min: 10, max: 12 }],
+      operator: [{ name: "movement" }],
+      renderer: [{ name: "sprite" }],
+      maxcount: 20,
+    },
+  });
+  assert.equal(ir.nodes[0]?.kind, "unsupported");
+  assert.ok(ir.diagnostics.some((entry) => entry.code === "ParticleSequenceAtlasUnsupported" && entry.nodeId === "93"));
 });
 
 test("skips a missing built-in sparkle texture instead of drawing a giant fallback", () => {

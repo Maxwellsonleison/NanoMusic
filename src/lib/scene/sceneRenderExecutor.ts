@@ -5,6 +5,10 @@ import type { RenderGraphIR, RenderPassIR, RenderResourceIR } from "./sceneRende
 export type RenderExecutionEvent = {
   passId: string;
   nodeId?: string;
+  /** Present only for explicit interactive profiling. Includes resource
+   * resolution, target acquisition and CPU-side WebGL submission for this
+   * pass; it is not a synchronous GPU timer query. */
+  cpuMs?: number;
   executed: boolean;
   reason?: "unsupported" | "input-unavailable" | "output-unavailable" | "visibility-off";
 };
@@ -88,7 +92,11 @@ export class SceneRenderExecutor {
    * The adapter owns API-specific draw/copy commands; this method owns SSA
    * resource resolution, render-target alias slots and unsupported isolation.
    */
-  executeResources<T>(adapter: RenderPassAdapter<T>, options?: { userPropertyValues?: Readonly<Record<string, unknown>> }): RenderExecutionEvent[] {
+  executeResources<T>(adapter: RenderPassAdapter<T>, options?: {
+    userPropertyValues?: Readonly<Record<string, unknown>>;
+    /** Diagnostic-only: annotate events with CPU submission durations. */
+    profilePasses?: boolean;
+  }): RenderExecutionEvent[] {
     if (!this.graph) return [];
     const resourceById = new Map(this.graph.resources.map((resource) => [resource.id, resource]));
     const handleByResource = new Map<string, T>();
@@ -119,6 +127,11 @@ export class SceneRenderExecutor {
     };
     const events: RenderExecutionEvent[] = [];
     for (const pass of this.graph.passes) {
+      const startedAt = options?.profilePasses ? performance.now() : 0;
+      const recordEvent = (event: RenderExecutionEvent) => {
+        if (options?.profilePasses) event.cpuMs = Math.round((performance.now() - startedAt) * 100) / 100;
+        events.push(event);
+      };
       if (!pass.supported) {
         // Isolated post-effects are identity-bypassed by the graph backend.
         // Preserve that same concrete handle here.  Leaving the output
@@ -132,7 +145,7 @@ export class SceneRenderExecutor {
           const fallbackHandle = fallbackResource ? resolve(fallbackResource) : undefined;
           if (outputResource && fallbackHandle !== undefined) handleByResource.set(outputResource.id, fallbackHandle);
         }
-        events.push({ passId: pass.id, nodeId: pass.nodeId, executed: false, reason: "unsupported" });
+        recordEvent({ passId: pass.id, nodeId: pass.nodeId, executed: false, reason: "unsupported" });
         continue;
       }
       // A gated pass that evaluates off costs no draw. When it selects between
@@ -145,7 +158,7 @@ export class SceneRenderExecutor {
           const fallbackHandle = fallbackResource ? resolve(fallbackResource) : undefined;
           if (outputResource && fallbackHandle !== undefined) handleByResource.set(outputResource.id, fallbackHandle);
         }
-        events.push({ passId: pass.id, nodeId: pass.nodeId, executed: false, reason: "visibility-off" });
+        recordEvent({ passId: pass.id, nodeId: pass.nodeId, executed: false, reason: "visibility-off" });
         continue;
       }
       const inputs = pass.inputs.map((id) => {
@@ -154,7 +167,7 @@ export class SceneRenderExecutor {
         return resource && handle !== undefined ? { resource, handle } : undefined;
       });
       if (inputs.some((input) => input === undefined)) {
-        events.push({ passId: pass.id, nodeId: pass.nodeId, executed: false, reason: "input-unavailable" });
+        recordEvent({ passId: pass.id, nodeId: pass.nodeId, executed: false, reason: "input-unavailable" });
         continue;
       }
       let output: RenderPassResource<T> | undefined;
@@ -162,13 +175,13 @@ export class SceneRenderExecutor {
         const resource = resourceById.get(pass.output);
         const handle = resource ? resolve(resource) : undefined;
         if (!resource || handle === undefined) {
-          events.push({ passId: pass.id, nodeId: pass.nodeId, executed: false, reason: "output-unavailable" });
+          recordEvent({ passId: pass.id, nodeId: pass.nodeId, executed: false, reason: "output-unavailable" });
           continue;
         }
         output = { resource, handle };
       }
       adapter.execute({ pass, inputs: inputs as RenderPassResource<T>[], output });
-      events.push({ passId: pass.id, nodeId: pass.nodeId, executed: true });
+      recordEvent({ passId: pass.id, nodeId: pass.nodeId, executed: true });
     }
     if (adapter.disposeTarget) {
       for (const { handle, resource } of createdTargets) adapter.disposeTarget(handle, resource);
