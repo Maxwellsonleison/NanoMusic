@@ -231,6 +231,8 @@ test("parses bounded MDLV0023 mesh, skin and requested MDLA animation", () => {
   assert.equal(model.animationVersion, "MDLA0006");
   assert.equal(model.codecProfile, "reference-pose-v2");
   assert.deepEqual([...model.positions], [2, 3, 0]);
+  assert.deepEqual([...model.normals ?? []], [0, 0, 1]);
+  assert.deepEqual([...model.tangents ?? []], [1, 0, 0]);
   assert.deepEqual([...model.uvs], [0.25, 0.75]);
   assert.deepEqual([...model.indices], [0, 0, 0]);
   assert.equal(model.bones.length, 1);
@@ -343,6 +345,8 @@ test("parses the bounded MDLV0013 layout and an MDLS-only static puppet", () => 
   assert.equal(model.animationVersion, "none");
   assert.equal(model.codecProfile, "legacy-character-sheet");
   assert.deepEqual([...model.positions], [7, 9, 0]);
+  assert.deepEqual([...model.normals ?? []], [0, 0, 1]);
+  assert.deepEqual([...model.tangents ?? []], [1, 0, 0]);
   assert.deepEqual([...model.uvs], [0.125, 0.875]);
   assert.equal(model.bones.length, 1);
   assert.equal(model.animations.length, 0);

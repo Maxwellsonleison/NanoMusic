@@ -571,13 +571,43 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest): Re
     const workingColorSpace = sceneWorkingColorSpace(sourceColorSpace);
     addResource({ id: baseOutput, kind: "temporary", width, height, colorSpace: workingColorSpace, alphaMode: texture?.alphaMode ?? "straight" });
     if (node.kind === "image") {
+      const baseCombos = comboRecord(sourcePass?.combos);
+      const pbrAuxiliarySamplers = /^genericimage[24]$/i.test(sourcePass?.shader ?? "")
+        && Object.entries(baseCombos).some(([name, value]) => {
+          const active = value !== false && value !== 0 && value !== "0" && value !== null && value !== undefined;
+          return active && (name.trim().toLocaleLowerCase() === "lighting" || name.trim().toLocaleLowerCase() === "reflection");
+        });
+      // Preserve the full declared base-material sampler ABI.  Most raster
+      // layers use only g_Texture0, but genericimage2 LIGHTING has an albedo,
+      // RG normal map and PBR component mask.  Reducing it to the node image
+      // here made the latter two resources invisible to both preload and the
+      // eventual material executor.  Sampler zero remains the node's external
+      // image resource; auxiliary package textures are resolved by their
+      // declared path at material preparation time.
+      const baseSamplers = sourcePass?.textures.length
+        ? sourcePass.textures.map((sampler, samplerIndex) => {
+          const samplerTexture = textureByPath.get(sampler.path.toLocaleLowerCase())?.texture;
+          return {
+            name: `g_Texture${samplerIndex}`,
+            textureId: sampler.path,
+            // genericimage2/4 LIGHTING and REFLECTION declare g_Texture1 as
+            // compressed normal data and g_Texture2 as PBR components even
+            // when the packaged TEX descriptor itself says RGBA/sRGB.
+            colorSpace: pbrAuxiliarySamplers && samplerIndex > 0
+              ? "data"
+              : colorSpace(sourcePass.colorSpace ?? samplerTexture?.colorSpace, samplerTexture?.channelLayout),
+            alphaMode: samplerTexture?.alphaMode ?? "straight",
+            uvScale: textureUvScale(samplerTexture),
+          };
+        })
+        : [{ name: "g_Texture0", textureId: node.textureId, colorSpace: sourceColorSpace, alphaMode: texture?.alphaMode ?? "straight", uvScale: textureUvScale(texture) }];
       // The image file may be sRGB-encoded, but sampling an sRGB GPU texture
       // produces linear values. The resource therefore advertises the sampled
       // contract while its sampler keeps the authored storage declaration.
       addResource({ id: input, kind: "external-texture", width: texture?.width ?? width, height: texture?.height ?? height, colorSpace: workingColorSpace, alphaMode: texture?.alphaMode ?? "straight" });
       addPass({
         id: `pass:${node.id}:base`, nodeId: node.id, kind: "base-texture", inputs: [input], output: baseOutput,
-        samplers: [{ name: "g_Texture0", textureId: node.textureId, colorSpace: sourceColorSpace, alphaMode: texture?.alphaMode ?? "straight", uvScale: textureUvScale(texture) }],
+        samplers: baseSamplers,
         combos: sourcePass?.combos ?? [], constants: sourcePass?.constants ?? {}, blend: sourcePass?.blendMode ?? node.blendMode,
         clear: sourcePass?.clear ?? false, target: sourcePass?.target, input: sourcePass?.input, sourceMaterialPath: material?.path, sourceShader: sourcePass?.shader,
         geometry: "layer", executionMode: "executor", colorSpace: workingColorSpace, alphaMode: texture?.alphaMode ?? "straight",

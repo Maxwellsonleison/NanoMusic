@@ -2,12 +2,24 @@ const MDL_MARKER_BYTES = 9;
 type PuppetVertexLayout = {
   stride: number;
   positionOffset: number;
+  /** Modern MDL meshes carry the same 2D-surface normal/tangent basis that
+   * genericimage2 transforms with the Puppet skin matrices. */
+  normalOffset?: number;
+  tangentOffset?: number;
   skinIndexOffset: number;
   skinWeightOffset: number;
   uvOffset: number;
 };
 
-const MODERN_VERTEX_LAYOUT: PuppetVertexLayout = { stride: 80, positionOffset: 0, skinIndexOffset: 40, skinWeightOffset: 56, uvOffset: 72 };
+const MODERN_VERTEX_LAYOUT: PuppetVertexLayout = {
+  stride: 80,
+  positionOffset: 0,
+  normalOffset: 12,
+  tangentOffset: 24,
+  skinIndexOffset: 40,
+  skinWeightOffset: 56,
+  uvOffset: 72,
+};
 const LEGACY_VERTEX_LAYOUT: PuppetVertexLayout = { stride: 52, positionOffset: 0, skinIndexOffset: 12, skinWeightOffset: 28, uvOffset: 44 };
 const PUPPET_TRANSFORM_FLOATS = 9;
 const PUPPET_TRANSFORM_BYTES = PUPPET_TRANSFORM_FLOATS * 4;
@@ -114,6 +126,12 @@ export type PuppetModel = {
   animationVersion: "MDLA0001" | "MDLA0003" | "MDLA0006" | "none";
   codecProfile: "legacy-character-sheet" | "indexed-puppet-v2" | "reference-pose-v2" | "static-mesh";
   positions: Float32Array;
+  /** Authored object-space normals when the MDL profile supplies them.
+   * Legacy character-sheet MDLs omit them and use the canonical 2D basis. */
+  normals?: Float32Array;
+  /** Authored object-space tangent directions; the fourth stored tangent
+   * component is handedness and is not needed by the current 2D PBR path. */
+  tangents?: Float32Array;
   uvs: Float32Array;
   skinIndices: Uint16Array;
   skinWeights: Float32Array;
@@ -676,6 +694,8 @@ export function parsePuppetModel(source: ArrayBuffer, requestedAnimationIds: rea
     ? parseAttachments(view, bytes, mdlsOffset + MDL_MARKER_BYTES, mdlaOffset >= 0 ? mdlaOffset : bytes.byteLength, bones.length)
     : [];
   const positions = new Float32Array(mesh.vertexCount * 3);
+  const normals = new Float32Array(mesh.vertexCount * 3);
+  const tangents = new Float32Array(mesh.vertexCount * 3);
   const uvs = new Float32Array(mesh.vertexCount * 2);
   const skinIndices = new Uint16Array(mesh.vertexCount * 4);
   const skinWeights = new Float32Array(mesh.vertexCount * 4);
@@ -683,6 +703,17 @@ export function parsePuppetModel(source: ArrayBuffer, requestedAnimationIds: rea
     const vertexOffset = mesh.verticesOffset + vertexIndex * layout.stride;
     for (let component = 0; component < 3; component += 1) {
       positions[vertexIndex * 3 + component] = finiteFloat(view, vertexOffset + layout.positionOffset + component * 4, `顶点 ${vertexIndex} 位置`);
+      // MDLV13/16 have no stored surface basis. Wallpaper Engine's
+      // genericimage2 uses this canonical 2D basis for those files before it
+      // applies bone matrices, so use it as the compatibility default.
+      normals[vertexIndex * 3 + component] = component === 2 ? 1 : 0;
+      tangents[vertexIndex * 3 + component] = component === 0 ? 1 : 0;
+      if (layout.normalOffset !== undefined) {
+        normals[vertexIndex * 3 + component] = finiteFloat(view, vertexOffset + layout.normalOffset + component * 4, `顶点 ${vertexIndex} 法线`);
+      }
+      if (layout.tangentOffset !== undefined) {
+        tangents[vertexIndex * 3 + component] = finiteFloat(view, vertexOffset + layout.tangentOffset + component * 4, `顶点 ${vertexIndex} 切线`);
+      }
     }
     let weightSum = 0;
     for (let influence = 0; influence < 4; influence += 1) {
@@ -708,6 +739,8 @@ export function parsePuppetModel(source: ArrayBuffer, requestedAnimationIds: rea
     animationVersion: animationVersion as PuppetModel["animationVersion"],
     codecProfile,
     positions,
+    normals,
+    tangents,
     uvs,
     skinIndices,
     skinWeights,

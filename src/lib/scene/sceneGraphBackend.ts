@@ -106,6 +106,8 @@ export type ResourceGraphBackendHost = {
   artifactUrl(path: string): string | undefined;
   registerTexture(texture: THREE.Texture): void;
   sceneLights?(): readonly SceneLightInput[];
+  /** Scene-wide `general.ambientcolor`, kept distinct from clear colour. */
+  sceneAmbientColor?(): readonly [number, number, number];
 };
 
 /**
@@ -140,16 +142,41 @@ const handleTexture = (handle: Handle | undefined): THREE.Texture | undefined =>
   ? undefined
   : handle.kind === "texture" ? handle.texture : handle.target.texture;
 
+/** Explicit, render-target-safe copy of our SceneRuntime base-material ABI.
+ * `ShaderMaterial.clone()` delegates to UniformsUtils and warns when a
+ * render-target texture is encountered.  The graph owns uMap separately, and
+ * the remaining values are primitives, math objects, arrays, or package
+ * textures; copy only those shapes without ever cloning a Texture. */
+function cloneSceneBaseUniformValue(value: unknown): unknown {
+  if (value instanceof THREE.Color || value instanceof THREE.Vector2 || value instanceof THREE.Vector3 || value instanceof THREE.Vector4 || value instanceof THREE.Matrix3 || value instanceof THREE.Matrix4) return value.clone();
+  if (Array.isArray(value)) return value.map((entry) => cloneSceneBaseUniformValue(entry));
+  return value;
+}
+
+function sceneBaseUniformsForGraph(source: Record<string, THREE.IUniform>, texture: THREE.Texture) {
+  return Object.fromEntries(Object.entries(source).map(([name, uniform]) => [name, {
+    value: name === "uMap" ? texture : cloneSceneBaseUniformValue(uniform.value),
+  }])) as Record<string, THREE.IUniform>;
+}
+
 const combosEnabled = (value: unknown) => value === true || (typeof value === "number" && value !== 0);
 
-/** True only for the genericimage4 permutation whose base material consumes
- * scene lights. Reflection remains separately reported because an environment
- * map/shadow pass is not interchangeable with diffuse lighting. */
+/**
+ * True only for verified generic-image permutations whose base material
+ * consumes scene lights.  `genericimage2` has a distinct VERSION=2 ABI and
+ * accepts object-form combos only; a bare combo-name list carries no revision
+ * information and remains isolated. Reflection remains separately reported
+ * because an environment map/shadow pass is not interchangeable with direct
+ * lighting.
+ */
 export function genericImageLightingProfile(pass: Pick<RenderPassIR, "sourceShader" | "combos">): { lighting: boolean; reflection: boolean } {
-  if (!/^genericimage4$/i.test(pass.sourceShader ?? "")) return { lighting: false, reflection: false };
+  const shader = pass.sourceShader?.toLocaleLowerCase();
+  if (shader !== "genericimage2" && shader !== "genericimage4") return { lighting: false, reflection: false };
+  if (shader === "genericimage2" && Array.isArray(pass.combos)) return { lighting: false, reflection: false };
   const combos = Array.isArray(pass.combos)
     ? new Map(pass.combos.map((name) => [name.toLocaleLowerCase(), true]))
     : new Map(Object.entries(pass.combos).map(([name, value]) => [name.toLocaleLowerCase(), value]));
+  if (shader === "genericimage2" && Number(combos.get("version")) !== 2) return { lighting: false, reflection: false };
   return {
     lighting: combosEnabled(combos.get("lighting")),
     reflection: combosEnabled(combos.get("reflection")),
@@ -644,17 +671,11 @@ export class ResourceGraphBackend {
         // Do not use ShaderMaterial.clone() here. The legacy material's uMap
         // can point at a WebGLRenderTarget texture; Three intentionally cannot
         // clone those uniforms and emits a warning for every composited layer.
-        // This is the small, explicit ABI of createGraphBaseMaterial: graph
-        // owns uMap while tint/opacity are copied from the evaluated legacy
-        // material below.
+        // This is the explicit ABI of createGraphBaseMaterial: graph owns
+        // uMap while all other runtime values (including the verified
+        // genericimage2 PBR arrays) are copied without cloning textures.
         material = new THREE.ShaderMaterial({
-          uniforms: {
-            uMap: { value: texture },
-            uTint: { value: new THREE.Color(1, 1, 1) },
-            uOpacity: { value: 1 },
-            uUvRepeat: { value: new THREE.Vector2(1, 1) },
-            uUvOffset: { value: new THREE.Vector2(0, 0) },
-          },
+          uniforms: sceneBaseUniformsForGraph(sourceMaterial.uniforms, texture),
           vertexShader: sourceMaterial.vertexShader,
           fragmentShader: sourceMaterial.fragmentShader,
           transparent: sourceMaterial.transparent,
@@ -664,6 +685,7 @@ export class ResourceGraphBackend {
           side: sourceMaterial.side,
         });
         material.userData.sceneBaseMaterial = true;
+        material.userData.genericImageLighting = sourceMaterial.userData.genericImageLighting;
         this.graphBaseLayerMaterials.set(nodeId, material);
       }
       const sourceUniforms = sourceMaterial.uniforms;
@@ -675,6 +697,14 @@ export class ResourceGraphBackend {
         (material.uniforms.uTint.value as THREE.Color).copy(sourceUniforms.uTint.value as THREE.Color);
       }
       if (material.uniforms.uOpacity && sourceUniforms.uOpacity) material.uniforms.uOpacity.value = sourceUniforms.uOpacity.value;
+      // Copy non-composite uniforms (normal maps, ambient input and fixed
+      // four-light arrays) on every frame. Their array/vector identities are
+      // deliberately independent of the legacy material so final-composite
+      // UV adjustments cannot mutate the source mesh state.
+      for (const [name, uniform] of Object.entries(sourceUniforms)) {
+        if (name === "uMap" || name === "uTint" || name === "uOpacity" || name === "uUvRepeat" || name === "uUvOffset") continue;
+        if (material.uniforms[name]) material.uniforms[name]!.value = cloneSceneBaseUniformValue(uniform.value);
+      }
       // A direct atlas texture keeps the source material's TEXS transform.
       // An effect result is already node-local, so the original atlas crop
       // must not be applied a second time to its render target.
@@ -2568,7 +2598,7 @@ export class ResourceGraphBackend {
           sourceFrustumCulled: sourceMesh.frustumCulled,
           graphFrustumCulled: mesh.frustumCulled,
           ...(puppetAtlasEffectBypass ? { puppetAtlasEffectBypass } : {}),
-          ...(lightingProfile.lighting ? { lighting: { model: "deferred-unlit-preserved", lightIds: (this.host.sceneLights?.() ?? []).filter((light) => light.visible).map((light) => light.id), reflection: lightingProfile.reflection ? "deferred" : "off", reason: "genericimage4 lighting ABI is not equivalent to Three Lambert" } } : {}),
+          ...(lightingProfile.lighting ? { lighting: { model: graphMaterial instanceof THREE.ShaderMaterial && graphMaterial.userData.genericImageLighting === "genericimage2-v2" ? "genericimage2-v2-pbr" : "deferred-unlit-preserved", lightIds: (this.host.sceneLights?.() ?? []).filter((light) => light.visible).map((light) => light.id), ambientColor: this.host.sceneAmbientColor?.() ?? [0, 0, 0], reflection: lightingProfile.reflection ? "deferred" : "off", reason: graphMaterial instanceof THREE.ShaderMaterial && graphMaterial.userData.genericImageLighting === "genericimage2-v2" ? "RG normal plus bounded four-light common_pbr material" : "genericimage LIGHTING ABI is retained; PBR material execution is not available for this profile" } } : {}),
         });
         return;
       }

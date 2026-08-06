@@ -2,7 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 
 import { listExternalVisualResources, prepareSceneWallpaper, sceneCacheFileUrl } from "../visualLibrary.ts";
 import type { PreparedSceneWallpaper } from "../visualLibrary.ts";
-import { parseSceneIr } from "./sceneIr.ts";
+import { parseSceneIr, summarizeParticleCapabilities } from "./sceneIr.ts";
 import { compileRenderGraph } from "./sceneRenderGraph.ts";
 import { captureWallClockDate, DEFAULT_ACCEPTANCE_WALL_CLOCK_EPOCH_MS } from "./sceneCaptureClock.ts";
 import { SceneRuntime } from "./sceneRuntime.ts";
@@ -120,6 +120,7 @@ function buildArtifacts(prepared: PreparedSceneWallpaper): Map<string, TextureAr
       continue;
     }
     const rawR = asset.debugPreviews.find((candidate) => /(?:^|[\\/])r\.png$/i.test(candidate));
+    const rawG = asset.debugPreviews.find((candidate) => /(?:^|[\\/])g\.png$/i.test(candidate));
     const display = asset.debugPreviews.find((candidate) => /(?:display\.png|embedded\.(?:png|jpe?g|gif))$/i.test(candidate));
     // Particle sprites are often authored as an R-only alpha atlas.  The
     // decoder may still emit display.png for inspection, but that does not
@@ -133,10 +134,13 @@ function buildArtifacts(prepared: PreparedSceneWallpaper): Map<string, TextureAr
     if (!preview) continue;
     const url = sceneCacheFileUrl(prepared.rootDir, preview);
     const channelUrl = rawR ? sceneCacheFileUrl(prepared.rootDir, rawR) : undefined;
+    const channelGUrl = rawG ? sceneCacheFileUrl(prepared.rootDir, rawG) : undefined;
     if (url) artifacts.set(asset.path.toLocaleLowerCase(), {
       id: asset.path,
       url,
       channelUrl,
+      channelGUrl,
+      channelLayout: asset.texture.channelLayout,
       channelFallback,
       colorSpace: asset.texture.colorSpace,
     });
@@ -189,6 +193,18 @@ export type AcceptanceVariant = {
 export type AcceptanceOptions = {
   dumpPasses?: boolean;
   dumpNodeIds?: string[];
+  /**
+   * Optional graph resource prefixes for focused target exports. This is
+   * useful for inspecting every SceneColor boundary without also exporting
+   * every intermediate texture belonging to every node.
+   */
+  dumpResourcePrefixes?: string[];
+  /**
+   * Fixed scene times whose intermediate targets should be exported when
+   * `dumpPasses` is enabled. Defaults to t=0 to retain the compact diagnostic
+   * behaviour used by existing acceptance commands.
+   */
+  dumpPassTimes?: number[];
   variants?: AcceptanceVariant[];
   /** Optional deterministic scene times. t=0 is always retained for reset verification. */
   timePoints?: number[];
@@ -200,8 +216,12 @@ export type AcceptanceOptions = {
   puppetPlaybackMode?: PuppetPlaybackMode;
 };
 
-function graphDumpPrefixes(nodeIds?: readonly string[]) {
-  return nodeIds?.length ? nodeIds.map((id) => `node:${id}:`) : undefined;
+function graphDumpPrefixes(nodeIds?: readonly string[], resourcePrefixes?: readonly string[]) {
+  const prefixes = [
+    ...(nodeIds?.map((id) => `node:${id}:`) ?? []),
+    ...(resourcePrefixes ?? []),
+  ];
+  return prefixes.length ? [...new Set(prefixes)] : undefined;
 }
 
 function withPropertyOverrides(prepared: PreparedSceneWallpaper, overrides: Record<string, unknown>) {
@@ -255,7 +275,9 @@ async function captureTimeSeries(
   files: string[],
   dumpPasses = false,
   dumpNodeIds?: readonly string[],
+  dumpResourcePrefixes?: readonly string[],
   timePoints?: readonly number[],
+  dumpPassTimes?: readonly number[],
 ): Promise<Record<string, unknown>[]> {
   runtime.setPlaying(false);
   runtime.setCaptureWallClockEpoch(DEFAULT_ACCEPTANCE_WALL_CLOCK_EPOCH_MS);
@@ -266,6 +288,10 @@ async function captureTimeSeries(
   let t0GraphComposite: CompositePixels | undefined;
   try {
     const times = acceptanceTimes(timePoints);
+    // Do not make routine capture generate a time-series of target images.
+    // A caller debugging an animated chain can opt into the exact frame(s)
+    // needed, while the long-standing dumpPasses behaviour remains t=0.
+    const dumpTimes = new Set(acceptanceTimes(dumpPassTimes?.length ? dumpPassTimes : [0]));
     for (const t of times) {
     // Legacy and graph must seek from the same pristine script/animation
     // state.  Rendering the legacy side first can legitimately mutate a
@@ -275,22 +301,22 @@ async function captureTimeSeries(
       runtime.setRenderBackend("legacy-node-pipeline");
       runtime.renderAtTime(t);
       files.push(await saveArtifact(sceneId, `${prefix}_t${t}_legacy.png`, dataUrlToBytes(canvas.toDataURL("image/png"))));
-      if (dumpPasses && t === 0) {
+      if (dumpPasses && dumpTimes.has(t)) {
         const finalTarget = runtime.dumpFinalCompositeTarget();
         if (finalTarget) {
           files.push(await saveArtifact(
             sceneId,
-            `${prefix}_t0_legacy_final-composite.png`,
+            `${prefix}_t${t}_legacy_final-composite.png`,
             pixelsToPng(finalTarget.pixels, finalTarget.width, finalTarget.height),
           ));
         }
         for (const dump of runtime.dumpLegacyCompositionTargets()) {
           const safeName = dump.resourceId.replace(/[^a-zA-Z0-9_-]/g, "_").slice(-96);
-          files.push(await saveArtifact(sceneId, `${prefix}_t0_${safeName}.png`, pixelsToPng(dump.pixels, dump.width, dump.height)));
+          files.push(await saveArtifact(sceneId, `${prefix}_t${t}_${safeName}.png`, pixelsToPng(dump.pixels, dump.width, dump.height)));
         }
         for (const dump of runtime.dumpLegacyColorPassTargets(dumpNodeIds)) {
           const safeName = dump.resourceId.replace(/[^a-zA-Z0-9_-]/g, "_").slice(-96);
-          files.push(await saveArtifact(sceneId, `${prefix}_t0_${safeName}.png`, pixelsToPng(dump.pixels, dump.width, dump.height)));
+          files.push(await saveArtifact(sceneId, `${prefix}_t${t}_${safeName}.png`, pixelsToPng(dump.pixels, dump.width, dump.height)));
         }
       }
       runtime.resetSimulationState();
@@ -303,12 +329,21 @@ async function captureTimeSeries(
         t0GraphComposite = graphComposite;
       }
       files.push(await saveArtifact(sceneId, `${prefix}_t${t}_graph.png`, graphBytes));
-      if (dumpPasses && t === 0 && graphComposite) {
+      if (dumpPasses && dumpTimes.has(t) && graphComposite) {
         files.push(await saveArtifact(
           sceneId,
-          `${prefix}_t0_graph_final-composite.png`,
+          `${prefix}_t${t}_graph_final-composite.png`,
           pixelsToPng(graphComposite.pixels, graphComposite.width, graphComposite.height),
         ));
+      }
+      if (dumpPasses && dumpTimes.has(t)) {
+        // Graph targets are read back by the backend immediately after their
+        // producing pass, so exporting here preserves this frame's state even
+        // when its physical FBO slot is reused later in the series.
+        for (const dump of runtime.dumpGraphPassTargets()) {
+          const safeName = dump.resourceId.replace(/[^a-zA-Z0-9_-]/g, "_").slice(-96);
+          files.push(await saveArtifact(sceneId, `${prefix}_t${t}_pass_${safeName}.png`, pixelsToPng(dump.pixels, dump.width, dump.height)));
+        }
       }
       const status = runtime.graphBackendStatus();
       const probe = status?.passStates?.find((state) => state.passId === "<present-probe>");
@@ -415,7 +450,9 @@ async function renderVariant(
   onProgress: (message: string) => void,
   dumpPasses: boolean,
   dumpNodeIds?: readonly string[],
+  dumpResourcePrefixes?: readonly string[],
   timePoints?: readonly number[],
+  dumpPassTimes?: readonly number[],
 ): Promise<{ backendAccepted: boolean; status?: ReturnType<SceneRuntime["graphBackendStatus"]>; graph: ReturnType<typeof compileRenderGraph> }> {
   const projectProperties = withPropertyOverrides(prepared, overrides);
   const ir = parseSceneIr(prepared.scene, prepared.manifest, prepared.particlePresets, projectProperties);
@@ -431,7 +468,7 @@ async function renderVariant(
     // Probe recording is independent of PNG export: every variant gets the
     // same per-pass execution-time probes as the default run.
     runtime.setGraphPassProbeRecording(true);
-    runtime.setGraphPassDumpRecording(dumpPasses, graphDumpPrefixes(dumpNodeIds), dumpNodeIds);
+    runtime.setGraphPassDumpRecording(dumpPasses, graphDumpPrefixes(dumpNodeIds, dumpResourcePrefixes), dumpNodeIds);
     runtime.setLegacyCompositionDumpRecording(dumpPasses, dumpNodeIds);
     await sleep(LEGACY_SETTLE_MS);
     runtime.render(true);
@@ -441,7 +478,18 @@ async function renderVariant(
     await sleep(GRAPH_SETTLE_MS);
     runtime.render(true);
     files.push(await saveArtifact(sceneId, `${prefix}_graph.png`, dataUrlToBytes(canvas.toDataURL("image/png"))));
-    const timeSeries = await captureTimeSeries(runtime, canvas, sceneId, prefix, files, dumpPasses, dumpNodeIds, timePoints);
+    const timeSeries = await captureTimeSeries(
+      runtime,
+      canvas,
+      sceneId,
+      prefix,
+      files,
+      dumpPasses,
+      dumpNodeIds,
+      dumpResourcePrefixes,
+      timePoints,
+      dumpPassTimes,
+    );
     // Per-variant report: the effective property snapshot (so a gate that
     // silently failed to apply is visible), event summary and pass states.
     const status = runtime.graphBackendStatus();
@@ -453,6 +501,7 @@ async function renderVariant(
       effectiveUserPropertyValues: runtime.userPropertySnapshot,
       assetResolution: prepared.manifest.assetResolutions ?? [],
       assetRoots: prepared.assetRoots ?? [],
+      particleCapabilities: summarizeParticleCapabilities(ir),
       lightInputs: runtime.lightInputSnapshot,
       backend: {
         accepted: backendAccepted,
@@ -466,16 +515,6 @@ async function renderVariant(
       },
       timeSeries,
     }, null, 2))));
-    // The default project property can deliberately keep an effect disabled.
-    // Keep the variant's FBO outputs as separate artifacts so an enabled
-    // multi-pass shader chain can be inspected instead of being overwritten
-    // by the default (often empty) pass dumps.
-    if (dumpPasses) {
-      for (const dump of runtime.dumpGraphPassTargets()) {
-        const safeName = dump.resourceId.replace(/[^a-zA-Z0-9_-]/g, "_").slice(-96);
-        files.push(await saveArtifact(sceneId, `${prefix}_pass_${safeName}.png`, pixelsToPng(dump.pixels, dump.width, dump.height)));
-      }
-    }
     onProgress(`${sceneId}: ${prefix} 已捕获`);
     return { backendAccepted, status: runtime.graphBackendStatus(), graph };
   } finally {
@@ -518,7 +557,11 @@ async function captureScene(directory: string, onProgress: (message: string) => 
     // readbacks are only needed when PNG dumps were explicitly requested;
     // otherwise hundreds of target readbacks make a completed run look busy.
     runtime.setGraphPassProbeRecording(true);
-    runtime.setGraphPassDumpRecording(dumpPasses, graphDumpPrefixes(options?.dumpNodeIds), options?.dumpNodeIds);
+    runtime.setGraphPassDumpRecording(
+      dumpPasses,
+      graphDumpPrefixes(options?.dumpNodeIds, options?.dumpResourcePrefixes),
+      options?.dumpNodeIds,
+    );
     runtime.render(true);
     await sleep(GRAPH_SETTLE_MS);
     runtime.render(true);
@@ -526,7 +569,18 @@ async function captureScene(directory: string, onProgress: (message: string) => 
     files.push(await saveArtifact(sceneId, "batch1_graph.png", graphBytes));
     const status = runtime.graphBackendStatus();
     onProgress(`${sceneId}: graph 已捕获`);
-    const timeSeries = await captureTimeSeries(runtime, canvas, sceneId, "batch1", files, dumpPasses, options?.dumpNodeIds, options?.timePoints);
+    const timeSeries = await captureTimeSeries(
+      runtime,
+      canvas,
+      sceneId,
+      "batch1",
+      files,
+      dumpPasses,
+      options?.dumpNodeIds,
+      options?.dumpResourcePrefixes,
+      options?.timePoints,
+      options?.dumpPassTimes,
+    );
     const variantSummaries: Record<string, unknown>[] = [];
     for (const variant of options?.variants ?? []) {
       try {
@@ -540,7 +594,9 @@ async function captureScene(directory: string, onProgress: (message: string) => 
           onProgress,
           dumpPasses,
           options?.dumpNodeIds,
+          options?.dumpResourcePrefixes,
           options?.timePoints,
+          options?.dumpPassTimes,
         );
         variantSummaries.push({
           suffix: variant.suffix,
@@ -593,15 +649,10 @@ async function captureScene(directory: string, onProgress: (message: string) => 
       userPropertyDefaults: properties,
       assetResolution: prepared.manifest.assetResolutions ?? [],
       assetRoots: prepared.assetRoots ?? [],
+      particleCapabilities: summarizeParticleCapabilities(ir),
     };
     files.push(await saveArtifact(sceneId, "batch1_report.json", new TextEncoder().encode(JSON.stringify(report, null, 2))));
-    if (dumpPasses) {
-      for (const dump of runtime.dumpGraphPassTargets()) {
-        const safeName = dump.resourceId.replace(/[^a-zA-Z0-9_-]/g, "_").slice(-96);
-        files.push(await saveArtifact(sceneId, `pass_${safeName}.png`, pixelsToPng(dump.pixels, dump.width, dump.height)));
-      }
-      onProgress(`${sceneId}: ${files.length - 3} 个 pass 目标已导出`);
-    }
+    if (dumpPasses) onProgress(`${sceneId}: 已导出指定时点的 pass 目标`);
     onProgress(`${sceneId}: graph 已捕获`);
     return { sceneId, directory, status: "captured", backendAccepted, files, report };
   } finally {

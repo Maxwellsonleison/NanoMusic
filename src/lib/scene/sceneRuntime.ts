@@ -16,7 +16,8 @@ import type { PuppetLayerClock, PuppetLayerPlayback } from "./scenePuppetPose.ts
 import { puppetAtlasFrameUv, samplePuppetAtlasFrame } from "./scenePuppetAtlas.ts";
 import { SceneRenderExecutor } from "./sceneRenderExecutor.ts";
 import type { RenderGraphIR, RenderPassIR } from "./sceneRenderGraph.ts";
-import { ResourceGraphBackend } from "./sceneGraphBackend.ts";
+import { ResourceGraphBackend, genericImageLightingProfile } from "./sceneGraphBackend.ts";
+import type { SceneLightInput } from "./sceneGraphBackend.ts";
 import { FINAL_COMPOSITE_DECODE_CACHE_KEY, injectFinalCompositeSrgbDecode } from "./sceneColorBoundary.ts";
 import type { SceneRenderBackendId } from "./sceneGraphBackend.ts";
 import { sceneImageBlendKind } from "./sceneImageBlend.ts";
@@ -24,7 +25,12 @@ import { sceneImageBlendKind } from "./sceneImageBlend.ts";
 export type TextureArtifact = {
   id: string;
   url: string;
+  /** Extracted R and G channel previews for TEX RG88 data.  `channelUrl`
+   * predates multi-channel support and remains the R-channel URL so alpha
+   * masks and particle paths keep their exact existing contract. */
   channelUrl?: string;
+  channelGUrl?: string;
+  channelLayout?: string;
   /** `url` is an extracted single-channel preview rather than an RGBA display
    * preview.  It is safe as a particle alpha mask, never as a generic image. */
   channelFallback?: boolean;
@@ -158,10 +164,39 @@ type RuntimeLightNode = {
   light: THREE.PointLight | THREE.DirectionalLight;
 };
 
+/** Exact, bounded genericimage2 LIGHTING material inputs.  Only the verified
+ * Puppet profile reaches this adapter; other generic material permutations
+ * retain their existing compatibility boundary. */
+type GenericImageLightingInputs = {
+  normalMap: THREE.Texture;
+  /** WE's `rg88` normal maps are extracted as separate grayscale previews.
+   * Keeping both source channels prevents an R value being accidentally used
+   * for Y as well, which creates a scene-wide diagonal false highlight. */
+  normalMapGreen?: THREE.Texture;
+  lights: readonly SceneLightInput[];
+  ambientColor: readonly [number, number, number];
+};
+
+/**
+ * `genericimage2` exposes `g_LightsColorPremultiplied`, a renderer-produced
+ * ABI rather than a direct serialisation of the Scene's light objects.  Until
+ * that transfer is verified against a native WPE frame, an approximate PBR
+ * implementation is worse than the authored unlit albedo: it invents broad
+ * specular bands on every compatible Puppet.  Keep the full adapter in place
+ * for the ABI-validation stage, but make the production compatibility path a
+ * deliberate, generic unlit fallback instead of claiming PBR support.
+ */
+const GENERIC_IMAGE_LIGHTING_PBR_ENABLED = false;
+
 type RuntimePuppet = {
   model: PuppetModel;
   geometry: THREE.BufferGeometry;
   positionAttribute: THREE.BufferAttribute;
+  /** Skin these authored basis vectors alongside the vertices. They use
+   * custom attribute names so Three's shader-prefix declarations cannot
+   * collide with the genericimage2 compatibility shader. */
+  normalAttribute: THREE.BufferAttribute;
+  tangentAttribute: THREE.BufferAttribute;
   boneOrder: number[];
   animationBoneOrder: number[];
   localBindMatrices: THREE.Matrix4[];
@@ -213,6 +248,8 @@ type RuntimeParticleNode = {
   frequencies: Float32Array<ArrayBuffer>;
   oscillationScales: Float32Array<ArrayBuffer>;
   turbulenceSpeeds: Float32Array<ArrayBuffer>;
+  operatorTurbulenceSpeeds: Float32Array<ArrayBuffer>;
+  operatorTurbulencePhases: Float32Array<ArrayBuffer>;
   baseSizes: Float32Array<ArrayBuffer>;
   rotations: Float32Array<ArrayBuffer>;
   angularVelocities: Float32Array<ArrayBuffer>;
@@ -290,20 +327,34 @@ function createPuppetGeometry(model: PuppetModel) {
   const positionAttribute = new THREE.BufferAttribute(new Float32Array(model.positions), 3);
   positionAttribute.setUsage(THREE.DynamicDrawUsage);
   geometry.setAttribute("position", positionAttribute);
+  const canonicalNormal = new Float32Array(model.positions.length);
+  const canonicalTangent = new Float32Array(model.positions.length);
+  for (let vertex = 0; vertex < model.positions.length / 3; vertex += 1) {
+    canonicalNormal[vertex * 3 + 2] = 1;
+    canonicalTangent[vertex * 3] = 1;
+  }
+  const normalAttribute = new THREE.BufferAttribute(new Float32Array(model.normals ?? canonicalNormal), 3);
+  const tangentAttribute = new THREE.BufferAttribute(new Float32Array(model.tangents ?? canonicalTangent), 3);
+  normalAttribute.setUsage(THREE.DynamicDrawUsage);
+  tangentAttribute.setUsage(THREE.DynamicDrawUsage);
+  geometry.setAttribute("puppetNormal", normalAttribute);
+  geometry.setAttribute("puppetTangent", tangentAttribute);
   geometry.setAttribute("uv", new THREE.BufferAttribute(model.uvs, 2));
   geometry.setIndex(new THREE.BufferAttribute(model.indices, 1));
   geometry.computeBoundingBox();
   geometry.computeBoundingSphere();
-  return { geometry, positionAttribute };
+  return { geometry, positionAttribute, normalAttribute, tangentAttribute };
 }
 
 function createRuntimePuppet(model: PuppetModel, layers: PuppetAnimationLayerIR[]): RuntimePuppet {
-  const { geometry, positionAttribute } = createPuppetGeometry(model);
+  const { geometry, positionAttribute, normalAttribute, tangentAttribute } = createPuppetGeometry(model);
   const animationById = new Map(model.animations.map((animation) => [animation.id, animation]));
   const { boneOrder, animationBoneOrder, localBindMatrices, inverseBindMatrices } = createPuppetBindPose(model);
   return {
     model,
     positionAttribute,
+    normalAttribute,
+    tangentAttribute,
     boneOrder,
     animationBoneOrder,
     localBindMatrices,
@@ -504,7 +555,9 @@ function updateRuntimePuppet(
     puppet.poseMatrices[boneIndex].multiplyMatrices(puppet.worldPoseMatrices[boneIndex], puppet.inverseBindMatrices[boneIndex]);
   }
   const output = puppet.positionAttribute.array as Float32Array;
-  const { positions, skinIndices, skinWeights } = puppet.model;
+  const normalOutput = puppet.normalAttribute.array as Float32Array;
+  const tangentOutput = puppet.tangentAttribute.array as Float32Array;
+  const { positions, normals, tangents, skinIndices, skinWeights } = puppet.model;
   for (let vertexIndex = 0; vertexIndex < positions.length / 3; vertexIndex += 1) {
     const x = positions[vertexIndex * 3];
     const y = positions[vertexIndex * 3 + 1];
@@ -512,6 +565,18 @@ function updateRuntimePuppet(
     let skinnedX = 0;
     let skinnedY = 0;
     let skinnedZ = 0;
+    const normalX = normals?.[vertexIndex * 3] ?? 0;
+    const normalY = normals?.[vertexIndex * 3 + 1] ?? 0;
+    const normalZ = normals?.[vertexIndex * 3 + 2] ?? 1;
+    const tangentX = tangents?.[vertexIndex * 3] ?? 1;
+    const tangentY = tangents?.[vertexIndex * 3 + 1] ?? 0;
+    const tangentZ = tangents?.[vertexIndex * 3 + 2] ?? 0;
+    let skinnedNormalX = 0;
+    let skinnedNormalY = 0;
+    let skinnedNormalZ = 0;
+    let skinnedTangentX = 0;
+    let skinnedTangentY = 0;
+    let skinnedTangentZ = 0;
     for (let influence = 0; influence < 4; influence += 1) {
       const weight = skinWeights[vertexIndex * 4 + influence];
       if (weight <= 1e-6) continue;
@@ -519,12 +584,26 @@ function updateRuntimePuppet(
       skinnedX += (elements[0] * x + elements[4] * y + elements[8] * z + elements[12]) * weight;
       skinnedY += (elements[1] * x + elements[5] * y + elements[9] * z + elements[13]) * weight;
       skinnedZ += (elements[2] * x + elements[6] * y + elements[10] * z + elements[14]) * weight;
+      skinnedNormalX += (elements[0] * normalX + elements[4] * normalY + elements[8] * normalZ) * weight;
+      skinnedNormalY += (elements[1] * normalX + elements[5] * normalY + elements[9] * normalZ) * weight;
+      skinnedNormalZ += (elements[2] * normalX + elements[6] * normalY + elements[10] * normalZ) * weight;
+      skinnedTangentX += (elements[0] * tangentX + elements[4] * tangentY + elements[8] * tangentZ) * weight;
+      skinnedTangentY += (elements[1] * tangentX + elements[5] * tangentY + elements[9] * tangentZ) * weight;
+      skinnedTangentZ += (elements[2] * tangentX + elements[6] * tangentY + elements[10] * tangentZ) * weight;
     }
     output[vertexIndex * 3] = skinnedX;
     output[vertexIndex * 3 + 1] = skinnedY;
     output[vertexIndex * 3 + 2] = skinnedZ;
+    normalOutput[vertexIndex * 3] = skinnedNormalX;
+    normalOutput[vertexIndex * 3 + 1] = skinnedNormalY;
+    normalOutput[vertexIndex * 3 + 2] = skinnedNormalZ;
+    tangentOutput[vertexIndex * 3] = skinnedTangentX;
+    tangentOutput[vertexIndex * 3 + 1] = skinnedTangentY;
+    tangentOutput[vertexIndex * 3 + 2] = skinnedTangentZ;
   }
   puppet.positionAttribute.needsUpdate = true;
+  puppet.normalAttribute.needsUpdate = true;
+  puppet.tangentAttribute.needsUpdate = true;
 }
 
 /** Restore a Puppet's animation cursors and skinned geometry to authored t=0. */
@@ -660,6 +739,7 @@ export class SceneRuntime {
   private atlasPixels = 0;
   private colorPassPixels = 0;
   private designSize: [number, number] = [1920, 1080];
+  private ambientColor: [number, number, number] = [0, 0, 0];
   private width = 1;
   private height = 1;
   private debug = false;
@@ -866,6 +946,7 @@ export class SceneRuntime {
     this.lifecycleStartedAt = performance.now();
     this.recordLifecycle("load-start", undefined, `${ir.nodes.length} IR nodes`);
     this.designSize = ir.designSize;
+    this.ambientColor = ir.ambientColor;
     this.userPropertyValues = { ...ir.userPropertyValues };
     this.legacyLutPassByNode.clear();
     this.scene.background = ir.clearColor[3] > 0
@@ -1164,6 +1245,70 @@ export class SceneRuntime {
         return undefined;
       }
     };
+    /**
+     * Generic-image normal/PBR samplers are numeric textures, not display
+     * images.  Puppets additionally use the MDL top-left atlas convention, so
+     * the auxiliary map must use exactly the same upload orientation as the
+     * albedo or normal detail will be mirrored across every limb.
+     */
+    const loadMaterialDataTexture = async (textureId: string, nodeId: string, materialName: string, puppetAtlas: boolean) => {
+      const artifact = artifacts.get(textureId.toLocaleLowerCase());
+      if (!artifact) {
+        diagnostics.push({ code: "GenericImageLightingSamplerArtifactMissing", severity: "warning", nodeId, message: `${materialName} 数据纹理 ${textureId} 缺少转换文件；保留无光照基础材质。` });
+        return undefined;
+      }
+      const flipY = puppetAtlas ? PUPPET_ATLAS_FLIP_Y : true;
+      const primaryUrl = artifact.channelLayout === "rg" ? artifact.channelUrl : artifact.url;
+      if (!primaryUrl || (artifact.channelLayout === "rg" && !artifact.channelGUrl)) {
+        diagnostics.push({ code: "GenericImageLightingSamplerChannelsMissing", severity: "warning", nodeId, message: `${materialName} RG 数据纹理 ${textureId} 缺少独立 R/G 通道；保留无光照基础材质。` });
+        return undefined;
+      }
+      const cacheKey = `material-data:${flipY ? "flip-y" : "top-left"}:${primaryUrl}`;
+      let texture = loadedByUrl.get(cacheKey);
+      if (texture) return texture;
+      try {
+        texture = await awaitLoad(loader.loadAsync(primaryUrl));
+        texture.colorSpace = THREE.NoColorSpace;
+        texture.flipY = flipY;
+        texture.minFilter = THREE.LinearFilter;
+        texture.magFilter = THREE.LinearFilter;
+        texture.generateMipmaps = false;
+        texture.needsUpdate = true;
+        loadedByUrl.set(cacheKey, texture);
+        this.textures.add(texture);
+        return texture;
+      } catch (error) {
+        diagnostics.push({ code: "GenericImageLightingSamplerLoadFailed", severity: "warning", nodeId, message: `${materialName} 数据纹理 ${textureId} 加载失败；保留无光照基础材质：${String(error)}` });
+        return undefined;
+      }
+    };
+    const loadGenericImageNormalTexture = async (textureId: string, nodeId: string, puppetAtlas: boolean) => {
+      const artifact = artifacts.get(textureId.toLocaleLowerCase());
+      const normalMap = await loadMaterialDataTexture(textureId, nodeId, "genericimage2 normal", puppetAtlas);
+      if (!normalMap || artifact?.channelLayout !== "rg") return normalMap ? { normalMap } : undefined;
+      const greenUrl = artifact.channelGUrl;
+      if (!greenUrl) return undefined;
+      const flipY = puppetAtlas ? PUPPET_ATLAS_FLIP_Y : true;
+      const cacheKey = `material-data:${flipY ? "flip-y" : "top-left"}:${greenUrl}`;
+      let normalMapGreen = loadedByUrl.get(cacheKey);
+      try {
+        if (!normalMapGreen) {
+          normalMapGreen = await awaitLoad(loader.loadAsync(greenUrl));
+          normalMapGreen.colorSpace = THREE.NoColorSpace;
+          normalMapGreen.flipY = flipY;
+          normalMapGreen.minFilter = THREE.LinearFilter;
+          normalMapGreen.magFilter = THREE.LinearFilter;
+          normalMapGreen.generateMipmaps = false;
+          normalMapGreen.needsUpdate = true;
+          loadedByUrl.set(cacheKey, normalMapGreen);
+          this.textures.add(normalMapGreen);
+        }
+        return { normalMap, normalMapGreen };
+      } catch (error) {
+        diagnostics.push({ code: "GenericImageLightingSamplerLoadFailed", severity: "warning", nodeId, message: `genericimage2 normal G 通道 ${textureId} 加载失败；保留无光照基础材质：${String(error)}` });
+        return undefined;
+      }
+    };
     for (const node of groupNodes) {
       const root = new THREE.Object3D();
       root.name = node.name ?? node.id;
@@ -1415,6 +1560,22 @@ export class SceneRuntime {
       if (skipPuppetNode) {
         geometry.dispose();
         continue;
+      }
+      const graphBasePass = graphBasePassByNode.get(node.id);
+      // genericimage2 VERSION=2/LIGHTING=1 has a formal RG normal sampler.
+      // Do not generalise this to arbitrary generic-image permutations: the
+      // IR admission gate has already proved this exact three-sampler Puppet
+      // material safe, while other profiles can change UV/PBR semantics.
+      let genericImageLighting: GenericImageLightingInputs | undefined;
+      if (puppet && graphBasePass?.sourceShader?.toLocaleLowerCase() === "genericimage2" && genericImageLightingProfile(graphBasePass).lighting) {
+        const normalTextureId = graphBasePass.samplers.find((sampler) => sampler.name === "g_Texture1")?.textureId;
+        const normalTextures = normalTextureId
+          ? await loadGenericImageNormalTexture(normalTextureId, node.id, true)
+          : undefined;
+        if (normalTextures) {
+          genericImageLighting = { ...normalTextures, lights: this.lightInputSnapshot, ambientColor: this.ambientColor };
+          diagnostics.push({ code: "PuppetGenericImage2LightingPbrMapped", severity: "warning", nodeId: node.id, message: `节点 ${node.name ?? node.id} 已映射 genericimage2 VERSION=2/LIGHTING=1 的 RG normal、4 灯 PBR 与环境光材质路径。` });
+        }
       }
       const color = evaluateProperty(node.color, 0, this.userPropertyValues);
       const brightness = Math.max(0, evaluateProperty(node.brightness, 0, this.userPropertyValues));
@@ -1858,7 +2019,7 @@ export class SceneRuntime {
               appendPass(combineMaterial);
             }
           }
-          material = createGraphBaseMaterial(layerInputTexture, tint, opacity, graphBasePassByNode.get(node.id));
+          material = createGraphBaseMaterial(layerInputTexture, tint, opacity, graphBasePassByNode.get(node.id), genericImageLighting);
           const auxiliaryTargetCount = auxiliaryTargets.filter(Boolean).length;
           diagnostics.push({ code: "OrderedLayerEffectPipelineMapped", severity: "warning", nodeId: node.id, message: `已按原始顺序映射 ${pipelineSegments.length} 个图层动画分段，共用 ${pipelineTargets.length} 张全分辨率及 ${auxiliaryTargetCount} 张半/四分之一分辨率辅助目标。` });
         } catch (error) {
@@ -1904,7 +2065,7 @@ export class SceneRuntime {
           // whenever an unrelated Iris/WaterWaves pass was isolated.
           : multiStageWaveBindings.length > 0 && hasGraphMultiStageWave
             ? createMultiStageWaveMaterial(nodeTexture, multiStageWaveBindings, imageWidth, imageHeight, tint, opacity, false)
-            : createGraphBaseMaterial(layerInputBaseTexture, tint, opacity, graphBasePassByNode.get(node.id));
+            : createGraphBaseMaterial(layerInputBaseTexture, tint, opacity, graphBasePassByNode.get(node.id), genericImageLighting);
         if (material instanceof THREE.ShaderMaterial && material.userData.sceneBaseMaterial !== true) animationMaterials.push(material);
       }
       configureBlendMode(material, node.blendMode);
@@ -2140,6 +2301,7 @@ export class SceneRuntime {
       artifactUrl: (path) => artifacts.get(path.toLocaleLowerCase())?.url,
       registerTexture: (texture) => { this.textures.add(texture); },
       sceneLights: () => this.lightInputSnapshot,
+      sceneAmbientColor: () => this.ambientColor,
     }) : undefined;
     if (renderGraph) {
       this.graphBackend?.prepare(this.renderExecutor, renderGraph);
@@ -3788,6 +3950,7 @@ export class SceneRuntime {
       } else if (runtimeNode.mesh.material.userData.sceneBaseMaterial === true) {
         runtimeNode.mesh.material.uniforms.uTint.value.setRGB(color[0] * brightness, color[1] * brightness, color[2] * brightness);
         runtimeNode.mesh.material.uniforms.uOpacity.value = opacity;
+        updateGenericImageLightingUniforms(runtimeNode.mesh.material, this.lightInputSnapshot, this.ambientColor);
       }
       let frameOffsetX = 0;
       let frameOffsetY = 0;
@@ -4033,6 +4196,8 @@ export class SceneRuntime {
     const frequencies = new Float32Array(count);
     const oscillationScales = new Float32Array(count);
     const turbulenceSpeeds = new Float32Array(count);
+    const operatorTurbulenceSpeeds = new Float32Array(count);
+    const operatorTurbulencePhases = new Float32Array(count);
     const baseSizes = new Float32Array(count);
     const rotations = new Float32Array(count);
     const angularVelocities = new Float32Array(count);
@@ -4210,6 +4375,8 @@ export class SceneRuntime {
       frequencies,
       oscillationScales,
       turbulenceSpeeds,
+      operatorTurbulenceSpeeds,
+      operatorTurbulencePhases,
       baseSizes,
       rotations,
       angularVelocities,
@@ -4272,8 +4439,8 @@ export class SceneRuntime {
     const offset = index * 3;
     const radius = randomBetween(preset.emitterDistance[0], preset.emitterDistance[1], random);
     const angle = random() * Math.PI * 2;
-    let emitterX = preset.emitterOrigin[0] + (preset.emitterShape === "box" ? randomBetween(preset.emitterBox[0][0], preset.emitterBox[1][0], random) : Math.cos(angle) * radius);
-    let emitterY = preset.emitterOrigin[1] + (preset.emitterShape === "box" ? randomBetween(preset.emitterBox[0][1], preset.emitterBox[1][1], random) : Math.sin(angle) * radius);
+    let emitterX = preset.emitterOrigin[0] + (preset.emitterShape === "box" ? randomBetween(preset.emitterBox[0][0], preset.emitterBox[1][0], random) : Math.cos(angle) * radius * preset.emitterDirections[0]);
+    let emitterY = preset.emitterOrigin[1] + (preset.emitterShape === "box" ? randomBetween(preset.emitterBox[0][1], preset.emitterBox[1][1], random) : Math.sin(angle) * radius * preset.emitterDirections[1]);
     let emitterZ = preset.emitterOrigin[2] + (preset.emitterShape === "box" ? randomBetween(preset.emitterBox[0][2], preset.emitterBox[1][2], random) : 0);
     if (node.source.spawnMode === "event-follow" && node.source.parentId) {
       const parent = this.particleNodes.get(node.source.parentId);
@@ -4293,6 +4460,10 @@ export class SceneRuntime {
     node.frequencies[index] = preset.oscillation ? randomBetween(preset.oscillation.frequency[0], preset.oscillation.frequency[1], random) : 0;
     node.oscillationScales[index] = preset.oscillation ? randomBetween(preset.oscillation.scale[0], preset.oscillation.scale[1], random) : 0;
     node.turbulenceSpeeds[index] = preset.turbulence ? randomBetween(preset.turbulence.speed[0], preset.turbulence.speed[1], random) : 0;
+    node.operatorTurbulenceSpeeds[index] = preset.velocityTurbulence ? randomBetween(preset.velocityTurbulence.speed[0], preset.velocityTurbulence.speed[1], random) : 0;
+    node.operatorTurbulencePhases[index] = preset.velocityTurbulence
+      ? randomBetween(preset.velocityTurbulence.phase[0], preset.velocityTurbulence.phase[1], random)
+      : 0;
     node.rotations[index] = randomBetween(preset.rotation[0], preset.rotation[1], random);
     node.angularVelocities[index] = randomBetween(preset.angularVelocity[0], preset.angularVelocity[1], random);
     node.alphaFrequencies[index] = preset.alphaOscillation ? randomBetween(preset.alphaOscillation.frequency[0], preset.alphaOscillation.frequency[1], random) : 0;
@@ -4323,7 +4494,7 @@ export class SceneRuntime {
     const sizeAttribute = node.points.geometry.getAttribute("particleSize") as THREE.BufferAttribute;
     const alphaAttribute = node.points.geometry.getAttribute("particleAlpha") as THREE.BufferAttribute;
     const stretchAttribute = node.points.geometry.getAttribute("particleStretch") as THREE.BufferAttribute;
-    node.baseSizes[index] = randomBetween(preset.size[0], preset.size[1], random);
+    node.baseSizes[index] = randomBetween(preset.size[0], preset.size[1], random) * node.source.instanceOverride.size;
     node.baseAlphas[index] = randomBetween(preset.alpha[0], preset.alpha[1], random) * node.source.instanceOverride.alpha;
     sizeAttribute.array[index] = node.baseSizes[index];
     alphaAttribute.array[index] = 0;
@@ -4379,6 +4550,18 @@ export class SceneRuntime {
           }
         }
         for (let axis = 0; axis < 3; axis += 1) {
+          if (preset.velocityTurbulence) {
+            node.velocities[offset + axis] += particleTurbulenceVelocityDelta(
+              age,
+              node.operatorTurbulenceSpeeds[index],
+              node.operatorTurbulencePhases[index],
+              preset.velocityTurbulence.scale,
+              preset.velocityTurbulence.timeScale,
+              preset.velocityTurbulence.mask,
+              axis,
+              deltaSeconds,
+            );
+          }
           node.velocities[offset + axis] = (node.velocities[offset + axis] + preset.gravity[axis] * deltaSeconds) * dragFactor;
           node.basePositions[offset + axis] += node.velocities[offset + axis] * deltaSeconds * motionRate;
           const oscillation = preset.oscillation
@@ -4394,7 +4577,8 @@ export class SceneRuntime {
         const alphaOscillation = preset.alphaOscillation
           ? randomWave(age, node.alphaFrequencies[index], node.alphaPhases[index], preset.alphaOscillation.scale)
           : 1;
-        alphaAttribute.array[index] = node.baseAlphas[index] * fadeIn * fadeOut * alphaOscillation;
+        alphaAttribute.array[index] = node.baseAlphas[index] * fadeIn * fadeOut * alphaOscillation
+          * (preset.alphaChange ? particleAlphaChangeMultiplier(preset.alphaChange.rate, age) : 1);
         const sizeOscillation = preset.sizeOscillation
           ? randomWave(age, node.sizeFrequencies[index], node.sizePhases[index], preset.sizeOscillation.scale)
           : 1;
@@ -4407,7 +4591,17 @@ export class SceneRuntime {
           node.rotations[index] = Math.hypot(velocityX, velocityY) > 0.001 ? Math.atan2(velocityY, velocityX) : -Math.PI / 2;
           stretchAttribute.array[index] = THREE.MathUtils.clamp(speed * preset.renderer.length, preset.renderer.minLength, preset.renderer.maxLength);
         } else {
-          node.rotations[index] += node.angularVelocities[index] * deltaSeconds * motionRate;
+          // angularvelocityrandom only seeds state. It is the authored
+          // angularmovement operator that permits the state to advance.
+          if (preset.angularMotion) {
+            node.angularVelocities[index] = integrateParticleAngularVelocity(
+              node.angularVelocities[index],
+              preset.angularMotion.force,
+              preset.angularMotion.drag,
+              deltaSeconds * motionRate,
+            );
+            node.rotations[index] += node.angularVelocities[index] * deltaSeconds * motionRate;
+          }
           stretchAttribute.array[index] = 1;
         }
         rotationAttribute.array[index] = node.rotations[index];
@@ -5767,15 +5961,179 @@ function createWaterFlowMaterial(
  * common albedo/alpha/tint contract is already executable here.  Unknown
  * shader profiles must never reach this adapter.
  */
+/**
+ * Mirrors the bounded genericimage2 LIGHTING path from WE's common_pbr.h.
+ * Point-light colour is range-normalised before the shader's exact inverse
+ * square term: editor intensity describes the light at its authored radius,
+ * hence radiance = colour * intensity * radius². Directional lights are
+ * already distance-independent. The profile is intentionally capped at the
+ * engine ABI's four direct lights.
+ */
+function updateGenericImageLightingUniforms(
+  material: THREE.ShaderMaterial,
+  lights: readonly SceneLightInput[],
+  ambientColor: readonly [number, number, number],
+) {
+  if (material.userData.genericImageLighting !== "genericimage2-v2") return;
+  const active = lights.filter((light) => light.visible && Number.isFinite(light.intensity) && light.intensity > 0).slice(0, 4);
+  const positions = material.uniforms.uLightPositions?.value as THREE.Vector3[] | undefined;
+  const directions = material.uniforms.uLightDirections?.value as THREE.Vector3[] | undefined;
+  const colors = material.uniforms.uLightColors?.value as THREE.Vector3[] | undefined;
+  const kinds = material.uniforms.uLightKinds?.value as number[] | undefined;
+  if (!positions || !directions || !colors || !kinds) return;
+  for (let index = 0; index < 4; index += 1) {
+    const light = active[index];
+    if (!light) {
+      positions[index]?.set(0, 0, 1);
+      directions[index]?.set(0, 0, -1);
+      colors[index]?.set(0, 0, 0);
+      kinds[index] = 0;
+      continue;
+    }
+    positions[index]?.fromArray(light.worldPosition);
+    directions[index]?.fromArray(light.worldDirection ?? [0, 0, -1]).normalize();
+    kinds[index] = light.kind === "point" ? 1 : 0;
+    const range = light.kind === "point" ? Math.max(1, light.radius ?? 1) : 1;
+    colors[index]?.set(light.color[0], light.color[1], light.color[2]).multiplyScalar(light.intensity * range * range);
+  }
+  (material.uniforms.uAmbientColor?.value as THREE.Color | undefined)?.setRGB(ambientColor[0], ambientColor[1], ambientColor[2]);
+  material.uniformsNeedUpdate = true;
+}
+
+function createGenericImageLightingMaterial(
+  map: THREE.Texture,
+  tint: THREE.Color,
+  opacity: number,
+  inputs: GenericImageLightingInputs,
+) {
+  const material = new THREE.ShaderMaterial({
+    uniforms: {
+      uMap: { value: map },
+      uNormalMap: { value: inputs.normalMap },
+      uNormalMapGreen: { value: inputs.normalMapGreen ?? inputs.normalMap },
+      uNormalMapIsSplit: { value: inputs.normalMapGreen ? 1 : 0 },
+      uTint: { value: tint.clone() },
+      uOpacity: { value: opacity },
+      uUvRepeat: { value: map.repeat.clone() },
+      uUvOffset: { value: map.offset.clone() },
+      uAmbientColor: { value: new THREE.Color() },
+      uLightPositions: { value: Array.from({ length: 4 }, () => new THREE.Vector3(0, 0, 1)) },
+      uLightDirections: { value: Array.from({ length: 4 }, () => new THREE.Vector3(0, 0, -1)) },
+      uLightColors: { value: Array.from({ length: 4 }, () => new THREE.Vector3(0, 0, 0)) },
+      uLightKinds: { value: [0, 0, 0, 0] },
+    },
+    vertexShader: `
+      varying vec2 vUv;
+      varying vec3 vWorldPosition;
+      varying vec3 vWorldNormal;
+      varying vec3 vWorldTangent;
+      varying vec3 vWorldBitangent;
+      attribute vec3 puppetNormal;
+      attribute vec3 puppetTangent;
+      void main() {
+        vUv = uv;
+        vec4 worldPosition = modelMatrix * vec4(position, 1.0);
+        vWorldPosition = worldPosition.xyz;
+        vWorldNormal = normalize(mat3(modelMatrix) * puppetNormal);
+        vWorldTangent = normalize(mat3(modelMatrix) * puppetTangent);
+        vWorldBitangent = normalize(cross(vWorldNormal, vWorldTangent));
+        gl_Position = projectionMatrix * viewMatrix * worldPosition;
+      }
+    `,
+    fragmentShader: `
+      uniform sampler2D uMap;
+      uniform sampler2D uNormalMap;
+      uniform sampler2D uNormalMapGreen;
+      uniform int uNormalMapIsSplit;
+      uniform vec3 uTint;
+      uniform float uOpacity;
+      uniform vec2 uUvRepeat;
+      uniform vec2 uUvOffset;
+      uniform vec3 uAmbientColor;
+      uniform vec3 uLightPositions[4];
+      uniform vec3 uLightDirections[4];
+      uniform vec3 uLightColors[4];
+      uniform int uLightKinds[4];
+      varying vec2 vUv;
+      varying vec3 vWorldPosition;
+      varying vec3 vWorldNormal;
+      varying vec3 vWorldTangent;
+      varying vec3 vWorldBitangent;
+
+      vec3 fresnelSchlick(float cosTheta, vec3 f0) {
+        return f0 + (vec3(1.0) - f0) * pow(max(1.0 - cosTheta, 0.001), 5.0);
+      }
+      float distributionGgx(vec3 n, vec3 h, float roughness) {
+        float r2 = roughness * roughness;
+        float r4 = r2 * r2;
+        float nh = max(dot(n, h), 0.0);
+        float denominator = nh * nh * (r4 - 1.0) + 1.0;
+        return r4 / max(3.14159265359 * denominator * denominator, 0.0001);
+      }
+      float schlickGgx(float nv, float roughness) {
+        float scaled = (roughness + 1.0) * (roughness + 1.0) / 8.0;
+        return nv / max(nv * (1.0 - scaled) + scaled, 0.0001);
+      }
+      vec3 pbrLight(vec3 n, vec3 l, vec3 v, vec3 albedo, vec3 lightColor, float roughness, float metallic, bool directional) {
+        float distanceToLight = max(length(l), 0.001);
+        l /= distanceToLight;
+        vec3 h = normalize(v + l);
+        vec3 f0 = mix(vec3(0.04), albedo, metallic);
+        vec3 f = fresnelSchlick(max(dot(h, v), 0.0), f0);
+        float ndf = distributionGgx(n, h, roughness);
+        float geometry = schlickGgx(max(dot(n, v), 0.001), roughness) * schlickGgx(max(dot(n, l), 0.001), roughness);
+        float nl = max(dot(n, l), 0.0);
+        vec3 specular = (ndf * geometry * f) / max(4.0 * max(dot(n, v), 0.0) * max(nl, 0.001), 0.001);
+        vec3 diffuse = (vec3(1.0) - metallic) * (vec3(1.0) - f) * albedo / 3.14159265359;
+        vec3 radiance = directional ? lightColor : lightColor / (distanceToLight * distanceToLight);
+        return (diffuse + specular) * radiance * nl;
+      }
+      void main() {
+        vec2 uv = vUv * uUvRepeat + uUvOffset;
+        vec4 color = texture2D(uMap, uv);
+        vec4 normalSample = texture2D(uNormalMap, uv);
+        float normalY = uNormalMapIsSplit == 1 ? texture2D(uNormalMapGreen, uv).r : normalSample.g;
+        vec2 compressedNormal = vec2(normalSample.r, normalY) * 2.0 - 1.0;
+        vec3 tangentNormal = normalize(vec3(compressedNormal, sqrt(max(1.0 - dot(compressedNormal, compressedNormal), 0.0))));
+        vec3 normal = normalize(vWorldTangent * tangentNormal.x + vWorldBitangent * tangentNormal.y + vWorldNormal * tangentNormal.z);
+        vec3 viewDirection = vec3(0.0, 0.0, 1.0);
+        vec3 light = vec3(0.0);
+        for (int index = 0; index < 4; index += 1) {
+          bool isPoint = uLightKinds[index] == 1;
+          vec3 lightVector = isPoint ? uLightPositions[index] - vWorldPosition : -uLightDirections[index];
+          light += pbrLight(normal, lightVector, viewDirection, color.rgb * uTint, uLightColors[index], 0.5, 0.5, !isPoint);
+        }
+        vec3 ambient = max(vec3(0.001), uAmbientColor) * color.rgb * uTint;
+        gl_FragColor = vec4(ambient + light, color.a * uOpacity);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }
+    `,
+    transparent: true,
+    blending: THREE.NormalBlending,
+    depthTest: false,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+  });
+  material.userData.sceneBaseMaterial = true;
+  material.userData.genericImageLighting = "genericimage2-v2";
+  updateGenericImageLightingUniforms(material, inputs.lights, inputs.ambientColor);
+  return material;
+}
+
 function createGraphBaseMaterial(
   map: THREE.Texture,
   tint: THREE.Color,
   opacity: number,
   pass: RenderPassIR | undefined,
+  lightingInputs?: GenericImageLightingInputs,
 ): THREE.MeshBasicMaterial | THREE.ShaderMaterial {
   const shader = pass?.sourceShader?.toLocaleLowerCase() ?? "";
   if (!/^(?:generic(?:image)?\d*|basetexture|base_texture|default)$/.test(shader)) {
     return new THREE.MeshBasicMaterial({ map, color: tint, opacity, transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide });
+  }
+  if (GENERIC_IMAGE_LIGHTING_PBR_ENABLED && lightingInputs && shader === "genericimage2" && genericImageLightingProfile(pass ?? { sourceShader: undefined, combos: [] }).lighting) {
+    return createGenericImageLightingMaterial(map, tint, opacity, lightingInputs);
   }
   const material = new THREE.ShaderMaterial({
     uniforms: {
@@ -6088,6 +6446,45 @@ export function particleRandomTrace(id: string, count: number) {
 function randomBetween(left: number, right: number, random: () => number = Math.random) {
   const minimum = Math.min(left, right);
   return minimum + random() * Math.abs(right - left);
+}
+
+/** One bounded angularmovement integration step, kept pure for conformance. */
+export function integrateParticleAngularVelocity(angularVelocity: number, force: number, drag: number, deltaSeconds: number) {
+  const dt = Math.min(0.25, Math.max(0, Number.isFinite(deltaSeconds) ? deltaSeconds : 0));
+  const acceleration = Number.isFinite(force) ? force : 0;
+  const damping = Math.max(0, Number.isFinite(drag) ? drag : 0);
+  return (angularVelocity + acceleration * dt) * Math.exp(-damping * dt);
+}
+
+/** Linear alpha-change never produces a negative alpha. */
+export function particleAlphaChangeMultiplier(rate: number, age: number) {
+  const safeRate = Number.isFinite(rate) ? rate : 0;
+  const safeAge = Math.max(0, Number.isFinite(age) ? age : 0);
+  return Math.max(0, 1 + safeRate * safeAge);
+}
+
+/**
+ * A deterministic, bounded force approximation for WE's noise-based
+ * turbulence operator. It perturbs velocity rather than teleporting sprite
+ * positions, so it composes with gravity/drag and remains frame-step safe.
+ */
+export function particleTurbulenceVelocityDelta(
+  age: number,
+  speed: number,
+  phase: number,
+  scale: number,
+  timeScale: number,
+  mask: readonly [number, number, number],
+  axis: number,
+  deltaSeconds: number,
+) {
+  const dt = Math.min(0.25, Math.max(0, Number.isFinite(deltaSeconds) ? deltaSeconds : 0));
+  const frequency = Math.max(0, Number.isFinite(speed) ? speed : 0);
+  const amplitude = Math.min(200, Math.max(0, Number.isFinite(scale) ? scale * 2_000 : 0));
+  const temporalScale = Math.max(0, Number.isFinite(timeScale) ? timeScale : 1);
+  const component = Math.max(-1, Math.min(1, mask[axis] ?? 0));
+  if (component === 0 || dt === 0 || amplitude === 0) return 0;
+  return Math.sin(age * frequency * temporalScale * 0.01 + phase + axis * 2.1) * amplitude * component * dt;
 }
 
 function randomWave(age: number, frequency: number, phase: number, scale: [number, number]) {

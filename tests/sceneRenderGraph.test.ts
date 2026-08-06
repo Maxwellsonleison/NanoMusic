@@ -101,10 +101,48 @@ test("recognises only explicit Wallpaper Engine utility sampler defaults", () =>
   assert.equal(builtinWpeSamplerDefault(undefined), undefined);
 });
 
-test("recognises only enabled genericimage4 lighting/reflection permutations", () => {
+test("recognises only verified enabled generic-image lighting/reflection permutations", () => {
   assert.deepEqual(genericImageLightingProfile({ sourceShader: "genericimage4", combos: { LIGHTING: 1, REFLECTION: true } }), { lighting: true, reflection: true });
   assert.deepEqual(genericImageLightingProfile({ sourceShader: "genericimage4", combos: { LIGHTING: 0, REFLECTION: 0 } }), { lighting: false, reflection: false });
+  assert.deepEqual(genericImageLightingProfile({ sourceShader: "genericimage2", combos: { VERSION: 2, LIGHTING: 1 } }), { lighting: true, reflection: false });
   assert.deepEqual(genericImageLightingProfile({ sourceShader: "genericimage2", combos: ["LIGHTING"] }), { lighting: false, reflection: false });
+});
+
+test("preserves genericimage2 lighting auxiliary samplers on the base pass", () => {
+  const lightingManifest = {
+    assets: [
+      { path: "materials/character.tex", texture: { width: 320, height: 180, channelLayout: "rgba", colorSpace: "srgb", alphaMode: "straight" } },
+      { path: "materials/character_normal.tex", texture: { width: 320, height: 180, channelLayout: "rg", colorSpace: "data", alphaMode: "opaque" } },
+      { path: "materials/character_mask.tex", texture: { width: 320, height: 180, channelLayout: "rgba", colorSpace: "data", alphaMode: "opaque" } },
+    ],
+    dependencies: {
+      nodes: [{ id: "character", materials: ["materials/character.json"], puppetPath: "models/character.mdl", compatibility: "fully-supported" }],
+      materials: [{
+        path: "materials/character.json", blendMode: "translucent",
+        textures: [
+          { path: "materials/character.tex", slot: "pass0[0]" },
+          { path: "materials/character_normal.tex", slot: "pass0[1]" },
+          { path: "materials/character_mask.tex", slot: "pass0[2]" },
+        ],
+        shaders: [{ path: "shaders/genericimage2.frag", source: "builtin", role: "layer-required" }],
+        passes: [{ shader: "genericimage2", blendMode: "translucent", textures: [
+          { path: "materials/character.tex", slot: "pass0[0]" },
+          { path: "materials/character_normal.tex", slot: "pass0[1]" },
+          { path: "materials/character_mask.tex", slot: "pass0[2]" },
+        ], combos: { VERSION: 2, LIGHTING: 1 }, constants: {} }],
+      }],
+    },
+  } as never;
+  const scene = parseSceneIr({
+    general: { orthogonalprojection: { width: 320, height: 180 } },
+    objects: [{ id: "character", image: "models/character.json", size: "320 180" }],
+  }, lightingManifest);
+  const base = compileRenderGraph(scene, lightingManifest).passes.find((pass) => pass.id === "pass:character:base");
+  assert.deepEqual(base?.samplers.map((sampler) => [sampler.name, sampler.textureId, sampler.colorSpace]), [
+    ["g_Texture0", "materials/character.tex", "srgb"],
+    ["g_Texture1", "materials/character_normal.tex", "data"],
+    ["g_Texture2", "materials/character_mask.tex", "data"],
+  ]);
 });
 
 test("genericimage4 direct-light profile keeps only visible, positive lights in authored order", () => {

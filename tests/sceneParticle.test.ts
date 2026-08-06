@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { particleRandomTrace, particleRefractionUvScale, particleSeedForId } from "../src/lib/scene/sceneRuntime.ts";
+import { integrateParticleAngularVelocity, particleAlphaChangeMultiplier, particleRandomTrace, particleRefractionUvScale, particleSeedForId, particleTurbulenceVelocityDelta } from "../src/lib/scene/sceneRuntime.ts";
 import { GRAPH_BACKEND_PASS_KINDS } from "../src/lib/scene/sceneGraphBackend.ts";
 
 test("particle refraction converts the local point footprint to screen UV", () => {
@@ -19,6 +19,20 @@ test("particle systems use a stable per-node random trace after reset", () => {
   assert.notEqual(particleSeedForId("rain-42"), particleSeedForId("rain-43"));
   assert.deepEqual(particleRandomTrace("rain-42", 6), particleRandomTrace("rain-42", 6));
   assert.notDeepEqual(particleRandomTrace("rain-42", 6), particleRandomTrace("rain-43", 6));
+});
+
+test("particle angular movement is opt-in and remains damped", () => {
+  assert.equal(integrateParticleAngularVelocity(3, 0, 0, 0), 3);
+  assert.ok(integrateParticleAngularVelocity(3, 0, 2, 1) < 2);
+  assert.equal(particleAlphaChangeMultiplier(-1, 2), 0);
+  assert.equal(particleAlphaChangeMultiplier(0.5, 2), 2);
+});
+
+test("operator turbulence is deterministic, masked, and bounded", () => {
+  const first = particleTurbulenceVelocityDelta(1, 50, 0.2, 0.005, 5, [1, 0, 0], 0, 1 / 60);
+  assert.equal(first, particleTurbulenceVelocityDelta(1, 50, 0.2, 0.005, 5, [1, 0, 0], 0, 1 / 60));
+  assert.equal(particleTurbulenceVelocityDelta(1, 50, 0.2, 0.005, 5, [1, 0, 0], 1, 1 / 60), 0);
+  assert.ok(Math.abs(first) < 4);
 });
 
 test("verified generic-particle passes are graph-owned composition passes", () => {

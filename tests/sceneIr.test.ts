@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { evaluateIrisOffset, evaluateProperty, evaluateScrollUv, evaluateSpriteSequenceFrame, isBuiltinEffectEnabled, parseSceneIr, partitionLocalShakeEffects, segmentOrderedLayerEffects } from "../src/lib/scene/sceneIr.ts";
+import { evaluateIrisOffset, evaluateProperty, evaluateScrollUv, evaluateSpriteSequenceFrame, isBuiltinEffectEnabled, parseSceneIr, partitionLocalShakeEffects, segmentOrderedLayerEffects, summarizeParticleCapabilities } from "../src/lib/scene/sceneIr.ts";
 import { compileRenderGraph } from "../src/lib/scene/sceneRenderGraph.ts";
 
 const manifest = {
@@ -156,6 +156,26 @@ test("preserves point and directional lights as non-drawable SceneIR inputs", ()
   });
   assert.equal(ir.lights[1]?.kind, "directional");
   assert.deepEqual(ir.lights[1]?.cascadeDistances, [100, 200, 400]);
+});
+
+test("accepts compact serialized point and directional light spellings", () => {
+  const ir = parseSceneIr({
+    objects: [
+      { id: "point", light: "point", origin: "1 2 3", radius: 256 },
+      { id: "sun", light: "directional", angles: "0 90 0" },
+    ],
+  });
+  assert.deepEqual(ir.lights.map((light) => [light.id, light.kind]), [["point", "point"], ["sun", "directional"]]);
+  assert.equal(ir.diagnostics.some((diagnostic) => diagnostic.code === "LightTypeUnsupported"), false);
+});
+
+test("keeps ambient lighting separate from the scene clear colour", () => {
+  const ir = parseSceneIr({
+    general: { clearcolor: "0.7 0.7 0.7", ambientcolor: "0.3 0.2 0.1" },
+    objects: [],
+  });
+  assert.deepEqual(ir.clearColor, [0.7, 0.7, 0.7, 1]);
+  assert.deepEqual(ir.ambientColor, [0.3, 0.2, 0.1]);
 });
 
 test("does not flatten genericimage4 lighting/reflection when PBR controls are non-zero", () => {
@@ -878,7 +898,7 @@ test("preserves the verified genericimage2 lighting base only for an authored Pu
     },
   } as never);
   assert.equal(withPuppet.nodes[0]?.kind, "image");
-  assert.ok(withPuppet.diagnostics.some((diagnostic) => diagnostic.code === "PuppetGenericImage2LightingBasePreview"));
+  assert.ok(withPuppet.diagnostics.some((diagnostic) => diagnostic.code === "PuppetGenericImage2LightingBaseMapped"));
 
   const withoutPuppet = parseSceneIr(scene, {
     assets,
@@ -1451,7 +1471,7 @@ test("maps a regular R8 square particle atlas to one random birth frame", () => 
     [path]: {
       animationmode: null,
       material: "materials/presets/fog.json",
-      emitter: [{ name: "sphererandom", rate: 2 }],
+      emitter: [{ name: "sphererandom", rate: 2, directions: "1 0.4 0" }],
       initializer: [{ name: "lifetimerandom", min: 3, max: 5 }],
       operator: [{ name: "movement" }],
       renderer: [{ name: "sprite" }],
@@ -1476,7 +1496,7 @@ test("preserves particle initializer alpha and object instance multipliers", () 
     instanceoverride: { alpha: 0.6, colorn: "0.75 0.5 0.25", count: 1.5 },
   }] }, manifest, {
     [path]: {
-      emitter: [{ name: "sphererandom", rate: 2 }],
+      emitter: [{ name: "sphererandom", rate: 2, directions: "1 0.4 0" }],
       initializer: [{ name: "lifetimerandom", min: 3, max: 5 }, { name: "alpharandom", min: 0.15, max: 0.2 }],
       operator: [{ name: "movement" }],
       renderer: [{ name: "sprite" }],
@@ -1486,7 +1506,7 @@ test("preserves particle initializer alpha and object instance multipliers", () 
   assert.equal(node.kind, "particle");
   if (node.kind !== "particle") return;
   assert.deepEqual(node.preset.alpha, [0.15, 0.2]);
-  assert.deepEqual(node.instanceOverride, { alpha: 0.6, color: [0.75, 0.5, 0.25], count: 1.5 });
+  assert.deepEqual(node.instanceOverride, { alpha: 0.6, color: [0.75, 0.5, 0.25], count: 1.5, size: 1 });
   assert.deepEqual(evaluateProperty(node.scale), [1.5, 2, 1]);
   assert.deepEqual(evaluateProperty(node.rotation), [0, 0, 0.25]);
 });
@@ -1652,7 +1672,7 @@ test("stops cyclic particle child graphs", () => {
   assert.ok(ir.diagnostics.some((item) => item.code === "ParticleChildCycle"));
 });
 
-test("keeps an implicit-renderer particle isolated", () => {
+test("maps a structurally complete implicit-renderer particle to the engine default sprite", () => {
   const path = "particles/presets/light_shafts.json";
   const ir = parseSceneIr({ objects: [{ id: 445, name: "Light shafts", particle: path }] }, manifest, {
     [path]: {
@@ -1661,8 +1681,39 @@ test("keeps an implicit-renderer particle isolated", () => {
       operator: [{ name: "movement" }],
     },
   });
-  assert.equal(ir.nodes[0].kind, "unsupported");
-  assert.ok(ir.diagnostics.some((item) => item.code === "ParticlePresetUnsupported"));
+  assert.equal(ir.nodes[0].kind, "particle");
+  if (ir.nodes[0]?.kind !== "particle") return;
+  assert.equal(ir.nodes[0].preset.renderer.kind, "sprite");
+  assert.equal(ir.nodes[0].preset.rendererSource, "engine-default");
+  assert.ok(ir.diagnostics.some((item) => item.code === "ParticleDefaultSpriteRendererMapped"));
+});
+
+test("records explicit particle module support and bounded operator semantics", () => {
+  const path = "particles/presets/operator-matrix.json";
+  const ir = parseSceneIr({ objects: [{ id: 446, name: "operator matrix", particle: path }] }, manifest, {
+    [path]: {
+      emitter: [{ name: "sphererandom", rate: 2, directions: "1 0.4 0" }],
+      initializer: [{ name: "lifetimerandom", min: 1, max: 2 }, { name: "angularvelocityrandom", min: "0 0 2", max: "0 0 4" }],
+      operator: [
+        { name: "movement" },
+        { name: "angularmovement", force: "0 0 -1", drag: 2 },
+        { name: "turbulence", speedmin: 25, speedmax: 50, scale: 0.005, timescale: 5, mask: "1 0 0" },
+        { name: "alphachange", rate: -0.25 },
+        { name: "futureoperator" },
+      ],
+      renderer: [{ name: "sprite" }],
+    },
+  });
+  const node = ir.nodes[0];
+  assert.equal(node?.kind, "particle");
+  if (node?.kind !== "particle") return;
+  assert.deepEqual(node.preset.angularMotion, { force: -1, drag: 2 });
+  assert.deepEqual(node.preset.emitterDirections, [1, 0.4, 0]);
+  assert.deepEqual(node.preset.velocityTurbulence?.mask, [1, 0, 0]);
+  assert.deepEqual(node.preset.alphaChange, { rate: -0.25 });
+  assert.deepEqual(node.preset.capability.approximatedOperators, ["turbulence"]);
+  assert.deepEqual(node.preset.capability.unsupportedModules, ["operator:futureoperator"]);
+  assert.deepEqual(summarizeParticleCapabilities(ir)[0]?.unsupportedModules, ["operator:futureoperator"]);
 });
 
 test("keeps the largest source image as the primary layer even when decoration is scaled up", () => {

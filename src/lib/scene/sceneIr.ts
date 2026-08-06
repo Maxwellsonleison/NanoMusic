@@ -155,6 +155,8 @@ export type PuppetAnimationLayerIR = {
 };
 export type ParticlePresetIR = {
   renderer: { kind: "sprite" } | { kind: "sprite-trail"; length: number; minLength: number; maxLength: number };
+  /** `renderer` is optional in WE presets; its engine default is a sprite. */
+  rendererSource: "authored" | "engine-default";
   rate: number;
   maxCount: number;
   lifetime: [number, number];
@@ -166,6 +168,8 @@ export type ParticlePresetIR = {
   hsvColor?: { hue: [number, number]; saturation: [number, number]; value: [number, number] };
   emitterOrigin: [number, number, number];
   emitterDistance: [number, number];
+  /** Axis scale of a SphereRandom emission domain (WE `directions`). */
+  emitterDirections: [number, number, number];
   emitterShape: "sphere" | "box";
   emitterBox: [[number, number, number], [number, number, number]];
   gravity: [number, number, number];
@@ -173,6 +177,12 @@ export type ParticlePresetIR = {
   oscillation?: { frequency: [number, number]; scale: [number, number]; mask: [number, number, number] };
   alphaOscillation?: { frequency: [number, number]; scale: [number, number] };
   sizeOscillation?: { frequency: [number, number]; scale: [number, number] };
+  /** The angularmovement operator owns integration of angularvelocityrandom. */
+  angularMotion?: { force: number; drag: number };
+  /** Bounded approximation of the operator-level turbulence force. */
+  velocityTurbulence?: { speed: [number, number]; scale: number; timeScale: number; mask: [number, number, number]; phase: [number, number] };
+  /** Linear alpha multiplier supplied by the alphachange operator. */
+  alphaChange?: { rate: number };
   turbulence?: { speed: [number, number]; scale: number; offset: number };
   attractor?: { origin: [number, number, number]; scale: number; threshold: number };
   rotation: [number, number];
@@ -181,6 +191,12 @@ export type ParticlePresetIR = {
   fadeInTime: number;
   fadeOutTime: number;
   prewarmSeconds: number;
+  capability: {
+    initializers: string[];
+    operators: string[];
+    approximatedOperators: string[];
+    unsupportedModules: string[];
+  };
 };
 
 export type ImageNodeIR = {
@@ -293,7 +309,7 @@ export type ParticleNodeIR = {
   blendMode: "normal" | "translucent" | "additive";
   spawnMode: "independent" | "event-follow";
   /** Object-level particle modifiers multiply, rather than replace, preset values. */
-  instanceOverride: { alpha: number; color: [number, number, number]; count: number };
+  instanceOverride: { alpha: number; color: [number, number, number]; count: number; size: number };
   sequence?: { frameCount: number; columns: number; rows: number; fps: number; mode: "sequence" | "random-frame" };
   /** Preserved genericparticle material interface. The graph compiler, not
    * the runtime, decides whether this exact shader/sampler contract is safe. */
@@ -353,6 +369,8 @@ export type SceneIR = {
   version?: number;
   designSize: [number, number];
   clearColor: [number, number, number, number];
+  /** `general.ambientcolor`: a material-lighting input, not a clear colour. */
+  ambientColor: [number, number, number];
   primaryLayerId?: string;
   nodes: SceneNodeIR[];
   lights: LightNodeIR[];
@@ -361,6 +379,30 @@ export type SceneIR = {
   userProperties: Record<string, SceneUserPropertyDefinition>;
   userPropertyValues: Record<string, unknown>;
 };
+
+/**
+ * Stable, scene-independent particle capability inventory for acceptance
+ * reports. It deliberately says what was approximated or left inactive so a
+ * visually incomplete particle layer is never misrepresented as a texture or
+ * timing regression elsewhere in the graph.
+ */
+export function summarizeParticleCapabilities(scene: Pick<SceneIR, "nodes">) {
+  return scene.nodes.flatMap((node) => node.kind === "particle" ? [{
+    nodeId: node.id,
+    name: node.name,
+    presetPath: node.presetPath,
+    renderer: node.preset.renderer.kind,
+    rendererSource: node.preset.rendererSource,
+    emitter: node.preset.emitterShape === "box" ? "boxrandom" : "sphererandom",
+    emitterDirections: node.preset.emitterDirections,
+    initializers: node.preset.capability.initializers,
+    operators: node.preset.capability.operators,
+    approximatedOperators: node.preset.capability.approximatedOperators,
+    unsupportedModules: node.preset.capability.unsupportedModules,
+    materialShader: node.material?.shader ?? "runtime-sprite",
+    materialSamplerCount: node.material?.textures.length ?? (node.textureId ? 1 : 0),
+  }] : []);
+}
 
 type JsonRecord = Record<string, unknown>;
 const isRecord = (value: unknown): value is JsonRecord => typeof value === "object" && value !== null && !Array.isArray(value);
@@ -1351,7 +1393,13 @@ function particlePreset(source: unknown): ParticlePresetIR | undefined {
   const sphereEmitter = namedRecord(source.emitter, "sphererandom");
   const boxEmitter = namedRecord(source.emitter, "boxrandom");
   const emitter = sphereEmitter ?? boxEmitter;
-  if (!renderer || !emitter) return undefined;
+  // Wallpaper Engine defaults a structurally complete preset with no renderer
+  // declaration to a regular sprite.  Do not apply that default to an
+  // explicitly authored-but-unknown renderer: that would silently turn an
+  // unsupported ribbon/mesh renderer into a wrong quad system.
+  const rendererEntries = Array.isArray(source.renderer) ? source.renderer.filter(isRecord) : [];
+  const rendererSource = renderer ? "authored" as const : rendererEntries.length === 0 ? "engine-default" as const : undefined;
+  if (!rendererSource || !emitter) return undefined;
   const lifetime = namedRecord(source.initializer, "lifetimerandom");
   const size = namedRecord(source.initializer, "sizerandom");
   const velocity = namedRecord(source.initializer, "velocityrandom");
@@ -1371,6 +1419,29 @@ function particlePreset(source: unknown): ParticlePresetIR | undefined {
   const remappedVelocity = namedRecords(source.operator, "remapvalue").find((item) => String(item.output ?? "").toLowerCase() === "velocity"
     && String(item.operation ?? "remap").toLowerCase() === "remap");
   const alphaFade = namedRecord(source.operator, "alphafade");
+  const angularMotion = namedRecord(source.operator, "angularmovement");
+  const velocityTurbulence = namedRecord(source.operator, "turbulence");
+  const alphaChange = namedRecord(source.operator, "alphachange");
+  const names = (modules: unknown) => (Array.isArray(modules) ? modules : [])
+    .flatMap((module) => isRecord(module) && typeof module.name === "string" ? [module.name.toLowerCase()] : []);
+  const initializerNames = names(source.initializer);
+  const operatorNames = names(source.operator);
+  const supportedInitializers = new Set([
+    "lifetimerandom", "sizerandom", "velocityrandom", "colorrandom", "alpharandom", "hsvcolorrandom",
+    "rotationrandom", "angularvelocityrandom", "turbulentvelocityrandom",
+  ]);
+  const supportedOperators = new Set([
+    "movement", "oscillateposition", "oscillatealpha", "oscillatesize", "sizechange", "controlpointattract",
+    "remapvalue", "alphafade", "angularmovement", "turbulence", "alphachange",
+  ]);
+  const unsupportedModules = [
+    ...initializerNames.filter((name) => !supportedInitializers.has(name)).map((name) => `initializer:${name}`),
+    ...operatorNames.filter((name) => !supportedOperators.has(name)).map((name) => `operator:${name}`),
+  ];
+  const approximatedOperators = [
+    ...(remappedVelocity ? ["remapvalue:velocity"] : []),
+    ...(velocityTurbulence ? ["turbulence"] : []),
+  ];
   const emitterDistance = boundedPair(emitter.distancemin, emitter.distancemax, [0, 100], 0, 20_000);
   const lifetimeRange = boundedPair(lifetime?.min, lifetime?.max, [4, 8], 0.1, 120);
   const sizeRange = boundedPair(size?.min, size?.max, [4, 12], 0.25, 512);
@@ -1386,6 +1457,7 @@ function particlePreset(source: unknown): ParticlePresetIR | undefined {
       minLength: trailMinimum,
       maxLength: trailMaximum,
     } : { kind: "sprite" },
+    rendererSource,
     rate: Math.min(1_000, Math.max(0.01, finite(emitter.rate, 10))),
     maxCount: Math.min(2_048, Math.max(1, Math.floor(finite(source.maxcount, 256)))),
     lifetime: lifetimeRange,
@@ -1400,6 +1472,11 @@ function particlePreset(source: unknown): ParticlePresetIR | undefined {
     } : undefined,
     emitterOrigin: boundedVec3(emitter.origin, [0, 0, 0], 20_000),
     emitterDistance,
+    // `directions` is the authored axis scale of SphereRandom's ellipsoid.
+    // A zero component intentionally flattens an emission dimension (fog is
+    // commonly a 2D ellipse), while explicit negative values cannot mirror a
+    // symmetric random domain and are normalized to their magnitude.
+    emitterDirections: boundedVec3(emitter.directions, [1, 1, 1], 4).map((value) => Math.abs(value)) as [number, number, number],
     emitterShape: boxEmitter ? "box" : "sphere",
     emitterBox: [
       boundedVec3(boxEmitter?.min ?? boxEmitter?.boxmin, boxDistance.map((value) => value === 0 ? 0 : -Math.abs(value)) as [number, number, number], 20_000),
@@ -1420,6 +1497,20 @@ function particlePreset(source: unknown): ParticlePresetIR | undefined {
       frequency: boundedPair(sizeOscillation.frequencymin, sizeOscillation.frequencymax, [1, 2], 0, 60),
       scale: boundedPair(sizeOscillation.scalemin, sizeOscillation.scalemax, [0.75, 1.25], 0, 4),
     } : undefined,
+    angularMotion: angularMotion ? {
+      force: boundedVec3(angularMotion.force, [0, 0, 0], Math.PI * 200)[2],
+      drag: Math.min(100, Math.max(0, finite(angularMotion.drag, 0))),
+    } : undefined,
+    velocityTurbulence: velocityTurbulence ? {
+      speed: boundedPair(velocityTurbulence.speedmin, velocityTurbulence.speedmax, [0, 0], 0, 1_000),
+      scale: Math.min(10, Math.max(0, finite(velocityTurbulence.scale, 0))),
+      timeScale: Math.min(100, Math.max(0, finite(velocityTurbulence.timescale, 1))),
+      mask: boundedVec3(velocityTurbulence.mask, [1, 1, 1], 1),
+      phase: boundedPair(velocityTurbulence.phasemin, velocityTurbulence.phasemax, [0, 0], -Math.PI * 200, Math.PI * 200),
+    } : undefined,
+    alphaChange: alphaChange ? {
+      rate: Math.min(20, Math.max(-20, finite(alphaChange.rate ?? alphaChange.speed ?? alphaChange.amount, 0))),
+    } : undefined,
     turbulence: turbulence ? {
       speed: boundedPair(turbulence.speedmin, turbulence.speedmax, [0, 0], 0, 1_000),
       scale: Math.min(100, Math.max(0, finite(turbulence.scale, 0))),
@@ -1436,6 +1527,12 @@ function particlePreset(source: unknown): ParticlePresetIR | undefined {
     fadeInTime: Math.min(10, Math.max(0, finite(alphaFade?.fadeintime, 0.1))),
     fadeOutTime: Math.min(10, Math.max(0, finite(alphaFade?.fadeouttime, 1))),
     prewarmSeconds: Math.min(60, Math.max(0, finite(source.starttime, 0))),
+    capability: {
+      initializers: initializerNames.filter((name) => supportedInitializers.has(name)),
+      operators: operatorNames.filter((name) => supportedOperators.has(name)),
+      approximatedOperators,
+      unsupportedModules,
+    },
   };
 }
 
@@ -1490,9 +1587,14 @@ function nodeType(object: JsonRecord) {
 
 function lightNode(object: JsonRecord, index: number): LightNodeIR | undefined {
   const authoredKind = String(object.light ?? "").trim().toLocaleLowerCase();
-  const kind = authoredKind === "lpoint"
+  // Projects authored by different Wallpaper Engine revisions use both the
+  // engine class spelling (lpoint / ldirectional) and the compact serialized
+  // spelling (point / directional).  They carry the same Scene light ABI;
+  // rejecting the latter here makes a valid light silently disappear before
+  // either renderer has a chance to consume it.
+  const kind = authoredKind === "lpoint" || authoredKind === "point"
     ? "point"
-    : authoredKind === "ldirectional" || authoredKind === "ldir"
+    : authoredKind === "ldirectional" || authoredKind === "ldir" || authoredKind === "directional"
       ? "directional"
       : undefined;
   if (!kind) return undefined;
@@ -1583,9 +1685,9 @@ function isVerifiedGenericImage2Version2Base(pass: NonNullable<SceneManifest["de
  * the exact three-sampler Lighting profile: albedo, normal and alpha/mask.
  * The Runtime can already render the albedo through the authored MDL mesh,
  * which is materially safer than dropping the whole animated character or
- * drawing the raw atlas as a screen rectangle.  This admits only that exact
- * profile and is used only for Puppet meshes; normal-map lighting remains a
- * declared future capability rather than a hidden approximation.
+ * drawing the raw atlas as a screen rectangle. This admits only that exact
+ * profile and is used only for Puppet meshes; the runtime binds its normal
+ * sampler through the bounded genericimage2 material adapter.
  */
 function isVerifiedGenericImage2Version2PuppetLightingBase(pass: NonNullable<SceneManifest["dependencies"]["materials"][number]["passes"]>[number] | undefined) {
   if (!pass || !/^genericimage2$/i.test(pass.shader ?? "") || Array.isArray(pass.combos)) return false;
@@ -1714,7 +1816,7 @@ export function parseSceneIr(
   const scriptInventory = scanSceneScriptInventory(source);
   const userPropertyValues = Object.fromEntries(Object.entries(userProperties).map(([name, definition]) => [name, definition.value]));
   if (!isRecord(source)) {
-    return { designSize: [1920, 1080], clearColor: [0, 0, 0, 1], nodes: [], lights: [], diagnostics: [{ code: "SceneRootInvalid", severity: "error", message: "Scene root is not an object." }], scriptInventory, userProperties, userPropertyValues };
+    return { designSize: [1920, 1080], clearColor: [0, 0, 0, 1], ambientColor: [0, 0, 0], nodes: [], lights: [], diagnostics: [{ code: "SceneRootInvalid", severity: "error", message: "Scene root is not an object." }], scriptInventory, userProperties, userPropertyValues };
   }
   if (scriptInventory.summary.total > 0) {
     diagnostics.push({
@@ -1734,6 +1836,10 @@ export function parseSceneIr(
   ];
   const clear = evaluateProperty(runtimeProperty(general.clearcolor, [0, 0, 0], vec3), 0, userPropertyValues);
   const clearColor: [number, number, number, number] = [clear[0], clear[1], clear[2], general.clearenabled === false ? 0 : 1];
+  // Wallpaper Engine's genericimage lighting shaders multiply this value into
+  // the albedo as ambient illumination. It is semantically unrelated to the
+  // framebuffer clear colour, even when both happen to use the same triplet.
+  const ambientColor = evaluateProperty(runtimeProperty(general.ambientcolor, [0, 0, 0], vec3), 0, userPropertyValues);
   const dependencyByNode = new Map(manifest?.dependencies.nodes.map((node) => [node.id, node]) ?? []);
   const materialByPath = new Map(manifest?.dependencies.materials.map((material) => [material.path.toLocaleLowerCase(), material]) ?? []);
   const textureAssetByPath = new Map((manifest?.assets ?? []).filter((asset) => asset.texture).map((asset) => [asset.path.toLocaleLowerCase(), asset]));
@@ -1786,6 +1892,15 @@ export function parseSceneIr(
         nodeId: id,
         message: `粒子节点 ${name ?? id} 已映射为受限 ${preset.renderer.kind === "sprite-trail" ? "SpriteTrail" : "Sprite"} 粒子。`,
       });
+      if (preset.rendererSource === "engine-default") {
+        diagnostics.push({ code: "ParticleDefaultSpriteRendererMapped", severity: "warning", nodeId: id, message: `粒子节点 ${name ?? id} 未声明 renderer，已按 Wallpaper Engine 默认 Sprite 语义映射。` });
+      }
+      if (preset.capability.approximatedOperators.length) {
+        diagnostics.push({ code: "ParticleOperatorApproximated", severity: "warning", nodeId: id, message: `粒子节点 ${name ?? id} 的算子采用有界近似：${preset.capability.approximatedOperators.join(", ")}。` });
+      }
+      if (preset.capability.unsupportedModules.length) {
+        diagnostics.push({ code: "ParticleModuleUnsupported", severity: "warning", nodeId: id, message: `粒子节点 ${name ?? id} 保留基础系统，但未执行模块：${preset.capability.unsupportedModules.join(", ")}。` });
+      }
       const presetRecord = isRecord(presetSource) ? presetSource : {};
       if (preset.renderer.kind === "sprite-trail" && namedRecords(presetRecord.operator, "remapvalue").some((item) => String(item.output ?? "").toLowerCase() === "velocity")) {
         diagnostics.push({ code: "ParticleVelocityRemapApproximated", severity: "warning", nodeId: id, message: `粒子节点 ${name ?? id} 的显式速度 Remap 已按有界随机初速度近似。` });
@@ -1852,6 +1967,7 @@ export function parseSceneIr(
           alpha: Math.min(8, Math.max(0, finite(instanceOverride.alpha, 1))),
           color: boundedVec3(instanceOverride.colorn ?? instanceOverride.color, [1, 1, 1], 8),
           count: Math.min(100, Math.max(0, finite(instanceOverride.count, 1))),
+          size: Math.min(100, Math.max(0, finite(instanceOverride.size, 1))),
         },
         sequence,
         material: particleMaterialInterface(particleMaterial, textureAssetByPath),
@@ -2046,10 +2162,10 @@ export function parseSceneIr(
     }
     if (isPuppetMesh && baseMaterial?.passes?.some((pass) => isVerifiedGenericImage2Version2PuppetLightingBase(pass))) {
       diagnostics.push({
-        code: "PuppetGenericImage2LightingBasePreview",
+        code: "PuppetGenericImage2LightingBaseMapped",
         severity: "warning",
         nodeId: id,
-        message: `节点 ${name ?? id} 的 genericimage2 VERSION=2/LIGHTING=1 三采样基础材质已保留 Puppet 网格与 albedo；normal/mask 光照将由后续 Material Pass 实现。`,
+        message: `节点 ${name ?? id} 的 genericimage2 VERSION=2/LIGHTING=1 三采样基础材质已保留 Puppet 网格、albedo、normal 与 PBR mask 契约。`,
       });
     }
     // A Puppet's base pass is geometry-addressed by MDL UVs, so a verified
@@ -2283,7 +2399,7 @@ export function parseSceneIr(
         fallbackShape: particleFallbackShape(textureId, childPreset),
         blendMode: particleMaterial?.blendMode === "additive" ? "additive" : particleMaterial?.blendMode === "translucent" ? "translucent" : "normal",
         spawnMode: relation === "eventfollow" ? "event-follow" : "independent",
-        instanceOverride: { alpha: 1, color: [1, 1, 1], count: 1 },
+        instanceOverride: { alpha: 1, color: [1, 1, 1], count: 1, size: 1 },
         sequence,
         material: particleMaterialInterface(particleMaterial, textureAssetByPath),
         preset: childPreset,
@@ -2309,7 +2425,7 @@ export function parseSceneIr(
     const area = Math.max(0, node.size[0]) * Math.max(0, node.size[1]);
     return !best || area > best.area ? { id: node.id, area } : best;
   }, undefined)?.id;
-  return { version: typeof source.version === "number" ? source.version : undefined, designSize, clearColor, primaryLayerId, nodes: expandedNodes, lights, diagnostics, scriptInventory, userProperties, userPropertyValues };
+  return { version: typeof source.version === "number" ? source.version : undefined, designSize, clearColor, ambientColor, primaryLayerId, nodes: expandedNodes, lights, diagnostics, scriptInventory, userProperties, userPropertyValues };
 }
 
 export function isBuiltinEffectEnabled(effect: BuiltinEffectIR, userPropertyValues: Readonly<Record<string, unknown>>) {
