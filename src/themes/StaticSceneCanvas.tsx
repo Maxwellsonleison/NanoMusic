@@ -13,6 +13,7 @@ import type { SceneScriptCoverageReport, SceneScriptRuntimeHealthReport } from "
 import SceneScriptInspector from "./SceneScriptInspector";
 import ScenePassInspector from "./ScenePassInspector";
 import { compileRenderGraph } from "../lib/scene/sceneRenderGraph";
+import { readNativeMaterialShaderWitnesses } from "../lib/scene/sceneNativeMaterialWitness";
 
 type Props = {
   scene: PreparedSceneWallpaper;
@@ -69,7 +70,11 @@ export default function StaticSceneCanvas({ scene, analysisRef, playing, audioIn
     const preferredBackend = globalThis.localStorage?.getItem("nanomusic.scene-render-backend") === "resource-graph"
       ? "resource-graph" as const
       : "legacy-node-pipeline" as const;
-    const runtime = new SceneRuntime(canvas, { enableParticles: true, renderBackend: preferredBackend });
+    const runtime = new SceneRuntime(canvas, {
+      enableParticles: true,
+      renderBackend: preferredBackend,
+      nativeMaterialShaderWitnesses: readNativeMaterialShaderWitnesses(),
+    });
     (window as unknown as Record<string, unknown>).__nanomusicSetRenderBackend = (id: string) => {
       const accepted = runtime.setRenderBackend(id === "resource-graph" ? "resource-graph" : "legacy-node-pipeline");
       console.info(`[scene] render backend -> ${runtime.renderBackend} (requested ${id}, accepted: ${accepted})`);

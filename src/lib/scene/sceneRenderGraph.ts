@@ -578,21 +578,23 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest): Re
           return active && (name.trim().toLocaleLowerCase() === "lighting" || name.trim().toLocaleLowerCase() === "reflection");
         });
       // Preserve the full declared base-material sampler ABI.  Most raster
-      // layers use only g_Texture0, but genericimage2 LIGHTING has an albedo,
-      // RG normal map and PBR component mask.  Reducing it to the node image
-      // here made the latter two resources invisible to both preload and the
-      // eventual material executor.  Sampler zero remains the node's external
-      // image resource; auxiliary package textures are resolved by their
-      // declared path at material preparation time.
+      // layers use only g_Texture0, but genericimage2 LIGHTING/REFLECTION
+      // profiles may declare auxiliary textures. Reducing the ABI to the node
+      // image makes those resources unavailable to a verified material
+      // executor. The declaration does *not* by itself authorize a PBR path:
+      // native shader reflection decides that separately. Sampler zero remains
+      // the node's external image resource; auxiliary package textures are
+      // resolved by their declared path at material preparation time.
       const baseSamplers = sourcePass?.textures.length
         ? sourcePass.textures.map((sampler, samplerIndex) => {
           const samplerTexture = textureByPath.get(sampler.path.toLocaleLowerCase())?.texture;
           return {
             name: `g_Texture${samplerIndex}`,
             textureId: sampler.path,
-            // genericimage2/4 LIGHTING and REFLECTION declare g_Texture1 as
-            // compressed normal data and g_Texture2 as PBR components even
-            // when the packaged TEX descriptor itself says RGBA/sRGB.
+            // Auxiliary slots in genericimage2/4 LIGHTING and REFLECTION are
+            // data candidates.  A future native-witnessed executor determines
+            // their exact semantic role; they must never be displayed as sRGB
+            // colour layers merely because a package descriptor says RGBA.
             colorSpace: pbrAuxiliarySamplers && samplerIndex > 0
               ? "data"
               : colorSpace(sourcePass.colorSpace ?? samplerTexture?.colorSpace, samplerTexture?.channelLayout),

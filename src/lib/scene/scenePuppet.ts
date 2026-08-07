@@ -129,8 +129,9 @@ export type PuppetModel = {
   /** Authored object-space normals when the MDL profile supplies them.
    * Legacy character-sheet MDLs omit them and use the canonical 2D basis. */
   normals?: Float32Array;
-  /** Authored object-space tangent directions; the fourth stored tangent
-   * component is handedness and is not needed by the current 2D PBR path. */
+  /** Authored object-space tangent directions retained for material profiles
+   * that explicitly consume them. genericimage2 uses its own canonical 2D
+   * basis, per the builtin vertex shader. */
   tangents?: Float32Array;
   uvs: Float32Array;
   skinIndices: Uint16Array;
@@ -141,6 +142,16 @@ export type PuppetModel = {
   attachments: PuppetAttachment[];
   animations: PuppetAnimation[];
 };
+
+/**
+ * genericimage2.vert starts every Puppet with this 2D surface basis before
+ * applying skin matrices. This is a material ABI rule, not a claim that
+ * modern MDL files lack authored normals/tangents; other model profiles may
+ * opt into those attributes later.
+ */
+export function genericImage2PuppetSurfaceBasis() {
+  return { normal: [0, 0, 1] as const, tangent: [1, 0, 0] as const, bitangentSign: 1 as const };
+}
 
 function fail(message: string): never {
   throw new Error(`Puppet MDL 无效：${message}`);

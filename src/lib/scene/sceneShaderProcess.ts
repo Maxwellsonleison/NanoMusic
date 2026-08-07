@@ -69,11 +69,10 @@ const WPE_COMMON_H = `
 #define lerp mix
 #define frac fract
 #define atan2 atan
-// WPE writes transforms as mul(vector, matrix).  Its effect ABI expects that
-// spelling to perform matrix * vector in GLSL's column-vector convention
-// (not GLSL's native vector * matrix product).  Keep the ordinary scalar and
-// component-wise forms as helpers too, instead of a generic macro that would
-// silently transpose projective transforms.
+// WPE's renderer uploads transforms for GLSL's column-vector convention.
+// Preserve the established NanoMusic ABI: mul(vector, matrix) lowers to
+// matrix * vector. The LightingV1 adapter uses the same convention and has a
+// non-symmetric CPU witness; do not replace these helpers with a macro.
 float mul(float a, float b) { return a * b; }
 vec2 mul(vec2 a, float b) { return a * b; }
 vec3 mul(vec3 a, float b) { return a * b; }

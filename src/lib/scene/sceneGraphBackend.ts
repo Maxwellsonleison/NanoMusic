@@ -686,6 +686,7 @@ export class ResourceGraphBackend {
         });
         material.userData.sceneBaseMaterial = true;
         material.userData.genericImageLighting = sourceMaterial.userData.genericImageLighting;
+        material.userData.lightingV1Audit = sourceMaterial.userData.lightingV1Audit;
         this.graphBaseLayerMaterials.set(nodeId, material);
       }
       const sourceUniforms = sourceMaterial.uniforms;
@@ -2598,7 +2599,7 @@ export class ResourceGraphBackend {
           sourceFrustumCulled: sourceMesh.frustumCulled,
           graphFrustumCulled: mesh.frustumCulled,
           ...(puppetAtlasEffectBypass ? { puppetAtlasEffectBypass } : {}),
-          ...(lightingProfile.lighting ? { lighting: { model: graphMaterial instanceof THREE.ShaderMaterial && graphMaterial.userData.genericImageLighting === "genericimage2-v2" ? "genericimage2-v2-pbr" : "deferred-unlit-preserved", lightIds: (this.host.sceneLights?.() ?? []).filter((light) => light.visible).map((light) => light.id), ambientColor: this.host.sceneAmbientColor?.() ?? [0, 0, 0], reflection: lightingProfile.reflection ? "deferred" : "off", reason: graphMaterial instanceof THREE.ShaderMaterial && graphMaterial.userData.genericImageLighting === "genericimage2-v2" ? "RG normal plus bounded four-light common_pbr material" : "genericimage LIGHTING ABI is retained; PBR material execution is not available for this profile" } } : {}),
+          ...(lightingProfile.lighting ? { lighting: { model: graphMaterial instanceof THREE.ShaderMaterial && graphMaterial.userData.genericImageLighting === "genericimage2-v2" ? "genericimage2-v2-pbr-experimental" : "deferred-unlit-preserved", lightIds: (this.host.sceneLights?.() ?? []).filter((light) => light.visible).map((light) => light.id), ambientColor: this.host.sceneAmbientColor?.() ?? [0, 0, 0], reflection: lightingProfile.reflection ? "deferred" : "off", reason: graphMaterial instanceof THREE.ShaderMaterial && graphMaterial.userData.genericImageLighting === "genericimage2-v2" ? "experimental native tangent-space light-vector ABI plus candidate light composer; requires desktop oracle" : "genericimage LIGHTING ABI is retained; PBR material execution is not available for this profile", ...(graphMaterial.userData.lightingV1Audit ? { abiAudit: graphMaterial.userData.lightingV1Audit } : {}) } } : {}),
         });
         return;
       }

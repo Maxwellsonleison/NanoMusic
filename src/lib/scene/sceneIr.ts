@@ -1682,7 +1682,10 @@ function isVerifiedGenericImage2Version2Base(pass: NonNullable<SceneManifest["de
 
 /**
  * A common MDLV0013 Puppet base material uses genericimage2 VERSION=2 with
- * the exact three-sampler Lighting profile: albedo, normal and alpha/mask.
+ * the declared three-sampler Lighting profile: albedo plus two auxiliary
+ * textures.  This declaration alone is not proof that Wallpaper Engine chose
+ * a lit/PBR runtime permutation; native shader reflection is required before
+ * the runtime may enable that path.
  * The Runtime can already render the albedo through the authored MDL mesh,
  * which is materially safer than dropping the whole animated character or
  * drawing the raw atlas as a screen rectangle. This admits only that exact
@@ -2165,7 +2168,7 @@ export function parseSceneIr(
         code: "PuppetGenericImage2LightingBaseMapped",
         severity: "warning",
         nodeId: id,
-        message: `节点 ${name ?? id} 的 genericimage2 VERSION=2/LIGHTING=1 三采样基础材质已保留 Puppet 网格、albedo、normal 与 PBR mask 契约。`,
+        message: `节点 ${name ?? id} 的 genericimage2 VERSION=2/LIGHTING=1 三采样基础材质已保留 Puppet 网格与声明的辅助纹理 ABI；实际光照着色须由原生 shader 反射另行证实。`,
       });
     }
     // A Puppet's base pass is geometry-addressed by MDL UVs, so a verified

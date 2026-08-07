@@ -195,6 +195,12 @@ test("refract: DecompressNormal resolves through common_fragment.h", () => {
   assert.match(processed.source, /vec3 DecompressNormal\(vec4 compressed\)/);
 });
 
+test("WPE mul(vector, matrix) preserves the native row-vector contract", () => {
+  const processed = processWpeShader("void main() { vec3 t = mul(vec3(1.0), mat3(1.0)); gl_Position = vec4(t, 1.0); }", { stage: "vertex" });
+  assert.match(processed.source, /vec3 mul\(vec3 v, mat3 m\) \{ return m \* v; \}/);
+  assert.match(processed.source, /vec4 mul\(vec4 v, mat4 m\) \{ return m \* v; \}/);
+});
+
 test("self-defined macros are not redefined by combo injection", () => {
   const source = `// [COMBO] {"combo":"MODE","default":0}\n#define MODE 3\nuniform sampler2D g_Texture0;\nvoid main() {\n#if MODE == 3\n\tgl_FragColor = vec4(1.0);\n#endif\n}\n`;
   const processed = processWpeShader(source, { stage: "fragment" });

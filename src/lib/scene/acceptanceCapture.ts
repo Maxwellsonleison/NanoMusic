@@ -4,9 +4,11 @@ import { listExternalVisualResources, prepareSceneWallpaper, sceneCacheFileUrl }
 import type { PreparedSceneWallpaper } from "../visualLibrary.ts";
 import { parseSceneIr, summarizeParticleCapabilities } from "./sceneIr.ts";
 import { compileRenderGraph } from "./sceneRenderGraph.ts";
+import { genericImageLightingProfile } from "./sceneGraphBackend.ts";
 import { captureWallClockDate, DEFAULT_ACCEPTANCE_WALL_CLOCK_EPOCH_MS } from "./sceneCaptureClock.ts";
 import { SceneRuntime } from "./sceneRuntime.ts";
 import type { PuppetPlaybackMode, TextureArtifact } from "./sceneRuntime.ts";
+import { readNativeMaterialShaderWitnesses } from "./sceneNativeMaterialWitness.ts";
 
 /**
  * B3a acceptance capture (see doc/WallpaperEngine_Scene_B3a_Acceptance.md).
@@ -215,6 +217,136 @@ export type AcceptanceOptions = {
    */
   puppetPlaybackMode?: PuppetPlaybackMode;
 };
+
+/**
+ * LightingV1 is deliberately captured outside the normal B3 acceptance set.
+ * It creates a second, offscreen runtime with the genericimage2 PBR candidate
+ * requested. A native shader-reflection witness is still required before that
+ * candidate may execute, so `batch1_*` remains the safe compatibility record.
+ */
+export async function runLightingV1Probe(
+  directory: string,
+  onProgress: (message: string) => void = (message) => console.info(`[lighting-v1] ${message}`),
+): Promise<AcceptanceCaptureResult> {
+  const sceneId = directory.replaceAll("\\", "/").split("/").filter(Boolean).pop() ?? directory;
+  const files: string[] = [];
+  const prepared = await prepareSceneWallpaper(directory);
+  const ir = parseSceneIr(prepared.scene, prepared.manifest, prepared.particlePresets, prepared.projectProperties);
+  const graph = compileRenderGraph(ir, prepared.manifest);
+  // Only this explicitly opt-in probe reads the recorded native ABI witnesses.
+  // Regular acceptance and interactive playback remain unlit by default.
+  const nativeMaterialShaderWitnesses = readNativeMaterialShaderWitnesses();
+  const canvas = document.createElement("canvas");
+  canvas.width = CAPTURE_WIDTH;
+  canvas.height = CAPTURE_HEIGHT;
+  const runtime = new SceneRuntime(canvas, {
+    enableParticles: true,
+    renderBackend: "legacy-node-pipeline",
+    experimentalGenericImageLightingPbr: true,
+    nativeMaterialShaderWitnesses,
+    experimentalGenericImageLightingPbrMode: "full",
+  });
+  const diagnosticVariants: Array<Record<string, unknown>> = [];
+  const captureDiagnosticAxis = async (mode: "flat-normal" | "ambient-only", fileName: string) => {
+    const diagnosticCanvas = document.createElement("canvas");
+    diagnosticCanvas.width = CAPTURE_WIDTH;
+    diagnosticCanvas.height = CAPTURE_HEIGHT;
+    const diagnosticRuntime = new SceneRuntime(diagnosticCanvas, {
+      enableParticles: true,
+      renderBackend: "resource-graph",
+      experimentalGenericImageLightingPbr: true,
+      nativeMaterialShaderWitnesses,
+      experimentalGenericImageLightingPbrMode: mode,
+    });
+    try {
+      diagnosticRuntime.resize(CAPTURE_WIDTH, CAPTURE_HEIGHT);
+      const diagnosticLoad = await diagnosticRuntime.load(ir, buildArtifacts(prepared), graph);
+      diagnosticRuntime.setPlaying(false);
+      diagnosticRuntime.setCaptureWallClockEpoch(DEFAULT_ACCEPTANCE_WALL_CLOCK_EPOCH_MS);
+      diagnosticRuntime.resetSimulationState();
+      const accepted = diagnosticRuntime.setRenderBackend("resource-graph");
+      diagnosticRuntime.setGraphPassProbeRecording(true);
+      diagnosticRuntime.renderAtTime(0);
+      files.push(await saveArtifact(sceneId, fileName, dataUrlToBytes(diagnosticCanvas.toDataURL("image/png"))));
+      const diagnosticStatus = diagnosticRuntime.graphBackendStatus();
+      diagnosticVariants.push({
+        mode,
+        fileName,
+        backendAccepted: accepted,
+        eventSummary: summarizeEvents(diagnosticStatus?.events),
+        pbrPasses: (diagnosticStatus?.passStates ?? [])
+          .filter((state) => (state.lighting as { model?: unknown } | undefined)?.model === "genericimage2-v2-pbr-experimental")
+          .map((state) => ({ passId: state.passId, lighting: state.lighting })),
+        loadDiagnostics: diagnosticLoad.diagnostics.filter((diagnostic) => diagnostic.severity === "error"),
+      });
+    } finally {
+      diagnosticRuntime.setCaptureWallClockEpoch(undefined);
+      diagnosticRuntime.dispose();
+      diagnosticCanvas.remove();
+    }
+  };
+  try {
+    runtime.resize(CAPTURE_WIDTH, CAPTURE_HEIGHT);
+    const load = await runtime.load(ir, buildArtifacts(prepared), graph);
+    runtime.setPlaying(false);
+    runtime.setCaptureWallClockEpoch(DEFAULT_ACCEPTANCE_WALL_CLOCK_EPOCH_MS);
+    runtime.resetSimulationState();
+    runtime.renderAtTime(0);
+    files.push(await saveArtifact(sceneId, "lighting-v1_t0_legacy.png", dataUrlToBytes(canvas.toDataURL("image/png"))));
+    const backendAccepted = runtime.setRenderBackend("resource-graph");
+    runtime.setGraphPassProbeRecording(true);
+    runtime.resetSimulationState();
+    runtime.renderAtTime(0);
+    files.push(await saveArtifact(sceneId, "lighting-v1_t0_graph.png", dataUrlToBytes(canvas.toDataURL("image/png"))));
+    // These two controls retain exactly the same scene, sampler assets,
+    // geometry, authored time and candidate light packing. They alter one
+    // causal axis each, so a repeated white band can be classified without a
+    // scene-specific colour tweak.
+    await captureDiagnosticAxis("flat-normal", "lighting-v1_t0_flat-normal_graph.png");
+    await captureDiagnosticAxis("ambient-only", "lighting-v1_t0_ambient-only_graph.png");
+    const status = runtime.graphBackendStatus();
+    const report: Record<string, unknown> = {
+      batch: "P2-B-LightingV1-probe",
+      sceneId,
+      directory,
+      capturedAt: new Date().toISOString(),
+      captureSize: [CAPTURE_WIDTH, CAPTURE_HEIGHT],
+      experimentalGenericImageLightingPbr: true,
+      nativeMaterialShaderWitnesses,
+      nativeMaterialShaderWitnessCount: nativeMaterialShaderWitnesses.length,
+      nativeWitnessCandidates: graph.passes
+        .filter((pass) => pass.kind === "base-texture" && pass.sourceShader?.toLocaleLowerCase() === "genericimage2" && genericImageLightingProfile(pass).lighting)
+        .map((pass) => ({ nodeId: pass.nodeId, passId: pass.id, materialPath: pass.sourceMaterialPath, samplers: pass.samplers.map((sampler) => sampler.name) })),
+      diagnosticVariants,
+      backend: {
+        accepted: backendAccepted,
+        eventSummary: summarizeEvents(status?.events),
+        unimplementedKinds: status?.unimplementedKinds ?? [],
+        passStates: status?.passStates ?? [],
+        effectFailure: status?.effectFailure,
+      },
+      lightInputs: runtime.lightInputSnapshot,
+      load: { diagnostics: load.diagnostics, renderedNodes: load.renderedNodes },
+      graph: summarizeGraph(graph),
+      expected: {
+        material: "genericimage2 VERSION=2 LIGHTING=1 candidate",
+        pbrDefault: "disabled without a native shader-reflection witness",
+        requiredPassStateModel: "genericimage2-v2-pbr-experimental only after a native witness",
+        diagnosticInterpretation: {
+          flatNormal: "条带消失 => normal RG 采样或 tangent-space 变换为首要嫌疑；仍存在 => 灯光 ABI/强度标定或材质合成。",
+          ambientOnly: "应等价于无直接灯的 albedo 基线；若仍有条带，问题不在 PBR 直接光。",
+        },
+      },
+    };
+    files.push(await saveArtifact(sceneId, "lighting-v1_report.json", new TextEncoder().encode(JSON.stringify(report, null, 2))));
+    onProgress(`${sceneId}: LightingV1 PBR probe 已捕获`);
+    return { sceneId, directory, status: "captured", backendAccepted, files, report };
+  } finally {
+    runtime.setCaptureWallClockEpoch(undefined);
+    runtime.dispose();
+    canvas.remove();
+  }
+}
 
 function graphDumpPrefixes(nodeIds?: readonly string[], resourcePrefixes?: readonly string[]) {
   const prefixes = [

@@ -9,7 +9,7 @@ import { buildSceneScriptCoverageReport, SceneScriptCoreRuntime } from "./sceneS
 import type { SceneScriptCoverageReport, SceneScriptRuntimeHealthReport } from "./sceneScriptCore.ts";
 import { createSceneScriptMediaSnapshot } from "./sceneScriptCompatibility.ts";
 import type { SceneScriptMediaSnapshot } from "./sceneScriptCompatibility.ts";
-import { inspectPuppetTrackTimeline, PUPPET_ATLAS_FLIP_Y, parsePuppetModel, samplePuppetTrack, samplePuppetTrackFrames } from "./scenePuppet.ts";
+import { genericImage2PuppetSurfaceBasis, inspectPuppetTrackTimeline, PUPPET_ATLAS_FLIP_Y, parsePuppetModel, samplePuppetTrack, samplePuppetTrackFrames } from "./scenePuppet.ts";
 import type { PuppetAnimation, PuppetAnimationEvent, PuppetModel } from "./scenePuppet.ts";
 import { advancePuppetLayerClock, composePuppetAttachmentLocal, createPuppetBindPose, puppetEulerToQuaternion, setPuppetLayerClockPlayback } from "./scenePuppetPose.ts";
 import type { PuppetLayerClock, PuppetLayerPlayback } from "./scenePuppetPose.ts";
@@ -18,6 +18,9 @@ import { SceneRenderExecutor } from "./sceneRenderExecutor.ts";
 import type { RenderGraphIR, RenderPassIR } from "./sceneRenderGraph.ts";
 import { ResourceGraphBackend, genericImageLightingProfile } from "./sceneGraphBackend.ts";
 import type { SceneLightInput } from "./sceneGraphBackend.ts";
+import { mayExecuteLightingV1Candidate, packLightingV1Uniforms } from "./sceneLightingV1.ts";
+import { hasNativeGenericImageLightingWitness } from "./sceneNativeMaterialWitness.ts";
+import type { NativeMaterialShaderWitness } from "./sceneNativeMaterialWitness.ts";
 import { FINAL_COMPOSITE_DECODE_CACHE_KEY, injectFinalCompositeSrgbDecode } from "./sceneColorBoundary.ts";
 import type { SceneRenderBackendId } from "./sceneGraphBackend.ts";
 import { sceneImageBlendKind } from "./sceneImageBlend.ts";
@@ -178,15 +181,21 @@ type GenericImageLightingInputs = {
 };
 
 /**
- * `genericimage2` exposes `g_LightsColorPremultiplied`, a renderer-produced
- * ABI rather than a direct serialisation of the Scene's light objects.  Until
- * that transfer is verified against a native WPE frame, an approximate PBR
- * implementation is worse than the authored unlit albedo: it invents broad
- * specular bands on every compatible Puppet.  Keep the full adapter in place
- * for the ABI-validation stage, but make the production compatibility path a
- * deliberate, generic unlit fallback instead of claiming PBR support.
+ * Explicit P2 diagnostic modes. They are available only to the isolated
+ * LightingV1 probe; normal SceneRuntime construction leaves this material
+ * adapter off altogether. Keeping the axes separate tells a bad normal-space
+ * conversion from an uncalibrated renderer-produced light uniform.
  */
-const GENERIC_IMAGE_LIGHTING_PBR_ENABLED = false;
+export type GenericImageLightingProbeMode = "full" | "flat-normal" | "ambient-only";
+
+/**
+ * `genericimage2` exposes `g_LightsColorPremultiplied`, a renderer-produced
+ * ABI rather than a direct serialisation of the Scene's light objects.  The
+ * PBR adapter is consequently opt-in per runtime: normal playback deliberately
+ * remains on the authored unlit fallback, while the isolated LightingV1 probe
+ * can render it against a native desktop reference without changing users'
+ * scenes.
+ */
 
 type RuntimePuppet = {
   model: PuppetModel;
@@ -289,7 +298,21 @@ type RuntimeLifecycleEvent = {
 };
 
 export type SceneAudioProvider = (deltaSeconds: number) => SceneAudioFrame;
-export type SceneRuntimeOptions = { enableParticles?: boolean; renderBackend?: SceneRenderBackendId };
+export type SceneRuntimeOptions = {
+  enableParticles?: boolean;
+  renderBackend?: SceneRenderBackendId;
+  /**
+   * Acceptance-only LightingV1 material experiment. Never enable this for
+   * ordinary scene playback: the native desktop oracle must approve each ABI
+   * stage before the compatibility default changes.
+   */
+  experimentalGenericImageLightingPbr?: boolean;
+  /** Native-capture hand-off only. Material metadata is never a witness. */
+  nativeMaterialShaderWitnesses?: readonly NativeMaterialShaderWitness[];
+  /** Diagnostic-only LightingV1 axis; ignored unless the experimental PBR
+   * material is explicitly enabled for this runtime. */
+  experimentalGenericImageLightingPbrMode?: GenericImageLightingProbeMode;
+};
 export type PuppetAnimationLayerControl = { playback: PuppetLayerPlayback; frame?: number };
 
 export const PARTICLE_REFRACTION_RESPONSE = 2.5;
@@ -333,8 +356,11 @@ function createPuppetGeometry(model: PuppetModel) {
     canonicalNormal[vertex * 3 + 2] = 1;
     canonicalTangent[vertex * 3] = 1;
   }
-  const normalAttribute = new THREE.BufferAttribute(new Float32Array(model.normals ?? canonicalNormal), 3);
-  const tangentAttribute = new THREE.BufferAttribute(new Float32Array(model.tangents ?? canonicalTangent), 3);
+  // genericimage2's builtin vertex shader ignores the MDL's optional surface
+  // basis and begins from a canonical 2D normal/tangent before skinning. Keep
+  // parsed metadata intact on PuppetModel for future 3D material profiles.
+  const normalAttribute = new THREE.BufferAttribute(canonicalNormal, 3);
+  const tangentAttribute = new THREE.BufferAttribute(canonicalTangent, 3);
   normalAttribute.setUsage(THREE.DynamicDrawUsage);
   tangentAttribute.setUsage(THREE.DynamicDrawUsage);
   geometry.setAttribute("puppetNormal", normalAttribute);
@@ -557,7 +583,8 @@ function updateRuntimePuppet(
   const output = puppet.positionAttribute.array as Float32Array;
   const normalOutput = puppet.normalAttribute.array as Float32Array;
   const tangentOutput = puppet.tangentAttribute.array as Float32Array;
-  const { positions, normals, tangents, skinIndices, skinWeights } = puppet.model;
+  const { positions, skinIndices, skinWeights } = puppet.model;
+  const genericImageBasis = genericImage2PuppetSurfaceBasis();
   for (let vertexIndex = 0; vertexIndex < positions.length / 3; vertexIndex += 1) {
     const x = positions[vertexIndex * 3];
     const y = positions[vertexIndex * 3 + 1];
@@ -565,12 +592,8 @@ function updateRuntimePuppet(
     let skinnedX = 0;
     let skinnedY = 0;
     let skinnedZ = 0;
-    const normalX = normals?.[vertexIndex * 3] ?? 0;
-    const normalY = normals?.[vertexIndex * 3 + 1] ?? 0;
-    const normalZ = normals?.[vertexIndex * 3 + 2] ?? 1;
-    const tangentX = tangents?.[vertexIndex * 3] ?? 1;
-    const tangentY = tangents?.[vertexIndex * 3 + 1] ?? 0;
-    const tangentZ = tangents?.[vertexIndex * 3 + 2] ?? 0;
+    const [normalX, normalY, normalZ] = genericImageBasis.normal;
+    const [tangentX, tangentY, tangentZ] = genericImageBasis.tangent;
     let skinnedNormalX = 0;
     let skinnedNormalY = 0;
     let skinnedNormalZ = 0;
@@ -644,6 +667,9 @@ export class SceneRuntime {
    * `setRenderBackend`; the legacy path is never removed by the switch.
    */
   private renderBackendId: SceneRenderBackendId;
+  private readonly experimentalGenericImageLightingPbr: boolean;
+  private readonly nativeMaterialShaderWitnesses: readonly NativeMaterialShaderWitness[];
+  private readonly experimentalGenericImageLightingPbrMode: GenericImageLightingProbeMode;
   private graphBackend?: ResourceGraphBackend;
   // The browser-owned default framebuffer is not a scene resource: WebView
   // composition is allowed to discard or partially repaint it between frames.
@@ -882,6 +908,9 @@ export class SceneRuntime {
   constructor(canvas: HTMLCanvasElement, options: SceneRuntimeOptions = {}) {
     this.enableParticles = options.enableParticles !== false;
     this.renderBackendId = options.renderBackend ?? "legacy-node-pipeline";
+    this.experimentalGenericImageLightingPbr = options.experimentalGenericImageLightingPbr === true;
+    this.nativeMaterialShaderWitnesses = options.nativeMaterialShaderWitnesses ?? [];
+    this.experimentalGenericImageLightingPbrMode = options.experimentalGenericImageLightingPbrMode ?? "full";
     // Development traces capture the composited canvas itself. Keep its
     // framebuffer until the trace has copied it; release builds retain the
     // browser's normal discard behaviour.
@@ -1562,20 +1591,28 @@ export class SceneRuntime {
         continue;
       }
       const graphBasePass = graphBasePassByNode.get(node.id);
-      // genericimage2 VERSION=2/LIGHTING=1 has a formal RG normal sampler.
-      // Do not generalise this to arbitrary generic-image permutations: the
-      // IR admission gate has already proved this exact three-sampler Puppet
-      // material safe, while other profiles can change UV/PBR semantics.
+      // genericimage2 VERSION=2/LIGHTING=1 has a formal RG normal sampler,
+      // but a package declaration is not proof that the native draw selected
+      // the lit permutation. Native capture may instead bind only albedo and
+      // animation data. Keep it as a candidate until shader reflection has
+      // provided a witness for this material ABI.
       let genericImageLighting: GenericImageLightingInputs | undefined;
-      if (puppet && graphBasePass?.sourceShader?.toLocaleLowerCase() === "genericimage2" && genericImageLightingProfile(graphBasePass).lighting) {
-        const normalTextureId = graphBasePass.samplers.find((sampler) => sampler.name === "g_Texture1")?.textureId;
+      const genericImageLightingCandidate = Boolean(puppet
+        && graphBasePass?.sourceShader?.toLocaleLowerCase() === "genericimage2"
+        && genericImageLightingProfile(graphBasePass!).lighting);
+      const hasNativeLightingWitness = genericImageLightingCandidate
+        && hasNativeGenericImageLightingWitness(graphBasePass!, true, this.nativeMaterialShaderWitnesses);
+      if (genericImageLightingCandidate && mayExecuteLightingV1Candidate(this.experimentalGenericImageLightingPbr, hasNativeLightingWitness)) {
+        const normalTextureId = graphBasePass!.samplers.find((sampler) => sampler.name === "g_Texture1")?.textureId;
         const normalTextures = normalTextureId
           ? await loadGenericImageNormalTexture(normalTextureId, node.id, true)
           : undefined;
         if (normalTextures) {
           genericImageLighting = { ...normalTextures, lights: this.lightInputSnapshot, ambientColor: this.ambientColor };
-          diagnostics.push({ code: "PuppetGenericImage2LightingPbrMapped", severity: "warning", nodeId: node.id, message: `节点 ${node.name ?? node.id} 已映射 genericimage2 VERSION=2/LIGHTING=1 的 RG normal、4 灯 PBR 与环境光材质路径。` });
+          diagnostics.push({ code: "PuppetGenericImage2LightingPbrWitnessed", severity: "warning", nodeId: node.id, message: `节点 ${node.name ?? node.id} 的 native shader reflection 已见证 genericimage2 LIGHTING ABI；已启用实验 RG normal、4 灯 PBR 与环境光材质路径。` });
         }
+      } else if (genericImageLightingCandidate && this.experimentalGenericImageLightingPbr) {
+        diagnostics.push({ code: "PuppetGenericImage2LightingCandidateDeferred", severity: "warning", nodeId: node.id, message: `节点 ${node.name ?? node.id} 声明 genericimage2 LIGHTING，但尚无 native shader reflection 见证；保持无光照 Puppet 材质。` });
       }
       const color = evaluateProperty(node.color, 0, this.userPropertyValues);
       const brightness = Math.max(0, evaluateProperty(node.brightness, 0, this.userPropertyValues));
@@ -2019,7 +2056,7 @@ export class SceneRuntime {
               appendPass(combineMaterial);
             }
           }
-          material = createGraphBaseMaterial(layerInputTexture, tint, opacity, graphBasePassByNode.get(node.id), genericImageLighting);
+          material = createGraphBaseMaterial(layerInputTexture, tint, opacity, graphBasePassByNode.get(node.id), genericImageLighting, this.experimentalGenericImageLightingPbr, hasNativeLightingWitness, this.experimentalGenericImageLightingPbrMode);
           const auxiliaryTargetCount = auxiliaryTargets.filter(Boolean).length;
           diagnostics.push({ code: "OrderedLayerEffectPipelineMapped", severity: "warning", nodeId: node.id, message: `已按原始顺序映射 ${pipelineSegments.length} 个图层动画分段，共用 ${pipelineTargets.length} 张全分辨率及 ${auxiliaryTargetCount} 张半/四分之一分辨率辅助目标。` });
         } catch (error) {
@@ -2065,7 +2102,7 @@ export class SceneRuntime {
           // whenever an unrelated Iris/WaterWaves pass was isolated.
           : multiStageWaveBindings.length > 0 && hasGraphMultiStageWave
             ? createMultiStageWaveMaterial(nodeTexture, multiStageWaveBindings, imageWidth, imageHeight, tint, opacity, false)
-            : createGraphBaseMaterial(layerInputBaseTexture, tint, opacity, graphBasePassByNode.get(node.id), genericImageLighting);
+            : createGraphBaseMaterial(layerInputBaseTexture, tint, opacity, graphBasePassByNode.get(node.id), genericImageLighting, this.experimentalGenericImageLightingPbr, hasNativeLightingWitness, this.experimentalGenericImageLightingPbrMode);
         if (material instanceof THREE.ShaderMaterial && material.userData.sceneBaseMaterial !== true) animationMaterials.push(material);
       }
       configureBlendMode(material, node.blendMode);
@@ -2248,6 +2285,22 @@ export class SceneRuntime {
         ? this.nodes.get(node.parentId)?.root ?? this.generatedNodes.get(node.parentId)?.root ?? this.groupNodes.get(node.parentId)?.root ?? this.particleNodes.get(node.parentId)?.points
         : undefined;
       (parent ?? this.scene).add(runtimeNode.points);
+    }
+    // The graph backend clones material metadata during prepare. Record the
+    // same world-space surface witness before that clone exists, otherwise a
+    // one-shot acceptance render would only gain lighting diagnostics on its
+    // second frame.
+    this.scene.updateMatrixWorld(true);
+    for (const runtimeNode of this.nodes.values()) {
+      if (runtimeNode.mesh.material instanceof THREE.ShaderMaterial
+        && runtimeNode.mesh.material.userData.genericImageLighting === "genericimage2-v2") {
+        updateGenericImageLightingUniforms(
+          runtimeNode.mesh.material,
+          this.lightInputSnapshot,
+          this.ambientColor,
+          runtimeNode.mesh.getWorldPosition(new THREE.Vector3()).toArray(),
+        );
+      }
     }
     // The source's largest rectangle is not necessarily an executable scene
     // background: it can be an isolated custom-shader layer.  Determine the
@@ -3950,7 +4003,12 @@ export class SceneRuntime {
       } else if (runtimeNode.mesh.material.userData.sceneBaseMaterial === true) {
         runtimeNode.mesh.material.uniforms.uTint.value.setRGB(color[0] * brightness, color[1] * brightness, color[2] * brightness);
         runtimeNode.mesh.material.uniforms.uOpacity.value = opacity;
-        updateGenericImageLightingUniforms(runtimeNode.mesh.material, this.lightInputSnapshot, this.ambientColor);
+        updateGenericImageLightingUniforms(
+          runtimeNode.mesh.material,
+          this.lightInputSnapshot,
+          this.ambientColor,
+          runtimeNode.mesh.getWorldPosition(new THREE.Vector3()).toArray(),
+        );
       }
       let frameOffsetX = 0;
       let frameOffsetY = 0;
@@ -5973,30 +6031,22 @@ function updateGenericImageLightingUniforms(
   material: THREE.ShaderMaterial,
   lights: readonly SceneLightInput[],
   ambientColor: readonly [number, number, number],
+  surfaceWorldPosition?: readonly [number, number, number],
 ) {
   if (material.userData.genericImageLighting !== "genericimage2-v2") return;
-  const active = lights.filter((light) => light.visible && Number.isFinite(light.intensity) && light.intensity > 0).slice(0, 4);
+  const packed = packLightingV1Uniforms(lights, ambientColor, { surfaceWorldPosition });
   const positions = material.uniforms.uLightPositions?.value as THREE.Vector3[] | undefined;
-  const directions = material.uniforms.uLightDirections?.value as THREE.Vector3[] | undefined;
-  const colors = material.uniforms.uLightColors?.value as THREE.Vector3[] | undefined;
-  const kinds = material.uniforms.uLightKinds?.value as number[] | undefined;
-  if (!positions || !directions || !colors || !kinds) return;
+  const colors = material.uniforms.uLightsColorPremultiplied?.value as THREE.Vector4[] | undefined;
+  if (!positions || !colors) return;
   for (let index = 0; index < 4; index += 1) {
-    const light = active[index];
-    if (!light) {
-      positions[index]?.set(0, 0, 1);
-      directions[index]?.set(0, 0, -1);
-      colors[index]?.set(0, 0, 0);
-      kinds[index] = 0;
-      continue;
-    }
-    positions[index]?.fromArray(light.worldPosition);
-    directions[index]?.fromArray(light.worldDirection ?? [0, 0, -1]).normalize();
-    kinds[index] = light.kind === "point" ? 1 : 0;
-    const range = light.kind === "point" ? Math.max(1, light.radius ?? 1) : 1;
-    colors[index]?.set(light.color[0], light.color[1], light.color[2]).multiplyScalar(light.intensity * range * range);
+    positions[index]?.fromArray(packed.positions[index]!);
   }
-  (material.uniforms.uAmbientColor?.value as THREE.Color | undefined)?.setRGB(ambientColor[0], ambientColor[1], ambientColor[2]);
+  for (let index = 0; index < 3; index += 1) {
+    const rgba = packed.colorsPremultiplied[index]!;
+    colors[index]?.set(rgba[0], rgba[1], rgba[2], rgba[3]);
+  }
+  (material.uniforms.uAmbientColor?.value as THREE.Color | undefined)?.setRGB(...packed.ambientColor);
+  material.userData.lightingV1Audit = packed;
   material.uniformsNeedUpdate = true;
 }
 
@@ -6005,6 +6055,7 @@ function createGenericImageLightingMaterial(
   tint: THREE.Color,
   opacity: number,
   inputs: GenericImageLightingInputs,
+  probeMode: GenericImageLightingProbeMode,
 ) {
   const material = new THREE.ShaderMaterial({
     uniforms: {
@@ -6018,25 +6069,44 @@ function createGenericImageLightingMaterial(
       uUvOffset: { value: map.offset.clone() },
       uAmbientColor: { value: new THREE.Color() },
       uLightPositions: { value: Array.from({ length: 4 }, () => new THREE.Vector3(0, 0, 1)) },
-      uLightDirections: { value: Array.from({ length: 4 }, () => new THREE.Vector3(0, 0, -1)) },
-      uLightColors: { value: Array.from({ length: 4 }, () => new THREE.Vector3(0, 0, 0)) },
-      uLightKinds: { value: [0, 0, 0, 0] },
+      uLightsColorPremultiplied: { value: Array.from({ length: 3 }, () => new THREE.Vector4(0, 0, 0, 0)) },
+      // 0 = candidate, 1 = normal map replaced by the canonical +Z basis,
+      // 2 = direct lights bypassed (ambient/albedo control image).
+      uLightingProbeMode: { value: probeMode === "flat-normal" ? 1 : probeMode === "ambient-only" ? 2 : 0 },
     },
     vertexShader: `
       varying vec2 vUv;
-      varying vec3 vWorldPosition;
-      varying vec3 vWorldNormal;
-      varying vec3 vWorldTangent;
-      varying vec3 vWorldBitangent;
+      // Keep genericimage2's actual ABI here rather than reconstructing PBR
+      // in world space.  The builtin shader transforms *light vectors* into
+      // the skinned tangent frame in its vertex stage, then evaluates a
+      // tangent-space normal with a fixed +Z ortho view vector in fragment.
+      // A world-space reconstruction looks plausible on a flat image but
+      // changes specular response as a Puppet's bones rotate.
+      varying vec4 vLight0DirectionL3X;
+      varying vec4 vLight1DirectionL3Y;
+      varying vec4 vLight2DirectionL3Z;
+      uniform vec3 uLightPositions[4];
       attribute vec3 puppetNormal;
       attribute vec3 puppetTangent;
       void main() {
         vUv = uv;
         vec4 worldPosition = modelMatrix * vec4(position, 1.0);
-        vWorldPosition = worldPosition.xyz;
-        vWorldNormal = normalize(mat3(modelMatrix) * puppetNormal);
-        vWorldTangent = normalize(mat3(modelMatrix) * puppetTangent);
-        vWorldBitangent = normalize(cross(vWorldNormal, vWorldTangent));
+        mat3 normalModelMatrix = transpose(inverse(mat3(modelMatrix)));
+        // This is the same basis construction as common_vertex.h:
+        // BuildTangentSpace(g_NormalModelMatrix, normal, vec4(tangent, 1)).
+        // Do not normalize individual columns: the source shader deliberately
+        // passes its renderer's transformed basis directly to the mul helper.
+        vec3 tangent = normalModelMatrix * puppetTangent;
+        vec3 bitangent = normalModelMatrix * cross(puppetNormal, puppetTangent);
+        vec3 normal = normalModelMatrix * puppetNormal;
+        mat3 tangentSpace = mat3(tangent, bitangent, normal);
+        vec3 light0 = tangentSpace * (uLightPositions[0] - worldPosition.xyz);
+        vec3 light1 = tangentSpace * (uLightPositions[1] - worldPosition.xyz);
+        vec3 light2 = tangentSpace * (uLightPositions[2] - worldPosition.xyz);
+        vec3 light3 = tangentSpace * (uLightPositions[3] - worldPosition.xyz);
+        vLight0DirectionL3X = vec4(light0, light3.x);
+        vLight1DirectionL3Y = vec4(light1, light3.y);
+        vLight2DirectionL3Z = vec4(light2, light3.z);
         gl_Position = projectionMatrix * viewMatrix * worldPosition;
       }
     `,
@@ -6051,14 +6121,12 @@ function createGenericImageLightingMaterial(
       uniform vec2 uUvOffset;
       uniform vec3 uAmbientColor;
       uniform vec3 uLightPositions[4];
-      uniform vec3 uLightDirections[4];
-      uniform vec3 uLightColors[4];
-      uniform int uLightKinds[4];
+      uniform vec4 uLightsColorPremultiplied[3];
+      uniform int uLightingProbeMode;
       varying vec2 vUv;
-      varying vec3 vWorldPosition;
-      varying vec3 vWorldNormal;
-      varying vec3 vWorldTangent;
-      varying vec3 vWorldBitangent;
+      varying vec4 vLight0DirectionL3X;
+      varying vec4 vLight1DirectionL3Y;
+      varying vec4 vLight2DirectionL3Z;
 
       vec3 fresnelSchlick(float cosTheta, vec3 f0) {
         return f0 + (vec3(1.0) - f0) * pow(max(1.0 - cosTheta, 0.001), 5.0);
@@ -6074,7 +6142,9 @@ function createGenericImageLightingMaterial(
         float scaled = (roughness + 1.0) * (roughness + 1.0) / 8.0;
         return nv / max(nv * (1.0 - scaled) + scaled, 0.0001);
       }
-      vec3 pbrLight(vec3 n, vec3 l, vec3 v, vec3 albedo, vec3 lightColor, float roughness, float metallic, bool directional) {
+      // Source-equivalent common_pbr.h ComputePBRLight.  Light and normal are in
+      // genericimage2 tangent space, not world space.
+      vec3 pbrLight(vec3 n, vec3 l, vec3 v, vec3 albedo, vec3 lightColor, float roughness, float metallic) {
         float distanceToLight = max(length(l), 0.001);
         l /= distanceToLight;
         vec3 h = normalize(v + l);
@@ -6085,7 +6155,7 @@ function createGenericImageLightingMaterial(
         float nl = max(dot(n, l), 0.0);
         vec3 specular = (ndf * geometry * f) / max(4.0 * max(dot(n, v), 0.0) * max(nl, 0.001), 0.001);
         vec3 diffuse = (vec3(1.0) - metallic) * (vec3(1.0) - f) * albedo / 3.14159265359;
-        vec3 radiance = directional ? lightColor : lightColor / (distanceToLight * distanceToLight);
+        vec3 radiance = lightColor / (distanceToLight * distanceToLight);
         return (diffuse + specular) * radiance * nl;
       }
       void main() {
@@ -6095,13 +6165,22 @@ function createGenericImageLightingMaterial(
         float normalY = uNormalMapIsSplit == 1 ? texture2D(uNormalMapGreen, uv).r : normalSample.g;
         vec2 compressedNormal = vec2(normalSample.r, normalY) * 2.0 - 1.0;
         vec3 tangentNormal = normalize(vec3(compressedNormal, sqrt(max(1.0 - dot(compressedNormal, compressedNormal), 0.0))));
-        vec3 normal = normalize(vWorldTangent * tangentNormal.x + vWorldBitangent * tangentNormal.y + vWorldNormal * tangentNormal.z);
+        if (uLightingProbeMode == 1) tangentNormal = vec3(0.0, 0.0, 1.0);
+        vec3 normal = tangentNormal;
+        // genericimage2 uses this fixed tangent-space vector for orthographic
+        // Scene rendering; substituting a world-space camera vector changes
+        // Fresnel and produces Puppet-wide false highlights.
         vec3 viewDirection = vec3(0.0, 0.0, 1.0);
+        vec3 albedo = color.rgb * uTint;
+        // Exact genericimage2.frag light lane layout: RGB holds lights 0..2;
+        // the three W lanes together hold the RGB radiance of light 3.
         vec3 light = vec3(0.0);
-        for (int index = 0; index < 4; index += 1) {
-          bool isPoint = uLightKinds[index] == 1;
-          vec3 lightVector = isPoint ? uLightPositions[index] - vWorldPosition : -uLightDirections[index];
-          light += pbrLight(normal, lightVector, viewDirection, color.rgb * uTint, uLightColors[index], 0.5, 0.5, !isPoint);
+        if (uLightingProbeMode != 2) {
+          light = pbrLight(normal, vLight0DirectionL3X.xyz, viewDirection, albedo, uLightsColorPremultiplied[0].rgb, 0.5, 0.5);
+          light += pbrLight(normal, vLight1DirectionL3Y.xyz, viewDirection, albedo, uLightsColorPremultiplied[1].rgb, 0.5, 0.5);
+          light += pbrLight(normal, vLight2DirectionL3Z.xyz, viewDirection, albedo, uLightsColorPremultiplied[2].rgb, 0.5, 0.5);
+          light += pbrLight(normal, vec3(vLight0DirectionL3X.w, vLight1DirectionL3Y.w, vLight2DirectionL3Z.w), viewDirection, albedo,
+            vec3(uLightsColorPremultiplied[0].w, uLightsColorPremultiplied[1].w, uLightsColorPremultiplied[2].w), 0.5, 0.5);
         }
         vec3 ambient = max(vec3(0.001), uAmbientColor) * color.rgb * uTint;
         gl_FragColor = vec4(ambient + light, color.a * uOpacity);
@@ -6127,13 +6206,17 @@ function createGraphBaseMaterial(
   opacity: number,
   pass: RenderPassIR | undefined,
   lightingInputs?: GenericImageLightingInputs,
+  experimentalGenericImageLightingPbr = false,
+  hasNativeLightingWitness = false,
+  experimentalGenericImageLightingPbrMode: GenericImageLightingProbeMode = "full",
 ): THREE.MeshBasicMaterial | THREE.ShaderMaterial {
   const shader = pass?.sourceShader?.toLocaleLowerCase() ?? "";
   if (!/^(?:generic(?:image)?\d*|basetexture|base_texture|default)$/.test(shader)) {
     return new THREE.MeshBasicMaterial({ map, color: tint, opacity, transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide });
   }
-  if (GENERIC_IMAGE_LIGHTING_PBR_ENABLED && lightingInputs && shader === "genericimage2" && genericImageLightingProfile(pass ?? { sourceShader: undefined, combos: [] }).lighting) {
-    return createGenericImageLightingMaterial(map, tint, opacity, lightingInputs);
+  if (mayExecuteLightingV1Candidate(experimentalGenericImageLightingPbr, hasNativeLightingWitness)
+    && lightingInputs && shader === "genericimage2" && genericImageLightingProfile(pass ?? { sourceShader: undefined, combos: [] }).lighting) {
+    return createGenericImageLightingMaterial(map, tint, opacity, lightingInputs, experimentalGenericImageLightingPbrMode);
   }
   const material = new THREE.ShaderMaterial({
     uniforms: {

@@ -46,6 +46,28 @@ import("./lib/scene/b3cSentinel.ts").then(({ runB3cSentinel }) => {
   (window as unknown as Record<string, unknown>).__nanomusicRunB3cSentinel = () => runB3cSentinel();
 });
 
+import("./lib/scene/acceptanceCapture.ts").then(({ runLightingV1Probe }) => {
+  (window as unknown as Record<string, unknown>).__nanomusicRunLightingV1Probe = (directory: string) => runLightingV1Probe(directory);
+});
+
+import("./lib/scene/sceneNativeMaterialWitness.ts").then(({
+  clearNativeMaterialShaderWitnesses,
+  readNativeMaterialShaderWitnesses,
+  registerNativeMaterialShaderWitness,
+}) => {
+  const global = window as unknown as Record<string, unknown>;
+  global.__nanomusicListNativeMaterialWitnesses = () => readNativeMaterialShaderWitnesses();
+  global.__nanomusicRegisterNativeMaterialWitness = (value: unknown) => {
+    const witnesses = registerNativeMaterialShaderWitness(value);
+    console.info(`[scene] native material witness 已保存 (${witnesses.length}); 重新进入场景后生效。`);
+    return witnesses;
+  };
+  global.__nanomusicClearNativeMaterialWitnesses = () => {
+    clearNativeMaterialShaderWitnesses();
+    console.info("[scene] native material witnesses 已清除；重新进入场景后生效。");
+  };
+});
+
 createRoot(document.getElementById("root")!).render(
   <StrictMode><App /></StrictMode>,
 );

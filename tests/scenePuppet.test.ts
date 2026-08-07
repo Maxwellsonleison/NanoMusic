@@ -1,10 +1,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { inspectPuppetTrackTimeline, PUPPET_ATLAS_FLIP_Y, parsePuppetModel, samplePuppetTrack, samplePuppetTrackFrames } from "../src/lib/scene/scenePuppet.ts";
+import { genericImage2PuppetSurfaceBasis, inspectPuppetTrackTimeline, PUPPET_ATLAS_FLIP_Y, parsePuppetModel, samplePuppetTrack, samplePuppetTrackFrames } from "../src/lib/scene/scenePuppet.ts";
 import type { PuppetModel } from "../src/lib/scene/scenePuppet.ts";
 import { advancePuppetLayerClock, calculatePuppetLayerBlendWeights, composePuppetAttachmentLocal, createPuppetBindPose, puppetEulerToQuaternion, setPuppetLayerClockPlayback } from "../src/lib/scene/scenePuppetPose.ts";
 import * as THREE from "three";
+
+test("genericimage2 keeps Wallpaper Engine's canonical skinned Puppet surface basis", () => {
+  assert.deepEqual(genericImage2PuppetSurfaceBasis(), { normal: [0, 0, 1], tangent: [1, 0, 0], bitangentSign: 1 });
+});
 
 function syntheticPuppet(boneName = "", includeMdlsExtension = false) {
   const bytes: number[] = [];
