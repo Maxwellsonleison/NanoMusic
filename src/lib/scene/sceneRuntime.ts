@@ -654,6 +654,8 @@ export class SceneRuntime {
    * genericimage and WPE uniform adapters. */
   private readonly lightNodes = new Map<string, RuntimeLightNode>();
   private readonly particleNodes = new Map<string, RuntimeParticleNode>();
+  /** Child systems indexed by the parent particle system that completes them. */
+  private readonly particleEventSpawnChildren = new Map<string, RuntimeParticleNode[]>();
   /** Fractional fixed-step time retained between render frames. */
   private particleSimulationRemainderSeconds = 0;
   private readonly audioNodes = new Map<string, RuntimeAudioNode>();
@@ -2181,6 +2183,8 @@ export class SceneRuntime {
       try {
         let spriteTexture: THREE.Texture | undefined;
         let spriteIsAlphaMask = false;
+        let spriteGreenTexture: THREE.Texture | undefined;
+        let spriteIsRg = false;
         let normalTexture: THREE.Texture | undefined;
         let skipParticle = false;
         if (!node.textureId && node.fallbackShape === "skip") {
@@ -2198,17 +2202,24 @@ export class SceneRuntime {
               diagnostics.push({ code: "ParticleTextureArtifactMissing", severity: "warning", nodeId: node.id, message: `粒子 Sprite ${node.textureId} 缺少转换文件，将使用${fallbackName}降级。` });
             }
           } else {
-            spriteTexture = loadedByUrl.get(artifact.url);
+            const spriteUrl = artifact.channelLayout === "rg" ? artifact.channelUrl : artifact.url;
+            const spriteGreenUrl = artifact.channelLayout === "rg" ? artifact.channelGUrl : undefined;
+            if (!spriteUrl || (artifact.channelLayout === "rg" && !spriteGreenUrl)) {
+              diagnostics.push({ code: "ParticleTextureChannelsMissing", severity: "warning", nodeId: node.id, message: `粒子 Sprite ${node.textureId} 的 RG 通道导出不完整，节点已隔离，避免把数据贴图当作不透明颜色贴图。` });
+              skipParticle = true;
+              continue;
+            }
+            spriteTexture = loadedByUrl.get(spriteUrl);
             if (!spriteTexture) {
               try {
-                spriteTexture = await awaitLoad(loader.loadAsync(artifact.url));
-                spriteTexture.colorSpace = artifact.channelFallback
+                spriteTexture = await awaitLoad(loader.loadAsync(spriteUrl));
+                spriteTexture.colorSpace = artifact.channelFallback || artifact.channelLayout === "rg"
                   ? THREE.NoColorSpace
                   : artifact.colorSpace === "linear" ? THREE.LinearSRGBColorSpace : THREE.SRGBColorSpace;
                 spriteTexture.minFilter = THREE.LinearFilter;
                 spriteTexture.magFilter = THREE.LinearFilter;
                 spriteTexture.generateMipmaps = false;
-                loadedByUrl.set(artifact.url, spriteTexture);
+                loadedByUrl.set(spriteUrl, spriteTexture);
                 this.textures.add(spriteTexture);
               } catch (error) {
                 if (node.fallbackShape === "skip") {
@@ -2218,6 +2229,24 @@ export class SceneRuntime {
                   diagnostics.push({ code: "ParticleTextureLoadFailed", severity: "warning", nodeId: node.id, message: `粒子 Sprite ${node.textureId} 加载失败，将使用语义化降级：${String(error)}` });
                 }
               }
+            }
+            if (spriteGreenUrl) {
+              spriteGreenTexture = loadedByUrl.get(spriteGreenUrl);
+              if (!spriteGreenTexture) {
+                try {
+                  spriteGreenTexture = await awaitLoad(loader.loadAsync(spriteGreenUrl));
+                  spriteGreenTexture.colorSpace = THREE.NoColorSpace;
+                  spriteGreenTexture.minFilter = THREE.LinearFilter;
+                  spriteGreenTexture.magFilter = THREE.LinearFilter;
+                  spriteGreenTexture.generateMipmaps = false;
+                  loadedByUrl.set(spriteGreenUrl, spriteGreenTexture);
+                  this.textures.add(spriteGreenTexture);
+                } catch (error) {
+                  diagnostics.push({ code: "ParticleTextureChannelLoadFailed", severity: "warning", nodeId: node.id, message: `粒子 Sprite ${node.textureId} 的 G 通道加载失败，节点已隔离：${String(error)}` });
+                  skipParticle = true;
+                }
+              }
+              spriteIsRg = spriteGreenTexture !== undefined;
             }
             spriteIsAlphaMask = artifact.channelFallback === true;
             if (spriteIsAlphaMask) {
@@ -2256,7 +2285,7 @@ export class SceneRuntime {
           }
         }
         if (skipParticle) continue;
-        this.particleNodes.set(node.id, this.createParticleNode(node, spriteTexture, normalTexture, spriteIsAlphaMask));
+        this.particleNodes.set(node.id, this.createParticleNode(node, spriteTexture, normalTexture, spriteIsAlphaMask, spriteGreenTexture, spriteIsRg));
       } catch (error) {
         diagnostics.push({ code: "ParticleRuntimeFailed", severity: "warning", nodeId: node.id, message: `粒子节点 ${node.name ?? node.id} 创建失败：${String(error)}` });
       }
@@ -2301,6 +2330,7 @@ export class SceneRuntime {
         : undefined;
       (parent ?? this.scene).add(runtimeNode.points);
     }
+    this.rebuildParticleEventSpawnChildren();
     // The graph backend clones material metadata during prepare. Record the
     // same world-space surface witness before that clone exists, otherwise a
     // one-shot acceptance render would only gain lighting diagnostics on its
@@ -2366,6 +2396,7 @@ export class SceneRuntime {
       userPropertyValues: () => this.userPropertyValues,
       updateTransforms: () => { this.scene.updateMatrixWorld(true); },
       sceneTimeSeconds: () => this.elapsedSeconds,
+      sceneAudioFrame: () => this.frameSnapshot.audio as SceneAudioFrame,
       artifactUrl: (path) => artifacts.get(path.toLocaleLowerCase())?.url,
       registerTexture: (texture) => { this.textures.add(texture); },
       sceneLights: () => this.lightInputSnapshot,
@@ -3146,6 +3177,16 @@ export class SceneRuntime {
     }
   }
 
+  /** Topology witness used by the narrow live-composition evidence capture. */
+  graphCompositeWitness(nodeId: string) {
+    return this.graphBackend?.compositeWitness(nodeId);
+  }
+
+  /** Ordered SceneColor successors for one composition diagnostic. */
+  graphSceneAccumulatorTrace(nodeId: string) {
+    return this.graphBackend?.sceneAccumulatorTrace(nodeId);
+  }
+
   /** Records compact per-pass report probes without retaining full PNG dumps. */
   setGraphPassProbeRecording(enabled: boolean) {
     if (this.graphBackend) this.graphBackend.recordPassProbes = enabled;
@@ -3699,6 +3740,7 @@ export class SceneRuntime {
       node.points.removeFromParent();
     }
     this.particleNodes.clear();
+    this.particleEventSpawnChildren.clear();
     for (const node of this.audioNodes.values()) {
       node.audio.pause();
       node.audio.removeAttribute("src");
@@ -4284,7 +4326,14 @@ export class SceneRuntime {
     return target;
   }
 
-  private createParticleNode(source: ParticleNodeIR, spriteTexture?: THREE.Texture, normalTexture?: THREE.Texture, spriteIsAlphaMask = false): RuntimeParticleNode {
+  private createParticleNode(
+    source: ParticleNodeIR,
+    spriteTexture?: THREE.Texture,
+    normalTexture?: THREE.Texture,
+    spriteIsAlphaMask = false,
+    spriteGreenTexture?: THREE.Texture,
+    spriteIsRg = false,
+  ): RuntimeParticleNode {
     const count = source.preset.maxCount;
     const positions = new Float32Array(count * 3);
     const basePositions = new Float32Array(count * 3);
@@ -4339,8 +4388,10 @@ export class SceneRuntime {
         uViewportScale: { value: this.height / this.designSize[1] * this.renderer.getPixelRatio() },
         uBrightness: { value: materialOverbright },
         uMap: { value: spriteTexture ?? null },
+        uMapG: { value: spriteGreenTexture ?? null },
         uUseMap: { value: spriteTexture ? 1 : 0 },
         uMapIsAlphaMask: { value: spriteIsAlphaMask ? 1 : 0 },
+        uMapFormat: { value: spriteIsRg ? 2 : spriteIsAlphaMask ? 1 : 0 },
         uNormalMap: { value: normalTexture ?? null },
         uUseRefraction: { value: normalTexture ? 1 : 0 },
         uSceneColor: { value: null },
@@ -4397,10 +4448,12 @@ export class SceneRuntime {
         varying vec2 vSpriteUv;
         uniform float uBrightness;
         uniform sampler2D uMap;
+        uniform sampler2D uMapG;
         uniform sampler2D uNormalMap;
         uniform sampler2D uSceneColor;
         uniform float uUseMap;
         uniform float uMapIsAlphaMask;
+        uniform float uMapFormat;
         uniform float uUseRefraction;
         uniform float uRefractAmount;
         uniform vec2 uViewport;
@@ -4418,6 +4471,9 @@ export class SceneRuntime {
           float row = floor(floor(vFrame + 0.5) / uAtlasGrid.x);
           vec2 atlasUv = (vec2(spriteUv.x, 1.0 - spriteUv.y) + vec2(column, uAtlasGrid.y - row - 1.0)) / uAtlasGrid;
           vec4 sprite = texture2D(uMap, atlasUv);
+          // Match Wallpaper Engine's ConvertTexture0Format for RG88 / RG1616F:
+          // the exported R channel carries greyscale RGB and G carries alpha.
+          if (uMapFormat > 1.5) sprite = vec4(sprite.rrr, texture2D(uMapG, atlasUv).r);
           vec4 normalSample = texture2D(uNormalMap, atlasUv);
           vec3 spriteColor = mix(vec3(1.0), mix(sprite.rgb, vec3(1.0), uMapIsAlphaMask), uUseMap);
           float mapAlpha = mix(sprite.a, sprite.r, uMapIsAlphaMask);
@@ -4515,7 +4571,7 @@ export class SceneRuntime {
     // Prewarm must use exactly the same spawn, integration, fade and recycle
     // path as a live frame. Randomly assigning an initial age creates the
     // right count but the wrong positions/density, especially for fog.
-    if (node.source.spawnMode !== "event-follow" && preset.prewarmSeconds > 0) {
+    if (node.source.spawnMode === "independent" && preset.prewarmSeconds > 0) {
       const previousVisible = node.points.visible;
       node.points.visible = true;
       const fixedStep = 1 / 60;
@@ -4535,15 +4591,48 @@ export class SceneRuntime {
     }
   }
 
-  private spawnParticle(node: RuntimeParticleNode, index: number, initialAge = 0) {
+  /** Index event-spawn children once their particle meshes have been parented.
+   * The map avoids any name/path lookups in the fixed simulation loop. */
+  private rebuildParticleEventSpawnChildren() {
+    this.particleEventSpawnChildren.clear();
+    for (const child of this.particleNodes.values()) {
+      if (child.source.spawnMode !== "event-spawn" || !child.source.parentId) continue;
+      const children = this.particleEventSpawnChildren.get(child.source.parentId) ?? [];
+      children.push(child);
+      this.particleEventSpawnChildren.set(child.source.parentId, children);
+    }
+  }
+
+  /** Spawn the bounded child burst authored by an `eventspawn` relation.
+   * A child is only created on an actual parent completion; unlike
+   * `eventfollow`, it never consumes the child's continuous emitter rate. */
+  private spawnParticleEventChildren(parent: RuntimeParticleNode, parentIndex: number) {
+    const children = this.particleEventSpawnChildren.get(parent.source.id);
+    if (!children || children.length === 0) return;
+    const parentOffset = parentIndex * 3;
+    const origin: [number, number, number] = [
+      parent.positions[parentOffset],
+      parent.positions[parentOffset + 1],
+      parent.positions[parentOffset + 2],
+    ];
+    for (const child of children) {
+      const probability = child.source.eventSpawn?.probability ?? 1;
+      if (nextParticleRandom(child) > probability || child.activeCount >= child.source.preset.maxCount) continue;
+      this.spawnParticle(child, child.activeCount, 0, origin);
+      child.activeCount += 1;
+      child.points.geometry.instanceCount = child.activeCount;
+    }
+  }
+
+  private spawnParticle(node: RuntimeParticleNode, index: number, initialAge = 0, eventOrigin?: readonly [number, number, number]) {
     const { preset } = node.source;
     const random = () => nextParticleRandom(node);
     const offset = index * 3;
     const radius = randomBetween(preset.emitterDistance[0], preset.emitterDistance[1], random);
     const angle = random() * Math.PI * 2;
-    let emitterX = preset.emitterOrigin[0] + (preset.emitterShape === "box" ? randomBetween(preset.emitterBox[0][0], preset.emitterBox[1][0], random) : Math.cos(angle) * radius * preset.emitterDirections[0]);
-    let emitterY = preset.emitterOrigin[1] + (preset.emitterShape === "box" ? randomBetween(preset.emitterBox[0][1], preset.emitterBox[1][1], random) : Math.sin(angle) * radius * preset.emitterDirections[1]);
-    let emitterZ = preset.emitterOrigin[2] + (preset.emitterShape === "box" ? randomBetween(preset.emitterBox[0][2], preset.emitterBox[1][2], random) : 0);
+    let emitterX = (eventOrigin?.[0] ?? 0) + preset.emitterOrigin[0] + (preset.emitterShape === "box" ? randomBetween(preset.emitterBox[0][0], preset.emitterBox[1][0], random) : Math.cos(angle) * radius * preset.emitterDirections[0]);
+    let emitterY = (eventOrigin?.[1] ?? 0) + preset.emitterOrigin[1] + (preset.emitterShape === "box" ? randomBetween(preset.emitterBox[0][1], preset.emitterBox[1][1], random) : Math.sin(angle) * radius * preset.emitterDirections[1]);
+    let emitterZ = (eventOrigin?.[2] ?? 0) + preset.emitterOrigin[2] + (preset.emitterShape === "box" ? randomBetween(preset.emitterBox[0][2], preset.emitterBox[1][2], random) : 0);
     if (node.source.spawnMode === "event-follow" && node.source.parentId) {
       const parent = this.particleNodes.get(node.source.parentId);
       if (parent && parent.activeCount > 0) {
@@ -4617,11 +4706,14 @@ export class SceneRuntime {
         node.points.updateWorldMatrix(true, false);
         attractorTarget = node.points.worldToLocal(this.pointerWorld.clone()).add(new THREE.Vector3(...preset.attractor.origin));
       }
-      node.spawnAccumulator += preset.rate * node.source.instanceOverride.count * deltaSeconds;
+      if (node.source.spawnMode !== "event-spawn") {
+        node.spawnAccumulator += preset.rate * node.source.instanceOverride.count * deltaSeconds;
+      }
       const eventParent = node.source.spawnMode === "event-follow" && node.source.parentId
         ? this.particleNodes.get(node.source.parentId)
         : undefined;
-      const canSpawn = node.source.spawnMode !== "event-follow" || (eventParent !== undefined && eventParent.activeCount > 0);
+      const canSpawn = node.source.spawnMode === "independent"
+        || (node.source.spawnMode === "event-follow" && eventParent !== undefined && eventParent.activeCount > 0);
       if (!canSpawn) node.spawnAccumulator = Math.min(1, node.spawnAccumulator);
       while (canSpawn && node.spawnAccumulator >= 1 && node.activeCount < preset.maxCount) {
         this.spawnParticle(node, node.activeCount);
@@ -4637,7 +4729,10 @@ export class SceneRuntime {
       for (let index = 0; index < node.activeCount; index += 1) {
         const offset = index * 3;
         node.ages[index] += deltaSeconds * motionRate;
-        if (node.ages[index] >= node.lifetimes[index]) this.spawnParticle(node, index);
+        if (node.ages[index] >= node.lifetimes[index]) {
+          this.spawnParticleEventChildren(node, index);
+          this.spawnParticle(node, index);
+        }
         const age = node.ages[index];
         const lifetime = node.lifetimes[index];
         const dragFactor = Math.exp(-preset.drag * deltaSeconds);

@@ -62,11 +62,14 @@ test("maps engine virtual models without inventing an albedo texture", () => {
     general: { orthogonalprojection: { width: 320, height: 180 } },
     objects: [
       { id: "solid", image: "models/util/solidlayer.json", origin: "20 30 0", size: "40 50", color: "0.2 0.3 0.4" },
-      { id: "local", image: "models/util/composelayer.json", origin: "100 90 0", size: "80 60", effects: [] },
+      { id: "local", image: "models/util/composelayer.json", origin: "100 90 0", size: "80 60", copybackground: false, effects: [] },
       { id: "project", image: "models/util/projectlayer.json", origin: "999 999 0", size: "1 1", effects: [] },
     ],
   }, virtualManifest);
   assert.deepEqual(ir.nodes.map((node) => node.kind), ["solid-layer", "scene-composite", "scene-composite"]);
+  const local = ir.nodes[1];
+  assert.equal(local.kind, "scene-composite");
+  if (local.kind === "scene-composite") assert.equal(local.copyBackground, false);
   const project = ir.nodes[2];
   assert.equal(project.kind, "scene-composite");
   if (project.kind === "scene-composite") {
@@ -1470,6 +1473,37 @@ test("infers an exact particle strip grid from TEX dimensions when playback mode
   assert.equal(ir.diagnostics.some((entry) => entry.code === "ParticleSequenceGridInferred" && entry.nodeId === "92"), true);
 });
 
+test("keeps a single-frame randomframe particle as a valid static sprite", () => {
+  const path = "particles/workshop/splash.json";
+  const texturePath = "materials/particle/chromaticdot.tex";
+  const atlasManifest = {
+    assets: [{ path: texturePath, texture: { width: 64, height: 64, channelLayout: "rgba" } }],
+    dependencies: { nodes: [], materials: [{
+      path: "materials/workshop/particle/splash.json",
+      blendMode: "additive",
+      textures: [{ path: texturePath, slot: "pass0[0]" }],
+      shaders: [],
+      referencedByNodes: [],
+    }] },
+  } as never;
+  const ir = parseSceneIr({ objects: [{ id: 921, particle: path }] }, atlasManifest, {
+    [path]: {
+      animationmode: "randomframe",
+      material: "materials/workshop/particle/splash.json",
+      emitter: [{ name: "boxrandom", rate: 2 }],
+      initializer: [{ name: "lifetimerandom", min: 0.05, max: 0.1 }],
+      operator: [{ name: "movement" }],
+      renderer: [{ name: "sprite" }],
+      maxcount: 5,
+    },
+  });
+  const node = ir.nodes[0];
+  assert.equal(node?.kind, "particle");
+  if (node?.kind !== "particle") return;
+  assert.equal(node.sequence, undefined);
+  assert.equal(ir.diagnostics.some((entry) => entry.code === "ParticleSequenceAtlasUnsupported" && entry.nodeId === "921"), false);
+});
+
 test("maps a regular R8 square particle atlas to one random birth frame", () => {
   const path = "particles/presets/fog.json";
   const atlasPath = "materials/particle/fog.tex";
@@ -1705,6 +1739,36 @@ test("maps a bounded SpriteTrail and approximates an explicit velocity remap", (
   assert.ok(ir.diagnostics.some((item) => item.code === "ParticleVelocityRemapApproximated"));
   assert.ok(ir.diagnostics.some((item) => item.code === "ParticleChildSystemMapped"));
   assert.ok(ir.diagnostics.some((item) => item.code === "ParticleEventFollowApproximated"));
+});
+
+test("maps eventspawn particle children to a bounded lifecycle burst", () => {
+  const parentPath = "particles/presets/splash.json";
+  const childPath = "particles/presets/splash_drops.json";
+  const ir = parseSceneIr({ objects: [{ id: 364, name: "Splash", particle: parentPath }] }, manifest, {
+    [parentPath]: {
+      children: [{ name: childPath, type: "eventspawn", probability: 0.25, scale: "0.2 0.2 0.2" }],
+      emitter: [{ name: "sphererandom", rate: 10 }],
+      initializer: [{ name: "lifetimerandom", min: 1, max: 1 }],
+      operator: [{ name: "movement" }],
+      renderer: [{ name: "sprite" }],
+      maxcount: 16,
+    },
+    [childPath]: {
+      emitter: [{ name: "sphererandom", rate: 1 }],
+      initializer: [{ name: "lifetimerandom", min: 0.1, max: 1 }],
+      operator: [{ name: "movement" }],
+      renderer: [{ name: "sprite" }],
+      maxcount: 32,
+    },
+  });
+  const child = ir.nodes.find((node) => node.kind === "particle" && node.parentId === "364");
+  assert.equal(child?.kind, "particle");
+  if (child?.kind !== "particle") return;
+  assert.equal(child.spawnMode, "event-spawn");
+  assert.deepEqual(child.eventSpawn, { probability: 0.25, sizeScale: 0.2 });
+  assert.equal(child.instanceOverride.size, 0.2);
+  assert.ok(ir.diagnostics.some((item) => item.code === "ParticleEventSpawnMapped"));
+  assert.ok(!ir.diagnostics.some((item) => item.code === "ParticleChildRelationUnsupported"));
 });
 
 test("stops cyclic particle child graphs", () => {

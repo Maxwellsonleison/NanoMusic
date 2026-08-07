@@ -3,7 +3,7 @@ import test from "node:test";
 import * as THREE from "three";
 
 import { createGraphRenderTarget, FINAL_COMPOSITE_DECODE_CACHE_KEY, injectFinalCompositeSrgbDecode, requiresSceneColorConversion, sceneColorConversionConstants } from "../src/lib/scene/sceneColorBoundary.ts";
-import { evaluatedLayerTintOpacity, GRAPH_BACKEND_PASS_KINDS, inferWpeNodeCount, regionCaptureUv, summarizeRgbaSpatialProbe, unimplementedPassFallback, wpeFailureFallback, wpeFailureFallbackForPass } from "../src/lib/scene/sceneGraphBackend.ts";
+import { evaluatedLayerTintOpacity, GRAPH_BACKEND_PASS_KINDS, inferWpeNodeCount, regionCaptureUv, summarizeRgbaSpatialProbe, unimplementedPassFallback, wpeEngineUniformFallback, wpeFailureFallback, wpeFailureFallbackForPass } from "../src/lib/scene/sceneGraphBackend.ts";
 
 test("presentation decode is injected exactly once with an explicit toggle", () => {
   const shader = {
@@ -19,6 +19,11 @@ test("presentation decode is injected exactly once with an explicit toggle", () 
   assert.equal(shader.uniforms.uNanomusicDecodeSrgb.value, false);
   assert.equal(shader.fragmentShader.match(/sRGBTransferEOTF/g)?.length, 1);
   assert.equal(FINAL_COMPOSITE_DECODE_CACHE_KEY, "nanomusic-final-composite-srgb-decode-v1");
+});
+
+test("WPE unmodulated material alpha keeps the engine ABI default", () => {
+  assert.equal(wpeEngineUniformFallback("g_Alpha"), 1);
+  assert.equal(wpeEngineUniformFallback("g_Unrelated"), undefined);
 });
 
 test("graph render targets stay RGBA8 with no implicit colorSpace assignment", () => {

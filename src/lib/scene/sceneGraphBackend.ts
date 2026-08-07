@@ -7,6 +7,8 @@ import type { RenderGraphIR, RenderPassIR, RenderResourceIR } from "./sceneRende
 import { createGraphRenderTarget } from "./sceneColorBoundary.ts";
 import { harvestWpeCombos, processWpeShader, reconcileWpeVaryingAbi, WPE_COMMON_BLENDING_H } from "./sceneShaderProcess.ts";
 import type { WpeUniformBinding } from "./sceneShaderProcess.ts";
+import { evaluateWpeAudioConstant, silentSceneAudioFrame, wpeAudioSpectrum } from "./sceneAudioBridge.ts";
+import type { SceneAudioFrame, WpeAudioConstantState } from "./sceneAudioBridge.ts";
 
 export type SceneRenderBackendId = "legacy-node-pipeline" | "resource-graph";
 
@@ -89,6 +91,8 @@ export type ResourceGraphBackendHost = {
   designSize(): [number, number];
   /** Absolute scene clock for engine uniforms (g_Time). */
   sceneTimeSeconds(): number;
+  /** Player-owned analyser frame, adapted once by SceneAudioBridge. */
+  sceneAudioFrame?(): SceneAudioFrame;
   nodeTexture(nodeId: string): THREE.Texture | undefined;
   nodeMesh(nodeId: string): THREE.Mesh | undefined;
   /** True only for an MDL Puppet mesh.  Its base texture is a sparse parts
@@ -160,6 +164,17 @@ function sceneBaseUniformsForGraph(source: Record<string, THREE.IUniform>, textu
 }
 
 const combosEnabled = (value: unknown) => value === true || (typeof value === "number" && value !== 0);
+
+/**
+ * Defaults for WPE globals that are declared by package shaders rather than
+ * material metadata.  They are renderer ABI values, not guessed effect
+ * settings: WPE's unmodulated material alpha is one.  Leaving it to a generic
+ * numeric fallback made `g_Alpha` zero, so any `RETAIN` overlay shader could
+ * execute successfully yet blend exactly none of its generated pixels.
+ */
+export function wpeEngineUniformFallback(name: string): number | undefined {
+  return name === "g_Alpha" ? 1 : undefined;
+}
 
 /**
  * True only for verified generic-image permutations whose base material
@@ -322,6 +337,8 @@ type WpeExecutionResult = {
   bindings: {
     samplers: Record<string, Record<string, unknown> | undefined>;
     uniforms: Record<string, unknown>;
+    /** Effective compile-time permutation, retained for acceptance evidence. */
+    combos: Record<string, number>;
   };
 };
 
@@ -365,12 +382,10 @@ export function wpeFailureFallbackForPass(
 }
 
 /**
- * NanoMusic deliberately supplies silence for embedded Wallpaper Engine audio.
- * Do not execute an arbitrary SceneScript just to discover this.  The narrow
- * pattern below is the canonical audio-gated property form: it registers an
- * engine audio buffer and initializes the value to zero while no signal is
- * present.  Such a pass is an unavailable generator for this product policy,
- * not a static `value` fallback.
+ * Identifies the canonical audio-gated property form without executing an
+ * arbitrary SceneScript.  The graph backend now evaluates this narrow form
+ * against NanoMusic's player spectrum; this exported predicate remains useful
+ * to inventory authored audio gates and preserve the old diagnostic contract.
  */
 export function isEmbeddedAudioMutedScript(value: unknown): boolean {
   if (!value || typeof value !== "object") return false;
@@ -578,6 +593,8 @@ export class ResourceGraphBackend {
   private finalSceneResourceId?: string;
   private lastSceneTarget?: THREE.WebGLRenderTarget;
   private readonly wpeSamplerUvScale = new Map<number, [number, number]>();
+  /** Stateful, recognised WPE audio constants keyed by pass and property. */
+  private readonly wpeAudioConstantStates = new Map<string, WpeAudioConstantState>();
   /** Material-declared samplers that cannot be resolved before program
    * creation.  Keeping this separate from a driver compile error lets us
    * isolate the Effect without ever submitting an invalid program to WebGL. */
@@ -1026,7 +1043,7 @@ export class ResourceGraphBackend {
       const length = uniform.arraySize * components;
       return uniform.type === "int" || uniform.type === "bool" ? new Int32Array(length) : new Float32Array(length);
     }
-    const raw = uniform.defaultValue;
+    const raw = uniform.defaultValue ?? wpeEngineUniformFallback(uniform.name);
     const values = Array.isArray(raw)
       ? raw.map(Number)
       : typeof raw === "string" ? raw.trim().split(/[\s,]+/).map(Number) : [Number(raw)];
@@ -1088,6 +1105,33 @@ export class ResourceGraphBackend {
       }
     }
     return (value as T | undefined) ?? fallback;
+  }
+
+  /**
+   * Evaluate only the two audited registerAudioBuffers() property contracts.
+   * Any other package script remains an ordinary authored constant; it is
+   * never executed by the renderer.
+   */
+  private evaluateWpePassConstant(pass: RenderPassIR, name: string, value: unknown, fallback: unknown): unknown {
+    const key = `${pass.id}:${name}`;
+    let state = this.wpeAudioConstantStates.get(key);
+    if (!state) {
+      state = {};
+      this.wpeAudioConstantStates.set(key, state);
+    }
+    const audioValue = evaluateWpeAudioConstant(
+      value,
+      fallback,
+      this.sceneAudioFrame(),
+      this.host.userPropertyValues(),
+      this.host.sceneTimeSeconds(),
+      state,
+    );
+    return audioValue === undefined ? this.evaluateConstant<unknown>(value, fallback) : audioValue;
+  }
+
+  private sceneAudioFrame(): SceneAudioFrame {
+    return this.host.sceneAudioFrame?.() ?? silentSceneAudioFrame();
   }
 
   /**
@@ -1342,6 +1386,7 @@ export class ResourceGraphBackend {
     this.historyTarget?.dispose();
     this.historyTarget = undefined;
     this.historyTargetUsed = false;
+    this.wpeAudioConstantStates.clear();
   }
 
   private captureFrameDump(pass: RenderPassIR, target: THREE.WebGLRenderTarget) {
@@ -1452,7 +1497,13 @@ export class ResourceGraphBackend {
       if (outputId && this.drawnResources.has(outputId) && output?.handle.kind === "target") {
         const hasResourceFilter = Boolean(this.passDumpResourcePrefixes?.length || this.passDumpNodeIds?.length);
         const dumpSelected = !hasResourceFilter
-          || this.passDumpResourcePrefixes?.some((prefix) => outputId.startsWith(prefix)) === true
+          // A leading `=` is an exact resource-id selector.  Prefixes remain
+          // useful for a node family, while exact selection lets a live
+          // witness capture just two neighbouring scene:color versions
+          // without accidentally matching scene:color:1, :10, :11, ... .
+          || this.passDumpResourcePrefixes?.some((prefix) => prefix.startsWith("=")
+            ? outputId === prefix.slice(1)
+            : outputId.startsWith(prefix)) === true
           || (pass.nodeId !== undefined && this.passDumpNodeIds?.includes(pass.nodeId) === true);
         if (this.recordPassDumps && dumpSelected) this.captureFrameDump(pass, output.handle.target);
         else if (this.recordPassProbes) this.capturePassProbe(pass, output.handle.target);
@@ -1502,6 +1553,55 @@ export class ResourceGraphBackend {
       this.releaseTarget(scratch);
       throw error;
     }
+  }
+
+  /**
+   * Small, topology-derived witness for a single layer composition.  This is
+   * intentionally not a scene-specific diagnostic: callers can capture the
+   * layer result, the accumulator before/after it, and the actual presented
+   * scene target to determine whether an overlay failed to draw or was later
+   * overwritten by a legitimate downstream pass.
+   */
+  compositeWitness(nodeId: string) {
+    const pass = [...this.passById.values()].find((candidate) => (
+      candidate.kind === "final-composite" && candidate.nodeId === nodeId && candidate.output
+    ));
+    if (!pass?.output) return undefined;
+    return {
+      nodeId,
+      passId: pass.id,
+      layerInput: pass.inputs[0],
+      sceneInput: pass.inputs.find((resourceId) => resourceId.startsWith("scene:color:")),
+      sceneOutput: pass.output,
+      presentScene: this.finalSceneResourceId,
+    };
+  }
+
+  /**
+   * Ordered SceneColor successor chain beginning at a layer's final composite.
+   * A SceneColor resource has a single logical accumulator successor in the
+   * compiled graph; following it provides a bounded, package-agnostic way to
+   * locate the first downstream pass that removes a visible contribution.
+   */
+  sceneAccumulatorTrace(nodeId: string) {
+    const start = this.compositeWitness(nodeId);
+    if (!start?.sceneOutput) return undefined;
+    const resources = [start.sceneOutput];
+    const passIds = [start.passId];
+    let current = start.sceneOutput;
+    const seen = new Set([current]);
+    while (true) {
+      const consumer = [...this.passById.values()].find((candidate) => (
+        candidate.output?.startsWith("scene:color:")
+        && candidate.inputs.includes(current)
+      ));
+      if (!consumer?.output || seen.has(consumer.output)) break;
+      resources.push(consumer.output);
+      passIds.push(consumer.id);
+      seen.add(consumer.output);
+      current = consumer.output;
+    }
+    return { ...start, passIds, resources };
   }
 
   private releaseFeedbackScratchTargets() {
@@ -1742,20 +1842,11 @@ export class ResourceGraphBackend {
 
   private executeWpeShader(pass: RenderPassIR, target: THREE.WebGLRenderTarget, inputChain: ChainState | undefined): WpeExecutionResult {
     const program = this.wpeProgramByPass.get(pass.id);
-    const bindings: WpeExecutionResult["bindings"] = { samplers: {}, uniforms: {} };
+    const bindings: WpeExecutionResult["bindings"] = { samplers: {}, uniforms: {}, combos: { ...(program?.defines ?? {}) } };
     // Resolution UV scales are meaningful only for this one shader draw.
     // Retaining an old slot's scale can corrupt a later permutation that does
     // not provide a scale for the same g_TextureN index.
     this.wpeSamplerUvScale.clear();
-    const mutedAudioConstant = Object.entries(pass.constants).find(([, value]) => isEmbeddedAudioMutedScript(value));
-    if (mutedAudioConstant) {
-      return {
-        error: `embedded-scene-audio-muted:${mutedAudioConstant[0]}`,
-        failedSampler: { name: "scene-audio", property: mutedAudioConstant[0] },
-        fallback: "transparent",
-        bindings,
-      };
-    }
     if (!program) {
       const failedSampler = this.wpePreflightFailures.get(pass.id);
       return {
@@ -1820,6 +1911,13 @@ export class ResourceGraphBackend {
     for (const uniform of program.uniforms) {
       const destination = program.material.uniforms[uniform.name];
       if (!destination || uniform.type === "sampler2D") continue;
+      const spectrum = /^g_AudioSpectrum(16|32|64)(Left|Right)$/.exec(uniform.name);
+      if (spectrum) {
+        const value = wpeAudioSpectrum(this.sceneAudioFrame(), spectrum[2] === "Left" ? "left" : "right", Number(spectrum[1]));
+        this.setWpeUniform(uniform, destination, value);
+        bindings.uniforms[uniform.name] = Array.from(value);
+        continue;
+      }
       const resolution = /^g_Texture(\d+)Resolution$/.exec(uniform.name);
       if (resolution) {
         const texture = samplerTextures.get(Number(resolution[1]));
@@ -1852,7 +1950,9 @@ export class ResourceGraphBackend {
       }
       const constantName = uniform.property ?? uniform.name;
       const raw = pass.constants[constantName];
-      const authoredValue = raw === undefined ? uniform.defaultValue : this.evaluateConstant<unknown>(raw, uniform.defaultValue);
+      const authoredValue = raw === undefined
+        ? (uniform.defaultValue ?? wpeEngineUniformFallback(uniform.name))
+        : this.evaluateWpePassConstant(pass, constantName, raw, uniform.defaultValue);
       const value = pass.geometry === "effect-quad" && /^g_Point[0-3]$/.test(uniform.name)
         ? wpeEffectQuadPointToThreeUv(authoredValue)
         : authoredValue;
@@ -2023,6 +2123,20 @@ export class ResourceGraphBackend {
         return;
       }
       case "scene-capture": {
+        // `copybackground: false` is an authored transparent effect canvas,
+        // not an implicit scene read. It is how projects place independent
+        // masks/text/audio layers above a separately composited image.  The
+        // graph must retain that distinction rather than feeding every
+        // composition node the accumulator and re-projecting it as a quad.
+        const copyBackground = pass.constants.copyBackground !== false;
+        if (!copyBackground) {
+          (this.solidMaterial.uniforms.uColor.value as THREE.Vector4).set(0, 0, 0, 0);
+          this.drawFullscreen(this.solidMaterial, target, [0, 0, 0, 0]);
+          if (pass.output) this.chainByResource.set(pass.output, { texture: target.texture, color: [1, 1, 1], alpha: 1 });
+          if (pass.output) this.drawnResources.add(pass.output);
+          record({ capture: "transparent", copyBackground: false });
+          return;
+        }
         // Project capture snapshots the current scene accumulator into the
         // node-local base image. Region capture samples only the design-space
         // rect the node quad actually covers — never the whole scene.
@@ -2055,7 +2169,7 @@ export class ResourceGraphBackend {
         this.drawFullscreen(this.blitMaterial, target, pass.clear);
         if (pass.output) this.chainByResource.set(pass.output, { texture: target.texture, color: [1, 1, 1], alpha: 1 });
         if (pass.output) this.drawnResources.add(pass.output);
-        record({ capture: captureKind, uvOffset, uvScale, inputTexture: this.textureInfo(sceneTexture) });
+        record({ capture: captureKind, copyBackground: true, uvOffset, uvScale, inputTexture: this.textureInfo(sceneTexture) });
         return;
       }
       case "lut-color-grade": {

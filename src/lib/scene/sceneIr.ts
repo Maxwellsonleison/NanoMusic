@@ -271,15 +271,19 @@ export type SolidLayerNodeIR = {
   effects: BuiltinEffectIR[];
 };
 
-/** A textureless Wallpaper Engine passthrough model. Its source is the
- * completed SceneColor before this node, either sampled through an authored
- * rectangle or as a project-wide post-processing layer. */
+/** A textureless Wallpaper Engine composition model.  `copyBackground`
+ * distinguishes a scene capture from an effect-only transparent canvas: the
+ * latter is commonly used for independent masks, text, and audio overlays. */
 export type SceneCompositeNodeIR = {
   kind: "scene-composite";
   id: string;
   name?: string;
   parentId?: string;
   capture: "region" | "project";
+  /** Mirrors the authored `copybackground` flag. Omitted legacy data keeps
+   * the historical capture default; explicit false must never sample the
+   * SceneColor accumulator. */
+  copyBackground?: boolean;
   visible: RuntimeProperty<boolean>;
   position: RuntimeProperty<[number, number, number]>;
   scale: RuntimeProperty<[number, number, number]>;
@@ -309,7 +313,13 @@ export type ParticleNodeIR = {
   textureId?: string;
   fallbackShape: "soft-circle" | "soft-trail" | "skip";
   blendMode: "normal" | "translucent" | "additive";
-  spawnMode: "independent" | "event-follow";
+  spawnMode: "independent" | "event-follow" | "event-spawn";
+  /**
+   * `eventspawn` child systems are emitted once when a parent particle
+   * completes its lifetime.  This is deliberately distinct from
+   * `eventfollow`, whose authored rate remains a continuous approximation.
+   */
+  eventSpawn?: { probability: number; sizeScale: number };
   /** Object-level particle modifiers multiply, rather than replace, preset values. */
   instanceOverride: { alpha: number; color: [number, number, number]; count: number; size: number };
   sequence?: { frameCount: number; columns: number; rows: number; fps: number; mode: "sequence" | "random-frame" };
@@ -1307,7 +1317,15 @@ function particleSpriteSequence(
     // integral strip so arbitrary rectangular textures remain isolated.
     const rawAspect = Math.max(textureWidth, textureHeight) / Math.min(textureWidth, textureHeight);
     const integralAspect = Math.round(rawAspect);
-    if (integralAspect <= 1 || integralAspect > 128 || Math.abs(rawAspect - integralAspect) > 0.001) {
+    // `randomframe` is also valid for a single-frame sprite.  In that case
+    // there is no atlas selection to perform, but sampling the whole square
+    // texture is exactly the authored result (unlike an unverified multi-cell
+    // sheet).  Treat the 1×1 contract as a static sprite rather than
+    // isolating an otherwise valid event-spawn child.
+    if (integralAspect === 1 && Math.abs(rawAspect - 1) <= 0.001) {
+      return { inferredFromAspect: false, inferredAlphaGrid: false, inferredImplicitGrid: false, unsafeAtlas: false };
+    }
+    if (integralAspect > 128 || Math.abs(rawAspect - integralAspect) > 0.001) {
       return { inferredFromAspect: false, inferredAlphaGrid: false, inferredImplicitGrid: false, unsafeAtlas: true };
     }
     frameCount = integralAspect;
@@ -2219,6 +2237,7 @@ export function parseSceneIr(
       return {
         kind: "scene-composite",
         capture: virtualModel.kind === "project-composite" ? "project" : "region",
+        copyBackground: object.copybackground !== false && object.copybackground !== "false",
         ...common,
       };
     }
@@ -2423,7 +2442,7 @@ export function parseSceneIr(
       }
       const childPath = typeof childRecord.name === "string" ? childRecord.name.replaceAll("\\", "/").replace(/^\/+/, "") : "";
       const relation = String(childRecord.type ?? "static").toLowerCase();
-      if (!childPath || (relation !== "static" && relation !== "eventfollow")) {
+      if (!childPath || (relation !== "static" && relation !== "eventfollow" && relation !== "eventspawn")) {
         diagnostics.push({ code: "ParticleChildRelationUnsupported", severity: "warning", nodeId: parent.id, message: `粒子节点 ${parent.name ?? parent.id} 包含无法安全映射的子系统关系 ${relation || "unknown"}。` });
         return;
       }
@@ -2491,6 +2510,15 @@ export function parseSceneIr(
           message: `粒子子系统 ${childPath} 的 R8 TEX ${textureWidth}×${textureHeight} 已按已验证的 8×8 静态随机帧 Atlas 映射。`,
         });
       }
+      const eventSpawnScale = relation === "eventspawn"
+        ? boundedVec3(childRecord.scale, [1, 1, 1], 100)
+        : undefined;
+      // Sprite particle size is two-dimensional.  Preserve the authored XY
+      // area for a non-uniform child system instead of silently choosing an
+      // arbitrary axis; Z remains part of the preset's emitted motion.
+      const eventSpawnSizeScale = eventSpawnScale
+        ? Math.sqrt(Math.abs(eventSpawnScale[0] * eventSpawnScale[1]))
+        : 1;
       const child: ParticleNodeIR = {
         kind: "particle",
         id: childId,
@@ -2505,17 +2533,31 @@ export function parseSceneIr(
         textureId,
         fallbackShape: particleFallbackShape(textureId, childPreset),
         blendMode: particleMaterial?.blendMode === "additive" ? "additive" : particleMaterial?.blendMode === "translucent" ? "translucent" : "normal",
-        spawnMode: relation === "eventfollow" ? "event-follow" : "independent",
-        instanceOverride: { alpha: 1, color: [1, 1, 1], count: 1, size: 1 },
+        spawnMode: relation === "eventfollow" ? "event-follow" : relation === "eventspawn" ? "event-spawn" : "independent",
+        ...(relation === "eventspawn" ? {
+          eventSpawn: {
+            probability: Math.min(1, Math.max(0, finite(childRecord.probability, 1))),
+            sizeScale: eventSpawnSizeScale,
+          },
+        } : {}),
+        instanceOverride: { alpha: 1, color: [1, 1, 1], count: 1, size: eventSpawnSizeScale },
         sequence,
         material: particleMaterialInterface(particleMaterial, textureAssetByPath),
         preset: childPreset,
       };
       particleChildSystems += 1;
       expandedNodes.push(child);
-      diagnostics.push({ code: "ParticleChildSystemMapped", severity: "warning", nodeId: child.id, message: `粒子子系统 ${childPath} 已按 ${child.spawnMode === "event-follow" ? "EventFollow 近似" : "静态继承"} 映射。` });
+      const childMapping = child.spawnMode === "event-follow"
+        ? "EventFollow 近似"
+        : child.spawnMode === "event-spawn"
+          ? "EventSpawn 生命周期事件"
+          : "静态继承";
+      diagnostics.push({ code: "ParticleChildSystemMapped", severity: "warning", nodeId: child.id, message: `粒子子系统 ${childPath} 已按 ${childMapping} 映射。` });
       if (child.spawnMode === "event-follow") {
         diagnostics.push({ code: "ParticleEventFollowApproximated", severity: "warning", nodeId: child.id, message: `粒子子系统 ${childPath} 按预设 rate 在父粒子当前位置附近发射，不执行原生事件脚本。` });
+      }
+      if (child.spawnMode === "event-spawn") {
+        diagnostics.push({ code: "ParticleEventSpawnMapped", severity: "warning", nodeId: child.id, message: `粒子子系统 ${childPath} 将在父粒子生命周期结束时按概率 ${child.eventSpawn?.probability ?? 1} 触发；Sprite 尺寸缩放为 ${child.eventSpawn?.sizeScale ?? 1}。` });
       }
       const nextAncestry = new Set(ancestry);
       nextAncestry.add(normalizedPath);

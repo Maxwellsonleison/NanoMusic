@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { SceneAudioBridge } from "../src/lib/scene/sceneAudioBridge.ts";
+import { evaluateWpeAudioConstant, SceneAudioBridge, silentSceneAudioFrame, wpeAudioConstantKind, wpeAudioSpectrum } from "../src/lib/scene/sceneAudioBridge.ts";
 import type { AnalysisFrame } from "../src/types.ts";
 
 function analysis(fill: (frequency: Uint8Array) => void): AnalysisFrame {
@@ -60,4 +60,35 @@ test("rejects untrusted or inactive audio sources", () => {
   source.source = "nanomusic-current-media";
   source.sourceActive = false;
   assert.equal(bridge.update(source, 1 / 60, true).energy, 0);
+});
+
+test("adapts player bands to the WPE 16/32/64 spectrum ABI", () => {
+  const frame = silentSceneAudioFrame();
+  for (let index = 0; index < frame.left.length; index += 1) frame.left[index] = frame.right[index] = index / 63;
+  const spectrum16 = wpeAudioSpectrum(frame, "left", 16);
+  const spectrum32 = wpeAudioSpectrum(frame, "right", 32);
+  assert.equal(spectrum16.length, 16);
+  assert.equal(spectrum32.length, 32);
+  assert.ok(spectrum16[0]! < spectrum16[15]!);
+  assert.ok(spectrum32[0]! < spectrum32[31]!);
+});
+
+test("interprets only audited audio gate and response scripts", () => {
+  const gate = {
+    value: 0.4,
+    script: "let audioBuffer = engine.registerAudioBuffers(16); let oldState; let maxOpacity; let fadeInDur; function init(){ return oldState ? maxOpacity : 0; }",
+    scriptproperties: { maxOpacity: 0.7, fadeInDur: 0.5, fadeOutDur: 0.5, timer: 0 },
+  };
+  const response = {
+    value: 2,
+    script: "let audioBuffer = engine.registerAudioBuffers(16); let smoothValue = 0; const audioDelta = audioBuffer.average[scriptProperties.frequency] - smoothValue; const minvalue = 1; const maxvalue = 2;",
+    scriptproperties: { frequency: 0, smoothing: 60, minvalue: 1, maxvalue: 2 },
+  };
+  assert.equal(wpeAudioConstantKind(gate), "gate");
+  assert.equal(wpeAudioConstantKind(response), "response");
+  assert.equal(wpeAudioConstantKind({ script: "engine.registerAudioBuffers(16); return arbitraryPackageCode();" }), undefined);
+  const silent = silentSceneAudioFrame();
+  assert.equal(evaluateWpeAudioConstant(gate, 0.4, silent, {}, 0, {}), 0);
+  silent.left[2] = silent.right[2] = 1;
+  assert.ok((evaluateWpeAudioConstant(response, 2, silent, {}, 0, {}) ?? 0) > 2.5);
 });

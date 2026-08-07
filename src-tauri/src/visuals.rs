@@ -31,7 +31,11 @@ const MANIFEST_LIMIT: u64 = 1024 * 1024;
 // TEXB0002 texture metadata is decoded differently from newer TEXB blocks.
 // Bump the cache schema so previously recorded decode-failed external assets
 // are re-inspected rather than silently reusing stale descriptors.
-const SCENE_MANIFEST_VERSION: u32 = 17;
+// v18 recursively includes bounded particle-child preset dependencies.  The
+// extracted package already contains these JSON files, but old caches only
+// returned presets referenced directly by scene objects, making eventspawn
+// children appear as missing at the renderer boundary.
+const SCENE_MANIFEST_VERSION: u32 = 18;
 
 /// Scene preparation is normally invoked from a React effect. Development
 /// StrictMode may invoke that effect twice, so two blocking tasks can prepare
@@ -2458,13 +2462,21 @@ fn load_particle_presets(root: &Path, scene: Option<&Value>) -> HashMap<String, 
     else {
         return presets;
     };
-    for relative in objects
+    // Particle systems form a small authored graph: a scene object names a
+    // root preset, and each preset may name further `children[].name` files.
+    // Walk that graph instead of only returning the roots, while preserving
+    // confinement and finite resource bounds for untrusted scene packages.
+    let mut pending = objects
         .iter()
         .filter_map(|object| object.get("particle").and_then(Value::as_str))
         .take(256)
-    {
-        let normalized = relative.replace('\\', "/");
-        if presets.contains_key(&normalized) {
+        .map(|relative| relative.replace('\\', "/").trim_start_matches('/').to_string())
+        .collect::<Vec<_>>();
+    let mut visited = HashSet::new();
+    const MAX_PARTICLE_PRESETS: usize = 512;
+    const MAX_PARTICLE_CHILDREN: usize = 64;
+    while let Some(normalized) = pending.pop() {
+        if presets.len() >= MAX_PARTICLE_PRESETS || !visited.insert(normalized.clone()) {
             continue;
         }
         let Ok(path) = safe_output_path(root, &normalized) else {
@@ -2476,11 +2488,22 @@ fn load_particle_presets(root: &Path, scene: Option<&Value>) -> HashMap<String, 
         if !metadata.is_file() || metadata.len() > MANIFEST_LIMIT {
             continue;
         }
-        if let Ok(bytes) = fs::read(path) {
-            if let Ok(value) = serde_json::from_slice(&bytes) {
-                presets.insert(normalized, value);
+        let Ok(bytes) = fs::read(path) else {
+            continue;
+        };
+        let Ok(value) = serde_json::from_slice::<Value>(&bytes) else {
+            continue;
+        };
+        if let Some(children) = value.get("children").and_then(Value::as_array) {
+            for child_path in children
+                .iter()
+                .filter_map(|child| child.get("name").and_then(Value::as_str))
+                .take(MAX_PARTICLE_CHILDREN)
+            {
+                pending.push(child_path.replace('\\', "/").trim_start_matches('/').to_string());
             }
         }
+        presets.insert(normalized, value);
     }
     presets
 }
@@ -2736,6 +2759,39 @@ mod tests {
         let path = std::env::temp_dir().join(format!("nanomusic-visual-{name}-{}", now_ms()));
         fs::create_dir_all(&path).unwrap();
         path
+    }
+
+    #[test]
+    fn recursively_loads_bounded_particle_child_presets() {
+        let root = fixture("particle-child-presets");
+        fs::create_dir_all(root.join("particles/presets")).unwrap();
+        fs::write(
+            root.join("scene.json"),
+            r#"{"objects":[{"particle":"particles/presets/root.json"}]}"#,
+        )
+        .unwrap();
+        fs::write(
+            root.join("particles/presets/root.json"),
+            r#"{"children":[{"name":"particles/presets/child.json"}]}"#,
+        )
+        .unwrap();
+        fs::write(
+            root.join("particles/presets/child.json"),
+            r#"{"children":[{"name":"particles/presets/grandchild.json"},{"name":"../../outside.json"}]}"#,
+        )
+        .unwrap();
+        fs::write(root.join("particles/presets/grandchild.json"), r#"{"children":[{"name":"particles/presets/root.json"}]}"#).unwrap();
+
+        let scene = fs::read(root.join("scene.json"))
+            .ok()
+            .and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok());
+        let presets = load_particle_presets(&root, scene.as_ref());
+        assert_eq!(presets.len(), 3);
+        assert!(presets.contains_key("particles/presets/root.json"));
+        assert!(presets.contains_key("particles/presets/child.json"));
+        assert!(presets.contains_key("particles/presets/grandchild.json"));
+        assert!(!presets.contains_key("../../outside.json"));
+        fs::remove_dir_all(root).unwrap();
     }
 
     #[test]

@@ -608,6 +608,25 @@ test("versions scene output for deterministic compositing instead of multiple wr
   assert.ok(graph.passes.find((pass) => pass.id === "pass:scene:clear"));
 });
 
+test("preserves copybackground false as a transparent effect canvas", () => {
+  const virtualManifest = {
+    assets: [],
+    dependencies: {
+      materials: [],
+      nodes: [{ id: "overlay", model: { kind: "scene-composite", source: "builtin", solidLayer: false, fullscreen: false, passthrough: true, autosize: false, noPadding: false }, materials: [], shaders: [], effects: [], compatibility: "fully-supported" }],
+    },
+  } as never;
+  const scene = parseSceneIr({
+    general: { orthogonalprojection: { width: 320, height: 180 } },
+    objects: [{ id: "overlay", image: "models/util/composelayer.json", size: "160 90", origin: "160 90 0", copybackground: false }],
+  }, virtualManifest);
+  const graph = compileRenderGraph(scene, virtualManifest);
+  const capture = graph.passes.find((pass) => pass.nodeId === "overlay" && pass.kind === "scene-capture");
+  assert.deepEqual(capture?.inputs, []);
+  assert.deepEqual(capture?.samplers, []);
+  assert.equal(capture?.constants.copyBackground, false);
+});
+
 test("initialises SceneColor with the authored clear colour", () => {
   const scene = parseSceneIr({
     general: {
@@ -817,6 +836,19 @@ test("routes only verified genericparticle color and refract interfaces through 
   assert.equal(refract?.kind, "particle-refract");
   assert.equal(refract?.supported, true);
   assert.deepEqual(refract?.samplers.map((sampler) => sampler.textureId), ["materials/particles/drop.tex", "materials/particles/drop-normal.tex"]);
+
+  const rgAlbedoManifest = structuredClone(refractManifest) as any;
+  rgAlbedoManifest.assets[0].texture.channelLayout = "rg";
+  rgAlbedoManifest.assets[0].texture.colorSpace = "linear";
+  rgAlbedoManifest.assets[0].debugPreviews = ["converted/drop/r.png", "converted/drop/g.png"];
+  const rgAlbedo = compileRenderGraph(parseSceneIr(source, rgAlbedoManifest, { [presetPath]: preset }), rgAlbedoManifest).passes.find((candidate) => candidate.nodeId === "rain");
+  assert.equal(rgAlbedo?.kind, "particle-refract");
+  assert.equal(rgAlbedo?.supported, true);
+
+  const incompleteRgAlbedoManifest = structuredClone(rgAlbedoManifest) as any;
+  incompleteRgAlbedoManifest.assets[0].debugPreviews = ["converted/drop/r.png"];
+  const incompleteRgAlbedo = compileRenderGraph(parseSceneIr(source, incompleteRgAlbedoManifest, { [presetPath]: preset }), incompleteRgAlbedoManifest).passes.find((candidate) => candidate.nodeId === "rain");
+  assert.equal(incompleteRgAlbedo?.supported, false);
 
   const unsupportedManifest = structuredClone(refractManifest) as any;
   unsupportedManifest.dependencies.materials[0].passes[0].combos.LIGHTING = 1;

@@ -438,7 +438,15 @@ function particleAdapterKind(
   const colorTexture = colorAsset?.texture;
   const normalTexture = normalAsset?.texture;
   const colorDisplay = colorAsset?.debugPreviews?.some((path) => /(?:display\.png|embedded\.(?:png|jpe?g|gif))$/i.test(path));
-  const colorSafe = colorTexture?.channelLayout === "rgba" || (colorTexture?.channelLayout === "encoded" && colorDisplay);
+  // Native common_fragment.h defines RG88 Texture0 as vec4(R, R, R, G).
+  // An RG source is safe only when the decoder exported both independent
+  // channels; a display PNG would turn its alpha into opaque black pixels.
+  const colorRgChannels = colorTexture?.channelLayout === "rg"
+    && colorAsset?.debugPreviews?.some((path) => /(?:^|[/\\])r\.png$/i.test(path))
+    && colorAsset?.debugPreviews?.some((path) => /(?:^|[/\\])g\.png$/i.test(path));
+  const colorSafe = colorTexture?.channelLayout === "rgba"
+    || (colorTexture?.channelLayout === "encoded" && colorDisplay)
+    || colorRgChannels;
   const normalSafe = normalTexture?.channelLayout === "rgba" || normalTexture?.channelLayout === "rg";
   return colorSafe && normalSafe ? "particle-refract" : undefined;
 }
@@ -503,9 +511,13 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest): Re
     virtualTextResources.set(textureId.toLowerCase(), id);
   }
   type GraphVisualNode = ImageNodeIR | SolidLayerNodeIR | SceneCompositeNodeIR | ParticleNodeIR;
+  // Particle child presets are expanded after the authored top-level list.  Do
+  // not let that implementation detail change painter's order: a child keeps
+  // the fractional zIndex assigned next to its parent and must composite at
+  // that point, rather than above every authored layer.
   const visible = scene.nodes.filter((node): node is GraphVisualNode => (
     (node.kind === "image" && !node.rasterText) || node.kind === "solid-layer" || node.kind === "scene-composite" || node.kind === "particle"
-  ) && evaluateProperty(node.visible, 0, scene.userPropertyValues));
+  ) && evaluateProperty(node.visible, 0, scene.userPropertyValues)).sort((left, right) => left.zIndex - right.zIndex);
   let graphArea = 0;
   const bypassedOptionalEffects = 0;
   // A scene colour is an accumulator, not a single mutable render target.
@@ -623,12 +635,13 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest): Re
         supported: true, diagnosticIds: [],
       });
     } else {
+      const copyBackground = node.copyBackground !== false;
       addPass({
-        id: `pass:${node.id}:capture`, nodeId: node.id, kind: "scene-capture", inputs: [sceneColor], output: baseOutput,
-        samplers: [{ name: "g_Texture0", textureId: sceneColor, colorSpace: "linear", alphaMode: "straight" }],
+        id: `pass:${node.id}:capture`, nodeId: node.id, kind: "scene-capture", inputs: copyBackground ? [sceneColor] : [], output: baseOutput,
+        samplers: copyBackground ? [{ name: "g_Texture0", textureId: sceneColor, colorSpace: "linear", alphaMode: "straight" }] : [],
         combos: { PASSTHROUGH: 1, FULLSCREEN: node.capture === "project" ? 1 : 0 },
-        constants: { capture: node.capture, position: node.position, scale: node.scale, rotation: node.rotation, size: node.size },
-        blend: "disabled", clear: [0, 0, 0, 0], input: sceneColor,
+        constants: { capture: node.capture, copyBackground, position: node.position, scale: node.scale, rotation: node.rotation, size: node.size },
+        blend: "disabled", clear: [0, 0, 0, 0], input: copyBackground ? sceneColor : undefined,
         geometry: "layer", executionMode: "executor", colorSpace: "linear", alphaMode: "straight",
         supported: true, diagnosticIds: [],
       });
