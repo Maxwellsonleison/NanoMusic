@@ -1482,7 +1482,13 @@ export class SceneRuntime {
           initialDynamicTextValue = node.rasterText.dynamicBinding
             ? evaluateDynamicText(node.rasterText.dynamicBinding, this.sceneWallClockDate())
             : evaluateProperty(node.rasterText.valueProperty, 0, this.userPropertyValues);
-          texture = await awaitLoad(createRasterTextTexture(node, fontArtifact, initialDynamicTextValue));
+          texture = await awaitLoad(createRasterTextTexture(
+            node,
+            fontArtifact,
+            initialDynamicTextValue,
+            this.renderer.capabilities.maxTextureSize,
+            sceneTextRasterStyle(node, 0, this.userPropertyValues),
+          ));
           texture.minFilter = THREE.LinearFilter;
           texture.magFilter = THREE.LinearFilter;
           texture.generateMipmaps = false;
@@ -1784,8 +1790,18 @@ export class SceneRuntime {
       const refractionBinding = refractionEntry && refractionNormal
         ? { effect: refractionEntry.effect, normal: refractionNormal }
         : undefined;
-      const tint = new THREE.Color(color[0] * brightness, color[1] * brightness, color[2] * brightness);
-      const opacity = THREE.MathUtils.clamp(evaluateProperty(node.opacity, 0, this.userPropertyValues), 0, 1);
+      // Raster text is an input texture for effects such as circular_text,
+      // rather than only a directly composited mesh.  Its authored colour and
+      // alpha must therefore be baked into the CanvasTexture.  Keep the mesh
+      // modulation neutral to avoid applying them a second time in the legacy
+      // direct-layer path.
+      const rasterTextBakesStyle = node.rasterText !== undefined;
+      const tint = rasterTextBakesStyle
+        ? new THREE.Color(1, 1, 1)
+        : new THREE.Color(color[0] * brightness, color[1] * brightness, color[2] * brightness);
+      const opacity = rasterTextBakesStyle
+        ? 1
+        : THREE.MathUtils.clamp(evaluateProperty(node.opacity, 0, this.userPropertyValues), 0, 1);
       const hasDisplacementEffects = irisBindings.length > 0 || waterWaveBindings.length > 0 || foliageBinding !== undefined || swingBinding !== undefined || rippleBinding !== undefined;
       const displacementByEffectIndex = new Map<number, LayerDisplacementOrder>();
       irisBindings.forEach(({ effect }, index) => displacementByEffectIndex.set(node.effects.indexOf(effect), { kind: "iris", index }));
@@ -3979,7 +3995,7 @@ export class SceneRuntime {
           if (value !== runtimeNode.dynamicText.lastValue) {
             const canvas = runtimeNode.texture.image;
             if (canvas instanceof HTMLCanvasElement) {
-              drawRasterTextCanvas(node, canvas, value);
+              drawRasterTextCanvas(node, canvas, value, sceneTextRasterStyle(node, this.elapsedSeconds, this.userPropertyValues));
               runtimeNode.texture.needsUpdate = true;
               runtimeNode.dynamicText.lastValue = value;
             }
@@ -3992,7 +4008,7 @@ export class SceneRuntime {
         if (value !== runtimeNode.scriptText.lastValue) {
           const canvas = runtimeNode.texture.image;
           if (canvas instanceof HTMLCanvasElement) {
-            drawRasterTextCanvas(node, canvas, value);
+              drawRasterTextCanvas(node, canvas, value, sceneTextRasterStyle(node, this.elapsedSeconds, this.userPropertyValues));
             runtimeNode.texture.needsUpdate = true;
             runtimeNode.scriptText.lastValue = value;
           }
@@ -4083,12 +4099,21 @@ export class SceneRuntime {
         }
       }
       if (runtimeNode.waterFlowMaterial) runtimeNode.waterFlowMaterial.uniforms.uTime.value = this.elapsedSeconds;
+      const rasterTextBakesStyle = node.rasterText !== undefined;
       if (runtimeNode.mesh.material instanceof THREE.MeshBasicMaterial) {
-        runtimeNode.mesh.material.color.setRGB(color[0] * brightness, color[1] * brightness, color[2] * brightness);
-        runtimeNode.mesh.material.opacity = opacity;
+        runtimeNode.mesh.material.color.setRGB(
+          rasterTextBakesStyle ? 1 : color[0] * brightness,
+          rasterTextBakesStyle ? 1 : color[1] * brightness,
+          rasterTextBakesStyle ? 1 : color[2] * brightness,
+        );
+        runtimeNode.mesh.material.opacity = rasterTextBakesStyle ? 1 : opacity;
       } else if (runtimeNode.mesh.material.userData.sceneBaseMaterial === true) {
-        runtimeNode.mesh.material.uniforms.uTint.value.setRGB(color[0] * brightness, color[1] * brightness, color[2] * brightness);
-        runtimeNode.mesh.material.uniforms.uOpacity.value = opacity;
+        runtimeNode.mesh.material.uniforms.uTint.value.setRGB(
+          rasterTextBakesStyle ? 1 : color[0] * brightness,
+          rasterTextBakesStyle ? 1 : color[1] * brightness,
+          rasterTextBakesStyle ? 1 : color[2] * brightness,
+        );
+        runtimeNode.mesh.material.uniforms.uOpacity.value = rasterTextBakesStyle ? 1 : opacity;
         updateGenericImageLightingUniforms(
           runtimeNode.mesh.material,
           this.lightInputSnapshot,
@@ -4891,12 +4916,52 @@ function textAnchorOffset(node: ImageNodeIR): [number, number] {
   return node.rasterText?.anchor === "topleft" ? [node.size[0] / 2, -node.size[1] / 2] : [0, 0];
 }
 
-async function createRasterTextTexture(node: ImageNodeIR, fontArtifact?: TextureArtifact, value = node.rasterText?.value ?? "") {
+type SceneTextRasterStyle = {
+  color: [number, number, number];
+  opacity: number;
+};
+
+/**
+ * Preserve text-buffer pixel density when an authored WPE effect samples it
+ * offscreen.  A wide string fed into circular_text must not be arbitrarily
+ * reduced to 2048px before its polar remap; the existing total-pixel budget
+ * and the actual GPU texture limit remain the two hard bounds.
+ */
+function sceneTextRasterScale(node: ImageNodeIR, maxTextureSize: number) {
+  const safeWidth = Math.max(1, Math.min(16_384, node.size[0]));
+  const safeHeight = Math.max(1, Math.min(16_384, node.size[1]));
+  const textureLimit = Math.max(1, Math.min(16_384, Math.floor(maxTextureSize) || 2_048));
+  const pixelScale = Math.sqrt(4_194_304 / (safeWidth * safeHeight));
+  return Math.min(1, textureLimit / safeWidth, textureLimit / safeHeight, pixelScale);
+}
+
+function sceneTextRasterStyle(
+  node: ImageNodeIR,
+  timeSeconds: number,
+  userPropertyValues: Readonly<Record<string, unknown>>,
+): SceneTextRasterStyle {
+  const color = evaluateProperty(node.color, timeSeconds, userPropertyValues);
+  return {
+    color: [
+      THREE.MathUtils.clamp(color[0], 0, 1),
+      THREE.MathUtils.clamp(color[1], 0, 1),
+      THREE.MathUtils.clamp(color[2], 0, 1),
+    ],
+    opacity: THREE.MathUtils.clamp(evaluateProperty(node.opacity, timeSeconds, userPropertyValues), 0, 1),
+  };
+}
+
+async function createRasterTextTexture(
+  node: ImageNodeIR,
+  fontArtifact?: TextureArtifact,
+  value = node.rasterText?.value ?? "",
+  maxTextureSize = 2_048,
+  style: SceneTextRasterStyle = { color: [1, 1, 1], opacity: 1 },
+) {
   if (!node.rasterText) throw new Error("缺少文本栅格描述。");
   const safeWidth = Math.max(1, Math.min(16_384, node.size[0]));
   const safeHeight = Math.max(1, Math.min(16_384, node.size[1]));
-  const maximumDimension = 2048;
-  const rasterScale = Math.min(1, maximumDimension / Math.max(safeWidth, safeHeight));
+  const rasterScale = sceneTextRasterScale(node, maxTextureSize);
   const width = Math.max(1, Math.floor(safeWidth * rasterScale));
   const height = Math.max(1, Math.floor(safeHeight * rasterScale));
   const pixels = width * height;
@@ -4919,22 +4984,28 @@ async function createRasterTextTexture(node: ImageNodeIR, fontArtifact?: Texture
       fontStatus = "load-failed";
     }
   }
-  drawRasterTextCanvas(node, canvas, value);
+  drawRasterTextCanvas(node, canvas, value, style);
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.name = `scene-text-${node.id}`;
   texture.userData.sceneTextFont = { requestedPath: node.rasterText.fontPath, status: fontStatus };
+  texture.userData.sceneTextLogicalSize = [safeWidth, safeHeight];
   return texture;
 }
 
-function drawRasterTextCanvas(node: ImageNodeIR, canvas: HTMLCanvasElement, value: string) {
+function drawRasterTextCanvas(
+  node: ImageNodeIR,
+  canvas: HTMLCanvasElement,
+  value: string,
+  style: SceneTextRasterStyle = { color: [1, 1, 1], opacity: 1 },
+) {
   if (!node.rasterText) throw new Error("缺少文本栅格描述。");
   const rasterText = node.rasterText;
   const context = canvas.getContext("2d");
   if (!context) throw new Error("无法创建文本 Canvas 2D 上下文。");
   const safeWidth = Math.max(1, Math.min(16_384, node.size[0]));
   const safeHeight = Math.max(1, Math.min(16_384, node.size[1]));
-  const rasterScale = Math.min(1, 2048 / Math.max(safeWidth, safeHeight));
+  const rasterScale = Math.min(canvas.width / safeWidth, canvas.height / safeHeight);
   const width = canvas.width;
   const height = canvas.height;
   const family = sceneTextCssFamily(rasterText.fontPath, node.id);
@@ -4951,7 +5022,8 @@ function drawRasterTextCanvas(node: ImageNodeIR, canvas: HTMLCanvasElement, valu
       ? height - paddingY - contentHeight + lineHeight / 2
       : (height - contentHeight) / 2 + lineHeight / 2;
   context.clearRect(0, 0, width, height);
-  context.fillStyle = "#ffffff";
+  const [red, green, blue] = style.color.map((channel) => Math.round(THREE.MathUtils.clamp(channel, 0, 1) * 255));
+  context.fillStyle = `rgba(${red}, ${green}, ${blue}, ${THREE.MathUtils.clamp(style.opacity, 0, 1)})`;
   context.font = `${fontSize}px "${family}", "Microsoft YaHei", "PingFang SC", sans-serif`;
   context.textBaseline = "middle";
   const maximumWidth = Math.max(1, width - paddingX * 2);

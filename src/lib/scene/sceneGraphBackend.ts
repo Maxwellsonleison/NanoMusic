@@ -48,6 +48,27 @@ export function wpeEffectQuadPointToThreeUv(value: unknown): unknown {
 export const GRAPH_BACKEND_PASS_KINDS = new Set(["copy", "base-texture", "tint", "opacity", "solid-color", "final-composite", "color-blend", "particle-sprite", "particle-refract", "lut-color-grade", "scene-capture", "wpe-shader", "refraction", "water-flow", "perspective", "procedural-worley", "multi-stage-wave", "iris", "opacity-effect", "pulse", "spin", "fisheye", "uv-displacement", "water-ripple", "scroll", "shake", "effect-compose", "color-convert"]);
 
 /**
+ * Raster scale for graph-owned design-space targets before their final
+ * cover-fit presentation.  The larger axis ratio is required: only the
+ * opposite (overhanging) axis is cropped, while the visible axis must never
+ * be enlarged after it has been rasterized.
+ */
+export function graphTargetRenderScale(
+  designWidth: number,
+  designHeight: number,
+  outputWidth: number,
+  outputHeight: number,
+): number {
+  return Math.min(
+    1,
+    Math.max(
+      outputWidth / Math.max(1, designWidth),
+      outputHeight / Math.max(1, designHeight),
+    ),
+  );
+}
+
+/**
  * An unavailable processor can honestly preserve its input, but a generator
  * cannot: a capture-fed procedural generator would otherwise composite the
  * captured whole scene a second time.  Keep this deliberately narrow and add
@@ -174,6 +195,22 @@ const combosEnabled = (value: unknown) => value === true || (typeof value === "n
  */
 export function wpeEngineUniformFallback(name: string): number | undefined {
   return name === "g_Alpha" ? 1 : undefined;
+}
+
+/**
+ * Wallpaper Engine serializes certain normalized editor sliders as integer
+ * percentages (for example a shader range [-1, 1] with an authored -12).
+ * The native property bridge supplies -0.12 to GLSL. Apply this only when the
+ * shader declares a compact normalized range; pixel/count/speed controls keep
+ * their literal values.
+ */
+export function normalizeWpePercentRange(value: unknown, range: readonly [number, number] | undefined): unknown {
+  if (typeof value !== "number" || !Number.isFinite(value) || !range) return value;
+  const [minimum, maximum] = range;
+  const compact = Math.max(Math.abs(minimum), Math.abs(maximum));
+  if (!(compact > 0 && compact <= 2) || (value >= minimum && value <= maximum)) return value;
+  const normalized = value / 100;
+  return normalized >= minimum && normalized <= maximum ? normalized : value;
 }
 
 /**
@@ -1112,7 +1149,7 @@ export class ResourceGraphBackend {
    * Any other package script remains an ordinary authored constant; it is
    * never executed by the renderer.
    */
-  private evaluateWpePassConstant(pass: RenderPassIR, name: string, value: unknown, fallback: unknown): unknown {
+  private evaluateWpePassConstant(pass: RenderPassIR, name: string, value: unknown, fallback: unknown, range?: readonly [number, number]): unknown {
     const key = `${pass.id}:${name}`;
     let state = this.wpeAudioConstantStates.get(key);
     if (!state) {
@@ -1127,7 +1164,8 @@ export class ResourceGraphBackend {
       this.host.sceneTimeSeconds(),
       state,
     );
-    return audioValue === undefined ? this.evaluateConstant<unknown>(value, fallback) : audioValue;
+    const evaluated = audioValue === undefined ? this.evaluateConstant<unknown>(value, fallback) : audioValue;
+    return normalizeWpePercentRange(evaluated, range);
   }
 
   private sceneAudioFrame(): SceneAudioFrame {
@@ -1952,7 +1990,7 @@ export class ResourceGraphBackend {
       const raw = pass.constants[constantName];
       const authoredValue = raw === undefined
         ? (uniform.defaultValue ?? wpeEngineUniformFallback(uniform.name))
-        : this.evaluateWpePassConstant(pass, constantName, raw, uniform.defaultValue);
+        : this.evaluateWpePassConstant(pass, constantName, raw, uniform.defaultValue, uniform.range);
       const value = pass.geometry === "effect-quad" && /^g_Point[0-3]$/.test(uniform.name)
         ? wpeEffectQuadPointToThreeUv(authoredValue)
         : authoredValue;
@@ -2726,15 +2764,20 @@ export class ResourceGraphBackend {
     const startedAt = performance.now();
     const gpuQuery = this.beginGpuFrameTimer();
     const [designWidth, designHeight] = this.host.designSize();
-    // Legacy renders directly at the drawable canvas resolution. Executing
-    // every graph FBO at the package's nominal 4K design size when presenting
-    // into (for example) a 1280x720 canvas wastes bandwidth and produces the
-    // visible animation hitch after switching backend. Keep the graph at the
-    // highest physical resolution the final target can show, never upscale it.
-    this.targetRenderScale = Math.min(
-      1,
-      finalCompositeTarget.width / Math.max(1, designWidth),
-      finalCompositeTarget.height / Math.max(1, designHeight),
+    // The scene target is subsequently cover-cropped into finalCompositeTarget.
+    // It must therefore retain enough pixels on *both* design axes for the
+    // visible window.  Taking the smaller ratio under-rasterizes the other
+    // axis: a 5120x1440 scene in a 1280x720 viewport became 1280x360 and was
+    // then vertically enlarged 2x during presentation.  That blur affects
+    // every high-aspect scene (fine text, spectrum rings and image detail),
+    // independently of its authored effects.  The larger ratio gives a
+    // 2560x720 backing in that example; presentation only crops it, never
+    // enlarges it.  Still cap at the authored design resolution.
+    this.targetRenderScale = graphTargetRenderScale(
+      designWidth,
+      designHeight,
+      finalCompositeTarget.width,
+      finalCompositeTarget.height,
     );
     this.targetsByResource.clear();
     this.chainByResource.clear();

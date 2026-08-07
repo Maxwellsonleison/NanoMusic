@@ -25,6 +25,8 @@ export type WpeUniformBinding = {
   property?: string;
   /** Parsed `default` from the metadata (string form preserved for vectors). */
   defaultValue?: unknown;
+  /** Authored scalar editor range, retained for runtime value normalization. */
+  range?: [number, number];
   /** Sampler combo name (e.g. opacity-mask `combo: "MASK"`). */
   combo?: string;
   /** Exact combo values required for this uniform to be active. */
@@ -452,6 +454,11 @@ function harvestUniforms(source: string, diagnostics: string[]): WpeUniformBindi
     if (metadata) {
       if (typeof metadata.material === "string") binding.property = metadata.material;
       if ("default" in metadata) binding.defaultValue = metadata.default;
+      if (Array.isArray(metadata.range) && metadata.range.length === 2) {
+        const minimum = Number(metadata.range[0]);
+        const maximum = Number(metadata.range[1]);
+        if (Number.isFinite(minimum) && Number.isFinite(maximum) && minimum < maximum) binding.range = [minimum, maximum];
+      }
       if (typeof metadata.combo === "string") binding.combo = metadata.combo;
       if (metadata.require && typeof metadata.require === "object" && !Array.isArray(metadata.require)) {
         const requires: Record<string, number> = {};

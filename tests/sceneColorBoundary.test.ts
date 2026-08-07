@@ -3,7 +3,7 @@ import test from "node:test";
 import * as THREE from "three";
 
 import { createGraphRenderTarget, FINAL_COMPOSITE_DECODE_CACHE_KEY, injectFinalCompositeSrgbDecode, requiresSceneColorConversion, sceneColorConversionConstants } from "../src/lib/scene/sceneColorBoundary.ts";
-import { evaluatedLayerTintOpacity, GRAPH_BACKEND_PASS_KINDS, inferWpeNodeCount, regionCaptureUv, summarizeRgbaSpatialProbe, unimplementedPassFallback, wpeEngineUniformFallback, wpeFailureFallback, wpeFailureFallbackForPass } from "../src/lib/scene/sceneGraphBackend.ts";
+import { evaluatedLayerTintOpacity, graphTargetRenderScale, GRAPH_BACKEND_PASS_KINDS, inferWpeNodeCount, normalizeWpePercentRange, regionCaptureUv, summarizeRgbaSpatialProbe, unimplementedPassFallback, wpeEngineUniformFallback, wpeFailureFallback, wpeFailureFallbackForPass } from "../src/lib/scene/sceneGraphBackend.ts";
 
 test("presentation decode is injected exactly once with an explicit toggle", () => {
   const shader = {
@@ -26,12 +26,28 @@ test("WPE unmodulated material alpha keeps the engine ABI default", () => {
   assert.equal(wpeEngineUniformFallback("g_Unrelated"), undefined);
 });
 
+test("WPE compact editor ranges convert serialized integer percentages without changing literal controls", () => {
+  assert.equal(normalizeWpePercentRange(-12, [-1, 1]), -0.12);
+  assert.equal(normalizeWpePercentRange(1, [-1, 1]), 1);
+  assert.equal(normalizeWpePercentRange(1000, [-1, 1]), 1000);
+  assert.equal(normalizeWpePercentRange(12, [0, 100]), 12);
+});
+
 test("graph render targets stay RGBA8 with no implicit colorSpace assignment", () => {
   const target = createGraphRenderTarget(320, 180);
   assert.equal(target.texture.format, THREE.RGBAFormat);
   assert.equal(target.texture.type, THREE.UnsignedByteType);
   assert.notEqual(target.texture.colorSpace, THREE.SRGBColorSpace, "implicit FBO colorSpace is the forbidden alternative to explicit decode");
   target.dispose();
+});
+
+test("cover-fit graph targets retain one physical pixel for every visible output pixel", () => {
+  // A 5120x1440 ultra-wide scene cover-cropped into 1280x720 shows a
+  // 2560x1440 window.  Scale 0.5 makes that window 1280x720; the former 0.25
+  // minimum-ratio rule produced 1280x360 then magnified it vertically.
+  assert.equal(graphTargetRenderScale(5120, 1440, 1280, 720), 0.5);
+  assert.equal(graphTargetRenderScale(1920, 1080, 1280, 720), 2 / 3);
+  assert.equal(graphTargetRenderScale(640, 360, 1920, 1080), 1, "never exceed authored resolution");
 });
 
 test("colour contracts convert colour and alpha edges but never gamma-convert data", () => {
