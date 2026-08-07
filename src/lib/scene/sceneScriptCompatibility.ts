@@ -10,7 +10,7 @@ export type SceneScriptMediaSnapshot = {
   positionSeconds: number;
   durationSeconds: number;
   currentLyric: string;
-  lyrics: SceneScriptMediaLine[];
+  lyrics: readonly SceneScriptMediaLine[];
 };
 
 export type SceneScriptHostSnapshot = {
@@ -23,6 +23,26 @@ export type SceneScriptHostSnapshot = {
   media: Readonly<SceneScriptMediaSnapshot>;
   userProperties: Readonly<Record<string, unknown>>;
 };
+
+/**
+ * Immutable input contract for one Scene frame.
+ *
+ * Media, user properties and the analyser previously arrived through
+ * independent setters.  An owned snapshot prevents a script, particle system
+ * or graph pass from seeing a mix of two host frames.  Artwork is deliberately
+ * not a URL field here: P4b will expose it as a proper graph texture.
+ */
+export type SceneFrameSnapshot = Readonly<{
+  runtimeSeconds: number;
+  deltaSeconds: number;
+  audioIntensity: number;
+  canvasSize: readonly [number, number];
+  cursorScreenPosition: readonly [number, number];
+  cursorWorldPosition: readonly [number, number, number];
+  audio: Readonly<SceneAudioFrame>;
+  media: Readonly<SceneScriptMediaSnapshot>;
+  userProperties: Readonly<Record<string, unknown>>;
+}>;
 
 export type SceneScriptMutationCandidate = { bindingId: string; value: unknown };
 export type SceneScriptMutation = {
@@ -47,6 +67,28 @@ const MAX_ABSOLUTE_NUMBER = 1_000_000;
 const VECTOR_PROPERTIES = new Set(["origin", "position", "scale", "angles", "rotation", "color"]);
 const NUMBER_PROPERTIES = new Set(["alpha", "opacity", "brightness", "direction", "strength", "speed", "speedy"]);
 const BOOLEAN_PROPERTIES = new Set(["visible"]);
+
+/**
+ * Scene text can name either an archive-relative font file or an engine
+ * system-font alias such as `systemfont_arial`.  Only the former needs an
+ * artifact URL and FontFace loading; treating the latter as a missing file
+ * turns a valid native fallback into a misleading compatibility warning.
+ */
+export function isScenePackageFontPath(value: unknown): value is string {
+  return typeof value === "string" && /\.(?:ttf|otf|woff2?)$/i.test(value.trim());
+}
+
+/** CSS family selected for an authored Scene text font contract. */
+export function sceneTextCssFamily(fontPath: unknown, nodeId: string): string {
+  const normalized = typeof fontPath === "string" ? fontPath.trim().toLowerCase() : "";
+  if (normalized === "systemfont_arial") return "Arial";
+  if (normalized === "systemfont_segoeui" || normalized === "systemfont_segoe_ui") return "Segoe UI";
+  // Unknown systemfont_* aliases still mean "use a local system family".  A
+  // deterministic broadly-available face is more honest than requesting a
+  // fictitious package asset and silently falling back later.
+  if (normalized.startsWith("systemfont_")) return "Arial";
+  return `NanoSceneText${nodeId.replace(/[^a-zA-Z0-9_-]/g, "")}`;
+}
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
 const boundedString = (value: unknown, maximum = MAX_MEDIA_FIELD_LENGTH) => typeof value === "string" ? value.slice(0, maximum) : "";
@@ -78,6 +120,63 @@ export function createSceneScriptMediaSnapshot(input: {
     currentLyric: boundedString(input.currentLyric, MAX_TEXT_LENGTH),
     lyrics,
   };
+}
+
+function snapshotValue(value: unknown, depth = 0): unknown {
+  if (depth >= 4 || value === null || typeof value === "string" || typeof value === "boolean") return value;
+  if (typeof value === "number") return Number.isFinite(value) ? value : 0;
+  if (Array.isArray(value)) return Object.freeze(value.slice(0, 64).map((item) => snapshotValue(item, depth + 1)));
+  if (!isRecord(value)) return undefined;
+  const result: Record<string, unknown> = {};
+  for (const [name, item] of Object.entries(value).slice(0, 128)) result[name] = snapshotValue(item, depth + 1);
+  return Object.freeze(result);
+}
+
+const boundedFrameSeconds = (value: unknown) => Math.max(0, boundedNumber(value));
+const boundedUnit = (value: unknown) => Math.min(2, Math.max(0, boundedNumber(value)));
+const boundedCoordinate = (value: unknown) => boundedNumber(value);
+const copyAudioBins = (bins: Float32Array | undefined) => bins ? new Float32Array(bins) : new Float32Array();
+
+export function createSceneFrameSnapshot(input: {
+  runtimeSeconds?: unknown;
+  deltaSeconds?: unknown;
+  audioIntensity?: unknown;
+  canvasSize?: readonly unknown[];
+  cursorScreenPosition?: readonly unknown[];
+  cursorWorldPosition?: readonly unknown[];
+  audio?: SceneAudioFrame;
+  media?: Partial<SceneScriptMediaSnapshot>;
+  userProperties?: Readonly<Record<string, unknown>>;
+}): SceneFrameSnapshot {
+  const audio = input.audio;
+  const frameAudio = Object.freeze({
+    left: copyAudioBins(audio?.left),
+    right: copyAudioBins(audio?.right),
+    bass: boundedUnit(audio?.bass),
+    lowMid: boundedUnit(audio?.lowMid),
+    mid: boundedUnit(audio?.mid),
+    highMid: boundedUnit(audio?.highMid),
+    treble: boundedUnit(audio?.treble),
+    energy: boundedUnit(audio?.energy),
+    beat: boundedUnit(audio?.beat),
+  }) as Readonly<SceneAudioFrame>;
+  const canvas = input.canvasSize ?? [];
+  const cursorScreen = input.cursorScreenPosition ?? [];
+  const cursorWorld = input.cursorWorldPosition ?? [];
+  const properties: Record<string, unknown> = {};
+  for (const [name, value] of Object.entries(input.userProperties ?? {}).slice(0, 1_024)) properties[name] = snapshotValue(value);
+  const media = createSceneScriptMediaSnapshot(input.media ?? {});
+  return Object.freeze({
+    runtimeSeconds: boundedFrameSeconds(input.runtimeSeconds),
+    deltaSeconds: Math.min(0.1, boundedFrameSeconds(input.deltaSeconds)),
+    audioIntensity: boundedUnit(input.audioIntensity),
+    canvasSize: Object.freeze([Math.max(1, boundedCoordinate(canvas[0])), Math.max(1, boundedCoordinate(canvas[1]))]) as readonly [number, number],
+    cursorScreenPosition: Object.freeze([boundedCoordinate(cursorScreen[0]), boundedCoordinate(cursorScreen[1])]) as readonly [number, number],
+    cursorWorldPosition: Object.freeze([boundedCoordinate(cursorWorld[0]), boundedCoordinate(cursorWorld[1]), boundedCoordinate(cursorWorld[2])]) as readonly [number, number, number],
+    audio: frameAudio,
+    media: Object.freeze({ ...media, lyrics: Object.freeze(media.lyrics.map((line) => Object.freeze({ ...line }))) }),
+    userProperties: Object.freeze(properties),
+  });
 }
 
 type ValidatedBindingValue = { value: number | boolean | string | number[] } | { reason: string };

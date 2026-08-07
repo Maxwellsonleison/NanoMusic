@@ -9,6 +9,8 @@ import { captureWallClockDate, DEFAULT_ACCEPTANCE_WALL_CLOCK_EPOCH_MS } from "./
 import { SceneRuntime } from "./sceneRuntime.ts";
 import type { PuppetPlaybackMode, TextureArtifact } from "./sceneRuntime.ts";
 import { readNativeMaterialShaderWitnesses } from "./sceneNativeMaterialWitness.ts";
+import { findSceneLightingCandidates } from "./sceneLightingCandidate.ts";
+import { isScenePackageFontPath } from "./sceneScriptCompatibility.ts";
 
 /**
  * B3a acceptance capture (see doc/WallpaperEngine_Scene_B3a_Acceptance.md).
@@ -115,8 +117,11 @@ function buildArtifacts(prepared: PreparedSceneWallpaper): Map<string, TextureAr
   const artifacts = new Map<string, TextureArtifact>();
   for (const asset of prepared.manifest.assets) {
     if (!asset.texture) {
-      if (/\.(?:mp3|ogg|wav|m4a|aac|flac|mdl)$/i.test(asset.path)) {
-        const url = sceneCacheFileUrl(prepared.rootDir, asset.path);
+      // Fonts are ordinary package assets, not texture descriptors.  Keep
+      // them in the same artifact table as media/model files so Canvas
+      // FontFace can load the exact archived file during acceptance.
+      if (/\.(?:mp3|ogg|wav|m4a|aac|flac|mdl)$/i.test(asset.path) || isScenePackageFontPath(asset.path)) {
+        const url = sceneCacheFileUrl(prepared.rootDir, asset.resolvedPath ?? asset.path);
         if (url) artifacts.set(asset.path.toLocaleLowerCase(), { id: asset.path, url, colorSpace: "linear" });
       }
       continue;
@@ -314,6 +319,7 @@ export async function runLightingV1Probe(
       experimentalGenericImageLightingPbr: true,
       nativeMaterialShaderWitnesses,
       nativeMaterialShaderWitnessCount: nativeMaterialShaderWitnesses.length,
+      candidateScreening: findSceneLightingCandidates(ir, prepared.manifest),
       nativeWitnessCandidates: graph.passes
         .filter((pass) => pass.kind === "base-texture" && pass.sourceShader?.toLocaleLowerCase() === "genericimage2" && genericImageLightingProfile(pass).lighting)
         .map((pass) => ({ nodeId: pass.nodeId, passId: pass.id, materialPath: pass.sourceMaterialPath, samplers: pass.samplers.map((sampler) => sampler.name) })),

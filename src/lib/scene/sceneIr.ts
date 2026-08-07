@@ -241,6 +241,8 @@ export type ImageNodeIR = {
     fontPath?: string;
     pointSize: number;
     padding: [number, number];
+    /** Authored character/line spacing in design-space pixels. */
+    spacing: [number, number];
     horizontalAlign: "left" | "center" | "right";
     verticalAlign: "top" | "center" | "bottom";
     anchor: "none" | "topleft";
@@ -364,6 +366,22 @@ export type LightNodeIR = {
    * intentionally approximates them with one map. */
   cascadeDistances?: [number, number, number];
 };
+/**
+ * Scene-wide particle forces from Wallpaper Engine's `general` block.
+ * They remain RuntimeProperties so a user/timeline binding is evaluated once
+ * per NanoMusic frame rather than being baked while the Scene IR is parsed.
+ */
+export type SceneParticleEnvironmentIR = {
+  gravityDirection: RuntimeProperty<[number, number, number]>;
+  gravityStrength: RuntimeProperty<number>;
+  windEnabled: RuntimeProperty<boolean>;
+  windDirection: RuntimeProperty<[number, number, number]>;
+  windStrength: RuntimeProperty<number>;
+};
+export type EvaluatedSceneParticleEnvironment = {
+  gravity: [number, number, number];
+  wind: [number, number, number];
+};
 export type SceneNodeIR = ImageNodeIR | SolidLayerNodeIR | SceneCompositeNodeIR | ParticleNodeIR | GroupNodeIR | AudioNodeIR | UnsupportedNodeIR;
 export type SceneIR = {
   version?: number;
@@ -371,6 +389,7 @@ export type SceneIR = {
   clearColor: [number, number, number, number];
   /** `general.ambientcolor`: a material-lighting input, not a clear colour. */
   ambientColor: [number, number, number];
+  particleEnvironment: SceneParticleEnvironmentIR;
   primaryLayerId?: string;
   nodes: SceneNodeIR[];
   lights: LightNodeIR[];
@@ -379,6 +398,32 @@ export type SceneIR = {
   userProperties: Record<string, SceneUserPropertyDefinition>;
   userPropertyValues: Record<string, unknown>;
 };
+
+function sceneForce(direction: readonly number[], strength: number): [number, number, number] {
+  const length = Math.hypot(direction[0] ?? 0, direction[1] ?? 0, direction[2] ?? 0);
+  const magnitude = Math.max(-10_000, Math.min(10_000, Number.isFinite(strength) ? strength : 0));
+  if (length < 1e-6 || Math.abs(magnitude) < 1e-9) return [0, 0, 0];
+  return [direction[0] / length * magnitude, direction[1] / length * magnitude, direction[2] / length * magnitude];
+}
+
+/** Evaluate the bounded scene-wide particle acceleration for one frame. */
+export function evaluateSceneParticleEnvironment(
+  environment: SceneParticleEnvironmentIR,
+  timeSeconds = 0,
+  userPropertyValues: Readonly<Record<string, unknown>> = {},
+): EvaluatedSceneParticleEnvironment {
+  const gravity = sceneForce(
+    evaluateProperty(environment.gravityDirection, timeSeconds, userPropertyValues),
+    evaluateProperty(environment.gravityStrength, timeSeconds, userPropertyValues),
+  );
+  const wind = evaluateProperty(environment.windEnabled, timeSeconds, userPropertyValues)
+    ? sceneForce(
+      evaluateProperty(environment.windDirection, timeSeconds, userPropertyValues),
+      evaluateProperty(environment.windStrength, timeSeconds, userPropertyValues),
+    )
+    : [0, 0, 0] as [number, number, number];
+  return { gravity, wind };
+}
 
 /**
  * Stable, scene-independent particle capability inventory for acceptance
@@ -1196,8 +1241,9 @@ function particleSpriteSequence(
   textureWidth: number,
   textureHeight: number,
   textureChannelLayout: string | undefined,
+  textureAlphaGrid: SceneTextureDescriptor["alphaGrid"] | undefined,
   sequenceMultiplier: unknown,
-): { sequence?: ParticleNodeIR["sequence"]; inferredFromAspect: boolean; inferredImplicitGrid: boolean; unsafeAtlas: boolean } {
+): { sequence?: ParticleNodeIR["sequence"]; inferredFromAspect: boolean; inferredAlphaGrid: boolean; inferredImplicitGrid: boolean; unsafeAtlas: boolean } {
   const declaresFrames = animationMode === "sequence" || animationMode === "randomframe";
   if (!declaresFrames) {
     // Some first-party particle textures are packed, single-channel alpha
@@ -1216,15 +1262,16 @@ function particleSpriteSequence(
       ? {
         sequence: { frameCount: 64, columns: 8, rows: 8, fps: 1, mode: "random-frame" },
         inferredFromAspect: false,
+        inferredAlphaGrid: false,
         inferredImplicitGrid: true,
         unsafeAtlas: false,
       }
-      : { inferredFromAspect: false, inferredImplicitGrid: false, unsafeAtlas: false };
+      : { inferredFromAspect: false, inferredAlphaGrid: false, inferredImplicitGrid: false, unsafeAtlas: false };
   }
   // A declared frame animation with no exact texture grid must never degrade
   // to sampling the complete atlas as one sprite. That creates moving
   // square/icon matrices instead of a particle animation.
-  if (textureWidth <= 0 || textureHeight <= 0) return { inferredFromAspect: false, inferredImplicitGrid: false, unsafeAtlas: true };
+  if (textureWidth <= 0 || textureHeight <= 0) return { inferredFromAspect: false, inferredAlphaGrid: false, inferredImplicitGrid: false, unsafeAtlas: true };
   const explicitMatch = textureId?.match(/(?:spritesheet|sheet)[-_]?(\d+)|[-_](\d+)[a-z]*\.tex$/i);
   const explicitCount = Math.floor(finite(explicitMatch?.[1] ?? explicitMatch?.[2], 0));
   let frameCount = explicitCount;
@@ -1232,6 +1279,28 @@ function particleSpriteSequence(
   let rows = textureWidth >= textureHeight ? 1 : frameCount;
   let inferredFromAspect = false;
   if (frameCount <= 1) {
+    // Some PNG-backed Workshop atlases carry a few trailing padding pixels.
+    // The native decoder exposes a grid only after checking transparent
+    // coverage in every cell, so this is stronger evidence than a name or
+    // an approximate aspect ratio.
+    if (textureAlphaGrid
+      && textureAlphaGrid.frameCount > 1
+      && textureAlphaGrid.frameCount <= 64
+      && textureAlphaGrid.columns * textureAlphaGrid.rows === textureAlphaGrid.frameCount) {
+      return {
+        sequence: {
+          frameCount: textureAlphaGrid.frameCount,
+          columns: textureAlphaGrid.columns,
+          rows: textureAlphaGrid.rows,
+          fps: Math.min(60, Math.max(0.1, finite(sequenceMultiplier, 10))),
+          mode: animationMode === "randomframe" ? "random-frame" : "sequence",
+        },
+        inferredFromAspect: false,
+        inferredAlphaGrid: true,
+        inferredImplicitGrid: false,
+        unsafeAtlas: false,
+      };
+    }
     // Wallpaper Engine particle presets only record the playback mode. For a
     // regular strip atlas the grid is carried by the decoded TEX dimensions,
     // not necessarily by a "spritesheet-N" filename. Infer only an exact
@@ -1239,7 +1308,7 @@ function particleSpriteSequence(
     const rawAspect = Math.max(textureWidth, textureHeight) / Math.min(textureWidth, textureHeight);
     const integralAspect = Math.round(rawAspect);
     if (integralAspect <= 1 || integralAspect > 128 || Math.abs(rawAspect - integralAspect) > 0.001) {
-      return { inferredFromAspect: false, inferredImplicitGrid: false, unsafeAtlas: true };
+      return { inferredFromAspect: false, inferredAlphaGrid: false, inferredImplicitGrid: false, unsafeAtlas: true };
     }
     frameCount = integralAspect;
     columns = textureWidth > textureHeight ? frameCount : 1;
@@ -1256,6 +1325,7 @@ function particleSpriteSequence(
       mode: animationMode === "randomframe" ? "random-frame" : "sequence",
     },
     inferredFromAspect,
+    inferredAlphaGrid: false,
     inferredImplicitGrid: false,
     unsafeAtlas: false,
   };
@@ -1819,7 +1889,14 @@ export function parseSceneIr(
   const scriptInventory = scanSceneScriptInventory(source);
   const userPropertyValues = Object.fromEntries(Object.entries(userProperties).map(([name, definition]) => [name, definition.value]));
   if (!isRecord(source)) {
-    return { designSize: [1920, 1080], clearColor: [0, 0, 0, 1], ambientColor: [0, 0, 0], nodes: [], lights: [], diagnostics: [{ code: "SceneRootInvalid", severity: "error", message: "Scene root is not an object." }], scriptInventory, userProperties, userPropertyValues };
+    return {
+      designSize: [1920, 1080], clearColor: [0, 0, 0, 1], ambientColor: [0, 0, 0],
+      particleEnvironment: {
+        gravityDirection: { kind: "constant", value: [0, -1, 0] }, gravityStrength: { kind: "constant", value: 0 },
+        windEnabled: { kind: "constant", value: false }, windDirection: { kind: "constant", value: [0, 0, 0] }, windStrength: { kind: "constant", value: 0 },
+      },
+      nodes: [], lights: [], diagnostics: [{ code: "SceneRootInvalid", severity: "error", message: "Scene root is not an object." }], scriptInventory, userProperties, userPropertyValues,
+    };
   }
   if (scriptInventory.summary.total > 0) {
     diagnostics.push({
@@ -1843,6 +1920,13 @@ export function parseSceneIr(
   // the albedo as ambient illumination. It is semantically unrelated to the
   // framebuffer clear colour, even when both happen to use the same triplet.
   const ambientColor = evaluateProperty(runtimeProperty(general.ambientcolor, [0, 0, 0], vec3), 0, userPropertyValues);
+  const particleEnvironment: SceneParticleEnvironmentIR = {
+    gravityDirection: runtimeProperty(general.gravitydirection, [0, -1, 0], vec3),
+    gravityStrength: runtimeProperty(general.gravitystrength, 0, (value, fallback) => Math.max(-10_000, Math.min(10_000, finite(value, fallback)))),
+    windEnabled: runtimeProperty(general.windenabled, false, (value, fallback) => typeof value === "boolean" ? value : fallback),
+    windDirection: runtimeProperty(general.winddirection, [0, 0, 0], vec3),
+    windStrength: runtimeProperty(general.windstrength, 0, (value, fallback) => Math.max(-10_000, Math.min(10_000, finite(value, fallback)))),
+  };
   const dependencyByNode = new Map(manifest?.dependencies.nodes.map((node) => [node.id, node]) ?? []);
   const materialByPath = new Map(manifest?.dependencies.materials.map((material) => [material.path.toLocaleLowerCase(), material]) ?? []);
   const textureAssetByPath = new Map((manifest?.assets ?? []).filter((asset) => asset.texture).map((asset) => [asset.path.toLocaleLowerCase(), asset]));
@@ -1921,6 +2005,7 @@ export function parseSceneIr(
         textureWidth,
         textureHeight,
         textureAsset?.texture?.channelLayout,
+        textureAsset?.texture?.alphaGrid,
         presetRecord.sequencemultiplier,
       );
       const sequence = particleSequence.sequence;
@@ -1939,6 +2024,14 @@ export function parseSceneIr(
           severity: "warning",
           nodeId: id,
           message: `粒子节点 ${name ?? id} 的 ${animationMode} 图集已按 TEX ${textureWidth}×${textureHeight} 推导为 ${sequence.columns}×${sequence.rows}、${sequence.frameCount} 帧。`,
+        });
+      }
+      if (particleSequence.inferredAlphaGrid && sequence) {
+        diagnostics.push({
+          code: "ParticleSequenceAlphaGridMapped",
+          severity: "warning",
+          nodeId: id,
+          message: `粒子节点 ${name ?? id} 的透明 PNG 图集已按解码覆盖度验证为 ${sequence.columns}×${sequence.rows}、${sequence.frameCount} 帧。`,
         });
       }
       if (particleSequence.inferredImplicitGrid && sequence) {
@@ -1982,6 +2075,7 @@ export function parseSceneIr(
       const size = vec2(isRecord(object.size) ? object.size.value : object.size, [512, 128]);
       const origin = vec3(isRecord(object.origin) ? object.origin.value : object.origin ?? object.position, imageOriginFallback);
       const padding = vec2(object.padding, [finite(object.padding, 0), finite(object.padding, 0)]);
+      const spacing = vec2(object.spacing, [0, 0]);
       const horizontalAlign = String(object.horizontalalign ?? "left").toLowerCase();
       const verticalAlign = String(object.verticalalign ?? "center").toLowerCase();
       const anchor = String(object.anchor ?? "none").toLowerCase();
@@ -2022,6 +2116,7 @@ export function parseSceneIr(
           fontPath: typeof object.font === "string" ? object.font.replaceAll("\\", "/").replace(/^\/+/, "") : undefined,
           pointSize: Math.min(512, Math.max(1, finite(object.pointsize, 32))),
           padding: [Math.max(0, padding[0]), Math.max(0, padding[1])],
+          spacing: [Math.max(-256, Math.min(256, spacing[0])), Math.max(-256, Math.min(256, spacing[1]))],
           horizontalAlign: horizontalAlign === "right" ? "right" : horizontalAlign === "center" ? "center" : "left",
           verticalAlign: verticalAlign === "top" ? "top" : verticalAlign === "bottom" ? "bottom" : "center",
           anchor: anchor === "topleft" ? "topleft" : "none",
@@ -2357,6 +2452,7 @@ export function parseSceneIr(
         textureWidth,
         textureHeight,
         textureAsset?.texture?.channelLayout,
+        textureAsset?.texture?.alphaGrid,
         childPresetRecord.sequencemultiplier,
       );
       const sequence = particleSequence.sequence;
@@ -2377,6 +2473,14 @@ export function parseSceneIr(
           severity: "warning",
           nodeId: childId,
           message: `粒子子系统 ${childPath} 的 ${animationMode} 图集已按 TEX ${textureWidth}×${textureHeight} 推导为 ${sequence.columns}×${sequence.rows}、${sequence.frameCount} 帧。`,
+        });
+      }
+      if (particleSequence.inferredAlphaGrid && sequence) {
+        diagnostics.push({
+          code: "ParticleSequenceAlphaGridMapped",
+          severity: "warning",
+          nodeId: childId,
+          message: `粒子子系统 ${childPath} 的透明 PNG 图集已按解码覆盖度验证为 ${sequence.columns}×${sequence.rows}、${sequence.frameCount} 帧。`,
         });
       }
       if (particleSequence.inferredImplicitGrid && sequence) {
@@ -2428,7 +2532,7 @@ export function parseSceneIr(
     const area = Math.max(0, node.size[0]) * Math.max(0, node.size[1]);
     return !best || area > best.area ? { id: node.id, area } : best;
   }, undefined)?.id;
-  return { version: typeof source.version === "number" ? source.version : undefined, designSize, clearColor, ambientColor, primaryLayerId, nodes: expandedNodes, lights, diagnostics, scriptInventory, userProperties, userPropertyValues };
+  return { version: typeof source.version === "number" ? source.version : undefined, designSize, clearColor, ambientColor, particleEnvironment, primaryLayerId, nodes: expandedNodes, lights, diagnostics, scriptInventory, userProperties, userPropertyValues };
 }
 
 export function isBuiltinEffectEnabled(effect: BuiltinEffectIR, userPropertyValues: Readonly<Record<string, unknown>>) {

@@ -94,6 +94,13 @@ export type SceneTextureDescriptor = {
     }[];
   };
   animationDiagnostic?: string;
+  /** Regular transparent-particle grid inferred by the native TEX decoder.
+   * Omitted for opaque, sparse, malformed, or ambiguous packed textures. */
+  alphaGrid?: {
+    columns: number;
+    rows: number;
+    frameCount: number;
+  };
 };
 
 export type SceneMaterialDependency = {
@@ -172,6 +179,9 @@ export type SceneManifest = {
     textureCacheKey?: string;
     debugPreviews: string[];
     provenance?: SceneAssetProvenance;
+    /** Canonical local path for a package-external asset resolved from an
+     * explicitly configured/discovered local Wallpaper Engine asset root. */
+    resolvedPath?: string;
   }[];
   assetResolutions?: {
     path: string;

@@ -14,6 +14,7 @@ import SceneScriptInspector from "./SceneScriptInspector";
 import ScenePassInspector from "./ScenePassInspector";
 import { compileRenderGraph } from "../lib/scene/sceneRenderGraph";
 import { readNativeMaterialShaderWitnesses } from "../lib/scene/sceneNativeMaterialWitness";
+import { isScenePackageFontPath } from "../lib/scene/sceneScriptCompatibility";
 
 type Props = {
   scene: PreparedSceneWallpaper;
@@ -87,6 +88,7 @@ export default function StaticSceneCanvas({ scene, analysisRef, playing, audioIn
       return runtime.puppetPlaybackModeSnapshot;
     };
     (window as unknown as Record<string, unknown>).__nanomusicGraphBackendStatus = () => runtime.graphBackendStatus();
+    (window as unknown as Record<string, unknown>).__nanomusicSceneFrameSnapshot = () => runtime.sceneFrameSnapshot;
     (window as unknown as Record<string, unknown>).__nanomusicSetGraphPassProfiling = (enabled: boolean) => {
       runtime.setGraphPassProfiling(Boolean(enabled));
       console.info(`[scene] graph pass profiling -> ${Boolean(enabled)}`);
@@ -110,8 +112,8 @@ export default function StaticSceneCanvas({ scene, analysisRef, playing, audioIn
     const artifacts = new Map<string, { id: string; url: string; channelUrl?: string; channelFallback?: boolean; colorSpace: string }>();
     for (const asset of scene.manifest.assets) {
       if (!asset.texture) {
-        if (/\.(?:mp3|ogg|wav|m4a|aac|flac|mdl)$/i.test(asset.path)) {
-          const url = sceneCacheFileUrl(scene.rootDir, asset.path);
+        if (/\.(?:mp3|ogg|wav|m4a|aac|flac|mdl)$/i.test(asset.path) || isScenePackageFontPath(asset.path)) {
+          const url = sceneCacheFileUrl(scene.rootDir, asset.resolvedPath ?? asset.path);
           if (url) artifacts.set(asset.path.toLocaleLowerCase(), { id: asset.path, url, colorSpace: "linear" });
         }
         continue;
@@ -146,7 +148,7 @@ export default function StaticSceneCanvas({ scene, analysisRef, playing, audioIn
       }
     }
     for (const node of ir.nodes) {
-      if (node.kind !== "image" || !node.rasterText?.fontPath) continue;
+      if (node.kind !== "image" || !isScenePackageFontPath(node.rasterText?.fontPath)) continue;
       const fontUrl = sceneCacheFileUrl(scene.rootDir, node.rasterText.fontPath);
       if (fontUrl) artifacts.set(node.rasterText.fontPath.toLocaleLowerCase(), { id: node.rasterText.fontPath, url: fontUrl, colorSpace: "linear" });
     }

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { createSceneScriptMediaSnapshot, validateSceneScriptMutations } from "../src/lib/scene/sceneScriptCompatibility.ts";
+import { createSceneFrameSnapshot, createSceneScriptMediaSnapshot, isScenePackageFontPath, sceneTextCssFamily, validateSceneScriptMutations } from "../src/lib/scene/sceneScriptCompatibility.ts";
 import { scanSceneScriptInventory } from "../src/lib/scene/sceneScriptInventory.ts";
 
 test("accepts only bounded writes to the property owned by a script binding", () => {
@@ -60,4 +60,33 @@ test("builds a bounded NanoMusic media snapshot for the future SceneScript host 
     currentLyric: "Current line",
     lyrics: [{ timeSeconds: 1, text: "First" }, { timeSeconds: 3, text: "Third" }],
   });
+});
+
+test("owns a consistent bounded frame snapshot instead of retaining mutable host inputs", () => {
+  const audio = {
+    left: new Float32Array([0.25, 0.5]), right: new Float32Array([0.75, 1]),
+    bass: 0.4, lowMid: 0.3, mid: 0.2, highMid: 0.1, treble: 0, energy: 0.5, beat: 0.6,
+  };
+  const userProperties = { tint: [1, 0, 0], nested: { enabled: true } };
+  const snapshot = createSceneFrameSnapshot({
+    runtimeSeconds: 12, deltaSeconds: 1 / 60, audioIntensity: 1,
+    canvasSize: [1920, 1080], cursorScreenPosition: [16, 24], cursorWorldPosition: [1, 2, 3],
+    audio, media: { title: "Track", lyrics: [{ timeSeconds: 1, text: "line" }] }, userProperties,
+  });
+  audio.left[0] = 1;
+  userProperties.tint[0] = 0;
+  userProperties.nested.enabled = false;
+  assert.equal(snapshot.audio.left[0], 0.25);
+  assert.deepEqual(snapshot.userProperties.tint, [1, 0, 0]);
+  assert.deepEqual(snapshot.userProperties.nested, { enabled: true });
+  assert.equal(snapshot.media.title, "Track");
+  assert.equal(Object.isFrozen(snapshot), true);
+});
+
+test("separates packaged Scene fonts from engine system-font aliases", () => {
+  assert.equal(isScenePackageFontPath("fonts/Atami-Regular.otf"), true);
+  assert.equal(isScenePackageFontPath("fonts/Title.ttf"), true);
+  assert.equal(isScenePackageFontPath("systemfont_arial"), false);
+  assert.equal(sceneTextCssFamily("systemfont_arial", "node:1"), "Arial");
+  assert.equal(sceneTextCssFamily("fonts/Atami-Regular.otf", "node:1"), "NanoSceneTextnode1");
 });

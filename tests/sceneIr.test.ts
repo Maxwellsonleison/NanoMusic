@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { evaluateIrisOffset, evaluateProperty, evaluateScrollUv, evaluateSpriteSequenceFrame, isBuiltinEffectEnabled, parseSceneIr, partitionLocalShakeEffects, segmentOrderedLayerEffects, summarizeParticleCapabilities } from "../src/lib/scene/sceneIr.ts";
+import { evaluateIrisOffset, evaluateProperty, evaluateSceneParticleEnvironment, evaluateScrollUv, evaluateSpriteSequenceFrame, isBuiltinEffectEnabled, parseSceneIr, partitionLocalShakeEffects, segmentOrderedLayerEffects, summarizeParticleCapabilities } from "../src/lib/scene/sceneIr.ts";
 import { compileRenderGraph } from "../src/lib/scene/sceneRenderGraph.ts";
 
 const manifest = {
@@ -27,6 +27,24 @@ test("parses Wallpaper Engine string vectors and resolves the base texture", () 
   if (node.kind !== "image") return;
   assert.deepEqual(node.position, { kind: "constant", value: [4096, 2048, 0] });
   assert.equal(node.textureId, "materials/bg.tex");
+});
+
+test("preserves general gravity and enabled wind as bounded particle forces", () => {
+  const ir = parseSceneIr({
+    general: {
+      gravitydirection: "0 -2 0", gravitystrength: 12,
+      winddirection: "3 4 0", windstrength: 20, windenabled: true,
+    },
+    objects: [],
+  });
+  assert.deepEqual(evaluateSceneParticleEnvironment(ir.particleEnvironment), {
+    gravity: [0, -12, 0], wind: [12, 16, 0],
+  });
+});
+
+test("disables scene wind without erasing authored gravity", () => {
+  const ir = parseSceneIr({ general: { gravitydirection: "1 0 0", gravitystrength: 4, winddirection: "0 1 0", windstrength: 99, windenabled: false }, objects: [] });
+  assert.deepEqual(evaluateSceneParticleEnvironment(ir.particleEnvironment), { gravity: [4, 0, 0], wind: [0, 0, 0] });
 });
 
 test("maps engine virtual models without inventing an albedo texture", () => {
@@ -695,6 +713,7 @@ test("maps BlurPrecise on a safe raster-text fallback without executing SceneScr
     fontPath: "fonts/workshop/clock.otf",
     pointSize: 32,
     padding: [32, 32],
+    spacing: [0, 0],
     horizontalAlign: "center",
     verticalAlign: "center",
     anchor: "none",
@@ -1540,6 +1559,39 @@ test("isolates a declared particle atlas without a verifiable frame grid", () =>
   });
   assert.equal(ir.nodes[0]?.kind, "unsupported");
   assert.ok(ir.diagnostics.some((entry) => entry.code === "ParticleSequenceAtlasUnsupported" && entry.nodeId === "93"));
+});
+
+test("maps a padded particle atlas only when native alpha coverage verifies its grid", () => {
+  const path = "particles/workshop/bird.json";
+  const atlasPath = "materials/workshop/particle/bird sprite sheet.tex";
+  const atlasManifest = {
+    assets: [{ path: atlasPath, texture: {
+      width: 1603, height: 616,
+      // This is deliberately non-divisible. A filename/aspect heuristic is
+      // not enough; the native decoder must have verified all 8×3 cells.
+      alphaGrid: { columns: 8, rows: 3, frameCount: 24 },
+    } }],
+    dependencies: { nodes: [], materials: [{
+      path: "materials/workshop/particle/bird.json",
+      blendMode: "translucent",
+      textures: [{ path: atlasPath, slot: "pass0[0]" }],
+      shaders: [], referencedByNodes: [],
+    }] },
+  } as never;
+  const ir = parseSceneIr({ objects: [{ id: 94, name: "Bird", particle: path }] }, atlasManifest, {
+    [path]: {
+      animationmode: "sequence", sequencemultiplier: 10,
+      material: "materials/workshop/particle/bird.json",
+      emitter: [{ name: "boxrandom", rate: 2 }],
+      initializer: [{ name: "lifetimerandom", min: 10, max: 12 }],
+      operator: [{ name: "movement" }], renderer: [{ name: "sprite" }], maxcount: 20,
+    },
+  });
+  const node = ir.nodes[0];
+  assert.equal(node.kind, "particle");
+  if (node.kind !== "particle") return;
+  assert.deepEqual(node.sequence, { frameCount: 24, columns: 8, rows: 3, fps: 10, mode: "sequence" });
+  assert.ok(ir.diagnostics.some((entry) => entry.code === "ParticleSequenceAlphaGridMapped" && entry.nodeId === "94"));
 });
 
 test("skips a missing built-in sparkle texture instead of drawing a giant fallback", () => {

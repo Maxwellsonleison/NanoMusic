@@ -25,7 +25,13 @@ use crate::{
 };
 
 const MANIFEST_LIMIT: u64 = 1024 * 1024;
-const SCENE_MANIFEST_VERSION: u32 = 14;
+// v15 adds external font dependency resolution.  Bump the manifest rather
+// than relying on a renderer restart: old cache entries otherwise have a
+// valid package hash but no font asset record to hand to FontFace.
+// TEXB0002 texture metadata is decoded differently from newer TEXB blocks.
+// Bump the cache schema so previously recorded decode-failed external assets
+// are re-inspected rather than silently reusing stale descriptors.
+const SCENE_MANIFEST_VERSION: u32 = 17;
 
 /// Scene preparation is normally invoked from a React effect. Development
 /// StrictMode may invoke that effect twice, so two blocking tasks can prepare
@@ -125,6 +131,11 @@ struct SceneAsset {
     debug_previews: Vec<String>,
     #[serde(default)]
     provenance: Option<SceneAssetProvenance>,
+    /// Absolute path is exposed only for an already-resolved, local asset
+    /// root.  It avoids copying engine-owned fonts into NanoMusic's cache;
+    /// the webview reads it through Tauri's local asset protocol instead.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    resolved_path: Option<String>,
 }
 
 /// Only filesystem roots explicitly configured by the user or discovered from
@@ -581,6 +592,18 @@ fn resolved_scene_asset_roots(app: &AppHandle) -> Result<Vec<ResolvedAssetRoot>,
     }
     let mut seen = HashSet::new();
     roots.retain(|root| seen.insert(normalized_path(&root.path).to_ascii_lowercase()));
+    // The manifest may legitimately resolve a font or other non-converted
+    // asset from a locally installed WPE assets root.  Tauri's asset protocol
+    // has a separate scope from filesystem permissions, so grant that exact
+    // validated root before returning a URL to the webview.  `roots` cannot
+    // contain arbitrary paths: normalize_asset_root requires established WPE
+    // namespaces and configured roots are canonicalized first.
+    let asset_scope = app.asset_protocol_scope();
+    for root in &roots {
+        asset_scope
+            .allow_directory(&root.path, true)
+            .map_err(|error| format!("无法授权本机 Wallpaper Engine 资产目录：{error}"))?;
+    }
     Ok(roots)
 }
 
@@ -1164,6 +1187,7 @@ fn asset_kind(path: &str) -> &'static str {
         "js" | "ts" | "lua" => "script",
         "json" => "json",
         "wav" | "mp3" | "ogg" => "audio",
+        "ttf" | "otf" | "woff" | "woff2" => "font",
         _ => "other",
     }
 }
@@ -1208,6 +1232,7 @@ fn cache_external_tex(
                 texture_cache_key: Some(key),
                 debug_previews: Vec::new(),
                 provenance: None,
+                resolved_path: None,
             });
         }
     };
@@ -1275,6 +1300,7 @@ fn cache_external_tex(
         texture_cache_key: Some(key),
         debug_previews,
         provenance: None,
+        resolved_path: None,
     })
 }
 
@@ -1307,6 +1333,41 @@ fn referenced_texture_paths(dependencies: &SceneDependencies) -> Vec<(String, Ve
             }
         }
     }
+    values
+}
+
+/// Text objects may name a packaged font or an engine-owned font from the
+/// installed Wallpaper Engine assets tree.  This deliberately scans only a
+/// `font` property with a font-file extension: `systemfont_*` aliases are not
+/// file dependencies and must remain browser/system font fallbacks.
+fn referenced_scene_font_paths(scene: &Value) -> Vec<(String, Vec<String>)> {
+    fn visit(value: &Value, values: &mut Vec<(String, Vec<String>)>) {
+        match value {
+            Value::Object(object) => {
+                if let Some(font) = object.get("font").and_then(Value::as_str) {
+                    let path = font.replace('\\', "/").trim_start_matches('/').to_string();
+                    if asset_kind(&path) == "font" {
+                        if let Some((_, roles)) = values.iter_mut().find(|(existing, _)| existing.eq_ignore_ascii_case(&path)) {
+                            push_unique_string(roles, "text:font".to_string());
+                        } else {
+                            values.push((path, vec!["text:font".to_string()]));
+                        }
+                    }
+                }
+                for child in object.values() {
+                    visit(child, values);
+                }
+            }
+            Value::Array(values_to_visit) => {
+                for child in values_to_visit {
+                    visit(child, values);
+                }
+            }
+            _ => {}
+        }
+    }
+    let mut values = Vec::new();
+    visit(scene, &mut values);
     values
 }
 
@@ -2072,6 +2133,7 @@ fn build_scene_manifest(
             }),
             texture_cache_key,
             debug_previews,
+            resolved_path: None,
         });
     }
     let scene_json = find_scene_json(root, &package);
@@ -2204,6 +2266,57 @@ fn build_scene_manifest(
             source: Some(source),
             content_hash,
             message: None,
+        });
+    }
+    for (path, roles) in scene_document
+        .as_ref()
+        .map(referenced_scene_font_paths)
+        .unwrap_or_default()
+    {
+        if let Some(asset) = assets.iter().find(|asset| asset.path.eq_ignore_ascii_case(&path)) {
+            asset_resolutions.push(SceneAssetResolution {
+                path,
+                status: "resolved".to_string(),
+                roles,
+                source: asset.provenance.as_ref().map(|provenance| provenance.source.clone()),
+                content_hash: asset.texture_cache_key.clone(),
+                message: None,
+            });
+            continue;
+        }
+        let Some((source_path, source)) = resolve_external_asset(asset_roots, &path) else {
+            asset_resolutions.push(SceneAssetResolution {
+                path,
+                status: "missing".to_string(),
+                roles,
+                source: None,
+                content_hash: None,
+                message: Some("未在场景包、已发现的 Wallpaper Engine assets 或用户配置目录中找到包外字体。".to_string()),
+            });
+            continue;
+        };
+        let size = fs::metadata(&source_path).map(|metadata| metadata.len()).unwrap_or_default();
+        assets.push(SceneAsset {
+            path: path.clone(),
+            kind: "font".to_string(),
+            size,
+            texture: None,
+            texture_cache_key: None,
+            debug_previews: Vec::new(),
+            provenance: Some(SceneAssetProvenance {
+                source: source.clone(),
+                logical_path: path.clone(),
+                content_hash: None,
+            }),
+            resolved_path: Some(normalized_path(&source_path)),
+        });
+        asset_resolutions.push(SceneAssetResolution {
+            path,
+            status: "resolved".to_string(),
+            roles,
+            source: Some(source),
+            content_hash: None,
+            message: Some("已通过本机已安装的 Wallpaper Engine 资产根目录解析；不复制该字体。".to_string()),
         });
     }
     let renderable_nodes = dependencies

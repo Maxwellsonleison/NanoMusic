@@ -1,14 +1,14 @@
 import * as THREE from "three";
-import type { AudioNodeIR, BuiltinEffectIR, GroupNodeIR, ImageNodeIR, LightNodeIR, ParticleNodeIR, PuppetAnimationLayerIR, RuntimeProperty, SceneCompositeNodeIR, SceneIR, SceneDiagnostic, SolidLayerNodeIR } from "./sceneIr.ts";
-import { evaluateIrisOffset, evaluateProperty, evaluateScrollUv, evaluateSpriteSequenceFrame, isBuiltinEffectEnabled, partitionLocalShakeEffects, segmentOrderedLayerEffects } from "./sceneIr.ts";
+import type { AudioNodeIR, BuiltinEffectIR, GroupNodeIR, ImageNodeIR, LightNodeIR, ParticleNodeIR, PuppetAnimationLayerIR, RuntimeProperty, SceneCompositeNodeIR, SceneIR, SceneDiagnostic, SceneParticleEnvironmentIR, SolidLayerNodeIR } from "./sceneIr.ts";
+import { evaluateIrisOffset, evaluateProperty, evaluateSceneParticleEnvironment, evaluateScrollUv, evaluateSpriteSequenceFrame, isBuiltinEffectEnabled, partitionLocalShakeEffects, segmentOrderedLayerEffects } from "./sceneIr.ts";
 import { evaluateDynamicText } from "./sceneDynamicText.ts";
 import { captureWallClockDate, captureWallClockMilliseconds } from "./sceneCaptureClock.ts";
 import type { SceneAudioFrame } from "./sceneAudioBridge.ts";
 import { silentSceneAudioFrame } from "./sceneAudioBridge.ts";
 import { buildSceneScriptCoverageReport, SceneScriptCoreRuntime } from "./sceneScriptCore.ts";
 import type { SceneScriptCoverageReport, SceneScriptRuntimeHealthReport } from "./sceneScriptCore.ts";
-import { createSceneScriptMediaSnapshot } from "./sceneScriptCompatibility.ts";
-import type { SceneScriptMediaSnapshot } from "./sceneScriptCompatibility.ts";
+import { createSceneFrameSnapshot, createSceneScriptMediaSnapshot, isScenePackageFontPath, sceneTextCssFamily } from "./sceneScriptCompatibility.ts";
+import type { SceneFrameSnapshot, SceneScriptMediaSnapshot } from "./sceneScriptCompatibility.ts";
 import { genericImage2PuppetSurfaceBasis, inspectPuppetTrackTimeline, PUPPET_ATLAS_FLIP_Y, parsePuppetModel, samplePuppetTrack, samplePuppetTrackFrames } from "./scenePuppet.ts";
 import type { PuppetAnimation, PuppetAnimationEvent, PuppetModel } from "./scenePuppet.ts";
 import { advancePuppetLayerClock, composePuppetAttachmentLocal, createPuppetBindPose, puppetEulerToQuaternion, setPuppetLayerClockPlayback } from "./scenePuppetPose.ts";
@@ -766,6 +766,7 @@ export class SceneRuntime {
   private colorPassPixels = 0;
   private designSize: [number, number] = [1920, 1080];
   private ambientColor: [number, number, number] = [0, 0, 0];
+  private particleEnvironment: SceneParticleEnvironmentIR | undefined;
   private width = 1;
   private height = 1;
   private debug = false;
@@ -799,6 +800,8 @@ export class SceneRuntime {
   private audioIntensity = 1;
   private audioFrame = silentSceneAudioFrame();
   private userPropertyValues: Record<string, unknown> = {};
+  /** Owned host input, captured once at the start of applyFrame(). */
+  private frameSnapshot: SceneFrameSnapshot = createSceneFrameSnapshot({ audio: silentSceneAudioFrame() });
   /**
    * The legacy composition adapter implements the verified LUT profile with
    * its own material.  Retain that pass's compiler-owned visibility contract
@@ -976,6 +979,7 @@ export class SceneRuntime {
     this.recordLifecycle("load-start", undefined, `${ir.nodes.length} IR nodes`);
     this.designSize = ir.designSize;
     this.ambientColor = ir.ambientColor;
+    this.particleEnvironment = ir.particleEnvironment;
     this.userPropertyValues = { ...ir.userPropertyValues };
     this.legacyLutPassByNode.clear();
     this.scene.background = ir.clearColor[3] > 0
@@ -1481,6 +1485,17 @@ export class SceneRuntime {
           texture.magFilter = THREE.LinearFilter;
           texture.generateMipmaps = false;
           this.textures.add(texture);
+          const fontInfo = texture.userData.sceneTextFont as { requestedPath?: unknown; status?: unknown } | undefined;
+          if (fontInfo?.status === "loaded") {
+            this.recordLifecycle("text-font-ready", node.id, String(fontInfo.requestedPath ?? "package font"));
+          } else if (fontInfo?.status === "missing-artifact" || fontInfo?.status === "load-failed") {
+            diagnostics.push({
+              code: "TextFontFallback",
+              severity: "warning",
+              nodeId: node.id,
+              message: `文本节点 ${node.name ?? node.id} 的包内字体 ${fontInfo.requestedPath} ${fontInfo.status === "missing-artifact" ? "未生成可加载资产" : "加载失败"}；已使用系统字体回退。`,
+            });
+          }
         } catch (error) {
           diagnostics.push({ code: "TextRasterFailed", severity: "warning", nodeId: node.id, message: `文本节点 ${node.name ?? node.id} 栅格化失败：${String(error)}` });
           continue;
@@ -3098,6 +3113,11 @@ export class SceneRuntime {
     return this.userPropertyValues;
   }
 
+  /** Last committed host input; useful for acceptance diagnostics. */
+  get sceneFrameSnapshot(): SceneFrameSnapshot {
+    return this.frameSnapshot;
+  }
+
   /** Evaluated light inputs, exposed to capture reports and the next WPE ABI
    * stage. This is data, not a claim that every material already shades it. */
   get lightInputSnapshot() {
@@ -3817,8 +3837,32 @@ export class SceneRuntime {
   };
 
   private applyFrame(deltaSeconds = 0) {
+    this.frameSnapshot = createSceneFrameSnapshot({
+      runtimeSeconds: this.elapsedSeconds,
+      deltaSeconds,
+      audioIntensity: this.audioIntensity,
+      canvasSize: this.designSize,
+      cursorScreenPosition: [this.pointerScreen.x, this.pointerScreen.y],
+      cursorWorldPosition: [this.pointerWorld.x, this.pointerWorld.y, this.pointerWorld.z],
+      audio: this.audioFrame,
+      media: this.mediaSnapshot,
+      userProperties: this.userPropertyValues,
+    });
+    // Keep legacy fields synchronized with the owned values while all runtime
+    // consumers are migrated to the frame contract.  This prevents live
+    // analyser/media mutation half-way through a render without changing the
+    // established rendering semantics in this foundational step.
+    this.audioFrame = this.frameSnapshot.audio as SceneAudioFrame;
+    this.userPropertyValues = { ...this.frameSnapshot.userProperties };
+    this.mediaSnapshot = this.frameSnapshot.media;
     this.syncSceneScriptNodeHosts();
-    this.scriptCore.advance(this.elapsedSeconds, this.sceneWallClockDate(), this.audioFrame, this.audioIntensity, deltaSeconds);
+    this.scriptCore.advance(
+      this.frameSnapshot.runtimeSeconds,
+      this.sceneWallClockDate(),
+      this.frameSnapshot.audio,
+      this.frameSnapshot.audioIntensity,
+      this.frameSnapshot.deltaSeconds,
+    );
     for (const runtimeGroup of this.groupNodes.values()) {
       const { source } = runtimeGroup;
       const position = evaluateProperty(source.position, this.elapsedSeconds, this.userPropertyValues);
@@ -4561,6 +4605,9 @@ export class SceneRuntime {
 
   private updateParticles(deltaSeconds: number, onlyNode?: RuntimeParticleNode) {
     const motionRate = 1 + this.audioIntensity * this.audioFrame.energy * 0.12;
+    const environment = this.particleEnvironment
+      ? evaluateSceneParticleEnvironment(this.particleEnvironment, this.elapsedSeconds, this.userPropertyValues)
+      : { gravity: [0, 0, 0] as [number, number, number], wind: [0, 0, 0] as [number, number, number] };
     const nodes: Iterable<RuntimeParticleNode> = onlyNode ? [onlyNode] : this.particleNodes.values();
     for (const node of nodes) {
       const { preset } = node.source;
@@ -4620,7 +4667,8 @@ export class SceneRuntime {
               deltaSeconds,
             );
           }
-          node.velocities[offset + axis] = (node.velocities[offset + axis] + preset.gravity[axis] * deltaSeconds) * dragFactor;
+          const acceleration = preset.gravity[axis] + environment.gravity[axis] + environment.wind[axis];
+          node.velocities[offset + axis] = (node.velocities[offset + axis] + acceleration * deltaSeconds) * dragFactor;
           node.basePositions[offset + axis] += node.velocities[offset + axis] * deltaSeconds * motionRate;
           const oscillation = preset.oscillation
             ? Math.sin(age * node.frequencies[index] * Math.PI * 2 + node.phases[index]) * node.oscillationScales[index] * preset.oscillation.mask[axis]
@@ -4761,25 +4809,32 @@ async function createRasterTextTexture(node: ImageNodeIR, fontArtifact?: Texture
   const canvas = document.createElement("canvas");
   canvas.width = width;
   canvas.height = height;
-  const family = `NanoSceneText${node.id.replace(/[^a-zA-Z0-9_-]/g, "")}`;
-  if (fontArtifact && typeof FontFace !== "undefined") {
+  const family = sceneTextCssFamily(node.rasterText.fontPath, node.id);
+  const packageFont = isScenePackageFontPath(node.rasterText.fontPath);
+  let fontStatus: "system" | "loaded" | "missing-artifact" | "load-failed" = packageFont ? "missing-artifact" : "system";
+  if (packageFont && fontArtifact && typeof FontFace !== "undefined") {
     try {
       const font = new FontFace(family, `url("${fontArtifact.url}")`);
       await font.load();
       document.fonts.add(font);
+      fontStatus = "loaded";
     } catch {
-      // Font loading is optional; Canvas falls back to the local CJK/system stack.
+      // Canvas falls back to the local CJK/system stack, but the status is
+      // retained on the texture so reports do not claim package-font parity.
+      fontStatus = "load-failed";
     }
   }
   drawRasterTextCanvas(node, canvas, value);
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.name = `scene-text-${node.id}`;
+  texture.userData.sceneTextFont = { requestedPath: node.rasterText.fontPath, status: fontStatus };
   return texture;
 }
 
 function drawRasterTextCanvas(node: ImageNodeIR, canvas: HTMLCanvasElement, value: string) {
   if (!node.rasterText) throw new Error("缺少文本栅格描述。");
+  const rasterText = node.rasterText;
   const context = canvas.getContext("2d");
   if (!context) throw new Error("无法创建文本 Canvas 2D 上下文。");
   const safeWidth = Math.max(1, Math.min(16_384, node.size[0]));
@@ -4787,25 +4842,43 @@ function drawRasterTextCanvas(node: ImageNodeIR, canvas: HTMLCanvasElement, valu
   const rasterScale = Math.min(1, 2048 / Math.max(safeWidth, safeHeight));
   const width = canvas.width;
   const height = canvas.height;
-  const family = `NanoSceneText${node.id.replace(/[^a-zA-Z0-9_-]/g, "")}`;
-  const fontSize = Math.max(1, node.rasterText.pointSize * rasterScale);
-  const lineHeight = fontSize * 1.2;
+  const family = sceneTextCssFamily(rasterText.fontPath, node.id);
+  const fontSize = Math.max(1, rasterText.pointSize * rasterScale);
+  const letterSpacing = rasterText.spacing[0] * rasterScale;
+  const lineHeight = Math.max(1, fontSize * 1.2 + rasterText.spacing[1] * rasterScale);
   const lines = value.slice(0, 8192).split(/\r?\n/).slice(0, 256);
-  const paddingX = node.rasterText.padding[0] * rasterScale;
-  const paddingY = node.rasterText.padding[1] * rasterScale;
+  const paddingX = rasterText.padding[0] * rasterScale;
+  const paddingY = rasterText.padding[1] * rasterScale;
   const contentHeight = lines.length * lineHeight;
-  const firstCenterY = node.rasterText.verticalAlign === "top"
+  const firstCenterY = rasterText.verticalAlign === "top"
     ? paddingY + lineHeight / 2
-    : node.rasterText.verticalAlign === "bottom"
+    : rasterText.verticalAlign === "bottom"
       ? height - paddingY - contentHeight + lineHeight / 2
       : (height - contentHeight) / 2 + lineHeight / 2;
   context.clearRect(0, 0, width, height);
   context.fillStyle = "#ffffff";
   context.font = `${fontSize}px "${family}", "Microsoft YaHei", "PingFang SC", sans-serif`;
   context.textBaseline = "middle";
-  context.textAlign = node.rasterText.horizontalAlign;
-  const x = node.rasterText.horizontalAlign === "left" ? paddingX : node.rasterText.horizontalAlign === "right" ? width - paddingX : width / 2;
-  lines.forEach((line, index) => context.fillText(line, x, firstCenterY + index * lineHeight, Math.max(1, width - paddingX * 2)));
+  const maximumWidth = Math.max(1, width - paddingX * 2);
+  const drawLine = (line: string, baselineY: number) => {
+    if (Math.abs(letterSpacing) < 0.001 || line.length < 2) {
+      context.textAlign = rasterText.horizontalAlign;
+      const x = rasterText.horizontalAlign === "left" ? paddingX : rasterText.horizontalAlign === "right" ? width - paddingX : width / 2;
+      context.fillText(line, x, baselineY, maximumWidth);
+      return;
+    }
+    const glyphs = Array.from(line);
+    const rawWidth = glyphs.reduce((total, glyph) => total + context.measureText(glyph).width, 0) + letterSpacing * (glyphs.length - 1);
+    let x = rasterText.horizontalAlign === "left" ? paddingX
+      : rasterText.horizontalAlign === "right" ? width - paddingX - rawWidth
+        : (width - rawWidth) / 2;
+    context.textAlign = "left";
+    for (const glyph of glyphs) {
+      context.fillText(glyph, x, baselineY, maximumWidth);
+      x += context.measureText(glyph).width + letterSpacing;
+    }
+  };
+  lines.forEach((line, index) => drawLine(line, firstCenterY + index * lineHeight));
 }
 
 function createShakeMaterial(
