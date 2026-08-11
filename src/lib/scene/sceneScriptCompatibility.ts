@@ -1,5 +1,5 @@
 import type { SceneAudioFrame } from "./sceneAudioBridge.ts";
-import type { SceneScriptInventory } from "./sceneScriptInventory.ts";
+import type { SceneScriptBindingInventory, SceneScriptInventory } from "./sceneScriptInventory.ts";
 
 export type SceneScriptMediaLine = { timeSeconds: number; text: string };
 export type SceneScriptMediaSnapshot = {
@@ -181,7 +181,19 @@ export function createSceneFrameSnapshot(input: {
 
 type ValidatedBindingValue = { value: number | boolean | string | number[] } | { reason: string };
 
-function validateBindingValue(targetProperty: string, value: unknown): ValidatedBindingValue {
+/**
+ * A script attached to a material override owns exactly one scalar uniform
+ * source.  This is not a broad "write any layer field" exception: only the
+ * serialized `effects[i].passes[j].constantshadervalues.<identifier>` shape
+ * may use it, and the value still has to satisfy the same finite bound as
+ * ordinary numeric layer properties.
+ */
+function isEffectPassScalarConstant(binding: Pick<SceneScriptBindingInventory, "bindingPath">) {
+  return /^effects\[\d+\]\.passes\[\d+\]\.constantshadervalues\.[A-Za-z_$][\w$]*$/.test(binding.bindingPath);
+}
+
+function validateBindingValue(binding: Pick<SceneScriptBindingInventory, "bindingPath" | "targetProperty">, value: unknown): ValidatedBindingValue {
+  const { targetProperty } = binding;
   if (targetProperty === "text") {
     if (typeof value !== "string") return { reason: "text mutation must be a string" } as const;
     if (value.length > MAX_TEXT_LENGTH) return { reason: `text mutation exceeds ${MAX_TEXT_LENGTH} characters` } as const;
@@ -194,6 +206,11 @@ function validateBindingValue(targetProperty: string, value: unknown): Validated
     return typeof value === "number" && Number.isFinite(value) && Math.abs(value) <= MAX_ABSOLUTE_NUMBER
       ? { value } as const
       : { reason: `${targetProperty} mutation must be a bounded finite number` } as const;
+  }
+  if (isEffectPassScalarConstant(binding)) {
+    return typeof value === "number" && Number.isFinite(value) && Math.abs(value) <= MAX_ABSOLUTE_NUMBER
+      ? { value } as const
+      : { reason: `effect constant ${targetProperty} mutation must be a bounded finite number` } as const;
   }
   if (VECTOR_PROPERTIES.has(targetProperty)) {
     if (!Array.isArray(value) || value.length < 2 || value.length > 4 || !value.every((item) => typeof item === "number" && Number.isFinite(item) && Math.abs(item) <= MAX_ABSOLUTE_NUMBER)) {
@@ -223,7 +240,7 @@ export function validateSceneScriptMutations(inventory: SceneScriptInventory, ca
       rejected.push({ index, bindingId: binding.id, reason: "rejected bindings cannot emit mutations" });
       return;
     }
-    const result = validateBindingValue(binding.targetProperty, candidate.value);
+    const result = validateBindingValue(binding, candidate.value);
     if ("reason" in result) {
       rejected.push({ index, bindingId: binding.id, reason: result.reason });
       return;

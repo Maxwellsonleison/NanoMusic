@@ -11,6 +11,7 @@ import type { PuppetPlaybackMode, TextureArtifact } from "./sceneRuntime.ts";
 import { readNativeMaterialShaderWitnesses } from "./sceneNativeMaterialWitness.ts";
 import { findSceneLightingCandidates } from "./sceneLightingCandidate.ts";
 import { isScenePackageFontPath } from "./sceneScriptCompatibility.ts";
+import { constantSceneAudioFrame } from "./sceneAudioBridge.ts";
 
 /**
  * B3a acceptance capture (see doc/WallpaperEngine_Scene_B3a_Acceptance.md).
@@ -110,6 +111,18 @@ function pixelsToPng(pixels: Uint8Array, width: number, height: number): Uint8Ar
   }
   sourceContext.putImageData(image, 0, 0);
   context.drawImage(source, 0, 0, canvas.width, canvas.height);
+  return dataUrlToBytes(canvas.toDataURL("image/png"));
+}
+
+/** Canvas ImageData is already top-down, unlike WebGL render-target readback. */
+function canvasPixelsToPng(pixels: Uint8Array, width: number, height: number): Uint8Array {
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const context = canvas.getContext("2d")!;
+  const image = context.createImageData(width, height);
+  image.data.set(pixels);
+  context.putImageData(image, 0, 0);
   return dataUrlToBytes(canvas.toDataURL("image/png"));
 }
 
@@ -221,7 +234,20 @@ export type AcceptanceOptions = {
    * a renderer fallback or mutating the authored scene.
    */
   puppetPlaybackMode?: PuppetPlaybackMode;
+  /**
+   * Optional deterministic flat spectrum for exercising audio-reactive
+   * layers. Omit it for the normal silent/static acceptance baseline.
+   */
+  audioFixture?: { level?: number };
 };
+
+function applyAcceptanceAudioFixture(runtime: SceneRuntime, fixture: AcceptanceOptions["audioFixture"]) {
+  if (!fixture) return undefined;
+  const level = Math.min(1, Math.max(0, Number.isFinite(fixture.level) ? Number(fixture.level) : 0.5));
+  const frame = constantSceneAudioFrame(level);
+  runtime.setAudioProvider(() => frame);
+  return { kind: "constant-spectrum", level };
+}
 
 /**
  * LightingV1 is deliberately captured outside the normal B3 acceptance set.
@@ -482,6 +508,13 @@ async function captureTimeSeries(
           const safeName = dump.resourceId.replace(/[^a-zA-Z0-9_-]/g, "_").slice(-96);
           files.push(await saveArtifact(sceneId, `${prefix}_t${t}_pass_${safeName}.png`, pixelsToPng(dump.pixels, dump.width, dump.height)));
         }
+        // Text buffers are external Canvas textures rather than graph FBOs.
+        // Export selected sources beside their consuming passes so the two
+        // stages can be compared without guessing about glyph availability.
+        for (const dump of runtime.dumpRasterTextSources(dumpNodeIds)) {
+          const safeName = dump.resourceId.replace(/[^a-zA-Z0-9_-]/g, "_").slice(-96);
+          files.push(await saveArtifact(sceneId, `${prefix}_t${t}_source_${safeName}.png`, canvasPixelsToPng(dump.pixels, dump.width, dump.height)));
+        }
       }
       const status = runtime.graphBackendStatus();
       const probe = status?.passStates?.find((state) => state.passId === "<present-probe>");
@@ -591,6 +624,7 @@ async function renderVariant(
   dumpResourcePrefixes?: readonly string[],
   timePoints?: readonly number[],
   dumpPassTimes?: readonly number[],
+  audioFixture?: AcceptanceOptions["audioFixture"],
 ): Promise<{ backendAccepted: boolean; status?: ReturnType<SceneRuntime["graphBackendStatus"]>; graph: ReturnType<typeof compileRenderGraph> }> {
   const projectProperties = withPropertyOverrides(prepared, overrides);
   const ir = parseSceneIr(prepared.scene, prepared.manifest, prepared.particlePresets, projectProperties);
@@ -602,6 +636,7 @@ async function renderVariant(
   try {
     runtime.resize(CAPTURE_WIDTH, CAPTURE_HEIGHT);
     await runtime.load(ir, buildArtifacts(prepared), graph);
+    const appliedAudioFixture = applyAcceptanceAudioFixture(runtime, audioFixture);
     runtime.setPuppetPlaybackMode(puppetPlaybackMode ?? "full");
     // Probe recording is independent of PNG export: every variant gets the
     // same per-pass execution-time probes as the default run.
@@ -635,6 +670,7 @@ async function renderVariant(
       variant: prefix,
       propertyOverrides: overrides,
       puppetPlaybackMode: runtime.puppetPlaybackModeSnapshot,
+      audioFixture: appliedAudioFixture ?? "silent",
       captureWallClock: new Date(DEFAULT_ACCEPTANCE_WALL_CLOCK_EPOCH_MS).toISOString(),
       effectiveUserPropertyValues: runtime.userPropertySnapshot,
       assetResolution: prepared.manifest.assetResolutions ?? [],
@@ -681,6 +717,7 @@ async function captureScene(directory: string, onProgress: (message: string) => 
   try {
     runtime.resize(CAPTURE_WIDTH, CAPTURE_HEIGHT);
     const loadResult = await runtime.load(ir, buildArtifacts(prepared), graph);
+    const appliedAudioFixture = applyAcceptanceAudioFixture(runtime, options?.audioFixture);
     runtime.setPuppetPlaybackMode(options?.puppetPlaybackMode ?? "full");
     runtime.setLegacyCompositionDumpRecording(dumpPasses, options?.dumpNodeIds);
     // Legacy capture.
@@ -735,6 +772,7 @@ async function captureScene(directory: string, onProgress: (message: string) => 
           options?.dumpResourcePrefixes,
           options?.timePoints,
           options?.dumpPassTimes,
+          options?.audioFixture,
         );
         variantSummaries.push({
           suffix: variant.suffix,
@@ -757,6 +795,7 @@ async function captureScene(directory: string, onProgress: (message: string) => 
       // pinned only for t=0/1/5/10 acceptance seeks, so clock widgets cannot
       // make a repeated t=0 differ merely because the real second advanced.
       captureWallClock: new Date(DEFAULT_ACCEPTANCE_WALL_CLOCK_EPOCH_MS).toISOString(),
+      audioFixture: appliedAudioFixture ?? "silent",
       puppetPlaybackMode: runtime.puppetPlaybackModeSnapshot,
       backend: {
         requested: "resource-graph",

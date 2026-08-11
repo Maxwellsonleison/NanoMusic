@@ -35,6 +35,28 @@ test("rejects mutations emitted by a rejected script binding", () => {
   assert.match(batch.rejected[0].reason, /rejected bindings/);
 });
 
+test("permits only finite scalar updates for authored effect-pass constants", () => {
+  const inventory = scanSceneScriptInventory({ objects: [{
+    id: 393,
+    effects: [{ passes: [{ constantshadervalues: {
+      distance: { value: -12, script: "export function update() { return -1.9; }" },
+    } }] }],
+    arbitrary: { value: 1, script: "export function update() { return 2; }" },
+  }] });
+  const distance = inventory.bindings.find((binding) => binding.bindingPath === "effects[0].passes[0].constantshadervalues.distance");
+  const arbitrary = inventory.bindings.find((binding) => binding.targetProperty === "arbitrary");
+  assert.ok(distance && arbitrary);
+  const batch = validateSceneScriptMutations(inventory, [
+    { bindingId: distance.id, value: -1.93601 },
+    { bindingId: distance.id, value: Number.NaN },
+    { bindingId: arbitrary.id, value: 2 },
+  ]);
+  assert.deepEqual(batch.accepted.map((mutation) => mutation.value), [-1.93601]);
+  assert.equal(batch.rejected.length, 2);
+  assert.match(batch.rejected[0].reason, /effect constant/);
+  assert.match(batch.rejected[1].reason, /not writable/);
+});
+
 test("builds a bounded NanoMusic media snapshot for the future SceneScript host adapter", () => {
   const snapshot = createSceneScriptMediaSnapshot({
     title: "Track",

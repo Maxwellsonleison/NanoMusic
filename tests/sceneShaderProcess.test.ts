@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import test from "node:test";
 
-import { processWpeShader, reconcileWpeVaryingAbi, stripGlslComments, WPE_ENGINE_HEADERS, wpeSamplerBindings } from "../src/lib/scene/sceneShaderProcess.ts";
+import { harvestWpeCombos, processWpeShader, reconcileWpeVaryingAbi, resolveWpeComboRequirements, stripGlslComments, WPE_ENGINE_HEADERS, wpeSamplerBindings } from "../src/lib/scene/sceneShaderProcess.ts";
 
 const FIXTURES_ROOT = path.resolve("tests/.scene-fixtures");
 
@@ -57,6 +57,23 @@ const fixtureShaders = collectFixtureShaders();
 test("fixture inventory covers all eight packages", () => {
   assert.equal(fixtureShaders.length, 170, `expected 170 fixture shaders, found ${fixtureShaders.length}`);
   assert.equal(new Set(fixtureShaders.map((shader) => shader.fixture)).size, 8);
+});
+
+test("an explicitly authored dependent combo enables its declared parent requirement", () => {
+  const combos = harvestWpeCombos([
+    '// [COMBO] {"combo":"COMPAT","type":"options","default":0}',
+    '// [COMBO] {"combo":"STRATEGY","type":"options","default":0,"require":{"COMPAT":1}}',
+  ].join("\n"));
+  assert.deepEqual(combos.find((combo) => combo.name === "STRATEGY")?.requires, { COMPAT: 1 });
+  assert.deepEqual(
+    resolveWpeComboRequirements(combos, { COMPAT: 0, STRATEGY: 0 }, { STRATEGY: 1 }),
+    { COMPAT: 1, STRATEGY: 1 },
+  );
+  assert.deepEqual(
+    resolveWpeComboRequirements(combos, { COMPAT: 0, STRATEGY: 0 }, { COMPAT: 0, STRATEGY: 1 }),
+    { COMPAT: 0, STRATEGY: 1 },
+    "an explicit parent setting always wins over an inferred UI dependency",
+  );
 });
 
 test("every fixture shader converts to GLSL 300 es without leftover desktop syntax", () => {

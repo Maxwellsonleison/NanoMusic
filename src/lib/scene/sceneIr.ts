@@ -597,6 +597,17 @@ function runtimeProperty<T>(value: unknown, fallback: T, decode: (value: unknown
   return { kind: "constant", value: defaultValue };
 }
 
+/**
+ * Effect-pass constant overrides use the same serialized property shape as
+ * layer properties, but they do not belong to a built-in effect IR.  Keep the
+ * conversion here so the render graph can register them with SceneScriptCore
+ * without inventing a second script evaluator in the GPU backend.
+ */
+export function materialConstantRuntimeProperty(value: unknown): RuntimeProperty<number> | undefined {
+  if (!isRecord(value) || typeof value.script !== "string") return undefined;
+  return runtimeProperty(value, finite(value.value, 0), (candidate, fallback) => finite(candidate, fallback));
+}
+
 function parseTimeline<T>(source: unknown, fallback: T, decode: (value: unknown, fallback: T) => T): TimelineTrack<T>[] {
   if (source === undefined || source === null) return [];
   const componentTrack = parseComponentTimeline(source, fallback, decode);

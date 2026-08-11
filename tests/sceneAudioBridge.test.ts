@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { evaluateWpeAudioConstant, SceneAudioBridge, silentSceneAudioFrame, wpeAudioConstantKind, wpeAudioSpectrum } from "../src/lib/scene/sceneAudioBridge.ts";
+import { constantSceneAudioFrame, evaluateWpeAudioConstant, SceneAudioBridge, silentSceneAudioFrame, wpeAudioConstantKind, wpeAudioSpectrum } from "../src/lib/scene/sceneAudioBridge.ts";
 import type { AnalysisFrame } from "../src/types.ts";
 
 function analysis(fill: (frequency: Uint8Array) => void): AnalysisFrame {
@@ -71,6 +71,15 @@ test("adapts player bands to the WPE 16/32/64 spectrum ABI", () => {
   assert.equal(spectrum32.length, 32);
   assert.ok(spectrum16[0]! < spectrum16[15]!);
   assert.ok(spectrum32[0]! < spectrum32[31]!);
+});
+
+test("creates a stable non-silent frame for deterministic audio-gated acceptance", () => {
+  const frame = constantSceneAudioFrame(0.42);
+  assert.equal(frame.left.length, 64);
+  assert.equal(frame.right.length, 64);
+  assert.ok(frame.left.every((value) => value === Math.fround(0.42)));
+  assert.equal(frame.energy, 0.42);
+  assert.equal(frame.beat, 0);
 });
 
 test("interprets only audited audio gate and response scripts", () => {

@@ -5,7 +5,7 @@ import type { RuntimeProperty } from "./sceneIr";
 import type { RenderExecutionEvent, RenderPassAdapter, SceneRenderExecutor } from "./sceneRenderExecutor.ts";
 import type { RenderGraphIR, RenderPassIR, RenderResourceIR } from "./sceneRenderGraph.ts";
 import { createGraphRenderTarget } from "./sceneColorBoundary.ts";
-import { harvestWpeCombos, processWpeShader, reconcileWpeVaryingAbi, WPE_COMMON_BLENDING_H } from "./sceneShaderProcess.ts";
+import { harvestWpeCombos, processWpeShader, reconcileWpeVaryingAbi, resolveWpeComboRequirements, WPE_COMMON_BLENDING_H } from "./sceneShaderProcess.ts";
 import type { WpeUniformBinding } from "./sceneShaderProcess.ts";
 import { evaluateWpeAudioConstant, silentSceneAudioFrame, wpeAudioSpectrum } from "./sceneAudioBridge.ts";
 import type { SceneAudioFrame, WpeAudioConstantState } from "./sceneAudioBridge.ts";
@@ -48,6 +48,60 @@ export function wpeEffectQuadPointToThreeUv(value: unknown): unknown {
 export const GRAPH_BACKEND_PASS_KINDS = new Set(["copy", "base-texture", "tint", "opacity", "solid-color", "final-composite", "color-blend", "particle-sprite", "particle-refract", "lut-color-grade", "scene-capture", "wpe-shader", "refraction", "water-flow", "perspective", "procedural-worley", "multi-stage-wave", "iris", "opacity-effect", "pulse", "spin", "fisheye", "uv-displacement", "water-ripple", "scroll", "shake", "effect-compose", "color-convert"]);
 
 /**
+ * Native WPE LUTs are sampled as ordinary RGBA8_UNORM lookup tables, rather
+ * than as sRGB colour images.  RenderDoc capture of lut_loader confirms a
+ * ClampEdge, 8x-anisotropic sampler over a 512x512 RGBA8_UNORM texture.
+ * Keeping the table in raw encoded space is essential: Three's SRGBColorSpace
+ * would decode each table entry before the LUT shader interpolates it.
+ */
+export function configureWpeLutTexture(texture: THREE.Texture, maxAnisotropy = 8): void {
+  texture.flipY = false;
+  texture.colorSpace = THREE.NoColorSpace;
+  texture.wrapS = THREE.ClampToEdgeWrapping;
+  texture.wrapT = THREE.ClampToEdgeWrapping;
+  texture.minFilter = THREE.LinearFilter;
+  texture.magFilter = THREE.LinearFilter;
+  texture.anisotropy = Math.max(1, Math.min(8, maxAnisotropy));
+  texture.generateMipmaps = false;
+  texture.needsUpdate = true;
+}
+
+/**
+ * Wallpaper Engine exposes texture resolution as
+ * `(logicalWidth, logicalHeight, physicalWidth, physicalHeight)`.
+ *
+ * Most textures have identical logical and physical dimensions, modulo the
+ * IR sampler UV scale.  Raster text is different: it may use a denser Canvas
+ * backing store so small glyphs survive a later polar/projective remap.  Its
+ * `sceneTextLogicalSize` is the authored WPE buffer size and must remain the
+ * value consumed by layout shaders such as circular_text; only `.zw` reflects
+ * the supersampled physical storage.
+ */
+export function wpeTextureResolution(
+  texture: Pick<THREE.Texture, "image" | "width" | "height" | "userData"> | undefined,
+  uvScale: readonly [number, number] = [1, 1],
+): [number, number, number, number] {
+  const image = texture?.image as { width?: number; height?: number } | undefined;
+  const physicalWidth = Math.max(1, image?.width ?? texture?.width ?? 1);
+  const physicalHeight = Math.max(1, image?.height ?? texture?.height ?? 1);
+  const logicalSize = readSceneTextLogicalSize(texture?.userData);
+  const logicalWidth = logicalSize?.[0] ?? physicalWidth * uvScale[0];
+  const logicalHeight = logicalSize?.[1] ?? physicalHeight * uvScale[1];
+  return [logicalWidth, logicalHeight, physicalWidth, physicalHeight];
+}
+
+function readSceneTextLogicalSize(value: unknown): [number, number] | undefined {
+  if (!value || typeof value !== "object") return undefined;
+  const candidate = (value as Record<string, unknown>).sceneTextLogicalSize;
+  if (!Array.isArray(candidate) || candidate.length !== 2) return undefined;
+  const width = Number(candidate[0]);
+  const height = Number(candidate[1]);
+  return Number.isFinite(width) && width > 0 && Number.isFinite(height) && height > 0
+    ? [width, height]
+    : undefined;
+}
+
+/**
  * Raster scale for graph-owned design-space targets before their final
  * cover-fit presentation.  The larger axis ratio is required: only the
  * opposite (overhanging) axis is cropped, while the visible axis must never
@@ -66,6 +120,18 @@ export function graphTargetRenderScale(
       outputHeight / Math.max(1, designHeight),
     ),
   );
+}
+
+/**
+ * The presentation SceneColor is allowed to follow the output viewport, but
+ * an authored intermediate target is not.  WPE allocates a node/effect FBO at
+ * its declared size (for example circular_text's 2000x2000 target) and only
+ * scales when that finished layer is composed into the scene.  Applying the
+ * scene cover-fit scale to every resource loses detail before polar,
+ * perspective and blur passes have run.
+ */
+export function graphResourceRenderScale(resource: Pick<RenderResourceIR, "kind">, sceneOutputScale: number): number {
+  return resource.kind === "scene-output" ? sceneOutputScale : 1;
 }
 
 /**
@@ -198,19 +264,39 @@ export function wpeEngineUniformFallback(name: string): number | undefined {
 }
 
 /**
- * Wallpaper Engine serializes certain normalized editor sliders as integer
- * percentages (for example a shader range [-1, 1] with an authored -12).
- * The native property bridge supplies -0.12 to GLSL. Apply this only when the
- * shader declares a compact normalized range; pixel/count/speed controls keep
- * their literal values.
+ * Serialized scene values are not universally expressed in a shader
+ * uniform's editor range.  In particular, the WPE circular-text material
+ * stores its centre-distance in the legacy layout unit (six serialized units
+ * per shader unit).  A native D3D capture witnesses scene value -12 becoming
+ * the script base value -2, then the material's audio script producing the
+ * observed -1.936 uniform.  The shader annotation range is presentation
+ * metadata, so treating every compact range as a percentage corrupts this
+ * and other material ABIs.
+ *
+ * Keep this mapping on the uniform interface, never on a scene/effect ID.
+ * Unknown scalar interfaces preserve their authored runtime number until
+ * they have an equally explicit material ABI witness.
  */
-export function normalizeWpePercentRange(value: unknown, range: readonly [number, number] | undefined): unknown {
-  if (typeof value !== "number" || !Number.isFinite(value) || !range) return value;
-  const [minimum, maximum] = range;
-  const compact = Math.max(Math.abs(minimum), Math.abs(maximum));
-  if (!(compact > 0 && compact <= 2) || (value >= minimum && value <= maximum)) return value;
-  const normalized = value / 100;
-  return normalized >= minimum && normalized <= maximum ? normalized : value;
+export type WpeScalarValueEncoding = "literal" | "legacy-center-distance";
+
+export function wpeScalarValueEncoding(uniform: Pick<WpeUniformBinding, "name" | "property">): WpeScalarValueEncoding {
+  return uniform.name === "u_CenterDistance" && uniform.property === "distance"
+    ? "legacy-center-distance"
+    : "literal";
+}
+
+export function normalizeWpeScalarValue(value: unknown, uniform: Pick<WpeUniformBinding, "name" | "property">): unknown {
+  if (typeof value !== "number" || !Number.isFinite(value)) return value;
+  return wpeScalarValueEncoding(uniform) === "legacy-center-distance" ? value / 6 : value;
+}
+
+/**
+ * Backwards-compatible public helper retained for consumers that merely need
+ * to validate that a compact range does not imply a percent encoding.  Range
+ * metadata alone deliberately performs no conversion.
+ */
+export function normalizeWpePercentRange(value: unknown, _range: readonly [number, number] | undefined): unknown {
+  return value;
 }
 
 /**
@@ -374,9 +460,18 @@ type WpeExecutionResult = {
   bindings: {
     samplers: Record<string, Record<string, unknown> | undefined>;
     uniforms: Record<string, unknown>;
+    /** Runtime trace for script-backed Effect constants. */
+    materialScripts: Record<string, Record<string, unknown>>;
     /** Effective compile-time permutation, retained for acceptance evidence. */
     combos: Record<string, number>;
   };
+};
+
+type EvaluatedWpePassConstant = {
+  value: unknown;
+  /** Value after the property/Script VM but before legacy compact-range ABI. */
+  preNormalizationValue: unknown;
+  source: "runtime-property" | "legacy-audio-adapter" | "authored-constant";
 };
 
 /**
@@ -430,6 +525,35 @@ export function isEmbeddedAudioMutedScript(value: unknown): boolean {
   return typeof script === "string"
     && /\bregisterAudioBuffers\s*\(/.test(script)
     && /\breturn\s+oldState\s*\?[^:;]+:\s*0\s*;/.test(script);
+}
+
+/**
+ * Convert a layer MVP from the design-sized scene accumulator into the
+ * viewport that receives the centred cover crop at present time. Keeping
+ * this explicit makes native RenderDoc captures and graph traces comparable
+ * without changing the layer draw itself.
+ */
+export function wpeLayerMvpAtPresent(
+  designMvp: THREE.Matrix4,
+  presentUvScale: readonly [number, number],
+): THREE.Matrix4 {
+  const [scaleX, scaleY] = presentUvScale;
+  return new THREE.Matrix4()
+    .makeScale(1 / Math.max(scaleX, Number.EPSILON), 1 / Math.max(scaleY, Number.EPSILON), 1)
+    .multiply(designMvp);
+}
+
+function matrixTrace(matrix: THREE.Matrix4): { columnMajor: number[]; rows: number[][] } {
+  const elements = matrix.elements.map((value) => Math.round(value * 1_000_000) / 1_000_000);
+  return {
+    columnMajor: elements,
+    rows: [
+      [elements[0]!, elements[4]!, elements[8]!, elements[12]!],
+      [elements[1]!, elements[5]!, elements[9]!, elements[13]!],
+      [elements[2]!, elements[6]!, elements[10]!, elements[14]!],
+      [elements[3]!, elements[7]!, elements[11]!, elements[15]!],
+    ],
+  };
 }
 
 /**
@@ -677,6 +801,9 @@ export class ResourceGraphBackend {
    * coordinates remain unchanged, so this is a raster-resolution decision,
    * not a change to authored layout or WPE effect constants. */
   private targetRenderScale = 1;
+  /** Current centred cover window, captured before graph execution so a
+   * terminal WPE layer can emit an oracle-comparable presentation MVP. */
+  private presentUvScale: [number, number] = [1, 1];
   /** CPU submission timing; this intentionally does not call readback or a
    * GPU timer query, so enabling it cannot itself introduce frame stalls. */
   private lastFrameCpuMs = 0;
@@ -889,8 +1016,8 @@ export class ResourceGraphBackend {
         const existing = paths.get(sampler.textureId);
         const lutTable = pass.kind === "lut-color-grade";
         // One converted TEX can be referenced by more than one pass. LUT
-        // semantics win for the shared upload: its atlas is a display-space
-        // colour table, not a raw auxiliary map.
+        // semantics win for the shared upload: its atlas is an encoded colour
+        // lookup table, not an auxiliary normal/flow map.
         paths.set(sampler.textureId, {
           flipY: lutTable ? false : (existing?.flipY ?? true),
           lutTable: existing?.lutTable === true || lutTable,
@@ -904,16 +1031,12 @@ export class ResourceGraphBackend {
       try {
         const texture = await loader.loadAsync(url);
         texture.flipY = flipY;
-        // `createSceneLutMaterial` in the legacy backend uploads the same
-        // converted atlas as sRGB.  Keeping this NoColorSpace in graph made
-        // the LUT sample encoded table values as linear light, visibly
-        // lifting the dark scene and pushing it cyan.  This is intentionally
-        // limited to compiler-verified lut-color-grade samplers; normal and
-        // flow/normal data textures remain uncoloured.
-        if (lutTable) texture.colorSpace = THREE.SRGBColorSpace;
-        texture.minFilter = THREE.LinearFilter;
-        texture.magFilter = THREE.LinearFilter;
-        texture.generateMipmaps = false;
+        if (lutTable) configureWpeLutTexture(texture, this.host.renderer.capabilities.getMaxAnisotropy());
+        else {
+          texture.minFilter = THREE.LinearFilter;
+          texture.magFilter = THREE.LinearFilter;
+          texture.generateMipmaps = false;
+        }
         this.samplerTextures.set(path.toLowerCase(), texture);
         this.host.registerTexture(texture);
       } catch { /* missing samplers surface as pass debug errors */ }
@@ -960,14 +1083,20 @@ export class ResourceGraphBackend {
       // defaults can disagree between .vert and .frag (circular_text defaults
       // AUTO_SCALE=0 in the vertex but 1 in the fragment); the fragment's
       // authored default wins on disagreement, pass combos always win overall.
-      const vertexDefaults = Object.fromEntries(harvestWpeCombos(vertexSource).map((combo) => [combo.name, combo.defaultValue]));
-      const fragmentDefaults = Object.fromEntries(harvestWpeCombos(fragmentSource).map((combo) => [combo.name, combo.defaultValue]));
+      const vertexComboDefinitions = harvestWpeCombos(vertexSource);
+      const fragmentComboDefinitions = harvestWpeCombos(fragmentSource);
+      const vertexDefaults = Object.fromEntries(vertexComboDefinitions.map((combo) => [combo.name, combo.defaultValue]));
+      const fragmentDefaults = Object.fromEntries(fragmentComboDefinitions.map((combo) => [combo.name, combo.defaultValue]));
       for (const [name, value] of Object.entries(vertexDefaults)) {
         if (name in fragmentDefaults && fragmentDefaults[name] !== value) {
           this.debugStates.push({ passId: pass.id, comboDivergence: { name, vertex: value, fragment: fragmentDefaults[name], resolved: fragmentDefaults[name] } });
         }
       }
-      const stageCombos = { ...vertexDefaults, ...fragmentDefaults, ...configuredCombos };
+      const stageCombos = resolveWpeComboRequirements(
+        [...vertexComboDefinitions, ...fragmentComboDefinitions],
+        { ...vertexDefaults, ...fragmentDefaults },
+        configuredCombos,
+      );
       let processedVertex = processWpeShader(vertexSource, { stage: "vertex", combos: stageCombos, resolveInclude });
       let processedFragment = processWpeShader(fragmentSource, { stage: "fragment", combos: stageCombos, resolveInclude });
       // A virtual sampler declared by the material is the authoritative switch
@@ -1128,7 +1257,12 @@ export class ResourceGraphBackend {
   private evaluateConstant<T>(value: unknown, fallback: T): T {
     if (value && typeof value === "object") {
       if ("kind" in (value as Record<string, unknown>)) {
-        return evaluateProperty(value as RuntimeProperty<T>, 0, this.host.userPropertyValues());
+        // The graph executor may run at an arbitrary absolute scene time
+        // (interactive rAF or renderAtTime during acceptance).  Evaluating a
+        // timeline-backed RuntimeProperty at a hard-coded zero silently
+        // freezes only the resource-graph backend, even though the legacy
+        // runtime advances the same property correctly.
+        return evaluateProperty(value as RuntimeProperty<T>, this.host.sceneTimeSeconds(), this.host.userPropertyValues());
       }
       // Raw Wallpaper Engine binding objects ({"user": prop, "value": x}) ride
       // the effect pass constants; resolve them against the same snapshot.
@@ -1149,7 +1283,7 @@ export class ResourceGraphBackend {
    * Any other package script remains an ordinary authored constant; it is
    * never executed by the renderer.
    */
-  private evaluateWpePassConstant(pass: RenderPassIR, name: string, value: unknown, fallback: unknown, range?: readonly [number, number]): unknown {
+  private evaluateWpePassConstant(pass: RenderPassIR, uniform: WpeUniformBinding, name: string, value: unknown, fallback: unknown): EvaluatedWpePassConstant {
     const key = `${pass.id}:${name}`;
     let state = this.wpeAudioConstantStates.get(key);
     if (!state) {
@@ -1164,8 +1298,14 @@ export class ResourceGraphBackend {
       this.host.sceneTimeSeconds(),
       state,
     );
-    const evaluated = audioValue === undefined ? this.evaluateConstant<unknown>(value, fallback) : audioValue;
-    return normalizeWpePercentRange(evaluated, range);
+    const preNormalizationValue = audioValue === undefined ? this.evaluateConstant<unknown>(value, fallback) : audioValue;
+    return {
+      value: normalizeWpeScalarValue(preNormalizationValue, uniform),
+      preNormalizationValue,
+      source: value && typeof value === "object" && (value as { kind?: unknown }).kind === "script"
+        ? "runtime-property"
+        : audioValue === undefined ? "authored-constant" : "legacy-audio-adapter",
+    };
   }
 
   private sceneAudioFrame(): SceneAudioFrame {
@@ -1404,7 +1544,13 @@ export class ResourceGraphBackend {
   private historyTargetUsed = false;
   private historyFrameTarget(): THREE.WebGLRenderTarget {
     const [designWidth, designHeight] = this.host.designSize();
-    const [width, height] = this.targetDimensions(designWidth, designHeight);
+    // History stores the presented scene accumulator, so it deliberately
+    // follows the scene-output scale.  It is not an authored effect FBO.
+    const [width, height] = this.targetDimensions({
+      kind: "scene-output",
+      width: designWidth,
+      height: designHeight,
+    });
     if (this.historyTarget && (this.historyTarget.width !== width || this.historyTarget.height !== height)) {
       this.historyTarget.dispose();
       this.historyTarget = undefined;
@@ -1491,9 +1637,12 @@ export class ResourceGraphBackend {
     } catch { /* a single unreadable target must not abort the frame */ }
   }
 
-  private targetDimensions(width: number, height: number, physical = false): [number, number] {
-    const scale = physical ? 1 : this.targetRenderScale;
-    return [Math.max(1, Math.round(width * scale)), Math.max(1, Math.round(height * scale))];
+  private targetDimensions(
+    resource: Pick<RenderResourceIR, "kind" | "width" | "height">,
+    physical = false,
+  ): [number, number] {
+    const scale = physical ? 1 : graphResourceRenderScale(resource, this.targetRenderScale);
+    return [Math.max(1, Math.round(resource.width * scale)), Math.max(1, Math.round(resource.height * scale))];
   }
 
   private acquireTarget(resource: RenderResourceIR): THREE.WebGLRenderTarget {
@@ -1501,7 +1650,7 @@ export class ResourceGraphBackend {
     // feedback / perform a one-frame composite. Never apply the graph scale a
     // second time to them.
     const physical = /^(?:scratch:|color-blend-layer:|particle-refract:)/.test(resource.id);
-    const [width, height] = this.targetDimensions(resource.width, resource.height, physical);
+    const [width, height] = this.targetDimensions(resource, physical);
     const key = `${width}x${height}`;
     const pooled = this.targetPool.get(key)?.pop();
     if (pooled) {
@@ -1616,6 +1765,44 @@ export class ResourceGraphBackend {
   }
 
   /**
+   * Return the authored final WPE operation when the final-composite consumes
+   * its direct result. `perspective` is the narrow, semantic boundary here:
+   * it is the authored vertex-domain operation that maps a rectangular layer
+   * into its final scene quad. Other target-less WPE passes (opacity,
+   * localcontrast, etc.) are still image-domain operations and must retain
+   * normal resource-graph composition. Treating every target-less pass as a
+   * geometry draw changes its blend/viewport contract and corrupts unrelated
+   * scene colour.
+   */
+  private terminalLayerWpePass(resourceId: string | undefined): { pass?: RenderPassIR; route: string[]; reason?: string } {
+    const route: string[] = [];
+    let current = resourceId;
+    const visited = new Set<string>();
+    // `select`/copy and colour-contract adapters can sit between the authored
+    // terminal shader and final-composite. They preserve the same image
+    // domain, so walk through them instead of accidentally treating their
+    // output as a reason to regress to rectangular FBO composition.
+    while (current && !visited.has(current)) {
+      visited.add(current);
+      const candidate = [...this.passById.values()].find((pass) => pass.output === current);
+      if (!candidate) return { route, reason: "producer-missing" };
+      route.push(candidate.id);
+      if (candidate.geometry === "effect-quad" && candidate.kind === "perspective" && candidate.sourceShaderPaths) {
+        if (candidate.target) return { route, reason: "authored-target" };
+        const effectKey = `${candidate.nodeId ?? ""}:${candidate.effectInstanceIndex ?? ""}`;
+        return this.failedEffectKeys.has(effectKey)
+          ? { route, reason: "effect-atomic-failure" }
+          : { pass: candidate, route };
+      }
+      if (candidate.kind !== "copy" && candidate.kind !== "tint" && candidate.kind !== "opacity" && candidate.kind !== "color-convert") {
+        return { route, reason: `non-forwarding-producer:${candidate.kind}` };
+      }
+      current = candidate.inputs[0] ?? candidate.fallbackInput;
+    }
+    return { route, reason: current ? "producer-cycle" : "producer-input-missing" };
+  }
+
+  /**
    * Ordered SceneColor successor chain beginning at a layer's final composite.
    * A SceneColor resource has a single logical accumulator successor in the
    * compiled graph; following it provides a bounded, package-agnostic way to
@@ -1715,10 +1902,18 @@ export class ResourceGraphBackend {
   private textureInfo(texture: THREE.Texture | undefined): Record<string, unknown> | undefined {
     if (!texture) return undefined;
     const image = texture.image as { width?: number; height?: number; src?: string } | undefined;
+    const logicalSize = readSceneTextLogicalSize(texture.userData);
     return {
       name: texture.name || undefined,
       width: image?.width ?? texture.width,
       height: image?.height ?? texture.height,
+      // A virtual text buffer can be physically supersampled while retaining
+      // its authored WPE layout size.  Report both so an acceptance trace can
+      // distinguish a missing glyph from a resolution-contract issue.
+      logicalWidth: logicalSize?.[0],
+      logicalHeight: logicalSize?.[1],
+      rasterDensity: texture.userData.sceneTextRasterDensity,
+      sceneTextFont: texture.userData.sceneTextFont,
       source: image?.src ? String(image.src).split("/").pop() : "render-target",
       uuid: texture.uuid.slice(0, 8),
       runtimeColorSpace: texture.colorSpace,
@@ -1878,9 +2073,24 @@ export class ResourceGraphBackend {
     else if (uniform.type !== "sampler2D" && uniform.type !== "mat4") destination.value = uniform.type === "int" || uniform.type === "bool" ? Math.round(number) : number;
   }
 
-  private executeWpeShader(pass: RenderPassIR, target: THREE.WebGLRenderTarget, inputChain: ChainState | undefined): WpeExecutionResult {
+  /**
+   * Execute a WPE pass either into its authored intermediate target or, for a
+   * terminal target-less pass, through the image node's actual geometry.
+   *
+   * The latter is an important ABI distinction.  A projective terminal pass
+   * (for example perspective after a circular-text buffer) is not equivalent
+   * to warping a 2D FBO and then mapping that rectangle to the node.  Native
+   * WPE binds the previous texture and draws the node mesh directly into the
+   * scene target, so its MVP includes the node transform.
+   */
+  private executeWpeShader(
+    pass: RenderPassIR,
+    target: THREE.WebGLRenderTarget,
+    inputChain: ChainState | undefined,
+    layerDraw?: { mesh: THREE.Mesh; sourceMesh: THREE.Mesh },
+  ): WpeExecutionResult {
     const program = this.wpeProgramByPass.get(pass.id);
-    const bindings: WpeExecutionResult["bindings"] = { samplers: {}, uniforms: {}, combos: { ...(program?.defines ?? {}) } };
+    const bindings: WpeExecutionResult["bindings"] = { samplers: {}, uniforms: {}, materialScripts: {}, combos: { ...(program?.defines ?? {}) } };
     // Resolution UV scales are meaningful only for this one shader draw.
     // Retaining an old slot's scale can corrupt a later permutation that does
     // not provide a scale for the same g_TextureN index.
@@ -1959,23 +2169,30 @@ export class ResourceGraphBackend {
       const resolution = /^g_Texture(\d+)Resolution$/.exec(uniform.name);
       if (resolution) {
         const texture = samplerTextures.get(Number(resolution[1]));
-        const image = texture?.image as { width?: number; height?: number } | undefined;
-        // Wallpaper Engine: (logicalW, logicalH, physicalW, physicalH).
-        // The IR sampler's uvScale is logical/physical, so logical = physical
-        // times uvScale. Do not substitute 1/dims: shaders use .zw both as
-        // physical dimensions (blur tap steps) and as the physical/logical
-        // ratio for auxiliary-texture UVs.
-        const physicalWidth = image?.width ?? texture?.width ?? 1;
-        const physicalHeight = image?.height ?? texture?.height ?? 1;
         const uvScale = this.wpeSamplerUvScale.get(Number(resolution[1])) ?? [1, 1];
-        const value = [physicalWidth * uvScale[0], physicalHeight * uvScale[1], physicalWidth, physicalHeight];
+        const value = wpeTextureResolution(texture, uvScale);
         destination.value = new THREE.Vector4(...(value as [number, number, number, number]));
         bindings.uniforms[uniform.name] = value;
         continue;
       }
       if (uniform.name === "g_ModelViewProjectionMatrix") {
-        destination.value = new THREE.Matrix4();
-        bindings.uniforms[uniform.name] = "identity";
+        if (layerDraw) {
+          this.designCamera.updateMatrixWorld();
+          layerDraw.sourceMesh.updateMatrixWorld(true);
+          const designMvp = new THREE.Matrix4()
+            .multiplyMatrices(this.designCamera.projectionMatrix, this.designCamera.matrixWorldInverse)
+            .multiply(layerDraw.sourceMesh.matrixWorld);
+          destination.value = designMvp;
+          bindings.uniforms[uniform.name] = "layer-mvp";
+          bindings.uniforms.g_ModelViewProjectionMatrixTrace = matrixTrace(designMvp);
+          bindings.uniforms.g_ModelViewProjectionMatrixAtPresentTrace = matrixTrace(
+            wpeLayerMvpAtPresent(designMvp, this.presentUvScale),
+          );
+          bindings.uniforms.g_ModelViewProjectionMatrixPresentUvScale = [...this.presentUvScale];
+        } else {
+          destination.value = new THREE.Matrix4();
+          bindings.uniforms[uniform.name] = "identity";
+        }
         continue;
       }
       if (uniform.name === "g_Time") {
@@ -1988,16 +2205,60 @@ export class ResourceGraphBackend {
       }
       const constantName = uniform.property ?? uniform.name;
       const raw = pass.constants[constantName];
-      const authoredValue = raw === undefined
-        ? (uniform.defaultValue ?? wpeEngineUniformFallback(uniform.name))
-        : this.evaluateWpePassConstant(pass, constantName, raw, uniform.defaultValue, uniform.range);
+      const constantEvaluation = raw === undefined ? undefined : this.evaluateWpePassConstant(pass, uniform, constantName, raw, uniform.defaultValue);
+      const authoredValue = constantEvaluation?.value
+        ?? (uniform.defaultValue ?? wpeEngineUniformFallback(uniform.name));
+      if (raw && typeof raw === "object" && (raw as { kind?: unknown }).kind === "script") {
+        const source = pass.constantScriptSources?.[constantName];
+        bindings.materialScripts[uniform.name] = {
+          property: constantName,
+          bindingPaths: pass.constantBindingPaths?.[constantName],
+          serializedValue: source?.serializedValue,
+          scriptProperties: source?.scriptProperties,
+          preNormalizationValue: constantEvaluation?.preNormalizationValue,
+          runtimeValue: authoredValue,
+          scalarEncoding: wpeScalarValueEncoding(uniform),
+          source: constantEvaluation?.source,
+          scriptMapped: (raw as { scriptMapped?: unknown }).scriptMapped === true,
+          shaderRange: uniform.range,
+        };
+      }
       const value = pass.geometry === "effect-quad" && /^g_Point[0-3]$/.test(uniform.name)
         ? wpeEffectQuadPointToThreeUv(authoredValue)
         : authoredValue;
       this.setWpeUniform(uniform, destination, value);
       bindings.uniforms[uniform.name] = value;
     }
-    this.drawFullscreen(program.material, target, pass.clear);
+    if (layerDraw) {
+      const position = layerDraw.mesh.geometry.getAttribute("position");
+      const texCoord = layerDraw.mesh.geometry.getAttribute("uv");
+      // WPE shaders use their native semantic names.  The fullscreen executor
+      // already exposes these aliases; terminal layer execution must do the
+      // same without creating a second, differently transformed geometry.
+      if (position && !layerDraw.mesh.geometry.getAttribute("a_Position")) layerDraw.mesh.geometry.setAttribute("a_Position", position);
+      if (texCoord && !layerDraw.mesh.geometry.getAttribute("a_TexCoord")) layerDraw.mesh.geometry.setAttribute("a_TexCoord", texCoord);
+      layerDraw.mesh.material = program.material;
+      layerDraw.mesh.matrix.copy(layerDraw.sourceMesh.matrixWorld);
+      layerDraw.mesh.matrixWorld.copy(layerDraw.sourceMesh.matrixWorld);
+      for (const other of this.layerMeshes.values()) other.visible = other === layerDraw.mesh;
+      // Intermediate WPE passes own every output pixel and deliberately use no
+      // blend.  At the terminal scene boundary the same shader is a layer, so
+      // restore normal source-over for this draw only.
+      const previousBlending = program.material.blending;
+      const previousTransparent = program.material.transparent;
+      program.material.blending = THREE.NormalBlending;
+      program.material.transparent = true;
+      const renderer = this.host.renderer;
+      const previousAutoClear = renderer.autoClear;
+      renderer.autoClear = false;
+      renderer.setRenderTarget(target);
+      renderer.render(this.layerScene, this.designCamera);
+      renderer.autoClear = previousAutoClear;
+      program.material.blending = previousBlending;
+      program.material.transparent = previousTransparent;
+    } else {
+      this.drawFullscreen(program.material, target, pass.clear);
+    }
     // Shader compilation/link errors surface as INVALID_OPERATION on the
     // guarded draw in WebGL.  Turn that into a pass-local failure rather than
     // silently accepting a cleared (usually black) target as a valid result.
@@ -2661,6 +2922,56 @@ export class ResourceGraphBackend {
           });
           return;
         }
+        const terminalWpeResolution = this.terminalLayerWpePass(inputResourceId);
+        const terminalWpe = terminalWpeResolution.pass;
+        if (terminalWpe) {
+          // The compiler adds input[2] solely as a lifetime edge for this
+          // direct layer draw.  It is the immutable texture that entered the
+          // terminal shader at its authored execution point; resolving the
+          // pass input again here can observe a later pool reuse instead.
+          const terminalInputResource = pass.inputs[2] ?? terminalWpe.inputs[0];
+          const terminalInput = this.resolveChain(terminalInputResource);
+          if (terminalInput) {
+            let mesh = this.layerMeshes.get(pass.nodeId!);
+            if (!mesh || mesh.geometry !== sourceMesh.geometry) {
+              mesh = new THREE.Mesh(sourceMesh.geometry, this.layerMaterial);
+              mesh.matrixAutoUpdate = false;
+              mesh.matrixWorldAutoUpdate = false;
+              mesh.frustumCulled = sourceMesh.frustumCulled;
+              this.layerMeshes.set(pass.nodeId!, mesh);
+              this.layerScene.add(mesh);
+            }
+            const terminalResult = this.executeWpeShader(terminalWpe, target, terminalInput, { mesh, sourceMesh });
+            if (!terminalResult.error) {
+              record({
+                execution: "terminal-wpe-layer",
+                terminalPassId: terminalWpe.id,
+                terminalKind: terminalWpe.kind,
+                terminalRoute: terminalWpeResolution.route,
+                terminalInputResource,
+                terminalInputTexture: this.textureInfo(terminalInput.texture),
+                meshFound: true,
+                drewLayer: true,
+                matrixElements: [...sourceMesh.matrixWorld.elements].map((value) => Math.round(value * 1000) / 1000),
+                wpeBindings: terminalResult.bindings,
+              });
+              return;
+            }
+            // A terminal direct draw is an optimization of an already
+            // materialized graph pass.  If its shader becomes unavailable,
+            // preserve the ordinary graph-composite fallback below instead of
+            // letting one layer blank the scene accumulator.
+            record({
+              terminalWpeFallback: {
+                passId: terminalWpe.id,
+                error: terminalResult.error,
+                terminalInputResource,
+                terminalRoute: terminalWpeResolution.route,
+                wpeBindings: terminalResult.bindings,
+              },
+            });
+          }
+        }
         let layerChain = this.resolveChain(inputResourceId);
         if (!layerChain) {
           record({ error: "layer-chain-missing", meshFound: true, inputResource: inputResourceId });
@@ -2751,6 +3062,7 @@ export class ResourceGraphBackend {
           sourceFrustumCulled: sourceMesh.frustumCulled,
           graphFrustumCulled: mesh.frustumCulled,
           ...(puppetAtlasEffectBypass ? { puppetAtlasEffectBypass } : {}),
+          terminalLayerRoute: terminalWpeResolution,
           ...(lightingProfile.lighting ? { lighting: { model: graphMaterial instanceof THREE.ShaderMaterial && graphMaterial.userData.genericImageLighting === "genericimage2-v2" ? "genericimage2-v2-pbr-experimental" : "deferred-unlit-preserved", lightIds: (this.host.sceneLights?.() ?? []).filter((light) => light.visible).map((light) => light.id), ambientColor: this.host.sceneAmbientColor?.() ?? [0, 0, 0], reflection: lightingProfile.reflection ? "deferred" : "off", reason: graphMaterial instanceof THREE.ShaderMaterial && graphMaterial.userData.genericImageLighting === "genericimage2-v2" ? "experimental native tangent-space light-vector ABI plus candidate light composer; requires desktop oracle" : "genericimage LIGHTING ABI is retained; PBR material execution is not available for this profile", ...(graphMaterial.userData.lightingV1Audit ? { abiAudit: graphMaterial.userData.lightingV1Audit } : {}) } } : {}),
         });
         return;
@@ -2779,6 +3091,15 @@ export class ResourceGraphBackend {
       finalCompositeTarget.width,
       finalCompositeTarget.height,
     );
+    // Calculate the exact centred cover window before executing terminal WPE
+    // layers. The final blit below already computes the same centred window.
+    const viewportAspect = finalCompositeTarget.width / Math.max(1, finalCompositeTarget.height);
+    const designAspect = designWidth / Math.max(1, designHeight);
+    let viewWidth = designWidth;
+    let viewHeight = designHeight;
+    if (viewportAspect > designAspect) viewHeight = designWidth / viewportAspect;
+    else viewWidth = designHeight * viewportAspect;
+    this.presentUvScale = [viewWidth / designWidth, viewHeight / designHeight];
     this.targetsByResource.clear();
     this.chainByResource.clear();
     this.lastSceneTarget = undefined;

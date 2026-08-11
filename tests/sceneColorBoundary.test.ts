@@ -3,7 +3,7 @@ import test from "node:test";
 import * as THREE from "three";
 
 import { createGraphRenderTarget, FINAL_COMPOSITE_DECODE_CACHE_KEY, injectFinalCompositeSrgbDecode, requiresSceneColorConversion, sceneColorConversionConstants } from "../src/lib/scene/sceneColorBoundary.ts";
-import { evaluatedLayerTintOpacity, graphTargetRenderScale, GRAPH_BACKEND_PASS_KINDS, inferWpeNodeCount, normalizeWpePercentRange, regionCaptureUv, summarizeRgbaSpatialProbe, unimplementedPassFallback, wpeEngineUniformFallback, wpeFailureFallback, wpeFailureFallbackForPass } from "../src/lib/scene/sceneGraphBackend.ts";
+import { configureWpeLutTexture, evaluatedLayerTintOpacity, graphResourceRenderScale, graphTargetRenderScale, GRAPH_BACKEND_PASS_KINDS, inferWpeNodeCount, normalizeWpePercentRange, normalizeWpeScalarValue, regionCaptureUv, summarizeRgbaSpatialProbe, unimplementedPassFallback, wpeEngineUniformFallback, wpeFailureFallback, wpeFailureFallbackForPass, wpeScalarValueEncoding } from "../src/lib/scene/sceneGraphBackend.ts";
 
 test("presentation decode is injected exactly once with an explicit toggle", () => {
   const shader = {
@@ -26,11 +26,14 @@ test("WPE unmodulated material alpha keeps the engine ABI default", () => {
   assert.equal(wpeEngineUniformFallback("g_Unrelated"), undefined);
 });
 
-test("WPE compact editor ranges convert serialized integer percentages without changing literal controls", () => {
-  assert.equal(normalizeWpePercentRange(-12, [-1, 1]), -0.12);
+test("WPE material scalar codec preserves unknown sliders and converts the witnessed centre-distance ABI", () => {
+  assert.equal(normalizeWpePercentRange(-12, [-1, 1]), -12, "range metadata alone is not a serialization codec");
   assert.equal(normalizeWpePercentRange(1, [-1, 1]), 1);
   assert.equal(normalizeWpePercentRange(1000, [-1, 1]), 1000);
   assert.equal(normalizeWpePercentRange(12, [0, 100]), 12);
+  assert.equal(wpeScalarValueEncoding({ name: "u_CenterDistance", property: "distance" }), "legacy-center-distance");
+  assert.equal(normalizeWpeScalarValue(-11.82, { name: "u_CenterDistance", property: "distance" }), -1.97);
+  assert.equal(normalizeWpeScalarValue(-12, { name: "u_Other", property: "distance" }), -12);
 });
 
 test("graph render targets stay RGBA8 with no implicit colorSpace assignment", () => {
@@ -41,6 +44,19 @@ test("graph render targets stay RGBA8 with no implicit colorSpace assignment", (
   target.dispose();
 });
 
+test("WPE LUT tables retain native UNORM data-space sampling semantics", () => {
+  const texture = new THREE.Texture();
+  configureWpeLutTexture(texture, 4);
+  assert.equal(texture.colorSpace, THREE.NoColorSpace);
+  assert.equal(texture.flipY, false);
+  assert.equal(texture.wrapS, THREE.ClampToEdgeWrapping);
+  assert.equal(texture.wrapT, THREE.ClampToEdgeWrapping);
+  assert.equal(texture.minFilter, THREE.LinearFilter);
+  assert.equal(texture.magFilter, THREE.LinearFilter);
+  assert.equal(texture.anisotropy, 4, "native requests 8x; runtime must clamp to GPU support");
+  assert.equal(texture.generateMipmaps, false);
+});
+
 test("cover-fit graph targets retain one physical pixel for every visible output pixel", () => {
   // A 5120x1440 ultra-wide scene cover-cropped into 1280x720 shows a
   // 2560x1440 window.  Scale 0.5 makes that window 1280x720; the former 0.25
@@ -48,6 +64,13 @@ test("cover-fit graph targets retain one physical pixel for every visible output
   assert.equal(graphTargetRenderScale(5120, 1440, 1280, 720), 0.5);
   assert.equal(graphTargetRenderScale(1920, 1080, 1280, 720), 2 / 3);
   assert.equal(graphTargetRenderScale(640, 360, 1920, 1080), 1, "never exceed authored resolution");
+});
+
+test("only SceneColor follows presentation scale; authored effect FBOs retain their declared size", () => {
+  const sceneScale = 0.625;
+  assert.equal(graphResourceRenderScale({ kind: "scene-output" }, sceneScale), sceneScale);
+  assert.equal(graphResourceRenderScale({ kind: "temporary" }, sceneScale), 1);
+  assert.equal(graphResourceRenderScale({ kind: "target" }, sceneScale), 1);
 });
 
 test("colour contracts convert colour and alpha edges but never gamma-convert data", () => {

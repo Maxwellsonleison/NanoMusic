@@ -338,6 +338,44 @@ test("keeps Audio Host VM output equivalent to the removed legacy profile over t
   }
 });
 
+test("executes the authored circular-text audio response including its editor property declaration", () => {
+  // This is deliberately shaped like an actual Workshop material override:
+  // Wallpaper Engine prepends an editor-side `createScriptProperties()`
+  // declaration before the otherwise ordinary Audio Host VM functions.
+  const source = `
+    'use strict';
+    export var scriptProperties = createScriptProperties()
+      .addSlider({ name: 'frequency', value: 0 })
+      .addSlider({ name: 'smoothing', value: 15 })
+      .addSlider({ name: 'minvalue', value: 1 })
+      .addSlider({ name: 'maxvalue', value: 0.97000003 })
+      .finish();
+    const audioBuffer = engine.registerAudioBuffers(engine.AUDIO_RESOLUTION_16);
+    let smoothValue = 0;
+    let initialValue;
+    export function update() {
+      const valueDelta = scriptProperties.maxvalue - scriptProperties.minvalue;
+      const audioDelta = audioBuffer.average[scriptProperties.frequency] - smoothValue;
+      smoothValue += audioDelta * Math.min(1.0, engine.frametime * scriptProperties.smoothing);
+      smoothValue = Math.min(1.0, smoothValue);
+      return initialValue * (smoothValue * valueDelta + scriptProperties.minvalue);
+    }
+    export function init(value) {
+      initialValue = (typeof value === 'number') ? value : value.x;
+    }
+  `;
+  const property: RuntimeProperty<number> = {
+    kind: "script",
+    defaultValue: -12,
+    scriptRef: source,
+    scriptProperties: { frequency: 0, smoothing: 15, minvalue: 1, maxvalue: 0.97000003 },
+  };
+  const runtime = runtimeFor("circular-text", "effects[0].passes[0].constantshadervalues.distance", property);
+  assert.equal(runtime.register("circular-text", ["effects[0].passes[0].constantshadervalues.distance"], property)?.profile, "audio-host-vm");
+  runtime.advance(0, new Date(2026, 6, 23), audioFrame(1), 1);
+  assert.ok(Math.abs(property.defaultValue - -11.91000009) < 1e-6, `actual=${property.defaultValue}; health=${JSON.stringify(runtime.runtimeHealth)}`);
+});
+
 const ORIGIN_DRAG_SOURCE = `
   let isDragging = false;
   let dragOffset;

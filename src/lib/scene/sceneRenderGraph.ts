@@ -1,5 +1,5 @@
 import type { SceneEffectDependency, SceneEffectInstanceDependency, SceneManifest, SceneMaterialDependency } from "../visualLibrary";
-import { evaluateProperty } from "./sceneIr.ts";
+import { evaluateProperty, materialConstantRuntimeProperty } from "./sceneIr.ts";
 import type { BuiltinEffectIR, ImageNodeIR, ParticleNodeIR, RuntimeProperty, SceneCompositeNodeIR, SceneDiagnostic, SceneIR, SolidLayerNodeIR, UnsupportedNodeIR } from "./sceneIr";
 import { isSupportedSceneImageBlendMode } from "./sceneImageBlend.ts";
 import { requiresSceneColorConversion, sceneColorConversionConstants } from "./sceneColorBoundary.ts";
@@ -45,6 +45,15 @@ export type RenderPassIR = {
   samplers: RenderSamplerIR[];
   combos: Record<string, unknown> | string[];
   constants: Record<string, unknown>;
+  /**
+   * Effect override scripts compiled as RuntimeProperty values.  The paths
+   * deliberately match SceneScriptInventory so the existing bounded VM owns
+   * their execution and acceptance can prove their source provenance.
+   */
+  constantBindingPaths?: Record<string, readonly string[]>;
+  /** Data-only trace of serialized Effect override values; shader source is
+   * intentionally not duplicated into capture reports. */
+  constantScriptSources?: Record<string, { serializedValue: unknown; scriptProperties: Record<string, unknown> }>;
   blend: string;
   clear: unknown;
   target?: string;
@@ -831,7 +840,25 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest): Re
             clearPolicy: materialPass?.clear === undefined || materialPass.clear === false ? "preserve" : "explicit",
           });
           const mergedCombos = { ...comboRecord(materialPass?.combos), ...(override?.combos ?? {}) };
-          const mergedConstants = { ...(materialPass?.constants ?? {}), ...(override?.constants ?? {}) };
+          const overrideConstants = override?.constants ?? {};
+          const materialScriptProperties = Object.fromEntries(Object.entries(overrideConstants).flatMap(([name, raw]) => {
+            const property = materialConstantRuntimeProperty(raw);
+            return property ? [[name, property]] : [];
+          }));
+          const constantBindingPaths = Object.fromEntries(Object.keys(materialScriptProperties).map((name) => [
+            name,
+            [`effects[${effectInstance.index}].passes[${authoredPass.index}].constantshadervalues.${name}`],
+          ]));
+          const constantScriptSources = Object.fromEntries(Object.entries(overrideConstants).flatMap(([name, raw]) => {
+            if (!raw || typeof raw !== "object" || Array.isArray(raw) || typeof (raw as Record<string, unknown>).script !== "string") return [];
+            const source = raw as Record<string, unknown>;
+            const rawProperties = source.scriptproperties;
+            const scriptProperties = rawProperties && typeof rawProperties === "object" && !Array.isArray(rawProperties)
+              ? Object.fromEntries(Object.entries(rawProperties as Record<string, unknown>).filter(([, value]) => typeof value === "string" || typeof value === "boolean" || (typeof value === "number" && Number.isFinite(value))))
+              : {};
+            return [[name, { serializedValue: source.value, scriptProperties }]];
+          }));
+          const mergedConstants = { ...(materialPass?.constants ?? {}), ...overrideConstants, ...materialScriptProperties };
           const samplerSources = materialPass ? overriddenSamplers(materialPass, effectInstance, authoredPass.index) : [];
           const samplers = samplerSources.map((sampler, index) => {
             const samplerTexture = textureByPath.get(sampler.path.toLowerCase())?.texture;
@@ -879,6 +906,8 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest): Re
             samplers,
             combos: mergedCombos,
             constants: mergedConstants,
+            ...(Object.keys(constantBindingPaths).length > 0 ? { constantBindingPaths } : {}),
+            ...(Object.keys(constantScriptSources).length > 0 ? { constantScriptSources } : {}),
             blend: materialPass?.blendMode ?? "disabled",
             clear: materialPass?.clear ?? false,
             target: authoredPass.target ?? materialPass?.target,
@@ -1014,6 +1043,30 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest): Re
         });
       }
     }
+    /**
+     * A target-less `perspective` pass is the authored transition from the
+     * image chain to a layer-space quad at final composition. Retain the
+     * texture entering that shader until the final pass: otherwise normal
+     * temporary slot reuse can replace it with an unrelated node before the
+     * geometry draw happens. Other target-less WPE effects remain ordinary
+     * image-domain passes and intentionally do not receive this extra edge.
+     */
+    const terminalLayerInput = (output: string): string | undefined => {
+      let current: string | undefined = output;
+      const visited = new Set<string>();
+      while (current && !visited.has(current)) {
+        visited.add(current);
+        const producer = [...passes].find((candidate) => candidate.output === current);
+        if (!producer) return undefined;
+        if (producer.geometry === "effect-quad" && producer.kind === "perspective" && producer.sourceShaderPaths) {
+          return producer.target ? undefined : producer.inputs[0];
+        }
+        if (producer.kind !== "copy" && producer.kind !== "tint" && producer.kind !== "opacity" && producer.kind !== "color-convert") return undefined;
+        current = producer.inputs[0] ?? producer.fallbackInput;
+      }
+      return undefined;
+    };
+    const terminalInput = terminalLayerInput(previous);
     const final = `scene:color:${nodeIndex + 1}`;
     addResource({ id: final, kind: "scene-output", width: scene.designSize[0], height: scene.designSize[1], colorSpace: "linear", alphaMode: "straight" });
     let advancesSceneColor = true;
@@ -1039,7 +1092,7 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest): Re
       advancesSceneColor = supported;
     } else {
       addPass({
-        id: `pass:${node.id}:final`, nodeId: node.id, kind: "final-composite", inputs: [previous, sceneColor], output: final,
+        id: `pass:${node.id}:final`, nodeId: node.id, kind: "final-composite", inputs: [previous, sceneColor, ...(terminalInput ? [terminalInput] : [])], output: final,
         samplers: [], combos: [], constants: {}, blend: node.blendMode, clear: false, target: final, feedback: "ping-pong",
         colorSpace: "linear", alphaMode: "straight", supported: true,
         // A missing earlier scene-composition capability must not suppress a
@@ -1279,7 +1332,18 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest): Re
     }
   }
   const allocated: { slot: number; lastUse: number; width: number; height: number; format?: string; colorSpace: RenderColorSpace; alphaMode: string; resourceId: string }[] = [];
-  for (const resource of resources.values()) {
+  // Resource declaration follows authored node/material discovery, not the
+  // final topological pass order. Interval allocation must therefore sort by
+  // the producing pass before choosing a reusable slot. Iterating the Map
+  // directly can otherwise let an independent node acquire a slot between two
+  // consecutive passes of an effect chain: the latter pass then samples that
+  // foreign texture even though its SSA input name is correct.
+  const allocationOrder = [...resources.values()].sort((left, right) => {
+    const leftProducer = left.producerPassId ? resultPassIndex.get(left.producerPassId) ?? 0 : -1;
+    const rightProducer = right.producerPassId ? resultPassIndex.get(right.producerPassId) ?? 0 : -1;
+    return leftProducer - rightProducer || left.id.localeCompare(right.id);
+  });
+  for (const resource of allocationOrder) {
     // Scene accumulator versions join the same lifetime pool: scene:color:N
     // stops being read once scene:color:N+1 is written, so a full design-sized
     // scene ping-pong pair (two slots) serves every version instead of one

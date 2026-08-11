@@ -3,7 +3,7 @@ import test from "node:test";
 
 import { parseSceneIr } from "../src/lib/scene/sceneIr.ts";
 import { compileRenderGraph } from "../src/lib/scene/sceneRenderGraph.ts";
-import { builtinWpeSamplerDefault, genericImage4DirectLights, genericImageLightingProfile, isEmbeddedAudioMutedScript, wpeEffectQuadPointToThreeUv } from "../src/lib/scene/sceneGraphBackend.ts";
+import { builtinWpeSamplerDefault, genericImage4DirectLights, genericImageLightingProfile, isEmbeddedAudioMutedScript, wpeEffectQuadPointToThreeUv, wpeTextureResolution } from "../src/lib/scene/sceneGraphBackend.ts";
 
 const manifest = {
   assets: [{ path: "materials/base.tex", texture: { width: 320, height: 180, channelLayout: "rgba", colorSpace: "srgb", alphaMode: "straight" } }],
@@ -79,6 +79,15 @@ test("models hidden raster text as the explicit source of a virtual text-buffer 
   assert.equal(sampler?.textureId, "materials/_rt_imageLayerComposite_text_a.tex");
   assert.equal(sampler?.resourceId, "node:text:virtual-text");
   assert.equal(graph.passes.some((candidate) => candidate.nodeId === "text" && candidate.kind === "final-composite"), false);
+});
+
+test("reports virtual text logical dimensions independently from supersampled backing pixels", () => {
+  const texture = {
+    image: { width: 12_329, height: 340 },
+    userData: { sceneTextLogicalSize: [8119, 224] },
+  };
+  assert.deepEqual(wpeTextureResolution(texture as never), [8119, 224, 12_329, 340]);
+  assert.deepEqual(wpeTextureResolution({ image: { width: 320, height: 180 }, userData: {} } as never, [0.5, 1]), [160, 180, 320, 180]);
 });
 
 test("registers normal image layers as virtual image-composite sampler sources", () => {

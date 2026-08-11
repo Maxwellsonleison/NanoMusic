@@ -137,6 +137,29 @@ export function silentSceneAudioFrame(): SceneAudioFrame {
   return { left: new Float32Array(BIN_COUNT), right: new Float32Array(BIN_COUNT), bass: 0, lowMid: 0, mid: 0, highMid: 0, treble: 0, energy: 0, beat: 0 };
 }
 
+/**
+ * Deterministic non-silent input for offscreen acceptance.  It deliberately
+ * models a flat spectrum instead of a player or microphone: captures remain
+ * reproducible while audio-gated WPE layers (such as circular text and audio
+ * bars) can be examined independently of host media playback.
+ */
+export function constantSceneAudioFrame(level = 0.5): SceneAudioFrame {
+  const value = clamp01(level);
+  const left = new Float32Array(BIN_COUNT).fill(value);
+  const right = new Float32Array(BIN_COUNT).fill(value);
+  return {
+    left,
+    right,
+    bass: value,
+    lowMid: value,
+    mid: value,
+    highMid: value,
+    treble: value,
+    energy: value,
+    beat: 0,
+  };
+}
+
 /** Return the recognised audio contract, without evaluating package code. */
 export function wpeAudioConstantKind(value: unknown): WpeAudioConstantKind | undefined {
   if (!value || typeof value !== "object") return undefined;

@@ -1,8 +1,35 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-
+import * as THREE from "three";
 import { evaluateDynamicText, recognizeDynamicTextBinding } from "../src/lib/scene/sceneDynamicText.ts";
 import { parseSceneIr } from "../src/lib/scene/sceneIr.ts";
+import { configureWpeTextBufferSampling, sceneTextRasterScale, WPE_TEXT_BUFFER_COLOR_SPACE } from "../src/lib/scene/sceneRuntime.ts";
+
+test("keeps virtual text buffers sharp without exceeding their GPU or pixel budget", () => {
+  const wideText = { size: [8119, 224] as [number, number] };
+  const ordinary = sceneTextRasterScale(wideText, 16_384);
+  const effectInput = sceneTextRasterScale(wideText, 16_384, 2);
+  assert.equal(ordinary, 1);
+  assert.ok(effectInput > ordinary);
+  assert.ok(effectInput <= 2);
+  assert.ok(8119 * effectInput <= 16_384);
+  assert.ok(8119 * 224 * effectInput * effectInput <= 4_194_304);
+});
+
+test("keeps generated WPE text buffers in raw UNORM shader space", () => {
+  // WPE textbuffer samplers consume render-target bytes directly. This guard
+  // prevents a CanvasTexture sRGB decode from making authored dark text nearly
+  // black before the circular-text blend shader sees it.
+  assert.equal(WPE_TEXT_BUFFER_COLOR_SPACE, "");
+});
+
+test("preserves the native single-level linear sampler for virtual WPE text buffers", () => {
+  const texture = configureWpeTextBufferSampling(new THREE.Texture());
+  assert.equal(texture.generateMipmaps, false);
+  assert.equal(texture.minFilter, THREE.LinearFilter);
+  assert.equal(texture.magFilter, THREE.LinearFilter);
+  assert.equal(texture.anisotropy, 1);
+});
 
 test("recognizes and formats a bounded Wallpaper Engine clock without executing its script", () => {
   const source = `

@@ -16,7 +16,7 @@ import type { PuppetLayerClock, PuppetLayerPlayback } from "./scenePuppetPose.ts
 import { puppetAtlasFrameUv, samplePuppetAtlasFrame } from "./scenePuppetAtlas.ts";
 import { SceneRenderExecutor } from "./sceneRenderExecutor.ts";
 import type { RenderGraphIR, RenderPassIR } from "./sceneRenderGraph.ts";
-import { ResourceGraphBackend, genericImageLightingProfile } from "./sceneGraphBackend.ts";
+import { configureWpeLutTexture, ResourceGraphBackend, genericImageLightingProfile } from "./sceneGraphBackend.ts";
 import type { SceneLightInput } from "./sceneGraphBackend.ts";
 import { mayExecuteLightingV1Candidate, packLightingV1Uniforms } from "./sceneLightingV1.ts";
 import { hasNativeGenericImageLightingWitness } from "./sceneNativeMaterialWitness.ts";
@@ -1018,9 +1018,16 @@ export class SceneRuntime {
       graphPassKindsByNode.set(pass.nodeId, kinds);
     }
     const samplerUvScaleByTextureId = new Map<string, [number, number]>();
+    // A hidden raster-text node can be an effect input rather than a visible
+    // layer (for example circular_text).  Its pixels are subsequently bent or
+    // projected, so give it a denser backing Canvas while preserving the
+    // authored logical dimensions in the WPE resolution ABI.
+    const graphVirtualTextNodeIds = new Set<string>();
     for (const pass of renderGraph?.passes ?? []) {
       for (const sampler of pass.samplers) {
         if (sampler.uvScale) samplerUvScaleByTextureId.set(sampler.textureId.toLowerCase(), sampler.uvScale);
+        const virtualText = /^node:(.+):virtual-text$/.exec(sampler.resourceId ?? "");
+        if (virtualText) graphVirtualTextNodeIds.add(virtualText[1]!);
       }
     }
     const samplerUvScale = (textureId: string): [number, number] => samplerUvScaleByTextureId.get(textureId.toLowerCase()) ?? [1, 1];
@@ -1123,6 +1130,19 @@ export class SceneRuntime {
       origin: evaluateProperty(node.position, 0, this.userPropertyValues),
     }, node.kind);
     for (const node of audioNodes) this.scriptCore.registerNodeIdentity(node.id, node.name, {}, node.kind);
+    // Raw Effect override constants are compiled into RuntimeProperty values
+    // by the graph compiler.  Register them through the same bounded VM as
+    // ordinary layer properties; this gives audio/time/user-property scripts
+    // one owner and prevents the GPU backend from growing a second evaluator.
+    const graphMaterialScriptRegistrations = (renderGraph?.passes ?? []).flatMap((pass) => {
+      if (pass.kind !== "wpe-shader" || !pass.nodeId || !pass.constantBindingPaths) return [];
+      return Object.entries(pass.constantBindingPaths).flatMap(([name, paths]) => {
+        const value = pass.constants[name];
+        return value && typeof value === "object" && (value as { kind?: unknown }).kind === "script"
+          ? [this.scriptCore.register(pass.nodeId!, paths, value as RuntimeProperty<number>)]
+          : [];
+      });
+    });
     const scriptRegistrations = imageNodes.flatMap((node) => [
       this.scriptCore.register(node.id, ["visible"], node.visible),
       this.scriptCore.register(node.id, ["position", "origin"], node.position),
@@ -1150,7 +1170,7 @@ export class SceneRuntime {
     ]), particleNodes.flatMap((node) => [
       this.scriptCore.register(node.id, ["visible"], node.visible),
       this.scriptCore.register(node.id, ["position", "origin"], node.position),
-    ])).filter((registration) => registration !== undefined);
+    ]), graphMaterialScriptRegistrations).filter((registration) => registration !== undefined);
     const mappedScripts = scriptRegistrations.filter((registration) => registration.status === "mapped");
     const mappedAudioScripts = mappedScripts.filter((registration) => registration.profile === "audio-host-vm");
     const mappedInputScripts = mappedScripts.filter((registration) => registration.profile === "origin-drag" || registration.profile === "input-event-vm");
@@ -1353,7 +1373,7 @@ export class SceneRuntime {
       const rotation = evaluateProperty(node.rotation, 0, this.userPropertyValues);
       root.position.set(position[0], position[1], position[2]);
       root.scale.set(scale[0], scale[1], scale[2]);
-      root.rotation.set(THREE.MathUtils.degToRad(rotation[0]), THREE.MathUtils.degToRad(rotation[1]), THREE.MathUtils.degToRad(rotation[2]));
+      root.rotation.set(rotation[0], rotation[1], rotation[2]);
       this.groupNodes.set(node.id, { source: node, root });
     }
     for (const node of ir.lights.slice(0, 64)) {
@@ -1397,16 +1417,10 @@ export class SceneRuntime {
         const lutTextureId = lutPass?.samplers[0]?.textureId;
         const lutTexture = lutTextureId ? await loadEffectTexture(lutTextureId, node.id, "LUT", false) : undefined;
         if (lutTexture && lutPass) {
-          // Wallpaper Engine TEX assets are decoded to top-left PNGs and the
-          // LUT shader addresses the authored atlas without LUT_FLIP_Y.  A
-          // Three.js TextureLoader texture defaults to flipY=true, which
-          // reverses the green/tile-row axis and turns an otherwise neutral
-          // LUT into the characteristic cyan/red posterisation.  Preserve the
-          // TEX origin here; LUT_FLIP_Y is a separate, compiler-validated
-          // shader permutation.
-          lutTexture.flipY = false;
-          lutTexture.colorSpace = THREE.SRGBColorSpace;
-          lutTexture.needsUpdate = true;
+          // WPE's lut_loader samples an RGBA8_UNORM table in raw encoded
+          // space.  Keep legacy and graph on the same native-verified upload
+          // contract; LUT_FLIP_Y remains a shader permutation.
+          configureWpeLutTexture(lutTexture, this.renderer.capabilities.getMaxAnisotropy());
           material = createSceneLutMaterial(
             lutTexture,
             graphConstantNumber(lutPass.constants.multiply1, 1),
@@ -1456,7 +1470,7 @@ export class SceneRuntime {
       root.visible = evaluateProperty(node.visible, 0, this.userPropertyValues);
       root.position.set(position[0], position[1], position[2]);
       root.scale.set(scale[0], scale[1], scale[2]);
-      root.rotation.set(THREE.MathUtils.degToRad(rotation[0]), THREE.MathUtils.degToRad(rotation[1]), THREE.MathUtils.degToRad(rotation[2]));
+      root.rotation.set(rotation[0], rotation[1], rotation[2]);
       root.add(mesh);
       this.generatedNodes.set(node.id, { id: node.id, source: node, root, mesh });
     }
@@ -1488,10 +1502,13 @@ export class SceneRuntime {
             initialDynamicTextValue,
             this.renderer.capabilities.maxTextureSize,
             sceneTextRasterStyle(node, 0, this.userPropertyValues),
+            graphVirtualTextNodeIds.has(node.id) ? 2 : 1,
+            { textBuffer: graphVirtualTextNodeIds.has(node.id) },
           ));
-          texture.minFilter = THREE.LinearFilter;
-          texture.magFilter = THREE.LinearFilter;
-          texture.generateMipmaps = false;
+          // A graph virtual-text node is consumed as a texture by its effect
+          // chain; preserve the text-buffer sampler contract instead of
+          // treating it like an ordinary decoded image.
+          configureWpeTextBufferSampling(texture);
           this.textures.add(texture);
           const fontInfo = texture.userData.sceneTextFont as { requestedPath?: unknown; status?: unknown } | undefined;
           if (fontInfo?.status === "loaded") {
@@ -2155,9 +2172,7 @@ export class SceneRuntime {
       root.position.set(position[0] + anchorOffset[0], position[1] + anchorOffset[1], position[2]);
       root.scale.set(scale[0], scale[1], scale[2]);
       root.rotation.set(
-        THREE.MathUtils.degToRad(rotation[0]),
-        THREE.MathUtils.degToRad(rotation[1]),
-        THREE.MathUtils.degToRad(rotation[2]),
+        rotation[0], rotation[1], rotation[2],
       );
       root.updateMatrix();
       root.add(mesh);
@@ -3294,6 +3309,28 @@ export class SceneRuntime {
   }
 
   /**
+   * Read authored raster-text canvases before they enter a WPE text-buffer
+   * sampler. This opt-in acceptance evidence separates missing/poor glyph
+   * rasterisation from a later shader UV or compositing error.
+   */
+  dumpRasterTextSources(nodeIds?: readonly string[]): { resourceId: string; width: number; height: number; pixels: Uint8Array }[] {
+    const selected = nodeIds?.length ? new Set(nodeIds) : undefined;
+    const dumps: { resourceId: string; width: number; height: number; pixels: Uint8Array }[] = [];
+    for (const node of this.nodes.values()) {
+      if (!node.source.rasterText || (selected && !selected.has(node.id))) continue;
+      const canvas = node.texture.image;
+      if (!(canvas instanceof HTMLCanvasElement)) continue;
+      const context = canvas.getContext("2d");
+      if (!context) continue;
+      try {
+        const image = context.getImageData(0, 0, canvas.width, canvas.height);
+        dumps.push({ resourceId: `node:${node.id}:virtual-text-source`, width: canvas.width, height: canvas.height, pixels: new Uint8Array(image.data) });
+      } catch { /* a tainted canvas is diagnostic-only and must not abort capture */ }
+    }
+    return dumps;
+  }
+
+  /**
    * Read the pre-presentation composite.  Keeping this separate from the
    * canvas capture makes a colour-boundary mismatch diagnosable: if this
    * target agrees between backends but the canvas does not, the fault is in
@@ -3929,7 +3966,7 @@ export class SceneRuntime {
       runtimeGroup.root.visible = evaluateProperty(source.visible, this.elapsedSeconds, this.userPropertyValues);
       runtimeGroup.root.position.set(position[0], position[1], position[2]);
       runtimeGroup.root.scale.set(scale[0], scale[1], scale[2]);
-      runtimeGroup.root.rotation.set(THREE.MathUtils.degToRad(rotation[0]), THREE.MathUtils.degToRad(rotation[1]), THREE.MathUtils.degToRad(rotation[2]));
+      runtimeGroup.root.rotation.set(rotation[0], rotation[1], rotation[2]);
     }
     for (const runtimeLight of this.lightNodes.values()) {
       const node = runtimeLight.source;
@@ -3938,7 +3975,7 @@ export class SceneRuntime {
       const color = evaluateProperty(node.color, this.elapsedSeconds, this.userPropertyValues);
       runtimeLight.root.visible = evaluateProperty(node.visible, this.elapsedSeconds, this.userPropertyValues);
       runtimeLight.root.position.set(position[0], position[1], position[2]);
-      runtimeLight.root.rotation.set(THREE.MathUtils.degToRad(rotation[0]), THREE.MathUtils.degToRad(rotation[1]), THREE.MathUtils.degToRad(rotation[2]));
+      runtimeLight.root.rotation.set(rotation[0], rotation[1], rotation[2]);
       runtimeLight.light.color.setRGB(color[0], color[1], color[2]);
       runtimeLight.light.intensity = Math.max(0, evaluateProperty(node.intensity, this.elapsedSeconds, this.userPropertyValues));
       if (runtimeLight.light instanceof THREE.PointLight && node.radius) runtimeLight.light.distance = Math.max(0, evaluateProperty(node.radius, this.elapsedSeconds, this.userPropertyValues));
@@ -3963,9 +4000,7 @@ export class SceneRuntime {
       runtimeNode.root.position.set(position[0], position[1], position[2]);
       runtimeNode.root.scale.set(scale[0], scale[1], scale[2]);
       runtimeNode.root.rotation.set(
-        THREE.MathUtils.degToRad(rotation[0]),
-        THREE.MathUtils.degToRad(rotation[1]),
-        THREE.MathUtils.degToRad(rotation[2]),
+        rotation[0], rotation[1], rotation[2],
       );
       if (runtimeNode.mesh.material instanceof THREE.MeshBasicMaterial) {
         runtimeNode.mesh.material.color.setRGB(color[0] * brightness, color[1] * brightness, color[2] * brightness);
@@ -3995,7 +4030,9 @@ export class SceneRuntime {
           if (value !== runtimeNode.dynamicText.lastValue) {
             const canvas = runtimeNode.texture.image;
             if (canvas instanceof HTMLCanvasElement) {
-              drawRasterTextCanvas(node, canvas, value, sceneTextRasterStyle(node, this.elapsedSeconds, this.userPropertyValues));
+              drawRasterTextCanvas(node, canvas, value, sceneTextRasterStyle(node, this.elapsedSeconds, this.userPropertyValues), {
+                textBuffer: Boolean(runtimeNode.texture.userData.sceneTextBuffer),
+              });
               runtimeNode.texture.needsUpdate = true;
               runtimeNode.dynamicText.lastValue = value;
             }
@@ -4008,7 +4045,9 @@ export class SceneRuntime {
         if (value !== runtimeNode.scriptText.lastValue) {
           const canvas = runtimeNode.texture.image;
           if (canvas instanceof HTMLCanvasElement) {
-              drawRasterTextCanvas(node, canvas, value, sceneTextRasterStyle(node, this.elapsedSeconds, this.userPropertyValues));
+              drawRasterTextCanvas(node, canvas, value, sceneTextRasterStyle(node, this.elapsedSeconds, this.userPropertyValues), {
+                textBuffer: Boolean(runtimeNode.texture.userData.sceneTextBuffer),
+              });
             runtimeNode.texture.needsUpdate = true;
             runtimeNode.scriptText.lastValue = value;
           }
@@ -4047,9 +4086,9 @@ export class SceneRuntime {
       runtimeNode.root.position.set(position[0] + anchorOffset[0] + offsetX, position[1] + anchorOffset[1] + offsetY, position[2]);
       runtimeNode.root.scale.set(scale[0] * scaleMultiplier, scale[1] * scaleMultiplier, scale[2]);
       runtimeNode.root.rotation.set(
-        THREE.MathUtils.degToRad(rotation[0]),
-        THREE.MathUtils.degToRad(rotation[1]),
-        THREE.MathUtils.degToRad(rotation[2] + rotationOffsetZ),
+        rotation[0],
+        rotation[1],
+        rotation[2] + THREE.MathUtils.degToRad(rotationOffsetZ),
       );
       runtimeNode.root.updateMatrix();
       runtimeNode.authoredLocalMatrix.copy(runtimeNode.root.matrix);
@@ -4921,18 +4960,49 @@ type SceneTextRasterStyle = {
   opacity: number;
 };
 
+type SceneTextRasterLayout = {
+  /**
+   * WPE's hidden image-layer composites are data buffers for an effect, not
+   * visual scene layers.  Textbuffer consumers (scroll/circular text) sample
+   * their input from UV x=0 onward, so their string must occupy the leading
+   * edge of the backing surface even when the authored visible text node has
+   * a centered alignment.  The effect itself is responsible for alignment in
+   * its own coordinate system.
+   */
+  textBuffer?: boolean;
+};
+
+/** WPE textbuffer samplers consume their authored RGBA UNORM bytes directly. */
+export const WPE_TEXT_BUFFER_COLOR_SPACE = THREE.NoColorSpace;
+
+/**
+ * Native WPE text buffers are single-level, linearly sampled RGBA8 textures.
+ * Do not add mip levels here: layout effects receive the authored buffer size
+ * through g_TextureNResolution and native capture confirms this sampler
+ * contract for circular_text.
+ */
+export function configureWpeTextBufferSampling(texture: THREE.Texture) {
+  texture.generateMipmaps = false;
+  texture.minFilter = THREE.LinearFilter;
+  texture.magFilter = THREE.LinearFilter;
+  texture.anisotropy = 1;
+  texture.needsUpdate = true;
+  return texture;
+}
+
 /**
  * Preserve text-buffer pixel density when an authored WPE effect samples it
  * offscreen.  A wide string fed into circular_text must not be arbitrarily
  * reduced to 2048px before its polar remap; the existing total-pixel budget
  * and the actual GPU texture limit remain the two hard bounds.
  */
-function sceneTextRasterScale(node: ImageNodeIR, maxTextureSize: number) {
+export function sceneTextRasterScale(node: Pick<ImageNodeIR, "size">, maxTextureSize: number, preferredDensity = 1) {
   const safeWidth = Math.max(1, Math.min(16_384, node.size[0]));
   const safeHeight = Math.max(1, Math.min(16_384, node.size[1]));
   const textureLimit = Math.max(1, Math.min(16_384, Math.floor(maxTextureSize) || 2_048));
   const pixelScale = Math.sqrt(4_194_304 / (safeWidth * safeHeight));
-  return Math.min(1, textureLimit / safeWidth, textureLimit / safeHeight, pixelScale);
+  const requestedDensity = THREE.MathUtils.clamp(Number.isFinite(preferredDensity) ? preferredDensity : 1, 1, 4);
+  return Math.min(requestedDensity, textureLimit / safeWidth, textureLimit / safeHeight, pixelScale);
 }
 
 function sceneTextRasterStyle(
@@ -4957,11 +5027,13 @@ async function createRasterTextTexture(
   value = node.rasterText?.value ?? "",
   maxTextureSize = 2_048,
   style: SceneTextRasterStyle = { color: [1, 1, 1], opacity: 1 },
+  preferredDensity = 1,
+  layout: SceneTextRasterLayout = {},
 ) {
   if (!node.rasterText) throw new Error("缺少文本栅格描述。");
   const safeWidth = Math.max(1, Math.min(16_384, node.size[0]));
   const safeHeight = Math.max(1, Math.min(16_384, node.size[1]));
-  const rasterScale = sceneTextRasterScale(node, maxTextureSize);
+  const rasterScale = sceneTextRasterScale(node, maxTextureSize, preferredDensity);
   const width = Math.max(1, Math.floor(safeWidth * rasterScale));
   const height = Math.max(1, Math.floor(safeHeight * rasterScale));
   const pixels = width * height;
@@ -4984,12 +5056,22 @@ async function createRasterTextTexture(
       fontStatus = "load-failed";
     }
   }
-  drawRasterTextCanvas(node, canvas, value, style);
+  drawRasterTextCanvas(node, canvas, value, style, layout);
   const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
+  // Wallpaper Engine exposes text-buffer render targets as RGBA UNORM to the
+  // consuming effect shader. The canvas has already received the authored
+  // byte-domain text colour; marking it sRGB makes Three decode it a second
+  // time before circular_text/scroll shaders blend it (e.g. 22 -> 2), which
+  // turns dark ring text into near-invisible dots. Keep this generated WPE
+  // buffer in raw shader space; final presentation remains the sole display
+  // colour conversion boundary.
+  texture.colorSpace = WPE_TEXT_BUFFER_COLOR_SPACE;
+  configureWpeTextBufferSampling(texture);
   texture.name = `scene-text-${node.id}`;
   texture.userData.sceneTextFont = { requestedPath: node.rasterText.fontPath, status: fontStatus };
   texture.userData.sceneTextLogicalSize = [safeWidth, safeHeight];
+  texture.userData.sceneTextRasterDensity = rasterScale;
+  texture.userData.sceneTextBuffer = Boolean(layout.textBuffer);
   return texture;
 }
 
@@ -4998,6 +5080,7 @@ function drawRasterTextCanvas(
   canvas: HTMLCanvasElement,
   value: string,
   style: SceneTextRasterStyle = { color: [1, 1, 1], opacity: 1 },
+  layout: SceneTextRasterLayout = {},
 ) {
   if (!node.rasterText) throw new Error("缺少文本栅格描述。");
   const rasterText = node.rasterText;
@@ -5027,17 +5110,18 @@ function drawRasterTextCanvas(
   context.font = `${fontSize}px "${family}", "Microsoft YaHei", "PingFang SC", sans-serif`;
   context.textBaseline = "middle";
   const maximumWidth = Math.max(1, width - paddingX * 2);
+  const horizontalAlign = layout.textBuffer ? "left" : rasterText.horizontalAlign;
   const drawLine = (line: string, baselineY: number) => {
     if (Math.abs(letterSpacing) < 0.001 || line.length < 2) {
-      context.textAlign = rasterText.horizontalAlign;
-      const x = rasterText.horizontalAlign === "left" ? paddingX : rasterText.horizontalAlign === "right" ? width - paddingX : width / 2;
+      context.textAlign = horizontalAlign;
+      const x = horizontalAlign === "left" ? paddingX : horizontalAlign === "right" ? width - paddingX : width / 2;
       context.fillText(line, x, baselineY, maximumWidth);
       return;
     }
     const glyphs = Array.from(line);
     const rawWidth = glyphs.reduce((total, glyph) => total + context.measureText(glyph).width, 0) + letterSpacing * (glyphs.length - 1);
-    let x = rasterText.horizontalAlign === "left" ? paddingX
-      : rasterText.horizontalAlign === "right" ? width - paddingX - rawWidth
+    let x = horizontalAlign === "left" ? paddingX
+      : horizontalAlign === "right" ? width - paddingX - rawWidth
         : (width - rawWidth) / 2;
     context.textAlign = "left";
     for (const glyph of glyphs) {

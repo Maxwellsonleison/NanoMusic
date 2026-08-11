@@ -40,6 +40,8 @@ export type WpeComboDefinition = {
   name: string;
   defaultValue: number;
   options?: Record<string, number>;
+  /** Parent combo values required by this editor-only child control. */
+  requires?: Record<string, number>;
 };
 
 export type ProcessedWpeShader = {
@@ -508,13 +510,52 @@ function harvestCombos(source: string, diagnostics: string[]): WpeComboDefinitio
         if (typeof value === "number") options[key] = value;
       }
     }
+    const requires: Record<string, number> = {};
+    if (metadata.require && typeof metadata.require === "object" && !Array.isArray(metadata.require)) {
+      for (const [key, value] of Object.entries(metadata.require as Record<string, unknown>)) {
+        const number = typeof value === "number" ? value : Number(value);
+        if (Number.isFinite(number)) requires[key] = number;
+      }
+    }
     combos.push({
       name,
       defaultValue: typeof metadata.default === "number" ? metadata.default : 0,
       ...(Object.keys(options).length > 0 ? { options } : {}),
+      ...(Object.keys(requires).length > 0 ? { requires } : {}),
     });
   }
   return combos;
+}
+
+/**
+ * Wallpaper Engine serialises only a changed dependent UI combo on some
+ * effects.  Its editor nevertheless enables the parent requirement.  Apply
+ * that declarative relation before preprocessing, without overriding an
+ * explicitly authored parent value.  This is generic combo metadata handling
+ * (not a shader-name special case).
+ */
+export function resolveWpeComboRequirements(
+  definitions: readonly WpeComboDefinition[],
+  defaults: Readonly<Record<string, number>>,
+  authored: Readonly<Record<string, unknown>>,
+): Record<string, unknown> {
+  const resolved: Record<string, unknown> = { ...defaults, ...authored };
+  const activated = new Set(Object.keys(authored));
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (const definition of definitions) {
+      if (!activated.has(definition.name) || !definition.requires) continue;
+      for (const [parent, expected] of Object.entries(definition.requires)) {
+        if (Object.prototype.hasOwnProperty.call(authored, parent)) continue;
+        if (resolved[parent] === expected) continue;
+        resolved[parent] = expected;
+        activated.add(parent);
+        changed = true;
+      }
+    }
+  }
+  return resolved;
 }
 
 function comboValue(value: unknown): number | undefined {
