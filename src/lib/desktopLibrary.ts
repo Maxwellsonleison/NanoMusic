@@ -22,7 +22,7 @@ export type DesktopLibraryTrack = {
 export type DesktopLibraryFolder = { path: string; available: boolean };
 export type DesktopPlaylist = { id: number; title: string; description: string; coverPath?: string; trackCount: number };
 export type DesktopArtistProfile = { artist: string; imagePath?: string; source?: "lastfm" | "fanart" | "deezer" };
-export type OnlineLyricCandidate = { id: string; source: "netease" | "qq"; title: string; artist: string; album: string; durationMs?: number };
+export type OnlineLyricCandidate = { id: string; coverId: string; coverUrl?: string; source: "netease" | "qq"; title: string; artist: string; album: string; durationMs?: number };
 export type OnlineLyricSearchResult = { source: "netease" | "qq"; candidates: OnlineLyricCandidate[] };
 export type DesktopPlaybackStats = {
   totalPlays: number;
@@ -93,6 +93,14 @@ export async function removeUnavailableDesktopTrack(path: string) {
   return invoke<DesktopPlaylist[]>("remove_unavailable_library_track", { path });
 }
 
+export async function revealDesktopTrack(path: string) {
+  await invoke("reveal_library_track", { path });
+}
+
+export async function setDesktopTrackCover(path: string, coverSourcePath: string) {
+  return invoke<DesktopLibraryTrack | null>("set_track_cover", { path, coverSourcePath });
+}
+
 export async function isDesktopTrackAccessible(path: string) {
   return invoke<boolean>("is_media_track_accessible", { path });
 }
@@ -112,6 +120,7 @@ export async function searchMoreOnlineLyrics(artist: string, title: string, albu
 export async function downloadOnlineLyrics(path: string, source: OnlineLyricCandidate["source"], songId: string) {
   return invoke<string>("download_online_lyrics", { path, source, songId });
 }
+export async function downloadOnlineCover(path: string, source: OnlineLyricCandidate["source"], coverId: string) { return invoke<DesktopLibraryTrack | null>("download_online_cover", { path, source, coverId }); }
 
 // Performs one silent, cached MusicBrainz/Cover Art Archive lookup only for a
 // selected track that has no local cover. A low-confidence/no-result match is null.
