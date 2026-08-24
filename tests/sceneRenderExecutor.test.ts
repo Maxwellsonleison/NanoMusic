@@ -81,6 +81,36 @@ test("per-pass executor resolves resources and reuses only compiler-assigned tar
   assert.deepEqual(disposed.sort(), ["target-0", "target-1"]);
 });
 
+test("resource-unavailable events identify the authored pass inputs and output", () => {
+  const resourceGraph: RenderGraphIR = {
+    schemaVersion: 2,
+    diagnostics: [],
+    coverage: graph.coverage,
+    resources: [
+      { id: "missing-external", kind: "external-texture", width: 16, height: 16, colorSpace: "srgb", alphaMode: "straight" },
+      { id: "result", kind: "temporary", width: 16, height: 16, colorSpace: "srgb", alphaMode: "straight" },
+    ],
+    passes: [
+      { id: "needs-input", nodeId: "node-7", kind: "copy", inputs: ["missing-external"], output: "result", samplers: [], combos: {}, constants: {}, blend: "disabled", clear: false, colorSpace: "srgb", alphaMode: "straight", supported: true, diagnosticIds: [] },
+    ],
+  };
+  const executor = new SceneRenderExecutor();
+  executor.prepare(resourceGraph);
+  const events = executor.executeResources({
+    resolveExternal: () => undefined,
+    createTarget: () => "target",
+    execute: () => assert.fail("pass with an unavailable input must not draw"),
+  });
+  assert.deepEqual(events, [{
+    passId: "needs-input",
+    nodeId: "node-7",
+    executed: false,
+    reason: "input-unavailable",
+    inputResourceIds: ["missing-external"],
+    outputResourceId: "result",
+  }]);
+});
+
 test("unsupported post-effects alias their input instead of allocating an output slot", () => {
   const resourceGraph: RenderGraphIR = {
     schemaVersion: 2,

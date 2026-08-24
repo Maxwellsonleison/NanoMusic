@@ -347,7 +347,18 @@ const wpeSamplerIndex = (name: string) => {
  * must still resolve from the render graph and fail honestly when absent.
  */
 export function builtinWpeSamplerDefault(path: string | undefined): "white" | "noise" | "clouds_256" | "perlin_256" | undefined {
-  const normalized = path?.replaceAll("\\", "/").replace(/^\.\//, "").toLowerCase();
+  // A material may name an engine utility in either of Wallpaper Engine's
+  // equivalent spellings: metadata defaults use `util/noise`, while scene
+  // material JSON commonly records `materials/util/noise.tex`.  Both refer
+  // to the same engine-owned data resource, not a package-local texture.
+  // Keep the normalization deliberately closed to this namespace so an
+  // arbitrary missing package path still fails visibly and atomically.
+  const normalized = path
+    ?.replaceAll("\\", "/")
+    .replace(/^\.\//, "")
+    .replace(/^materials\//i, "")
+    .replace(/\.tex$/i, "")
+    .toLowerCase();
   if (normalized === "util/white") return "white";
   if (normalized === "util/noise") return "noise";
   if (normalized === "util/clouds_256") return "clouds_256";
@@ -1194,11 +1205,24 @@ export class ResourceGraphBackend {
       // implicit `previous` chain, so only auxiliary slots are preflighted.
       const unavailableSampler = pass.samplers.find((sampler) => {
         const index = wpeSamplerIndex(sampler.name);
+        const uniform = index === undefined
+          ? undefined
+          : declaredUniforms.find((candidate) => candidate.name === `g_Texture${index}`);
+        // A material may advertise all of its optional texture slots while
+        // the active permutation compiles only a subset of them.  The
+        // desktop runtime does not require an asset for a sampler hidden by
+        // its [COMBO] guard, and treating it as required here incorrectly
+        // atomically rejects otherwise valid effects (the common
+        // g_Texture1/2 full-library failure).  A live shader uniform remains
+        // mandatory; virtual framebuffer/text samplers are enabled earlier
+        // by wpeEffectiveCombos before this check is evaluated.
+        if (!uniform || !this.wpeUniformEnabled({ defines: effectiveCombos } as WpeProgram, uniform)) return false;
         return index !== undefined
           && index > 0
           && !pass.binds?.some((bind) => bind.index === index)
           && !sampler.resourceId
-          && !this.samplerTextures.has(sampler.textureId.toLowerCase());
+          && !this.samplerTextures.has(sampler.textureId.toLowerCase())
+          && !builtinWpeSamplerDefault(sampler.textureId);
       });
       if (unavailableSampler) {
         const index = wpeSamplerIndex(unavailableSampler.name)!;
@@ -2100,6 +2124,12 @@ export class ResourceGraphBackend {
       }
       const texture = this.samplerTextures.get(byBracket.textureId.toLowerCase());
       if (texture) return { texture, origin: `sampler:${byBracket.textureId} (${byBracket.name})`, uvScale: byBracket.uvScale };
+      // The only explicit-sampler fallback allowed here is the closed set of
+      // engine-owned `materials/util/*.tex` aliases.  Those resources are
+      // supplied by Wallpaper Engine itself and can be absent from both the
+      // workshop package and the converted TEX cache.
+      const builtin = this.builtinWpeSamplerTexture(byBracket.textureId);
+      if (builtin) return { ...builtin, uvScale: byBracket.uvScale };
       // An explicitly authored sampler never falls through to a shader
       // metadata default.  Doing so would silently replace a missing virtual
       // framebuffer with util/white and hide a broken resource edge.
@@ -2189,8 +2219,12 @@ export class ResourceGraphBackend {
       const match = /(?:g_Texture|\[)(\d+)\]?$/i.exec(sampler.name);
       if (!match) continue;
       const index = Number(match[1]);
-      if (this.textureForWpeSampler(pass, index, inputChain)) continue;
       const uniform = program.uniforms.find((candidate) => candidate.name === `g_Texture${index}`);
+      // See the matching preparation-time rule above: authored optional
+      // slots are metadata, not a demand to resolve textures removed by the
+      // active combo permutation.
+      if (!uniform || !this.wpeUniformEnabled(program, uniform)) continue;
+      if (this.textureForWpeSampler(pass, index, inputChain)) continue;
       bindings.samplers[`g_Texture${index}`] = undefined;
       return {
         error: `sampler-missing:g_Texture${index}`,

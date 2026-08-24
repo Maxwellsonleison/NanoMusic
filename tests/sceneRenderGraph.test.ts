@@ -106,6 +106,8 @@ test("recognises only explicit Wallpaper Engine utility sampler defaults", () =>
   assert.equal(builtinWpeSamplerDefault(".\\util\\noise"), "noise");
   assert.equal(builtinWpeSamplerDefault("util/clouds_256"), "clouds_256");
   assert.equal(builtinWpeSamplerDefault("util/perlin_256"), "perlin_256");
+  assert.equal(builtinWpeSamplerDefault("materials/util/white.tex"), "white", "material JSON may spell engine utility textures as files");
+  assert.equal(builtinWpeSamplerDefault("materials/util/noise.tex"), "noise");
   assert.equal(builtinWpeSamplerDefault("materials/masks/noise.tex"), undefined);
   assert.equal(builtinWpeSamplerDefault(undefined), undefined);
 });

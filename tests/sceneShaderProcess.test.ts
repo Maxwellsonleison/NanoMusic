@@ -165,6 +165,7 @@ test("procedural noise retains exact sampler require conditions for runtime ABI 
   const gradient = processed.uniforms.find((uniform) => uniform.name === "g_Texture2");
   assert.deepEqual(gradient?.requires, { AA_CATEGORY: 0, AC_COLORMODE: 1 });
   assert.equal(processed.defines.AC_COLORMODE, 0, "Clouds uses high-low colors and must not require a gradient texture");
+  assert.doesNotMatch(processed.source, /\.(?:float|int)\(/, "vector swizzles remain GLSL swizzles after coercion lowering");
 });
 
 test("multi-stage-wave accepts the six-stage 335 permutation with an optional mask sampler", () => {
@@ -298,6 +299,88 @@ void main() {
   assert.match(gaussianProcessed.source, /v_TexCoord\.w = 0\.0;/);
 });
 
+test("desktop sampled-colour and mixed-width coordinate conveniences lower without effect-specific rules", () => {
+  const source = `
+varying vec3 v_TexCoord;
+uniform sampler2D g_Texture0;
+uniform float u_offset;
+void main() {
+  vec3 albedo = texSample2D(g_Texture0, v_TexCoord.xy);
+  float distanceValue = length(abs(v_TexCoord - CAST2(u_offset)));
+  gl_FragColor = vec4(albedo * distanceValue, 1.0);
+}`;
+  const processed = processWpeShader(source, { stage: "fragment" });
+  assert.match(processed.source, /vec3 albedo = texSample2D\(g_Texture0, v_TexCoord\.xy\)\.rgb;/);
+  assert.match(processed.source, /abs\(v_TexCoord\.xy - CAST2\(u_offset\)\)/);
+});
+
+test("desktop coercions never rewrite vector swizzle components as scalar variables", () => {
+  const source = `
+vec3 hsl;
+vec3 p3;
+uniform vec2 u_threshold;
+void main() {
+  float chroma = hsl.y * hsl.z;
+  float noise = (p3.x + p3.y) * p3.z;
+  float threshold = u_threshold.y - u_threshold.x;
+  gl_FragColor = vec4(chroma + noise + threshold);
+}`;
+  const processed = processWpeShader(source, { stage: "fragment" });
+  assert.doesNotMatch(processed.source, /\.(?:float|int)\(/);
+  assert.match(processed.source, /hsl\.y \* hsl\.z/);
+  assert.match(processed.source, /p3\.x \+ p3\.y/);
+  assert.match(processed.source, /u_threshold\.y - u_threshold\.x/);
+});
+
+test("desktop vector assignments narrow a declared wider source", () => {
+  const source = `
+varying vec4 v_TexCoord;
+varying vec2 v_NoiseCoord;
+void main() {
+  v_NoiseCoord = v_TexCoord;
+  gl_Position = vec4(v_NoiseCoord, 0.0, 1.0);
+}`;
+  const processed = processWpeShader(source, { stage: "vertex" });
+  assert.match(processed.source, /v_NoiseCoord = v_TexCoord\.xy;/);
+});
+
+test("desktop coordinate and luminance ABI lowering selects the declared vector prefix", () => {
+  const source = `
+varying vec4 v_TexCoord;
+uniform sampler2D g_Texture0;
+void main() {
+  vec4 scene = texSample2D(g_Texture0, v_TexCoord);
+  vec4 transformedCursorPosition = vec4(0.0);
+  vec2 cursor = transformedCursorPosition * vec2(1.0);
+  vec4 albedo = scene;
+  float luma = dot(1.0 - pow(albedo * 0.995, 2.2), vec3(0.2126, 0.7152, 0.0722));
+  gl_FragColor = vec4(cursor, luma, 1.0);
+}`;
+  const processed = processWpeShader(source, { stage: "fragment" });
+  assert.match(processed.source, /texSample2D\(g_Texture0, v_TexCoord\.xy\)/);
+  assert.match(processed.source, /vec2 cursor = transformedCursorPosition\.xy \* vec2/);
+  assert.match(processed.source, /dot\(vec3\(1\.0\) - pow\(albedo\.rgb \* 0\.995, 2\.2\), vec3/);
+});
+
+test("witnessed Workshop chromatic and iris shaders use explicit WebGL coordinate widths", () => {
+  const chromatic = processWpeShader(
+    readFixtureShader("fixture-0", "workshop/2423877731/effects/chromatic_aberration.frag"),
+    { stage: "fragment" },
+  );
+  assert.match(chromatic.source, /texSample2D\(g_Texture0, v_TexCoord\.xy\)/);
+  assert.match(chromatic.source, /texSample2D\(g_Texture0, v_TexCoord\.xy - \(u_rOffset \* timer\.xy \+ pointer\)\)/,
+    "declared vec4 temporaries are narrowed inside compound texture coordinates");
+  assert.match(chromatic.source, /vec2 pointer = vec2\(g_PointerPosition \* u_pointerSpeed\);/);
+  assert.match(chromatic.source, /vec3 finalColor = vec4\(rValue\.r, gValue\.g, bValue\.b, 0\.1\)\.rgb;/);
+  assert.match(chromatic.source, /v_TexCoord \+= vec4\(fmod\(g_Time, M_PI_F \/ 10\.0\) \* u_shiftSpeed\);/);
+
+  const iris = processWpeShader(
+    readFixtureShader("fixture-7", "workshop/2973943998/effects/iris_movement__.vert"),
+    { stage: "vertex" },
+  );
+  assert.match(iris.source, /vec2 da = transformedCursorPosition\.xy \* g_CursorScale/);
+});
+
 test("desktop GLSL coercions cover pointer vectors, frequency indices and float loop maths", () => {
   const source = `
 varying vec4 timer;
@@ -349,6 +432,13 @@ test("common blending shim keeps Wallpaper Engine imageblending mode 32 semantic
   assert.match(blending, /if \(mode == 7\) return wpeScreen\(base, blend\);/, "mode 7 is Screen");
   assert.match(blending, /if \(mode == 31\) return base \+ blend \* opacity;/, "mode 31 is additive");
   assert.match(blending, /if \(mode == 32\) return mix\(base, base \+ base \* blend, opacity\);/, "mode 32 is WE's additive modulation used by glitter");
+  assert.match(blending, /#define BlendOpacity\(base, blend, F, O\) mix\(base, F\(base, blend\), O\)/, "direct common_blending higher-order ABI is available");
+  assert.match(blending, /#define BlendLinearDodge\(base, blend\) min\(base \+ blend, CAST3\(1\.0\)\)/, "direct linear-dodge helper follows the native header");
+});
+
+test("common shader shim exposes the native mat4-to-mat3 cast ABI", () => {
+  const common = WPE_ENGINE_HEADERS["common.h"];
+  assert.match(common, /#define CAST3X3\(v\) \(mat3\(v\)\)/);
 });
 
 test("unused desktop varying with a mismatched ABI is stripped before WebGL linking", () => {
@@ -381,6 +471,13 @@ test("varying ABI reconciliation evaluates active combo branches and narrows pre
   );
   assert.match(narrowed.fragmentSource, /in vec2 v_TexCoord;/);
   assert.equal(narrowed.mismatches[0]?.resolution, "fragment-narrowed");
+
+  const widened = reconcileWpeVaryingAbi(
+    "out vec4 v_TexCoord;\nvoid main() { v_TexCoord = vec4(0.0); }",
+    "in vec2 v_TexCoord;\nvoid main() { vec2 uv = v_TexCoord.xy; }",
+  );
+  assert.match(widened.fragmentSource, /in vec4 v_TexCoord;/);
+  assert.equal(widened.mismatches[0]?.resolution, "fragment-widened");
 });
 
 test("uniforms inside simple combo guards retain their active permutation", () => {

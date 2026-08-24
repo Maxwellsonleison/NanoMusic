@@ -787,6 +787,36 @@ fn find_preview(project: &Path, manifest: &Value) -> Option<String> {
     find_preview_path(project, manifest).map(|path| normalized_path(&path))
 }
 
+/// Resolves the package belonging to a Wallpaper Engine scene project.
+///
+/// Most projects use `scene.json` / `scene.pkg`, but template-generated
+/// projects legitimately use their own entry names (for example
+/// `gifscene.json` / `gifscene.pkg`).  The entry is project metadata, not a
+/// scene-specific convention, so derive the package name from it first and
+/// retain `scene.pkg` only as the compatibility fallback.
+fn scene_package_path(project: &Path, manifest: &Value) -> Option<(PathBuf, String)> {
+    let declared = manifest
+        .get("file")
+        .and_then(Value::as_str)
+        .and_then(safe_relative_path);
+    let mut candidates = Vec::new();
+    if let Some(mut package) = declared {
+        package.set_extension("pkg");
+        candidates.push(package);
+    }
+    // Older exports may omit `file`, and a few valid projects keep the
+    // traditional package name despite declaring another JSON entry.
+    candidates.push(PathBuf::from("scene.pkg"));
+
+    candidates.into_iter().find_map(|relative| {
+        let candidate = project.join(&relative).canonicalize().ok()?;
+        if !candidate.starts_with(project) || !candidate.is_file() {
+            return None;
+        }
+        Some((candidate, relative.to_string_lossy().replace('\\', "/")))
+    })
+}
+
 fn scan_manifest(manifest_path: &Path) -> Option<ScannedVisual> {
     if fs::metadata(manifest_path).ok()?.len() > MANIFEST_LIMIT {
         return None;
@@ -819,11 +849,8 @@ fn scan_manifest(manifest_path: &Path) -> Option<ScannedVisual> {
             )
         }
         "scene" => {
-            let package = project.join("scene.pkg");
-            if !package.is_file() {
-                return None;
-            }
-            ("scene.pkg".to_string(), modified_ms(&package))
+            let (package, entry_file) = scene_package_path(&project, &manifest)?;
+            (entry_file, modified_ms(&package))
         }
         _ => return None,
     };
@@ -3021,10 +3048,12 @@ fn prepare_scene_sync(
     wallpaper_directory: String,
 ) -> Result<PreparedScene, String> {
     let project = canonical_directory(wallpaper_directory)?;
-    let package_path = project.join("scene.pkg");
-    if !package_path.is_file() {
-        return Err("未找到 scene.pkg".to_string());
-    }
+    let project_manifest = fs::read(project.join("project.json"))
+        .ok()
+        .and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok())
+        .unwrap_or(Value::Null);
+    let (package_path, _package_entry) = scene_package_path(&project, &project_manifest)
+        .ok_or_else(|| "未找到与 project.json 场景入口对应的 .pkg".to_string())?;
     let cache_key = hash_file(&package_path)?;
     let cache_base = app
         .path()
@@ -3434,9 +3463,20 @@ mod tests {
         assert_eq!(scanned_scene.kind, "scene");
         assert_eq!(scanned_scene.entry_file, "scene.pkg");
 
+        let template_scene = fixture("template-scene");
+        fs::write(template_scene.join("gifscene.pkg"), [0_u8; 4]).unwrap();
+        fs::write(
+            template_scene.join("project.json"),
+            r#"{"type":"scene","title":"GIF template","file":"gifscene.json"}"#,
+        )
+        .unwrap();
+        let scanned_template = scan_manifest(&template_scene.join("project.json")).unwrap();
+        assert_eq!(scanned_template.entry_file, "gifscene.pkg");
+
         fs::remove_dir_all(web).unwrap();
         fs::remove_dir_all(video).unwrap();
         fs::remove_dir_all(scene).unwrap();
+        fs::remove_dir_all(template_scene).unwrap();
     }
 
     #[test]

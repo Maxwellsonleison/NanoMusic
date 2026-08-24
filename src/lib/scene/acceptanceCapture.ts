@@ -206,6 +206,30 @@ function summarizeEvents(events: { passId: string; executed: boolean; reason?: s
   return summary;
 }
 
+/**
+ * Keep resource-resolution failures individually inspectable. A count alone
+ * cannot distinguish a broken producer link from a missing external texture,
+ * and previously forced a second capture just to discover the affected pass.
+ */
+function resourceAvailabilityFailures(events: {
+  passId: string;
+  nodeId?: string;
+  executed: boolean;
+  reason?: string;
+  inputResourceIds?: string[];
+  outputResourceId?: string;
+}[] | undefined) {
+  return (events ?? [])
+    .filter((event) => event.reason === "input-unavailable" || event.reason === "output-unavailable")
+    .map((event) => ({
+      passId: event.passId,
+      nodeId: event.nodeId,
+      reason: event.reason,
+      inputs: event.inputResourceIds ?? [],
+      output: event.outputResourceId,
+    }));
+}
+
 export type AcceptanceVariant = {
   suffix: string;
   properties: Record<string, unknown>;
@@ -355,6 +379,7 @@ export async function runLightingV1Probe(
       backend: {
         accepted: backendAccepted,
         eventSummary: summarizeEvents(status?.events),
+        resourceAvailabilityFailures: resourceAvailabilityFailures(status?.events),
         unimplementedKinds: status?.unimplementedKinds ?? [],
         passStates: status?.passStates ?? [],
         effectFailure: status?.effectFailure,
@@ -691,6 +716,7 @@ async function renderVariant(
         accepted: backendAccepted,
         unimplementedKinds: status?.unimplementedKinds ?? [],
         eventSummary: summarizeEvents(status?.events),
+        resourceAvailabilityFailures: resourceAvailabilityFailures(status?.events),
         passStates: status?.passStates ?? [],
         effectFailure: status?.effectFailure,
         effectFailures: status?.effectFailures ?? [],
@@ -819,6 +845,7 @@ async function captureScene(directory: string, onProgress: (message: string) => 
         accepted: backendAccepted,
         unimplementedKinds: status?.unimplementedKinds ?? [],
         eventSummary: summarizeEvents(status?.events),
+        resourceAvailabilityFailures: resourceAvailabilityFailures(status?.events),
         passStates: status?.passStates ?? [],
         effectFailure: status?.effectFailure,
         effectFailures: status?.effectFailures ?? [],

@@ -5,6 +5,10 @@ import type { RenderGraphIR, RenderPassIR, RenderResourceIR } from "./sceneRende
 export type RenderExecutionEvent = {
   passId: string;
   nodeId?: string;
+  /** Authored SSA inputs, retained for unavailable-resource diagnostics. */
+  inputResourceIds?: string[];
+  /** Authored SSA output, retained for unavailable-resource diagnostics. */
+  outputResourceId?: string;
   /** Present only for explicit interactive profiling. Includes resource
    * resolution, target acquisition and CPU-side WebGL submission for this
    * pass; it is not a synchronous GPU timer query. */
@@ -167,7 +171,14 @@ export class SceneRenderExecutor {
         return resource && handle !== undefined ? { resource, handle } : undefined;
       });
       if (inputs.some((input) => input === undefined)) {
-        recordEvent({ passId: pass.id, nodeId: pass.nodeId, executed: false, reason: "input-unavailable" });
+        recordEvent({
+          passId: pass.id,
+          nodeId: pass.nodeId,
+          executed: false,
+          reason: "input-unavailable",
+          inputResourceIds: [...pass.inputs],
+          outputResourceId: pass.output,
+        });
         continue;
       }
       let output: RenderPassResource<T> | undefined;
@@ -175,7 +186,14 @@ export class SceneRenderExecutor {
         const resource = resourceById.get(pass.output);
         const handle = resource ? resolve(resource) : undefined;
         if (!resource || handle === undefined) {
-          recordEvent({ passId: pass.id, nodeId: pass.nodeId, executed: false, reason: "output-unavailable" });
+          recordEvent({
+            passId: pass.id,
+            nodeId: pass.nodeId,
+            executed: false,
+            reason: "output-unavailable",
+            inputResourceIds: [...pass.inputs],
+            outputResourceId: pass.output,
+          });
           continue;
         }
         output = { resource, handle };

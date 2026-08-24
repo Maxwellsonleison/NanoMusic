@@ -69,6 +69,10 @@ const WPE_COMMON_H = `
 #define CAST2(v) (vec2(v))
 #define CAST3(v) (vec3(v))
 #define CAST4(v) (vec4(v))
+// Wallpaper Engine uses CAST3X3 to discard translation/perspective terms
+// when transforming normals or effect-space directions. GLSL ES exposes the
+// same conversion through the mat3 constructor (including mat4 -> mat3).
+#define CAST3X3(v) (mat3(v))
 #define saturate(v) clamp(v, 0.0, 1.0)
 #define lerp mix
 #define frac fract
@@ -219,6 +223,12 @@ vec3 ApplyBlending(int mode, vec3 base, vec3 blend, float alpha) {
   if (mode == 32) return mix(base, base + base * blend, opacity);
   return mix(base, wpeBlendColor(mode, base, blend), opacity);
 }
+// Some package shaders use the original common_blending.h's higher-order
+// macro spelling directly rather than its numeric ApplyBlending ABI. Keep the
+// macros (instead of effect-name branches) so the blend function token is
+// expanded at the authored call site, exactly as it is in Wallpaper Engine.
+#define BlendOpacity(base, blend, F, O) mix(base, F(base, blend), O)
+#define BlendLinearDodge(base, blend) min(base + blend, CAST3(1.0))
 #endif
 `;
 
@@ -683,12 +693,20 @@ function rewriteStrictEsExpressions(source: string, injectedDefines: Readonly<Re
   // the define itself.
   const integerMacroNames = new Set<string>();
   for (const match of result.matchAll(/^\s*#define\s+(\w+)\s+(-?\d+)\s*$/gm)) integerMacroNames.add(match[1]);
+  // Float-valued macros participate in regular arithmetic just like declared
+  // float uniforms.  Keep their spelling intact, but use that type knowledge
+  // when normalising a neighbouring integer literal (M_PI_F / 10 -> / 10.0).
+  // This avoids an invalid mixed scalar expression after macro expansion.
+  const floatMacroNames = new Set<string>();
+  for (const match of result.matchAll(/^\s*#define\s+(\w+)\s+(-?(?:\d+\.\d*|\.\d+)(?:[eE][+-]?\d+)?)\s*$/gm)) {
+    floatMacroNames.add(match[1]);
+  }
   for (const [name, value] of Object.entries(injectedDefines)) {
     if (Number.isInteger(value)) integerMacroNames.add(name);
   }
   // A function call (builtin or declared) is always a float context:
   // `2 * abs(x)` is as invalid in GLSL ES 3.00 as `2 * x`.
-  const numericOperand = (value: string, isCall: boolean) => isCall || value.includes(".") || numericNames.has(value);
+  const numericOperand = (value: string, isCall: boolean) => isCall || value.includes(".") || numericNames.has(value) || floatMacroNames.has(value);
   result = result.replace(/\b(\w+(?:\.[xyzwrgba]{1,4})?)\s*([+\-*/])\s*((?<![\w.\[\]])-?\d+(?![\w.\[\]]))/g, (whole, left: string, operator: string, right: string) => {
     return numericOperand(left, false) ? `${left} ${operator} ${right}.0` : whole;
   });
@@ -700,11 +718,19 @@ function rewriteStrictEsExpressions(source: string, injectedDefines: Readonly<Re
   // constant participates in a decimal expression.  Only cast an identifier
   // when the opposite side is known numeric; integer-only expressions keep
   // their original type for loop bounds and array indices.
-  result = result.replace(/\b(\w+)\s*([+\-*/])\s*(\w+(?:\.[xyzwrgba]{1,4})?)/g, (whole, left: string, operator: string, right: string) => {
-    if (integerNames.has(left) && numericNames.has(right.split(".")[0]!)) return `float(${left}) ${operator} ${right}`;
-    if (numericNames.has(left.split(".")[0]!) && integerNames.has(right)) return `${left} ${operator} float(${right})`;
-    if (integerMacroNames.has(left) && numericNames.has(right.split(".")[0]!)) return `float(${left}) ${operator} ${right}`;
-    if (numericNames.has(left.split(".")[0]!) && integerMacroNames.has(right)) return `${left} ${operator} float(${right})`;
+  // Do not start a match on the component of a swizzle.  Without the
+  // lookbehind `hsl.y * hsl.z` was seen as a scalar variable named `y`, and
+  // the integer coercion repair turned it into the invalid `hsl.float(y)`.
+  // A swizzle is already typed by its base vector and must stay intact.
+  result = result.replace(/(?<![\w.])(\w+(?:\.[xyzwrgba]{1,4})?)\s*([+\-*/])\s*(\w+(?:\.[xyzwrgba]{1,4})?)/g, (whole, left: string, operator: string, right: string) => {
+    const leftBase = left.split(".")[0]!;
+    const rightBase = right.split(".")[0]!;
+    const leftNumeric = numericNames.has(leftBase) || floatMacroNames.has(leftBase);
+    const rightNumeric = numericNames.has(rightBase) || floatMacroNames.has(rightBase);
+    if (integerNames.has(left) && rightNumeric) return `float(${left}) ${operator} ${right}`;
+    if (leftNumeric && integerNames.has(right)) return `${left} ${operator} float(${right})`;
+    if (integerMacroNames.has(left) && rightNumeric) return `float(${left}) ${operator} ${right}`;
+    if (leftNumeric && integerMacroNames.has(right)) return `${left} ${operator} float(${right})`;
     return whole;
   });
   result = result.replace(/(?<![\w.])(-?\d+)(?![\w.])\s*([+\-*/])\s*(-?\d+\.\d+(?:[eE][+-]?\d+)?)/g,
@@ -818,7 +844,7 @@ function rewriteDesktopVectorConveniences(source: string): string {
   // coordinates; desktop WPE accepts that loose declaration. Preserve the
   // actual vector expression in GLSL ES, independent of the effect package.
   result = result.replace(
-    /\bfloat\s+([A-Za-z_]\w*)\s*=\s*([^;]*\bg_PointerPosition\.[xy]{2}[^;]*);/g,
+    /\bfloat\s+([A-Za-z_]\w*)\s*=\s*([^;]*\bg_PointerPosition(?:\.[xy]{2})?[^;]*);/g,
     (_whole, name: string, expression: string) => `vec2 ${name} = ${expression};`,
   );
   // Narrow a vec4/vec3 argument to the declared vec2/vec3 target of mix().
@@ -874,6 +900,133 @@ function rewriteDesktopVectorConveniences(source: string): string {
   result = result.replace(
     /(\b\w+\s*\*=\s*)([^;]+?)\s*\/\s*(g_Texture\d+Resolution)(\s*;)/g,
     (_whole, prefix: string, numerator: string, resolution: string, tail: string) => `${prefix}vec2(${numerator.trim()}) / ${resolution}.xy${tail}`,
+  );
+  // The desktop WPE compiler permits the colour portion of a sampled vec4 to
+  // initialise a narrower vector. WebGL GLSL deliberately does not perform
+  // that narrowing. Sampling has a fixed vec4 result in both engines, so the
+  // destination declaration supplies an unambiguous, shader-agnostic choice
+  // of prefix (RGB for vec3, XY for vec2). This is intentionally restricted
+  // to declarations: assignments without a declared destination can carry a
+  // semantic alpha use and must remain untouched.
+  result = result.replace(
+    /\bvec([23])\s+([A-Za-z_]\w*)\s*=\s*(texSample2D\s*\([^;]+?\))(\s*;)/g,
+    (_whole, width: string, _target: string, sample: string, tail: string) => `vec${width} ${_target} = ${sample}.${Number(width) === 3 ? "rgb" : "xy"}${tail}`,
+  );
+  // A desktop vec4 constructor is also commonly assigned to an RGB/UV
+  // destination (for example `vec3 colour = vec4(r, g, b, a)`).  The target
+  // declaration makes this narrowing unambiguous just like a sampled vec4.
+  result = result.replace(
+    /\bvec([23])\s+([A-Za-z_]\w*)\s*=\s*(vec([234])\s*\([^;]+\))(\s*;)/g,
+    (whole, width: string, _target: string, constructor: string, sourceWidth: string, tail: string) => Number(sourceWidth) > Number(width)
+      ? `vec${width} ${_target} = ${constructor}.${Number(width) === 3 ? "rgb" : "xy"}${tail}`
+      : whole,
+  );
+  // texSample2D's second argument has a fixed vec2 ABI. Desktop WPE lets a
+  // wider named temporary occur anywhere inside that coordinate expression,
+  // e.g. `u_Offset * timer + pointer`; WebGL2 does not. Parse the call's
+  // top-level comma instead of relying on a brittle one-token regexp, then
+  // trim only declared vec3/vec4 names in the coordinate argument. Existing
+  // swizzles remain untouched and sampler expressions are never inspected.
+  const rewriteTextureCoordinates = (input: string): string => {
+    let output = "";
+    let cursor = 0;
+    const call = /\btexSample2D\s*\(/g;
+    for (let match = call.exec(input); match; match = call.exec(input)) {
+      const open = match.index + match[0].lastIndexOf("(");
+      let depth = 0;
+      let comma = -1;
+      let close = -1;
+      for (let index = open + 1; index < input.length; index += 1) {
+        const char = input[index];
+        if (char === "(") depth += 1;
+        else if (char === ")") {
+          if (depth === 0) { close = index; break; }
+          depth -= 1;
+        } else if (char === "," && depth === 0 && comma < 0) comma = index;
+      }
+      if (comma < 0 || close < 0) continue;
+      const coordinate = input.slice(comma + 1, close).replace(
+        /(?<![\w.])([A-Za-z_]\w*)(?![\w.])/g,
+        (whole, name: string) => (vectorWidths.get(name) ?? 0) > 2 ? `${name}.xy` : whole,
+      );
+      output += input.slice(cursor, comma + 1) + coordinate;
+      cursor = close;
+      call.lastIndex = close + 1;
+    }
+    return output === "" ? input : `${output}${input.slice(cursor)}`;
+  };
+  result = rewriteTextureCoordinates(result);
+  // texSample2D has a fixed vec2 coordinate ABI. Desktop shaders frequently
+  // hand it a time-carrying vec3/vec4 varying and rely on an implicit .xy;
+  // make that lossless prefix explicit for a simple named coordinate.
+  result = result.replace(
+    /(texSample2D\s*\(\s*[^,]+,\s*)([A-Za-z_]\w*)(\s*\))/g,
+    (whole, prefix: string, coordinate: string, suffix: string) => (vectorWidths.get(coordinate) ?? 0) > 2
+      ? `${prefix}${coordinate}.xy${suffix}`
+      : whole,
+  );
+  // The same desktop narrowing appears at the head of compound declaration
+  // expressions, for example `vec2 cursor = transformedCursor * scale`.
+  // The declared target is authoritative; only a known wider named source is
+  // trimmed, leaving explicit swizzles and equal-width expressions alone.
+  result = result.replace(
+    /\bvec([23])\s+([A-Za-z_]\w*)\s*=\s*([A-Za-z_]\w*)(?=\s*[+\-*/])/g,
+    (whole, width: string, _target: string, sourceName: string) => (vectorWidths.get(sourceName) ?? 0) > Number(width)
+      ? whole.slice(0, whole.lastIndexOf(sourceName)) + `${sourceName}.${Number(width) === 2 ? "xy" : "rgb"}`
+      : whole,
+  );
+  // Desktop WPE also silently narrows a named vector on a plain assignment
+  // (`v_NoiseCoord = v_TexCoord`).  This differs from the sample case above:
+  // both operands are declared variables, so selecting the destination-width
+  // prefix is deterministic and preserves the authored coordinate origin.
+  result = result.replace(
+    /\b([A-Za-z_]\w*)\s*=\s*([A-Za-z_]\w*)(\s*;)/g,
+    (whole, target: string, sourceName: string, tail: string) => {
+      const targetWidth = vectorWidths.get(target) ?? 0;
+      const sourceWidth = vectorWidths.get(sourceName) ?? 0;
+      if (targetWidth > 1 && sourceWidth > targetWidth) {
+        return `${target} = ${sourceName}.${targetWidth === 2 ? "xy" : "rgb"}${tail}`;
+      }
+      return whole;
+    },
+  );
+  // Desktop GLSL permits `vecN += scalar` as a component-wise broadcast.
+  // WebGL2 requires the constructor explicitly. Only lower a right hand side
+  // that contains no declared vector name or constructor, so mixed-width UV
+  // expressions are left to their dedicated narrowing rules above.
+  result = result.replace(
+    /\b([A-Za-z_]\w*)\s*([+\-])=\s*([^;]+)(;)/g,
+    (whole, target: string, operator: string, expression: string, tail: string) => {
+      const width = vectorWidths.get(target) ?? 0;
+      if (width < 2 || /\bvec[234]\s*\(/.test(expression)) return whole;
+      for (const name of vectorWidths.keys()) {
+        if (new RegExp(`\\b${name}\\b`).test(expression)) return whole;
+      }
+      return `${target} ${operator}= vec${width}(${expression.trim()})${tail}`;
+    },
+  );
+  // Likewise, a few Workshop shaders use a time-carrying vec3/vec4 varying
+  // in a 2D distance expression (`length(abs(v - CAST2(offset)))`). The
+  // smaller operand makes the intended screen-space prefix explicit. Do not
+  // touch matching-width expressions or arbitrary constructors: this only
+  // lowers a known, lossless width mismatch where the wider name was declared
+  // in the shader and the other side is explicitly vec2-shaped.
+  result = result.replace(
+    /\b([A-Za-z_]\w*)\s*([+\-*/])\s*(CAST2\s*\([^()]*\)|vec2\s*\([^()]*\))/g,
+    (whole, left: string, operator: string, right: string) => (vectorWidths.get(left) ?? 0) > 2
+      ? `${left}.xy ${operator} ${right}`
+      : whole,
+  );
+  // `dot` establishes the vector width of both operands. Desktop shaders
+  // often write a scalar broadcast and a vec4 source inside a vec3 luminance
+  // expression; GLSL ES requires both choices to be explicit. This recognises
+  // the common `dot(1.0 - pow(colour * factor, exponent), vec3(...))` form
+  // without relying on an effect name or uniform spelling.
+  result = result.replace(
+    /dot\(\s*(-?\d+(?:\.\d+)?)\s*([+\-])\s*pow\(\s*([A-Za-z_]\w*)\s*([+\-*/])\s*([^,()]+)\s*,\s*([^()]+)\)\s*,\s*vec3\s*\(/g,
+    (whole, literal: string, operator: string, colour: string, innerOperator: string, factor: string, exponent: string) => (vectorWidths.get(colour) ?? 0) > 3
+      ? `dot(vec3(${literal}) ${operator} pow(${colour}.rgb ${innerOperator} ${factor}, ${exponent}), vec3(`
+      : whole,
   );
   return result;
 }
@@ -1102,7 +1255,7 @@ export type WpeVaryingAbiMismatch = {
   name: string;
   vertexType: string;
   fragmentType: string;
-  resolution: "vertex-unused" | "fragment-unused" | "fragment-narrowed" | "semantic-conflict";
+  resolution: "vertex-unused" | "fragment-unused" | "fragment-narrowed" | "fragment-widened" | "semantic-conflict";
 };
 
 type StageVarying = { declaration: string; type: string; name: string; suffix: string };
@@ -1221,6 +1374,18 @@ export function reconcileWpeVaryingAbi(vertexSource: string, fragmentSource: str
       && varyingOnlyUsesPrefix(fragment, input, outputWidth)) {
       fragment = fragment.replace(input.declaration, input.declaration.replace(input.type, output.type));
       mismatches.push({ name: input.name, vertexType: output.type, fragmentType: input.type, resolution: "fragment-narrowed" });
+      continue;
+    }
+    // A recurring desktop-WPE ABI pattern is a vec4 emitted by the vertex
+    // shader (two UV pairs) and a fragment variant which declares vec2 then
+    // consumes only `.xy`. Desktop linking accepts it; WebGL2 does not. The
+    // explicit suffix proof guarantees the fragment never relies on implicit
+    // vec4 -> vec2 narrowing, so widening its declaration preserves the exact
+    // interpolated values without inventing a scene/effect exception.
+    if (outputWidth !== undefined && inputWidth !== undefined && outputWidth > inputWidth && !output.suffix && !input.suffix
+      && varyingOnlyUsesPrefix(fragment, input, inputWidth)) {
+      fragment = fragment.replace(input.declaration, input.declaration.replace(input.type, output.type));
+      mismatches.push({ name: input.name, vertexType: output.type, fragmentType: input.type, resolution: "fragment-widened" });
       continue;
     }
     mismatches.push({ name: output.name, vertexType: output.type + output.suffix, fragmentType: input.type + input.suffix, resolution: "semantic-conflict" });
