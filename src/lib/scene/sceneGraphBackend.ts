@@ -460,6 +460,13 @@ type WpeExecutionResult = {
   bindings: {
     samplers: Record<string, Record<string, unknown> | undefined>;
     uniforms: Record<string, unknown>;
+    /**
+     * Screen-space evidence for a terminal WPE layer. This is deliberately
+     * derived from the exact MVP given to the shader, rather than from a
+     * second camera/layout approximation, so a native RenderDoc capture can
+     * compare the four projected corners directly.
+     */
+    layerProjection?: Record<string, unknown>;
     /** Runtime trace for script-backed Effect constants. */
     materialScripts: Record<string, Record<string, unknown>>;
     /** Effective compile-time permutation, retained for acceptance evidence. */
@@ -555,6 +562,73 @@ function matrixTrace(matrix: THREE.Matrix4): { columnMajor: number[]; rows: numb
     ],
   };
 }
+
+const projectionTraceNumber = (value: number) => Math.round(value * 1_000_000) / 1_000_000;
+
+/**
+ * Trace an authored layer geometry through the same homogeneous transform the
+ * terminal WPE shader receives. Most image/composelayer nodes are quads, but
+ * sampling remains bounded for a dense mesh so diagnostics cannot become a
+ * hidden per-frame performance cost. UVs use a top-left convention because
+ * that is the convention shown by both the acceptance PNGs and RenderDoc's
+ * texture viewer.
+ */
+export function wpeLayerProjectionTrace(
+  geometry: Pick<THREE.BufferGeometry, "getAttribute">,
+  mvp: THREE.Matrix4,
+): Record<string, unknown> | undefined {
+  const position = geometry.getAttribute("position");
+  if (!position || position.itemSize < 2 || position.count === 0) return undefined;
+  const sampleBudget = 4096;
+  const stride = Math.max(1, Math.ceil(position.count / sampleBudget));
+  const vertices: Record<string, unknown>[] = [];
+  let minX = Number.POSITIVE_INFINITY;
+  let minY = Number.POSITIVE_INFINITY;
+  let maxX = Number.NEGATIVE_INFINITY;
+  let maxY = Number.NEGATIVE_INFINITY;
+  let visibleVertices = 0;
+  let sampledVertices = 0;
+  for (let index = 0; index < position.count; index += stride) {
+    const local = new THREE.Vector4(position.getX(index), position.getY(index), position.getZ(index), 1);
+    const clip = local.clone().applyMatrix4(mvp);
+    if (!Number.isFinite(clip.w) || Math.abs(clip.w) < Number.EPSILON) continue;
+    const ndcX = clip.x / clip.w;
+    const ndcY = clip.y / clip.w;
+    if (!Number.isFinite(ndcX) || !Number.isFinite(ndcY)) continue;
+    sampledVertices += 1;
+    const viewportTopLeft: [number, number] = [(ndcX + 1) * 0.5, (1 - ndcY) * 0.5];
+    minX = Math.min(minX, viewportTopLeft[0]);
+    minY = Math.min(minY, viewportTopLeft[1]);
+    maxX = Math.max(maxX, viewportTopLeft[0]);
+    maxY = Math.max(maxY, viewportTopLeft[1]);
+    if (clip.w > 0 && Math.abs(ndcX) <= 1 && Math.abs(ndcY) <= 1) visibleVertices += 1;
+    // A quad has four vertices, which is exactly the evidence needed for a
+    // RenderDoc comparison. Avoid bloating reports for dense animated meshes.
+    if (vertices.length < 8) {
+      vertices.push({
+        index,
+        local: [projectionTraceNumber(local.x), projectionTraceNumber(local.y), projectionTraceNumber(local.z)],
+        clip: [projectionTraceNumber(clip.x), projectionTraceNumber(clip.y), projectionTraceNumber(clip.z), projectionTraceNumber(clip.w)],
+        ndc: [projectionTraceNumber(ndcX), projectionTraceNumber(ndcY)],
+        viewportTopLeft: viewportTopLeft.map(projectionTraceNumber),
+      });
+    }
+  }
+  if (sampledVertices === 0) return undefined;
+  return {
+    sourceVertexCount: position.count,
+    sampledVertexCount: sampledVertices,
+    sampleStride: stride,
+    visibleVertexCount: visibleVertices,
+    viewportTopLeftBounds: {
+      min: [projectionTraceNumber(minX), projectionTraceNumber(minY)],
+      max: [projectionTraceNumber(maxX), projectionTraceNumber(maxY)],
+    },
+    vertices,
+  };
+}
+
+
 
 /**
  * Executes the compiled render graph one pass at a time through
@@ -2182,13 +2256,22 @@ export class ResourceGraphBackend {
           const designMvp = new THREE.Matrix4()
             .multiplyMatrices(this.designCamera.projectionMatrix, this.designCamera.matrixWorldInverse)
             .multiply(layerDraw.sourceMesh.matrixWorld);
-          destination.value = designMvp;
-          bindings.uniforms[uniform.name] = "layer-mvp";
-          bindings.uniforms.g_ModelViewProjectionMatrixTrace = matrixTrace(designMvp);
-          bindings.uniforms.g_ModelViewProjectionMatrixAtPresentTrace = matrixTrace(
-            wpeLayerMvpAtPresent(designMvp, this.presentUvScale),
-          );
+          const presentMvp = wpeLayerMvpAtPresent(designMvp, this.presentUvScale);
+          // Terminal WPE layers own their object projection. They must use the
+          // same centred cover viewport as the final SceneColor presentation,
+          // not the wider design-space backing target.
+          destination.value = presentMvp;
+          bindings.uniforms[uniform.name] = "layer-mvp-present";
+          bindings.uniforms.g_ModelViewProjectionMatrixTrace = matrixTrace(presentMvp);
+          bindings.uniforms.g_ModelViewProjectionMatrixDesignTrace = matrixTrace(designMvp);
+          bindings.uniforms.g_ModelViewProjectionMatrixAtPresentTrace = matrixTrace(presentMvp);
           bindings.uniforms.g_ModelViewProjectionMatrixPresentUvScale = [...this.presentUvScale];
+          bindings.layerProjection = {
+            design: wpeLayerProjectionTrace(layerDraw.sourceMesh.geometry, designMvp),
+            present: wpeLayerProjectionTrace(
+              layerDraw.sourceMesh.geometry, presentMvp,
+            ),
+        };
         } else {
           destination.value = new THREE.Matrix4();
           bindings.uniforms[uniform.name] = "identity";
@@ -2838,6 +2921,18 @@ export class ResourceGraphBackend {
           drewParticle: true,
           primitive: "instanced-quad",
           activeInstances: sourcePoints.geometry.instanceCount,
+          particleInitialization: {
+            emitterShape: pass.constants.preset && typeof pass.constants.preset === "object"
+              ? (pass.constants.preset as { emitterShape?: unknown }).emitterShape
+              : undefined,
+            emitterDistribution: pass.constants.preset && typeof pass.constants.preset === "object"
+              && (pass.constants.preset as { emitterShape?: unknown }).emitterShape === "sphere"
+              ? "sphere-random-volume-ellipsoid"
+              : undefined,
+            rotationRange: pass.constants.preset && typeof pass.constants.preset === "object"
+              ? (pass.constants.preset as { rotation?: unknown }).rotation
+              : undefined,
+          },
           refract: pass.kind === "particle-refract" || undefined,
           sceneTexture: this.textureInfo(sceneTexture),
           spriteTexture: this.textureInfo(material.uniforms.uMap.value as THREE.Texture | undefined),

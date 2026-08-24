@@ -273,9 +273,14 @@ export default function StaticSceneCanvas({ scene, analysisRef, playing, audioIn
     // size synchronously, then keep observing subsequent layout changes.
     runtime.resize(Math.max(1, canvas.clientWidth), Math.max(1, canvas.clientHeight));
     const artifacts = new Map<string, { id: string; url: string; channelUrl?: string; channelFallback?: boolean; colorSpace: string }>();
+    const incompatibleFontPaths = new Set(scene.manifest.assets
+      .filter((asset) => asset.fontWebCompatible === false)
+      .map((asset) => asset.path.toLocaleLowerCase()));
     for (const asset of scene.manifest.assets) {
       if (!asset.texture) {
-        if (/\.(?:mp3|ogg|wav|m4a|aac|flac|mdl)$/i.test(asset.path) || isScenePackageFontPath(asset.path)) {
+        const supportedMedia = /\.(?:mp3|ogg|wav|m4a|aac|flac|mdl)$/i.test(asset.path);
+        const loadablePackageFont = isScenePackageFontPath(asset.path) && asset.fontWebCompatible !== false;
+        if (supportedMedia || loadablePackageFont) {
           const url = sceneCacheFileUrl(scene.rootDir, asset.resolvedPath ?? asset.path);
           if (url) artifacts.set(asset.path.toLocaleLowerCase(), { id: asset.path, url, colorSpace: "linear" });
         }
@@ -313,6 +318,7 @@ export default function StaticSceneCanvas({ scene, analysisRef, playing, audioIn
     for (const node of ir.nodes) {
       if (node.kind !== "image" || !isScenePackageFontPath(node.rasterText?.fontPath)) continue;
       const fontKey = node.rasterText.fontPath.toLocaleLowerCase();
+      if (incompatibleFontPaths.has(fontKey)) continue;
       // Manifest assets may resolve a font that is not archived in the scene
       // package (for example, a locally installed Wallpaper Engine font).  Do
       // not overwrite that resolved absolute URL with a cache-relative guess:

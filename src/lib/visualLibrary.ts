@@ -182,6 +182,10 @@ export type SceneManifest = {
     /** Canonical local path for a package-external asset resolved from an
      * explicitly configured/discovered local Wallpaper Engine asset root. */
     resolvedPath?: string;
+    /** False when native preparation determined that Chromium cannot safely
+     * parse this font. Consumers must use a deterministic system fallback and
+     * must not issue a FontFace request that would produce OTS console noise. */
+    fontWebCompatible?: boolean;
   }[];
   assetResolutions?: {
     path: string;

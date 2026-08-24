@@ -133,7 +133,9 @@ function buildArtifacts(prepared: PreparedSceneWallpaper): Map<string, TextureAr
       // Fonts are ordinary package assets, not texture descriptors.  Keep
       // them in the same artifact table as media/model files so Canvas
       // FontFace can load the exact archived file during acceptance.
-      if (/\.(?:mp3|ogg|wav|m4a|aac|flac|mdl)$/i.test(asset.path) || isScenePackageFontPath(asset.path)) {
+      const supportedMedia = /\.(?:mp3|ogg|wav|m4a|aac|flac|mdl)$/i.test(asset.path);
+      const loadablePackageFont = isScenePackageFontPath(asset.path) && asset.fontWebCompatible !== false;
+      if (supportedMedia || loadablePackageFont) {
         const url = sceneCacheFileUrl(prepared.rootDir, asset.resolvedPath ?? asset.path);
         if (url) artifacts.set(asset.path.toLocaleLowerCase(), { id: asset.path, url, colorSpace: "linear" });
       }
@@ -643,13 +645,20 @@ async function renderVariant(
     runtime.setGraphPassProbeRecording(true);
     runtime.setGraphPassDumpRecording(dumpPasses, graphDumpPrefixes(dumpNodeIds, dumpResourcePrefixes), dumpNodeIds);
     runtime.setLegacyCompositionDumpRecording(dumpPasses, dumpNodeIds);
+    // Asset preparation may need one turn to settle, but the captured frame
+    // itself must never inherit that wall-clock time. In particular, a graph
+    // capture after the legacy settle used to see a later g_Time than legacy,
+    // which made a rotating authored layer look like a backend mismatch.
     await sleep(LEGACY_SETTLE_MS);
-    runtime.render(true);
+    runtime.setPlaying(false);
+    runtime.setCaptureWallClockEpoch(DEFAULT_ACCEPTANCE_WALL_CLOCK_EPOCH_MS);
+    runtime.resetSimulationState();
+    runtime.setRenderBackend("legacy-node-pipeline");
+    runtime.renderAtTime(0);
     files.push(await saveArtifact(sceneId, `${prefix}_legacy.png`, dataUrlToBytes(canvas.toDataURL("image/png"))));
+    runtime.resetSimulationState();
     const backendAccepted = runtime.setRenderBackend("resource-graph");
-    runtime.render(true);
-    await sleep(GRAPH_SETTLE_MS);
-    runtime.render(true);
+    runtime.renderAtTime(0);
     files.push(await saveArtifact(sceneId, `${prefix}_graph.png`, dataUrlToBytes(canvas.toDataURL("image/png"))));
     const timeSeries = await captureTimeSeries(
       runtime,
@@ -672,6 +681,7 @@ async function renderVariant(
       puppetPlaybackMode: runtime.puppetPlaybackModeSnapshot,
       audioFixture: appliedAudioFixture ?? "silent",
       captureWallClock: new Date(DEFAULT_ACCEPTANCE_WALL_CLOCK_EPOCH_MS).toISOString(),
+      captureSceneTime: 0,
       effectiveUserPropertyValues: runtime.userPropertySnapshot,
       assetResolution: prepared.manifest.assetResolutions ?? [],
       assetRoots: prepared.assetRoots ?? [],
@@ -720,13 +730,21 @@ async function captureScene(directory: string, onProgress: (message: string) => 
     const appliedAudioFixture = applyAcceptanceAudioFixture(runtime, options?.audioFixture);
     runtime.setPuppetPlaybackMode(options?.puppetPlaybackMode ?? "full");
     runtime.setLegacyCompositionDumpRecording(dumpPasses, options?.dumpNodeIds);
-    // Legacy capture.
+    // Let async asset decoding settle first, then capture both backends from
+    // the same immutable t=0 simulation baseline. The former sequence
+    // captured legacy before the wait and graph after it, so time-driven
+    // layers (for example circular text + spin) had incomparable poses.
     await sleep(LEGACY_SETTLE_MS);
-    runtime.render(true);
+    runtime.setPlaying(false);
+    runtime.setCaptureWallClockEpoch(DEFAULT_ACCEPTANCE_WALL_CLOCK_EPOCH_MS);
+    runtime.resetSimulationState();
+    runtime.setRenderBackend("legacy-node-pipeline");
+    runtime.renderAtTime(0);
     const legacyBytes = dataUrlToBytes(canvas.toDataURL("image/png"));
     files.push(await saveArtifact(sceneId, "batch1_legacy.png", legacyBytes));
     onProgress(`${sceneId}: legacy 已捕获`);
-    // Graph-backend capture.
+    // Graph-backend capture from the same reset baseline.
+    runtime.resetSimulationState();
     const backendAccepted = runtime.setRenderBackend("resource-graph");
     // Routine captures keep compact execution-time probes. Full per-pass
     // readbacks are only needed when PNG dumps were explicitly requested;
@@ -737,9 +755,7 @@ async function captureScene(directory: string, onProgress: (message: string) => 
       graphDumpPrefixes(options?.dumpNodeIds, options?.dumpResourcePrefixes),
       options?.dumpNodeIds,
     );
-    runtime.render(true);
-    await sleep(GRAPH_SETTLE_MS);
-    runtime.render(true);
+    runtime.renderAtTime(0);
     const graphBytes = dataUrlToBytes(canvas.toDataURL("image/png"));
     files.push(await saveArtifact(sceneId, "batch1_graph.png", graphBytes));
     const status = runtime.graphBackendStatus();
@@ -795,6 +811,7 @@ async function captureScene(directory: string, onProgress: (message: string) => 
       // pinned only for t=0/1/5/10 acceptance seeks, so clock widgets cannot
       // make a repeated t=0 differ merely because the real second advanced.
       captureWallClock: new Date(DEFAULT_ACCEPTANCE_WALL_CLOCK_EPOCH_MS).toISOString(),
+      captureSceneTime: 0,
       audioFixture: appliedAudioFixture ?? "silent",
       puppetPlaybackMode: runtime.puppetPlaybackModeSnapshot,
       backend: {

@@ -1,8 +1,8 @@
+mod bilibili;
 mod library;
 mod scene_pkg;
 mod scene_tex;
 mod visuals;
-mod bilibili;
 
 use tauri::{Manager, WebviewUrl, WebviewWindowBuilder};
 

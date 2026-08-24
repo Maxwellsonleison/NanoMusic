@@ -1405,6 +1405,22 @@ test("maps bounded advanced particle operators and a BoxRandom emitter", () => {
   assert.deepEqual(node.preset.hsvColor, { hue: [0.4, 0.9], saturation: [0.8, 1], value: [1, 1] });
 });
 
+test("maps an unbounded RotationRandom initializer to Wallpaper Engine's full turn", () => {
+  const path = "particles/presets/random-rotation.json";
+  const ir = parseSceneIr({ objects: [{ id: 91, particle: path }] }, manifest, {
+    [path]: {
+      emitter: [{ name: "sphererandom", rate: 2 }],
+      initializer: [{ name: "rotationrandom" }],
+      operator: [{ name: "movement" }],
+      renderer: [{ name: "sprite" }],
+    },
+  });
+  const node = ir.nodes[0];
+  assert.equal(node.kind, "particle");
+  if (node.kind !== "particle") return;
+  assert.deepEqual(node.preset.rotation, [-Math.PI, Math.PI]);
+});
+
 test("maps an explicitly counted horizontal particle sequence atlas", () => {
   const path = "particles/workshop/butterflies.json";
   const atlasManifest = {
@@ -1626,6 +1642,79 @@ test("maps a padded particle atlas only when native alpha coverage verifies its 
   if (node.kind !== "particle") return;
   assert.deepEqual(node.sequence, { frameCount: 24, columns: 8, rows: 3, fps: 10, mode: "sequence" });
   assert.ok(ir.diagnostics.some((entry) => entry.code === "ParticleSequenceAlphaGridMapped" && entry.nodeId === "94"));
+});
+
+test("maps a static transparent particle shape library to a random birth cell", () => {
+  const path = "particles/workshop/leaves.json";
+  const atlasPath = "materials/particle/nature/leaves.tex";
+  const manifest = {
+    assets: [{ path: atlasPath, texture: {
+      width: 512, height: 512,
+      alphaGrid: { columns: 6, rows: 6, frameCount: 36 },
+    } }],
+    dependencies: { nodes: [], materials: [{
+      path: "materials/particle/nature/leaves.json",
+      blendMode: "translucent",
+      textures: [{ path: atlasPath, slot: "pass0[0]" }],
+      shaders: [], referencedByNodes: [],
+    }] },
+  } as never;
+  const ir = parseSceneIr({ objects: [{ id: 95, name: "Leaves", particle: path }] }, manifest, {
+    [path]: {
+      material: "materials/particle/nature/leaves.json",
+      emitter: [{ name: "boxrandom", rate: 2 }],
+      initializer: [{ name: "lifetimerandom", min: 3, max: 5 }],
+      operator: [{ name: "movement" }], renderer: [{ name: "sprite" }], maxcount: 20,
+    },
+  });
+  const node = ir.nodes[0];
+  assert.equal(node.kind, "particle");
+  if (node.kind !== "particle") return;
+  assert.deepEqual(node.sequence, { frameCount: 36, columns: 6, rows: 6, fps: 10, mode: "random-frame" });
+  assert.ok(ir.diagnostics.some((entry) => entry.code === "ParticleStaticAlphaGridMapped" && entry.nodeId === "95"));
+});
+
+test("prefers fractional TEX sidecar sprite metadata over an alpha-grid guess", () => {
+  const path = "particles/workshop/leaves.json";
+  const atlasPath = "materials/particle/nature/leaves2.tex";
+  const frameWidth = 512 / 6;
+  const frameHeight = 512 / 5;
+  const manifest = {
+    assets: [{ path: atlasPath, texture: {
+      width: 512, height: 512,
+      // Decoder heuristics can see coverage in all 36 6x6 cells. The
+      // native .tex-json contract is instead a 30-frame 6x5 sheet.
+      alphaGrid: { columns: 6, rows: 6, frameCount: 36 },
+      animation: {
+        version: "tex-json-spritesheet", frameWidth: 85, frameHeight: 102,
+        totalDuration: 1,
+        frames: Array.from({ length: 30 }, (_, index) => ({
+          imageIndex: 0, duration: 1 / 30,
+          x: (index % 6) * frameWidth, y: Math.floor(index / 6) * frameHeight,
+          width: frameWidth, height: frameHeight,
+        })),
+      },
+    } }],
+    dependencies: { nodes: [], materials: [{
+      path: "materials/particle/nature/leaves2.json",
+      blendMode: "translucent",
+      textures: [{ path: atlasPath, slot: "pass0[0]" }],
+      shaders: [], referencedByNodes: [],
+    }] },
+  } as never;
+  const ir = parseSceneIr({ objects: [{ id: 96, name: "Leaves", particle: path }] }, manifest, {
+    [path]: {
+      material: "materials/particle/nature/leaves2.json",
+      emitter: [{ name: "sphererandom", rate: 2 }],
+      initializer: [{ name: "lifetimerandom", min: 3, max: 5 }],
+      operator: [{ name: "movement" }], renderer: [{ name: "sprite" }], maxcount: 20,
+    },
+  });
+  const node = ir.nodes[0];
+  assert.equal(node.kind, "particle");
+  if (node.kind !== "particle") return;
+  assert.deepEqual(node.sequence, { frameCount: 30, columns: 6, rows: 5, fps: 30, mode: "random-frame" });
+  assert.ok(ir.diagnostics.some((entry) => entry.code === "ParticleTextureAnimationMetadataMapped" && entry.nodeId === "96"));
 });
 
 test("skips a missing built-in sparkle texture instead of drawing a giant fallback", () => {

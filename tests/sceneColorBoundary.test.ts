@@ -3,7 +3,7 @@ import test from "node:test";
 import * as THREE from "three";
 
 import { createGraphRenderTarget, FINAL_COMPOSITE_DECODE_CACHE_KEY, injectFinalCompositeSrgbDecode, requiresSceneColorConversion, sceneColorConversionConstants } from "../src/lib/scene/sceneColorBoundary.ts";
-import { configureWpeLutTexture, evaluatedLayerTintOpacity, graphResourceRenderScale, graphTargetRenderScale, GRAPH_BACKEND_PASS_KINDS, inferWpeNodeCount, normalizeWpePercentRange, normalizeWpeScalarValue, regionCaptureUv, summarizeRgbaSpatialProbe, unimplementedPassFallback, wpeEngineUniformFallback, wpeFailureFallback, wpeFailureFallbackForPass, wpeScalarValueEncoding } from "../src/lib/scene/sceneGraphBackend.ts";
+import { configureWpeLutTexture, evaluatedLayerTintOpacity, graphResourceRenderScale, graphTargetRenderScale, GRAPH_BACKEND_PASS_KINDS, inferWpeNodeCount, normalizeWpePercentRange, normalizeWpeScalarValue, regionCaptureUv, summarizeRgbaSpatialProbe, wpeLayerMvpAtPresent, wpeLayerProjectionTrace, unimplementedPassFallback, wpeEngineUniformFallback, wpeFailureFallback, wpeFailureFallbackForPass, wpeScalarValueEncoding } from "../src/lib/scene/sceneGraphBackend.ts";
 
 test("presentation decode is injected exactly once with an explicit toggle", () => {
   const shader = {
@@ -165,4 +165,41 @@ test("region capture UV maps the design-space quad into scene UV and clamps", ()
 test("degenerate region capture bounds are rejected instead of sampling the whole scene", () => {
   assert.equal(regionCaptureUv(new THREE.Box3(), [1920, 1080]), undefined);
   assert.equal(regionCaptureUv(new THREE.Box3(new THREE.Vector3(100, 100, 0), new THREE.Vector3(100, 500, 0)), [1920, 1080]), undefined);
+});
+test("terminal WPE projection trace reports top-left viewport bounds from its exact MVP", () => {
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.Float32BufferAttribute([
+    -1, -1, 0,
+     1, -1, 0,
+    -1,  1, 0,
+     1,  1, 0,
+  ], 3));
+  const trace = wpeLayerProjectionTrace(geometry, new THREE.Matrix4());
+  assert.ok(trace);
+  assert.deepEqual(trace.viewportTopLeftBounds, { min: [0, 0], max: [1, 1] });
+  assert.equal(trace.visibleVertexCount, 4);
+  assert.deepEqual(trace.vertices[0].viewportTopLeft, [0, 1]);
+  geometry.dispose();
+});
+
+test("terminal WPE layers use the centred cover viewport MVP instead of the wider scene backing", () => {
+  const designMvp = new THREE.Matrix4().set(
+    0.5, 0, 0, 0.25,
+    0, 1, 0, 0,
+    0, 0, 1, 0,
+    0, 0, 0, 1,
+  );
+  const presentMvp = wpeLayerMvpAtPresent(designMvp, [0.5, 1]);
+  const elements = presentMvp.elements;
+  assert.deepEqual([
+    [elements[0], elements[4], elements[8], elements[12]],
+    [elements[1], elements[5], elements[9], elements[13]],
+    [elements[2], elements[6], elements[10], elements[14]],
+    [elements[3], elements[7], elements[11], elements[15]],
+  ], [
+    [1, 0, 0, 0.5],
+    [0, 1, 0, 0],
+    [0, 0, 1, 0],
+    [0, 0, 0, 1],
+  ]);
 });

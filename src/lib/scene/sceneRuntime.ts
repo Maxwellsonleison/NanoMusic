@@ -4692,11 +4692,12 @@ export class SceneRuntime {
     const { preset } = node.source;
     const random = () => nextParticleRandom(node);
     const offset = index * 3;
-    const radius = randomBetween(preset.emitterDistance[0], preset.emitterDistance[1], random);
-    const angle = random() * Math.PI * 2;
-    let emitterX = (eventOrigin?.[0] ?? 0) + preset.emitterOrigin[0] + (preset.emitterShape === "box" ? randomBetween(preset.emitterBox[0][0], preset.emitterBox[1][0], random) : Math.cos(angle) * radius * preset.emitterDirections[0]);
-    let emitterY = (eventOrigin?.[1] ?? 0) + preset.emitterOrigin[1] + (preset.emitterShape === "box" ? randomBetween(preset.emitterBox[0][1], preset.emitterBox[1][1], random) : Math.sin(angle) * radius * preset.emitterDirections[1]);
-    let emitterZ = (eventOrigin?.[2] ?? 0) + preset.emitterOrigin[2] + (preset.emitterShape === "box" ? randomBetween(preset.emitterBox[0][2], preset.emitterBox[1][2], random) : 0);
+    const sphereOffset = preset.emitterShape === "sphere"
+      ? sampleSphereRandomOffset(preset.emitterDistance, preset.emitterDirections, random)
+      : [0, 0, 0] as [number, number, number];
+    let emitterX = (eventOrigin?.[0] ?? 0) + preset.emitterOrigin[0] + (preset.emitterShape === "box" ? randomBetween(preset.emitterBox[0][0], preset.emitterBox[1][0], random) : sphereOffset[0]);
+    let emitterY = (eventOrigin?.[1] ?? 0) + preset.emitterOrigin[1] + (preset.emitterShape === "box" ? randomBetween(preset.emitterBox[0][1], preset.emitterBox[1][1], random) : sphereOffset[1]);
+    let emitterZ = (eventOrigin?.[2] ?? 0) + preset.emitterOrigin[2] + (preset.emitterShape === "box" ? randomBetween(preset.emitterBox[0][2], preset.emitterBox[1][2], random) : sphereOffset[2]);
     if (node.source.spawnMode === "event-follow" && node.source.parentId) {
       const parent = this.particleNodes.get(node.source.parentId);
       if (parent && parent.activeCount > 0) {
@@ -6853,6 +6854,31 @@ export function particleRandomTrace(id: string, count: number) {
 function randomBetween(left: number, right: number, random: () => number = Math.random) {
   const minimum = Math.min(left, right);
   return minimum + random() * Math.abs(right - left);
+}
+
+/**
+ * Sample a SphereRandom emitter as a uniform-volume ellipsoid.  The former
+ * XY-only polar approximation put every particle into z=0 and concentrated
+ * births around the centre, turning otherwise independent translucent sprites
+ * into visibly stacked layers.  A zero direction component intentionally
+ * collapses that axis for authored 2D emitters.
+ */
+export function sampleSphereRandomOffset(
+  distance: readonly [number, number],
+  directions: readonly [number, number, number],
+  random: () => number = Math.random,
+): [number, number, number] {
+  const minimum = Math.max(0, Math.min(distance[0], distance[1]));
+  const maximum = Math.max(minimum, Math.max(distance[0], distance[1]));
+  const radius = Math.cbrt(minimum ** 3 + (maximum ** 3 - minimum ** 3) * random());
+  const vertical = random() * 2 - 1;
+  const azimuth = random() * Math.PI * 2;
+  const planar = Math.sqrt(Math.max(0, 1 - vertical * vertical));
+  return [
+    Math.cos(azimuth) * planar * radius * directions[0],
+    Math.sin(azimuth) * planar * radius * directions[1],
+    vertical * radius * directions[2],
+  ];
 }
 
 /** One bounded angularmovement integration step, kept pure for conformance. */

@@ -1263,10 +1263,74 @@ function particleSpriteSequence(
   textureHeight: number,
   textureChannelLayout: string | undefined,
   textureAlphaGrid: SceneTextureDescriptor["alphaGrid"] | undefined,
+  textureAnimation: SceneTextureDescriptor["animation"] | undefined,
   sequenceMultiplier: unknown,
-): { sequence?: ParticleNodeIR["sequence"]; inferredFromAspect: boolean; inferredAlphaGrid: boolean; inferredImplicitGrid: boolean; unsafeAtlas: boolean } {
+): { sequence?: ParticleNodeIR["sequence"]; metadataMapped?: boolean; inferredFromAspect: boolean; inferredAlphaGrid: boolean; inferredStaticAlphaGrid?: boolean; inferredImplicitGrid: boolean; unsafeAtlas: boolean } {
   const declaresFrames = animationMode === "sequence" || animationMode === "randomframe";
+  // TEXS and `<texture>.tex-json` sprite metadata describes the authored
+  // cells, whereas alpha coverage can only guess a regular partition.  In
+  // particular, a 30-frame 6x5 sheet can have coverage in all 36 candidate
+  // cells.  Prefer the declared contract before considering any heuristic.
+  if (textureAnimation && textureAnimation.frames.length > 1) {
+    // TEX sidecars preserve fractional frame bounds (for example 512 / 6 =
+    // 85.333...), while their compatibility `frameWidth` field is integral.
+    // Use the first authored rectangle for grid validation so rounding that
+    // compatibility field cannot turn a valid 6x5/30 sheet into a guessed
+    // 6x6/36 alpha atlas.
+    const authoredFrame = textureAnimation.frames[0];
+    const authoredWidth = Math.max(1, authoredFrame?.width ?? textureAnimation.frameWidth);
+    const authoredHeight = Math.max(1, authoredFrame?.height ?? textureAnimation.frameHeight);
+    const columns = Math.round(textureWidth / authoredWidth);
+    const rows = Math.round(textureHeight / authoredHeight);
+    const frameCount = textureAnimation.frames.length;
+    const regular = columns >= 1
+      && rows >= 1
+      && frameCount <= columns * rows
+      && Math.abs(columns * authoredWidth - textureWidth) <= 1
+      && Math.abs(rows * authoredHeight - textureHeight) <= 1;
+    if (regular) {
+      return {
+        sequence: {
+          frameCount,
+          columns,
+          rows,
+          fps: Math.min(60, Math.max(0.1, frameCount / Math.max(0.001, textureAnimation.totalDuration))),
+          // Static particle presets still select a shape at birth. Only an
+          // explicit `sequence` playback declaration advances that selection.
+          mode: animationMode === "sequence" ? "sequence" : "random-frame",
+        },
+        metadataMapped: true,
+        inferredFromAspect: false,
+        inferredAlphaGrid: false,
+        inferredImplicitGrid: false,
+        unsafeAtlas: false,
+      };
+    }
+  }
   if (!declaresFrames) {
+    // A transparent, regular grid can also be a static shape library rather
+    // than a playback animation. Wallpaper Engine chooses one cell for each
+    // particle at birth. Without this mapping every sprite samples the whole
+    // sheet and becomes a visible image matrix.
+    if (textureAlphaGrid
+      && textureAlphaGrid.frameCount > 1
+      && textureAlphaGrid.frameCount <= 64
+      && textureAlphaGrid.columns * textureAlphaGrid.rows === textureAlphaGrid.frameCount) {
+      return {
+        sequence: {
+          frameCount: textureAlphaGrid.frameCount,
+          columns: textureAlphaGrid.columns,
+          rows: textureAlphaGrid.rows,
+          fps: Math.min(60, Math.max(0.1, finite(sequenceMultiplier, 10))),
+          mode: "random-frame",
+        },
+        inferredFromAspect: false,
+        inferredAlphaGrid: false,
+        inferredStaticAlphaGrid: true,
+        inferredImplicitGrid: false,
+        unsafeAtlas: false,
+      };
+    }
     // Some first-party particle textures are packed, single-channel alpha
     // atlases although their preset deliberately has no playback mode.  The
     // engine chooses one shape at particle birth rather than animating the
@@ -1620,7 +1684,14 @@ function particlePreset(source: unknown): ParticlePresetIR | undefined {
       scale: Math.min(20_000, Math.max(-20_000, finite(attractor.scale, 0))),
       threshold: Math.min(20_000, Math.max(0, finite(attractor.threshold, 0))),
     } : undefined,
-    rotation: boundedPair(vec3(rotation?.min, [0, 0, 0])[2], vec3(rotation?.max, [0, 0, 0])[2], [0, 0], -Math.PI * 20, Math.PI * 20),
+    // The editor serializes the default RotationRandom module without its
+    // UI-default bounds.  Omitting the initializer means no random rotation;
+    // declaring it without bounds means a full turn, not a fixed zero angle.
+    // This distinction is especially visible for asymmetric leaves, feathers
+    // and sparks, which otherwise collapse into identically aligned stacks.
+    rotation: rotation && rotation.min === undefined && rotation.max === undefined
+      ? [-Math.PI, Math.PI]
+      : boundedPair(vec3(rotation?.min, [0, 0, 0])[2], vec3(rotation?.max, [0, 0, 0])[2], [0, 0], -Math.PI * 20, Math.PI * 20),
     angularVelocity: boundedPair(vec3(angularVelocity?.min, [0, 0, 0])[2], vec3(angularVelocity?.max, [0, 0, 0])[2], [0, 0], -Math.PI * 20, Math.PI * 20),
     sizeOverLife: sizeChange !== undefined,
     fadeInTime: Math.min(10, Math.max(0, finite(alphaFade?.fadeintime, 0.1))),
@@ -2035,6 +2106,7 @@ export function parseSceneIr(
         textureHeight,
         textureAsset?.texture?.channelLayout,
         textureAsset?.texture?.alphaGrid,
+        textureAsset?.texture?.animation,
         presetRecord.sequencemultiplier,
       );
       const sequence = particleSequence.sequence;
@@ -2061,6 +2133,22 @@ export function parseSceneIr(
           severity: "warning",
           nodeId: id,
           message: `粒子节点 ${name ?? id} 的透明 PNG 图集已按解码覆盖度验证为 ${sequence.columns}×${sequence.rows}、${sequence.frameCount} 帧。`,
+        });
+      }
+      if (particleSequence.inferredStaticAlphaGrid && sequence) {
+        diagnostics.push({
+          code: "ParticleStaticAlphaGridMapped",
+          severity: "warning",
+          nodeId: id,
+          message: `静态粒子节点 ${name ?? id} 的透明 PNG 图集已按解码覆盖度验证为 ${sequence.columns}×${sequence.rows}、${sequence.frameCount} 个形状；每个粒子出生时选择一个单元。`,
+        });
+      }
+      if (particleSequence.metadataMapped && sequence) {
+        diagnostics.push({
+          code: "ParticleTextureAnimationMetadataMapped",
+          severity: "warning",
+          nodeId: id,
+          message: `粒子节点 ${name ?? id} 已按 ${textureAsset?.texture?.animation?.version ?? "TEX"} 元数据映射为 ${sequence.columns}×${sequence.rows}、${sequence.frameCount} 个已声明形状。`,
         });
       }
       if (particleSequence.inferredImplicitGrid && sequence) {
@@ -2483,6 +2571,7 @@ export function parseSceneIr(
         textureHeight,
         textureAsset?.texture?.channelLayout,
         textureAsset?.texture?.alphaGrid,
+        textureAsset?.texture?.animation,
         childPresetRecord.sequencemultiplier,
       );
       const sequence = particleSequence.sequence;
@@ -2511,6 +2600,22 @@ export function parseSceneIr(
           severity: "warning",
           nodeId: childId,
           message: `粒子子系统 ${childPath} 的透明 PNG 图集已按解码覆盖度验证为 ${sequence.columns}×${sequence.rows}、${sequence.frameCount} 帧。`,
+        });
+      }
+      if (particleSequence.inferredStaticAlphaGrid && sequence) {
+        diagnostics.push({
+          code: "ParticleStaticAlphaGridMapped",
+          severity: "warning",
+          nodeId: childId,
+          message: `静态粒子子系统 ${childPath} 的透明 PNG 图集已按解码覆盖度验证为 ${sequence.columns}×${sequence.rows}、${sequence.frameCount} 个形状；每个粒子出生时选择一个单元。`,
+        });
+      }
+      if (particleSequence.metadataMapped && sequence) {
+        diagnostics.push({
+          code: "ParticleTextureAnimationMetadataMapped",
+          severity: "warning",
+          nodeId: childId,
+          message: `粒子子系统 ${childPath} 已按 ${textureAsset?.texture?.animation?.version ?? "TEX"} 元数据映射为 ${sequence.columns}×${sequence.rows}、${sequence.frameCount} 个已声明形状。`,
         });
       }
       if (particleSequence.inferredImplicitGrid && sequence) {

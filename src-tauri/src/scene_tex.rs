@@ -1,4 +1,8 @@
-use std::{fs, io::{BufWriter, Cursor}, path::Path};
+use std::{
+    fs,
+    io::{BufWriter, Cursor},
+    path::Path,
+};
 
 use serde::{Deserialize, Serialize};
 
@@ -8,7 +12,10 @@ const MAX_DEBUG_PREVIEW_BYTES: u64 = 512 * 1024 * 1024;
 const MAX_TEXTURE_ANIMATION_FRAMES: u32 = 4_096;
 const MAX_TEXTURE_FRAME_DURATION: f32 = 60.0;
 const MAX_TEXTURE_ANIMATION_DURATION: f32 = 3_600.0;
-pub const DECODER_SCHEMA_VERSION: u32 = 5;
+// Alpha-grid inference is part of the manifest contract. Bump this whenever
+// its acceptance rules change so existing scene manifests are rebuilt instead
+// of retaining stale "single sprite" descriptors.
+pub const DECODER_SCHEMA_VERSION: u32 = 7;
 
 #[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -571,31 +578,61 @@ fn decode_bc_texture(
 ///
 /// This is not image-content recognition.  It admits only small, near-square
 /// grids (up to 64 cells) where every cell has comparable non-transparent
-/// coverage.  Any opaque image, sparse/irregular packing, non-PNG payload, or
-/// ambiguous candidate remains `None` and is isolated by the scene compiler.
-fn infer_embedded_alpha_grid(descriptor: &TextureDescriptor, bytes: &[u8]) -> Option<TextureAlphaGrid> {
-    if descriptor.width < 128 || descriptor.height < 128 || descriptor.width > 4_096 || descriptor.height > 4_096 {
-        return None;
-    }
-    let decoder = png::Decoder::new(Cursor::new(bytes));
-    let mut reader = decoder.read_info().ok()?;
-    let mut buffer = vec![0; reader.output_buffer_size()];
-    let frame = reader.next_frame(&mut buffer).ok()?;
-    if frame.width != descriptor.width
-        || frame.height != descriptor.height
-        || frame.bit_depth != png::BitDepth::Eight
+/// coverage. Most sheets have transparent gutters, but some authored leaf and
+/// petal sheets intentionally let their silhouettes touch cell edges; those
+/// are admitted only when the whole image is still sparse and every candidate
+/// cell carries comparable alpha. Any opaque image, sparse/irregular packing,
+/// non-alpha payload, or ambiguous candidate remains `None` and is isolated by
+/// the scene compiler.
+fn has_sparse_regular_alpha_coverage(
+    total: u32,
+    all_samples: u32,
+    boundary_coverage: u32,
+    boundary_samples: u32,
+) -> bool {
+    boundary_samples > 0
+        && (total as u64).saturating_mul(100) <= (all_samples as u64).saturating_mul(70)
+        // A false finer grid repeatedly cuts through the same sprite and has
+        // boundary alpha markedly denser than the whole sheet. Authored
+        // edge-touching leaves retain a comparable (or lower) boundary
+        // density even without empty gutters.
+        && boundary_coverage
+            .saturating_mul(all_samples)
+            .saturating_mul(5)
+            <= total.saturating_mul(boundary_samples).saturating_mul(4)
+}
+
+/// Inspects decoded alpha pixels rather than the source container. Embedded
+/// TEX assets may be PNG, GIF, or raw RGBA after LZ4 decompression; atlas
+/// semantics must not depend on which of those encodings the author chose.
+fn infer_alpha_grid_from_pixels(
+    descriptor: &TextureDescriptor,
+    pixels: &[u8],
+    bytes_per_pixel: usize,
+    alpha_offset: usize,
+    row_stride: usize,
+) -> Option<TextureAlphaGrid> {
+    if descriptor.width < 128
+        || descriptor.height < 128
+        || descriptor.width > 4_096
+        || descriptor.height > 4_096
     {
         return None;
     }
-    let bytes_per_pixel = match frame.color_type {
-        png::ColorType::Rgba => 4usize,
-        png::ColorType::GrayscaleAlpha => 2usize,
-        _ => return None,
-    };
-    let alpha_offset = bytes_per_pixel - 1;
-    let pixels = &buffer[..frame.buffer_size()];
-    let width = frame.width as usize;
-    let height = frame.height as usize;
+    if bytes_per_pixel == 0 || alpha_offset >= bytes_per_pixel {
+        return None;
+    }
+    let width = descriptor.width as usize;
+    let height = descriptor.height as usize;
+    if row_stride < width.checked_mul(bytes_per_pixel)?
+        || pixels.len()
+            < height
+                .checked_sub(1)?
+                .checked_mul(row_stride)?
+                .checked_add(width.checked_mul(bytes_per_pixel)?)?
+    {
+        return None;
+    }
     let mut best: Option<(u32, u32, u32, u32)> = None;
     for columns in 2u32..=16 {
         for rows in 2u32..=16 {
@@ -617,7 +654,7 @@ fn infer_embedded_alpha_grid(descriptor: &TextureDescriptor, bytes: &[u8]) -> Op
             let mut boundary_coverage = 0u32;
             let mut boundary_samples = 0u32;
             for y in (0..height).step_by(2) {
-                let row = y * width * bytes_per_pixel;
+                let row = y * row_stride;
                 let cell_y = ((y * rows as usize) / height).min(rows as usize - 1);
                 for x in (0..width).step_by(2) {
                     let x_scaled = x * columns as usize;
@@ -628,13 +665,22 @@ fn infer_embedded_alpha_grid(descriptor: &TextureDescriptor, bytes: &[u8]) -> Op
                     // each cell boundary.  A false, denser grid cuts through
                     // sprites and therefore has substantially more alpha in
                     // these boundary bands.
-                    let near_boundary = x > 3 && x + 3 < width && y > 3 && y + 3 < height
-                        && (x_remainder <= columns as usize * 3 || width - x_remainder <= columns as usize * 3
-                            || y_remainder <= rows as usize * 3 || height - y_remainder <= rows as usize * 3);
+                    let near_boundary = x > 3
+                        && x + 3 < width
+                        && y > 3
+                        && y + 3 < height
+                        && (x_remainder <= columns as usize * 3
+                            || width - x_remainder <= columns as usize * 3
+                            || y_remainder <= rows as usize * 3
+                            || height - y_remainder <= rows as usize * 3);
                     if near_boundary {
                         boundary_samples += 1;
                     }
-                    let opaque = pixels.get(row + x * bytes_per_pixel + alpha_offset).copied().unwrap_or(0) > 12;
+                    let opaque = pixels
+                        .get(row + x * bytes_per_pixel + alpha_offset)
+                        .copied()
+                        .unwrap_or(0)
+                        > 12;
                     if near_boundary && opaque {
                         boundary_coverage += 1;
                     }
@@ -652,21 +698,71 @@ fn infer_embedded_alpha_grid(descriptor: &TextureDescriptor, bytes: &[u8]) -> Op
             // produces nearly empty cells and is rejected instead of becoming
             // a false high-frame-count atlas.
             let all_samples = ((width + 1) / 2).saturating_mul((height + 1) / 2) as u32;
-            if mean < 64 || minimum < 16 || minimum.saturating_mul(100) < mean.saturating_mul(35)
-                || boundary_samples == 0
-                // boundary density must stay below a quarter of the sheet's
+            let has_transparent_gutters = boundary_samples > 0
+                // Boundary density must stay below a quarter of the sheet's
                 // overall alpha density.
-                || boundary_coverage.saturating_mul(all_samples).saturating_mul(4) > total.saturating_mul(boundary_samples)
+                && boundary_coverage.saturating_mul(all_samples).saturating_mul(4) <= total.saturating_mul(boundary_samples);
+            // A few legitimate sheets pack overlapping leaf/petal silhouettes
+            // to the cell edges, so a gutter is not universal. Keep this
+            // alternative deliberately strict: the complete sheet must be
+            // mostly transparent and every cell must already pass the
+            // comparable-coverage test below. This is texture structure, not
+            // a filename/material exception.
+            let sparse_regular_sheet = has_sparse_regular_alpha_coverage(
+                total,
+                all_samples,
+                boundary_coverage,
+                boundary_samples,
+            );
+            if mean < 64
+                || minimum < 16
+                || minimum.saturating_mul(100) < mean.saturating_mul(35)
+                || !(has_transparent_gutters || sparse_regular_sheet)
             {
                 continue;
             }
             let candidate = (frame_count, minimum, columns, rows);
-            if best.is_none_or(|current| candidate.0 > current.0 || (candidate.0 == current.0 && candidate.1 > current.1)) {
+            if best.is_none_or(|current| {
+                candidate.0 > current.0 || (candidate.0 == current.0 && candidate.1 > current.1)
+            }) {
                 best = Some(candidate);
             }
         }
     }
-    best.map(|(frame_count, _minimum, columns, rows)| TextureAlphaGrid { columns, rows, frame_count })
+    best.map(|(frame_count, _minimum, columns, rows)| TextureAlphaGrid {
+        columns,
+        rows,
+        frame_count,
+    })
+}
+
+fn infer_embedded_alpha_grid(
+    descriptor: &TextureDescriptor,
+    bytes: &[u8],
+) -> Option<TextureAlphaGrid> {
+    let decoder = png::Decoder::new(Cursor::new(bytes));
+    let mut reader = decoder.read_info().ok()?;
+    let mut buffer = vec![0; reader.output_buffer_size()];
+    let frame = reader.next_frame(&mut buffer).ok()?;
+    if frame.width != descriptor.width
+        || frame.height != descriptor.height
+        || frame.bit_depth != png::BitDepth::Eight
+    {
+        return None;
+    }
+    let bytes_per_pixel = match frame.color_type {
+        png::ColorType::Rgba => 4usize,
+        png::ColorType::GrayscaleAlpha => 2usize,
+        _ => return None,
+    };
+    let pixels = &buffer[..frame.buffer_size()];
+    infer_alpha_grid_from_pixels(
+        descriptor,
+        pixels,
+        bytes_per_pixel,
+        bytes_per_pixel - 1,
+        frame.width as usize * bytes_per_pixel,
+    )
 }
 
 pub fn decode_tex(bytes: &[u8]) -> Result<(TextureDescriptor, DecodedTexture), String> {
@@ -716,6 +812,13 @@ pub fn decode_tex(bytes: &[u8]) -> Result<(TextureDescriptor, DecodedTexture), S
             descriptor.channel_layout = "rgba".to_string();
             descriptor.color_space = "srgb".to_string();
             descriptor.alpha_mode = "straight".to_string();
+            descriptor.alpha_grid = infer_alpha_grid_from_pixels(
+                &descriptor,
+                &payload,
+                4,
+                3,
+                descriptor.storage_width as usize * 4,
+            );
             Ok((descriptor, DecodedTexture::Rgba { pixels: payload }))
         }
         TextureFormat::Bc1 | TextureFormat::Bc3 => {
@@ -1048,17 +1151,121 @@ mod tests {
             let mut encoder = png::Encoder::new(&mut png_bytes, width, height);
             encoder.set_color(png::ColorType::Rgba);
             encoder.set_depth(png::BitDepth::Eight);
-            encoder.write_header().unwrap().write_image_data(&pixels).unwrap();
+            encoder
+                .write_header()
+                .unwrap()
+                .write_image_data(&pixels)
+                .unwrap();
         }
         let descriptor = TextureDescriptor {
-            container_version: "TEXV0005".to_string(), image_version: "TEXI0001".to_string(), block_version: "TEXB0003".to_string(),
-            width, height, storage_width: width, storage_height: height, format: TextureFormat::EmbeddedImage,
-            image_count: 1, mipmap_count: None, mip_level: 0, lz4_compressed: false, payload_size: png_bytes.len() as u64,
-            decompressed_size: None, channel_layout: "encoded".to_string(), color_space: "unknown".to_string(), alpha_mode: "embedded".to_string(),
-            origin: "top-left".to_string(), animation: None, animation_diagnostic: None, alpha_grid: None,
+            container_version: "TEXV0005".to_string(),
+            image_version: "TEXI0001".to_string(),
+            block_version: "TEXB0003".to_string(),
+            width,
+            height,
+            storage_width: width,
+            storage_height: height,
+            format: TextureFormat::EmbeddedImage,
+            image_count: 1,
+            mipmap_count: None,
+            mip_level: 0,
+            lz4_compressed: false,
+            payload_size: png_bytes.len() as u64,
+            decompressed_size: None,
+            channel_layout: "encoded".to_string(),
+            color_space: "unknown".to_string(),
+            alpha_mode: "embedded".to_string(),
+            origin: "top-left".to_string(),
+            animation: None,
+            animation_diagnostic: None,
+            alpha_grid: None,
         };
         let grid = infer_embedded_alpha_grid(&descriptor, &png_bytes);
-        assert_eq!(grid.as_ref().map(|value| (value.columns, value.rows, value.frame_count)), Some((8, 3, 24)));
+        assert_eq!(
+            grid.as_ref()
+                .map(|value| (value.columns, value.rows, value.frame_count)),
+            Some((8, 3, 24))
+        );
+    }
+
+    #[test]
+    fn detects_a_regular_low_density_particle_grid_without_filename_hints() {
+        let (width, height) = (512u32, 512u32);
+        let (columns, rows) = (6usize, 6usize);
+        let mut pixels = vec![0u8; width as usize * height as usize * 4];
+        // Six-by-six leaves. Every cell is a similarly populated transparent
+        // sprite, so the decoder can safely retain it as an atlas.
+        for row in 0..rows {
+            let y0 = row * height as usize / rows;
+            let y1 = (row + 1) * height as usize / rows;
+            for column in 0..columns {
+                let x0 = column * width as usize / columns;
+                let x1 = (column + 1) * width as usize / columns;
+                // Keep the silhouette smaller than a 7×7 candidate cell so
+                // an incorrect finer grid leaves empty cells.
+                let inset_x = (x1 - x0) / 3;
+                let inset_y = (y1 - y0) / 3;
+                for y in y0 + inset_y..y0 + inset_y * 2 {
+                    for x in x0 + inset_x..x0 + inset_x * 2 {
+                        let offset = (y * width as usize + x) * 4;
+                        pixels[offset..offset + 4].copy_from_slice(&[96, 160, 96, 255]);
+                    }
+                }
+            }
+        }
+        let mut png_bytes = Vec::new();
+        {
+            let mut encoder = png::Encoder::new(&mut png_bytes, width, height);
+            encoder.set_color(png::ColorType::Rgba);
+            encoder.set_depth(png::BitDepth::Eight);
+            encoder
+                .write_header()
+                .unwrap()
+                .write_image_data(&pixels)
+                .unwrap();
+        }
+        let descriptor = TextureDescriptor {
+            container_version: "TEXV0005".to_string(),
+            image_version: "TEXI0001".to_string(),
+            block_version: "TEXB0003".to_string(),
+            width,
+            height,
+            storage_width: width,
+            storage_height: height,
+            format: TextureFormat::EmbeddedImage,
+            image_count: 1,
+            mipmap_count: None,
+            mip_level: 0,
+            lz4_compressed: false,
+            payload_size: png_bytes.len() as u64,
+            decompressed_size: None,
+            channel_layout: "encoded".to_string(),
+            color_space: "unknown".to_string(),
+            alpha_mode: "embedded".to_string(),
+            origin: "top-left".to_string(),
+            animation: None,
+            animation_diagnostic: None,
+            alpha_grid: None,
+        };
+        let grid = infer_embedded_alpha_grid(&descriptor, &png_bytes);
+        assert_eq!(
+            grid.as_ref()
+                .map(|value| (value.columns, value.rows, value.frame_count)),
+            Some((6, 6, 36))
+        );
+    }
+
+    #[test]
+    fn accepts_sparse_edge_touching_alpha_but_rejects_a_denser_false_grid() {
+        // Representative coverage values: a sparse leaf sheet may carry
+        // alpha at cell edges, while an overly fine grid cuts through each
+        // leaf and therefore has much denser boundary coverage.
+        assert!(has_sparse_regular_alpha_coverage(
+            10_240, 65_536, 718, 7_365
+        ));
+        assert!(!has_sparse_regular_alpha_coverage(
+            15_000, 60_000, 2_624, 8_447
+        ));
     }
 
     #[test]
@@ -1108,6 +1315,40 @@ mod tests {
         };
         assert_eq!(pixels, payload);
         assert_eq!(descriptor.channel_layout, "rgba");
+    }
+
+    #[test]
+    fn detects_a_raw_rgba_embedded_particle_grid() {
+        let (width, height) = (512u32, 512u32);
+        let (columns, rows) = (6usize, 6usize);
+        let mut pixels = vec![0u8; width as usize * height as usize * 4];
+        for row in 0..rows {
+            let y0 = row * height as usize / rows;
+            let y1 = (row + 1) * height as usize / rows;
+            for column in 0..columns {
+                let x0 = column * width as usize / columns;
+                let x1 = (column + 1) * width as usize / columns;
+                let inset_x = (x1 - x0) / 3;
+                let inset_y = (y1 - y0) / 3;
+                for y in y0 + inset_y..y0 + inset_y * 2 {
+                    for x in x0 + inset_x..x0 + inset_x * 2 {
+                        let offset = (y * width as usize + x) * 4;
+                        pixels[offset..offset + 4].copy_from_slice(&[96, 160, 96, 255]);
+                    }
+                }
+            }
+        }
+        let (descriptor, decoded) =
+            decode_tex(&tex_bytes(0, b"TEXB0004", width, height, &pixels)).unwrap();
+        assert!(matches!(decoded, DecodedTexture::Rgba { .. }));
+        assert_eq!(
+            descriptor.alpha_grid.as_ref().map(|value| (
+                value.columns,
+                value.rows,
+                value.frame_count
+            )),
+            Some((6, 6, 36))
+        );
     }
 
     #[test]

@@ -28,20 +28,25 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
         .timeout(Duration::from_secs(15))
         .build()?;
 
-    let video_info = bilibili::fetch_video_info(&client, &bvid).await
+    let video_info = bilibili::fetch_video_info(&client, &bvid)
+        .await
         .map_err(|e| format!("Failed to fetch video info: {}", e))?;
     println!("✓ Title: {}", video_info.title);
     println!("✓ Artist: {}", video_info.artist);
     println!("✓ Duration: {} seconds", video_info.duration);
     println!("✓ Pages: {}", video_info.pages.len());
     for page in &video_info.pages {
-        println!("  - P{}: {} (cid: {}, duration: {}s)", page.page, page.title, page.cid, page.duration);
+        println!(
+            "  - P{}: {} (cid: {}, duration: {}s)",
+            page.page, page.title, page.cid, page.duration
+        );
     }
 
     // Test 3: Fetch audio URL
     println!("\n--- Test 3: Fetch audio URL ---");
     let first_page = &video_info.pages[0];
-    let audio_url = bilibili::fetch_audio_url(&client, &bvid, first_page.cid, "192k").await
+    let audio_url = bilibili::fetch_audio_url(&client, &bvid, first_page.cid, "192k")
+        .await
         .map_err(|e| format!("Failed to fetch audio URL: {}", e))?;
     println!("✓ Audio URL: {}", audio_url);
 

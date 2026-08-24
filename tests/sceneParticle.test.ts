@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { integrateParticleAngularVelocity, particleAlphaChangeMultiplier, particleRandomTrace, particleRefractionUvScale, particleSeedForId, particleTurbulenceVelocityDelta } from "../src/lib/scene/sceneRuntime.ts";
+import { integrateParticleAngularVelocity, particleAlphaChangeMultiplier, particleRandomTrace, particleRefractionUvScale, particleSeedForId, particleTurbulenceVelocityDelta, sampleSphereRandomOffset } from "../src/lib/scene/sceneRuntime.ts";
 import { GRAPH_BACKEND_PASS_KINDS } from "../src/lib/scene/sceneGraphBackend.ts";
 
 test("particle refraction converts the local point footprint to screen UV", () => {
@@ -19,6 +19,20 @@ test("particle systems use a stable per-node random trace after reset", () => {
   assert.notEqual(particleSeedForId("rain-42"), particleSeedForId("rain-43"));
   assert.deepEqual(particleRandomTrace("rain-42", 6), particleRandomTrace("rain-42", 6));
   assert.notDeepEqual(particleRandomTrace("rain-42", 6), particleRandomTrace("rain-43", 6));
+});
+
+test("sphere random emits a bounded three-dimensional ellipsoid instead of an XY ring", () => {
+  const randomValues = [0.5, 0.75, 0.25];
+  let index = 0;
+  const offset = sampleSphereRandomOffset([0, 100], [2, 0.5, 3], () => randomValues[index++]!);
+  assert.ok(Math.abs(offset[0]) <= 200);
+  assert.ok(Math.abs(offset[1]) <= 50);
+  assert.ok(Math.abs(offset[2]) <= 300);
+  assert.notEqual(offset[2], 0);
+  assert.deepEqual(sampleSphereRandomOffset([0, 100], [2, 0.5, 3], (() => {
+    let replayIndex = 0;
+    return () => randomValues[replayIndex++]!;
+  })()), offset);
 });
 
 test("particle angular movement is opt-in and remains damped", () => {

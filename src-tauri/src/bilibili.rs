@@ -87,8 +87,12 @@ pub struct BilibiliDownloadSettings {
     pub file_name_template: String,
 }
 
-fn default_max_concurrent() -> usize { 3 }
-fn default_filename_template() -> String { "{title} - {artist}".to_string() }
+fn default_max_concurrent() -> usize {
+    3
+}
+fn default_filename_template() -> String {
+    "{title} - {artist}".to_string()
+}
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct BilibiliDownloadProgressEvent {
@@ -224,7 +228,15 @@ fn generate_filename(template: &str, task: &BilibiliDownloadTask, format: &str) 
         .replace("{page}", &format!("P{}", task.page));
 
     let sanitized = sanitize_filename(&name);
-    format!("{}.{}", if sanitized.is_empty() { "bilibili-audio" } else { &sanitized }, format)
+    format!(
+        "{}.{}",
+        if sanitized.is_empty() {
+            "bilibili-audio"
+        } else {
+            &sanitized
+        },
+        format
+    )
 }
 
 // ────────────────────────────────────────────────────────────────
@@ -249,15 +261,25 @@ pub fn get_manager() -> DownloadManager {
 pub fn extract_bvid(input: &str) -> Option<String> {
     // Match BV ID pattern
     let re = regex::Regex::new(r"(BV[0-9A-Za-z]{10})").ok()?;
-    re.captures(input).and_then(|c| c.get(1).map(|m| m.as_str().to_string()))
+    re.captures(input)
+        .and_then(|c| c.get(1).map(|m| m.as_str().to_string()))
 }
 
-pub async fn fetch_video_info(client: &Client, bvid: &str) -> Result<BilibiliVideoInfo, Box<dyn std::error::Error + Send + Sync>> {
-    let url = format!("https://api.bilibili.com/x/web-interface/wbi/view?bvid={}", bvid);
+pub async fn fetch_video_info(
+    client: &Client,
+    bvid: &str,
+) -> Result<BilibiliVideoInfo, Box<dyn std::error::Error + Send + Sync>> {
+    let url = format!(
+        "https://api.bilibili.com/x/web-interface/wbi/view?bvid={}",
+        bvid
+    );
 
     let resp = client
         .get(&url)
-        .header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36")
+        .header(
+            "User-Agent",
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+        )
         .header("Referer", "https://www.bilibili.com/")
         .send()
         .await?;
@@ -272,12 +294,19 @@ pub async fn fetch_video_info(client: &Client, bvid: &str) -> Result<BilibiliVid
     let data = api_resp.data.ok_or("No data in response")?;
 
     let pages: Vec<BilibiliVideoPage> = if !data.pages.is_empty() {
-        data.pages.iter().map(|p| BilibiliVideoPage {
-            cid: p.cid,
-            page: p.page,
-            title: if p.part.is_empty() { data.title.clone() } else { p.part.clone() },
-            duration: p.duration,
-        }).collect()
+        data.pages
+            .iter()
+            .map(|p| BilibiliVideoPage {
+                cid: p.cid,
+                page: p.page,
+                title: if p.part.is_empty() {
+                    data.title.clone()
+                } else {
+                    p.part.clone()
+                },
+                duration: p.duration,
+            })
+            .collect()
     } else {
         vec![BilibiliVideoPage {
             cid: data.cid,
@@ -300,7 +329,12 @@ pub async fn fetch_video_info(client: &Client, bvid: &str) -> Result<BilibiliVid
     })
 }
 
-pub async fn fetch_audio_url(client: &Client, bvid: &str, cid: i64, quality: &str) -> Result<String, Box<dyn std::error::Error + Send + Sync>> {
+pub async fn fetch_audio_url(
+    client: &Client,
+    bvid: &str,
+    cid: i64,
+    quality: &str,
+) -> Result<String, Box<dyn std::error::Error + Send + Sync>> {
     let url = format!(
         "https://api.bilibili.com/x/player/playurl?bvid={}&cid={}&qn=80&fnval=16&fnver=0&fourk=1",
         bvid, cid
@@ -308,7 +342,10 @@ pub async fn fetch_audio_url(client: &Client, bvid: &str, cid: i64, quality: &st
 
     let resp = client
         .get(&url)
-        .header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36")
+        .header(
+            "User-Agent",
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+        )
         .header("Referer", "https://www.bilibili.com/")
         .send()
         .await?;
@@ -320,9 +357,7 @@ pub async fn fetch_audio_url(client: &Client, bvid: &str, cid: i64, quality: &st
         return Err(format!("PlayUrl API error: code {}", api_resp.code).into());
     }
 
-    let dash = api_resp.data
-        .and_then(|d| d.dash)
-        .ok_or("No dash data")?;
+    let dash = api_resp.data.and_then(|d| d.dash).ok_or("No dash data")?;
 
     let target_bitrate = match quality {
         "64k" => 64_000,
@@ -331,7 +366,9 @@ pub async fn fetch_audio_url(client: &Client, bvid: &str, cid: i64, quality: &st
         "320k" => 320_000,
         _ => return Err(format!("Unsupported audio quality: {quality}").into()),
     };
-    let audio = dash.audio.iter()
+    let audio = dash
+        .audio
+        .iter()
         .min_by_key(|a| (a.bandwidth_ - target_bitrate).unsigned_abs())
         .ok_or("No audio streams")?;
 
@@ -345,13 +382,14 @@ async fn download_file(
     manager: DownloadManager,
     app: AppHandle,
 ) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
-    let client = Client::builder()
-        .timeout(Duration::from_secs(30))
-        .build()?;
+    let client = Client::builder().timeout(Duration::from_secs(30)).build()?;
 
     let resp = client
         .get(url)
-        .header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36")
+        .header(
+            "User-Agent",
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+        )
         .header("Referer", "https://www.bilibili.com/")
         .send()
         .await?;
@@ -375,13 +413,25 @@ async fn download_file(
 
         // Update progress
         let elapsed = start_time.elapsed().unwrap_or_default().as_secs_f64();
-        let speed_bps = if elapsed > 0.0 { downloaded as f64 / elapsed } else { 0.0 };
+        let speed_bps = if elapsed > 0.0 {
+            downloaded as f64 / elapsed
+        } else {
+            0.0
+        };
 
         let mut state = manager.write().await;
         if let Some(task) = state.tasks.get_mut(&task_id) {
             task.downloaded_bytes = downloaded;
-            task.total_bytes = if total_bytes > 0 { Some(total_bytes) } else { None };
-            task.progress = if total_bytes > 0 { downloaded as f64 / total_bytes as f64 } else { 0.0 };
+            task.total_bytes = if total_bytes > 0 {
+                Some(total_bytes)
+            } else {
+                None
+            };
+            task.progress = if total_bytes > 0 {
+                downloaded as f64 / total_bytes as f64
+            } else {
+                0.0
+            };
             task.speed_bps = speed_bps;
 
             let event = BilibiliDownloadProgressEvent {
@@ -402,7 +452,10 @@ async fn download_file(
         let state = manager.read().await;
         let task = state.tasks.get(&task_id);
         if let Some(task) = task {
-            if matches!(task.status, BilibiliDownloadStatus::Paused | BilibiliDownloadStatus::Canceled) {
+            if matches!(
+                task.status,
+                BilibiliDownloadStatus::Paused | BilibiliDownloadStatus::Canceled
+            ) {
                 return Err("Download paused or canceled".into());
             }
         }
@@ -458,7 +511,8 @@ pub async fn start_bilibili_download(
     } else {
         PathBuf::from(&settings.directory)
     };
-    fs::create_dir_all(&output_dir).map_err(|e| format!("Failed to create output directory: {}", e))?;
+    fs::create_dir_all(&output_dir)
+        .map_err(|e| format!("Failed to create output directory: {}", e))?;
 
     let filename = generate_filename(&settings.file_name_template, &task, &format);
     let output_path = output_dir.join(&filename);
@@ -471,7 +525,9 @@ pub async fn start_bilibili_download(
     let handle = tokio::spawn(async move {
         loop {
             let mut state = manager_clone.write().await;
-            let active_count = state.tasks.values()
+            let active_count = state
+                .tasks
+                .values()
                 .filter(|task| matches!(task.status, BilibiliDownloadStatus::Downloading))
                 .count();
             if active_count < max_concurrent {
@@ -515,7 +571,14 @@ pub async fn start_bilibili_download(
         };
 
         // Download file
-        let result = download_file(&audio_url, &output_path, task_id_clone.clone(), manager_clone.clone(), app_clone.clone()).await;
+        let result = download_file(
+            &audio_url,
+            &output_path,
+            task_id_clone.clone(),
+            manager_clone.clone(),
+            app_clone.clone(),
+        )
+        .await;
 
         match result {
             Ok(_) => {
@@ -575,7 +638,10 @@ pub async fn pause_bilibili_download(id: String) -> Result<(), String> {
     let mut state = manager.write().await;
 
     if let Some(task) = state.tasks.get_mut(&id) {
-        if matches!(task.status, BilibiliDownloadStatus::Downloading | BilibiliDownloadStatus::Queued) {
+        if matches!(
+            task.status,
+            BilibiliDownloadStatus::Downloading | BilibiliDownloadStatus::Queued
+        ) {
             task.status = BilibiliDownloadStatus::Paused;
             task.speed_bps = 0.0;
 
@@ -588,10 +654,7 @@ pub async fn pause_bilibili_download(id: String) -> Result<(), String> {
 }
 
 #[tauri::command]
-pub async fn resume_bilibili_download(
-    id: String,
-    app: AppHandle,
-) -> Result<(), String> {
+pub async fn resume_bilibili_download(id: String, app: AppHandle) -> Result<(), String> {
     let manager = get_manager();
 
     // Clone task data for restart
@@ -609,11 +672,15 @@ pub async fn resume_bilibili_download(
                 ..task
             })
         });
-        let settings = state.settings.get(&id).cloned().unwrap_or(BilibiliDownloadSettings {
-            directory: String::new(),
-            max_concurrent: 3,
-            file_name_template: "{title} - {artist}".to_string(),
-        });
+        let settings = state
+            .settings
+            .get(&id)
+            .cloned()
+            .unwrap_or(BilibiliDownloadSettings {
+                directory: String::new(),
+                max_concurrent: 3,
+                file_name_template: "{title} - {artist}".to_string(),
+            });
         (task, settings)
     };
 
@@ -637,20 +704,21 @@ pub async fn cancel_bilibili_download(id: String) -> Result<(), String> {
 }
 
 #[tauri::command]
-pub async fn retry_bilibili_download(
-    id: String,
-    app: AppHandle,
-) -> Result<(), String> {
+pub async fn retry_bilibili_download(id: String, app: AppHandle) -> Result<(), String> {
     let manager = get_manager();
 
     let (task, settings) = {
         let mut state = manager.write().await;
         let task = state.tasks.get(&id).cloned();
-        let settings = state.settings.get(&id).cloned().unwrap_or(BilibiliDownloadSettings {
-            directory: String::new(),
-            max_concurrent: 3,
-            file_name_template: "{title} - {artist}".to_string(),
-        });
+        let settings = state
+            .settings
+            .get(&id)
+            .cloned()
+            .unwrap_or(BilibiliDownloadSettings {
+                directory: String::new(),
+                max_concurrent: 3,
+                file_name_template: "{title} - {artist}".to_string(),
+            });
 
         let task = if let Some(ref t) = task {
             // Reset task state

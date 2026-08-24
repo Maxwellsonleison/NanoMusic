@@ -20,7 +20,7 @@ use crate::{
     scene_pkg::{extract_pkg, safe_output_path, PkgManifest},
     scene_tex::{
         decode_tex, inspect_tex, write_debug_preview, DecodedTexture, TextureDescriptor,
-        TextureFormat, DECODER_SCHEMA_VERSION,
+        TextureAnimationDescriptor, TextureAnimationFrame, TextureFormat, DECODER_SCHEMA_VERSION,
     },
 };
 
@@ -35,7 +35,9 @@ const MANIFEST_LIMIT: u64 = 1024 * 1024;
 // extracted package already contains these JSON files, but old caches only
 // returned presets referenced directly by scene objects, making eventspawn
 // children appear as missing at the renderer boundary.
-const SCENE_MANIFEST_VERSION: u32 = 18;
+// v20 preflights packaged fonts for the Chromium/OTS ABI and records the
+// cache-relative repaired copy when a vhea 1.1 header needs normalization.
+const SCENE_MANIFEST_VERSION: u32 = 20;
 
 /// Scene preparation is normally invoked from a React effect. Development
 /// StrictMode may invoke that effect twice, so two blocking tasks can prepare
@@ -135,11 +137,16 @@ struct SceneAsset {
     debug_previews: Vec<String>,
     #[serde(default)]
     provenance: Option<SceneAssetProvenance>,
-    /// Absolute path is exposed only for an already-resolved, local asset
-    /// root.  It avoids copying engine-owned fonts into NanoMusic's cache;
-    /// the webview reads it through Tauri's local asset protocol instead.
+    /// An absolute external path or cache-relative compatibility copy for an
+    /// already-resolved local asset. The webview reads both through Tauri's
+    /// local asset protocol; original engine assets remain immutable.
     #[serde(skip_serializing_if = "Option::is_none")]
     resolved_path: Option<String>,
+    /// False only when a packaged font failed native WebView compatibility
+    /// preflight. The frontend must then use its deterministic system fallback
+    /// instead of asking Chromium's OTS parser to repeatedly decode it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    font_web_compatible: Option<bool>,
 }
 
 /// Only filesystem roots explicitly configured by the user or discovered from
@@ -463,16 +470,18 @@ fn asset_root_candidates(directory: &Path) -> Vec<PathBuf> {
 }
 
 fn normalize_asset_root(directory: &Path) -> Option<PathBuf> {
-    asset_root_candidates(directory).into_iter().find_map(|candidate| {
-        let canonical = fs::canonicalize(candidate).ok()?;
-        // An asset root has at least one of the established top-level WPE
-        // namespaces. Avoid treating an arbitrary configured directory as a
-        // recursive search root.
-        (canonical.join("materials").is_dir()
-            || canonical.join("models").is_dir()
-            || canonical.join("particle").is_dir())
-        .then_some(canonical)
-    })
+    asset_root_candidates(directory)
+        .into_iter()
+        .find_map(|candidate| {
+            let canonical = fs::canonicalize(candidate).ok()?;
+            // An asset root has at least one of the established top-level WPE
+            // namespaces. Avoid treating an arbitrary configured directory as a
+            // recursive search root.
+            (canonical.join("materials").is_dir()
+                || canonical.join("models").is_dir()
+                || canonical.join("particle").is_dir())
+            .then_some(canonical)
+        })
 }
 
 fn configured_scene_asset_paths(app: &AppHandle) -> Result<Vec<PathBuf>, String> {
@@ -483,10 +492,7 @@ fn configured_scene_asset_paths(app: &AppHandle) -> Result<Vec<PathBuf>, String>
     let rows = statement
         .query_map([], |row| row.get::<_, String>(0))
         .map_err(|error| error.to_string())?;
-    Ok(rows
-        .filter_map(Result::ok)
-        .map(PathBuf::from)
-        .collect())
+    Ok(rows.filter_map(Result::ok).map(PathBuf::from).collect())
 }
 
 fn registry_query_path(output: &str) -> Option<PathBuf> {
@@ -557,7 +563,10 @@ fn steam_library_roots(steam_root: &Path) -> Vec<PathBuf> {
             continue;
         }
         let quoted: Vec<_> = line.split('"').collect();
-        if let Some(index) = quoted.iter().position(|value| value.eq_ignore_ascii_case("path")) {
+        if let Some(index) = quoted
+            .iter()
+            .position(|value| value.eq_ignore_ascii_case("path"))
+        {
             if let Some(value) = quoted.get(index + 2) {
                 let value = value.replace("\\\\", "\\");
                 if !value.trim().is_empty() {
@@ -622,7 +631,10 @@ fn asset_root_fingerprint(roots: &[ResolvedAssetRoot]) -> String {
     hasher.finalize().to_hex().to_string()
 }
 
-fn resolve_external_asset(roots: &[ResolvedAssetRoot], logical_path: &str) -> Option<(PathBuf, String)> {
+fn resolve_external_asset(
+    roots: &[ResolvedAssetRoot],
+    logical_path: &str,
+) -> Option<(PathBuf, String)> {
     let relative = safe_relative_path(&logical_path.replace('\\', "/"))?;
     for root in roots {
         let candidate = root.path.join(&relative);
@@ -660,7 +672,10 @@ pub fn list_scene_asset_roots(app: AppHandle) -> Result<Vec<SceneAssetRoot>, Str
 }
 
 #[tauri::command]
-pub fn add_scene_asset_root(app: AppHandle, directory: String) -> Result<Vec<SceneAssetRoot>, String> {
+pub fn add_scene_asset_root(
+    app: AppHandle,
+    directory: String,
+) -> Result<Vec<SceneAssetRoot>, String> {
     let directory = canonical_directory(directory)?;
     database(&app)?
         .execute(
@@ -672,9 +687,15 @@ pub fn add_scene_asset_root(app: AppHandle, directory: String) -> Result<Vec<Sce
 }
 
 #[tauri::command]
-pub fn remove_scene_asset_root(app: AppHandle, directory: String) -> Result<Vec<SceneAssetRoot>, String> {
+pub fn remove_scene_asset_root(
+    app: AppHandle,
+    directory: String,
+) -> Result<Vec<SceneAssetRoot>, String> {
     database(&app)?
-        .execute("DELETE FROM scene_asset_roots WHERE lower(path)=lower(?1)", params![directory])
+        .execute(
+            "DELETE FROM scene_asset_roots WHERE lower(path)=lower(?1)",
+            params![directory],
+        )
         .map_err(|error| error.to_string())?;
     list_scene_asset_roots(app)
 }
@@ -933,7 +954,9 @@ pub fn write_scene_trace(app: AppHandle, trace: Value) -> Result<String, String>
         .unwrap_or("unknown");
     let safe_key: String = cache_key
         .chars()
-        .filter(|character| character.is_ascii_alphanumeric() || *character == '-' || *character == '_')
+        .filter(|character| {
+            character.is_ascii_alphanumeric() || *character == '-' || *character == '_'
+        })
         .take(96)
         .collect();
     let directory = app
@@ -942,7 +965,11 @@ pub fn write_scene_trace(app: AppHandle, trace: Value) -> Result<String, String>
         .map_err(|error| error.to_string())?
         .join("scene-traces");
     fs::create_dir_all(&directory).map_err(|error| error.to_string())?;
-    let file_name = if safe_key.is_empty() { "unknown" } else { &safe_key };
+    let file_name = if safe_key.is_empty() {
+        "unknown"
+    } else {
+        &safe_key
+    };
     let path = directory.join(format!("{file_name}.json"));
     let temporary = path.with_extension("json.tmp");
     fs::write(&temporary, payload).map_err(|error| error.to_string())?;
@@ -956,7 +983,11 @@ pub fn write_scene_trace(app: AppHandle, trace: Value) -> Result<String, String>
 /// supplies a scene id, a file name and bytes; path components are sanitized
 /// here and the destination root is fixed.
 #[tauri::command]
-pub fn write_acceptance_artifact(scene_id: String, file_name: String, contents: Vec<u8>) -> Result<String, String> {
+pub fn write_acceptance_artifact(
+    scene_id: String,
+    file_name: String,
+    contents: Vec<u8>,
+) -> Result<String, String> {
     const MAX_ARTIFACT_BYTES: usize = 32 * 1024 * 1024;
     if contents.len() > MAX_ARTIFACT_BYTES {
         return Err(format!("验收产物超过 {MAX_ARTIFACT_BYTES} 字节"));
@@ -964,7 +995,9 @@ pub fn write_acceptance_artifact(scene_id: String, file_name: String, contents: 
     let sanitize = |value: &str| -> String {
         value
             .chars()
-            .filter(|character| character.is_ascii_alphanumeric() || matches!(character, '-' | '_' | '.'))
+            .filter(|character| {
+                character.is_ascii_alphanumeric() || matches!(character, '-' | '_' | '.')
+            })
             .take(128)
             .collect()
     };
@@ -973,10 +1006,12 @@ pub fn write_acceptance_artifact(scene_id: String, file_name: String, contents: 
     if safe_scene.is_empty() || safe_name.is_empty() || safe_name.starts_with('.') {
         return Err("验收产物名称不合法".to_string());
     }
-    let allowed_extension = safe_name
-        .rsplit('.')
-        .next()
-        .is_some_and(|extension| matches!(extension.to_ascii_lowercase().as_str(), "png" | "json" | "txt" | "log"));
+    let allowed_extension = safe_name.rsplit('.').next().is_some_and(|extension| {
+        matches!(
+            extension.to_ascii_lowercase().as_str(),
+            "png" | "json" | "txt" | "log"
+        )
+    });
     if !allowed_extension {
         return Err(format!("验收产物扩展名不允许：{safe_name}"));
     }
@@ -1196,6 +1231,294 @@ fn asset_kind(path: &str) -> &'static str {
     }
 }
 
+const SFNT_VHEA: u32 = u32::from_be_bytes(*b"vhea");
+const SFNT_HEAD: u32 = u32::from_be_bytes(*b"head");
+const SFNT_CHECKSUM_MAGIC: u32 = 0xB1B0_AFBA;
+
+#[derive(Clone, Copy)]
+struct SfntTableRecord {
+    tag: u32,
+    directory_offset: usize,
+    offset: usize,
+    length: usize,
+}
+
+/// Returns the bounded SFNT table directory. This deliberately parses only
+/// enough structure to repair one known WebView/OTS compatibility defect; it
+/// is not a substitute font parser and rejects malformed offsets up front.
+fn sfnt_table_records(bytes: &[u8]) -> Result<Vec<SfntTableRecord>, String> {
+    if bytes.len() < 12 {
+        return Err("SFNT 头长度不足".to_string());
+    }
+    let version = u32::from_be_bytes(bytes[0..4].try_into().unwrap());
+    if version != 0x0001_0000 && version != u32::from_be_bytes(*b"OTTO") {
+        return Err("不是 TrueType/OpenType SFNT 文件".to_string());
+    }
+    let table_count = u16::from_be_bytes(bytes[4..6].try_into().unwrap()) as usize;
+    if table_count == 0 || table_count > 512 {
+        return Err("SFNT 表数量无效".to_string());
+    }
+    let directory_end = 12usize
+        .checked_add(table_count.checked_mul(16).ok_or_else(|| "SFNT 表目录溢出".to_string())?)
+        .ok_or_else(|| "SFNT 表目录溢出".to_string())?;
+    if directory_end > bytes.len() {
+        return Err("SFNT 表目录截断".to_string());
+    }
+    let mut records = Vec::with_capacity(table_count);
+    for index in 0..table_count {
+        let directory_offset = 12 + index * 16;
+        let tag = u32::from_be_bytes(bytes[directory_offset..directory_offset + 4].try_into().unwrap());
+        let offset = u32::from_be_bytes(bytes[directory_offset + 8..directory_offset + 12].try_into().unwrap()) as usize;
+        let length = u32::from_be_bytes(bytes[directory_offset + 12..directory_offset + 16].try_into().unwrap()) as usize;
+        let end = offset.checked_add(length).ok_or_else(|| "SFNT 表偏移溢出".to_string())?;
+        if length == 0 || end > bytes.len() {
+            return Err("SFNT 表范围无效".to_string());
+        }
+        records.push(SfntTableRecord { tag, directory_offset, offset, length });
+    }
+    Ok(records)
+}
+
+fn sfnt_checksum(bytes: &[u8]) -> u32 {
+    let mut sum = 0u32;
+    for chunk in bytes.chunks(4) {
+        let mut word = [0u8; 4];
+        word[..chunk.len()].copy_from_slice(chunk);
+        sum = sum.wrapping_add(u32::from_be_bytes(word));
+    }
+    sum
+}
+
+/// Chromium's OTS rejects vhea 1.1 even though a number of archived Wallpaper
+/// Engine fonts otherwise use the 1.0 layout. Repair only that witnessed,
+/// layout-compatible version marker, update SFNT checksums, and leave every
+/// other font byte untouched. Unknown/malformed versions are never guessed.
+fn repair_webview_vhea_version(source: &[u8]) -> Result<Option<Vec<u8>>, String> {
+    let records = sfnt_table_records(source)?;
+    let Some(vhea) = records.iter().find(|record| record.tag == SFNT_VHEA) else {
+        return Ok(None);
+    };
+    if vhea.length < 4 {
+        return Err("vhea 表长度不足".to_string());
+    }
+    let version = u32::from_be_bytes(source[vhea.offset..vhea.offset + 4].try_into().unwrap());
+    if version == 0x0001_0000 {
+        return Ok(None);
+    }
+    if version != 0x0001_0001 {
+        return Err(format!("vhea 表版本 0x{version:08x} 不受支持"));
+    }
+    let head = records
+        .iter()
+        .find(|record| record.tag == SFNT_HEAD)
+        .ok_or_else(|| "缺少 head 表".to_string())?;
+    if head.length < 12 {
+        return Err("head 表长度不足".to_string());
+    }
+    let mut repaired = source.to_vec();
+    repaired[vhea.offset..vhea.offset + 4].copy_from_slice(&0x0001_0000u32.to_be_bytes());
+    let vhea_checksum = sfnt_checksum(&repaired[vhea.offset..vhea.offset + vhea.length]);
+    repaired[vhea.directory_offset + 4..vhea.directory_offset + 8]
+        .copy_from_slice(&vhea_checksum.to_be_bytes());
+    // checkSumAdjustment itself is zero while calculating the head checksum
+    // and the whole-font adjustment, per the OpenType SFNT contract.
+    repaired[head.offset + 8..head.offset + 12].fill(0);
+    let head_checksum = sfnt_checksum(&repaired[head.offset..head.offset + head.length]);
+    repaired[head.directory_offset + 4..head.directory_offset + 8]
+        .copy_from_slice(&head_checksum.to_be_bytes());
+    let adjustment = SFNT_CHECKSUM_MAGIC.wrapping_sub(sfnt_checksum(&repaired));
+    repaired[head.offset + 8..head.offset + 12].copy_from_slice(&adjustment.to_be_bytes());
+    Ok(Some(repaired))
+}
+
+/// Returns a cache-relative repaired font when necessary and whether the
+/// browser is allowed to load it. The original source remains immutable.
+fn prepare_font_for_webview(
+    root: &Path,
+    source_path: &Path,
+    logical_path: &str,
+    diagnostics: &mut Vec<SceneDiagnostic>,
+) -> (Option<String>, bool) {
+    let extension = source_path
+        .extension()
+        .and_then(|value| value.to_str())
+        .unwrap_or("")
+        .to_ascii_lowercase();
+    if extension != "ttf" && extension != "otf" {
+        return (None, true);
+    }
+    let bytes = match fs::read(source_path) {
+        Ok(bytes) if bytes.len() <= 64 * 1024 * 1024 => bytes,
+        Ok(_) => {
+            diagnostics.push(SceneDiagnostic {
+                code: "TextFontFallback".to_string(),
+                severity: "warning".to_string(),
+                message: format!("字体 {logical_path} 超过 WebView 预检大小限制；已使用系统字体回退。"),
+            });
+            return (None, false);
+        }
+        Err(error) => {
+            diagnostics.push(SceneDiagnostic {
+                code: "TextFontFallback".to_string(),
+                severity: "warning".to_string(),
+                message: format!("无法读取字体 {logical_path}：{error}；已使用系统字体回退。"),
+            });
+            return (None, false);
+        }
+    };
+    let repaired = match repair_webview_vhea_version(&bytes) {
+        Ok(repaired) => repaired,
+        Err(error) => {
+            diagnostics.push(SceneDiagnostic {
+                code: "TextFontFallback".to_string(),
+                severity: "warning".to_string(),
+                message: format!("字体 {logical_path} 不兼容 Chromium 字体解析器（{error}）；已使用系统字体回退。"),
+            });
+            return (None, false);
+        }
+    };
+    let Some(repaired) = repaired else {
+        return (None, true);
+    };
+    let mut hasher = blake3::Hasher::new();
+    hasher.update(&bytes);
+    hasher.update(b"webview-vhea-1.1-to-1.0-v1");
+    let key = hasher.finalize().to_hex().to_string();
+    let output = root.join("converted").join("fonts").join(format!("{key}.{extension}"));
+    if !output.is_file() {
+        if let Err(error) = write_atomic(&output, &repaired) {
+            diagnostics.push(SceneDiagnostic {
+                code: "TextFontFallback".to_string(),
+                severity: "warning".to_string(),
+                message: format!("无法缓存兼容字体 {logical_path}：{error}；已使用系统字体回退。"),
+            });
+            return (None, false);
+        }
+    }
+    (Some(
+        output
+            .strip_prefix(root)
+            .map(normalized_path)
+            .unwrap_or_else(|_| normalized_path(&output)),
+    ), true)
+}
+
+/// Wallpaper Engine sometimes stores a regular particle sprite-sheet contract
+/// beside the TEX payload as `<texture>.tex-json`, rather than inside a TEXS
+/// block.  That sidecar is authoritative: alpha coverage may happen to form a
+/// different regular grid, but it cannot tell us which cells are usable
+/// frames.  Keep the metadata narrow and validated so arbitrary JSON beside a
+/// Workshop texture cannot turn into an atlas declaration.
+fn apply_texture_sidecar_animation(
+    descriptor: &mut TextureDescriptor,
+    source_path: &Path,
+    logical_path: &str,
+    diagnostics: &mut Vec<SceneDiagnostic>,
+) {
+    if descriptor.animation.is_some() {
+        return;
+    }
+    let sidecar_path = source_path.with_extension("tex-json");
+    let Ok(bytes) = fs::read(&sidecar_path) else {
+        return;
+    };
+    // Sidecars are metadata, not source assets.  A small bound keeps a
+    // malformed external package from making scene preparation allocate an
+    // unbounded JSON document.
+    if bytes.len() > MANIFEST_LIMIT as usize {
+        diagnostics.push(SceneDiagnostic {
+            code: "TextureSidecarMetadataUnreadable".to_string(),
+            severity: "warning".to_string(),
+            message: format!("纹理 {logical_path} 的 .tex-json 精灵表元数据超过大小限制。"),
+        });
+        return;
+    }
+    let Ok(document) = serde_json::from_slice::<Value>(&bytes) else {
+        diagnostics.push(SceneDiagnostic {
+            code: "TextureSidecarMetadataUnreadable".to_string(),
+            severity: "warning".to_string(),
+            message: format!("无法解析纹理 {logical_path} 的 .tex-json 精灵表元数据。"),
+        });
+        return;
+    };
+    let Some(sequence) = document
+        .get("spritesheetsequences")
+        .and_then(Value::as_array)
+        .and_then(|items| items.first())
+    else {
+        return;
+    };
+    let frame_count = sequence
+        .get("frames")
+        .and_then(Value::as_u64)
+        .filter(|value| (2..=4_096).contains(value))
+        .map(|value| value as u32);
+    let frame_width = sequence.get("width").and_then(Value::as_f64);
+    let frame_height = sequence.get("height").and_then(Value::as_f64);
+    let total_duration = sequence.get("duration").and_then(Value::as_f64);
+    let (Some(frame_count), Some(frame_width), Some(frame_height), Some(total_duration)) =
+        (frame_count, frame_width, frame_height, total_duration)
+    else {
+        diagnostics.push(SceneDiagnostic {
+            code: "TextureSidecarMetadataUnreadable".to_string(),
+            severity: "warning".to_string(),
+            message: format!("纹理 {logical_path} 的 .tex-json 精灵表缺少有效帧数、尺寸或时长。"),
+        });
+        return;
+    };
+    if !frame_width.is_finite()
+        || !frame_height.is_finite()
+        || !total_duration.is_finite()
+        || frame_width <= 0.0
+        || frame_height <= 0.0
+        || total_duration <= 0.0
+        || total_duration > 3_600.0
+    {
+        diagnostics.push(SceneDiagnostic {
+            code: "TextureSidecarMetadataUnreadable".to_string(),
+            severity: "warning".to_string(),
+            message: format!("纹理 {logical_path} 的 .tex-json 精灵表参数越界。"),
+        });
+        return;
+    }
+    let columns = (descriptor.width as f64 / frame_width).round() as u32;
+    let rows = (descriptor.height as f64 / frame_height).round() as u32;
+    let regular_grid = columns > 0
+        && rows > 0
+        && frame_count <= columns.saturating_mul(rows)
+        && ((columns as f64 * frame_width) - descriptor.width as f64).abs() <= 0.5
+        && ((rows as f64 * frame_height) - descriptor.height as f64).abs() <= 0.5;
+    if !regular_grid {
+        diagnostics.push(SceneDiagnostic {
+            code: "TextureSidecarMetadataUnreadable".to_string(),
+            severity: "warning".to_string(),
+            message: format!("纹理 {logical_path} 的 .tex-json 精灵表与 TEX 尺寸不一致。"),
+        });
+        return;
+    }
+    let duration = total_duration as f32 / frame_count as f32;
+    let mut frames = Vec::with_capacity(frame_count as usize);
+    for index in 0..frame_count {
+        let column = index % columns;
+        let row = index / columns;
+        frames.push(TextureAnimationFrame {
+            image_index: 0,
+            duration,
+            x: column as f32 * frame_width as f32,
+            y: row as f32 * frame_height as f32,
+            width: frame_width as f32,
+            height: frame_height as f32,
+        });
+    }
+    descriptor.animation = Some(TextureAnimationDescriptor {
+        version: "tex-json-spritesheet".to_string(),
+        frame_width: frame_width.round() as u32,
+        frame_height: frame_height.round() as u32,
+        total_duration: total_duration as f32,
+        frames,
+    });
+}
+
 fn cache_external_tex(
     root: &Path,
     logical_path: &str,
@@ -1203,7 +1526,7 @@ fn cache_external_tex(
     diagnostics: &mut Vec<SceneDiagnostic>,
 ) -> Option<SceneAsset> {
     let source = fs::read(source_path).ok()?;
-    let descriptor = match inspect_tex(&source) {
+    let mut descriptor = match inspect_tex(&source) {
         Ok(value) => value,
         Err(error) => {
             diagnostics.push(SceneDiagnostic {
@@ -1214,13 +1537,14 @@ fn cache_external_tex(
             return None;
         }
     };
+    apply_texture_sidecar_animation(&mut descriptor, source_path, logical_path, diagnostics);
     let mut hasher = blake3::Hasher::new();
     hasher.update(&source);
     hasher.update(&DECODER_SCHEMA_VERSION.to_le_bytes());
     hasher.update(b"raw-channels+debug-rgba-v2");
     let key = hasher.finalize().to_hex().to_string();
     let cache_dir = root.join("converted").join(&key);
-    let (decoded_descriptor, decoded) = match decode_tex(&source) {
+    let (mut decoded_descriptor, decoded) = match decode_tex(&source) {
         Ok(value) => value,
         Err(error) => {
             diagnostics.push(SceneDiagnostic {
@@ -1237,14 +1561,22 @@ fn cache_external_tex(
                 debug_previews: Vec::new(),
                 provenance: None,
                 resolved_path: None,
+                font_web_compatible: None,
             });
         }
     };
+    apply_texture_sidecar_animation(
+        &mut decoded_descriptor,
+        source_path,
+        logical_path,
+        diagnostics,
+    );
     let mut debug_previews = Vec::new();
     let mut write_preview = |name: &str, profile: &str, previews: &mut Vec<String>| {
         let output = cache_dir.join(name);
         if !output.is_file() {
-            if let Err(error) = write_debug_preview(&output, &decoded_descriptor, &decoded, profile) {
+            if let Err(error) = write_debug_preview(&output, &decoded_descriptor, &decoded, profile)
+            {
                 diagnostics.push(SceneDiagnostic {
                     code: "ExternalTexturePreviewWriteFailed".to_string(),
                     severity: "warning".to_string(),
@@ -1305,6 +1637,7 @@ fn cache_external_tex(
         debug_previews,
         provenance: None,
         resolved_path: None,
+        font_web_compatible: None,
     })
 }
 
@@ -1312,7 +1645,10 @@ fn referenced_texture_paths(dependencies: &SceneDependencies) -> Vec<(String, Ve
     let mut values: Vec<(String, Vec<String>)> = Vec::new();
     let mut push = |value: &str, role: &str| {
         let value = value.replace('\\', "/");
-        if let Some((_, roles)) = values.iter_mut().find(|(existing, _)| existing.eq_ignore_ascii_case(&value)) {
+        if let Some((_, roles)) = values
+            .iter_mut()
+            .find(|(existing, _)| existing.eq_ignore_ascii_case(&value))
+        {
             push_unique_string(roles, role.to_string());
         } else {
             values.push((value, vec![role.to_string()]));
@@ -1320,11 +1656,20 @@ fn referenced_texture_paths(dependencies: &SceneDependencies) -> Vec<(String, Ve
     };
     for material in &dependencies.materials {
         for texture in &material.textures {
-            push(&texture.path, &format!("material:{}:{}", material.path, texture.slot));
+            push(
+                &texture.path,
+                &format!("material:{}:{}", material.path, texture.slot),
+            );
         }
         for pass in &material.passes {
             for texture in &pass.textures {
-                push(&texture.path, &format!("material:{}:pass{}:{}", material.path, pass.index, texture.slot));
+                push(
+                    &texture.path,
+                    &format!(
+                        "material:{}:pass{}:{}",
+                        material.path, pass.index, texture.slot
+                    ),
+                );
             }
         }
     }
@@ -1332,7 +1677,10 @@ fn referenced_texture_paths(dependencies: &SceneDependencies) -> Vec<(String, Ve
         for effect in &node.effects {
             for pass in &effect.passes {
                 for texture in pass.textures.iter().chain(&pass.user_textures) {
-                    push(&texture.path, &format!("effect:{}:pass{}:{}", effect.file, pass.index, texture.slot));
+                    push(
+                        &texture.path,
+                        &format!("effect:{}:pass{}:{}", effect.file, pass.index, texture.slot),
+                    );
                 }
             }
         }
@@ -1351,7 +1699,10 @@ fn referenced_scene_font_paths(scene: &Value) -> Vec<(String, Vec<String>)> {
                 if let Some(font) = object.get("font").and_then(Value::as_str) {
                     let path = font.replace('\\', "/").trim_start_matches('/').to_string();
                     if asset_kind(&path) == "font" {
-                        if let Some((_, roles)) = values.iter_mut().find(|(existing, _)| existing.eq_ignore_ascii_case(&path)) {
+                        if let Some((_, roles)) = values
+                            .iter_mut()
+                            .find(|(existing, _)| existing.eq_ignore_ascii_case(&path))
+                        {
                             push_unique_string(roles, "text:font".to_string());
                         } else {
                             values.push((path, vec!["text:font".to_string()]));
@@ -1429,31 +1780,70 @@ fn model_dependency(
         // boundary so no parser/compiler/executor branch depends on a scene,
         // node name, or Workshop id.
         "models/util/solidlayer.json" => Some(("solid-layer", true, false, false, false, false)),
-        "models/util/composelayer.json" => Some(("scene-composite", false, false, true, false, false)),
-        "models/util/projectlayer.json" => Some(("project-composite", false, true, true, true, true)),
+        "models/util/composelayer.json" => {
+            Some(("scene-composite", false, false, true, false, false))
+        }
+        "models/util/projectlayer.json" => {
+            Some(("project-composite", false, true, true, true, true))
+        }
         _ => None,
     };
 
-    let (source, material, solid_layer, fullscreen, passthrough, autosize, no_padding, width, height) =
-        if let Some(resource) = resource {
-            (
-                "package",
-                resource.get("material").and_then(Value::as_str).map(|material| {
-                    canonical_asset_path(asset_paths, material, "materials/", ".json")
-                }),
-                resource.get("solidlayer").and_then(Value::as_bool).unwrap_or(false),
-                resource.get("fullscreen").and_then(Value::as_bool).unwrap_or(false),
-                resource.get("passthrough").and_then(Value::as_bool).unwrap_or(false),
-                resource.get("autosize").and_then(Value::as_bool).unwrap_or(false),
-                resource.get("nopadding").and_then(Value::as_bool).unwrap_or(false),
-                finite_model_number(resource.get("width")),
-                finite_model_number(resource.get("height")),
-            )
-        } else if let Some((_, solid_layer, fullscreen, passthrough, autosize, no_padding)) = builtin {
-            ("builtin", None, solid_layer, fullscreen, passthrough, autosize, no_padding, None, None)
-        } else {
-            return None;
-        };
+    let (
+        source,
+        material,
+        solid_layer,
+        fullscreen,
+        passthrough,
+        autosize,
+        no_padding,
+        width,
+        height,
+    ) = if let Some(resource) = resource {
+        (
+            "package",
+            resource
+                .get("material")
+                .and_then(Value::as_str)
+                .map(|material| canonical_asset_path(asset_paths, material, "materials/", ".json")),
+            resource
+                .get("solidlayer")
+                .and_then(Value::as_bool)
+                .unwrap_or(false),
+            resource
+                .get("fullscreen")
+                .and_then(Value::as_bool)
+                .unwrap_or(false),
+            resource
+                .get("passthrough")
+                .and_then(Value::as_bool)
+                .unwrap_or(false),
+            resource
+                .get("autosize")
+                .and_then(Value::as_bool)
+                .unwrap_or(false),
+            resource
+                .get("nopadding")
+                .and_then(Value::as_bool)
+                .unwrap_or(false),
+            finite_model_number(resource.get("width")),
+            finite_model_number(resource.get("height")),
+        )
+    } else if let Some((_, solid_layer, fullscreen, passthrough, autosize, no_padding)) = builtin {
+        (
+            "builtin",
+            None,
+            solid_layer,
+            fullscreen,
+            passthrough,
+            autosize,
+            no_padding,
+            None,
+            None,
+        )
+    } else {
+        return None;
+    };
 
     let kind = if solid_layer {
         "solid-layer"
@@ -1592,13 +1982,11 @@ fn analyze_dependencies(
                         path: path.clone(),
                         slot: slot.clone(),
                     });
-                    if !textures.iter().any(|item: &TextureReference| {
-                        item.path == path && item.slot == slot
-                    }) {
-                        textures.push(TextureReference {
-                            path,
-                            slot,
-                        });
+                    if !textures
+                        .iter()
+                        .any(|item: &TextureReference| item.path == path && item.slot == slot)
+                    {
+                        textures.push(TextureReference { path, slot });
                     }
                 }
             }
@@ -1607,13 +1995,19 @@ fn analyze_dependencies(
                 .and_then(Value::as_object)
                 .cloned()
                 .unwrap_or_default();
-            let target = pass.get("target").and_then(Value::as_str).map(str::to_owned);
+            let target = pass
+                .get("target")
+                .and_then(Value::as_str)
+                .map(str::to_owned);
             let input = pass
                 .get("input")
                 .or_else(|| pass.get("source"))
                 .and_then(Value::as_str)
                 .map(str::to_owned);
-            let clear = pass.get("clear").cloned().or_else(|| pass.get("clearcolor").cloned());
+            let clear = pass
+                .get("clear")
+                .cloned()
+                .or_else(|| pass.get("clearcolor").cloned());
             let color_space = pass
                 .get("colorspace")
                 .or_else(|| pass.get("colorSpace"))
@@ -1624,7 +2018,10 @@ fn analyze_dependencies(
                 .and_then(Value::as_object)
                 .cloned()
                 .unwrap_or_default();
-            let shader_path = pass.get("shader").and_then(Value::as_str).map(str::to_owned);
+            let shader_path = pass
+                .get("shader")
+                .and_then(Value::as_str)
+                .map(str::to_owned);
             passes.push(MaterialPassDependency {
                 index: pass_index,
                 shader: shader_path.clone(),
@@ -1669,7 +2066,8 @@ fn analyze_dependencies(
 
     let mut effects = Vec::new();
     for entry in package.entries.iter().filter(|entry| {
-        entry.path.starts_with("effects/") && entry.path.to_ascii_lowercase().ends_with("/effect.json")
+        entry.path.starts_with("effects/")
+            && entry.path.to_ascii_lowercase().ends_with("/effect.json")
     }) {
         let Some(effect) = json_asset(root, &entry.path) else {
             continue;
@@ -1682,7 +2080,10 @@ fn analyze_dependencies(
             .filter_map(|framebuffer| {
                 Some(EffectFramebufferDependency {
                     name: framebuffer.get("name")?.as_str()?.to_string(),
-                    format: framebuffer.get("format").and_then(Value::as_str).map(str::to_owned),
+                    format: framebuffer
+                        .get("format")
+                        .and_then(Value::as_str)
+                        .map(str::to_owned),
                     scale: framebuffer.get("scale").cloned(),
                     unique: framebuffer.get("unique").and_then(Value::as_bool),
                 })
@@ -1696,13 +2097,28 @@ fn analyze_dependencies(
             .enumerate()
             .map(|(index, pass)| EffectPassDependency {
                 index,
-                material: pass.get("material").and_then(Value::as_str).map(|material| {
-                    canonical_asset_path(&asset_paths, material, "materials/", ".json")
-                }),
-                command: pass.get("command").and_then(Value::as_str).map(|value| value.to_ascii_lowercase()),
-                source: pass.get("source").and_then(Value::as_str).map(str::to_owned),
-                target: pass.get("target").and_then(Value::as_str).map(str::to_owned),
-                compose: pass.get("compose").and_then(Value::as_bool).unwrap_or(false),
+                material: pass
+                    .get("material")
+                    .and_then(Value::as_str)
+                    .map(|material| {
+                        canonical_asset_path(&asset_paths, material, "materials/", ".json")
+                    }),
+                command: pass
+                    .get("command")
+                    .and_then(Value::as_str)
+                    .map(|value| value.to_ascii_lowercase()),
+                source: pass
+                    .get("source")
+                    .and_then(Value::as_str)
+                    .map(str::to_owned),
+                target: pass
+                    .get("target")
+                    .and_then(Value::as_str)
+                    .map(str::to_owned),
+                compose: pass
+                    .get("compose")
+                    .and_then(Value::as_bool)
+                    .unwrap_or(false),
                 binds: pass
                     .get("bind")
                     .and_then(Value::as_array)
@@ -1727,7 +2143,10 @@ fn analyze_dependencies(
             .collect();
         effects.push(EffectDependency {
             path: entry.path.clone(),
-            replacement_key: effect.get("replacementkey").and_then(Value::as_str).map(str::to_owned),
+            replacement_key: effect
+                .get("replacementkey")
+                .and_then(Value::as_str)
+                .map(str::to_owned),
             framebuffers,
             passes,
             dependencies,
@@ -1841,7 +2260,10 @@ fn analyze_dependencies(
             node_effects.push(EffectInstanceDependency {
                 index: effect_index,
                 id: scalar_id(effect.get("id")),
-                name: effect.get("name").and_then(Value::as_str).map(str::to_owned),
+                name: effect
+                    .get("name")
+                    .and_then(Value::as_str)
+                    .map(str::to_owned),
                 file: canonical_effect_path,
                 visible: effect.get("visible").cloned(),
                 passes: pass_overrides,
@@ -1927,7 +2349,10 @@ fn analyze_dependencies(
             matches!(model.kind.as_str(), "scene-composite" | "project-composite")
         }) {
             "composition"
-        } else if model.as_ref().is_some_and(|model| model.kind == "solid-layer") {
+        } else if model
+            .as_ref()
+            .is_some_and(|model| model.kind == "solid-layer")
+        {
             "solid-layer"
         } else if roles.contains("composition") {
             "composition"
@@ -1957,7 +2382,11 @@ fn analyze_dependencies(
             compatibility: compatibility.to_string(),
         });
     }
-    SceneDependencies { materials, effects, nodes }
+    SceneDependencies {
+        materials,
+        effects,
+        nodes,
+    }
 }
 
 fn build_scene_manifest(
@@ -1975,12 +2404,44 @@ fn build_scene_manifest(
         let kind = asset_kind(&entry.path);
         let mut texture_cache_key = None;
         let mut debug_previews = Vec::new();
+        let (font_resolved_path, font_web_compatible) = if kind == "font" {
+            match safe_output_path(root, &entry.path) {
+                Ok(source_path) => {
+                    let (resolved_path, compatible) = prepare_font_for_webview(
+                        root,
+                        &source_path,
+                        &entry.path,
+                        &mut diagnostics,
+                    );
+                    (resolved_path, (!compatible).then_some(false))
+                }
+                Err(_) => {
+                    diagnostics.push(SceneDiagnostic {
+                        code: "TextFontFallback".to_string(),
+                        severity: "warning".to_string(),
+                        message: format!("字体 {} 的路径无效；已使用系统字体回退。", entry.path),
+                    });
+                    (None, Some(false))
+                }
+            }
+        } else {
+            (None, None)
+        };
         let texture = if kind == "texture" {
-            let source = safe_output_path(root, &entry.path)
-                .ok()
+            let source_path = safe_output_path(root, &entry.path).ok();
+            let source = source_path
+                .as_deref()
                 .and_then(|path| fs::read(path).ok());
             match source.as_deref().map(inspect_tex) {
-                Some(Ok(descriptor)) => {
+                Some(Ok(mut descriptor)) => {
+                    if let Some(source_path) = source_path.as_deref() {
+                        apply_texture_sidecar_animation(
+                            &mut descriptor,
+                            source_path,
+                            &entry.path,
+                            &mut diagnostics,
+                        );
+                    }
                     if let Some(error) = &descriptor.animation_diagnostic {
                         diagnostics.push(SceneDiagnostic {
                             code: "TextureAnimationMetadataUnreadable".to_string(),
@@ -1999,7 +2460,15 @@ fn build_scene_manifest(
                     let key = hasher.finalize().to_hex().to_string();
                     let cache_dir = root.join("converted").join(&key);
                     match decode_tex(source.as_deref().unwrap()) {
-                        Ok((decoded_descriptor, decoded)) => {
+                        Ok((mut decoded_descriptor, decoded)) => {
+                            if let Some(source_path) = source_path.as_deref() {
+                                apply_texture_sidecar_animation(
+                                    &mut decoded_descriptor,
+                                    source_path,
+                                    &entry.path,
+                                    &mut diagnostics,
+                                );
+                            }
                             match &decoded {
                                 DecodedTexture::Embedded { bytes, mime } => {
                                     let extension = if mime == "image/png" {
@@ -2137,7 +2606,8 @@ fn build_scene_manifest(
             }),
             texture_cache_key,
             debug_previews,
-            resolved_path: None,
+            resolved_path: font_resolved_path,
+            font_web_compatible,
         });
     }
     let scene_json = find_scene_json(root, &package);
@@ -2209,7 +2679,10 @@ fn build_scene_manifest(
         analyze_dependencies(root, project_source, &package, scene_document.as_ref());
     let mut asset_resolutions = Vec::new();
     for (path, roles) in referenced_texture_paths(&dependencies) {
-        if let Some(asset) = assets.iter().find(|asset| asset.path.eq_ignore_ascii_case(&path)) {
+        if let Some(asset) = assets
+            .iter()
+            .find(|asset| asset.path.eq_ignore_ascii_case(&path))
+        {
             asset_resolutions.push(SceneAssetResolution {
                 path,
                 status: "resolved".to_string(),
@@ -2227,7 +2700,10 @@ fn build_scene_manifest(
                 roles,
                 source: None,
                 content_hash: None,
-                message: Some("未在场景包、已发现的 Wallpaper Engine assets 或用户配置目录中找到。".to_string()),
+                message: Some(
+                    "未在场景包、已发现的 Wallpaper Engine assets 或用户配置目录中找到。"
+                        .to_string(),
+                ),
             });
             continue;
         };
@@ -2242,7 +2718,8 @@ fn build_scene_manifest(
             });
             continue;
         }
-        let Some(mut asset) = cache_external_tex(root, &path, &source_path, &mut diagnostics) else {
+        let Some(mut asset) = cache_external_tex(root, &path, &source_path, &mut diagnostics)
+        else {
             asset_resolutions.push(SceneAssetResolution {
                 path,
                 status: "decode-failed".to_string(),
@@ -2255,7 +2732,10 @@ fn build_scene_manifest(
         };
         let content_hash = asset.texture_cache_key.clone();
         if let Some(texture) = &asset.texture {
-            push_unique(&mut capabilities.texture_formats, texture_format_name(&texture.format));
+            push_unique(
+                &mut capabilities.texture_formats,
+                texture_format_name(&texture.format),
+            );
         }
         asset.provenance = Some(SceneAssetProvenance {
             source: source.clone(),
@@ -2277,12 +2757,18 @@ fn build_scene_manifest(
         .map(referenced_scene_font_paths)
         .unwrap_or_default()
     {
-        if let Some(asset) = assets.iter().find(|asset| asset.path.eq_ignore_ascii_case(&path)) {
+        if let Some(asset) = assets
+            .iter()
+            .find(|asset| asset.path.eq_ignore_ascii_case(&path))
+        {
             asset_resolutions.push(SceneAssetResolution {
                 path,
                 status: "resolved".to_string(),
                 roles,
-                source: asset.provenance.as_ref().map(|provenance| provenance.source.clone()),
+                source: asset
+                    .provenance
+                    .as_ref()
+                    .map(|provenance| provenance.source.clone()),
                 content_hash: asset.texture_cache_key.clone(),
                 message: None,
             });
@@ -2295,11 +2781,18 @@ fn build_scene_manifest(
                 roles,
                 source: None,
                 content_hash: None,
-                message: Some("未在场景包、已发现的 Wallpaper Engine assets 或用户配置目录中找到包外字体。".to_string()),
+                message: Some(
+                    "未在场景包、已发现的 Wallpaper Engine assets 或用户配置目录中找到包外字体。"
+                        .to_string(),
+                ),
             });
             continue;
         };
-        let size = fs::metadata(&source_path).map(|metadata| metadata.len()).unwrap_or_default();
+        let size = fs::metadata(&source_path)
+            .map(|metadata| metadata.len())
+            .unwrap_or_default();
+        let (repaired_path, font_web_compatible) =
+            prepare_font_for_webview(root, &source_path, &path, &mut diagnostics);
         assets.push(SceneAsset {
             path: path.clone(),
             kind: "font".to_string(),
@@ -2312,7 +2805,8 @@ fn build_scene_manifest(
                 logical_path: path.clone(),
                 content_hash: None,
             }),
-            resolved_path: Some(normalized_path(&source_path)),
+            resolved_path: repaired_path.or_else(|| Some(normalized_path(&source_path))),
+            font_web_compatible: (!font_web_compatible).then_some(false),
         });
         asset_resolutions.push(SceneAssetResolution {
             path,
@@ -2320,7 +2814,9 @@ fn build_scene_manifest(
             roles,
             source: Some(source),
             content_hash: None,
-            message: Some("已通过本机已安装的 Wallpaper Engine 资产根目录解析；不复制该字体。".to_string()),
+            message: Some(
+                "已通过本机已安装的 Wallpaper Engine 资产根目录解析；不复制该字体。".to_string(),
+            ),
         });
     }
     let renderable_nodes = dependencies
@@ -2420,14 +2916,16 @@ fn copy_scene_metadata(project: &Path, destination: &Path) -> Result<Option<Path
 }
 
 fn scene_cache_header_is_current(bytes: &[u8]) -> bool {
-    serde_json::from_slice::<Value>(bytes).ok().is_some_and(|manifest| {
-        manifest.get("manifestVersion").and_then(Value::as_u64)
-            == Some(SCENE_MANIFEST_VERSION as u64)
-            && manifest.get("decoderSchemaVersion").and_then(Value::as_u64)
-                == Some(DECODER_SCHEMA_VERSION as u64)
-            && manifest.get("conversionProfile").and_then(Value::as_str)
-                == Some("raw-channels+debug-rgba-v2")
-    })
+    serde_json::from_slice::<Value>(bytes)
+        .ok()
+        .is_some_and(|manifest| {
+            manifest.get("manifestVersion").and_then(Value::as_u64)
+                == Some(SCENE_MANIFEST_VERSION as u64)
+                && manifest.get("decoderSchemaVersion").and_then(Value::as_u64)
+                    == Some(DECODER_SCHEMA_VERSION as u64)
+                && manifest.get("conversionProfile").and_then(Value::as_str)
+                    == Some("raw-channels+debug-rgba-v2")
+        })
 }
 
 fn scene_cache_is_current(root: &Path, bytes: &[u8], asset_root_fingerprint: &str) -> bool {
@@ -2470,7 +2968,12 @@ fn load_particle_presets(root: &Path, scene: Option<&Value>) -> HashMap<String, 
         .iter()
         .filter_map(|object| object.get("particle").and_then(Value::as_str))
         .take(256)
-        .map(|relative| relative.replace('\\', "/").trim_start_matches('/').to_string())
+        .map(|relative| {
+            relative
+                .replace('\\', "/")
+                .trim_start_matches('/')
+                .to_string()
+        })
         .collect::<Vec<_>>();
     let mut visited = HashSet::new();
     const MAX_PARTICLE_PRESETS: usize = 512;
@@ -2500,7 +3003,12 @@ fn load_particle_presets(root: &Path, scene: Option<&Value>) -> HashMap<String, 
                 .filter_map(|child| child.get("name").and_then(Value::as_str))
                 .take(MAX_PARTICLE_CHILDREN)
             {
-                pending.push(child_path.replace('\\', "/").trim_start_matches('/').to_string());
+                pending.push(
+                    child_path
+                        .replace('\\', "/")
+                        .trim_start_matches('/')
+                        .to_string(),
+                );
             }
         }
         presets.insert(normalized, value);
@@ -2554,15 +3062,14 @@ fn prepare_scene_sync(
         let result = (|| -> Result<(), String> {
             let package = extract_pkg(&package_path, &temporary_dir)?;
             copy_scene_metadata(&project, &temporary_dir)?;
-            let cache_manifest =
-                build_scene_manifest(
-                    &temporary_dir,
-                    &project,
-                    cache_key.clone(),
-                    package,
-                    &asset_roots,
-                    asset_root_fingerprint.clone(),
-                );
+            let cache_manifest = build_scene_manifest(
+                &temporary_dir,
+                &project,
+                cache_key.clone(),
+                package,
+                &asset_roots,
+                asset_root_fingerprint.clone(),
+            );
             let file = File::create(temporary_dir.join("scene-manifest.json"))
                 .map_err(|error| format!("无法创建场景清单：{error}"))?;
             serde_json::to_writer_pretty(BufWriter::new(file), &cache_manifest)
@@ -2761,6 +3268,103 @@ mod tests {
         path
     }
 
+    fn test_texture_descriptor(width: u32, height: u32) -> TextureDescriptor {
+        TextureDescriptor {
+            container_version: "TEXV0005".to_string(),
+            image_version: "TEXI0001".to_string(),
+            block_version: "TEXB0003".to_string(),
+            width,
+            height,
+            storage_width: width,
+            storage_height: height,
+            format: TextureFormat::EmbeddedImage,
+            image_count: 1,
+            mipmap_count: None,
+            mip_level: 0,
+            lz4_compressed: false,
+            payload_size: 0,
+            decompressed_size: None,
+            channel_layout: "encoded".to_string(),
+            color_space: "unknown".to_string(),
+            alpha_mode: "embedded".to_string(),
+            origin: "top-left".to_string(),
+            animation: None,
+            animation_diagnostic: None,
+            alpha_grid: None,
+        }
+    }
+
+    fn synthetic_vhea_1_1_font() -> Vec<u8> {
+        // Minimal bounded SFNT directory: head plus vhea. The test does not
+        // claim this is a drawable font; it pins the byte-level compatibility
+        // repair and checksum contract without depending on a licensed font.
+        let mut bytes = vec![0u8; 144];
+        bytes[0..4].copy_from_slice(&0x0001_0000u32.to_be_bytes());
+        bytes[4..6].copy_from_slice(&2u16.to_be_bytes());
+        let head_directory = 12;
+        bytes[head_directory..head_directory + 4].copy_from_slice(&SFNT_HEAD.to_be_bytes());
+        bytes[head_directory + 8..head_directory + 12].copy_from_slice(&64u32.to_be_bytes());
+        bytes[head_directory + 12..head_directory + 16].copy_from_slice(&12u32.to_be_bytes());
+        let vhea_directory = 28;
+        bytes[vhea_directory..vhea_directory + 4].copy_from_slice(&SFNT_VHEA.to_be_bytes());
+        bytes[vhea_directory + 8..vhea_directory + 12].copy_from_slice(&96u32.to_be_bytes());
+        bytes[vhea_directory + 12..vhea_directory + 16].copy_from_slice(&36u32.to_be_bytes());
+        bytes[96..100].copy_from_slice(&0x0001_0001u32.to_be_bytes());
+        bytes
+    }
+
+    #[test]
+    fn repairs_only_the_webview_rejected_vhea_1_1_marker_and_checksums() {
+        let source = synthetic_vhea_1_1_font();
+        let repaired = repair_webview_vhea_version(&source)
+            .unwrap()
+            .expect("vhea 1.1 requires a compatibility copy");
+        assert_eq!(&repaired[96..100], &0x0001_0000u32.to_be_bytes());
+        assert_eq!(sfnt_checksum(&repaired), SFNT_CHECKSUM_MAGIC);
+        assert_eq!(
+            u32::from_be_bytes(repaired[32..36].try_into().unwrap()),
+            sfnt_checksum(&repaired[96..132]),
+        );
+        let already_compatible = repair_webview_vhea_version(&repaired).unwrap();
+        assert!(already_compatible.is_none());
+    }
+
+    #[test]
+    fn reads_external_tex_json_spritesheet_before_alpha_grid_inference() {
+        let root = fixture("tex-json-spritesheet");
+        let source = root.join("materials/particle/nature/leaves2.tex");
+        fs::create_dir_all(source.parent().unwrap()).unwrap();
+        fs::write(&source, b"source-is-not-read-by-sidecar-loader").unwrap();
+        fs::write(
+            source.with_extension("tex-json"),
+            r#"{
+              "spritesheetsequences": [{
+                "duration": 1,
+                "frames": 30,
+                "width": 85.334,
+                "height": 102.4
+              }]
+            }"#,
+        )
+        .unwrap();
+        let mut descriptor = test_texture_descriptor(512, 512);
+        let mut diagnostics = Vec::new();
+        apply_texture_sidecar_animation(
+            &mut descriptor,
+            &source,
+            "materials/particle/nature/leaves2.tex",
+            &mut diagnostics,
+        );
+        let animation = descriptor.animation.expect("authoritative sidecar animation");
+        assert_eq!(animation.version, "tex-json-spritesheet");
+        assert_eq!(animation.frames.len(), 30);
+        assert!((animation.frames[0].width - 85.334).abs() < 0.01);
+        assert!((animation.frames[29].x - 5.0 * 85.334).abs() < 0.01);
+        assert!((animation.frames[29].y - 4.0 * 102.4).abs() < 0.01);
+        assert!(diagnostics.is_empty());
+        fs::remove_dir_all(root).unwrap();
+    }
+
     #[test]
     fn recursively_loads_bounded_particle_child_presets() {
         let root = fixture("particle-child-presets");
@@ -2780,7 +3384,11 @@ mod tests {
             r#"{"children":[{"name":"particles/presets/grandchild.json"},{"name":"../../outside.json"}]}"#,
         )
         .unwrap();
-        fs::write(root.join("particles/presets/grandchild.json"), r#"{"children":[{"name":"particles/presets/root.json"}]}"#).unwrap();
+        fs::write(
+            root.join("particles/presets/grandchild.json"),
+            r#"{"children":[{"name":"particles/presets/root.json"}]}"#,
+        )
+        .unwrap();
 
         let scene = fs::read(root.join("scene.json"))
             .ok()
@@ -2860,13 +3468,28 @@ mod tests {
         let second = fixture("asset-root-second");
         fs::create_dir_all(first.join("materials/particle/smoke")).unwrap();
         fs::create_dir_all(second.join("materials/particle/smoke")).unwrap();
-        fs::write(first.join("materials/particle/smoke/smoke2light.tex"), b"first").unwrap();
-        fs::write(second.join("materials/particle/smoke/smoke2light.tex"), b"second").unwrap();
+        fs::write(
+            first.join("materials/particle/smoke/smoke2light.tex"),
+            b"first",
+        )
+        .unwrap();
+        fs::write(
+            second.join("materials/particle/smoke/smoke2light.tex"),
+            b"second",
+        )
+        .unwrap();
         let roots = vec![
-            ResolvedAssetRoot { path: fs::canonicalize(&first).unwrap(), source: "we-assets".to_string() },
-            ResolvedAssetRoot { path: fs::canonicalize(&second).unwrap(), source: "user-assets".to_string() },
+            ResolvedAssetRoot {
+                path: fs::canonicalize(&first).unwrap(),
+                source: "we-assets".to_string(),
+            },
+            ResolvedAssetRoot {
+                path: fs::canonicalize(&second).unwrap(),
+                source: "user-assets".to_string(),
+            },
         ];
-        let (path, source) = resolve_external_asset(&roots, "materials/particle/smoke/smoke2light.tex").unwrap();
+        let (path, source) =
+            resolve_external_asset(&roots, "materials/particle/smoke/smoke2light.tex").unwrap();
         assert_eq!(source, "we-assets");
         assert_eq!(fs::read(path).unwrap(), b"first");
         assert!(resolve_external_asset(&roots, "../outside.tex").is_none());
@@ -2889,14 +3512,20 @@ mod tests {
         .unwrap();
         let libraries = steam_library_roots(&steam);
         assert!(libraries.iter().any(|path| path == &steam));
-        assert!(libraries.iter().any(|path| path == &PathBuf::from(r"D:\\SteamLibrary")));
+        assert!(libraries
+            .iter()
+            .any(|path| path == &PathBuf::from(r"D:\\SteamLibrary")));
         fs::remove_dir_all(steam).unwrap();
     }
 
     #[test]
     fn parses_windows_registry_steam_install_path_without_assuming_drive() {
-        let output = "HKEY_LOCAL_MACHINE\\SOFTWARE\\Valve\\Steam\n    InstallPath    REG_SZ    D:\\steam\n";
-        assert_eq!(registry_query_path(output), Some(PathBuf::from(r"D:\\steam")));
+        let output =
+            "HKEY_LOCAL_MACHINE\\SOFTWARE\\Valve\\Steam\n    InstallPath    REG_SZ    D:\\steam\n";
+        assert_eq!(
+            registry_query_path(output),
+            Some(PathBuf::from(r"D:\\steam"))
+        );
         assert_eq!(registry_query_path("no registry value"), None);
     }
 
@@ -2925,7 +3554,14 @@ mod tests {
             ],
         };
 
-        let manifest = build_scene_manifest(&root, &root, "test-hash".to_string(), package, &[], String::new());
+        let manifest = build_scene_manifest(
+            &root,
+            &root,
+            "test-hash".to_string(),
+            package,
+            &[],
+            String::new(),
+        );
         assert_eq!(manifest.manifest_version, SCENE_MANIFEST_VERSION);
         assert_eq!(manifest.source.scene_version, Some(2));
         assert_eq!(manifest.capabilities.image_layers, 1);
@@ -3084,20 +3720,35 @@ mod tests {
     fn normalizes_engine_virtual_models_without_package_files() {
         let root = fixture("virtual-models");
         fs::create_dir_all(&root).unwrap();
-        let package = PkgManifest { magic: "PKGV0024".to_string(), entries: Vec::new() };
+        let package = PkgManifest {
+            magic: "PKGV0024".to_string(),
+            entries: Vec::new(),
+        };
         let scene = serde_json::json!({"objects":[
             {"id":1,"name":"Solid","image":"models/util/solidlayer.json"},
             {"id":2,"name":"Local","image":"models/util/composelayer.json"},
             {"id":3,"name":"Project","image":"models/util/projectlayer.json"}
         ]});
         let dependencies = analyze_dependencies(&root, &root, &package, Some(&scene));
-        assert_eq!(dependencies.nodes[0].model.as_ref().unwrap().kind, "solid-layer");
+        assert_eq!(
+            dependencies.nodes[0].model.as_ref().unwrap().kind,
+            "solid-layer"
+        );
         assert!(dependencies.nodes[0].model.as_ref().unwrap().solid_layer);
-        assert_eq!(dependencies.nodes[1].model.as_ref().unwrap().kind, "scene-composite");
+        assert_eq!(
+            dependencies.nodes[1].model.as_ref().unwrap().kind,
+            "scene-composite"
+        );
         assert!(dependencies.nodes[1].model.as_ref().unwrap().passthrough);
-        assert_eq!(dependencies.nodes[2].model.as_ref().unwrap().kind, "project-composite");
+        assert_eq!(
+            dependencies.nodes[2].model.as_ref().unwrap().kind,
+            "project-composite"
+        );
         assert!(dependencies.nodes[2].model.as_ref().unwrap().fullscreen);
-        assert!(dependencies.nodes.iter().all(|node| node.model.as_ref().unwrap().source == "builtin"));
+        assert!(dependencies
+            .nodes
+            .iter()
+            .all(|node| node.model.as_ref().unwrap().source == "builtin"));
         fs::remove_dir_all(root).unwrap();
     }
 
@@ -3119,8 +3770,16 @@ mod tests {
             }"#,
         )
         .unwrap();
-        fs::write(root.join("materials/effects/down.json"), r#"{"passes":[{"shader":"effects/down"}]}"#).unwrap();
-        fs::write(root.join("materials/effects/combine.json"), r#"{"passes":[{"shader":"effects/combine"}]}"#).unwrap();
+        fs::write(
+            root.join("materials/effects/down.json"),
+            r#"{"passes":[{"shader":"effects/down"}]}"#,
+        )
+        .unwrap();
+        fs::write(
+            root.join("materials/effects/combine.json"),
+            r#"{"passes":[{"shader":"effects/combine"}]}"#,
+        )
+        .unwrap();
         let package = PkgManifest {
             magic: "PKGV0022".to_string(),
             entries: [
@@ -3130,7 +3789,11 @@ mod tests {
             ]
             .into_iter()
             .enumerate()
-            .map(|(index, path)| crate::scene_pkg::PkgEntry { path: path.to_string(), offset: index as u64, size: 1 })
+            .map(|(index, path)| crate::scene_pkg::PkgEntry {
+                path: path.to_string(),
+                offset: index as u64,
+                size: 1,
+            })
             .collect(),
         };
         let scene = serde_json::json!({"objects":[{
@@ -3145,14 +3808,30 @@ mod tests {
         }]});
         let dependencies = analyze_dependencies(&root, &root, &package, Some(&scene));
         assert_eq!(dependencies.effects.len(), 1);
-        assert_eq!(dependencies.effects[0].replacement_key.as_deref(), Some("localcontrast"));
-        assert_eq!(dependencies.effects[0].framebuffers[0].scale, Some(serde_json::json!(4)));
+        assert_eq!(
+            dependencies.effects[0].replacement_key.as_deref(),
+            Some("localcontrast")
+        );
+        assert_eq!(
+            dependencies.effects[0].framebuffers[0].scale,
+            Some(serde_json::json!(4))
+        );
         assert_eq!(dependencies.effects[0].passes[0].binds[0].name, "previous");
         assert_eq!(dependencies.effects[0].passes[1].binds[1].index, 2);
         assert_eq!(dependencies.nodes[0].effects.len(), 1);
         assert_eq!(dependencies.nodes[0].effects[0].id.as_deref(), Some("99"));
-        assert_eq!(dependencies.nodes[0].effects[0].passes[1].combos.get("SHARPEN"), Some(&serde_json::json!(1)));
-        assert_eq!(dependencies.nodes[0].effects[0].passes[1].constants.get("amount"), Some(&serde_json::json!(0.6)));
+        assert_eq!(
+            dependencies.nodes[0].effects[0].passes[1]
+                .combos
+                .get("SHARPEN"),
+            Some(&serde_json::json!(1))
+        );
+        assert_eq!(
+            dependencies.nodes[0].effects[0].passes[1]
+                .constants
+                .get("amount"),
+            Some(&serde_json::json!(0.6))
+        );
         fs::remove_dir_all(root).unwrap();
     }
 
@@ -3166,7 +3845,14 @@ mod tests {
             extract_pkg(&project.join("scene.pkg"), &output).expect("extract real scene package");
         fs::copy(project.join("project.json"), output.join("project.json"))
             .expect("copy project metadata");
-        let manifest = build_scene_manifest(&output, &project, "fixture".to_string(), package, &[], String::new());
+        let manifest = build_scene_manifest(
+            &output,
+            &project,
+            "fixture".to_string(),
+            package,
+            &[],
+            String::new(),
+        );
         let scene = manifest
             .scene_json_path
             .as_deref()
@@ -3258,21 +3944,38 @@ mod tests {
             &fs::read(&registry_path).expect("read local scene fixture registry"),
         )
         .expect("parse local scene fixture registry");
-        assert_eq!(registry.schema_version, 1, "unsupported fixture registry schema");
+        assert_eq!(
+            registry.schema_version, 1,
+            "unsupported fixture registry schema"
+        );
         let output_root = workspace.join("tests/.scene-fixtures");
         fs::create_dir_all(&output_root).expect("create ignored fixture output root");
         let mut exported = Vec::new();
         for (index, fixture) in registry.fixtures.iter().enumerate() {
-            let project = canonical_directory(fixture.path.clone()).expect("canonicalize registered fixture path");
+            let project = canonical_directory(fixture.path.clone())
+                .expect("canonicalize registered fixture path");
             let output = output_root.join(format!("fixture-{index}"));
             if output.exists() {
                 fs::remove_dir_all(&output).expect("replace prior generated fixture output");
             }
-            let package = extract_pkg(&project.join("scene.pkg"), &output).expect("extract registered scene package");
-            fs::copy(project.join("project.json"), output.join("project.json")).expect("copy project metadata");
-            let manifest = build_scene_manifest(&output, &project, format!("local-fixture-{index}"), package, &[], String::new());
+            let package = extract_pkg(&project.join("scene.pkg"), &output)
+                .expect("extract registered scene package");
+            fs::copy(project.join("project.json"), output.join("project.json"))
+                .expect("copy project metadata");
+            let manifest = build_scene_manifest(
+                &output,
+                &project,
+                format!("local-fixture-{index}"),
+                package,
+                &[],
+                String::new(),
+            );
             let manifest_path = output.join("scene-manifest.json");
-            serde_json::to_writer_pretty(File::create(&manifest_path).expect("create manifest output"), &manifest).expect("write manifest output");
+            serde_json::to_writer_pretty(
+                File::create(&manifest_path).expect("create manifest output"),
+                &manifest,
+            )
+            .expect("write manifest output");
             exported.push(serde_json::json!({
                 "id": fixture.id,
                 "projectPath": normalized_path(&project),

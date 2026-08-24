@@ -30,7 +30,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
         .redirect(reqwest::redirect::Policy::limited(10))
         .build()?;
 
-    let video_info = fetch_video_info(&client, &bvid).await
+    let video_info = fetch_video_info(&client, &bvid)
+        .await
         .map_err(|e| format!("Failed to fetch video info: {}", e))?;
     println!("✓ Title: {}", video_info.title);
     println!("✓ Artist: {}", video_info.owner.name);
@@ -40,7 +41,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     // Step 3: Get audio stream URL
     println!("Step 3: Fetching audio stream URL...");
     let first_page = &video_info.pages[0];
-    let audio_url = fetch_audio_url(&client, &bvid, first_page.cid).await
+    let audio_url = fetch_audio_url(&client, &bvid, first_page.cid)
+        .await
         .map_err(|e| format!("Failed to fetch audio URL: {}", e))?;
     println!("✓ Audio URL: {}", audio_url);
     println!();
@@ -57,7 +59,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
 
     println!("Output path: {}", output_path.display());
 
-    download_audio_file(&client, &audio_url, &output_path).await
+    download_audio_file(&client, &audio_url, &output_path)
+        .await
         .map_err(|e| format!("Failed to download audio: {}", e))?;
     println!("✓ Download complete!");
     println!();
@@ -67,7 +70,11 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     let metadata = fs::metadata(&output_path)?;
     let file_size = metadata.len();
     println!("✓ File exists: {}", output_path.display());
-    println!("✓ File size: {} bytes ({} MB)", file_size, file_size / 1_048_576);
+    println!(
+        "✓ File size: {} bytes ({} MB)",
+        file_size,
+        file_size / 1_048_576
+    );
 
     if file_size > 100_000 {
         println!();
@@ -84,7 +91,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
 fn extract_bvid(input: &str) -> Option<String> {
     use regex::Regex;
     let re = Regex::new(r"(BV[0-9A-Za-z]{10})").ok()?;
-    re.captures(input).and_then(|c| c.get(1).map(|m| m.as_str().to_string()))
+    re.captures(input)
+        .and_then(|c| c.get(1).map(|m| m.as_str().to_string()))
 }
 
 fn sanitize_filename(name: &str) -> String {
@@ -165,7 +173,10 @@ async fn fetch_video_info(
     client: &reqwest::Client,
     bvid: &str,
 ) -> Result<VideoInfoData, Box<dyn std::error::Error + Send + Sync>> {
-    let url = format!("https://api.bilibili.com/x/web-interface/wbi/view?bvid={}", bvid);
+    let url = format!(
+        "https://api.bilibili.com/x/web-interface/wbi/view?bvid={}",
+        bvid
+    );
 
     let resp = client
         .get(&url)
@@ -206,11 +217,11 @@ async fn fetch_audio_url(
         return Err(format!("PlayUrl API error: code {}", api_resp.code).into());
     }
 
-    let dash = api_resp.data
-        .and_then(|d| d.dash)
-        .ok_or("No dash data")?;
+    let dash = api_resp.data.and_then(|d| d.dash).ok_or("No dash data")?;
 
-    let audio = dash.audio.iter()
+    let audio = dash
+        .audio
+        .iter()
         .max_by_key(|a| a.bandwidth_)
         .ok_or("No audio streams")?;
 
