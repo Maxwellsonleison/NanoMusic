@@ -310,8 +310,8 @@ export default function StaticSceneCanvas({ scene, analysisRef, playing, audioIn
     // driven later by RenderPassIR.sourceShaderPaths, never by an effect name.
     for (const material of scene.manifest.dependencies.materials) {
       for (const shader of material.shaders) {
-        if (shader.source !== "package") continue;
-        const url = sceneCacheFileUrl(scene.rootDir, shader.path);
+        if (shader.source !== "package" && !(shader.source === "external" && shader.resolvedPath)) continue;
+        const url = sceneCacheFileUrl(scene.rootDir, shader.resolvedPath ?? shader.path);
         if (url) artifacts.set(shader.path.toLocaleLowerCase(), { id: shader.path, url, colorSpace: "linear" });
       }
     }

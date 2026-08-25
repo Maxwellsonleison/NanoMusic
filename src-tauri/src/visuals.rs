@@ -37,7 +37,11 @@ const MANIFEST_LIMIT: u64 = 1024 * 1024;
 // children appear as missing at the renderer boundary.
 // v20 preflights packaged fonts for the Chromium/OTS ABI and records the
 // cache-relative repaired copy when a vhea 1.1 header needs normalization.
-const SCENE_MANIFEST_VERSION: u32 = 20;
+// v21 records the exact resolved Wallpaper Engine shader source for standard
+// effects.  Their logical path is `shaders/effects/*.frag`, whereas the
+// installed engine stores them below `effects/<bundle>/shaders/`; stale
+// manifests must not keep reporting those sources as opaque builtins.
+const SCENE_MANIFEST_VERSION: u32 = 21;
 
 /// Scene preparation is normally invoked from a React effect. Development
 /// StrictMode may invoke that effect twice, so two blocking tasks can prepare
@@ -332,6 +336,11 @@ struct ShaderReference {
     path: String,
     source: String,
     role: String,
+    /// Canonical external shader path when a standard engine effect source
+    /// was resolved from an explicitly discovered/configured asset root.
+    /// Package shaders keep their logical path and do not need this field.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    resolved_path: Option<String>,
 }
 
 /// Normalized model semantics used by the graph compiler. Wallpaper Engine
@@ -643,6 +652,82 @@ fn resolve_external_asset(
         };
         if canonical.starts_with(&root.path) && canonical.is_file() {
             return Some((canonical, root.source.clone()));
+        }
+    }
+    None
+}
+
+/// Resolve a shader stage owned by the installed Wallpaper Engine runtime.
+///
+/// Material JSON uses a stable logical name such as
+/// `shaders/effects/twirl.frag`.  Some engine headers live directly under
+/// `assets/shaders`, but effect stages are bundled at
+/// `assets/effects/<bundle>/shaders/<logical-name>`.  Keep that physical
+/// layout knowledge at the asset boundary, so the render graph only ever sees
+/// a normal source URL and never branches on an individual effect name.
+fn resolve_external_shader_asset(
+    roots: &[ResolvedAssetRoot],
+    logical_path: &str,
+) -> Option<(PathBuf, String)> {
+    if let Some(resolved) = resolve_external_asset(roots, logical_path) {
+        return Some(resolved);
+    }
+    let relative = safe_relative_path(&logical_path.replace('\\', "/"))?;
+    for root in roots {
+        let effect_root = root.path.join("effects");
+        let Ok(entries) = fs::read_dir(&effect_root) else {
+            continue;
+        };
+        // Directory enumeration order is not a manifest contract. Sort the
+        // bounded, direct effect-bundle candidates before resolving so a
+        // duplicate source has deterministic provenance.
+        let mut candidates = entries
+            .flatten()
+            .map(|entry| entry.path().join(&relative))
+            .collect::<Vec<_>>();
+        candidates.sort_by_key(|candidate| normalized_path(candidate).to_ascii_lowercase());
+        for candidate in candidates {
+            let Ok(canonical) = fs::canonicalize(candidate) else {
+                continue;
+            };
+            if canonical.starts_with(&root.path) && canonical.is_file() {
+                return Some((canonical, root.source.clone()));
+            }
+        }
+    }
+    None
+}
+
+/// Resolve a non-shader file nested inside one installed standard effect
+/// bundle. Wallpaper Engine keeps, for example,
+/// `materials/effects/twirl.json` beside that bundle's `effect.json`, rather
+/// than directly under `assets/materials`. The caller still supplies an exact
+/// logical path; this helper never infers an effect from a scene or node name.
+fn resolve_external_effect_bundle_asset(
+    roots: &[ResolvedAssetRoot],
+    logical_path: &str,
+) -> Option<(PathBuf, String)> {
+    if let Some(resolved) = resolve_external_asset(roots, logical_path) {
+        return Some(resolved);
+    }
+    let relative = safe_relative_path(&logical_path.replace('\\', "/"))?;
+    for root in roots {
+        let effect_root = root.path.join("effects");
+        let Ok(entries) = fs::read_dir(&effect_root) else {
+            continue;
+        };
+        let mut candidates = entries
+            .flatten()
+            .map(|entry| entry.path().join(&relative))
+            .collect::<Vec<_>>();
+        candidates.sort_by_key(|candidate| normalized_path(candidate).to_ascii_lowercase());
+        for candidate in candidates {
+            let Ok(canonical) = fs::canonicalize(candidate) else {
+                continue;
+            };
+            if canonical.starts_with(&root.path) && canonical.is_file() {
+                return Some((canonical, root.source.clone()));
+            }
         }
     }
     None
@@ -1755,6 +1840,10 @@ fn referenced_scene_font_paths(scene: &Value) -> Vec<(String, Vec<String>)> {
 
 fn json_asset(root: &Path, path: &str) -> Option<Value> {
     let path = safe_output_path(root, path).ok()?;
+    json_file(&path)
+}
+
+fn json_file(path: &Path) -> Option<Value> {
     serde_json::from_slice(&fs::read(path).ok()?).ok()
 }
 
@@ -1939,166 +2028,230 @@ fn material_role(path: &str) -> &'static str {
     }
 }
 
+fn material_dependency_from_value(
+    path: String,
+    material: &Value,
+    asset_paths: &HashMap<String, String>,
+    project_source: &Path,
+    asset_roots: &[ResolvedAssetRoot],
+) -> MaterialDependency {
+    let mut textures = Vec::new();
+    let mut shaders = Vec::new();
+    let mut passes = Vec::new();
+    let blend_mode = material
+        .get("passes")
+        .and_then(Value::as_array)
+        .and_then(|passes| passes.first())
+        .and_then(|pass| pass.get("blending"))
+        .and_then(Value::as_str)
+        .unwrap_or("normal")
+        .to_ascii_lowercase();
+    let sprite_sheet = material
+        .get("passes")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .any(|pass| {
+            pass.get("combos")
+                .and_then(|combos| {
+                    combos
+                        .get("SPRITESHEET")
+                        .or_else(|| combos.get("spritesheet"))
+                })
+                .is_some_and(|value| {
+                    value.as_u64().is_some_and(|value| value != 0)
+                        || value.as_bool() == Some(true)
+                })
+        });
+    for (pass_index, pass) in material
+        .get("passes")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .enumerate()
+    {
+        let pass_blend_mode = pass
+            .get("blending")
+            .and_then(Value::as_str)
+            .unwrap_or("normal")
+            .to_ascii_lowercase();
+        let mut pass_textures = Vec::new();
+        if let Some(values) = pass.get("textures").and_then(Value::as_array) {
+            for (slot_index, texture) in values.iter().enumerate() {
+                let Some(texture) = texture.as_str() else {
+                    continue;
+                };
+                let texture_path = canonical_asset_path(asset_paths, texture, "materials/", ".tex");
+                let slot = format!("pass{pass_index}[{slot_index}]");
+                pass_textures.push(TextureReference {
+                    path: texture_path.clone(),
+                    slot: slot.clone(),
+                });
+                if !textures
+                    .iter()
+                    .any(|item: &TextureReference| item.path == texture_path && item.slot == slot)
+                {
+                    textures.push(TextureReference {
+                        path: texture_path,
+                        slot,
+                    });
+                }
+            }
+        }
+        let combos = pass
+            .get("combos")
+            .and_then(Value::as_object)
+            .cloned()
+            .unwrap_or_default();
+        let target = pass
+            .get("target")
+            .and_then(Value::as_str)
+            .map(str::to_owned);
+        let input = pass
+            .get("input")
+            .or_else(|| pass.get("source"))
+            .and_then(Value::as_str)
+            .map(str::to_owned);
+        let clear = pass
+            .get("clear")
+            .cloned()
+            .or_else(|| pass.get("clearcolor").cloned());
+        let color_space = pass
+            .get("colorspace")
+            .or_else(|| pass.get("colorSpace"))
+            .and_then(Value::as_str)
+            .map(str::to_owned);
+        let constants = pass
+            .get("constantshadervalues")
+            .and_then(Value::as_object)
+            .cloned()
+            .unwrap_or_default();
+        let shader_path = pass
+            .get("shader")
+            .and_then(Value::as_str)
+            .map(str::to_owned);
+        passes.push(MaterialPassDependency {
+            index: pass_index,
+            shader: shader_path.clone(),
+            blend_mode: pass_blend_mode,
+            textures: pass_textures,
+            combos,
+            constants,
+            clear,
+            input,
+            target,
+            color_space,
+        });
+        let Some(shader) = pass.get("shader").and_then(Value::as_str) else {
+            continue;
+        };
+        for extension in [".vert", ".frag"] {
+            let shader_path = canonical_asset_path(asset_paths, shader, "shaders/", extension);
+            let (source, resolved_path) = if asset_paths.contains_key(&shader_path.to_ascii_lowercase()) {
+                ("package", None)
+            } else if let Some((resolved, _origin)) = resolve_external_shader_asset(asset_roots, &shader_path) {
+                ("external", Some(normalized_path(&resolved)))
+            } else if project_source.join(Path::new(&shader_path)).is_file() {
+                // Keep the existing diagnostic classification for project
+                // shaders. They are not exposed as a webview artifact until
+                // copied through the cache boundary.
+                ("external", None)
+            } else {
+                ("builtin", None)
+            };
+            shaders.push(ShaderReference {
+                path: shader_path,
+                source: source.to_string(),
+                role: material_role(&path).to_string(),
+                resolved_path,
+            });
+        }
+    }
+    MaterialDependency {
+        path,
+        blend_mode,
+        sprite_sheet,
+        textures,
+        shaders,
+        passes,
+        referenced_by_nodes: Vec::new(),
+    }
+}
+
 fn analyze_dependencies(
     root: &Path,
     project_source: &Path,
     package: &PkgManifest,
     scene: Option<&Value>,
+    asset_roots: &[ResolvedAssetRoot],
 ) -> SceneDependencies {
     let asset_paths: HashMap<String, String> = package
         .entries
         .iter()
         .map(|entry| (entry.path.to_ascii_lowercase(), entry.path.clone()))
         .collect();
-    let mut materials = Vec::new();
-    for entry in package.entries.iter().filter(|entry| {
-        entry.path.starts_with("materials/") && entry.path.to_ascii_lowercase().ends_with(".json")
-    }) {
-        let Some(material) = json_asset(root, &entry.path) else {
+    let mut materials = package
+        .entries
+        .iter()
+        .filter(|entry| {
+            entry.path.starts_with("materials/")
+                && entry.path.to_ascii_lowercase().ends_with(".json")
+        })
+        .filter_map(|entry| {
+            json_asset(root, &entry.path).map(|material| {
+                material_dependency_from_value(
+                    entry.path.clone(),
+                    &material,
+                    &asset_paths,
+                    project_source,
+                    asset_roots,
+                )
+            })
+        })
+        .collect::<Vec<_>>();
+
+    // Standard effects may be referenced by a Workshop scene without being
+    // copied into its PKG. Discover those exact effect.json files from the
+    // already-approved asset roots before compiling the dependency graph.
+    let mut effect_documents = package
+        .entries
+        .iter()
+        .filter(|entry| {
+            entry.path.starts_with("effects/")
+                && entry.path.to_ascii_lowercase().ends_with("/effect.json")
+        })
+        .filter_map(|entry| json_asset(root, &entry.path).map(|effect| (entry.path.clone(), effect)))
+        .collect::<Vec<_>>();
+    let mut known_effect_paths = effect_documents
+        .iter()
+        .map(|(path, _)| path.to_ascii_lowercase())
+        .collect::<HashSet<_>>();
+    for effect_path in scene
+        .and_then(|value| value.get("objects"))
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .flat_map(|node| {
+            node.get("effects")
+                .and_then(Value::as_array)
+                .into_iter()
+                .flatten()
+        })
+        .filter_map(|effect| effect.get("file").and_then(Value::as_str))
+    {
+        let canonical_path = canonical_asset_path(&asset_paths, effect_path, "effects/", ".json");
+        if !known_effect_paths.insert(canonical_path.to_ascii_lowercase()) {
             continue;
-        };
-        let mut textures = Vec::new();
-        let mut shaders = Vec::new();
-        let mut passes = Vec::new();
-        let blend_mode = material
-            .get("passes")
-            .and_then(Value::as_array)
-            .and_then(|passes| passes.first())
-            .and_then(|pass| pass.get("blending"))
-            .and_then(Value::as_str)
-            .unwrap_or("normal")
-            .to_ascii_lowercase();
-        let sprite_sheet = material
-            .get("passes")
-            .and_then(Value::as_array)
-            .into_iter()
-            .flatten()
-            .any(|pass| {
-                pass.get("combos")
-                    .and_then(|combos| {
-                        combos
-                            .get("SPRITESHEET")
-                            .or_else(|| combos.get("spritesheet"))
-                    })
-                    .is_some_and(|value| {
-                        value.as_u64().is_some_and(|value| value != 0)
-                            || value.as_bool() == Some(true)
-                    })
-            });
-        for (pass_index, pass) in material
-            .get("passes")
-            .and_then(Value::as_array)
-            .into_iter()
-            .flatten()
-            .enumerate()
-        {
-            let pass_blend_mode = pass
-                .get("blending")
-                .and_then(Value::as_str)
-                .unwrap_or("normal")
-                .to_ascii_lowercase();
-            let mut pass_textures = Vec::new();
-            if let Some(values) = pass.get("textures").and_then(Value::as_array) {
-                for (slot_index, texture) in values.iter().enumerate() {
-                    let Some(texture) = texture.as_str() else {
-                        continue;
-                    };
-                    let path = canonical_asset_path(&asset_paths, texture, "materials/", ".tex");
-                    let slot = format!("pass{pass_index}[{slot_index}]");
-                    pass_textures.push(TextureReference {
-                        path: path.clone(),
-                        slot: slot.clone(),
-                    });
-                    if !textures
-                        .iter()
-                        .any(|item: &TextureReference| item.path == path && item.slot == slot)
-                    {
-                        textures.push(TextureReference { path, slot });
-                    }
-                }
-            }
-            let combos = pass
-                .get("combos")
-                .and_then(Value::as_object)
-                .cloned()
-                .unwrap_or_default();
-            let target = pass
-                .get("target")
-                .and_then(Value::as_str)
-                .map(str::to_owned);
-            let input = pass
-                .get("input")
-                .or_else(|| pass.get("source"))
-                .and_then(Value::as_str)
-                .map(str::to_owned);
-            let clear = pass
-                .get("clear")
-                .cloned()
-                .or_else(|| pass.get("clearcolor").cloned());
-            let color_space = pass
-                .get("colorspace")
-                .or_else(|| pass.get("colorSpace"))
-                .and_then(Value::as_str)
-                .map(str::to_owned);
-            let constants = pass
-                .get("constantshadervalues")
-                .and_then(Value::as_object)
-                .cloned()
-                .unwrap_or_default();
-            let shader_path = pass
-                .get("shader")
-                .and_then(Value::as_str)
-                .map(str::to_owned);
-            passes.push(MaterialPassDependency {
-                index: pass_index,
-                shader: shader_path.clone(),
-                blend_mode: pass_blend_mode,
-                textures: pass_textures,
-                combos,
-                constants,
-                clear,
-                input,
-                target,
-                color_space,
-            });
-            let Some(shader) = pass.get("shader").and_then(Value::as_str) else {
-                continue;
-            };
-            for extension in [".vert", ".frag"] {
-                let path = canonical_asset_path(&asset_paths, shader, "shaders/", extension);
-                let source = if asset_paths.contains_key(&path.to_ascii_lowercase()) {
-                    "package"
-                } else if project_source.join(Path::new(&path)).is_file() {
-                    "external"
-                } else {
-                    "builtin"
-                };
-                shaders.push(ShaderReference {
-                    path,
-                    source: source.to_string(),
-                    role: material_role(&entry.path).to_string(),
-                });
+        }
+        if let Some((external_path, _source)) = resolve_external_asset(asset_roots, &canonical_path) {
+            if let Some(effect) = json_file(&external_path) {
+                effect_documents.push((canonical_path, effect));
             }
         }
-        materials.push(MaterialDependency {
-            path: entry.path.clone(),
-            blend_mode,
-            sprite_sheet,
-            textures,
-            shaders,
-            passes,
-            referenced_by_nodes: Vec::new(),
-        });
     }
 
     let mut effects = Vec::new();
-    for entry in package.entries.iter().filter(|entry| {
-        entry.path.starts_with("effects/")
-            && entry.path.to_ascii_lowercase().ends_with("/effect.json")
-    }) {
-        let Some(effect) = json_asset(root, &entry.path) else {
-            continue;
-        };
+    for (effect_path, effect) in &effect_documents {
         let framebuffers = effect
             .get("fbos")
             .and_then(Value::as_array)
@@ -2169,7 +2322,7 @@ fn analyze_dependencies(
             .map(|value| value.replace('\\', "/"))
             .collect();
         effects.push(EffectDependency {
-            path: entry.path.clone(),
+            path: effect_path.clone(),
             replacement_key: effect
                 .get("replacementkey")
                 .and_then(Value::as_str)
@@ -2178,6 +2331,35 @@ fn analyze_dependencies(
             passes,
             dependencies,
         });
+    }
+
+    let mut known_material_paths = materials
+        .iter()
+        .map(|material| material.path.to_ascii_lowercase())
+        .collect::<HashSet<_>>();
+    for material_path in effects
+        .iter()
+        .flat_map(|effect| effect.passes.iter())
+        .filter_map(|pass| pass.material.as_deref())
+    {
+        if !known_material_paths.insert(material_path.to_ascii_lowercase()) {
+            continue;
+        }
+        let Some((external_path, _source)) =
+            resolve_external_effect_bundle_asset(asset_roots, material_path)
+        else {
+            continue;
+        };
+        let Some(material) = json_file(&external_path) else {
+            continue;
+        };
+        materials.push(material_dependency_from_value(
+            material_path.to_string(),
+            &material,
+            &asset_paths,
+            project_source,
+            asset_roots,
+        ));
     }
 
     let material_index: HashMap<String, usize> = materials
@@ -2247,11 +2429,14 @@ fn analyze_dependencies(
             let Some(effect_path) = effect.get("file").and_then(Value::as_str) else {
                 continue;
             };
-            let Some(effect_json) = json_asset(root, effect_path) else {
-                continue;
-            };
             let canonical_effect_path =
                 canonical_asset_path(&asset_paths, effect_path, "effects/", ".json");
+            let Some((_, effect_json)) = effect_documents
+                .iter()
+                .find(|(path, _)| path.eq_ignore_ascii_case(&canonical_effect_path))
+            else {
+                continue;
+            };
             let pass_overrides = effect
                 .get("passes")
                 .and_then(Value::as_array)
@@ -2702,8 +2887,13 @@ fn build_scene_manifest(
     if capabilities.has_video_textures {
         unsupported_features.push("Video textures".to_string());
     }
-    let dependencies =
-        analyze_dependencies(root, project_source, &package, scene_document.as_ref());
+    let dependencies = analyze_dependencies(
+        root,
+        project_source,
+        &package,
+        scene_document.as_ref(),
+        asset_roots,
+    );
     let mut asset_resolutions = Vec::new();
     for (path, roles) in referenced_texture_paths(&dependencies) {
         if let Some(asset) = assets
@@ -2720,7 +2910,9 @@ fn build_scene_manifest(
             });
             continue;
         }
-        let Some((source_path, source)) = resolve_external_asset(asset_roots, &path) else {
+        let Some((source_path, source)) = resolve_external_asset(asset_roots, &path)
+            .or_else(|| resolve_external_effect_bundle_asset(asset_roots, &path))
+        else {
             asset_resolutions.push(SceneAssetResolution {
                 path,
                 status: "missing".to_string(),
@@ -3539,6 +3731,118 @@ mod tests {
     }
 
     #[test]
+    fn external_shader_resolver_finds_standard_effect_bundle_without_name_dispatch() {
+        let root = fixture("asset-root-standard-shader");
+        let shader = root
+            .join("effects/twirl/shaders/effects/twirl.frag");
+        fs::create_dir_all(shader.parent().unwrap()).unwrap();
+        fs::write(&shader, "void main() {}\n").unwrap();
+        let roots = vec![ResolvedAssetRoot {
+            path: fs::canonicalize(&root).unwrap(),
+            source: "we-assets".to_string(),
+        }];
+
+        let (resolved, source) = resolve_external_shader_asset(
+            &roots,
+            "shaders/effects/twirl.frag",
+        )
+        .unwrap();
+        assert_eq!(source, "we-assets");
+        assert_eq!(fs::read_to_string(resolved).unwrap(), "void main() {}\n");
+        assert!(resolve_external_shader_asset(&roots, "../twirl.frag").is_none());
+
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn dependency_manifest_exposes_resolved_engine_shader_stages_to_the_webview() {
+        let root = fixture("external-standard-shader-manifest");
+        let asset_root = fixture("external-standard-shader-assets");
+        fs::create_dir_all(root.join("materials")).unwrap();
+        fs::write(
+            root.join("materials/twirl.json"),
+            r#"{"passes":[{"shader":"effects/twirl"}]}"#,
+        )
+        .unwrap();
+        let shader_root = asset_root.join("effects/twirl/shaders/effects");
+        fs::create_dir_all(&shader_root).unwrap();
+        fs::write(shader_root.join("twirl.vert"), "void main() {}\n").unwrap();
+        fs::write(shader_root.join("twirl.frag"), "void main() {}\n").unwrap();
+        let package = PkgManifest {
+            magic: "PKGV0024".to_string(),
+            entries: vec![crate::scene_pkg::PkgEntry {
+                path: "materials/twirl.json".to_string(),
+                offset: 0,
+                size: 1,
+            }],
+        };
+        let roots = vec![ResolvedAssetRoot {
+            path: fs::canonicalize(&asset_root).unwrap(),
+            source: "we-assets".to_string(),
+        }];
+
+        let dependencies = analyze_dependencies(&root, &root, &package, None, &roots);
+        let shaders = &dependencies.materials[0].shaders;
+        assert_eq!(shaders.len(), 2);
+        assert!(shaders.iter().all(|shader| shader.source == "external"));
+        assert!(shaders.iter().all(|shader| shader
+            .resolved_path
+            .as_deref()
+            .is_some_and(|path| path
+                .replace('\\', "/")
+                .contains("effects/twirl/shaders/effects/twirl"))));
+
+        fs::remove_dir_all(root).unwrap();
+        fs::remove_dir_all(asset_root).unwrap();
+    }
+
+    #[test]
+    fn dependency_manifest_compiles_an_external_standard_effect_bundle() {
+        let root = fixture("external-standard-effect-scene");
+        let asset_root = fixture("external-standard-effect-assets");
+        let effect_root = asset_root.join("effects/twirl");
+        fs::create_dir_all(effect_root.join("materials/effects")).unwrap();
+        fs::create_dir_all(effect_root.join("shaders/effects")).unwrap();
+        fs::write(
+            effect_root.join("effect.json"),
+            r#"{"passes":[{"material":"materials/effects/twirl.json"}]}"#,
+        )
+        .unwrap();
+        fs::write(
+            effect_root.join("materials/effects/twirl.json"),
+            r#"{"passes":[{"shader":"effects/twirl"}]}"#,
+        )
+        .unwrap();
+        fs::write(effect_root.join("shaders/effects/twirl.vert"), "void main() {}\n").unwrap();
+        fs::write(effect_root.join("shaders/effects/twirl.frag"), "void main() {}\n").unwrap();
+        let package = PkgManifest {
+            magic: "PKGV0024".to_string(),
+            entries: Vec::new(),
+        };
+        let roots = vec![ResolvedAssetRoot {
+            path: fs::canonicalize(&asset_root).unwrap(),
+            source: "we-assets".to_string(),
+        }];
+        let scene = serde_json::json!({
+            "objects": [{"id": 42, "effects": [{"file": "effects/twirl/effect.json"}]}]
+        });
+
+        let dependencies = analyze_dependencies(&root, &root, &package, Some(&scene), &roots);
+        assert_eq!(dependencies.effects.len(), 1);
+        assert_eq!(dependencies.effects[0].path, "effects/twirl/effect.json");
+        assert_eq!(dependencies.materials.len(), 1);
+        assert_eq!(dependencies.materials[0].path, "materials/effects/twirl.json");
+        assert!(dependencies.materials[0]
+            .shaders
+            .iter()
+            .all(|shader| shader.source == "external" && shader.resolved_path.is_some()));
+        assert_eq!(dependencies.nodes[0].effects[0].file, "effects/twirl/effect.json");
+
+        fs::remove_dir_all(root).unwrap();
+        fs::remove_dir_all(asset_root).unwrap();
+    }
+
+    #[test]
     fn steam_vdf_library_paths_are_discovered_without_recursive_search() {
         let steam = fixture("steam-vdf");
         fs::create_dir_all(steam.join("steamapps")).unwrap();
@@ -3737,7 +4041,7 @@ mod tests {
         };
         let scene =
             serde_json::json!({"objects":[{"id":13,"name":"Rapi","image":"models/rapi.json"}]});
-        let dependencies = analyze_dependencies(&root, &root, &package, Some(&scene));
+        let dependencies = analyze_dependencies(&root, &root, &package, Some(&scene), &[]);
         assert_eq!(
             dependencies.nodes[0].puppet_path.as_deref(),
             Some("models/rapi_puppet.mdl")
@@ -3769,7 +4073,7 @@ mod tests {
             {"id":2,"name":"Local","image":"models/util/composelayer.json"},
             {"id":3,"name":"Project","image":"models/util/projectlayer.json"}
         ]});
-        let dependencies = analyze_dependencies(&root, &root, &package, Some(&scene));
+        let dependencies = analyze_dependencies(&root, &root, &package, Some(&scene), &[]);
         assert_eq!(
             dependencies.nodes[0].model.as_ref().unwrap().kind,
             "solid-layer"
@@ -3846,7 +4150,7 @@ mod tests {
                 "passes":[{}, {"id":7,"combos":{"SHARPEN":1},"constantshadervalues":{"amount":0.6}}]
             }]
         }]});
-        let dependencies = analyze_dependencies(&root, &root, &package, Some(&scene));
+        let dependencies = analyze_dependencies(&root, &root, &package, Some(&scene), &[]);
         assert_eq!(dependencies.effects.len(), 1);
         assert_eq!(
             dependencies.effects[0].replacement_key.as_deref(),

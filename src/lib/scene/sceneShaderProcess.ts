@@ -223,6 +223,16 @@ vec3 ApplyBlending(int mode, vec3 base, vec3 blend, float alpha) {
   if (mode == 32) return mix(base, base + base * blend, opacity);
   return mix(base, wpeBlendColor(mode, base, blend), opacity);
 }
+// Native common_blending.h helper used by colour-grade package shaders. This
+// shared shim is part of Wallpaper Engine's engine ABI, not a workshop-effect
+// special case.
+vec3 ContrastSaturationBrightness(vec3 color, float brt, float sat, float con) {
+  const vec3 LumCoeff = vec3(0.2125, 0.7154, 0.0721);
+  vec3 brtColor = color * brt;
+  vec3 intensity = vec3(dot(brtColor, LumCoeff));
+  vec3 satColor = mix(intensity, brtColor, sat);
+  return mix(vec3(0.5), satColor, con);
+}
 // Some package shaders use the original common_blending.h's higher-order
 // macro spelling directly rather than its numeric ApplyBlending ABI. Keep the
 // macros (instead of effect-name branches) so the blend function token is
@@ -706,13 +716,30 @@ function rewriteStrictEsExpressions(source: string, injectedDefines: Readonly<Re
   }
   // A function call (builtin or declared) is always a float context:
   // `2 * abs(x)` is as invalid in GLSL ES 3.00 as `2 * x`.
-  const numericOperand = (value: string, isCall: boolean) => isCall || value.includes(".") || numericNames.has(value) || floatMacroNames.has(value);
+  // A swizzle inherits the type of its declared base.  Treating `uv.xy` as
+  // an unknown identifier here leaves desktop expressions such as
+  // `(uv / 1) - 1` with an invalid integer literal on WebGL2.
+  const numericOperand = (value: string, isCall: boolean) => {
+    const base = value.split(".")[0]!;
+    return isCall || value.includes(".") || numericNames.has(base) || floatMacroNames.has(base);
+  };
   result = result.replace(/\b(\w+(?:\.[xyzwrgba]{1,4})?)\s*([+\-*/])\s*((?<![\w.\[\]])-?\d+(?![\w.\[\]]))/g, (whole, left: string, operator: string, right: string) => {
     return numericOperand(left, false) ? `${left} ${operator} ${right}.0` : whole;
   });
   result = result.replace(/(?<![\w.\[\]])(-?\d+)(?![\w.\[\]])\s*([+\-*/])\s*(\w+(?:\.[xyzwrgba]{1,4})?)(\s*\()?/g, (whole, left: string, operator: string, right: string, callParen: string | undefined) => {
     return numericOperand(right, callParen !== undefined) ? `${left}.0 ${operator} ${right}${callParen ?? ""}` : whole;
   });
+  // Desktop WPE accepts a float divided by a parenthesised integer macro
+  // expression (common in audio sample spacing). ES 3.00 requires the inner
+  // expression to be promoted explicitly.
+  result = result.replace(
+    /\b(\w+(?:\.[xyzwrgba]{1,4})?)\s*([*/])\s*\(\s*(-?\d+)\s*([+\-*/])\s*(\w+)\s*\)/g,
+    (whole, left: string, operator: string, literal: string, innerOperator: string, right: string) => (
+      numericOperand(left, false) && (integerMacroNames.has(right) || integerNames.has(right))
+        ? `${left} ${operator} (${literal}.0 ${innerOperator} float(${right}))`
+        : whole
+    ),
+  );
   // Mixed scalar expressions are common in desktop WPE shaders: a loop
   // counter or a const int is divided by a declared float, or an integer
   // constant participates in a decimal expression.  Only cast an identifier
@@ -749,6 +776,13 @@ function rewriteStrictEsExpressions(source: string, injectedDefines: Readonly<Re
       : whole);
   result = result.replace(/\b(?:frac|floor|ceil|abs|sin|cos|sqrt|length)\([^()]*\)\s*[+\-*/]\s*-?\d+\.\d+\s*([+\-*/])\s*((?<![\w.])-?\d+)(?![\w.])/g,
     (whole, _operator: string, literal: string) => whole.slice(0, whole.lastIndexOf(literal)) + `${literal}.0`);
+  // The same chained form often has a parenthesised vector head, e.g.
+  // `(uv / 1) - 1`.  The first pass above types the divisor; this pass types
+  // the remaining integer literal without changing integer-only maths.
+  result = result.replace(/\(\s*(\w+(?:\.[xyzwrgba]{1,4})?)\s*[+\-*/]\s*-?\d+\.\d+\s*\)\s*([+\-*/])\s*((?<![\w.])-?\d+)(?![\w.])/g,
+    (whole, first: string, operator: string, literal: string) => numericOperand(first, false)
+      ? whole.slice(0, whole.lastIndexOf(literal)) + `${literal}.0`
+      : whole);
   // Desktop WPE also permits a sampled vector to participate directly in
   // scalar arithmetic: `texture(...).xyz * 2 - 1`. GLSL ES has no implicit
   // integer broadcast, so normalise both literals without touching sampler
@@ -771,6 +805,24 @@ function rewriteStrictEsExpressions(source: string, injectedDefines: Readonly<Re
   result = result.replace(/\b((?:const\s+)?float\s+\w+\s*=\s*)(\w+)\s*([+\-*/])\s*((?<![\w.])-?\d+)(?![\w.])(\s*;)/g,
     (whole, prefix: string, left: string, operator: string, literal: string, tail: string) => integerNames.has(left)
       ? `${prefix}float(${left}) ${operator} ${literal}.0${tail}`
+      : whole);
+  // An array-count macro may also be used as a floating coordinate scale.
+  // Preserve its integer spelling at array declarations and #if sites; only
+  // cast it in an explicitly float-typed initializer.
+  result = result.replace(/\b((?:const\s+)?float\s+\w+\s*=\s*)(\w+)(\s*;)/g,
+    (whole, prefix: string, value: string, tail: string) => (integerMacroNames.has(value) || integerNames.has(value))
+      ? `${prefix}float(${value})${tail}`
+      : whole);
+  // ES requires an integral array index. Workshop audio shaders often use a
+  // floor-derived float sample coordinate; narrow it only for declared arrays
+  // and declared float variables, leaving real integer indices untouched.
+  const scalarFloatNames = new Set<string>();
+  for (const match of result.matchAll(/\bfloat\s+([A-Za-z_]\w*)\b/g)) scalarFloatNames.add(match[1]);
+  const arrayNames = new Set<string>();
+  for (const match of result.matchAll(/\b(?:float|vec[234]|int|uint)\s+([A-Za-z_]\w*)\s*\[/g)) arrayNames.add(match[1]);
+  result = result.replace(/\b([A-Za-z_]\w*)\s*\[\s*([A-Za-z_]\w*)\s*\]/g,
+    (whole, array: string, index: string) => arrayNames.has(array) && scalarFloatNames.has(index)
+      ? `${array}[int(${index})]`
       : whole);
   // `step` and `smoothstep` return float in every GLSL version. A number of
   // desktop Workshop shaders declare their binary mask as int and rely on an
@@ -975,6 +1027,16 @@ function rewriteDesktopVectorConveniences(source: string): string {
       ? whole.slice(0, whole.lastIndexOf(sourceName)) + `${sourceName}.${Number(width) === 2 ? "xy" : "rgb"}`
       : whole,
   );
+  // A bare scalar initializer is another desktop-only broadcast.  Unlike the
+  // expression form above, this has no operator to trigger that rule.  The
+  // declaration gives us the target width, and the recorded float type makes
+  // the conversion unambiguous (`vec3 colour = opacity`).
+  result = result.replace(
+    /\bvec([234])\s+([A-Za-z_]\w*)\s*=\s*([A-Za-z_]\w*)(\s*;)/g,
+    (whole, width: string, _target: string, sourceName: string, tail: string) => floatNames.has(sourceName)
+      ? `vec${width} ${_target} = vec${width}(${sourceName})${tail}`
+      : whole,
+  );
   // Desktop WPE also silently narrows a named vector on a plain assignment
   // (`v_NoiseCoord = v_TexCoord`).  This differs from the sample case above:
   // both operands are declared variables, so selecting the destination-width
@@ -991,20 +1053,54 @@ function rewriteDesktopVectorConveniences(source: string): string {
     },
   );
   // Desktop GLSL permits `vecN += scalar` as a component-wise broadcast.
-  // WebGL2 requires the constructor explicitly. Only lower a right hand side
-  // that contains no declared vector name or constructor, so mixed-width UV
-  // expressions are left to their dedicated narrowing rules above.
-  result = result.replace(
-    /\b([A-Za-z_]\w*)\s*([+\-])=\s*([^;]+)(;)/g,
-    (whole, target: string, operator: string, expression: string, tail: string) => {
-      const width = vectorWidths.get(target) ?? 0;
-      if (width < 2 || /\bvec[234]\s*\(/.test(expression)) return whole;
-      for (const name of vectorWidths.keys()) {
-        if (new RegExp(`\\b${name}\\b`).test(expression)) return whole;
+  // WebGL2 requires the constructor explicitly.  Resolve names in each
+  // function scope: overloaded helpers frequently reuse a parameter name
+  // (for example `float TnSin(float angle)` and `vec4 TnSin(vec4 angle)`).
+  // A global name map would incorrectly turn the scalar overload into
+  // `angle += vec4(...)`.
+  const rewriteScopedVectorBroadcasts = (input: string): string => {
+    const functionHeader = /\b(?:void|float|int|uint|bool|vec[234]|mat[234])\s+[A-Za-z_]\w*\s*\(([^)]*)\)\s*\{/g;
+    let output = "";
+    let cursor = 0;
+    for (let match = functionHeader.exec(input); match; match = functionHeader.exec(input)) {
+      const open = match.index + match[0].length - 1;
+      let depth = 1;
+      let close = -1;
+      for (let index = open + 1; index < input.length; index += 1) {
+        if (input[index] === "{") depth += 1;
+        else if (input[index] === "}" && --depth === 0) { close = index; break; }
       }
-      return `${target} ${operator}= vec${width}(${expression.trim()})${tail}`;
-    },
-  );
+      if (close < 0) break;
+      const parameters = match[1] ?? "";
+      const body = input.slice(open + 1, close);
+      const scopedWidths = new Map<string, number>();
+      const scalarNames = new Set<string>();
+      const collect = (text: string) => {
+        for (const declaration of text.matchAll(/\bvec([234])\s+([A-Za-z_]\w*)\b/g)) scopedWidths.set(declaration[2], Number(declaration[1]));
+        for (const declaration of text.matchAll(/\b(?:float|int|uint|bool)\s+([A-Za-z_]\w*)\b/g)) scalarNames.add(declaration[1]);
+      };
+      collect(parameters);
+      collect(body);
+      const rewritten = body.replace(/\b([A-Za-z_]\w*)\s*([+\-])=\s*([^;]+)(;)/g,
+        (whole, target: string, operator: string, expression: string, tail: string) => {
+          // Interface variables can be shadowed by the fragment-input repair
+          // before this pass runs.  Fall back to the shader declaration map
+          // when the local body has no declaration, while `scalarNames`
+          // remains authoritative for an overload-local scalar parameter.
+          const width = scopedWidths.get(target) ?? vectorWidths.get(target) ?? 0;
+          if (width < 2 || scalarNames.has(target) || /\bvec[234]\s*\(/.test(expression)) return whole;
+          for (const name of scopedWidths.keys()) {
+            if (new RegExp(`\\b${name}\\b`).test(expression)) return whole;
+          }
+          return `${target} ${operator}= vec${width}(${expression.trim()})${tail}`;
+        });
+      output += input.slice(cursor, open + 1) + rewritten;
+      cursor = close;
+      functionHeader.lastIndex = close + 1;
+    }
+    return output === "" ? input : `${output}${input.slice(cursor)}`;
+  };
+  result = rewriteScopedVectorBroadcasts(result);
   // Likewise, a few Workshop shaders use a time-carrying vec3/vec4 varying
   // in a 2D distance expression (`length(abs(v - CAST2(offset)))`). The
   // smaller operand makes the intended screen-space prefix explicit. Do not
@@ -1025,7 +1121,63 @@ function rewriteDesktopVectorConveniences(source: string): string {
   result = result.replace(
     /dot\(\s*(-?\d+(?:\.\d+)?)\s*([+\-])\s*pow\(\s*([A-Za-z_]\w*)\s*([+\-*/])\s*([^,()]+)\s*,\s*([^()]+)\)\s*,\s*vec3\s*\(/g,
     (whole, literal: string, operator: string, colour: string, innerOperator: string, factor: string, exponent: string) => (vectorWidths.get(colour) ?? 0) > 3
-      ? `dot(vec3(${literal}) ${operator} pow(${colour}.rgb ${innerOperator} ${factor}, ${exponent}), vec3(`
+      ? `dot(vec3(${literal}) ${operator} pow(${colour}.rgb ${innerOperator} ${factor}, vec3(${exponent.trim()})), vec3(`
+      : whole,
+  );
+  // Desktop GLSL broadcasts a scalar exponent over a vector base. WebGL2
+  // exposes only matching pow overloads, so lower pow(vecN, scalar) with a
+  // vector constructor. The balanced-call parser keeps this syntax-driven and
+  // works for package helpers as well as direct colour calculations.
+  const vectorWidthOfExpression = (expression: string): number => {
+    const value = expression.trim();
+    const swizzle = /^([A-Za-z_]\w*)\.([xyzwrgba]{1,4})$/.exec(value);
+    if (swizzle) return swizzle[2].length;
+    const direct = vectorWidths.get(value);
+    if (direct !== undefined) return direct;
+    const unary = /^(?:abs|normalize|clamp|saturate)\s*\(\s*([A-Za-z_]\w*(?:\.[xyzwrgba]{1,4})?)\s*\)$/.exec(value);
+    if (unary) return vectorWidthOfExpression(unary[1]);
+    const constructor = /^vec([234])\s*\(/.exec(value);
+    return constructor ? Number(constructor[1]) : 0;
+  };
+  const containsVectorExpression = (expression: string): boolean => {
+    for (const [name, width] of vectorWidths) {
+      if (width > 1 && new RegExp(`\\b${name}(?:\\.[xyzwrgba]{2,4})?\\b`).test(expression)) return true;
+    }
+    return /\bvec[234]\s*\(/.test(expression);
+  };
+  const rewriteVectorPowCalls = (input: string): string => {
+    let output = "";
+    let cursor = 0;
+    const call = /\bpow\s*\(/g;
+    for (let match = call.exec(input); match; match = call.exec(input)) {
+      const open = match.index + match[0].lastIndexOf("(");
+      let depth = 1;
+      let close = -1;
+      for (let index = open + 1; index < input.length; index += 1) {
+        if (input[index] === "(") depth += 1;
+        else if (input[index] === ")" && --depth === 0) { close = index; break; }
+      }
+      if (close < 0) break;
+      const arguments_ = splitTopLevelArguments(input.slice(open + 1, close));
+      const width = arguments_.length === 2 ? vectorWidthOfExpression(arguments_[0]) : 0;
+      const exponent = arguments_[1]?.trim() ?? "";
+      if (width > 1 && exponent !== "" && vectorWidthOfExpression(exponent) !== width && !containsVectorExpression(exponent)) {
+        output += input.slice(cursor, open + 1) + `${arguments_[0]}, vec${width}(${arguments_[1]})` + ")";
+        cursor = close + 1;
+      }
+      call.lastIndex = close + 1;
+    }
+    return output === "" ? input : `${output}${input.slice(cursor)}`;
+  };
+  result = rewriteVectorPowCalls(result);
+  // Desktop shaders occasionally declare a value `const` even though it
+  // depends on uniforms or a runtime builtin. GLSL ES rejects that while the
+  // mutable local has identical runtime semantics. Keep true literal
+  // constants intact and relax only initializers that are visibly dynamic.
+  result = result.replace(
+    /\bconst\s+(float|vec[234]|mat[234])\s+([A-Za-z_]\w*)\s*=\s*([^;]+)(;)/g,
+    (whole, type: string, name: string, expression: string, tail: string) => /\b(?:[gu]_\w+|sin|cos|tan|radians|degrees|pow|texture|texSample2D)\b/.test(expression)
+      ? `${type} ${name} = ${expression}${tail}`
       : whole,
   );
   return result;
@@ -1139,6 +1291,11 @@ function sanitizePreprocessorNesting(body: string, diagnostics: string[]): strin
   }).join("\n");
 }
 
+/** Desktop WPE tolerates `#elif CONDITION;`; GLSL ES preprocessors reject it. */
+function normalizePreprocessorDirectiveSemicolons(body: string): string {
+  return body.replace(/^(\s*#\s*(?:if|elif)\b[^\n;]*?)\s*;\s*$/gm, "$1");
+}
+
 /**
  * Fragment `in` variables are read-only in GLSL ES 3.00, but the desktop
  * dialect lets shaders write varyings and even truncate vec4 to vec2 on
@@ -1207,7 +1364,7 @@ export function processWpeShader(source: string, options: ProcessWpeShaderOption
   // `#include "common.h"` lines collapse onto this single injection.
   const emitted = new Set<string>(["common.h"]);
   const expanded = expandIncludes(normalized, options.resolveInclude, diagnostics, 0, emitted);
-  let body = sanitizePreprocessorNesting(stripGlslComments(expanded), diagnostics);
+  let body = normalizePreprocessorDirectiveSemicolons(sanitizePreprocessorNesting(stripGlslComments(expanded), diagnostics));
 
   // Desktop GLSL keyword mapping.
   if (stage === "vertex") {

@@ -1878,6 +1878,23 @@ function isVerifiedGenericImage2Version2PuppetLightingBase(pass: NonNullable<Sce
 }
 
 /**
+ * The installation resolver classifies stock Wallpaper Engine shader files as
+ * `external`: they live in the Engine asset directory, not in the workshop
+ * package.  That provenance must not turn the canonical, one-texture
+ * generic-image surface into an arbitrary custom material.  The pass and the
+ * logical shader filename are both checked here; this is deliberately not a
+ * blanket allow-list for external shaders.
+ */
+function isCanonicalGenericImageBaseMaterial(
+  material: SceneManifest["dependencies"]["materials"][number] | undefined,
+  pass: NonNullable<SceneManifest["dependencies"]["materials"][number]["passes"]>[number] | undefined,
+) {
+  if (!material || !pass || !/^genericimage[24]$/i.test(pass.shader ?? "")) return false;
+  const canonicalShader = /(?:^|[\\/_.-])genericimage[24]\.(?:vert|frag)$/i;
+  return material.shaders.length > 0 && material.shaders.every((shader) => canonicalShader.test(shader.path));
+}
+
+/**
  * The static runtime is allowed to flatten only a genuine one-texture raster
  * material.  A pass's first sampler is often an R8/RG mask, a normal map, or
  * a previous render target; showing it as an opaque image is worse than
@@ -1910,7 +1927,11 @@ function directRasterFailure(
   });
   if (isUnlitGenericLightingReflectionPreview(pass)) unmappedCombos.length = 0;
   if (unmappedCombos.length > 0) return `材质 Pass 声明未映射 combo ${unmappedCombos.join(", ")}，不能安全降级为普通图片`;
-  if (passes && material.shaders.some((shader) => shader.source === "package" || shader.source === "external")) {
+  // Engine-owned genericimage2/4 is a known direct raster surface even when
+  // the manifest records it as `external`. Other package/external shaders
+  // still require the material graph and cannot reach this fallback.
+  if (passes && !isCanonicalGenericImageBaseMaterial(material, pass)
+    && material.shaders.some((shader) => shader.source === "package" || shader.source === "external")) {
     return "材质依赖自定义 Shader，需要原始 Pass 管线";
   }
   const unsupportedBuiltin = material.shaders.find((shader) => shader.source === "builtin"
@@ -1972,6 +1993,10 @@ function requiredNodeShaderFailure(
   for (const materialPath of dependency?.materials ?? []) {
     const material = materialByPath.get(materialPath.toLocaleLowerCase());
     const shader = material?.shaders.find((candidate) => candidate.role === "layer-required" && candidate.source !== "builtin");
+    // Canonical genericimage2/4 is a standard Engine base surface. Its
+    // external provenance merely says where the Engine installed it; it does
+    // not make the node depend on an unimplemented arbitrary shader.
+    if (shader && isCanonicalGenericImageBaseMaterial(material, material?.passes?.[0])) continue;
     const safety = effectMaterialSafety.get(normalizePath(materialPath));
     if (shader && safety?.length && safety.every(Boolean)) continue;
     if (shader) return `节点依赖必需自定义 Shader ${shader.path}，需要完整 Material Pass Graph`;

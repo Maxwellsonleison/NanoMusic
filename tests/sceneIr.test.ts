@@ -129,6 +129,29 @@ test("retains a one-pass RGBA builtin material as a direct raster layer", () => 
   assert.equal(ir.nodes[0]?.kind, "image");
 });
 
+test("keeps the canonical external genericimage4 base raster-safe", () => {
+  const externalGenericManifest = {
+    assets: [{ path: "materials/bg.tex", texture: { channelLayout: "rgba", width: 1920, height: 1080 } }],
+    dependencies: {
+      nodes: [{ id: "bg", materials: ["materials/bg.json"], compatibility: "supported-with-effect-fallback" }],
+      materials: [{
+        path: "materials/bg.json",
+        blendMode: "translucent",
+        textures: [{ path: "materials/bg.tex", slot: "pass0[0]" }],
+        shaders: [
+          { path: "shaders/genericimage4.vert", source: "external", resolvedPath: "E:/wallpaper_engine/assets/shaders/genericimage4.vert", role: "layer-required" },
+          { path: "shaders/genericimage4.frag", source: "external", resolvedPath: "E:/wallpaper_engine/assets/shaders/genericimage4.frag", role: "layer-required" },
+        ],
+        passes: [{ index: 0, shader: "genericimage4", blendMode: "translucent", textures: [{ path: "materials/bg.tex", slot: "pass0[0]" }], combos: [] }],
+        referencedByNodes: ["bg"],
+      }],
+    },
+  } as never;
+  const ir = parseSceneIr({ objects: [{ id: "bg", image: "models/bg.json", size: "1920 1080" }] }, externalGenericManifest);
+  assert.equal(ir.nodes[0]?.kind, "image");
+  assert.equal(ir.diagnostics.some((diagnostic) => diagnostic.code === "NodeMaterialGraphRequired"), false);
+});
+
 test("keeps a one-texture genericimage4 LIGHTING/REFLECTION material as an explicit unlit base preview", () => {
   const previewManifest = {
     assets: [{ path: "materials/bg.tex", texture: { channelLayout: "rgba", width: 1920, height: 1080 } }],

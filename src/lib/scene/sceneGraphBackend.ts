@@ -45,7 +45,7 @@ export function wpeEffectQuadPointToThreeUv(value: unknown): unknown {
  * reported through `unimplementedKinds` — the backend never falls back to the
  * legacy effect-name pipeline.
  */
-export const GRAPH_BACKEND_PASS_KINDS = new Set(["copy", "base-texture", "tint", "opacity", "solid-color", "final-composite", "color-blend", "particle-sprite", "particle-refract", "lut-color-grade", "scene-capture", "wpe-shader", "refraction", "water-flow", "perspective", "procedural-worley", "multi-stage-wave", "iris", "opacity-effect", "pulse", "spin", "fisheye", "uv-displacement", "water-ripple", "scroll", "shake", "effect-compose", "color-convert"]);
+export const GRAPH_BACKEND_PASS_KINDS = new Set(["copy", "base-texture", "puppet-raster", "tint", "opacity", "solid-color", "final-composite", "color-blend", "particle-sprite", "particle-refract", "lut-color-grade", "scene-capture", "wpe-shader", "refraction", "water-flow", "perspective", "procedural-worley", "multi-stage-wave", "iris", "opacity-effect", "pulse", "spin", "fisheye", "uv-displacement", "water-ripple", "scroll", "shake", "effect-compose", "color-convert"]);
 
 /**
  * Native WPE LUTs are sampled as ordinary RGBA8_UNORM lookup tables, rather
@@ -442,6 +442,14 @@ type ChainState = {
   alpha: number;
 };
 
+/** The world-space rectangle represented by a node-local Puppet raster. */
+type PuppetRasterBounds = {
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+};
+
 type WpeProgram = {
   material: THREE.RawShaderMaterial;
   uniforms: WpeUniformBinding[];
@@ -502,13 +510,16 @@ type EvaluatedWpePassConstant = {
 export function wpeFailureFallback(
   failedSampler: { property?: string } | undefined,
   hasInputChain: boolean,
-  effectHasFramebufferSampler = false,
+  isOverlayGenerator = false,
 ): "transparent" | "passthrough" {
-  // A framebuffer-driven effect remains a generator even when its *other*
-  // input (for example circular-text's textbuffer) is the sampler that is
-  // missing. Passing the capture input through would falsely re-render the
-  // captured scene as the generated overlay.
-  if (failedSampler?.property === "framebuffer" || effectHasFramebufferSampler) return "transparent";
+  // `framebuffer` on g_Texture0 is also the normal input ABI for ordinary
+  // colour processors (shimmer, hue shift, ...).  Treating the mere presence
+  // of that sampler as proof of a generator erases a valid layer whenever an
+  // *auxiliary* texture (for example shimmer's gradient map) is unavailable.
+  // A transparent result is reserved for the actual missing framebuffer, or
+  // for a pass that the graph has positively identified as an overlay
+  // generator.  All other processors retain their last valid input.
+  if (failedSampler?.property === "framebuffer" || isOverlayGenerator) return "transparent";
   return hasInputChain ? "passthrough" : "transparent";
 }
 
@@ -664,8 +675,11 @@ export class ResourceGraphBackend {
   private readonly fullscreenScene = new THREE.Scene();
   private readonly fullscreenCamera = new THREE.Camera();
   private readonly designCamera = new THREE.OrthographicCamera(0, 1, 1, 0, 0.1, 20_000);
+  private readonly puppetRasterCamera = new THREE.OrthographicCamera(0, 1, 1, 0, 0.1, 20_000);
   private readonly layerScene = new THREE.Scene();
   private readonly layerMeshes = new Map<string, THREE.Mesh>();
+  private readonly puppetCompositeScene = new THREE.Scene();
+  private readonly puppetCompositeMeshes = new Map<string, THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>>();
   /** Graph-owned copies of verified runtime generic-image materials used only
    * at the final-composite boundary. They preserve the base-material ABI while the
    * graph still owns every effect/FBO pass that produced their uMap. */
@@ -912,6 +926,9 @@ export class ResourceGraphBackend {
   /** Base texture resource for each node. Used to keep sparse Puppet atlases
    * out of node-local image-effect targets until mesh materialization exists. */
   private readonly baseOutputByNode = new Map<string, string>();
+  /** Set at raster time; later effect outputs resolve this ancestor to recover
+   * the world rectangle onto which their node-local result must be composed. */
+  private readonly puppetRasterBoundsByOutput = new Map<string, PuppetRasterBounds>();
   /**
    * A procedural-worley pass whose result flows directly into a scene final
    * composite is a SceneColor material, not a node-local image filter.  Keep
@@ -992,11 +1009,87 @@ export class ResourceGraphBackend {
     return this.layerMaterial;
   }
 
+  /**
+   * Dynamic Puppet positions are rewritten every frame, so BufferGeometry's
+   * cached bounds are not trustworthy. Compute the live world-space envelope
+   * directly from the position attribute, then expand it to the authored
+   * node-target aspect ratio. The same rectangle is used to rasterize and to
+   * put the finished effect texture back into the design-space accumulator.
+   */
+  private puppetRasterBounds(sourceMesh: THREE.Mesh, target: THREE.WebGLRenderTarget): PuppetRasterBounds | undefined {
+    const positions = sourceMesh.geometry.getAttribute("position");
+    if (!positions || positions.count === 0) return undefined;
+    sourceMesh.updateWorldMatrix(true, false);
+    const point = new THREE.Vector3();
+    let left = Number.POSITIVE_INFINITY;
+    let right = Number.NEGATIVE_INFINITY;
+    let top = Number.NEGATIVE_INFINITY;
+    let bottom = Number.POSITIVE_INFINITY;
+    for (let index = 0; index < positions.count; index += 1) {
+      point.fromBufferAttribute(positions, index).applyMatrix4(sourceMesh.matrixWorld);
+      left = Math.min(left, point.x);
+      right = Math.max(right, point.x);
+      bottom = Math.min(bottom, point.y);
+      top = Math.max(top, point.y);
+    }
+    if (![left, right, top, bottom].every(Number.isFinite)) return undefined;
+    let width = Math.max(1e-3, right - left);
+    let height = Math.max(1e-3, top - bottom);
+    const aspect = Math.max(1e-3, target.width / Math.max(1, target.height));
+    if (width / height > aspect) height = width / aspect;
+    else width = height * aspect;
+    const centerX = (left + right) * 0.5;
+    const centerY = (top + bottom) * 0.5;
+    // Half a source pixel guards the animated silhouette against numerical
+    // clipping at the target edge without changing authored node placement.
+    const padding = Math.max(width / Math.max(1, target.width), height / Math.max(1, target.height)) * 0.5;
+    return {
+      left: centerX - width * 0.5 - padding,
+      right: centerX + width * 0.5 + padding,
+      bottom: centerY - height * 0.5 - padding,
+      top: centerY + height * 0.5 + padding,
+    };
+  }
+
+  private puppetRasterAncestor(resourceId: string | undefined, visited = new Set<string>()): PuppetRasterBounds | undefined {
+    if (!resourceId || visited.has(resourceId)) return undefined;
+    visited.add(resourceId);
+    const direct = this.puppetRasterBoundsByOutput.get(resourceId);
+    if (direct) return direct;
+    const producer = this.passByOutput.get(resourceId);
+    if (!producer) return undefined;
+    for (const input of producer.inputs) {
+      const bounds = this.puppetRasterAncestor(input, visited);
+      if (bounds) return bounds;
+    }
+    return undefined;
+  }
+
+  private puppetCompositeMesh(nodeId: string): THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial> {
+    let mesh = this.puppetCompositeMeshes.get(nodeId);
+    if (!mesh) {
+      mesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(1, 1),
+        new THREE.MeshBasicMaterial({ transparent: true, depthTest: false, depthWrite: false, toneMapped: false }),
+      );
+      // A Puppet's displayed bounds are derived from the animated mesh, not
+      // from this unit-plane proxy.  The proxy's original bounding sphere is
+      // therefore meaningless once it is positioned/scaled in design space;
+      // never let frustum culling silently remove a valid head/limb layer.
+      mesh.frustumCulled = false;
+      this.puppetCompositeMeshes.set(nodeId, mesh);
+      this.puppetCompositeScene.add(mesh);
+    }
+    return mesh;
+  }
+
   constructor(host: ResourceGraphBackendHost) {
     this.host = host;
     this.fullscreenScene.add(new THREE.Mesh(this.quad, this.blitMaterial));
     this.designCamera.position.z = 10_000;
     this.designCamera.lookAt(0, 0, 0);
+    this.puppetRasterCamera.position.z = 10_000;
+    this.puppetRasterCamera.lookAt(0, 0, 0);
   }
 
   prepare(executor: SceneRenderExecutor, graph: RenderGraphIR) {
@@ -1017,6 +1110,7 @@ export class ResourceGraphBackend {
     this.passByOutput.clear();
     this.passById.clear();
     this.baseOutputByNode.clear();
+    this.puppetRasterBoundsByOutput.clear();
     this.proceduralSceneCompositeByOutput.clear();
     this.lightingProfileByNode.clear();
     this.wpeProgramByPass.clear();
@@ -2434,6 +2528,75 @@ export class ResourceGraphBackend {
         record({ chainTexture: this.textureInfo(texture) });
         return;
       }
+      case "puppet-raster": {
+        if (!pass.nodeId || !pass.output || !inputChain) {
+          record({ error: "puppet-raster-input-missing", inputResource: inputResourceId });
+          return;
+        }
+        const sourceMesh = this.host.nodeMesh(pass.nodeId);
+        if (!sourceMesh) {
+          record({ error: "puppet-raster-mesh-missing", meshFound: false });
+          return;
+        }
+        const bounds = this.puppetRasterBounds(sourceMesh, target);
+        if (!bounds) {
+          record({ error: "puppet-raster-bounds-missing", meshFound: true });
+          return;
+        }
+        const sourceMaterial = sourceMesh.material as THREE.MeshBasicMaterial | THREE.ShaderMaterial;
+        const graphMaterial = this.graphFinalMaterial(pass.nodeId, sourceMaterial, inputChain.texture);
+        let mesh = this.layerMeshes.get(pass.nodeId);
+        if (!mesh || mesh.geometry !== sourceMesh.geometry) {
+          mesh = new THREE.Mesh(sourceMesh.geometry, graphMaterial);
+          mesh.matrixAutoUpdate = false;
+          mesh.matrixWorldAutoUpdate = false;
+          mesh.frustumCulled = false;
+          this.layerMeshes.set(pass.nodeId, mesh);
+          this.layerScene.add(mesh);
+        }
+        mesh.material = graphMaterial;
+        for (const other of this.layerMeshes.values()) other.visible = other === mesh;
+        mesh.matrix.copy(sourceMesh.matrixWorld);
+        mesh.matrixWorld.copy(sourceMesh.matrixWorld);
+        if (graphMaterial instanceof THREE.ShaderMaterial && graphMaterial.uniforms.uMap) {
+          graphMaterial.uniforms.uMap.value = inputChain.texture;
+        } else if (graphMaterial instanceof THREE.MeshBasicMaterial) {
+          graphMaterial.map = inputChain.texture;
+          const evaluatedLayer = evaluatedLayerTintOpacity(sourceMaterial, inputChain.color, inputChain.alpha);
+          graphMaterial.color.copy(evaluatedLayer.color);
+          graphMaterial.opacity = evaluatedLayer.opacity;
+        }
+        graphMaterial.blending = THREE.NormalBlending;
+        this.puppetRasterCamera.left = bounds.left;
+        this.puppetRasterCamera.right = bounds.right;
+        this.puppetRasterCamera.top = bounds.top;
+        this.puppetRasterCamera.bottom = bounds.bottom;
+        this.puppetRasterCamera.updateProjectionMatrix();
+        const renderer = this.host.renderer;
+        const previousAutoClear = renderer.autoClear;
+        const previousClearColor = renderer.getClearColor(new THREE.Color()).clone();
+        const previousClearAlpha = renderer.getClearAlpha();
+        renderer.autoClear = false;
+        renderer.setRenderTarget(target);
+        renderer.setClearColor(new THREE.Color(0, 0, 0), 0);
+        renderer.clear(true, false, false);
+        renderer.render(this.layerScene, this.puppetRasterCamera);
+        renderer.setClearColor(previousClearColor, previousClearAlpha);
+        renderer.autoClear = previousAutoClear;
+        this.chainByResource.set(pass.output, { texture: target.texture, color: [1, 1, 1], alpha: 1 });
+        this.puppetRasterBoundsByOutput.set(pass.output, bounds);
+        this.drawnResources.add(pass.output);
+        record({
+          execution: "puppet-mesh-raster",
+          meshFound: true,
+          drewLayer: true,
+          inputTexture: this.textureInfo(inputChain.texture),
+          outputTexture: this.textureInfo(target.texture),
+          bounds,
+          geometryVertices: sourceMesh.geometry.getAttribute("position")?.count ?? 0,
+        });
+        return;
+      }
       case "copy": {
         // A node-local copy only advances the static layer chain, so it can
         // safely remain an alias. Effect command copies, however, are real
@@ -2667,7 +2830,11 @@ export class ResourceGraphBackend {
           const fallback = result.fallback ?? wpeFailureFallback(
             result.failedSampler,
             inputChain !== undefined,
-            this.wpeProgramHasFramebufferSampler(pass.id),
+            // A framebuffer sampler by itself is the standard WPE input ABI
+            // for both filters and generators.  It is not evidence that this
+            // pass generates an overlay; the missing sampler/property above
+            // is the authoritative failure-domain signal.
+            false,
           );
           this.failedEffectFallbacks.set(effectKey, fallback);
           const applied = this.applyEffectFailureFallback(pass, target, inputChain, fallback);
@@ -2982,6 +3149,21 @@ export class ResourceGraphBackend {
         // the layer on top with the authored node transform. The scene input
         // is always blitted and the output chain always established, so one
         // failing layer cannot take down the rest of the composition.
+        //
+        // A resource's SSA lifetime normally prevents the current layer from
+        // sharing the output target.  Alias chains around Puppet/effect
+        // results are an important exception: the executor can retain the
+        // same physical target for the layer result and the next scene-output.
+        // Preserve that layer *before* the scene prefill below.  Calling the
+        // feedback guard only at draw time is too late: the prefill has then
+        // already overwritten the source image, leaving a body Puppet's
+        // transparent head hole visible while the matching head Puppet appears
+        // to draw successfully but contributes no pixels.
+        const inputResourceId = pass.inputs[0];
+        const inputLayerChain = this.resolveChain(inputResourceId);
+        const preservedLayerTexture = inputLayerChain?.texture
+          ? this.feedbackSafeSource(inputLayerChain.texture, target, `${pass.id}:layer-before-scene-prefill`)
+          : undefined;
         const sceneChain = this.resolveChain(pass.inputs[1]);
         const sceneTexture = sceneChain?.texture ?? (pass.inputs[1] ? this.targetsByResource.get(pass.inputs[1])?.texture : undefined);
         if (sceneTexture) {
@@ -3008,6 +3190,54 @@ export class ResourceGraphBackend {
         for (let parent = sourceMesh.parent; visible && parent; parent = parent.parent) visible = parent.visible;
         if (!visible) {
           record({ skipped: "layer-hidden" });
+          return;
+        }
+        const puppetRasterBounds = pass.nodeId && this.host.nodeIsPuppet?.(pass.nodeId)
+          ? this.puppetRasterAncestor(inputResourceId)
+          : undefined;
+        if (puppetRasterBounds) {
+          const layerChain = inputLayerChain;
+          if (!layerChain) {
+            record({ error: "puppet-raster-chain-missing", inputResource: inputResourceId });
+            return;
+          }
+          const mesh = this.puppetCompositeMesh(pass.nodeId!);
+          for (const other of this.puppetCompositeMeshes.values()) other.visible = other === mesh;
+          const width = puppetRasterBounds.right - puppetRasterBounds.left;
+          const height = puppetRasterBounds.top - puppetRasterBounds.bottom;
+          mesh.position.set(
+            (puppetRasterBounds.left + puppetRasterBounds.right) * 0.5,
+            (puppetRasterBounds.bottom + puppetRasterBounds.top) * 0.5,
+            0,
+          );
+          mesh.scale.set(width, height, 1);
+          const puppetLayerTexture = preservedLayerTexture ?? this.feedbackSafeSource(layerChain.texture, target, pass.id);
+          const puppetMapChanged = mesh.material.map !== puppetLayerTexture;
+          mesh.material.map = puppetLayerTexture;
+          mesh.material.opacity = 1;
+          mesh.material.color.set(1, 1, 1);
+          mesh.material.blending = pass.blend === "additive" ? THREE.AdditiveBlending : THREE.NormalBlending;
+          // `map` changes shader defines on Three materials.  Make that
+          // transition explicit (especially when a second Puppet is first
+          // drawn after an existing one) and refresh the proxy matrix before
+          // rendering the isolated composition scene.
+          if (puppetMapChanged) mesh.material.needsUpdate = true;
+          mesh.updateMatrixWorld(true);
+          this.puppetCompositeScene.updateMatrixWorld(true);
+          const previousAutoClear = this.host.renderer.autoClear;
+          this.host.renderer.autoClear = false;
+          this.host.renderer.setRenderTarget(target);
+          this.host.renderer.render(this.puppetCompositeScene, this.designCamera);
+          this.host.renderer.autoClear = previousAutoClear;
+          record({
+            execution: "puppet-raster-effect-chain",
+            meshFound: true,
+            drewLayer: true,
+            chainTexture: this.textureInfo(layerChain.texture),
+            preSceneLayerSnapshot: (preservedLayerTexture !== undefined && preservedLayerTexture !== layerChain.texture) || undefined,
+            rasterBounds: puppetRasterBounds,
+            geometryVertices: sourceMesh.geometry.getAttribute("position")?.count ?? 0,
+          });
           return;
         }
         const directProcedural = this.proceduralSceneCompositeByOutput.get(inputResourceId);
@@ -3158,7 +3388,7 @@ export class ResourceGraphBackend {
         for (const other of this.layerMeshes.values()) other.visible = other === mesh;
         mesh.matrix.copy(sourceMesh.matrixWorld);
         mesh.matrixWorld.copy(sourceMesh.matrixWorld);
-        const safeLayerTexture = this.feedbackSafeSource(layerChain.texture, target, pass.id);
+        const safeLayerTexture = preservedLayerTexture ?? this.feedbackSafeSource(layerChain.texture, target, pass.id);
         if (graphMaterial instanceof THREE.ShaderMaterial && graphMaterial.uniforms.uMap) graphMaterial.uniforms.uMap.value = safeLayerTexture;
         else if (graphMaterial instanceof THREE.MeshBasicMaterial) graphMaterial.map = safeLayerTexture;
         // Composite-time tint/opacity: prefer the mesh material's per-frame
@@ -3231,6 +3461,7 @@ export class ResourceGraphBackend {
     this.presentUvScale = [viewWidth / designWidth, viewHeight / designHeight];
     this.targetsByResource.clear();
     this.chainByResource.clear();
+    this.puppetRasterBoundsByOutput.clear();
     this.lastSceneTarget = undefined;
     this.debugStates = [];
     // failedEffectKeys deliberately persists across frames: a program that
@@ -3365,6 +3596,11 @@ export class ResourceGraphBackend {
     this.convertMaterial.dispose();
     for (const material of this.graphBaseLayerMaterials.values()) material.dispose();
     this.graphBaseLayerMaterials.clear();
+    for (const mesh of this.puppetCompositeMeshes.values()) {
+      mesh.geometry.dispose();
+      mesh.material.dispose();
+    }
+    this.puppetCompositeMeshes.clear();
     for (const program of this.wpeProgramsByKey.values()) {
       program.material.dispose();
     }

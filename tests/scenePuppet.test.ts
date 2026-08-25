@@ -94,6 +94,37 @@ function syntheticPuppet(boneName = "", includeMdlsExtension = false) {
   return Uint8Array.from(bytes).buffer;
 }
 
+/** Real MDLV0023 exports may carry one opaque scalar immediately before the
+ * skin-index quartet. Keep this fixture deliberately small: it proves the
+ * parser chooses the 84-byte layout rather than drifting every later vertex
+ * by four bytes. */
+function syntheticPuppetWithAuxiliaryVertexScalar() {
+  const bytes = [...new Uint8Array(syntheticPuppet())];
+  const vertexStart = 24; // MDLV marker/padding + mesh header in syntheticPuppet.
+  const scalar = Buffer.alloc(4);
+  scalar.writeFloatLE(0.625);
+  bytes.splice(vertexStart + 40, 0, ...scalar);
+  // The mesh header stores vertex byte length at byte 20. The rest of the
+  // model follows the inserted scalar, so repair the absolute section ends.
+  bytes[20] = 84;
+  bytes[21] = 0;
+  bytes[22] = 0;
+  bytes[23] = 0;
+  const mdls = Buffer.from(bytes).indexOf(Buffer.from("MDLS0004\0"));
+  const mdla = Buffer.from(bytes).indexOf(Buffer.from("MDLA0006\0"));
+  assert.ok(mdls >= 0 && mdla > mdls);
+  bytes[mdls + 9] = mdla & 0xff;
+  bytes[mdls + 10] = (mdla >>> 8) & 0xff;
+  bytes[mdls + 11] = (mdla >>> 16) & 0xff;
+  bytes[mdls + 12] = (mdla >>> 24) & 0xff;
+  const end = bytes.length;
+  bytes[mdla + 9] = end & 0xff;
+  bytes[mdla + 10] = (end >>> 8) & 0xff;
+  bytes[mdla + 11] = (end >>> 16) & 0xff;
+  bytes[mdla + 12] = (end >>> 24) & 0xff;
+  return Uint8Array.from(bytes).buffer;
+}
+
 function syntheticLegacyStaticPuppet() {
   const bytes: number[] = [];
   const pushAscii = (value: string) => {
@@ -242,6 +273,14 @@ test("parses bounded MDLV0023 mesh, skin and requested MDLA animation", () => {
   assert.equal(model.bones.length, 1);
   assert.equal(model.animations[0]?.id, 42);
   assert.equal(model.animations[0]?.tracks.length, 1);
+});
+
+test("parses the verified 84-byte MDLV0023 vertex profile without UV drift", () => {
+  const model = parsePuppetModel(syntheticPuppetWithAuxiliaryVertexScalar(), [42]);
+  assert.deepEqual([...model.positions], [2, 3, 0]);
+  assert.deepEqual([...model.uvs], [0.25, 0.75]);
+  assert.deepEqual([...model.skinIndices], [0, 0, 0, 0]);
+  assert.deepEqual([...model.skinWeights], [1, 0, 0, 0]);
 });
 
 test("parses an MDLS bone record with a non-empty bone name", () => {

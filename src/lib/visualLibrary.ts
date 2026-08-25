@@ -108,7 +108,13 @@ export type SceneMaterialDependency = {
   blendMode: string;
   spriteSheet?: boolean;
   textures: { path: string; slot: string }[];
-  shaders: { path: string; source: "package" | "external" | "builtin"; role: string }[];
+  shaders: {
+    path: string;
+    source: "package" | "external" | "builtin";
+    role: string;
+    /** Absolute, asset-root-confined source for an engine-owned shader. */
+    resolvedPath?: string;
+  }[];
   /**
    * Retains the source material's pass boundaries. A flattened texture list
    * cannot tell whether pass0[0] is an albedo image or an intermediate mask.

@@ -20,6 +20,27 @@ const MODERN_VERTEX_LAYOUT: PuppetVertexLayout = {
   skinWeightOffset: 56,
   uvOffset: 72,
 };
+/**
+ * A second MDLV0023 vertex profile seen in real Workshop Puppets.  It keeps
+ * a four-byte exporter field before the skin-index quartet. Its two UV
+ * components remain at the end of the record. In particular, treating this
+ * as the 80-byte layout makes the exporter field look like a bone index and
+ * shifts every following vertex by four bytes.
+ *
+ * The first audited sample has the per-mesh marker 0x0181000e.  The extra
+ * scalar is intentionally not given a rendering meaning. Retaining the
+ * verified skin/UV offsets is sufficient for the mesh attributes that
+ * Wallpaper Engine's genericimage2 path consumes.
+ */
+const MODERN_VERTEX_LAYOUT_WITH_AUXILIARY_SCALAR: PuppetVertexLayout = {
+  stride: 84,
+  positionOffset: 0,
+  normalOffset: 12,
+  tangentOffset: 24,
+  skinIndexOffset: 44,
+  skinWeightOffset: 60,
+  uvOffset: 76,
+};
 const LEGACY_VERTEX_LAYOUT: PuppetVertexLayout = { stride: 52, positionOffset: 0, skinIndexOffset: 12, skinWeightOffset: 28, uvOffset: 44 };
 const PUPPET_TRANSFORM_FLOATS = 9;
 const PUPPET_TRANSFORM_BYTES = PUPPET_TRANSFORM_FLOATS * 4;
@@ -202,28 +223,33 @@ function finiteFloat(view: DataView, offset: number, label: string) {
   return value;
 }
 
-function findMeshBlock(view: DataView, bytes: Uint8Array, meshLimit: number, layout: PuppetVertexLayout) {
-  for (let headerOffset = MDL_MARKER_BYTES; headerOffset + 12 <= meshLimit; headerOffset += 1) {
-    const vertexBytes = view.getUint32(headerOffset + 4, true);
-    if (vertexBytes === 0 || vertexBytes % layout.stride !== 0) continue;
-    const vertexCount = vertexBytes / layout.stride;
-    if (vertexCount > MAX_PUPPET_VERTICES) continue;
-    const verticesOffset = headerOffset + 8;
-    const indexLengthOffset = verticesOffset + vertexBytes;
-    if (indexLengthOffset + 4 > meshLimit) continue;
-    const indexBytes = view.getUint32(indexLengthOffset, true);
-    if (indexBytes === 0 || indexBytes % 6 !== 0) continue;
-    const indexCount = indexBytes / 2;
-    if (indexCount > MAX_PUPPET_INDICES || indexLengthOffset + 4 + indexBytes > meshLimit) continue;
-    const indicesOffset = indexLengthOffset + 4;
-    let indicesValid = true;
-    for (let index = 0; index < indexCount; index += 1) {
-      if (view.getUint16(indicesOffset + index * 2, true) >= vertexCount) {
-        indicesValid = false;
-        break;
+function findMeshBlock(view: DataView, bytes: Uint8Array, meshLimit: number, layouts: readonly PuppetVertexLayout[]) {
+  // Prefer the historic 80-byte profile when a file is structurally valid
+  // under more than one layout. This preserves already-audited exports while
+  // accepting the modern 84-byte profile below.
+  for (const layout of layouts) {
+    for (let headerOffset = MDL_MARKER_BYTES; headerOffset + 12 <= meshLimit; headerOffset += 1) {
+      const vertexBytes = view.getUint32(headerOffset + 4, true);
+      if (vertexBytes === 0 || vertexBytes % layout.stride !== 0) continue;
+      const vertexCount = vertexBytes / layout.stride;
+      if (vertexCount > MAX_PUPPET_VERTICES) continue;
+      const verticesOffset = headerOffset + 8;
+      const indexLengthOffset = verticesOffset + vertexBytes;
+      if (indexLengthOffset + 4 > meshLimit) continue;
+      const indexBytes = view.getUint32(indexLengthOffset, true);
+      if (indexBytes === 0 || indexBytes % 6 !== 0) continue;
+      const indexCount = indexBytes / 2;
+      if (indexCount > MAX_PUPPET_INDICES || indexLengthOffset + 4 + indexBytes > meshLimit) continue;
+      const indicesOffset = indexLengthOffset + 4;
+      let indicesValid = true;
+      for (let index = 0; index < indexCount; index += 1) {
+        if (view.getUint16(indicesOffset + index * 2, true) >= vertexCount) {
+          indicesValid = false;
+          break;
+        }
       }
+      if (indicesValid) return { headerOffset, verticesOffset, vertexCount, indicesOffset, indexCount, layout };
     }
-    if (indicesValid) return { headerOffset, verticesOffset, vertexCount, indicesOffset, indexCount };
   }
   fail(`未找到可用的 MDLV 网格块（${bytes.byteLength} 字节）`);
 }
@@ -686,8 +712,11 @@ export function parsePuppetModel(source: ArrayBuffer, requestedAnimationIds: rea
   if (version === "MDLV0016" && animationVersion !== "none" && animationVersion !== "MDLA0003") fail(`版本组合 ${version}/${animationVersion} 未经验证`);
   if (version !== "MDLV0013" && version !== "MDLV0016" && skeletonVersion !== "none" && skeletonVersion !== "MDLS0004") fail(`版本组合 ${version}/${skeletonVersion} 未经验证`);
   if (version !== "MDLV0013" && version !== "MDLV0016" && animationVersion !== "none" && animationVersion !== "MDLA0006") fail(`版本组合 ${version}/${animationVersion} 未经验证`);
-  const layout = version === "MDLV0013" || version === "MDLV0016" ? LEGACY_VERTEX_LAYOUT : MODERN_VERTEX_LAYOUT;
-  const mesh = findMeshBlock(view, bytes, mdlsOffset >= 0 ? mdlsOffset : bytes.byteLength, layout);
+  const layouts = version === "MDLV0013" || version === "MDLV0016"
+    ? [LEGACY_VERTEX_LAYOUT]
+    : [MODERN_VERTEX_LAYOUT, MODERN_VERTEX_LAYOUT_WITH_AUXILIARY_SCALAR];
+  const mesh = findMeshBlock(view, bytes, mdlsOffset >= 0 ? mdlsOffset : bytes.byteLength, layouts);
+  const layout = mesh.layout;
   const parsedSkeleton = mdlsOffset >= 0
     ? parseBones(view, bytes, mdlsOffset, mdlaOffset >= 0 ? mdlaOffset : bytes.byteLength)
     : {

@@ -169,8 +169,8 @@ function buildArtifacts(prepared: PreparedSceneWallpaper): Map<string, TextureAr
   }
   for (const material of prepared.manifest.dependencies.materials) {
     for (const shader of material.shaders) {
-      if (shader.source !== "package") continue;
-      const url = sceneCacheFileUrl(prepared.rootDir, shader.path);
+      if (shader.source !== "package" && !(shader.source === "external" && shader.resolvedPath)) continue;
+      const url = sceneCacheFileUrl(prepared.rootDir, shader.resolvedPath ?? shader.path);
       if (url) artifacts.set(shader.path.toLocaleLowerCase(), { id: shader.path, url, colorSpace: "linear" });
     }
   }

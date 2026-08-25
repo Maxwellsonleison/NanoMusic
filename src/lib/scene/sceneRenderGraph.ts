@@ -35,7 +35,7 @@ export type RenderSamplerIR = {
   /** Wallpaper Engine g_TextureNResolution.zw / .xy. */
   uvScale?: [number, number];
 };
-export type RenderPassKind = "base-texture" | "solid-color" | "scene-capture" | "particle-sprite" | "particle-refract" | "copy" | "tint" | "opacity" | "opacity-effect" | "lut-color-grade" | "procedural-worley" | "scroll" | "shake" | "pulse" | "spin" | "fisheye" | "iris" | "uv-displacement" | "water-ripple" | "multi-stage-wave" | "water-flow" | "perspective" | "refraction" | "effect-compose" | "blur-precise" | "swing" | "god-rays" | "color-blend" | "final-composite" | "wpe-shader" | "color-convert" | "unsupported";
+export type RenderPassKind = "base-texture" | "puppet-raster" | "solid-color" | "scene-capture" | "particle-sprite" | "particle-refract" | "copy" | "tint" | "opacity" | "opacity-effect" | "lut-color-grade" | "procedural-worley" | "scroll" | "shake" | "pulse" | "spin" | "fisheye" | "iris" | "uv-displacement" | "water-ripple" | "multi-stage-wave" | "water-flow" | "perspective" | "refraction" | "effect-compose" | "blur-precise" | "swing" | "god-rays" | "color-blend" | "final-composite" | "wpe-shader" | "color-convert" | "unsupported";
 export type RenderPassIR = {
   id: string;
   nodeId?: string;
@@ -227,14 +227,28 @@ function materialByPath(path: string | undefined, manifest: SceneManifest | unde
 }
 
 /**
- * A custom effect is executable by the generic program path only when its
- * material declares both package stages. This is a capability test on the
- * material contract, never on an effect name, Workshop id or directory.
+ * A custom or engine-owned effect is executable by the generic program path
+ * only when its material declares both source stages. Engine-owned stages are
+ * admitted solely when preparation resolved an exact, asset-root-confined
+ * filename; an unresolved `external` declaration is still not executable.
+ * This is a capability test on the material contract, never on an effect
+ * name, Workshop id or directory.
  */
 function packageShaderPaths(material: SceneMaterialDependency | undefined): { vertex: string; fragment: string } | undefined {
   const shaders = material?.shaders ?? [];
-  const vertex = shaders.find((shader) => shader.source === "package" && /\.vert$/i.test(shader.path))?.path;
-  const fragment = shaders.find((shader) => shader.source === "package" && /\.frag$/i.test(shader.path))?.path;
+  const executable = (shader: SceneMaterialDependency["shaders"][number]) => shader.source === "package"
+    || (shader.source === "external" && typeof shader.resolvedPath === "string" && shader.resolvedPath !== "");
+  // Package stages are addressed relative to the extracted scene directory,
+  // whereas external stages live under an approved Wallpaper Engine asset
+  // root.  The latter must retain its resolved absolute filename through the
+  // graph: merely using it as an admission check would make the executor try
+  // to fetch a non-existent package-relative `shaders/...` path.
+  const executablePath = (shader: SceneMaterialDependency["shaders"][number]) =>
+    shader.source === "external" ? shader.resolvedPath : shader.path;
+  const vertexShader = shaders.find((shader) => executable(shader) && /\.vert$/i.test(shader.path));
+  const fragmentShader = shaders.find((shader) => executable(shader) && /\.frag$/i.test(shader.path));
+  const vertex = vertexShader && executablePath(vertexShader);
+  const fragment = fragmentShader && executablePath(fragmentShader);
   return vertex && fragment ? { vertex, fragment } : undefined;
 }
 
@@ -695,16 +709,38 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest): Re
      * otherwise the exact branch remains inspectable and the last verified
      * node-local image continues to the next optional Effect. */
     const effectMaterialPaths = new Set<string>();
-    // An MDL Puppet uses a sparse, authoring-space atlas plus a dynamically
-    // deformed mesh. A generic WPE image Effect operates on a rectangular
-    // image target, so running it on that atlas before final mesh assembly is
-    // not a valid substitute for applying it to the visible character. It
-    // produces leaked atlas cells and non-rigid limb motion. Keep the source
-    // topology in the graph for diagnostics, but do not let it advance the
-    // executable chain until a `mesh -> node-local target -> effect` adapter
-    // exists. This is a node-capability rule, never a package/effect-name
-    // exception.
-    const deferPuppetEffectPrograms = node.kind === "image" && Boolean(node.puppetPath);
+    // MDL Puppets use sparse atlases. Effects must consume the *deformed mesh*
+    // raster rather than that atlas, otherwise transparent atlas cells leak as
+    // moving rectangles and independently animated limbs no longer move as a
+    // coherent character.  Keep this as an explicit graph pass, not a legacy
+    // material callback or a per-effect exception.
+    const requiresPuppetRaster = node.kind === "image"
+      && Boolean(node.puppetPath)
+      && (dependency?.effects?.length ?? 0) > 0;
+    if (requiresPuppetRaster) {
+      const output = resourceId(node.id, `puppet-raster-${passes.length}`);
+      addResource({ id: output, kind: "temporary", width, height, colorSpace: workingColorSpace, alphaMode: "straight" });
+      addPass({
+        id: `pass:${node.id}:puppet-raster:${passes.length}`,
+        nodeId: node.id,
+        kind: "puppet-raster",
+        inputs: [previous],
+        output,
+        samplers: [],
+        combos: [],
+        constants: { nodeSize: node.size },
+        blend: "disabled",
+        clear: [0, 0, 0, 0],
+        geometry: "layer",
+        executionMode: "executor",
+        colorSpace: workingColorSpace,
+        alphaMode: "straight",
+        supported: true,
+        blocksNode: false,
+        diagnosticIds: [],
+      });
+      previous = output;
+    }
     for (const effectInstance of dependency?.effects ?? []) {
       const effect = effectFor(effectInstance, manifest);
       if (!effect) {
@@ -728,7 +764,7 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest): Re
       if (visibility === "off") continue;
       const originalEffectInput = previous;
       let effectTopologyCurrent = originalEffectInput;
-      let effectProgramSupported = !deferPuppetEffectPrograms;
+      let effectProgramSupported = true;
       const mappedEffects = node.effects.filter((candidate) => candidate.sourceEffectIndex === effectInstance.index);
       const versions = new Map<string, number>();
       const currentTargets = new Map<string, string>();
@@ -895,7 +931,7 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest): Re
             || shaderPaths !== undefined
             || (passAdapterSupportsCombos(profileKind, mergedCombos)
               && passAdapterSupportsInterface(profileKind, mergedCombos, mergedConstants, samplers));
-          const supported = !deferPuppetEffectPrograms && passWouldBeSupported;
+          const supported = passWouldBeSupported;
           const passId = `pass:${node.id}:effect:${effectInstance.index}:${authoredPass.index}:${materialPassOffset}`;
           addPass({
             id: passId,
@@ -930,18 +966,15 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest): Re
             supported,
             blocksNode: false,
             ...(visibility !== undefined ? { visibility } : {}),
-            bypassed: deferPuppetEffectPrograms || undefined,
-            diagnosticIds: supported ? [] : [deferPuppetEffectPrograms ? "RenderGraphPuppetEffectDeferred" : "RenderGraphEffectPassUnsupported"],
+            diagnosticIds: supported ? [] : ["RenderGraphEffectPassUnsupported"],
           });
           effectTopologyCurrent = output;
           effectProgramSupported &&= supported;
           if (!supported) diagnostics.push({
-            code: deferPuppetEffectPrograms ? "RenderGraphPuppetEffectDeferred" : "RenderGraphEffectPassUnsupported",
+            code: "RenderGraphEffectPassUnsupported",
             severity: "warning",
             nodeId: node.id,
-            message: deferPuppetEffectPrograms
-              ? `节点 ${node.name ?? node.id} 的 Effect ${effect.path}#${authoredPass.index} 已保留路由但隔离：Puppet atlas 必须先经动态网格栅格化，不能直接执行矩形图像 Pass。`
-              : `Effect ${effect.path}#${authoredPass.index} 的 ${materialPass?.shader ?? authoredPass.command ?? "unknown"} Pass 已完整保留路由，但尚无执行 adapter。`,
+            message: `Effect ${effect.path}#${authoredPass.index} 的 ${materialPass?.shader ?? authoredPass.command ?? "unknown"} Pass 已完整保留路由，但尚无执行 adapter。`,
           });
         }
       }

@@ -359,7 +359,28 @@ void main() {
   const processed = processWpeShader(source, { stage: "fragment" });
   assert.match(processed.source, /texSample2D\(g_Texture0, v_TexCoord\.xy\)/);
   assert.match(processed.source, /vec2 cursor = transformedCursorPosition\.xy \* vec2/);
-  assert.match(processed.source, /dot\(vec3\(1\.0\) - pow\(albedo\.rgb \* 0\.995, 2\.2\), vec3/);
+  assert.match(processed.source, /dot\(vec3\(1\.0\) - pow\(albedo\.rgb \* 0\.995, vec3\(2\.2\)\), vec3/);
+});
+
+test("desktop coercions retain overload-local vector types and runtime mutability", () => {
+  const source = `
+uniform float u_hueShift;
+float TnSin(float angle) { angle += 0.25; return angle; }
+vec4 TnSin(vec4 angle) { angle += 0.25; return angle; }
+void main() {
+  vec2 uv = vec2(0.0);
+  uv.xy = (uv / 1) - 1;
+  float beamWidth = 0.5;
+  vec3 horBeam = beamWidth;
+  const float cosAngle = cos(radians(u_hueShift));
+  gl_FragColor = vec4(horBeam + cosAngle, 1.0);
+}`;
+  const processed = processWpeShader(source, { stage: "fragment" });
+  assert.match(processed.source, /float TnSin\(float angle\) \{ angle \+= 0\.25;/);
+  assert.match(processed.source, /vec4 TnSin\(vec4 angle\) \{ angle \+= vec4\(0\.25\);/);
+  assert.match(processed.source, /uv\.xy = \(uv \/ 1\.0\) - 1\.0;/);
+  assert.match(processed.source, /vec3 horBeam = vec3\(beamWidth\);/);
+  assert.match(processed.source, /float cosAngle = cos\(radians\(u_hueShift\)\);/);
 });
 
 test("witnessed Workshop chromatic and iris shaders use explicit WebGL coordinate widths", () => {
@@ -500,6 +521,39 @@ test("nested float builtins rewrite their integer operands before the outer call
   const source = `uniform float g_Rough;\nvoid main() {\n  vec2 a = vec2(0.0);\n  vec2 b = vec2(1.0);\n  vec2 value = mix(a, b, smoothstep(1.0 - g_Rough, 1, 0.5));\n  gl_Position = vec4(value, 0.0, 1.0);\n}`;
   const processed = processWpeShader(source, { stage: "vertex" });
   assert.match(processed.source, /smoothstep\(1\.0 - g_Rough,\s*1\.0,\s*0\.5\)/);
+});
+
+test("audio macro arithmetic, #elif semicolons, and float indices lower to ES types", () => {
+  const source = `uniform float u_gap;
+#if AUDIOSAMPLES == 16
+float left[AUDIOSAMPLES];
+#elif AUDIOSAMPLES == 32;
+float left[AUDIOSAMPLES];
+#endif
+void main() {
+  float gap = u_gap / (100 * AUDIOSAMPLES);
+  float len = AUDIOSAMPLES;
+  float i = floor(len * 0.5);
+  float sampleValue = left[i];
+  gl_FragColor = vec4(gap + sampleValue);
+}`;
+  const processed = processWpeShader(source, { stage: "fragment", combos: { AUDIOSAMPLES: 32 } });
+  assert.doesNotMatch(processed.source, /#elif AUDIOSAMPLES == 32;/);
+  assert.match(processed.source, /u_gap \/ \(100\.0 \* float\(AUDIOSAMPLES\)\)/);
+  assert.match(processed.source, /float len = float\(AUDIOSAMPLES\);/);
+  assert.match(processed.source, /left\[int\(i\)\]/);
+});
+
+test("shared blending ABI and vector pow scalar broadcasts cover colour grades", () => {
+  const source = `uniform vec3 c_replaceBaseColor;
+uniform float endGamma;
+void main() {
+  vec3 adjusted = pow(c_replaceBaseColor, 2.2 / endGamma);
+  gl_FragColor = vec4(adjusted, 1.0);
+}`;
+  const processed = processWpeShader(source, { stage: "fragment" });
+  assert.match(processed.source, /pow\(c_replaceBaseColor, vec3\(\s*2\.2 \/ endGamma\)\)/);
+  assert.match(WPE_ENGINE_HEADERS["common_blending.h"], /vec3 ContrastSaturationBrightness\(vec3 color, float brt, float sat, float con\)/);
 });
 
 test("unmatched #endif tolerated by WE is dropped with a diagnostic", () => {

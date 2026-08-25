@@ -278,20 +278,24 @@ test("does not compile a disabled effect dependency as an independent material s
 test("maps the allow-listed WaterWaves shader profile to a UV graph adapter", () => {
   const source = {
     general: { orthogonalprojection: { width: 320, height: 180 } },
-    objects: [{ id: "puppet", image: "models/puppet.json", size: "320 180" }],
+    objects: [{ id: "puppet", image: "models/puppet.json", size: "320 180", effects: [{ file: "effects/waterwaves/effect.json" }] }],
   };
   const waterWaveManifest = {
     assets: [{ path: "materials/base.tex", texture: { width: 320, height: 180, channelLayout: "rgba", colorSpace: "srgb", alphaMode: "straight" } }],
     dependencies: {
-      nodes: [{ id: "puppet", puppetPath: "models/puppet.mdl", materials: ["materials/base.json", "materials/effects/waterwaves.json"], compatibility: "base-layer-only" }],
+      nodes: [{ id: "puppet", puppetPath: "models/puppet.mdl", materials: ["materials/base.json", "materials/effects/waterwaves.json"], compatibility: "base-layer-only", effects: [{ index: 0, file: "effects/waterwaves/effect.json", visible: true, passes: [] }] }],
       materials: [
         { path: "materials/base.json", blendMode: "translucent", textures: [{ path: "materials/base.tex", slot: "pass0[0]" }], shaders: [{ path: "shaders/genericimage4.frag", source: "builtin", role: "layer-required" }], passes: [{ index: 0, shader: "genericimage4", blendMode: "translucent", textures: [{ path: "materials/base.tex", slot: "pass0[0]" }], combos: [] }], referencedByNodes: ["puppet"] },
         { path: "materials/effects/waterwaves.json", blendMode: "normal", textures: [], shaders: [{ path: "shaders/waterwaves.frag", source: "package", role: "layer-required" }], passes: [{ index: 0, shader: "effects/waterwaves", blendMode: "normal", textures: [], combos: [], constants: {} }], referencedByNodes: ["puppet"] },
       ],
+      effects: [{ path: "effects/waterwaves/effect.json", framebuffers: [], passes: [{ index: 0, material: "materials/effects/waterwaves.json", compose: false, binds: [] }], dependencies: [] }],
     },
   } as never;
   const graph = compileRenderGraph(parseSceneIr(source, waterWaveManifest), waterWaveManifest);
+  const raster = graph.passes.find((candidate) => candidate.nodeId === "puppet" && candidate.kind === "puppet-raster");
   const pass = graph.passes.find((candidate) => candidate.sourceShader === "effects/waterwaves");
+  assert.ok(raster?.output);
+  assert.equal(pass?.inputs[0], raster?.output);
   assert.equal(pass?.kind, "uv-displacement");
   assert.equal(pass?.supported, true);
   assert.equal(pass?.blocksNode, false);
@@ -724,6 +728,40 @@ test("compiles authored effect FBO routing with immutable previous and versioned
     [1, 2],
   );
   assert.equal(graph.diagnostics.some((diagnostic) => diagnostic.code === "RenderGraphInputMissing"), false);
+});
+
+test("admits exactly resolved engine-owned shader stages through the generic WPE path", () => {
+  const engineEffectManifest = {
+    ...manifest,
+    dependencies: {
+      ...manifest.dependencies,
+      materials: [
+        ...manifest.dependencies.materials,
+        {
+          path: "materials/effects/twirl.json", blendMode: "normal", textures: [],
+          shaders: [
+            { path: "shaders/effects/twirl.vert", source: "external", resolvedPath: "E:/we/assets/effects/twirl/shaders/shaders/effects/twirl.vert", role: "effect" },
+            { path: "shaders/effects/twirl.frag", source: "external", resolvedPath: "E:/we/assets/effects/twirl/shaders/shaders/effects/twirl.frag", role: "effect" },
+          ],
+          passes: [{ index: 0, shader: "effects/twirl", blendMode: "normal", textures: [], combos: {}, constants: {} }],
+          referencedByNodes: ["base"],
+        },
+      ],
+      effects: [{ path: "effects/twirl/effect.json", framebuffers: [], passes: [{ index: 0, material: "materials/effects/twirl.json", compose: false, binds: [] }], dependencies: [] }],
+      nodes: [{ ...manifest.dependencies.nodes[0], effects: [{ index: 0, file: "effects/twirl/effect.json", passes: [] }] }],
+    },
+  } as never;
+  const scene = parseSceneIr({
+    general: { orthogonalprojection: { width: 320, height: 180 } },
+    objects: [{ id: "base", image: "models/base.json", size: "320 180", effects: [{ file: "effects/twirl/effect.json" }] }],
+  }, engineEffectManifest);
+  const graph = compileRenderGraph(scene, engineEffectManifest);
+  const pass = graph.passes.find((candidate) => candidate.sourceShader === "effects/twirl");
+  assert.equal(pass?.kind, "wpe-shader");
+  assert.deepEqual(pass?.sourceShaderPaths, {
+    vertex: "E:/we/assets/effects/twirl/shaders/shaders/effects/twirl.vert",
+    fragment: "E:/we/assets/effects/twirl/shaders/shaders/effects/twirl.frag",
+  });
 });
 
 test("accepts only the verified tiled-LUT shader interface", () => {

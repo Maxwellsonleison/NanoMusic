@@ -108,8 +108,12 @@ test("a missing non-framebuffer sampler fails a processor effect as passthrough"
   assert.equal(wpeFailureFallback({ property: "noise" }, false), "transparent");
 });
 
-test("a missing auxiliary sampler still isolates a framebuffer-driven generator", () => {
+test("an explicitly classified overlay generator stays transparent for a missing auxiliary sampler", () => {
   assert.equal(wpeFailureFallback({ property: "textbuffer" }, true, true), "transparent");
+});
+
+test("a framebuffer-consuming processor preserves its image when an auxiliary sampler is missing", () => {
+  assert.equal(wpeFailureFallback({ property: "gradient_map" }, true, false), "passthrough");
 });
 
 test("a failed generator preserves previous at its explicit terminal composite", () => {
