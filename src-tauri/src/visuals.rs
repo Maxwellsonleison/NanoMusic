@@ -41,7 +41,11 @@ const MANIFEST_LIMIT: u64 = 1024 * 1024;
 // effects.  Their logical path is `shaders/effects/*.frag`, whereas the
 // installed engine stores them below `effects/<bundle>/shaders/`; stale
 // manifests must not keep reporting those sources as opaque builtins.
-const SCENE_MANIFEST_VERSION: u32 = 21;
+// v22 promotes `sampler2D` metadata defaults declared in package and engine
+// shader sources into ordinary texture dependencies.  Without that, effects
+// such as watercaustics and shimmer can see their engine-owned pattern/gradient
+// maps at native runtime but appear to the webview as missing auxiliary slots.
+const SCENE_MANIFEST_VERSION: u32 = 22;
 
 /// Scene preparation is normally invoked from a React effect. Development
 /// StrictMode may invoke that effect twice, so two blocking tasks can prepare
@@ -1345,6 +1349,7 @@ fn asset_kind(path: &str) -> &'static str {
 
 const SFNT_VHEA: u32 = u32::from_be_bytes(*b"vhea");
 const SFNT_HEAD: u32 = u32::from_be_bytes(*b"head");
+const SFNT_CMAP: u32 = u32::from_be_bytes(*b"cmap");
 const SFNT_CHECKSUM_MAGIC: u32 = 0xB1B0_AFBA;
 
 #[derive(Clone, Copy)]
@@ -1443,6 +1448,100 @@ fn repair_webview_vhea_version(source: &[u8]) -> Result<Option<Vec<u8>>, String>
     Ok(Some(repaired))
 }
 
+/// Conservative structural checks for the parts of an SFNT that Chromium's
+/// OTS rejects noisily.  This is not a font repairer: an invalid cmap must
+/// use the system-font fallback rather than be handed to FontFace on every
+/// scene load.  The checks only reject malformed table layout and ordering;
+/// valid fonts remain byte-for-byte untouched.
+fn validate_font_for_webview(source: &[u8]) -> Result<(), String> {
+    let records = sfnt_table_records(source)?;
+    for record in &records {
+        if record.offset % 4 != 0 {
+            return Err("SFNT 表未按四字节对齐".to_string());
+        }
+    }
+    let Some(cmap) = records.iter().find(|record| record.tag == SFNT_CMAP) else {
+        return Ok(());
+    };
+    if cmap.length < 4 {
+        return Err("cmap 表长度不足".to_string());
+    }
+    let table = &source[cmap.offset..cmap.offset + cmap.length];
+    let encoding_count = u16::from_be_bytes(table[2..4].try_into().unwrap()) as usize;
+    let records_end = 4usize
+        .checked_add(encoding_count.checked_mul(8).ok_or_else(|| "cmap 编码表溢出".to_string())?)
+        .ok_or_else(|| "cmap 编码表溢出".to_string())?;
+    if records_end > table.len() {
+        return Err("cmap 编码记录范围无效".to_string());
+    }
+    for index in 0..encoding_count {
+        let record = 4 + index * 8;
+        let offset = u32::from_be_bytes(table[record + 4..record + 8].try_into().unwrap()) as usize;
+        if offset % 2 != 0 || offset.checked_add(2).map_or(true, |end| end > table.len()) {
+            return Err("cmap 子表偏移未对齐或越界".to_string());
+        }
+        let format = u16::from_be_bytes(table[offset..offset + 2].try_into().unwrap());
+        match format {
+            // Windows BMP cmap. Its endCode sequence must be strictly sorted;
+            // duplicate/out-of-order ranges are the exact OTS failure seen in
+            // several archived Workshop fonts.
+            4 => {
+                if offset + 14 > table.len() {
+                    return Err("cmap format 4 表头不完整".to_string());
+                }
+                let length = u16::from_be_bytes(table[offset + 2..offset + 4].try_into().unwrap()) as usize;
+                let end = offset.checked_add(length).ok_or_else(|| "cmap format 4 长度溢出".to_string())?;
+                if length < 16 || end > table.len() {
+                    return Err("cmap format 4 范围无效".to_string());
+                }
+                let seg_count_x2 = u16::from_be_bytes(table[offset + 6..offset + 8].try_into().unwrap()) as usize;
+                if seg_count_x2 == 0 || seg_count_x2 % 2 != 0 {
+                    return Err("cmap format 4 段数无效".to_string());
+                }
+                let seg_count = seg_count_x2 / 2;
+                let end_codes = offset + 14;
+                if end_codes + seg_count * 2 + 2 > end {
+                    return Err("cmap format 4 endCode 范围无效".to_string());
+                }
+                let mut previous = None;
+                for segment in 0..seg_count {
+                    let begin = end_codes + segment * 2;
+                    let value = u16::from_be_bytes(table[begin..begin + 2].try_into().unwrap());
+                    if previous.is_some_and(|last| value <= last) {
+                        return Err("cmap endCode 未严格递增".to_string());
+                    }
+                    previous = Some(value);
+                }
+            }
+            // Full-Unicode cmap formats: each group is (start, end, glyph)
+            // and must be ordered without overlaps.
+            12 | 13 => {
+                if offset + 16 > table.len() {
+                    return Err("cmap 扩展表头不完整".to_string());
+                }
+                let length = u32::from_be_bytes(table[offset + 4..offset + 8].try_into().unwrap()) as usize;
+                let end = offset.checked_add(length).ok_or_else(|| "cmap 扩展表长度溢出".to_string())?;
+                let groups = u32::from_be_bytes(table[offset + 12..offset + 16].try_into().unwrap()) as usize;
+                if length < 16 || end > table.len() || offset + 16 + groups.saturating_mul(12) > end {
+                    return Err("cmap 扩展表范围无效".to_string());
+                }
+                let mut previous_end = None;
+                for group in 0..groups {
+                    let begin = offset + 16 + group * 12;
+                    let start = u32::from_be_bytes(table[begin..begin + 4].try_into().unwrap());
+                    let last = u32::from_be_bytes(table[begin + 4..begin + 8].try_into().unwrap());
+                    if start > last || previous_end.is_some_and(|previous| start <= previous) {
+                        return Err("cmap 扩展范围重叠或无序".to_string());
+                    }
+                    previous_end = Some(last);
+                }
+            }
+            _ => {}
+        }
+    }
+    Ok(())
+}
+
 /// Returns a cache-relative repaired font when necessary and whether the
 /// browser is allowed to load it. The original source remains immutable.
 fn prepare_font_for_webview(
@@ -1489,6 +1588,15 @@ fn prepare_font_for_webview(
             return (None, false);
         }
     };
+    let candidate = repaired.as_deref().unwrap_or(&bytes);
+    if let Err(error) = validate_font_for_webview(candidate) {
+        diagnostics.push(SceneDiagnostic {
+            code: "TextFontFallback".to_string(),
+            severity: "warning".to_string(),
+            message: format!("字体 {logical_path} 的 cmap/SFNT 布局不兼容 Chromium（{error}）；已使用系统字体回退。"),
+        });
+        return (None, false);
+    }
     let Some(repaired) = repaired else {
         return (None, true);
     };
@@ -1753,10 +1861,82 @@ fn cache_external_tex(
     })
 }
 
-fn referenced_texture_paths(dependencies: &SceneDependencies) -> Vec<(String, Vec<String>)> {
+/// Returns whether an authored texture spelling denotes Wallpaper Engine's
+/// runtime-only image/composelayer output.  These targets are produced by the
+/// render graph at frame time; they are deliberately not package or engine
+/// assets and must never be reported as a missing file.
+fn is_runtime_composite_texture_path(value: &str) -> bool {
+    let normalized = value.replace('\\', "/").to_ascii_lowercase();
+    let name = normalized
+        .strip_prefix("materials/")
+        .unwrap_or(&normalized);
+    name.starts_with("_rt_imagelayercomposite_") && name.ends_with("_a.tex")
+}
+
+/// Canonicalize the small, declarative `default` value attached to a WPE
+/// sampler declaration.  Defaults are Engine material resources, not paths
+/// relative to a Workshop package.  Reject anything that could escape the
+/// approved asset roots before it reaches the external resolver.
+fn shader_default_texture_path(value: &str) -> Option<String> {
+    let value = value.replace('\\', "/");
+    let value = value.trim().trim_start_matches("./");
+    if value.is_empty()
+        || value.starts_with('/')
+        || value.contains(':')
+        || value.split('/').any(|part| part.is_empty() || part == "." || part == "..")
+    {
+        return None;
+    }
+    let mut path = if value.to_ascii_lowercase().starts_with("materials/") {
+        value.to_string()
+    } else {
+        format!("materials/{value}")
+    };
+    if Path::new(&path).extension().is_none() {
+        path.push_str(".tex");
+    }
+    (asset_kind(&path) == "texture").then_some(path)
+}
+
+/// Harvest sampler metadata defaults from the already approved shader source.
+/// Wallpaper Engine stores these as a JSON comment immediately after the
+/// declaration, for example:
+/// `uniform sampler2D g_Texture2; // {"default":"pattern/voronoi_local"}`.
+/// The shader remains authoritative: material/effect JSON can intentionally
+/// omit an override and rely on this Engine-owned default.
+fn shader_default_texture_paths(root: &Path, dependencies: &SceneDependencies) -> Vec<(String, String, String)> {
+    let mut values = Vec::new();
+    for material in &dependencies.materials {
+        for shader in &material.shaders {
+            let source_path = match shader.source.as_str() {
+                "package" => safe_output_path(root, &shader.path).ok(),
+                "external" => shader.resolved_path.as_ref().map(PathBuf::from),
+                _ => None,
+            };
+            let Some(source_path) = source_path else { continue };
+            let Ok(source) = fs::read_to_string(source_path) else { continue };
+            for line in source.lines() {
+                if !line.contains("uniform") || !line.contains("sampler2D") {
+                    continue;
+                }
+                let Some((_, comment)) = line.split_once("//") else { continue };
+                let Ok(metadata) = serde_json::from_str::<Value>(comment.trim()) else { continue };
+                let Some(default) = metadata.get("default").and_then(Value::as_str) else { continue };
+                let Some(path) = shader_default_texture_path(default) else { continue };
+                values.push((path, shader.path.clone(), default.to_string()));
+            }
+        }
+    }
+    values
+}
+
+fn referenced_texture_paths(root: &Path, dependencies: &SceneDependencies) -> Vec<(String, Vec<String>)> {
     let mut values: Vec<(String, Vec<String>)> = Vec::new();
     let mut push = |value: &str, role: &str| {
         let value = value.replace('\\', "/");
+        if is_runtime_composite_texture_path(&value) {
+            return;
+        }
         if let Some((_, roles)) = values
             .iter_mut()
             .find(|(existing, _)| existing.eq_ignore_ascii_case(&value))
@@ -1796,6 +1976,12 @@ fn referenced_texture_paths(dependencies: &SceneDependencies) -> Vec<(String, Ve
                 }
             }
         }
+    }
+    for (path, shader, default) in shader_default_texture_paths(root, dependencies) {
+        push(
+            &path,
+            &format!("shader-default:{shader}:{default}"),
+        );
     }
     values
 }
@@ -2895,7 +3081,7 @@ fn build_scene_manifest(
         asset_roots,
     );
     let mut asset_resolutions = Vec::new();
-    for (path, roles) in referenced_texture_paths(&dependencies) {
+    for (path, roles) in referenced_texture_paths(root, &dependencies) {
         if let Some(asset) = assets
             .iter()
             .find(|asset| asset.path.eq_ignore_ascii_case(&path))
@@ -3728,6 +3914,20 @@ mod tests {
         assert!(resolve_external_asset(&roots, r"C:\\outside.tex").is_none());
         fs::remove_dir_all(first).unwrap();
         fs::remove_dir_all(second).unwrap();
+    }
+
+    #[test]
+    fn shader_sampler_defaults_are_confined_and_canonicalized_as_engine_materials() {
+        assert_eq!(
+            shader_default_texture_path("pattern/voronoi_local"),
+            Some("materials/pattern/voronoi_local.tex".to_string())
+        );
+        assert_eq!(
+            shader_default_texture_path("materials/gradient/gradient_ferro_fluid.tex"),
+            Some("materials/gradient/gradient_ferro_fluid.tex".to_string())
+        );
+        assert_eq!(shader_default_texture_path("../outside"), None);
+        assert_eq!(shader_default_texture_path(r"C:\\outside"), None);
     }
 
     #[test]

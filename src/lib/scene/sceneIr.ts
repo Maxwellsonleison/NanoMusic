@@ -208,6 +208,9 @@ export type ImageNodeIR = {
   position: RuntimeProperty<[number, number, number]>;
   scale: RuntimeProperty<[number, number, number]>;
   rotation: RuntimeProperty<[number, number, number]>;
+  /** Object parallax plane (depth, optional authored offset).  This stays in
+   * editor/design coordinates; the runtime owns the camera projection. */
+  parallaxDepth: [number, number];
   opacity: RuntimeProperty<number>;
   color: RuntimeProperty<[number, number, number]>;
   brightness: RuntimeProperty<number>;
@@ -234,6 +237,16 @@ export type ImageNodeIR = {
   puppetPath?: string;
   /** Named MDAT anchor on the parent Puppet, when the Scene object is attached. */
   puppetAttachment?: string;
+  /**
+   * Top-left offset of the cropped image model within its authoring canvas.
+   * The Scene object's authored origin already places the cropped model, so
+   * this remains canvas/UV metadata and must not be applied as another local
+   * translation. An MDL Puppet carries its crop placement in its vertices.
+   */
+  modelCropOffset?: [number, number];
+  /** The package texture model derives its visible TEX window from node size. */
+  modelAutosize?: boolean;
+  /** Crop metadata retained for Puppet diagnostics. */
   puppetCropOffset?: [number, number];
   puppetAnimationLayers?: PuppetAnimationLayerIR[];
   rasterText?: {
@@ -308,6 +321,9 @@ export type ParticleNodeIR = {
   position: RuntimeProperty<[number, number, number]>;
   scale: RuntimeProperty<[number, number, number]>;
   rotation: RuntimeProperty<[number, number, number]>;
+  /** Object parallax plane (depth, optional authored offset).  This stays in
+   * editor/design coordinates; the runtime owns the camera projection. */
+  parallaxDepth: [number, number];
   zIndex: number;
   presetPath: string;
   textureId?: string;
@@ -339,10 +355,20 @@ export type GroupNodeIR = {
   id: string;
   name?: string;
   parentId?: string;
+  /**
+   * A transform-only Scene object may itself be attached to a Puppet bone.
+   * Its children then inherit the animated bone transform through the normal
+   * scene hierarchy.  Keeping this on groups is essential for facial feature
+   * and accessory groups authored below a character Puppet.
+   */
+  puppetAttachment?: string;
   visible: RuntimeProperty<boolean>;
   position: RuntimeProperty<[number, number, number]>;
   scale: RuntimeProperty<[number, number, number]>;
   rotation: RuntimeProperty<[number, number, number]>;
+  /** See ImageNodeIR.parallaxDepth. Groups may carry a shared depth plane
+   * for several Puppet-attached facial details. */
+  parallaxDepth: [number, number];
   zIndex: number;
 };
 export type AudioNodeIR = {
@@ -388,6 +414,15 @@ export type SceneParticleEnvironmentIR = {
   windDirection: RuntimeProperty<[number, number, number]>;
   windStrength: RuntimeProperty<number>;
 };
+/** Scene-level camera parallax contract from Wallpaper Engine's `general`.
+ * The properties remain dynamic: user sliders and SceneScript bindings are
+ * evaluated by the runtime rather than accidentally frozen during parsing. */
+export type SceneCameraParallaxIR = {
+  enabled: RuntimeProperty<boolean>;
+  amount: RuntimeProperty<number>;
+  delay: RuntimeProperty<number>;
+  mouseInfluence: RuntimeProperty<number>;
+};
 export type EvaluatedSceneParticleEnvironment = {
   gravity: [number, number, number];
   wind: [number, number, number];
@@ -400,6 +435,7 @@ export type SceneIR = {
   /** `general.ambientcolor`: a material-lighting input, not a clear colour. */
   ambientColor: [number, number, number];
   particleEnvironment: SceneParticleEnvironmentIR;
+  cameraParallax: SceneCameraParallaxIR;
   primaryLayerId?: string;
   nodes: SceneNodeIR[];
   lights: LightNodeIR[];
@@ -2020,6 +2056,10 @@ export function parseSceneIr(
         gravityDirection: { kind: "constant", value: [0, -1, 0] }, gravityStrength: { kind: "constant", value: 0 },
         windEnabled: { kind: "constant", value: false }, windDirection: { kind: "constant", value: [0, 0, 0] }, windStrength: { kind: "constant", value: 0 },
       },
+      cameraParallax: {
+        enabled: { kind: "constant", value: false }, amount: { kind: "constant", value: 0 },
+        delay: { kind: "constant", value: 0 }, mouseInfluence: { kind: "constant", value: 0 },
+      },
       nodes: [], lights: [], diagnostics: [{ code: "SceneRootInvalid", severity: "error", message: "Scene root is not an object." }], scriptInventory, userProperties, userPropertyValues,
     };
   }
@@ -2051,6 +2091,12 @@ export function parseSceneIr(
     windEnabled: runtimeProperty(general.windenabled, false, (value, fallback) => typeof value === "boolean" ? value : fallback),
     windDirection: runtimeProperty(general.winddirection, [0, 0, 0], vec3),
     windStrength: runtimeProperty(general.windstrength, 0, (value, fallback) => Math.max(-10_000, Math.min(10_000, finite(value, fallback)))),
+  };
+  const cameraParallax: SceneCameraParallaxIR = {
+    enabled: runtimeProperty(general.cameraparallax, false, (value, fallback) => typeof value === "boolean" ? value : fallback),
+    amount: runtimeProperty(general.cameraparallaxamount, 0, finite),
+    delay: runtimeProperty(general.cameraparallaxdelay, 0, finite),
+    mouseInfluence: runtimeProperty(general.cameraparallaxmouseinfluence, 0, finite),
   };
   const dependencyByNode = new Map(manifest?.dependencies.nodes.map((node) => [node.id, node]) ?? []);
   const materialByPath = new Map(manifest?.dependencies.materials.map((material) => [material.path.toLocaleLowerCase(), material]) ?? []);
@@ -2195,6 +2241,7 @@ export function parseSceneIr(
         position: runtimeProperty(object.position ?? object.origin, vec3(object.origin ?? object.position, parentId ? [0, 0, 0] : [designSize[0] / 2, designSize[1], 0]), vec3),
         scale: runtimeProperty(object.scale, [1, 1, 1], vec3),
         rotation: runtimeProperty(object.angles ?? object.rotation, [0, 0, 0], vec3),
+        parallaxDepth: vec2(object.parallaxDepth, [0, 0]),
         zIndex: index,
         presetPath,
         textureId,
@@ -2238,10 +2285,14 @@ export function parseSceneIr(
         id,
         name,
         parentId,
+        puppetAttachment: typeof object.attachment === "string" && object.attachment.trim().length > 0
+          ? object.attachment.trim()
+          : undefined,
         visible: runtimeProperty(object.visible, true, (value, fallback) => typeof value === "boolean" ? value : fallback),
         position: runtimeProperty(object.position ?? object.origin, origin, vec3),
         scale: runtimeProperty(object.scale, [1, 1, 1], vec3),
         rotation: runtimeProperty(object.angles ?? object.rotation, [0, 0, 0], vec3),
+        parallaxDepth: vec2(object.parallaxDepth, [0, 0]),
         opacity: runtimeProperty(object.alpha ?? object.opacity, 1, (value, fallback) => finite(value, fallback)),
         color: runtimeProperty(object.color, [1, 1, 1], vec3),
         brightness: runtimeProperty(object.brightness, 1, (value, fallback) => finite(value, fallback)),
@@ -2300,10 +2351,14 @@ export function parseSceneIr(
         id,
         name,
         parentId,
+        puppetAttachment: typeof object.attachment === "string" && object.attachment.trim().length > 0
+          ? object.attachment.trim()
+          : undefined,
         visible: runtimeProperty(object.visible, true, (value, fallback) => typeof value === "boolean" ? value : fallback),
         position: runtimeProperty(object.position ?? object.origin, vec3(object.origin ?? object.position, [0, 0, 0]), vec3),
         scale: runtimeProperty(object.scale, [1, 1, 1], vec3),
         rotation: runtimeProperty(object.angles ?? object.rotation, [0, 0, 0], vec3),
+        parallaxDepth: vec2(object.parallaxDepth, [0, 0]),
         zIndex: index,
       };
     }
@@ -2525,6 +2580,7 @@ export function parseSceneIr(
       position: runtimeProperty(object.position ?? object.origin, origin, vec3),
       scale: runtimeProperty(object.scale, [1, 1, 1], vec3),
       rotation: runtimeProperty(object.angles ?? object.rotation, [0, 0, 0], vec3),
+      parallaxDepth: vec2(object.parallaxDepth, [0, 0]),
       opacity: runtimeProperty(object.alpha ?? object.opacity, 1, (value, fallback) => finite(value, fallback)),
       color: runtimeProperty(object.color, [1, 1, 1], vec3),
       brightness: runtimeProperty(object.brightness, 1, (value, fallback) => finite(value, fallback)),
@@ -2540,7 +2596,9 @@ export function parseSceneIr(
       puppetSequence,
       puppetPath: dependency?.puppetPath,
       puppetAttachment: typeof object.attachment === "string" && object.attachment.length > 0 ? object.attachment : undefined,
-      puppetCropOffset: dependency?.cropOffset,
+      modelCropOffset: dependency?.cropOffset,
+      modelAutosize: dependency?.model?.autosize === true,
+      puppetCropOffset: dependency?.puppetPath ? dependency.cropOffset : undefined,
       puppetAnimationLayers: parsedPuppetLayers,
     };
   });
@@ -2669,6 +2727,7 @@ export function parseSceneIr(
         position: { kind: "constant", value: [0, 0, 0] },
         scale: { kind: "constant", value: [1, 1, 1] },
         rotation: { kind: "constant", value: [0, 0, 0] },
+        parallaxDepth: [0, 0],
         zIndex: parent.zIndex + (childIndex + 1) / 1_000,
         presetPath: childPath,
         textureId,
@@ -2715,7 +2774,7 @@ export function parseSceneIr(
     const area = Math.max(0, node.size[0]) * Math.max(0, node.size[1]);
     return !best || area > best.area ? { id: node.id, area } : best;
   }, undefined)?.id;
-  return { version: typeof source.version === "number" ? source.version : undefined, designSize, clearColor, ambientColor, particleEnvironment, primaryLayerId, nodes: expandedNodes, lights, diagnostics, scriptInventory, userProperties, userPropertyValues };
+  return { version: typeof source.version === "number" ? source.version : undefined, designSize, clearColor, ambientColor, particleEnvironment, cameraParallax, primaryLayerId, nodes: expandedNodes, lights, diagnostics, scriptInventory, userProperties, userPropertyValues };
 }
 
 export function isBuiltinEffectEnabled(effect: BuiltinEffectIR, userPropertyValues: Readonly<Record<string, unknown>>) {

@@ -287,7 +287,7 @@ void main() {
   gl_FragColor = albedo;
 }`;
   const hueProcessed = processWpeShader(hueShift, { stage: "fragment" });
-  assert.match(hueProcessed.source, /albedo\.rgb = mix\(albedo\.rgb, newAlbedo, mask\)/);
+  assert.match(hueProcessed.source, /albedo\.rgb = mix\(albedo\.rgb,\s*newAlbedo,\s*vec3\(mask\)\)/);
 
   const gaussianVertex = `
 varying vec4 v_TexCoord;
@@ -544,6 +544,26 @@ void main() {
   assert.match(processed.source, /left\[int\(i\)\]/);
 });
 
+test("packed WPE audio spectra, legacy clamp order, and vector literal broadcasts lower to ES", () => {
+  const source = `uniform float g_AudioSpectrum64Left[64];
+varying float i_DCorrectingFactor;
+vec4 Src(float x) { return vec4(x); }
+float sample(float barID) {
+  return clamp(0., 1., g_AudioSpectrum64Left[barID / 4][barID % 4]);
+}
+void main() {
+  i_DCorrectingFactor = 1;
+  vec4 orig = vec4(1.0);
+  vec4 blur = (Src(0) + 2 * orig) / 16;
+  gl_FragColor = blur * sample(0.0);
+}`;
+  const processed = processWpeShader(source, { stage: "fragment" });
+  assert.match(processed.source, /g_AudioSpectrum64Left\[int\(barID\)\]/);
+  assert.match(processed.source, /clamp\(g_AudioSpectrum64Left\[int\(barID\)\], 0\., 1\.\)/);
+  assert.match(processed.source, /i_DCorrectingFactor = 1\.0;/);
+  assert.match(processed.source, /vec4 blur = \(Src\(0\.0\) \+ 2\.0 \* orig\) \/ 16\.0;/);
+});
+
 test("shared blending ABI and vector pow scalar broadcasts cover colour grades", () => {
   const source = `uniform vec3 c_replaceBaseColor;
 uniform float endGamma;
@@ -554,6 +574,53 @@ void main() {
   const processed = processWpeShader(source, { stage: "fragment" });
   assert.match(processed.source, /pow\(c_replaceBaseColor, vec3\(\s*2\.2 \/ endGamma\)\)/);
   assert.match(WPE_ENGINE_HEADERS["common_blending.h"], /vec3 ContrastSaturationBrightness\(vec3 color, float brt, float sat, float con\)/);
+});
+
+test("desktop scalar broadcasts in vector mix/min/max lower to WebGL overloads", () => {
+  const source = `uniform vec4 u_userNewColor;
+void main() {
+  vec4 col = vec4(0.5);
+  float signedDistance = 1.0;
+  vec3 albedo = vec3(0.2);
+  col = mix(u_userNewColor, col, step(0.0, signedDistance));
+  gl_FragColor = vec4(max(0.0, albedo), 1.0);
+}`;
+  const processed = processWpeShader(source, { stage: "fragment" });
+  assert.match(processed.source, /mix\(u_userNewColor,\s*col,\s*vec4\(step\(0\.0,\s*signedDistance\)\)\)/);
+  assert.match(processed.source, /max\(vec3\(0\.0\),\s*albedo\)/);
+});
+
+test("desktop scalar sampler masks and helper-local scalar mixes remain scalar", () => {
+  const source = `uniform sampler2D g_Texture1;
+vec3 base = vec3(0.0);
+float BlendTransparency(float base, float transparency, float opacity) {
+  return mix(base, transparency, opacity);
+}
+void main() {
+  vec2 uv = vec2(0.5);
+  float mask = texSample2D(g_Texture1, uv);
+  gl_FragColor = vec4(BlendTransparency(mask, 1.0, 0.5));
+}`;
+  const processed = processWpeShader(source, { stage: "fragment" });
+  assert.match(processed.source, /float mask = texSample2D\(g_Texture1, uv\)\.r;/);
+  assert.match(processed.source, /return mix\(base, transparency, opacity\);/);
+  assert.doesNotMatch(processed.source, /mix\(base, transparency, vec3\(opacity\)\)/);
+});
+
+test("mixed-width desktop colour mixes honour helper-local vectors and return widths", () => {
+  const source = `uniform vec3 u_userNewColor;
+vec3 drawScene(float distance) {
+  vec4 col = vec4(0.0);
+  col = vec4(mix(u_userNewColor, col, step(0.0, distance)), 1.0);
+  return col;
+}
+void main() {
+  vec3 col = drawScene(1.0);
+  gl_FragColor = vec4(col, 1.0);
+}`;
+  const processed = processWpeShader(source, { stage: "fragment" });
+  assert.match(processed.source, /mix\(u_userNewColor,\s*col\.rgb,\s*vec3\(step\(0\.0,\s*distance\)\)\)/);
+  assert.match(processed.source, /return col\.rgb;/);
 });
 
 test("unmatched #endif tolerated by WE is dropped with a diagnostic", () => {

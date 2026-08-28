@@ -3,8 +3,12 @@ import test from "node:test";
 
 import { genericImage2PuppetSurfaceBasis, inspectPuppetTrackTimeline, PUPPET_ATLAS_FLIP_Y, parsePuppetModel, samplePuppetTrack, samplePuppetTrackFrames } from "../src/lib/scene/scenePuppet.ts";
 import type { PuppetModel } from "../src/lib/scene/scenePuppet.ts";
-import { advancePuppetLayerClock, calculatePuppetLayerBlendWeights, composePuppetAttachmentLocal, createPuppetBindPose, puppetEulerToQuaternion, setPuppetLayerClockPlayback } from "../src/lib/scene/scenePuppetPose.ts";
+import { advancePuppetLayerClock, calculatePuppetLayerBlendWeights, composePuppetAttachmentLocal, createPuppetBindPose, puppetEulerToQuaternion, resolvePuppetAttachmentLocal, setPuppetLayerClockPlayback } from "../src/lib/scene/scenePuppetPose.ts";
 import * as THREE from "three";
+
+function matrixMaxDelta(left: THREE.Matrix4, right: THREE.Matrix4) {
+  return Math.max(...left.elements.map((value, index) => Math.abs(value - right.elements[index]!)));
+}
 
 test("genericimage2 keeps Wallpaper Engine's canonical skinned Puppet surface basis", () => {
   assert.deepEqual(genericImage2PuppetSurfaceBasis(), { normal: [0, 0, 1], tangent: [1, 0, 0], bitangentSign: 1 });
@@ -539,6 +543,63 @@ test("composes an MDAT attachment with the complete authored child transform", (
   // would incorrectly produce (100, 50).
   assert.ok(position.distanceTo(new THREE.Vector3(108, 70, 0)) < 1e-5);
   assert.ok(scale.distanceTo(new THREE.Vector3(6, 8, 1)) < 1e-5);
+});
+
+test("keeps eye and nose authored relations invariant while their head bone moves", () => {
+  const bodyScene = new THREE.Matrix4().makeTranslation(2505, 1103, 0);
+  const mdat = new THREE.Matrix4().makeTranslation(-270.358, -16.0115, 0);
+  const headGroupAuthored = new THREE.Matrix4().makeTranslation(130, -443.156, 0);
+  const eyeAuthored = new THREE.Matrix4().makeTranslation(269.04883, 395.62219, 0);
+  const noseAuthored = new THREE.Matrix4().makeTranslation(355.00464, 369.745, 0);
+  const expectedEyeBelowAnchor = headGroupAuthored.clone().multiply(eyeAuthored);
+  const expectedNoseBelowAnchor = headGroupAuthored.clone().multiply(noseAuthored);
+
+  const poses = [
+    new THREE.Matrix4().makeTranslation(122.4229, 597.611, 0),
+    new THREE.Matrix4().compose(
+      new THREE.Vector3(190.2018, 596.5669, 0),
+      new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), 0.08),
+      new THREE.Vector3(1, 1, 1),
+    ),
+  ];
+  const eyeWorldPositions: THREE.Vector3[] = [];
+
+  for (const headPose of poses) {
+    const groupResolved = resolvePuppetAttachmentLocal(headPose, mdat, headGroupAuthored);
+    const anchorWorld = bodyScene.clone().multiply(headPose).multiply(mdat);
+    const eyeWorld = bodyScene.clone().multiply(groupResolved).multiply(eyeAuthored);
+    const noseWorld = bodyScene.clone().multiply(groupResolved).multiply(noseAuthored);
+    const eyeBelowAnchor = anchorWorld.clone().invert().multiply(eyeWorld);
+    const noseBelowAnchor = anchorWorld.clone().invert().multiply(noseWorld);
+    assert.ok(matrixMaxDelta(eyeBelowAnchor, expectedEyeBelowAnchor) < 1e-5);
+    assert.ok(matrixMaxDelta(noseBelowAnchor, expectedNoseBelowAnchor) < 1e-5);
+    eyeWorldPositions.push(new THREE.Vector3().setFromMatrixPosition(eyeWorld));
+  }
+
+  assert.ok(eyeWorldPositions[0]!.distanceTo(eyeWorldPositions[1]!) > 1, "the attachment follows the animated head pose");
+});
+
+test("composes nested Puppet attachment parent chains without reusing an attached local matrix", () => {
+  const bodyHeadPose = new THREE.Matrix4().makeTranslation(122, 598, 0);
+  const bodyMdat = new THREE.Matrix4().makeTranslation(-270, -16, 0);
+  const hairAuthored = new THREE.Matrix4().makeTranslation(-1515, -940, 0);
+  const hairResolved = resolvePuppetAttachmentLocal(bodyHeadPose, bodyMdat, hairAuthored);
+
+  const hairBonePose = new THREE.Matrix4().makeTranslation(1256, 970, 0);
+  const hairMdat = new THREE.Matrix4().makeTranslation(-191, 122, 0);
+  const ornamentAuthored = new THREE.Matrix4().makeTranslation(84, -145, 0);
+  const ornamentBelowHair = resolvePuppetAttachmentLocal(hairBonePose, hairMdat, ornamentAuthored);
+  const actual = hairResolved.clone().multiply(ornamentBelowHair);
+  const expected = bodyHeadPose.clone()
+    .multiply(bodyMdat)
+    .multiply(hairAuthored)
+    .multiply(hairBonePose)
+    .multiply(hairMdat)
+    .multiply(ornamentAuthored);
+
+  assert.ok(matrixMaxDelta(actual, expected) < 1e-5);
+  const repeated = resolvePuppetAttachmentLocal(bodyHeadPose, bodyMdat, hairAuthored);
+  assert.ok(matrixMaxDelta(repeated, hairResolved) < 1e-5, "a later frame starts from authored local state, not last frame's attached state");
 });
 
 test("advances Puppet animation clocks independently from the Scene clock", () => {

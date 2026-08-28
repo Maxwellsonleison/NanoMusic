@@ -3,6 +3,7 @@ import { evaluateProperty, materialConstantRuntimeProperty } from "./sceneIr.ts"
 import type { BuiltinEffectIR, ImageNodeIR, ParticleNodeIR, RuntimeProperty, SceneCompositeNodeIR, SceneDiagnostic, SceneIR, SolidLayerNodeIR, UnsupportedNodeIR } from "./sceneIr";
 import { isSupportedSceneImageBlendMode } from "./sceneImageBlend.ts";
 import { requiresSceneColorConversion, sceneColorConversionConstants } from "./sceneColorBoundary.ts";
+import { wpeAutosizeUvWindow } from "./sceneTextureUv.ts";
 
 export type RenderColorSpace = "srgb" | "linear" | "data";
 export type RenderResourceIR = {
@@ -59,6 +60,19 @@ export type RenderPassIR = {
   target?: string;
   input?: string;
   feedback?: "ping-pong";
+  /**
+   * Named source used by a terminal WPE material draw. Final-composite may
+   * carry other liveness-only inputs, so this must never be inferred from an
+   * input position.
+   */
+  terminalLayerInput?: string;
+  /**
+   * Immutable Puppet base atlas retained through final composition. The graph
+   * backend may draw this atlas with the animated MDL mesh when image-domain
+   * effects have not been materialized on the Puppet yet. Keeping it in
+   * `inputs` makes its lifetime visible to resource-slot allocation.
+   */
+  baseLayerInput?: string;
   sourceMaterialPath?: string;
   sourceEffectPath?: string;
   effectInstanceIndex?: number;
@@ -158,6 +172,14 @@ export function insertSceneColorConversions(
           supported: true, diagnosticIds: [],
         });
         pass.inputs[inputIndex] = output;
+        // These named inputs are consumed by backend material paths after
+        // slot allocation.  Keep them pointing at the materialized edge,
+        // rather than at the pre-conversion resource that is no longer a
+        // declared live input of the pass.  Otherwise a final Puppet draw can
+        // accidentally fall back to a recycled target exactly when a colour
+        // conversion is introduced on its base or terminal image source.
+        if (pass.terminalLayerInput === inputId) pass.terminalLayerInput = output;
+        if (pass.baseLayerInput === inputId) pass.baseLayerInput = output;
       }
     }
     withConverts.push(pass);
@@ -170,6 +192,18 @@ const textureUvScale = (texture: NonNullable<SceneManifest["assets"]>[number]["t
   const physicalHeight = texture.storageHeight || texture.height;
   if (physicalWidth <= 0 || physicalHeight <= 0) return undefined;
   return [texture.width / physicalWidth, texture.height / physicalHeight];
+};
+const nodeBaseTextureUvScale = (
+  node: ImageNodeIR,
+  texture: NonNullable<SceneManifest["assets"]>[number]["texture"],
+): [number, number] | undefined => {
+  if (!texture) return undefined;
+  return wpeAutosizeUvWindow(
+    node.size,
+    [texture.width, texture.height],
+    [texture.storageWidth || texture.width, texture.storageHeight || texture.height],
+    node.modelAutosize === true,
+  ).scale;
 };
 const resourceId = (nodeId: string, stage: string) => `node:${nodeId}:${stage}`;
 
@@ -210,8 +244,17 @@ function effectVisibility(value: unknown): RuntimeProperty<boolean> | "off" | un
   return record.value === false ? "off" : undefined;
 }
 
-const samplerIndex = (slot: string, fallback: number) => {
-  const match = /\[(\d+)\]$/.exec(slot);
+/**
+ * Material descriptors use both `g_Texture3` and `effect0:pass1[3]` for the
+ * very same ABI slot.  Treating only the bracket spelling as indexed makes a
+ * user/effect override append a second sampler instead of replacing the
+ * authored one.  The renderer then binds whichever duplicate happens to be
+ * found first, which is especially harmful for masks, normals and shimmer
+ * maps.  Keep this normalization in the compiler so every backend receives a
+ * single unambiguous sampler contract.
+ */
+export const samplerIndex = (slot: string, fallback: number) => {
+  const match = /(?:g_Texture|\[)(\d+)\]?$/i.exec(slot.trim());
   return match ? Number(match[1]) : fallback;
 };
 
@@ -517,7 +560,16 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest): Re
   // for SceneColor.  Keep the historical `virtual-text` suffix so existing
   // text-buffer resource IDs remain stable.
   const virtualTextResources = new Map<string, string>();
+  // A `composelayer` uses the identical authored _rt spelling, but it denotes
+  // the graph-owned result of its scene-capture pass.  Point consumers at the
+  // capture output instead of attempting to load a nonexistent package file.
+  const virtualCompositeResources = new Map<string, string>();
   for (const node of scene.nodes) {
+    if (node.kind === "scene-composite") {
+      const textureId = `materials/_rt_imageLayerComposite_${node.id}_a.tex`;
+      virtualCompositeResources.set(textureId.toLowerCase(), resourceId(node.id, "base"));
+      continue;
+    }
     if (node.kind !== "image") continue;
     const textureId = `materials/_rt_imageLayerComposite_${node.id}_a.tex`;
     const id = resourceId(node.id, "virtual-text");
@@ -634,10 +686,12 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest): Re
               ? "data"
               : colorSpace(sourcePass.colorSpace ?? samplerTexture?.colorSpace, samplerTexture?.channelLayout),
             alphaMode: samplerTexture?.alphaMode ?? "straight",
-            uvScale: textureUvScale(samplerTexture),
+            uvScale: samplerIndex === 0
+              ? nodeBaseTextureUvScale(node, samplerTexture)
+              : textureUvScale(samplerTexture),
           };
         })
-        : [{ name: "g_Texture0", textureId: node.textureId, colorSpace: sourceColorSpace, alphaMode: texture?.alphaMode ?? "straight", uvScale: textureUvScale(texture) }];
+        : [{ name: "g_Texture0", textureId: node.textureId, colorSpace: sourceColorSpace, alphaMode: texture?.alphaMode ?? "straight", uvScale: nodeBaseTextureUvScale(node, texture) }];
       // The image file may be sRGB-encoded, but sampling an sRGB GPU texture
       // produces linear values. The resource therefore advertises the sampled
       // contract while its sampler keeps the authored storage declaration.
@@ -709,14 +763,16 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest): Re
      * otherwise the exact branch remains inspectable and the last verified
      * node-local image continues to the next optional Effect. */
     const effectMaterialPaths = new Set<string>();
-    // MDL Puppets use sparse atlases. Effects must consume the *deformed mesh*
-    // raster rather than that atlas, otherwise transparent atlas cells leak as
-    // moving rectangles and independently animated limbs no longer move as a
-    // coherent character.  Keep this as an explicit graph pass, not a legacy
-    // material callback or a per-effect exception.
+    // MDL Puppets use sparse atlases.  Every Puppet node must first be
+    // rasterized through its *current deformed mesh* -- not merely Puppets
+    // which declare an Effect dependency.  A node without an Effect can still
+    // be an attachment (eyes, facial parts, accessories) with its own pose or
+    // blink animation.  Passing that atlas to final-composite as a normal
+    // quad drops the model-local transform and leaves those parts displaced.
+    // Keep this as an explicit graph pass, not a legacy material callback or
+    // a per-effect exception.
     const requiresPuppetRaster = node.kind === "image"
-      && Boolean(node.puppetPath)
-      && (dependency?.effects?.length ?? 0) > 0;
+      && Boolean(node.puppetPath);
     if (requiresPuppetRaster) {
       const output = resourceId(node.id, `puppet-raster-${passes.length}`);
       addResource({ id: output, kind: "temporary", width, height, colorSpace: workingColorSpace, alphaMode: "straight" });
@@ -901,7 +957,8 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest): Re
             return {
               name: sampler.slot || `g_Texture${index}`,
               textureId: sampler.path,
-              resourceId: virtualTextResources.get(sampler.path.toLowerCase()),
+              resourceId: virtualTextResources.get(sampler.path.toLowerCase())
+                ?? virtualCompositeResources.get(sampler.path.toLowerCase()),
               colorSpace: colorSpace(materialPass?.colorSpace ?? samplerTexture?.colorSpace, samplerTexture?.channelLayout),
               alphaMode: samplerTexture?.alphaMode ?? "straight",
               uvScale: textureUvScale(samplerTexture),
@@ -1039,7 +1096,8 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest): Re
           return {
             name: sampler.slot || `g_Texture${index}`,
             textureId: sampler.path,
-            resourceId: virtualTextResources.get(sampler.path.toLowerCase()),
+            resourceId: virtualTextResources.get(sampler.path.toLowerCase())
+              ?? virtualCompositeResources.get(sampler.path.toLowerCase()),
             colorSpace: colorSpace(sourceMaterialPass.colorSpace ?? samplerTexture?.colorSpace, samplerTexture?.channelLayout),
             alphaMode: samplerTexture?.alphaMode ?? "straight",
             uvScale: textureUvScale(samplerTexture),
@@ -1100,6 +1158,14 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest): Re
       return undefined;
     };
     const terminalInput = terminalLayerInput(previous);
+    // A deferred image-domain effect on a Puppet is not safe to draw over its
+    // sparse source atlas. The final mesh draw therefore retains that atlas as
+    // a real graph dependency. This is a capability-level contract, not a
+    // per-scene coordinate correction: without this input, slot allocation is
+    // free to recycle `baseOutput` before final-composite reaches it.
+    const baseLayerInput = node.kind === "image" && Boolean(node.puppetPath) && hasAuthoredEffectPrograms
+      ? baseOutput
+      : undefined;
     const final = `scene:color:${nodeIndex + 1}`;
     addResource({ id: final, kind: "scene-output", width: scene.designSize[0], height: scene.designSize[1], colorSpace: "linear", alphaMode: "straight" });
     let advancesSceneColor = true;
@@ -1125,8 +1191,10 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest): Re
       advancesSceneColor = supported;
     } else {
       addPass({
-        id: `pass:${node.id}:final`, nodeId: node.id, kind: "final-composite", inputs: [previous, sceneColor, ...(terminalInput ? [terminalInput] : [])], output: final,
+        id: `pass:${node.id}:final`, nodeId: node.id, kind: "final-composite", inputs: [previous, sceneColor, ...(terminalInput ? [terminalInput] : []), ...(baseLayerInput ? [baseLayerInput] : [])], output: final,
         samplers: [], combos: [], constants: {}, blend: node.blendMode, clear: false, target: final, feedback: "ping-pong",
+        terminalLayerInput: terminalInput,
+        baseLayerInput,
         colorSpace: "linear", alphaMode: "straight", supported: true,
         // A missing earlier scene-composition capability must not suppress a
         // verified node-local Puppet/Image pipeline. The scene accumulator is

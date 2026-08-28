@@ -89,6 +89,13 @@ export default function StaticSceneCanvas({ scene, analysisRef, playing, audioIn
     };
     (window as unknown as Record<string, unknown>).__nanomusicGraphBackendStatus = () => runtime.graphBackendStatus();
     (window as unknown as Record<string, unknown>).__nanomusicSceneFrameSnapshot = () => runtime.sceneFrameSnapshot;
+    // Geometry-only, one-shot state witness for diagnosing parented Puppet
+    // details (eyes, hair ornaments, etc.).  It performs no capture/readback
+    // and is deliberately available regardless of the active backend.
+    (window as unknown as Record<string, unknown>).__nanomusicSceneTrace = () => runtime.getTraceSnapshot();
+    // Deterministic cursor input for native-vs-Nano camera-parallax forensics.
+    // Calling without finite coordinates clears the injected test pointer.
+    (window as unknown as Record<string, unknown>).__nanomusicSetScenePointerForTest = (x?: number, y?: number) => runtime.setPointerForTest(x, y);
     (window as unknown as Record<string, unknown>).__nanomusicSetGraphPassProfiling = (enabled: boolean) => {
       runtime.setGraphPassProfiling(Boolean(enabled));
       console.info(`[scene] graph pass profiling -> ${Boolean(enabled)}`);

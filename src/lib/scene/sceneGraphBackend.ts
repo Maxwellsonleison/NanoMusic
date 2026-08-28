@@ -40,6 +40,20 @@ export function wpeEffectQuadPointToThreeUv(value: unknown): unknown {
 }
 
 /**
+ * A pass may only resolve an identity/fallback chain through work that has
+ * already executed in the current frame.  In particular, a target allocated
+ * for a later producer is not a valid input merely because its slot exists:
+ * target-slot reuse otherwise turns it into whichever pooled FBO happened to
+ * occupy that slot previously.
+ */
+export function canReadProducedResourceAtPassOrder(
+  producerOrder: number | undefined,
+  consumerOrder: number,
+): boolean {
+  return producerOrder === undefined || producerOrder < consumerOrder;
+}
+
+/**
  * Batch-1 scope of the resource-graph backend: static layer passes only.
  * Every other kind is skipped in-graph (its output stays an empty target) and
  * reported through `unimplementedKinds` — the backend never falls back to the
@@ -157,6 +171,31 @@ const WPE_PROGRAM_KINDS = new Set([
   // renderer is introduced here.
   "iris", "opacity-effect", "pulse", "spin", "fisheye", "uv-displacement", "water-ripple", "scroll", "shake",
 ]);
+
+/**
+ * A static image may remain an atlas alias until final-composite, where its
+ * evaluated UV transform is applied by the node mesh. Image-space WPE effects
+ * have a different ABI: native first draws that transformed image into the
+ * node-sized effect input, then samples the node-local target. Passing the
+ * raw atlas to an effect makes crop offsets and sequence frames disappear.
+ */
+export function baseTextureNeedsNodeLocalRaster(graph: Pick<RenderGraphIR, "passes">, baseOutput: string, nodeId: string): boolean {
+  const pending = [baseOutput];
+  const visited = new Set<string>();
+  while (pending.length > 0) {
+    const resourceId = pending.pop()!;
+    if (visited.has(resourceId)) continue;
+    visited.add(resourceId);
+    for (const pass of graph.passes) {
+      if (!pass.inputs.includes(resourceId)) continue;
+      if (pass.nodeId === nodeId && WPE_PROGRAM_KINDS.has(pass.kind)) return true;
+      if (pass.output && (pass.kind === "copy" || pass.kind === "tint" || pass.kind === "opacity" || pass.kind === "color-convert")) {
+        pending.push(pass.output);
+      }
+    }
+  }
+  return false;
+}
 
 /**
  * Multi-stage-wave stores every authored stage as ordinary material
@@ -367,6 +406,24 @@ export function builtinWpeSamplerDefault(path: string | undefined): "white" | "n
 }
 
 /**
+ * Turn the declarative `default` attached to a WPE sampler uniform into the
+ * logical Engine texture path emitted by the manifest preparer.  Defaults are
+ * Engine-owned material assets (for example `pattern/voronoi_local`), never
+ * paths relative to the Workshop scene.  Keep this confined just like the
+ * Rust-side resolver: arbitrary package paths must still fail atomically.
+ */
+export function wpeSamplerDefaultTexturePath(path: string | undefined): string | undefined {
+  const normalized = path
+    ?.replaceAll("\\", "/")
+    .trim()
+    .replace(/^\.\//, "");
+  if (!normalized || normalized.startsWith("/") || normalized.includes(":")
+    || normalized.split("/").some((part) => !part || part === "." || part === "..")) return undefined;
+  const materialPath = /^materials\//i.test(normalized) ? normalized : `materials/${normalized}`;
+  return /\.[a-z0-9]+$/i.test(materialPath) ? materialPath : `${materialPath}.tex`;
+}
+
+/**
  * Region-capture UV window (exported for tests): the design-space quad bounds
  * mapped into scene-texture UV, clamped to the valid range. Returns undefined
  * for degenerate bounds so the caller can isolate instead of sampling the
@@ -519,7 +576,14 @@ export function wpeFailureFallback(
   // A transparent result is reserved for the actual missing framebuffer, or
   // for a pass that the graph has positively identified as an overlay
   // generator.  All other processors retain their last valid input.
-  if (failedSampler?.property === "framebuffer" || isOverlayGenerator) return "transparent";
+  // A missing mask/alpha/clip input cannot safely fall through to the
+  // unmasked source.  That produces the characteristic character or texture
+  // leak above later scene layers.  Isolate the layer instead; a following
+  // explicit `previous` combine can still preserve the established scene.
+  const property = failedSampler?.property?.toLowerCase() ?? "";
+  if (failedSampler?.property === "framebuffer"
+    || /(?:mask|alpha|clip|stencil)/.test(property)
+    || isOverlayGenerator) return "transparent";
   return hasInputChain ? "passthrough" : "transparent";
 }
 
@@ -921,11 +985,20 @@ export class ResourceGraphBackend {
   private readonly resourceKindById = new Map<string, RenderResourceIR["kind"]>();
   private readonly passByOutput = new Map<string, RenderPassIR>();
   private readonly passById = new Map<string, RenderPassIR>();
+  /** Execution-order guard for identity fallback resolution. A resource graph
+   * may only bypass to work that has already run in this frame; following a
+   * producer later in the pass list aliases a future (and often pooled) FBO
+   * into the current pass. */
+  private readonly passOrderById = new Map<string, number>();
+  private activePassOrder = Number.POSITIVE_INFINITY;
   /** Opt-in CPU pass attribution. It never issues GPU timer queries/readback. */
   profilePasses = false;
   /** Base texture resource for each node. Used to keep sparse Puppet atlases
    * out of node-local image-effect targets until mesh materialization exists. */
   private readonly baseOutputByNode = new Map<string, string>();
+  /** Base outputs that must be cropped/animated into their logical node
+   * target before a downstream WPE image effect consumes them. */
+  private readonly nodeLocalBaseOutputs = new Set<string>();
   /** Set at raster time; later effect outputs resolve this ancestor to recover
    * the world rectangle onto which their node-local result must be composed. */
   private readonly puppetRasterBoundsByOutput = new Map<string, PuppetRasterBounds>();
@@ -1007,6 +1080,22 @@ export class ResourceGraphBackend {
       return material;
     }
     return this.layerMaterial;
+  }
+
+  /** Read the evaluated source UV ABI without borrowing mutable uniforms from
+   * the runtime material. Shader-backed generic/animated images carry their
+   * transform in uUvRepeat/uUvOffset; plain images carry it on Texture. */
+  private baseTextureUvTransform(nodeId: string, texture: THREE.Texture): { scale: THREE.Vector2; offset: THREE.Vector2 } {
+    const sourceMaterial = this.host.nodeMesh(nodeId)?.material;
+    if (sourceMaterial instanceof THREE.ShaderMaterial) {
+      const sourceMap = sourceMaterial.uniforms.uMap?.value;
+      const repeat = sourceMaterial.uniforms.uUvRepeat?.value;
+      const offset = sourceMaterial.uniforms.uUvOffset?.value;
+      if (sourceMap === texture && repeat instanceof THREE.Vector2 && offset instanceof THREE.Vector2) {
+        return { scale: repeat.clone(), offset: offset.clone() };
+      }
+    }
+    return { scale: texture.repeat.clone(), offset: texture.offset.clone() };
   }
 
   /**
@@ -1109,7 +1198,9 @@ export class ResourceGraphBackend {
     this.resourceKindById.clear();
     this.passByOutput.clear();
     this.passById.clear();
+    this.passOrderById.clear();
     this.baseOutputByNode.clear();
+    this.nodeLocalBaseOutputs.clear();
     this.puppetRasterBoundsByOutput.clear();
     this.proceduralSceneCompositeByOutput.clear();
     this.lightingProfileByNode.clear();
@@ -1140,13 +1231,17 @@ export class ResourceGraphBackend {
       this.sceneOutputSlots = sceneSlots.size;
       this.sceneOutputBytes = sceneBytes;
     }
-    for (const pass of graph.passes) {
+    for (const [passOrder, pass] of graph.passes.entries()) {
       this.passById.set(pass.id, pass);
+      this.passOrderById.set(pass.id, passOrder);
       if (pass.output) this.passByOutput.set(pass.output, pass);
       if (pass.kind === "base-texture" && pass.nodeId) {
         this.lightingProfileByNode.set(pass.nodeId, genericImageLightingProfile(pass));
         if (pass.output) this.baseOutputByNode.set(pass.nodeId, pass.output);
       }
+    }
+    for (const [nodeId, baseOutput] of this.baseOutputByNode) {
+      if (baseTextureNeedsNodeLocalRaster(graph, baseOutput, nodeId)) this.nodeLocalBaseOutputs.add(baseOutput);
     }
     for (const pass of graph.passes) {
       if (pass.kind !== "procedural-worley" || !pass.output) continue;
@@ -1203,24 +1298,30 @@ export class ResourceGraphBackend {
         });
       }
     }
-    await Promise.all([...paths].map(async ([path, { flipY, lutTable }]) => {
-      if (this.samplerTextures.has(path.toLowerCase())) return;
-      const url = this.host.artifactUrl(path);
-      if (!url) return;
-      try {
-        const texture = await loader.loadAsync(url);
-        texture.flipY = flipY;
-        if (lutTable) configureWpeLutTexture(texture, this.host.renderer.capabilities.getMaxAnisotropy());
-        else {
-          texture.minFilter = THREE.LinearFilter;
-          texture.magFilter = THREE.LinearFilter;
-          texture.generateMipmaps = false;
-        }
-        this.samplerTextures.set(path.toLowerCase(), texture);
-        this.host.registerTexture(texture);
-      } catch { /* missing samplers surface as pass debug errors */ }
-    }));
+    await Promise.all([...paths].map(([path, options]) => this.prepareSamplerTexture(loader, path, options)));
     await this.prepareWpePrograms(graph);
+  }
+
+  private async prepareSamplerTexture(
+    loader: THREE.TextureLoader,
+    path: string,
+    { flipY, lutTable }: { flipY: boolean; lutTable: boolean },
+  ): Promise<void> {
+    if (this.samplerTextures.has(path.toLowerCase())) return;
+    const url = this.host.artifactUrl(path);
+    if (!url) return;
+    try {
+      const texture = await loader.loadAsync(url);
+      texture.flipY = flipY;
+      if (lutTable) configureWpeLutTexture(texture, this.host.renderer.capabilities.getMaxAnisotropy());
+      else {
+        texture.minFilter = THREE.LinearFilter;
+        texture.magFilter = THREE.LinearFilter;
+        texture.generateMipmaps = false;
+      }
+      this.samplerTextures.set(path.toLowerCase(), texture);
+      this.host.registerTexture(texture);
+    } catch { /* missing samplers surface as pass debug errors */ }
   }
 
   /**
@@ -1287,6 +1388,17 @@ export class ResourceGraphBackend {
         processedFragment = processWpeShader(fragmentSource, { stage: "fragment", combos: effectiveCombos, resolveInclude });
       }
       const declaredUniforms = [...processedVertex.uniforms, ...processedFragment.uniforms];
+      // A Material can leave a sampler slot unbound and intentionally rely on
+      // the `default` embedded in its WPE shader declaration.  The manifest
+      // preparer promotes that default to an Engine asset, so preload it by
+      // logical path before preflight/execution.  This is semantic ABI work,
+      // not an effect-name branch: the same rule serves every package shader.
+      const defaultLoader = new THREE.TextureLoader();
+      await Promise.all(declaredUniforms.flatMap((uniform) => {
+        if (uniform.type !== "sampler2D") return [];
+        const path = wpeSamplerDefaultTexturePath(uniform.textureDefault);
+        return path ? [this.prepareSamplerTexture(defaultLoader, path, { flipY: true, lutTable: false })] : [];
+      }));
       if (declaredUniforms.some((uniform) => uniform.type === "sampler2D" && uniform.property === "framebuffer")) {
         this.wpeFramebufferSamplerPasses.add(pass.id);
       }
@@ -1523,6 +1635,8 @@ export class ResourceGraphBackend {
     visited.add(resourceId);
     const producer = this.passByOutput.get(resourceId);
     if (!producer || producer.kind === "scene-capture") return undefined;
+    const producerOrder = this.passOrderById.get(producer.id);
+    if (!canReadProducedResourceAtPassOrder(producerOrder, this.activePassOrder)) return undefined;
     const targetKind = this.resourceKindById.get(resourceId);
     const orderedInputs = [...producer.inputs].sort((left, right) => {
       const leftMatch = this.resourceKindById.get(left) === targetKind ? 0 : 1;
@@ -1537,6 +1651,31 @@ export class ResourceGraphBackend {
       }
     }
     return undefined;
+  }
+
+  /**
+   * Resolve an input through the chain actually produced by the graph first.
+   *
+   * Alias passes (base -> copy -> tint -> opacity) intentionally do not draw
+   * into the executor's declared output target.  That target is therefore an
+   * allocated but uninitialised FBO, whereas `chainByResource` holds the
+   * authored texture or the last materialised result.  Preferring the raw
+   * executor handle here makes a Puppet rasterise that empty FBO and leaves
+   * only independently composited attachment layers (eyes, masks, etc.).
+   * The handle remains the fallback for resources that were physically drawn
+   * but have not yet published a chain state.
+   */
+  private chainForInput(pass: RenderPassIR, inputs: (Handle | undefined)[], resourceId: string | undefined): ChainState | undefined {
+    const inputIndex = resourceId === undefined ? -1 : pass.inputs.indexOf(resourceId);
+    const texture = inputIndex >= 0 ? handleTexture(inputs[inputIndex]) : undefined;
+    const resolved = this.resolveChain(resourceId);
+    if (resolved) return resolved;
+    if (!texture) return undefined;
+    return {
+      texture,
+      color: [1, 1, 1],
+      alpha: 1,
+    };
   }
 
   private releaseTarget(target: THREE.WebGLRenderTarget) {
@@ -1863,9 +2002,11 @@ export class ResourceGraphBackend {
     },
     createTarget: (resource) => ({ kind: "target", target: this.acquireTarget(resource) }),
     execute: ({ pass, inputs, output }) => {
+      this.activePassOrder = this.passOrderById.get(pass.id) ?? Number.POSITIVE_INFINITY;
       try {
         this.executePass(pass, inputs.map((input) => input.handle), output?.handle);
       } finally {
+        this.activePassOrder = Number.POSITIVE_INFINITY;
         this.releaseFeedbackScratchTargets();
       }
       // Read back immediately: a pool-reused target no longer shows what this
@@ -2199,7 +2340,7 @@ export class ResourceGraphBackend {
     const boundResource = pass.binds?.find((bind) => bind.index === index)?.resourceId;
     if (boundResource) {
       const boundChain = this.resolveChain(boundResource);
-      const texture = boundChain?.texture ?? this.targetsByResource.get(boundResource)?.texture;
+      const texture = boundChain?.texture;
       if (texture) return { texture, origin: `bind:${boundResource}` };
     }
     const byName = pass.samplers.find((candidate) => candidate.name === `g_Texture${index}`);
@@ -2212,8 +2353,7 @@ export class ResourceGraphBackend {
     if (byBracket) {
       if (byBracket.resourceId) {
         const texture = this.externalTextureByResource.get(byBracket.resourceId)
-          ?? this.resolveChain(byBracket.resourceId)?.texture
-          ?? this.targetsByResource.get(byBracket.resourceId)?.texture;
+          ?? this.resolveChain(byBracket.resourceId)?.texture;
         if (texture) return { texture, origin: `virtual:${byBracket.resourceId}`, uvScale: byBracket.uvScale };
       }
       const texture = this.samplerTextures.get(byBracket.textureId.toLowerCase());
@@ -2234,6 +2374,11 @@ export class ResourceGraphBackend {
     // pass only declares auxiliary textures (normal map at [1]), guessing by
     // array position would bind that map as the main image.
     if (index === 0 && inputChain) return { texture: inputChain.texture, origin: `previous:${pass.inputs[0] ?? ""}` };
+    const defaultTexturePath = wpeSamplerDefaultTexturePath(defaultPath);
+    if (defaultTexturePath) {
+      const texture = this.samplerTextures.get(defaultTexturePath.toLowerCase());
+      if (texture) return { texture, origin: `shader-default:${defaultTexturePath}` };
+    }
     return this.builtinWpeSamplerTexture(defaultPath);
   }
 
@@ -2488,7 +2633,7 @@ export class ResourceGraphBackend {
     if (!GRAPH_BACKEND_PASS_KINDS.has(pass.kind)) {
       this.skippedKinds.add(pass.kind);
       const inputResourceId = pass.fallbackInput ?? pass.inputs[0];
-      const inputChain = this.resolveChain(inputResourceId);
+      const inputChain = this.chainForInput(pass, inputs, inputResourceId);
       const fallback = unimplementedPassFallback(pass.kind);
       if (fallback === "transparent" && pass.output && output?.kind === "target") {
         this.applyWpeFailureFallback(pass.output, output.target, undefined, "transparent");
@@ -2510,7 +2655,7 @@ export class ResourceGraphBackend {
     this.targetsByResource.set(pass.output ?? "", target);
     if (this.resourceKindById.get(pass.output ?? "") === "scene-output") this.lastSceneTarget = target;
     const inputResourceId = pass.inputs[0];
-    const inputChain = this.resolveChain(inputResourceId);
+    const inputChain = this.chainForInput(pass, inputs, inputResourceId);
     const record = (extra: Record<string, unknown>) => this.debugStates.push({
       passId: pass.id,
       kind: pass.kind,
@@ -2522,6 +2667,26 @@ export class ResourceGraphBackend {
         const texture = handleTexture(inputs[0]);
         if (!texture || !pass.output) {
           record({ error: "texture-missing", inputTexture: this.textureInfo(handleTexture(inputs[0])) });
+          return;
+        }
+        if (pass.nodeId && this.nodeLocalBaseOutputs.has(pass.output)) {
+          const uv = this.baseTextureUvTransform(pass.nodeId, texture);
+          this.blitMaterial.uniforms.uMap.value = this.feedbackSafeSource(texture, target, pass.id);
+          (this.blitMaterial.uniforms.uUvScale.value as THREE.Vector2).copy(uv.scale);
+          (this.blitMaterial.uniforms.uUvOffset.value as THREE.Vector2).copy(uv.offset);
+          // Native image effects consume this logical node-sized input, not
+          // the source atlas. This applies crop/sequence/scroll UVs exactly
+          // once, and makes downstream effect targets node-local.
+          this.drawFullscreen(this.blitMaterial, target, pass.clear);
+          this.chainByResource.set(pass.output, { texture: target.texture, color: [1, 1, 1], alpha: 1 });
+          this.drawnResources.add(pass.output);
+          record({
+            materializedNodeLocal: true,
+            uvScale: [uv.scale.x, uv.scale.y],
+            uvOffset: [uv.offset.x, uv.offset.y],
+            sourceTexture: this.textureInfo(texture),
+            chainTexture: this.textureInfo(target.texture),
+          });
           return;
         }
         this.chainByResource.set(pass.output, { texture, color: [1, 1, 1], alpha: 1 });
@@ -2721,8 +2886,8 @@ export class ResourceGraphBackend {
         // rect the node quad actually covers — never the whole scene.
         const captureKind = pass.constants.capture;
         const isFullscreen = pass.combos && !Array.isArray(pass.combos) && combosEnabled(pass.combos.FULLSCREEN);
-        const sceneChain = this.resolveChain(pass.inputs[0]);
-        const sceneTexture = sceneChain?.texture ?? (pass.inputs[0] ? this.targetsByResource.get(pass.inputs[0])?.texture : undefined);
+        const sceneChain = this.chainForInput(pass, inputs, pass.inputs[0]);
+        const sceneTexture = sceneChain?.texture;
         if (!sceneTexture) {
           record({ error: "capture-input-missing", inputResource: pass.inputs[0] });
           return;
@@ -2871,9 +3036,9 @@ export class ResourceGraphBackend {
         // with the immutable scene:color input through the verified numeric
         // blend equation. This is the same dependency shape as the legacy
         // scene composition path, but owns every target in the graph.
-        const layerChain = this.resolveChain(pass.inputs[0]);
-        const sceneChain = this.resolveChain(pass.inputs[1]);
-        const sceneTexture = sceneChain?.texture ?? (pass.inputs[1] ? this.targetsByResource.get(pass.inputs[1])?.texture : undefined);
+        const layerChain = this.chainForInput(pass, inputs, pass.inputs[0]);
+        const sceneChain = this.chainForInput(pass, inputs, pass.inputs[1]);
+        const sceneTexture = sceneChain?.texture;
         const sourceMesh = pass.nodeId ? this.host.nodeMesh(pass.nodeId) : undefined;
         if (!layerChain || !sceneTexture || !sourceMesh || !pass.output) {
           record({
@@ -2991,8 +3156,8 @@ export class ResourceGraphBackend {
           record({ error: "chain-missing" });
           return;
         }
-        const sceneChain = this.resolveChain(pass.inputs[1]);
-        const sceneTexture = sceneChain?.texture ?? (pass.inputs[1] ? this.targetsByResource.get(pass.inputs[1])?.texture : undefined);
+        const sceneChain = this.chainForInput(pass, inputs, pass.inputs[1]);
+        const sceneTexture = sceneChain?.texture;
         if (sceneTexture) {
           this.blitMaterial.uniforms.uMap.value = this.feedbackSafeSource(sceneTexture, target, pass.id);
           (this.blitMaterial.uniforms.uUvScale.value as THREE.Vector2).set(1, 1);
@@ -3043,8 +3208,8 @@ export class ResourceGraphBackend {
         // scene:color into this SSA output, then render exactly this one
         // particle system on top.  This is intentionally not a callback to
         // the legacy scene-composition/effect-name pipeline.
-        const sceneChain = this.resolveChain(pass.inputs[0]);
-        const sceneTexture = sceneChain?.texture ?? (pass.inputs[0] ? this.targetsByResource.get(pass.inputs[0])?.texture : undefined);
+        const sceneChain = this.chainForInput(pass, inputs, pass.inputs[0]);
+        const sceneTexture = sceneChain?.texture;
         const sourcePoints = pass.nodeId ? this.host.particlePoints?.(pass.nodeId) : undefined;
         if (sceneTexture) {
           this.blitMaterial.uniforms.uMap.value = this.feedbackSafeSource(sceneTexture, target, pass.id);
@@ -3160,12 +3325,12 @@ export class ResourceGraphBackend {
         // transparent head hole visible while the matching head Puppet appears
         // to draw successfully but contributes no pixels.
         const inputResourceId = pass.inputs[0];
-        const inputLayerChain = this.resolveChain(inputResourceId);
+        const inputLayerChain = this.chainForInput(pass, inputs, inputResourceId);
         const preservedLayerTexture = inputLayerChain?.texture
           ? this.feedbackSafeSource(inputLayerChain.texture, target, `${pass.id}:layer-before-scene-prefill`)
           : undefined;
-        const sceneChain = this.resolveChain(pass.inputs[1]);
-        const sceneTexture = sceneChain?.texture ?? (pass.inputs[1] ? this.targetsByResource.get(pass.inputs[1])?.texture : undefined);
+        const sceneChain = this.chainForInput(pass, inputs, pass.inputs[1]);
+        const sceneTexture = sceneChain?.texture;
         if (sceneTexture) {
           this.blitMaterial.uniforms.uMap.value = this.feedbackSafeSource(sceneTexture, target, pass.id);
           (this.blitMaterial.uniforms.uUvScale.value as THREE.Vector2).set(1, 1);
@@ -3284,12 +3449,12 @@ export class ResourceGraphBackend {
         const terminalWpeResolution = this.terminalLayerWpePass(inputResourceId);
         const terminalWpe = terminalWpeResolution.pass;
         if (terminalWpe) {
-          // The compiler adds input[2] solely as a lifetime edge for this
-          // direct layer draw.  It is the immutable texture that entered the
-          // terminal shader at its authored execution point; resolving the
-          // pass input again here can observe a later pool reuse instead.
-          const terminalInputResource = pass.inputs[2] ?? terminalWpe.inputs[0];
-          const terminalInput = this.resolveChain(terminalInputResource);
+          // The compiler retains this source as a named lifetime edge for the
+          // direct layer draw. Final-composite may also carry a Puppet base
+          // atlas, so input position is not a stable ABI.
+          const terminalInputResource = pass.terminalLayerInput ?? terminalWpe.inputs[0];
+          const terminalInput = this.chainForInput(pass, inputs, terminalInputResource)
+            ?? this.resolveChain(terminalInputResource);
           if (terminalInput) {
             let mesh = this.layerMeshes.get(pass.nodeId!);
             if (!mesh || mesh.geometry !== sourceMesh.geometry) {
@@ -3331,7 +3496,7 @@ export class ResourceGraphBackend {
             });
           }
         }
-        let layerChain = this.resolveChain(inputResourceId);
+        let layerChain = this.chainForInput(pass, inputs, inputResourceId);
         if (!layerChain) {
           record({ error: "layer-chain-missing", meshFound: true, inputResource: inputResourceId });
           return;
@@ -3348,8 +3513,13 @@ export class ResourceGraphBackend {
         // scene, node name, or effect name.
         let puppetAtlasEffectBypass: Record<string, unknown> | undefined;
         if (pass.nodeId && this.host.nodeIsPuppet?.(pass.nodeId)) {
-          const baseResourceId = this.baseOutputByNode.get(pass.nodeId);
-          const baseChain = baseResourceId ? this.resolveChain(baseResourceId) : undefined;
+          // Do not resolve a Puppet atlas from the global chain map here.
+          // That was an undeclared late read, so its temporary allocation
+          // could already contain a later effect output. The compiler supplies
+          // baseLayerInput explicitly and the executor hands us its live
+          // handle, exactly like every other resource-graph dependency.
+          const baseResourceId = pass.baseLayerInput;
+          const baseChain = baseResourceId ? this.chainForInput(pass, inputs, baseResourceId) : undefined;
           if (baseResourceId && baseChain && baseChain.texture !== layerChain.texture) {
             puppetAtlasEffectBypass = {
               inputResource: inputResourceId,

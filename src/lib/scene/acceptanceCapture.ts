@@ -7,6 +7,7 @@ import { compileRenderGraph } from "./sceneRenderGraph.ts";
 import { genericImageLightingProfile } from "./sceneGraphBackend.ts";
 import { captureWallClockDate, DEFAULT_ACCEPTANCE_WALL_CLOCK_EPOCH_MS } from "./sceneCaptureClock.ts";
 import { SceneRuntime } from "./sceneRuntime.ts";
+import { sceneArtifactPathKeys } from "./sceneRuntime.ts";
 import type { PuppetPlaybackMode, TextureArtifact } from "./sceneRuntime.ts";
 import { readNativeMaterialShaderWitnesses } from "./sceneNativeMaterialWitness.ts";
 import { findSceneLightingCandidates } from "./sceneLightingCandidate.ts";
@@ -128,6 +129,9 @@ function canvasPixelsToPng(pixels: Uint8Array, width: number, height: number): U
 
 function buildArtifacts(prepared: PreparedSceneWallpaper): Map<string, TextureArtifact> {
   const artifacts = new Map<string, TextureArtifact>();
+  const register = (path: string, artifact: TextureArtifact) => {
+    for (const key of sceneArtifactPathKeys(path)) artifacts.set(key, artifact);
+  };
   for (const asset of prepared.manifest.assets) {
     if (!asset.texture) {
       // Fonts are ordinary package assets, not texture descriptors.  Keep
@@ -137,7 +141,7 @@ function buildArtifacts(prepared: PreparedSceneWallpaper): Map<string, TextureAr
       const loadablePackageFont = isScenePackageFontPath(asset.path) && asset.fontWebCompatible !== false;
       if (supportedMedia || loadablePackageFont) {
         const url = sceneCacheFileUrl(prepared.rootDir, asset.resolvedPath ?? asset.path);
-        if (url) artifacts.set(asset.path.toLocaleLowerCase(), { id: asset.path, url, colorSpace: "linear" });
+        if (url) register(asset.path, { id: asset.path, url, colorSpace: "linear" });
       }
       continue;
     }
@@ -157,7 +161,7 @@ function buildArtifacts(prepared: PreparedSceneWallpaper): Map<string, TextureAr
     const url = sceneCacheFileUrl(prepared.rootDir, preview);
     const channelUrl = rawR ? sceneCacheFileUrl(prepared.rootDir, rawR) : undefined;
     const channelGUrl = rawG ? sceneCacheFileUrl(prepared.rootDir, rawG) : undefined;
-    if (url) artifacts.set(asset.path.toLocaleLowerCase(), {
+    if (url) register(asset.path, {
       id: asset.path,
       url,
       channelUrl,
@@ -171,7 +175,7 @@ function buildArtifacts(prepared: PreparedSceneWallpaper): Map<string, TextureAr
     for (const shader of material.shaders) {
       if (shader.source !== "package" && !(shader.source === "external" && shader.resolvedPath)) continue;
       const url = sceneCacheFileUrl(prepared.rootDir, shader.resolvedPath ?? shader.path);
-      if (url) artifacts.set(shader.path.toLocaleLowerCase(), { id: shader.path, url, colorSpace: "linear" });
+      if (url) register(shader.path, { id: shader.path, url, colorSpace: "linear" });
     }
   }
   return artifacts;
@@ -433,21 +437,94 @@ function acceptanceTimes(timePoints?: readonly number[]) {
     .sort((left, right) => left - right);
 }
 
-function puppetTimelineTrace(runtime: SceneRuntime) {
+function puppetConformanceTrace(runtime: SceneRuntime) {
   const trace = runtime.getTraceSnapshot() as {
     nodes?: Array<{
       id?: string;
       name?: string;
+      parentId?: string;
+      puppetAttachment?: string;
+      authoredLocalMatrix?: unknown;
+      transform?: unknown;
       texture?: { puppetAtlas?: unknown };
-      puppet?: { layers?: unknown };
+      puppet?: {
+        layers?: unknown;
+        attachments?: Array<{
+          name?: string;
+          boneIndex?: number;
+          localMatrix?: unknown;
+          boneWorldPose?: unknown;
+          boneSkinPose?: unknown;
+          boneGlobalBind?: unknown;
+          anchor?: unknown;
+          candidateAnchors?: Record<string, unknown>;
+          children?: Array<{
+            id?: string;
+            kind?: string;
+            authoredLocal?: unknown;
+            attachmentLocal?: unknown;
+            resolvedLocal?: unknown;
+            resolvedWorld?: unknown;
+            expectedResolvedLocal?: unknown;
+          }>;
+        }>;
+      };
+    }>;
+    groups?: Array<{
+      id?: string;
+      name?: string;
+      parentId?: string;
+      puppetAttachment?: string;
+      authoredLocalMatrix?: unknown;
+      transform?: unknown;
     }>;
   };
-  return (trace.nodes ?? []).flatMap((node) => node.puppet ? [{
+  const timelines = (trace.nodes ?? []).flatMap((node) => node.puppet ? [{
     nodeId: node.id,
     name: node.name,
     atlas: node.texture?.puppetAtlas,
     layers: node.puppet.layers,
   }] : []);
+  // Preserve only transform-bearing parts of the generic Scene trace.  This
+  // is deliberately independent of layer names: it is useful for any MDAT
+  // parented prop, face detail or nested group without turning acceptance
+  // reports into full geometry dumps.
+  const attachments = (trace.nodes ?? []).flatMap((node) => (node.puppet?.attachments ?? [])
+    .filter((attachment) => (attachment.children?.length ?? 0) > 0)
+    .map((attachment) => ({
+      puppetNodeId: node.id,
+      puppetName: node.name,
+      name: attachment.name,
+      boneIndex: attachment.boneIndex,
+      localMatrix: attachment.localMatrix,
+      boneWorldPose: attachment.boneWorldPose,
+      boneSkinPose: attachment.boneSkinPose,
+      boneGlobalBind: attachment.boneGlobalBind,
+      anchor: attachment.anchor,
+      candidateAnchors: attachment.candidateAnchors,
+      children: attachment.children,
+    })));
+  const attachedGroups = (trace.groups ?? [])
+    .filter((group) => group.puppetAttachment)
+    .map((group) => ({
+      id: group.id,
+      name: group.name,
+      parentId: group.parentId,
+      puppetAttachment: group.puppetAttachment,
+      authoredLocalMatrix: group.authoredLocalMatrix,
+      transform: group.transform,
+    }));
+  const nestedImages = (trace.nodes ?? [])
+    .filter((node) => node.parentId || node.puppetAttachment)
+    .map((node) => ({
+      id: node.id,
+      name: node.name,
+      parentId: node.parentId,
+      puppetAttachment: node.puppetAttachment,
+      authoredLocalMatrix: node.authoredLocalMatrix,
+      transform: node.transform,
+    }));
+  return { timelines, attachments, attachedGroups, nestedImages };
 }
 
 /**
@@ -544,6 +621,7 @@ async function captureTimeSeries(
         }
       }
       const status = runtime.graphBackendStatus();
+      const puppetTrace = puppetConformanceTrace(runtime);
       const probe = status?.passStates?.find((state) => state.passId === "<present-probe>");
       series.push({
         t,
@@ -552,7 +630,13 @@ async function captureTimeSeries(
         criticalProbes: (status?.passStates ?? [])
           .filter((state) => CRITICAL_PROBE_KINDS.has(String(state.kind)) && state.probe !== undefined)
           .map((state) => ({ passId: state.passId, kind: state.kind, probe: state.probe, probeSpatial: state.probeSpatial })),
-        puppetTimelines: puppetTimelineTrace(runtime),
+        puppetTimelines: puppetTrace.timelines,
+        // Attachment matrices are emitted at the exact sampled scene time.
+        // They let native/graph comparisons identify whether a mismatch comes
+        // from source-space geometry, an MDAT anchor, or a nested child.
+        puppetAttachments: puppetTrace.attachments,
+        attachedGroups: puppetTrace.attachedGroups,
+        nestedImageTransforms: puppetTrace.nestedImages,
         gTime: true,
       });
     }

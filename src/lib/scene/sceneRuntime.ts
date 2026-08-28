@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import type { AudioNodeIR, BuiltinEffectIR, GroupNodeIR, ImageNodeIR, LightNodeIR, ParticleNodeIR, PuppetAnimationLayerIR, RuntimeProperty, SceneCompositeNodeIR, SceneIR, SceneDiagnostic, SceneParticleEnvironmentIR, SolidLayerNodeIR } from "./sceneIr.ts";
+import type { AudioNodeIR, BuiltinEffectIR, GroupNodeIR, ImageNodeIR, LightNodeIR, ParticleNodeIR, PuppetAnimationLayerIR, RuntimeProperty, SceneCameraParallaxIR, SceneCompositeNodeIR, SceneIR, SceneDiagnostic, SceneParticleEnvironmentIR, SolidLayerNodeIR } from "./sceneIr.ts";
 import { evaluateIrisOffset, evaluateProperty, evaluateSceneParticleEnvironment, evaluateScrollUv, evaluateSpriteSequenceFrame, isBuiltinEffectEnabled, partitionLocalShakeEffects, segmentOrderedLayerEffects } from "./sceneIr.ts";
 import { evaluateDynamicText } from "./sceneDynamicText.ts";
 import { captureWallClockDate, captureWallClockMilliseconds } from "./sceneCaptureClock.ts";
@@ -11,7 +11,7 @@ import { createSceneFrameSnapshot, createSceneScriptMediaSnapshot, isScenePackag
 import type { SceneFrameSnapshot, SceneScriptMediaSnapshot } from "./sceneScriptCompatibility.ts";
 import { genericImage2PuppetSurfaceBasis, inspectPuppetTrackTimeline, PUPPET_ATLAS_FLIP_Y, parsePuppetModel, samplePuppetTrack, samplePuppetTrackFrames } from "./scenePuppet.ts";
 import type { PuppetAnimation, PuppetAnimationEvent, PuppetModel } from "./scenePuppet.ts";
-import { advancePuppetLayerClock, composePuppetAttachmentLocal, createPuppetBindPose, puppetEulerToQuaternion, setPuppetLayerClockPlayback } from "./scenePuppetPose.ts";
+import { advancePuppetLayerClock, composePuppetAttachmentLocal, createPuppetBindPose, puppetEulerToQuaternion, resolvePuppetAttachmentLocal, setPuppetLayerClockPlayback } from "./scenePuppetPose.ts";
 import type { PuppetLayerClock, PuppetLayerPlayback } from "./scenePuppetPose.ts";
 import { puppetAtlasFrameUv, samplePuppetAtlasFrame } from "./scenePuppetAtlas.ts";
 import { SceneRenderExecutor } from "./sceneRenderExecutor.ts";
@@ -23,6 +23,7 @@ import { hasNativeGenericImageLightingWitness } from "./sceneNativeMaterialWitne
 import type { NativeMaterialShaderWitness } from "./sceneNativeMaterialWitness.ts";
 import { FINAL_COMPOSITE_DECODE_CACHE_KEY, injectFinalCompositeSrgbDecode } from "./sceneColorBoundary.ts";
 import type { SceneRenderBackendId } from "./sceneGraphBackend.ts";
+import { wpeAutosizeUvWindow } from "./sceneTextureUv.ts";
 import { sceneImageBlendKind } from "./sceneImageBlend.ts";
 
 export type TextureArtifact = {
@@ -39,6 +40,34 @@ export type TextureArtifact = {
   channelFallback?: boolean;
   colorSpace: string;
 };
+
+/**
+ * A package author can spell one texture as `./materials\\foo.tex`,
+ * `/materials/foo.tex`, or `materials/foo.tex`.  Asset preparation stores a
+ * canonical package path, whereas Effect overrides retain their authored
+ * spelling.  Resolve only lexical aliases here (never arbitrary disk paths)
+ * so the graph sampler ABI reaches the converted texture consistently.
+ */
+export function sceneArtifactPathKeys(path: string): string[] {
+  const raw = path.trim().replaceAll("\\", "/").replace(/^file:\/\/+?/i, "");
+  const collapse = (value: string) => {
+    const parts: string[] = [];
+    for (const part of value.split("/")) {
+      if (!part || part === ".") continue;
+      if (part === "..") {
+        if (parts.length > 0) parts.pop();
+        continue;
+      }
+      parts.push(part);
+    }
+    return parts.join("/").toLocaleLowerCase();
+  };
+  const canonical = collapse(raw);
+  const decoded = (() => {
+    try { return collapse(decodeURIComponent(raw)); } catch { return canonical; }
+  })();
+  return [...new Set([path.toLocaleLowerCase(), raw.toLocaleLowerCase(), canonical, decoded].filter(Boolean))];
+}
 
 /**
  * Acceptance-only Puppet playback isolation.  `full` is the authored runtime
@@ -209,6 +238,10 @@ type RuntimePuppet = {
   boneOrder: number[];
   animationBoneOrder: number[];
   localBindMatrices: THREE.Matrix4[];
+  /** Global bind-space transforms are retained for attachment conformance
+   * diagnostics. They are deliberately separate from the inverse matrices
+   * used by CPU skinning. */
+  globalBindMatrices: THREE.Matrix4[];
   inverseBindMatrices: THREE.Matrix4[];
   animationById: Map<number, PuppetAnimation>;
   layers: Array<{ source: PuppetAnimationLayerIR; clock: PuppetLayerClock; consumedAnimationEvents: Set<string> }>;
@@ -280,7 +313,12 @@ type RuntimeParticleNode = {
   randomState: number;
 };
 
-type RuntimeGroupNode = { source: GroupNodeIR; root: THREE.Object3D };
+type RuntimeGroupNode = {
+  source: GroupNodeIR;
+  root: THREE.Object3D;
+  /** Local transform after authored Scene properties, before an MDAT anchor. */
+  authoredLocalMatrix: THREE.Matrix4;
+};
 type RuntimeAudioNode = { source: AudioNodeIR; audio: HTMLAudioElement };
 type RuntimeGeneratedNode = {
   id: string;
@@ -375,7 +413,7 @@ function createPuppetGeometry(model: PuppetModel) {
 function createRuntimePuppet(model: PuppetModel, layers: PuppetAnimationLayerIR[]): RuntimePuppet {
   const { geometry, positionAttribute, normalAttribute, tangentAttribute } = createPuppetGeometry(model);
   const animationById = new Map(model.animations.map((animation) => [animation.id, animation]));
-  const { boneOrder, animationBoneOrder, localBindMatrices, inverseBindMatrices } = createPuppetBindPose(model);
+  const { boneOrder, animationBoneOrder, localBindMatrices, globalBindMatrices, inverseBindMatrices } = createPuppetBindPose(model);
   return {
     model,
     positionAttribute,
@@ -384,6 +422,7 @@ function createRuntimePuppet(model: PuppetModel, layers: PuppetAnimationLayerIR[
     boneOrder,
     animationBoneOrder,
     localBindMatrices,
+    globalBindMatrices,
     inverseBindMatrices,
     animationById,
     layers: layers.map((source) => ({
@@ -830,6 +869,15 @@ export class SceneRuntime {
   private readonly pointerScreen = new THREE.Vector2();
   private pointerActive = false;
   private pointerInsideCanvas = false;
+  /** Parsed scene-wide camera-parallax controls.  They are intentionally
+   * retained before projection is enabled so native matrix evidence can set
+   * the formula rather than a scene-specific pixel offset. */
+  private cameraParallax: SceneCameraParallaxIR = {
+    enabled: { kind: "constant", value: false },
+    amount: { kind: "constant", value: 0 },
+    delay: { kind: "constant", value: 0 },
+    mouseInfluence: { kind: "constant", value: 0 },
+  };
   private updatePointerPosition(event: PointerEvent) {
     const rect = this.renderer.domElement.getBoundingClientRect();
     if (rect.width <= 0 || rect.height <= 0) return false;
@@ -982,6 +1030,7 @@ export class SceneRuntime {
     this.designSize = ir.designSize;
     this.ambientColor = ir.ambientColor;
     this.particleEnvironment = ir.particleEnvironment;
+    this.cameraParallax = ir.cameraParallax;
     this.userPropertyValues = { ...ir.userPropertyValues };
     this.legacyLutPassByNode.clear();
     this.scene.background = ir.clearColor[3] > 0
@@ -1374,7 +1423,8 @@ export class SceneRuntime {
       root.position.set(position[0], position[1], position[2]);
       root.scale.set(scale[0], scale[1], scale[2]);
       root.rotation.set(rotation[0], rotation[1], rotation[2]);
-      this.groupNodes.set(node.id, { source: node, root });
+      root.updateMatrix();
+      this.groupNodes.set(node.id, { source: node, root, authoredLocalMatrix: root.matrix.clone() });
     }
     for (const node of ir.lights.slice(0, 64)) {
       const color = evaluateProperty(node.color, 0, this.userPropertyValues);
@@ -1557,7 +1607,17 @@ export class SceneRuntime {
       }
       let nodeTexture = texture;
       const textureSequence = node.sequence ?? node.puppetSequence;
-      if (textureSequence || scrollEffects.length > 0) {
+      const sourceImage = texture.image as { width?: number; height?: number } | undefined;
+      const sourceWidth = Math.max(1, sourceImage?.width ?? node.size[0]);
+      const sourceHeight = Math.max(1, sourceImage?.height ?? node.size[1]);
+      const autosizeUv = wpeAutosizeUvWindow(
+        node.size,
+        [sourceWidth, sourceHeight],
+        [sourceWidth, sourceHeight],
+        node.modelAutosize === true,
+      );
+      const hasAutosizeWindow = autosizeUv.scale[0] < 1 - 1e-8 || autosizeUv.scale[1] < 1 - 1e-8;
+      if (textureSequence || scrollEffects.length > 0 || hasAutosizeWindow) {
         nodeTexture = texture.clone();
         nodeTexture.needsUpdate = true;
         if (textureSequence) {
@@ -1569,6 +1629,15 @@ export class SceneRuntime {
           } else {
             nodeTexture.repeat.set(1 / textureSequence.columns, 1 / textureSequence.rows);
           }
+        }
+        if (hasAutosizeWindow) {
+          const previousRepeatY = nodeTexture.repeat.y;
+          nodeTexture.repeat.x *= autosizeUv.scale[0];
+          nodeTexture.repeat.y *= autosizeUv.scale[1];
+          // TEX autosize windows are top-left based. Preserve the selected
+          // sprite region, if any, while converting that window to Three's
+          // bottom-left UV convention.
+          nodeTexture.offset.y += previousRepeatY * autosizeUv.offset[1];
         }
         if (scrollEffects.length > 0) {
           nodeTexture.wrapS = THREE.RepeatWrapping;
@@ -2169,6 +2238,9 @@ export class SceneRuntime {
       const scale = evaluateProperty(node.scale, 0, this.userPropertyValues);
       const rotation = evaluateProperty(node.rotation, 0, this.userPropertyValues);
       const anchorOffset = textAnchorOffset(node);
+      // Model crop offsets describe source-image/editor bounds. They are not
+      // a second scene transform: applying them here shifts separately
+      // attached face details away from the Puppet attachment anchor.
       root.position.set(position[0] + anchorOffset[0], position[1] + anchorOffset[1], position[2]);
       root.scale.set(scale[0], scale[1], scale[2]);
       root.rotation.set(
@@ -2428,7 +2500,13 @@ export class SceneRuntime {
       updateTransforms: () => { this.scene.updateMatrixWorld(true); },
       sceneTimeSeconds: () => this.elapsedSeconds,
       sceneAudioFrame: () => this.frameSnapshot.audio as SceneAudioFrame,
-      artifactUrl: (path) => artifacts.get(path.toLocaleLowerCase())?.url,
+      artifactUrl: (path) => {
+        for (const key of sceneArtifactPathKeys(path)) {
+          const artifact = artifacts.get(key);
+          if (artifact) return artifact.url;
+        }
+        return undefined;
+      },
       registerTexture: (texture) => { this.textures.add(texture); },
       sceneLights: () => this.lightInputSnapshot,
       sceneAmbientColor: () => this.ambientColor,
@@ -2720,6 +2798,44 @@ export class SceneRuntime {
       }
       return chain;
     };
+    // This intentionally exposes *both* the local and inherited transforms.
+    // A number of workshop scenes attach a transform-only group to a Puppet
+    // bone and then place the actual eye/accessory image below that group. A
+    // root position alone cannot tell whether the error is in the attachment,
+    // the ordinary scene hierarchy, or the image material's local raster.
+    const transformTrace = (object: THREE.Object3D) => ({
+      local: matrix(object.matrix),
+      world: matrix(object.matrixWorld),
+      parentChain: (() => {
+        const chain: Array<{ name: string; type: string; local: number[]; world: number[] }> = [];
+        for (let current: THREE.Object3D | null = object; current; current = current.parent) {
+          chain.push({
+            name: current.name || current.type,
+            type: current.type,
+            local: matrix(current.matrix),
+            world: matrix(current.matrixWorld),
+          });
+        }
+        return chain;
+      })(),
+    });
+    const cameraParallax = {
+      enabled: evaluateProperty(this.cameraParallax.enabled, this.elapsedSeconds, this.userPropertyValues),
+      amount: roundTrace(evaluateProperty(this.cameraParallax.amount, this.elapsedSeconds, this.userPropertyValues)),
+      delay: roundTrace(evaluateProperty(this.cameraParallax.delay, this.elapsedSeconds, this.userPropertyValues)),
+      mouseInfluence: roundTrace(evaluateProperty(this.cameraParallax.mouseInfluence, this.elapsedSeconds, this.userPropertyValues)),
+      pointerActive: this.pointerActive,
+      pointerInsideCanvas: this.pointerInsideCanvas,
+      pointerScreen: [roundTrace(this.pointerScreen.x), roundTrace(this.pointerScreen.y)],
+      pointerNormalized: [
+        roundTrace(this.designSize[0] > 0 ? this.pointerScreen.x / this.designSize[0] : 0.5),
+        roundTrace(this.designSize[1] > 0 ? this.pointerScreen.y / this.designSize[1] : 0.5),
+      ],
+      // Projection intentionally remains disabled until native gMVP captures
+      // establish the exact depth/sign contract.  Recording it here proves
+      // the source data is no longer silently discarded.
+      projectionApplied: false,
+    };
     return {
       // Versioned because layer timeline evidence is consumed by the local
       // trace inspector as an integration-test artifact.
@@ -2731,6 +2847,7 @@ export class SceneRuntime {
       viewport: [this.width, this.height],
       suppressImageLayers: this.suppressImageLayers,
       puppetPlaybackMode: this.puppetPlaybackMode,
+      cameraParallax,
       graphExecutor: this.renderExecutor.hasGraph,
       nodes: [...this.nodes.values()].map((runtimeNode) => {
         const material = runtimeNode.mesh.material;
@@ -2777,8 +2894,16 @@ export class SceneRuntime {
         return {
           id: runtimeNode.id,
           name: runtimeNode.source.name,
+          parentId: runtimeNode.source.parentId,
+          puppetAttachment: runtimeNode.source.puppetAttachment,
+          // Keep the pre-attachment transform visible to the acceptance
+          // witness.  A cropped texture is not itself evidence that this
+          // matrix should be translated; the attachment chain decides that.
+          authoredLocalMatrix: matrix(runtimeNode.authoredLocalMatrix),
           graphRoute: this.renderExecutor.hasGraph ? "graph-executor" : "legacy-runtime",
+          parallaxDepth: runtimeNode.source.parallaxDepth,
           visibleChain: visibleChain(runtimeNode.root),
+          transform: transformTrace(runtimeNode.root),
           rootPosition: vector(runtimeNode.root.getWorldPosition(new THREE.Vector3())),
           rootScale: vector(runtimeNode.root.getWorldScale(new THREE.Vector3())),
           worldBounds: worldBox.isEmpty() ? undefined : { min: vector(worldBox.min), max: vector(worldBox.max) },
@@ -2847,13 +2972,30 @@ export class SceneRuntime {
             })),
             attachments: puppet.model.attachments.map((attachment) => {
               const attachmentMatrix = new THREE.Matrix4().fromArray(attachment.matrix);
-              const anchor = new THREE.Matrix4().multiplyMatrices(puppet.worldPoseMatrices[attachment.boneIndex], attachmentMatrix);
-              const children = [...this.nodes.values()]
-                .filter((candidate) => candidate.source.parentId === runtimeNode.id && candidate.source.puppetAttachment === attachment.name)
+              // Keep every plausible MDAT attachment space in the capture
+              // witness. `worldPose` is the renderer's active semantic; the
+              // others are evidence for diagnosing an unfamiliar MDLS export,
+              // not fallback transforms that silently change the scene.
+              const attachmentAnchors = {
+                worldPose: new THREE.Matrix4().multiplyMatrices(puppet.worldPoseMatrices[attachment.boneIndex], attachmentMatrix),
+                skinPose: new THREE.Matrix4().multiplyMatrices(puppet.poseMatrices[attachment.boneIndex], attachmentMatrix),
+                globalBind: new THREE.Matrix4().multiplyMatrices(puppet.globalBindMatrices[attachment.boneIndex], attachmentMatrix),
+                attachmentLocal: attachmentMatrix.clone(),
+              };
+              const anchor = attachmentAnchors.worldPose;
+              const children = [
+                ...[...this.groupNodes.values()]
+                  .filter((candidate) => candidate.source.parentId === runtimeNode.id && candidate.source.puppetAttachment === attachment.name)
+                  .map((child) => ({ id: child.source.id, kind: "group" as const, root: child.root, authoredLocalMatrix: child.authoredLocalMatrix })),
+                ...[...this.nodes.values()]
+                  .filter((candidate) => candidate.source.parentId === runtimeNode.id && candidate.source.puppetAttachment === attachment.name)
+                  .map((child) => ({ id: child.id, kind: "image" as const, root: child.root, authoredLocalMatrix: child.authoredLocalMatrix })),
+              ]
                 .map((child) => {
-                  const declared = child.authoredLocalMatrix;
+                  const declared = child.authoredLocalMatrix ?? child.root.matrix;
                   return {
                     id: child.id,
+                    kind: child.kind,
                     authoredLocal: matrix(declared),
                     attachmentLocal: matrix(anchor),
                     resolvedLocal: matrix(child.root.matrix),
@@ -2866,7 +3008,12 @@ export class SceneRuntime {
                 boneIndex: attachment.boneIndex,
                 localMatrix: [...attachment.matrix].map(roundTrace),
                 boneWorldPose: matrix(puppet.worldPoseMatrices[attachment.boneIndex]),
+                boneSkinPose: matrix(puppet.poseMatrices[attachment.boneIndex]),
+                boneGlobalBind: matrix(puppet.globalBindMatrices[attachment.boneIndex]),
                 anchor: matrix(anchor),
+                candidateAnchors: Object.fromEntries(
+                  Object.entries(attachmentAnchors).map(([space, value]) => [space, matrix(value)]),
+                ),
                 children,
               };
             }),
@@ -2882,6 +3029,18 @@ export class SceneRuntime {
           } : undefined,
         };
       }),
+      groups: [...this.groupNodes.values()].map((runtimeGroup) => ({
+        id: runtimeGroup.source.id,
+        name: runtimeGroup.source.name,
+        parentId: runtimeGroup.source.parentId,
+        puppetAttachment: runtimeGroup.source.puppetAttachment,
+        parallaxDepth: runtimeGroup.source.parallaxDepth,
+        authoredLocalMatrix: matrix(runtimeGroup.authoredLocalMatrix),
+        visibleChain: visibleChain(runtimeGroup.root),
+        transform: transformTrace(runtimeGroup.root),
+        rootPosition: vector(runtimeGroup.root.getWorldPosition(new THREE.Vector3())),
+        rootScale: vector(runtimeGroup.root.getWorldScale(new THREE.Vector3())),
+      })),
       mainComposite: {
         target: puppetComposite.target,
         alphaPixels: puppetComposite.alphaPixels,
@@ -3122,6 +3281,33 @@ export class SceneRuntime {
 
   get puppetPlaybackModeSnapshot(): PuppetPlaybackMode {
     return this.puppetPlaybackMode;
+  }
+
+  /**
+   * Development-only, deterministic pointer witness.  It changes no authored
+   * scene property and exists solely to compare native camera-parallax
+   * matrices at known normalized cursor positions.
+   */
+  setPointerForTest(normalizedX?: number, normalizedY?: number) {
+    if (!Number.isFinite(normalizedX) || !Number.isFinite(normalizedY)) {
+      this.pointerActive = false;
+      this.pointerInsideCanvas = false;
+      this.pointerScreen.set(this.designSize[0] * 0.5, this.designSize[1] * 0.5);
+    } else {
+      const x = THREE.MathUtils.clamp(Number(normalizedX), 0, 1);
+      const y = THREE.MathUtils.clamp(Number(normalizedY), 0, 1);
+      this.pointerActive = true;
+      this.pointerInsideCanvas = true;
+      this.pointerScreen.set(x * this.designSize[0], y * this.designSize[1]);
+      this.pointerWorld.set(
+        this.camera.left + x * (this.camera.right - this.camera.left),
+        this.camera.top - y * (this.camera.top - this.camera.bottom),
+        0,
+      );
+    }
+    this.applyFrame();
+    this.render(true);
+    return this.getTraceSnapshot().cameraParallax;
   }
 
   /** Graph-backend acceptance data: execution events and unimplemented kinds. */
@@ -3967,6 +4153,8 @@ export class SceneRuntime {
       runtimeGroup.root.position.set(position[0], position[1], position[2]);
       runtimeGroup.root.scale.set(scale[0], scale[1], scale[2]);
       runtimeGroup.root.rotation.set(rotation[0], rotation[1], rotation[2]);
+      runtimeGroup.root.updateMatrix();
+      runtimeGroup.authoredLocalMatrix.copy(runtimeGroup.root.matrix);
     }
     for (const runtimeLight of this.lightNodes.values()) {
       const node = runtimeLight.source;
@@ -4065,7 +4253,13 @@ export class SceneRuntime {
         scaleMultiplier *= 1 + this.audioIntensity * (this.audioFrame.bass * 0.008 + this.audioFrame.beat * 0.006);
       }
       for (const effect of node.effects) {
-        if (effect.kind === "shake") {
+        // A mapped shake is a local texture-space pass.  Applying the old
+        // root-transform approximation as well moves the entire cropped
+        // layer twice: once in design space and once in the pass target.  It
+        // is especially visible on facial decal layers whose source atlas
+        // contains several small, disconnected fragments.  Retain the root
+        // fallback only when this runtime has no mapped shake pass.
+        if (effect.kind === "shake" && shouldApplyRootShake(runtimeNode.shakeMaterials.length)) {
           const audioStrength = 0.55 + this.audioIntensity * (this.audioFrame.energy * 0.8 + this.audioFrame.beat * 0.35);
           const amplitude = Math.min(node.size[0], node.size[1]) * Math.min(effect.strength, 2) * 0.01 * audioStrength;
           const phase = this.elapsedSeconds * effect.speed * Math.PI * 2 + hashPhase(node.id);
@@ -4258,23 +4452,44 @@ export class SceneRuntime {
    * origin.
    */
   private applyPuppetAttachments() {
-    const anchorMatrix = new THREE.Matrix4();
-    for (const child of this.nodes.values()) {
+    const mdatMatrix = new THREE.Matrix4();
+    const applyAttachment = (child: {
+      source: Pick<ImageNodeIR | GroupNodeIR, "parentId" | "puppetAttachment">;
+      root: THREE.Object3D;
+      authoredLocalMatrix: THREE.Matrix4;
+    }) => {
       const attachmentName = child.source.puppetAttachment;
-      if (!attachmentName || !child.source.parentId) continue;
+      if (!attachmentName || !child.source.parentId) return;
       const parent = this.nodes.get(child.source.parentId);
       const parentPuppet = parent?.puppet;
-      if (!parentPuppet) continue;
+      if (!parentPuppet) return;
       const attachment = parentPuppet.model.attachments.find((candidate) => candidate.name === attachmentName);
-      if (!attachment) continue;
-      anchorMatrix.multiplyMatrices(parentPuppet.worldPoseMatrices[attachment.boneIndex], new THREE.Matrix4().fromArray(attachment.matrix));
-      // applyFrame restores the authored (including timeline/effect) local
-      // transform before this method runs, so reading the matrix here cannot
-      // compound the attachment across frames.
-      child.root.updateMatrix();
-      const attachedLocal = composePuppetAttachmentLocal(anchorMatrix, child.root.matrix);
+      if (!attachment) return;
+      // Never derive the child input from its currently attached root: that
+      // matrix already contains last frame's MDAT anchor.  Preserve the
+      // authored matrix separately for images and transform-only groups, so
+      // an attachment cannot be applied twice when a parent is also attached.
+      // The exact local-space contract is:
+      //   Mchild = MboneWorldPose * MmdatBoneLocal * MchildAuthored
+      // The Puppet node's Scene matrix is deliberately absent here because
+      // `child.root` is already parented below that node in the Three scene.
+      const attachedLocal = resolvePuppetAttachmentLocal(
+        parentPuppet.worldPoseMatrices[attachment.boneIndex],
+        mdatMatrix.fromArray(attachment.matrix),
+        child.authoredLocalMatrix,
+      );
       attachedLocal.decompose(child.root.position, child.root.quaternion, child.root.scale);
-    }
+      // `decompose` updates vector/quaternion fields only.  Render and trace
+      // must observe this frame's attachment matrix now, not wait for Three's
+      // next implicit matrix-auto-update during a different backend pass.
+      child.root.updateMatrix();
+      child.root.matrixWorldNeedsUpdate = true;
+    };
+    // Transform-only groups can be Puppet attachments too.  Apply them before
+    // image children so eyes, facial details and accessories inherit the
+    // correct animated bone through their ordinary parent hierarchy.
+    for (const child of this.groupNodes.values()) applyAttachment(child);
+    for (const child of this.nodes.values()) applyAttachment(child);
   }
 
   private createColorPassTarget(sourceWidth: number, sourceHeight: number) {
@@ -4954,6 +5169,15 @@ function applyEffectScriptBindings(node: Pick<ImageNodeIR | SolidLayerNodeIR | S
 
 function textAnchorOffset(node: ImageNodeIR): [number, number] {
   return node.rasterText?.anchor === "topleft" ? [node.size[0] / 2, -node.size[1] / 2] : [0, 0];
+}
+
+/**
+ * Root-space shake predates the ordered local-pass adapter.  It remains a
+ * compatibility fallback for effects that could not be mapped, but mapped
+ * `shake` passes must own the motion exclusively.
+ */
+export function shouldApplyRootShake(mappedShakePassCount: number): boolean {
+  return mappedShakePassCount <= 0;
 }
 
 type SceneTextRasterStyle = {

@@ -686,6 +686,27 @@ function rewriteStrictEsExpressions(source: string, injectedDefines: Readonly<Re
   // Iterate because a vec constructor can be nested inside a float builtin.
   let result = rewriteFloatArguments(rewriteFloatArguments(source));
 
+  // The desktop audio ABI historically exposed a spectrum as an array of
+  // vec4s, while the WebGL bridge deliberately exposes the same 16/32/64
+  // samples as a flat float array.  A few Workshop shaders index the old ABI
+  // as `spectrum[i / 4][i % 4]`, even when their source declaration says
+  // `float spectrum[64]`.  This is not legal GLSL in either representation;
+  // lower the well-defined packed-index idiom to the equivalent flat sample.
+  // Keep this spelling-specific to the documented engine ABI, never to an
+  // effect name or arbitrary nested array.
+  result = result.replace(
+    /\b(g_AudioSpectrum(?:16|32|64)(?:Left|Right))\s*\[\s*([A-Za-z_]\w*)\s*\/\s*4(?:\.0)?\s*\]\s*\[\s*\2\s*%\s*4(?:\.0)?\s*\]/g,
+    (_whole, spectrum: string, index: string) => `${spectrum}[int(${index})]`,
+  );
+
+  // Some desktop packages use WEMath's old `clamp(min, max, value)` order.
+  // GLSL ES only accepts `clamp(value, min, max)`. Literal bounds make this
+  // conversion unambiguous and preserve ordinary GLSL clamp calls.
+  result = result.replace(
+    /\bclamp\(\s*(-?(?:\d+\.\d*|\.\d+|\d+))\s*,\s*(-?(?:\d+\.\d*|\.\d+|\d+))\s*,\s*([^()]+(?:\([^()]*\)[^()]*)?)\)/g,
+    (_whole, low: string, high: string, value: string) => `clamp(${value.trim()}, ${low}, ${high})`,
+  );
+
   // Track declared numeric values so `xScale - 1` becomes `xScale - 1.0`,
   // without corrupting integer loop counters or array indices. Number tokens
   // must be standalone: the lookarounds exclude identifier-adjacent digits
@@ -799,6 +820,24 @@ function rewriteStrictEsExpressions(source: string, injectedDefines: Readonly<Re
   // become `float mask = 1.0;` (GLSL ES 3.00 rejects const-int to float).
   result = result.replace(/\b(float|vec[234]|mat[234])\s+(\w+)\s*=\s*((?<![\w.\[\]])-?\d+)(?![\w.\[\]])(\s*;)/g,
     (_whole, type: string, name: string, literal: string, tail: string) => `${type} ${name} = ${literal}.0${tail}`);
+  // A typed vector initializer establishes a float/vector expression context
+  // for every scalar literal in that initializer. Desktop GLSL broadcasts
+  // these integers (`vec4 blur = (... + 2 * colour) / 16`); GLSL ES does not.
+  // Preserve bracketed literals because they are array indices, and leave
+  // existing decimal values intact.
+  result = result.replace(/\b(vec[234])\s+(\w+)\s*=\s*([^;]+)(;)/g,
+    (_whole, type: string, name: string, expression: string, tail: string) => {
+      const promoted = expression.replace(/(?<![\w.\[])(-?\d+)(?![\w.\]])/g, "$1.0");
+      return `${type} ${name} = ${promoted}${tail}`;
+    });
+  // The same desktop implicit conversion is legal on a later assignment as
+  // well (`varying float factor; factor = 1;`).  It occurs prominently in
+  // parameterised audio-bar vertices, so infer scalar float destinations from
+  // the declaration table rather than hard-coding a material.
+  result = result.replace(/\b([A-Za-z_]\w*)\s*=\s*((?<![\w.\[\]])-?\d+)(?![\w.\[\]])(\s*;)/g,
+    (whole, name: string, literal: string, tail: string) => numericNames.has(name)
+      ? `${name} = ${literal}.0${tail}`
+      : whole);
   // `const float sampleDrop = sampleCount - 1` is valid in the desktop
   // dialect although sampleCount is an int. Keep the count integer for its
   // loop bound but make the float initializer explicit.
@@ -964,6 +1003,15 @@ function rewriteDesktopVectorConveniences(source: string): string {
     /\bvec([23])\s+([A-Za-z_]\w*)\s*=\s*(texSample2D\s*\([^;]+?\))(\s*;)/g,
     (_whole, width: string, _target: string, sample: string, tail: string) => `vec${width} ${_target} = ${sample}.${Number(width) === 3 ? "rgb" : "xy"}${tail}`,
   );
+  // The same desktop narrowing is frequently used for opacity masks.  A
+  // sampler has a fixed vec4 result in WebGL, whereas the authored desktop
+  // source may assign it directly to a float.  Mask semantics in WPE are the
+  // red channel, so make that selection explicit rather than allowing a
+  // failed shader (or guessing from the effect name).
+  result = result.replace(
+    /\bfloat\s+([A-Za-z_]\w*)\s*=\s*(texSample2D\s*\([^;]+?\))(\s*;)/g,
+    (_whole, target: string, sample: string, tail: string) => `float ${target} = ${sample}.r${tail}`,
+  );
   // A desktop vec4 constructor is also commonly assigned to an RGB/UV
   // destination (for example `vec3 colour = vec4(r, g, b, a)`).  The target
   // declaration makes this narrowing unambiguous just like a sampled vec4.
@@ -1128,22 +1176,65 @@ function rewriteDesktopVectorConveniences(source: string): string {
   // exposes only matching pow overloads, so lower pow(vecN, scalar) with a
   // vector constructor. The balanced-call parser keeps this syntax-driven and
   // works for package helpers as well as direct colour calculations.
-  const vectorWidthOfExpression = (expression: string): number => {
+  const vectorWidthOfExpression = (expression: string, widths = vectorWidths): number => {
     const value = expression.trim();
     const swizzle = /^([A-Za-z_]\w*)\.([xyzwrgba]{1,4})$/.exec(value);
     if (swizzle) return swizzle[2].length;
-    const direct = vectorWidths.get(value);
+    const direct = widths.get(value);
     if (direct !== undefined) return direct;
     const unary = /^(?:abs|normalize|clamp|saturate)\s*\(\s*([A-Za-z_]\w*(?:\.[xyzwrgba]{1,4})?)\s*\)$/.exec(value);
-    if (unary) return vectorWidthOfExpression(unary[1]);
+    if (unary) return vectorWidthOfExpression(unary[1], widths);
     const constructor = /^vec([234])\s*\(/.exec(value);
     return constructor ? Number(constructor[1]) : 0;
   };
-  const containsVectorExpression = (expression: string): boolean => {
-    for (const [name, width] of vectorWidths) {
+  const containsVectorExpression = (expression: string, widths = vectorWidths): boolean => {
+    for (const [name, width] of widths) {
       if (width > 1 && new RegExp(`\\b${name}(?:\\.[xyzwrgba]{2,4})?\\b`).test(expression)) return true;
     }
     return /\bvec[234]\s*\(/.test(expression);
+  };
+  // A shader may reuse a local name in separate functions (for example a
+  // `vec4 col` helper return and a later `vec3 col` in main).  Desktop GLSL
+  // resolves that lexically; a file-wide declaration map would select the
+  // later declaration and produce an invalid WebGL overload.  Collect the
+  // enclosing function's declarations before performing type-driven repairs.
+  const vectorWidthsAt = (input: string, position: number): Map<string, number> => {
+    const functionHeader = /\b(?:void|float|int|uint|bool|vec[234]|mat[234])\s+[A-Za-z_]\w*\s*\(([^)]*)\)\s*\{/g;
+    for (let match = functionHeader.exec(input); match; match = functionHeader.exec(input)) {
+      const open = match.index + match[0].length - 1;
+      let depth = 1;
+      let close = -1;
+      for (let index = open + 1; index < input.length; index += 1) {
+        if (input[index] === "{") depth += 1;
+        else if (input[index] === "}" && --depth === 0) { close = index; break; }
+      }
+      if (close < 0) break;
+      if (position > open && position < close) {
+        const scoped = new Map(vectorWidths);
+        const declarations = `${match[1] ?? ""}\n${input.slice(open + 1, close)}`;
+        for (const declaration of declarations.matchAll(/\bvec([234])\s+([A-Za-z_]\w*)\b/g)) {
+          scoped.set(declaration[2], Number(declaration[1]));
+        }
+        // Names are legal to reuse across desktop GLSL functions.  A global
+        // vector map alone can therefore misclassify scalar helper parameters
+        // such as BlendTransparency(float base, float blend, float opacity)
+        // when another function uses a vec3 with the same name.  Scalar
+        // declarations inside the enclosing function are authoritative.
+        for (const declaration of declarations.matchAll(/\b(?:float|int|uint|bool)\s+([A-Za-z_]\w*)\b/g)) {
+          scoped.delete(declaration[1]);
+        }
+        return scoped;
+      }
+      functionHeader.lastIndex = close + 1;
+    }
+    return vectorWidths;
+  };
+  const narrowVectorExpression = (expression: string, width: number, widths: Map<string, number>): string | undefined => {
+    const direct = /^([A-Za-z_]\w*)(?:\.([xyzwrgba]{1,4}))?$/.exec(expression.trim());
+    if (!direct) return undefined;
+    const actualWidth = direct[2]?.length ?? widths.get(direct[1]) ?? 0;
+    if (actualWidth <= width || width < 2) return undefined;
+    return `${direct[1]}.${width === 2 ? "xy" : width === 3 ? "rgb" : "xyzw"}`;
   };
   const rewriteVectorPowCalls = (input: string): string => {
     let output = "";
@@ -1170,6 +1261,100 @@ function rewriteDesktopVectorConveniences(source: string): string {
     return output === "" ? input : `${output}${input.slice(cursor)}`;
   };
   result = rewriteVectorPowCalls(result);
+  // Desktop WPE accepts a scalar as a broadcast argument to mix/min/max even
+  // when the other arguments are vectors. WebGL2 exposes only equal-width
+  // overloads on several drivers (notably for `mix(vec4, vec4, float)`), so
+  // make the broadcast explicit from the declared vector operands. This is
+  // syntax/type driven rather than tied to a material name: it covers colour
+  // selectors, clamp helpers and post-process passes alike.
+  const rewriteVectorBuiltinScalarBroadcasts = (input: string): string => {
+    let output = "";
+    let cursor = 0;
+    const call = /\b(mix|min|max)\s*\(/g;
+    for (let match = call.exec(input); match; match = call.exec(input)) {
+      const open = match.index + match[0].lastIndexOf("(");
+      let depth = 1;
+      let close = -1;
+      for (let index = open + 1; index < input.length; index += 1) {
+        if (input[index] === "(") depth += 1;
+        else if (input[index] === ")" && --depth === 0) { close = index; break; }
+      }
+      if (close < 0) break;
+      const arguments_ = splitTopLevelArguments(input.slice(open + 1, close));
+      const scopedWidths = vectorWidthsAt(input, match.index);
+      let widths = arguments_.map((argument) => vectorWidthOfExpression(argument, scopedWidths));
+      let changed = false;
+      if (match[1] === "mix" && arguments_.length === 3) {
+        // WPE's permissive desktop compiler selects the first colour operand's
+        // width when it mixes RGB with RGBA. Preserve the shared colour
+        // channels explicitly; the surrounding vec4 constructor (when
+        // present) retains/sets alpha in the authored code.
+        const width = widths[0] ?? 0;
+        if (width > 1 && (widths[1] ?? 0) > width) {
+          const narrowed = narrowVectorExpression(arguments_[1] ?? "", width, scopedWidths);
+          if (narrowed) {
+            arguments_[1] = narrowed;
+            widths = arguments_.map((argument) => vectorWidthOfExpression(argument, scopedWidths));
+            changed = true;
+          }
+        }
+        if (width > 1 && (widths[2] ?? 0) === 0 && !containsVectorExpression(arguments_[2] ?? "", scopedWidths)) {
+          arguments_[2] = `vec${width}(${arguments_[2]!.trim()})`;
+          changed = true;
+        }
+      } else if ((match[1] === "min" || match[1] === "max") && arguments_.length === 2) {
+        const vectorIndex = (widths[0] ?? 0) > 1 ? 0 : (widths[1] ?? 0) > 1 ? 1 : -1;
+        const scalarIndex = vectorIndex === 0 ? 1 : vectorIndex === 1 ? 0 : -1;
+        const width = vectorIndex >= 0 ? widths[vectorIndex]! : 0;
+        if (width > 1 && scalarIndex >= 0 && (widths[scalarIndex] ?? 0) === 0 && !containsVectorExpression(arguments_[scalarIndex] ?? "", scopedWidths)) {
+          arguments_[scalarIndex] = `vec${width}(${arguments_[scalarIndex]!.trim()})`;
+          changed = true;
+        }
+      }
+      if (changed) {
+        output += input.slice(cursor, open + 1) + arguments_.join(", ") + ")";
+        cursor = close + 1;
+      }
+      call.lastIndex = close + 1;
+    }
+    return output === "" ? input : `${output}${input.slice(cursor)}`;
+  };
+  result = rewriteVectorBuiltinScalarBroadcasts(result);
+  // WPE also permits a wider local colour temporary to be returned from a
+  // narrower helper (the common pattern is `vec3 fn() { vec4 colour; return
+  // colour; }`). The function's declared return type is unambiguous, unlike a
+  // general assignment, so trim only simple named return values here.
+  const rewriteFunctionReturnVectorNarrowing = (input: string): string => {
+    const functionHeader = /\b(vec[234])\s+[A-Za-z_]\w*\s*\(([^)]*)\)\s*\{/g;
+    let output = "";
+    let cursor = 0;
+    for (let match = functionHeader.exec(input); match; match = functionHeader.exec(input)) {
+      const open = match.index + match[0].length - 1;
+      let depth = 1;
+      let close = -1;
+      for (let index = open + 1; index < input.length; index += 1) {
+        if (input[index] === "{") depth += 1;
+        else if (input[index] === "}" && --depth === 0) { close = index; break; }
+      }
+      if (close < 0) break;
+      const width = Number(match[1].slice(3));
+      const scopedWidths = new Map(vectorWidths);
+      const declarations = `${match[2] ?? ""}\n${input.slice(open + 1, close)}`;
+      for (const declaration of declarations.matchAll(/\bvec([234])\s+([A-Za-z_]\w*)\b/g)) {
+        scopedWidths.set(declaration[2], Number(declaration[1]));
+      }
+      const body = input.slice(open + 1, close).replace(/\breturn\s+([A-Za-z_]\w*)\s*;/g,
+        (whole, value: string) => {
+          const narrowed = narrowVectorExpression(value, width, scopedWidths);
+          return narrowed ? `return ${narrowed};` : whole;
+        });
+      output += input.slice(cursor, open + 1) + body;
+      cursor = close;
+      functionHeader.lastIndex = close + 1;
+    }
+    return output === "" ? input : `${output}${input.slice(cursor)}`;
+  };
+  result = rewriteFunctionReturnVectorNarrowing(result);
   // Desktop shaders occasionally declare a value `const` even though it
   // depends on uniforms or a runtime builtin. GLSL ES rejects that while the
   // mutable local has identical runtime semantics. Keep true literal

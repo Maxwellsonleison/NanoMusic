@@ -82,6 +82,23 @@ export function composePuppetAttachmentLocal(attachmentLocal: THREE.Matrix4, chi
   return attachmentLocal.clone().multiply(childAuthoredLocal);
 }
 
+/**
+ * Resolve the complete Scene-local transform for a child attached to an MDAT
+ * anchor. `boneWorldPose` is world only within the Puppet model; the Scene
+ * object's own matrix is supplied later by Three's ordinary parent chain.
+ *
+ * Keeping the three factors explicit prevents two common attachment bugs:
+ * using the final skin matrix (`pose * inverseBind`) drops the bind-space
+ * anchor, while replacing the child matrix drops its authored origin/pivot.
+ */
+export function resolvePuppetAttachmentLocal(
+  boneWorldPose: THREE.Matrix4,
+  mdatBoneLocal: THREE.Matrix4,
+  childAuthoredLocal: THREE.Matrix4,
+) {
+  return boneWorldPose.clone().multiply(mdatBoneLocal).multiply(childAuthoredLocal);
+}
+
 export type PuppetLayerPlayback = "running" | "paused" | "stopped";
 export type PuppetLayerClock = { playback: PuppetLayerPlayback; elapsedSeconds: number };
 

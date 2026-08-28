@@ -3,7 +3,7 @@ import test from "node:test";
 import * as THREE from "three";
 
 import { createGraphRenderTarget, FINAL_COMPOSITE_DECODE_CACHE_KEY, injectFinalCompositeSrgbDecode, requiresSceneColorConversion, sceneColorConversionConstants } from "../src/lib/scene/sceneColorBoundary.ts";
-import { configureWpeLutTexture, evaluatedLayerTintOpacity, graphResourceRenderScale, graphTargetRenderScale, GRAPH_BACKEND_PASS_KINDS, inferWpeNodeCount, normalizeWpePercentRange, normalizeWpeScalarValue, regionCaptureUv, summarizeRgbaSpatialProbe, wpeLayerMvpAtPresent, wpeLayerProjectionTrace, unimplementedPassFallback, wpeEngineUniformFallback, wpeFailureFallback, wpeFailureFallbackForPass, wpeScalarValueEncoding } from "../src/lib/scene/sceneGraphBackend.ts";
+import { baseTextureNeedsNodeLocalRaster, configureWpeLutTexture, evaluatedLayerTintOpacity, graphResourceRenderScale, graphTargetRenderScale, GRAPH_BACKEND_PASS_KINDS, inferWpeNodeCount, normalizeWpePercentRange, normalizeWpeScalarValue, regionCaptureUv, summarizeRgbaSpatialProbe, wpeLayerMvpAtPresent, wpeLayerProjectionTrace, unimplementedPassFallback, wpeEngineUniformFallback, wpeFailureFallback, wpeFailureFallbackForPass, wpeScalarValueEncoding } from "../src/lib/scene/sceneGraphBackend.ts";
 
 test("presentation decode is injected exactly once with an explicit toggle", () => {
   const shader = {
@@ -73,6 +73,21 @@ test("only SceneColor follows presentation scale; authored effect FBOs retain th
   assert.equal(graphResourceRenderScale({ kind: "target" }, sceneScale), 1);
 });
 
+test("base textures are rasterized before reachable node-local WPE effects", () => {
+  const graph = {
+    passes: [
+      { id: "base", kind: "base-texture", nodeId: "eye", inputs: ["external:eye"], output: "node:eye:base" },
+      { id: "copy", kind: "copy", nodeId: "eye", inputs: ["node:eye:base"], output: "node:eye:copy" },
+      { id: "effect", kind: "opacity-effect", nodeId: "eye", inputs: ["node:eye:copy"], output: "node:eye:opacity" },
+    ],
+  } as never;
+  assert.equal(baseTextureNeedsNodeLocalRaster(graph, "node:eye:base", "eye"), true);
+  assert.equal(baseTextureNeedsNodeLocalRaster(graph, "node:eye:base", "other"), false);
+  assert.equal(baseTextureNeedsNodeLocalRaster({
+    passes: [{ id: "final", kind: "final-composite", nodeId: "eye", inputs: ["node:eye:base"], output: "scene:color:1" }],
+  } as never, "node:eye:base", "eye"), false);
+});
+
 test("colour contracts convert colour and alpha edges but never gamma-convert data", () => {
   assert.equal(requiresSceneColorConversion({ colorSpace: "srgb", alphaMode: "straight" }, { colorSpace: "linear", alphaMode: "straight" }), true);
   assert.equal(requiresSceneColorConversion({ colorSpace: "data", alphaMode: "straight" }, { colorSpace: "linear", alphaMode: "straight" }), false);
@@ -106,6 +121,11 @@ test("a missing non-framebuffer sampler fails a processor effect as passthrough"
   assert.equal(wpeFailureFallback({ property: "noise" }, true), "passthrough");
   assert.equal(wpeFailureFallback(undefined, true), "passthrough");
   assert.equal(wpeFailureFallback({ property: "noise" }, false), "transparent");
+});
+
+test("a missing mask-like sampler is isolated instead of leaking an unmasked layer", () => {
+  assert.equal(wpeFailureFallback({ property: "opacity_mask" }, true), "transparent");
+  assert.equal(wpeFailureFallback({ property: "cliptexture" }, true), "transparent");
 });
 
 test("an explicitly classified overlay generator stays transparent for a missing auxiliary sampler", () => {

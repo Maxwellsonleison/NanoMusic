@@ -438,6 +438,21 @@ test("preserves bounded Puppet animation layer controls for the runtime", () => 
   assert.equal(ir.diagnostics.some((diagnostic) => diagnostic.code === "PuppetStaticFallback"), false);
 });
 
+test("preserves static model crop offsets separately from Puppet mesh metadata", () => {
+  const manifest = {
+    dependencies: {
+      nodes: [{ id: "crop", materials: ["materials/overlay.json"], cropOffset: [143.5, 370], visualKind: "static-raster", compatibility: "fully-supported" }],
+      materials: [{ path: "materials/overlay.json", blendMode: "translucent", textures: [{ path: "materials/overlay.tex", slot: "pass0[0]" }], shaders: [], referencedByNodes: ["crop"] }],
+    },
+  } as never;
+  const ir = parseSceneIr({ objects: [{ id: "crop", image: "models/overlay.json", size: "349 204" }] }, manifest);
+  const node = ir.nodes[0];
+  assert.equal(node.kind, "image");
+  if (node.kind !== "image") return;
+  assert.deepEqual(node.modelCropOffset, [143.5, 370]);
+  assert.equal(node.puppetCropOffset, undefined);
+});
+
 test("recognizes explicit init-time Puppet animation stops without executing SceneScript", () => {
   const puppetManifest = {
     dependencies: {
@@ -780,6 +795,25 @@ test("preserves a user-controlled transform group for nested raster text", () =>
   assert.equal(text.kind, "image");
   assert.equal(text.kind === "image" ? text.parentId : undefined, "159");
   assert.equal(text.kind === "image" ? text.rasterText?.anchor : undefined, "topleft");
+});
+
+test("preserves Puppet attachments authored on transform-only groups", () => {
+  const ir = parseSceneIr({ objects: [{
+    id: "head-details",
+    name: "Head details",
+    parent: "body-puppet",
+    attachment: "头",
+    origin: "15 20 0",
+  }, {
+    id: "eye",
+    parent: "head-details",
+    image: "models/eye.json",
+    origin: "5 6 0",
+    size: "20 20",
+  }] }, manifest);
+  const group = ir.nodes.find((node) => node.id === "head-details");
+  assert.equal(group?.kind, "group");
+  assert.equal(group?.kind === "group" ? group.puppetAttachment : undefined, "头");
 });
 
 test("keeps an image parent as a visible image layer", () => {

@@ -2,8 +2,9 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { parseSceneIr } from "../src/lib/scene/sceneIr.ts";
-import { compileRenderGraph } from "../src/lib/scene/sceneRenderGraph.ts";
-import { builtinWpeSamplerDefault, genericImage4DirectLights, genericImageLightingProfile, isEmbeddedAudioMutedScript, wpeEffectQuadPointToThreeUv, wpeTextureResolution } from "../src/lib/scene/sceneGraphBackend.ts";
+import { compileRenderGraph, samplerIndex } from "../src/lib/scene/sceneRenderGraph.ts";
+import { baseTextureNeedsNodeLocalRaster, builtinWpeSamplerDefault, genericImage4DirectLights, genericImageLightingProfile, isEmbeddedAudioMutedScript, wpeEffectQuadPointToThreeUv, wpeSamplerDefaultTexturePath, wpeTextureResolution } from "../src/lib/scene/sceneGraphBackend.ts";
+import { wpeAutosizeUvWindow } from "../src/lib/scene/sceneTextureUv.ts";
 
 const manifest = {
   assets: [{ path: "materials/base.tex", texture: { width: 320, height: 180, channelLayout: "rgba", colorSpace: "srgb", alphaMode: "straight" } }],
@@ -17,6 +18,20 @@ const manifest = {
     }],
   },
 } as never;
+
+test("normalizes direct and bracketed WPE sampler slot spelling to one ABI index", () => {
+  assert.equal(samplerIndex("g_Texture3", 0), 3);
+  assert.equal(samplerIndex("effect0:pass1[3]", 0), 3);
+  assert.equal(samplerIndex("g_texture12", 0), 12);
+  assert.equal(samplerIndex("unindexed", 7), 7);
+});
+
+test("promotes shader sampler defaults to confined Engine material paths", () => {
+  assert.equal(wpeSamplerDefaultTexturePath("pattern/voronoi_local"), "materials/pattern/voronoi_local.tex");
+  assert.equal(wpeSamplerDefaultTexturePath("materials/gradient/gradient_ferro_fluid.tex"), "materials/gradient/gradient_ferro_fluid.tex");
+  assert.equal(wpeSamplerDefaultTexturePath("../outside"), undefined);
+  assert.equal(wpeSamplerDefaultTexturePath("C:/outside"), undefined);
+});
 
 test("compiles base, effect and final passes into a resource graph with temporary allocations", () => {
   const scene = parseSceneIr({ general: { orthogonalprojection: { width: 320, height: 180 } }, objects: [{ id: "base", image: "models/base.json", size: "320 180", effects: [{ file: "effects/swing/effect.json", passes: [{ constantshadervalues: { speed: 1 }, textures: [null, "masks/swing"] }] }] }] }, manifest);
@@ -99,6 +114,37 @@ test("registers normal image layers as virtual image-composite sampler sources",
   const resource = graph.resources.find((candidate) => candidate.id === "node:base:virtual-text");
   assert.equal(resource?.logicalName, "materials/_rt_imageLayerComposite_base_a.tex");
   assert.equal(resource?.kind, "external-texture");
+});
+
+test("binds composelayer virtual textures to their graph-owned scene-capture output", () => {
+  const compositeManifest = {
+    assets: [{ path: "materials/base.tex", texture: { width: 320, height: 180, channelLayout: "rgba", colorSpace: "srgb", alphaMode: "straight" } }],
+    dependencies: {
+      nodes: [
+        { id: "capture", model: { kind: "scene-composite", source: "builtin", solidLayer: false, fullscreen: false, passthrough: true, autosize: false, noPadding: false }, materials: [], shaders: [], effects: [], compatibility: "fully-supported" },
+        { id: "consumer", materials: ["materials/base.json", "materials/effect.json"], shaders: [], compatibility: "fully-supported", effects: [{ index: 0, file: "effects/clip/effect.json", passes: [{ index: 0, textures: [{ path: "materials/_rt_imageLayerComposite_capture_a.tex", slot: "effect0:pass0[1]" }], userTextures: [] }] }] },
+      ],
+      materials: [
+        manifest.dependencies.materials[0],
+        { path: "materials/effect.json", blendMode: "normal", textures: [], shaders: [{ path: "shaders/effect.vert", source: "package", role: "effect" }, { path: "shaders/effect.frag", source: "package", role: "effect" }], passes: [{ index: 0, shader: "workshop/clip", blendMode: "disabled", textures: [], combos: {}, constants: {} }], referencedByNodes: ["consumer"] },
+      ],
+      effects: [{ path: "effects/clip/effect.json", framebuffers: [], passes: [{ index: 0, material: "materials/effect.json", compose: false, binds: [] }], dependencies: [] }],
+    },
+  } as never;
+  const scene = parseSceneIr({
+    general: { orthogonalprojection: { width: 320, height: 180 } },
+    objects: [
+      { id: "capture", image: "models/util/composelayer.json", size: "320 180" },
+      { id: "consumer", image: "models/base.json", size: "320 180", effects: [{ file: "effects/clip/effect.json", passes: [{ textures: [null, "_rt_imageLayerComposite_capture_a"] }] }] },
+    ],
+  }, compositeManifest);
+  const graph = compileRenderGraph(scene, compositeManifest);
+  const capture = graph.passes.find((pass) => pass.id === "pass:capture:capture");
+  const consumer = graph.passes.find((pass) => pass.sourceShader === "workshop/clip");
+  assert.equal(capture?.output, "node:capture:base");
+  assert.equal(consumer?.samplers.find((sampler) => sampler.name === "effect0:pass0[1]")?.resourceId, "node:capture:base");
+  assert.ok(graph.passes.indexOf(capture!) < graph.passes.indexOf(consumer!), "the capture must be produced before its virtual sampler consumer");
+  assert.equal(graph.resources.some((resource) => resource.logicalName === "materials/_rt_imageLayerComposite_capture_a.tex"), false, "runtime compositelayers are not filesystem assets");
 });
 
 test("recognises only explicit Wallpaper Engine utility sampler defaults", () => {
@@ -294,11 +340,42 @@ test("maps the allow-listed WaterWaves shader profile to a UV graph adapter", ()
   const graph = compileRenderGraph(parseSceneIr(source, waterWaveManifest), waterWaveManifest);
   const raster = graph.passes.find((candidate) => candidate.nodeId === "puppet" && candidate.kind === "puppet-raster");
   const pass = graph.passes.find((candidate) => candidate.sourceShader === "effects/waterwaves");
+  const base = graph.passes.find((candidate) => candidate.nodeId === "puppet" && candidate.kind === "base-texture");
+  const final = graph.passes.find((candidate) => candidate.nodeId === "puppet" && candidate.kind === "final-composite");
   assert.ok(raster?.output);
   assert.equal(pass?.inputs[0], raster?.output);
   assert.equal(pass?.kind, "uv-displacement");
   assert.equal(pass?.supported, true);
   assert.equal(pass?.blocksNode, false);
+  // The final graph adapter may need the sparse MDL atlas when an
+  // image-domain effect is deferred. It must be a declared input, otherwise
+  // target-slot reuse can replace it before final composition.
+  assert.equal(final?.baseLayerInput, base?.output);
+  assert.ok(final?.inputs.includes(base?.output ?? ""));
+  assert.equal(
+    graph.resources.find((resource) => resource.id === base?.output)?.allocation?.lastUse,
+    graph.passes.findIndex((candidate) => candidate.id === final?.id),
+  );
+});
+
+test("rasterizes a Puppet attachment even when it has no effect dependency", () => {
+  const source = {
+    general: { orthogonalprojection: { width: 320, height: 180 } },
+    objects: [{ id: "eye", image: "models/eye.json", size: "80 40" }],
+  };
+  const attachmentManifest = {
+    assets: [{ path: "materials/eye.tex", texture: { width: 80, height: 40, channelLayout: "rgba", colorSpace: "srgb", alphaMode: "straight" } }],
+    dependencies: {
+      nodes: [{ id: "eye", puppetPath: "models/eye.mdl", materials: ["materials/eye.json"], compatibility: "base-layer-only", effects: [] }],
+      materials: [{ path: "materials/eye.json", blendMode: "translucent", textures: [{ path: "materials/eye.tex", slot: "pass0[0]" }], shaders: [{ path: "shaders/genericimage4.frag", source: "builtin", role: "layer-required" }], passes: [{ index: 0, shader: "genericimage4", blendMode: "translucent", textures: [{ path: "materials/eye.tex", slot: "pass0[0]" }], combos: [] }], referencedByNodes: ["eye"] }],
+      effects: [],
+    },
+  } as never;
+  const graph = compileRenderGraph(parseSceneIr(source, attachmentManifest), attachmentManifest);
+  const raster = graph.passes.find((pass) => pass.nodeId === "eye" && pass.kind === "puppet-raster");
+  const final = graph.passes.find((pass) => pass.nodeId === "eye" && pass.kind === "final-composite");
+  assert.ok(raster?.output);
+  assert.equal(final?.inputs[0], raster?.output);
 });
 
 test("preserves TEX logical/storage UV scale and releases only the exact Iris interface", () => {
@@ -386,6 +463,82 @@ test("routes the exact dynamic Opacity pass and its padded mask through the grap
   assert.equal(pass?.kind, "opacity-effect");
   assert.equal(pass?.supported, true);
   assert.deepEqual(pass?.samplers[0]?.uvScale, [24 / 32, 20 / 32]);
+});
+
+test("keeps a cropped autosized attachment node-local through opacity and mask before final placement", () => {
+  assert.deepEqual(
+    wpeAutosizeUvWindow([349, 204], [384, 256], [384, 256], true),
+    { scale: [349 / 384, 204 / 256], offset: [0, 1 - 204 / 256] },
+    "the Three UV transform is the top-left window seen in native event 188",
+  );
+  const attachmentManifest = {
+    assets: [
+      { path: "materials/eye.tex", texture: { width: 384, height: 256, storageWidth: 384, storageHeight: 256, channelLayout: "rgba", colorSpace: "srgb", alphaMode: "straight" } },
+      { path: "materials/masks/eye-opacity.tex", texture: { width: 349, height: 204, storageWidth: 349, storageHeight: 204, channelLayout: "r", colorSpace: "data", alphaMode: "none" } },
+    ],
+    dependencies: {
+      nodes: [{
+        id: "eye",
+        cropOffset: [143.5, 370],
+        model: { kind: "texture-model", source: "package", material: "materials/eye.json", solidLayer: false, fullscreen: false, passthrough: false, autosize: true, noPadding: false },
+        materials: ["materials/eye.json", "materials/effects/opacity.json"],
+        effects: [{ index: 0, file: "effects/opacity/effect.json", visible: true, passes: [] }],
+        compatibility: "base-layer-only",
+      }],
+      materials: [
+        {
+          path: "materials/eye.json", blendMode: "translucent", textures: [{ path: "materials/eye.tex", slot: "pass0[0]" }],
+          shaders: [{ path: "shaders/genericimage4.frag", source: "builtin", role: "layer-required" }],
+          passes: [{ index: 0, shader: "genericimage4", blendMode: "translucent", textures: [{ path: "materials/eye.tex", slot: "pass0[0]" }], combos: {}, constants: {} }],
+          referencedByNodes: ["eye"],
+        },
+        {
+          path: "materials/effects/opacity.json", blendMode: "normal", textures: [{ path: "materials/masks/eye-opacity.tex", slot: "g_Texture1" }],
+          shaders: [{ path: "shaders/effects/opacity.frag", source: "package", role: "effect" }],
+          passes: [{ index: 0, shader: "effects/opacity", blendMode: "normal", textures: [{ path: "materials/masks/eye-opacity.tex", slot: "g_Texture1" }], combos: { MASK: 1 }, constants: { alpha: 1 } }],
+          referencedByNodes: ["eye"],
+        },
+      ],
+      effects: [{
+        path: "effects/opacity/effect.json", framebuffers: [],
+        passes: [{ index: 0, material: "materials/effects/opacity.json", compose: false, binds: [] }], dependencies: [],
+      }],
+    },
+  } as never;
+  const scene = parseSceneIr({
+    general: { orthogonalprojection: { width: 5010, height: 2206 } },
+    objects: [
+      { id: "head-details", parent: "body", attachment: "头", origin: "130 -443.156 0" },
+      { id: "eye", parent: "head-details", image: "models/eye.json", origin: "269.04883 395.62219 0", size: "349 204", effects: [{ file: "effects/opacity/effect.json", passes: [{ textures: [null, "masks/eye-opacity"] }] }] },
+    ],
+  }, attachmentManifest);
+  const group = scene.nodes.find((node) => node.id === "head-details");
+  const eye = scene.nodes.find((node) => node.id === "eye");
+  assert.equal(group?.kind === "group" ? group.puppetAttachment : undefined, "头");
+  assert.equal(eye?.kind, "image");
+  if (eye?.kind !== "image") return;
+  assert.deepEqual(eye.modelCropOffset, [143.5, 370]);
+  assert.equal(eye.modelAutosize, true);
+  assert.deepEqual(eye.size, [349, 204], "autosize output is already represented by the authored cropped node size");
+  assert.deepEqual(eye.position.kind === "constant" ? eye.position.value : undefined, [269.04883, 395.62219, 0]);
+
+  const graph = compileRenderGraph(scene, attachmentManifest);
+  const base = graph.passes.find((pass) => pass.nodeId === "eye" && pass.kind === "base-texture");
+  const opacity = graph.passes.find((pass) => pass.nodeId === "eye" && pass.sourceShader === "effects/opacity");
+  const final = graph.passes.find((pass) => pass.nodeId === "eye" && pass.kind === "final-composite");
+  assert.ok(base?.output && opacity?.output);
+  assert.equal(baseTextureNeedsNodeLocalRaster(graph, base.output, "eye"), true);
+  assert.deepEqual(
+    base.samplers.find((sampler) => sampler.name === "g_Texture0")?.uvScale,
+    [349 / 384, 204 / 256],
+    "native event 188 crops the autosized node window instead of stretching all 384x256 texels into 349x204",
+  );
+  assert.deepEqual(graph.resources.find((resource) => resource.id === base.output)?.width, 349);
+  assert.deepEqual(graph.resources.find((resource) => resource.id === base.output)?.height, 204);
+  assert.equal(opacity.kind, "opacity-effect");
+  assert.equal(opacity.samplers.find((sampler) => sampler.textureId === "materials/masks/eye-opacity.tex")?.name, "g_Texture1");
+  assert.equal(final?.inputs[0], opacity.output, "the final draw uses the processed node-local texture");
+  assert.equal(graph.passes.some((pass) => pass.nodeId === "eye" && pass.kind === "puppet-raster"), false, "the attachment relation does not turn an ordinary eye raster into a Puppet mesh");
 });
 
 test("routes only the verified Spin permutation through the unified graph", () => {
