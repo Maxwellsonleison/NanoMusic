@@ -8,6 +8,10 @@
     "build": "tsc -b && vite build",
     "test:scene": "node --experimental-strip-types --test tests/scene*.test.ts",
     "test:scene:conformance": "node --experimental-strip-types scripts/scene-conformance.ts",
+    "scene:native:sync": "node --experimental-strip-types scripts/scene-native-baselines.ts sync",
+    "scene:native:check": "node --experimental-strip-types scripts/scene-native-baselines.ts check",
+    "scene:native:graph-plan": "node --experimental-strip-types scripts/scene-native-baselines.ts graph-plan",
+    "scene:native:record": "node --experimental-strip-types scripts/scene-native-baselines.ts record-native",
     "preview": "vite preview",
     "tauri": "tauri"
   },

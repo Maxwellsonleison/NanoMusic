@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { legacyEffectPipelineSurface, legacySceneCompositeLutVisible, legacyShakeFlowChannels, orderedShakePassBindings, sceneCameraProjection, shouldApplyRootShake, wallpaperShakeCyclePhase } from "../src/lib/scene/sceneRuntime.ts";
+import { legacyEffectPipelineSurface, legacySceneCompositeLutVisible, legacyShakeFlowChannels, legacyWaterFlowVector, orderedShakePassBindings, sceneCameraProjection, shouldApplyRootShake, wallpaperShakeCyclePhase } from "../src/lib/scene/sceneRuntime.ts";
 
 test("legacy LUT adapter follows the compiler-owned user visibility gate", () => {
   const pass = {
@@ -40,6 +40,19 @@ test("legacy Shake reads reconstructed RG88 channels while retaining RA fallback
   assert.deepEqual(legacyShakeFlowChannels(sample, false), [0.45, 0.17]);
 });
 
+test("legacy WaterFlow reads reconstructed RG88 data instead of the opaque upload alpha channel", () => {
+  const neutral = 127 / 255;
+  const reconstructed: [number, number, number, number] = [neutral, neutral, 0, 1];
+  const [x, y] = legacyWaterFlowVector(reconstructed, true);
+
+  assert.ok(Math.abs(x) < 0.005);
+  assert.ok(Math.abs(y) < 0.005, "G carries the native Y vector; opaque A must not become a full-strength downward flow");
+  assert.deepEqual(legacyWaterFlowVector([0.45, 0, 0, 0.17], false), [
+    (0.45 - 0.498) * 2,
+    -(0.17 - 0.498) * 2,
+  ]);
+});
+
 test("legacy raster effects materialize an autosized crop in logical layer space exactly once", () => {
   const surface = legacyEffectPipelineSurface(
     [349, 204],
@@ -51,8 +64,24 @@ test("legacy raster effects materialize an autosized crop in logical layer space
 
   assert.deepEqual(surface.targetSize, [349, 204]);
   assert.equal(surface.materializeSourceWindow, true);
+  assert.equal(surface.sourceTargetRole, "dedicated");
+  assert.equal(surface.firstEffectTargetIndex, 0);
   assert.deepEqual(surface.sourceUv, { scale: [349 / 384, 204 / 256], offset: [0, 1 - 204 / 256] });
   assert.deepEqual(surface.finalUv, { scale: [1, 1], offset: [0, 0] });
+});
+
+test("legacy source materialization never consumes a reusable effect ping-pong slot", () => {
+  const surface = legacyEffectPipelineSurface(
+    [3840, 2160],
+    [3840, 2160],
+    { scale: [1, 1], offset: [0, 0] },
+    true,
+    false,
+  );
+
+  assert.equal(surface.materializeSourceWindow, true);
+  assert.equal(surface.sourceTargetRole, "dedicated");
+  assert.equal(surface.firstEffectTargetIndex, 0, "the first Effect still writes T0; the immutable source is not T0");
 });
 
 test("scene camera shake translates the whole projection without changing attachment separation", () => {

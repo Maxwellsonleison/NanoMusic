@@ -2111,6 +2111,7 @@ export class SceneRuntime {
       const [layerPassWidth, layerPassHeight] = effectSurface.targetSize;
       if (requiresPipeline) {
         const pipelineTargets: THREE.WebGLRenderTarget[] = [];
+        const sourceWindowTargets: THREE.WebGLRenderTarget[] = [];
         const auxiliaryTargets: THREE.WebGLRenderTarget[] = [];
         try {
           let layerInputTexture = layerInputBaseTexture;
@@ -2141,8 +2142,11 @@ export class SceneRuntime {
               effectSurface.sourceUv.scale,
               effectSurface.sourceUv.offset,
             );
+            const sourceWindowTarget = this.createColorPassTarget(layerPassWidth, layerPassHeight);
+            sourceWindowTargets.push(sourceWindowTarget);
             animationMaterials.push(sourceWindowMaterial);
-            appendPass(sourceWindowMaterial);
+            colorPasses.push(createRuntimeColorPass(sourceWindowMaterial, sourceWindowTarget));
+            layerInputTexture = sourceWindowTarget.texture;
           }
           for (const segment of graphAdapterSegments) {
             if (segment.kind === "shake") {
@@ -2248,7 +2252,7 @@ export class SceneRuntime {
           material = createGraphBaseMaterial(layerInputTexture, tint, opacity, graphBasePassByNode.get(node.id), genericImageLighting, this.experimentalGenericImageLightingPbr, hasNativeLightingWitness, this.experimentalGenericImageLightingPbrMode);
           material.userData.sceneEffectInputMaterialized = effectSurface.materializeSourceWindow;
           const auxiliaryTargetCount = auxiliaryTargets.filter(Boolean).length;
-          diagnostics.push({ code: "OrderedLayerEffectPipelineMapped", severity: "warning", nodeId: node.id, message: `已按原始顺序映射 ${pipelineSegments.length} 个图层动画分段，共用 ${pipelineTargets.length} 张全分辨率及 ${auxiliaryTargetCount} 张半/四分之一分辨率辅助目标。` });
+          diagnostics.push({ code: "OrderedLayerEffectPipelineMapped", severity: "warning", nodeId: node.id, message: `已按原始顺序映射 ${pipelineSegments.length} 个图层动画分段，使用 ${sourceWindowTargets.length} 张不可变输入目标、${pipelineTargets.length} 张全分辨率效果目标及 ${auxiliaryTargetCount} 张半/四分之一分辨率辅助目标。` });
         } catch (error) {
           for (const pass of colorPasses.slice(persistentPassCount)) {
             pass.geometry.dispose();
@@ -2263,7 +2267,7 @@ export class SceneRuntime {
           if (waterFlowMaterial) failedMaterials.add(waterFlowMaterial);
           for (const failedMaterial of failedMaterials) failedMaterial.dispose();
           colorPasses.length = persistentPassCount;
-          for (const target of [...pipelineTargets, ...auxiliaryTargets].filter((candidate): candidate is THREE.WebGLRenderTarget => candidate !== undefined)) {
+          for (const target of [...sourceWindowTargets, ...pipelineTargets, ...auxiliaryTargets].filter((candidate): candidate is THREE.WebGLRenderTarget => candidate !== undefined)) {
             this.renderTargets.delete(target);
             this.colorPassPixels -= target.width * target.height;
             target.dispose();
@@ -5352,6 +5356,8 @@ export function legacyEffectPipelineSurface(
   return {
     targetSize,
     materializeSourceWindow,
+    sourceTargetRole: materializeSourceWindow ? "dedicated" as const : "source-texture" as const,
+    firstEffectTargetIndex: 0 as const,
     sourceUv: {
       scale: [sourceUv.scale[0], sourceUv.scale[1]] as [number, number],
       offset: [sourceUv.offset[0], sourceUv.offset[1]] as [number, number],
@@ -5382,6 +5388,18 @@ export function legacyShakeFlowChannels(
   reconstructedRg: boolean,
 ): [number, number] {
   return [sample[0], reconstructedRg ? sample[1] : sample[3]];
+}
+
+/** WaterFlow uses the same native RG88 flowmask contract as Shake. The
+ * reconstructed upload has an intentionally opaque alpha channel, so reading
+ * `.ra` would turn every texel's Y vector into almost +1 and blend several
+ * displaced copies of the entire layer. */
+export function legacyWaterFlowVector(
+  sample: readonly [number, number, number, number],
+  reconstructedRg: boolean,
+): [number, number] {
+  const encoded = legacyShakeFlowChannels(sample, reconstructedRg);
+  return [(encoded[0] - 0.498) * 2, -(encoded[1] - 0.498) * 2];
 }
 
 type SceneTextRasterStyle = {
@@ -6731,6 +6749,7 @@ function createWaterFlowMaterial(
     uniforms: {
       uMap: { value: map },
       uFlowMap: { value: flowMap },
+      uFlowPackedRg: { value: flowMap.userData.wpeRgSampler === true ? 1 : 0 },
       uPhaseMap: { value: phaseMap },
       uFlowParams: { value: new THREE.Vector4(effect.speed, effect.feather, effect.phaseScale, effect.strength) },
       uTime: { value: 0 },
@@ -6747,6 +6766,7 @@ function createWaterFlowMaterial(
     fragmentShader: `
       uniform sampler2D uMap;
       uniform sampler2D uFlowMap;
+      uniform float uFlowPackedRg;
       uniform sampler2D uPhaseMap;
       uniform vec4 uFlowParams;
       uniform float uTime;
@@ -6761,8 +6781,13 @@ function createWaterFlowMaterial(
         vec2 smoothRange = vec2(0.5 - uFlowParams.y, 0.5 + uFlowParams.y);
         float blend0 = smoothstep(smoothRange.x, smoothRange.y, 2.0 * abs(cycle0Raw - 0.5));
         float blend1 = smoothstep(smoothRange.x, smoothRange.y, 2.0 * abs(cycle2Raw - 0.5));
-        vec2 encodedFlow = texture2D(uFlowMap, vUv).ra;
+        vec4 flowSample = texture2D(uFlowMap, vUv);
+        vec2 encodedFlow = mix(flowSample.ra, flowSample.rg, step(0.5, uFlowPackedRg));
         vec2 flowVector = (encodedFlow - vec2(0.498)) * 2.0;
+        // WPE's flow vector is authored in a top-left UV basis. The texture
+        // rows are already adapted by Three; the vector itself still changes
+        // sign when consumed by the bottom-left off-screen quad.
+        flowVector.y = -flowVector.y;
         float flowAmount = length(flowVector);
         vec2 baseOffset = flowVector * uFlowParams.w * 0.1;
         vec4 albedo = texture2D(uMap, vUv);

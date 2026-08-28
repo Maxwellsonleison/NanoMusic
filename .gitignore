@@ -56,6 +56,12 @@ doc/
 tests/fixtures/local-scene-registry.json
 tests/.scene-fixtures/
 
+# Wallpaper Engine Native truth images and RenderDoc captures are local, large
+# evidence. Their corpus, metadata, frame hashes, traces and comparison reports
+# remain versioned under tests/scene-native-baselines/.
+tests/scene-native-baselines/**/native/**/frame_*.png
+tests/scene-native-baselines/**/*.rdc
+
 # Package manager lock files (optional, uncomment if not using version control)
 # bun.lock
 # pnpm-lock.yaml
@@ -64,3 +70,4 @@ tests/.scene-fixtures/
 # Build artifacts and TypeScript outputs
 *.tsbuildinfo
 .tsc-out/
+tests/scene-native-baselines
