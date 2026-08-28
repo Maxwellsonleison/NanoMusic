@@ -33,6 +33,8 @@ export type WpeUniformBinding = {
   requires?: Record<string, number>;
   /** Texture default path (e.g. `util/noise`) for samplers. */
   textureDefault?: string;
+  /** WPE numeric sampler semantic (for example `flowmask`). */
+  textureMode?: string;
   hidden?: boolean;
 };
 
@@ -101,7 +103,10 @@ mat4 mul(mat4 a, mat4 b) { return a * b; }
 // Desktop Wallpaper Engine shaders receive these constants from the engine
 // preamble. GLSL ES does not provide them as built-ins.
 #define M_PI 3.1415926535897932384626433832795
-#define M_PI_2 1.5707963267948966192313216916398
+// Wallpaper Engine's own common.h intentionally names 2*pi M_PI_2.
+// Preserve that engine ABI even though the conventional C constant has a
+// different meaning.
+#define M_PI_2 6.28318530718
 vec4 texSample2D(sampler2D source, vec2 uv) { return texture(source, uv); }
 vec4 texSample2DLod(sampler2D source, vec2 uv, float lod) { return textureLod(source, uv, lod); }
 vec2 rotateVec2(vec2 v, float angle) {
@@ -491,6 +496,7 @@ function harvestUniforms(source: string, diagnostics: string[]): WpeUniformBindi
         if (Object.keys(requires).length > 0) binding.requires = requires;
       }
       if (typeof metadata.default === "string" && match[1] === "sampler2D") binding.textureDefault = metadata.default;
+      if (typeof metadata.mode === "string" && match[1] === "sampler2D") binding.textureMode = metadata.mode;
       if (metadata.hidden === true) binding.hidden = true;
     }
     if (inferredRequires) {

@@ -76,6 +76,24 @@ test("an explicitly authored dependent combo enables its declared parent require
   );
 });
 
+test("retains WPE numeric sampler mode metadata for coordinate-basis adaptation", () => {
+  const processed = processWpeShader([
+    'uniform sampler2D g_Texture1; // {"mode":"flowmask","default":"util/noflow"}',
+    "void main() { gl_FragColor = texSample2D(g_Texture1, vec2(0.5)); }",
+  ].join("\n"), { stage: "fragment" });
+  assert.equal(processed.uniforms.find((uniform) => uniform.name === "g_Texture1")?.textureMode, "flowmask");
+});
+
+test("uses Wallpaper Engine's 2pi M_PI_2 compatibility constant", () => {
+  const processed = processWpeShader([
+    '#include "common.h"',
+    "void main() { gl_FragColor = vec4(M_PI_2); }",
+  ].join("\n"), { stage: "fragment" });
+
+  assert.match(processed.source, /#define M_PI_2 6\.28318530718/);
+  assert.doesNotMatch(processed.source, /#define M_PI_2 1\.570796/);
+});
+
 test("every fixture shader converts to GLSL 300 es without leftover desktop syntax", () => {
   const failures: string[] = [];
   for (const shader of fixtureShaders) {

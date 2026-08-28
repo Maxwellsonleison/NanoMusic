@@ -1,11 +1,49 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { canReadProducedResourceAtPassOrder } from "../src/lib/scene/sceneGraphBackend.ts";
+import { canReadProducedResourceAtPassOrder, packWpeFlowSamplerPixels, packWpeRgSamplerPixels } from "../src/lib/scene/sceneGraphBackend.ts";
 
 test("identity fallback never resolves a resource from the current or a future producer", () => {
   assert.equal(canReadProducedResourceAtPassOrder(3, 4), true);
   assert.equal(canReadProducedResourceAtPassOrder(4, 4), false);
   assert.equal(canReadProducedResourceAtPassOrder(5, 4), false);
   assert.equal(canReadProducedResourceAtPassOrder(undefined, 4), true);
+});
+
+test("reconstructs an RG88 WPE sampler from its decoded R/G channel images", () => {
+  // The TEX decoder emits each numeric channel as a greyscale PNG.  A WPE
+  // shader sampling `.rg` must therefore receive (raw R, raw G), not the
+  // display preview's (raw R, duplicated R) RGB channels.
+  const red = new Uint8ClampedArray([
+    116, 116, 116, 255,
+    146, 146, 146, 255,
+  ]);
+  const green = new Uint8ClampedArray([
+    255, 255, 255, 255,
+    0, 0, 0, 255,
+  ]);
+
+  assert.deepEqual([...packWpeRgSamplerPixels(red, green)], [
+    116, 255, 0, 255,
+    146, 0, 0, 255,
+  ]);
+});
+
+test("changes an authored top-left flow vector into Three's bottom-left UV basis", () => {
+  const red = new Uint8ClampedArray([
+    127, 127, 127, 255,
+    116, 116, 116, 255,
+    146, 146, 146, 255,
+  ]);
+  const green = new Uint8ClampedArray([
+    127, 127, 127, 255,
+    255, 255, 255, 255,
+    0, 0, 0, 255,
+  ]);
+
+  assert.deepEqual([...packWpeFlowSamplerPixels(red, green)], [
+    127, 127, 0, 255, // neutral stays neutral
+    116, 0, 0, 255,   // +Y in top-left UV becomes -Y in bottom-left UV
+    146, 254, 0, 255,
+  ]);
 });

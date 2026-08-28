@@ -423,6 +423,15 @@ export type SceneCameraParallaxIR = {
   delay: RuntimeProperty<number>;
   mouseInfluence: RuntimeProperty<number>;
 };
+/** Scene-level procedural camera motion from Wallpaper Engine's `general`
+ * block. Amplitude is authored as a percentage of the orthographic design
+ * extent; speed and roughness shape a deterministic continuous noise path. */
+export type SceneCameraShakeIR = {
+  enabled: RuntimeProperty<boolean>;
+  amplitude: RuntimeProperty<number>;
+  roughness: RuntimeProperty<number>;
+  speed: RuntimeProperty<number>;
+};
 export type EvaluatedSceneParticleEnvironment = {
   gravity: [number, number, number];
   wind: [number, number, number];
@@ -436,6 +445,7 @@ export type SceneIR = {
   ambientColor: [number, number, number];
   particleEnvironment: SceneParticleEnvironmentIR;
   cameraParallax: SceneCameraParallaxIR;
+  cameraShake: SceneCameraShakeIR;
   primaryLayerId?: string;
   nodes: SceneNodeIR[];
   lights: LightNodeIR[];
@@ -469,6 +479,69 @@ export function evaluateSceneParticleEnvironment(
     )
     : [0, 0, 0] as [number, number, number];
   return { gravity, wind };
+}
+
+function cameraShakeHash(index: number, seed: number) {
+  let value = (Math.trunc(index) | 0) ^ seed;
+  value = Math.imul(value ^ (value >>> 16), 0x45d9f3b);
+  value = Math.imul(value ^ (value >>> 16), 0x45d9f3b);
+  value ^= value >>> 16;
+  return (value >>> 0) / 0x7fffffff - 1;
+}
+
+function cameraShakeValueNoise(time: number, seed: number) {
+  const lower = Math.floor(time);
+  const fraction = time - lower;
+  const smooth = fraction * fraction * (3 - 2 * fraction);
+  const from = cameraShakeHash(lower, seed);
+  const to = cameraShakeHash(lower + 1, seed);
+  return from + (to - from) * smooth;
+}
+
+/** Evaluate WPE-style continuous camera noise in design-space units.
+ *
+ * Native MVP captures establish two important data semantics: the same offset
+ * is present on every final layer draw, and amplitude 0.5 is bounded by 0.5%
+ * of each orthographic design axis (26.905 x 11.53 for 5381 x 2306).  A
+ * normalized octave blend preserves those bounds while roughness adds higher
+ * frequency detail without changing authored amplitude. */
+export function evaluateSceneCameraShake(
+  shake: SceneCameraShakeIR,
+  timeSeconds = 0,
+  userPropertyValues: Readonly<Record<string, unknown>> = {},
+  designSize: readonly [number, number] = [1920, 1080],
+): [number, number] {
+  if (!evaluateProperty(shake.enabled, timeSeconds, userPropertyValues)) return [0, 0];
+  const amplitude = Math.max(0, Math.min(100, evaluateProperty(shake.amplitude, timeSeconds, userPropertyValues)));
+  const speed = Math.max(-100, Math.min(100, evaluateProperty(shake.speed, timeSeconds, userPropertyValues)));
+  const roughness = Math.max(0, Math.min(8, evaluateProperty(shake.roughness, timeSeconds, userPropertyValues)));
+  if (amplitude <= 0 || Math.abs(speed) < 1e-9) return [0, 0];
+
+  const wholeOctaves = Math.floor(roughness);
+  const fractionalOctave = roughness - wholeOctaves;
+  const sampleAxis = (seed: number) => {
+    let sum = cameraShakeValueNoise(timeSeconds * speed, seed);
+    let weight = 1;
+    let weightSum = 1;
+    for (let octave = 1; octave <= wholeOctaves; octave += 1) {
+      weight *= 0.5;
+      sum += cameraShakeValueNoise(timeSeconds * speed * 2 ** octave, seed + octave * 0x9e3779b) * weight;
+      weightSum += weight;
+    }
+    if (fractionalOctave > 1e-9) {
+      weight *= 0.5;
+      const octave = wholeOctaves + 1;
+      const blendedWeight = weight * fractionalOctave;
+      sum += cameraShakeValueNoise(timeSeconds * speed * 2 ** octave, seed + octave * 0x9e3779b) * blendedWeight;
+      weightSum += blendedWeight;
+    }
+    return sum / weightSum;
+  };
+  const amplitudeRatio = amplitude / 100;
+  return [
+    sampleAxis(0x51f15e) * Math.max(1, designSize[0]) * amplitudeRatio,
+    sampleAxis(0x6d2b79) * Math.max(1, designSize[1]) * amplitudeRatio,
+  ];
 }
 
 /**
@@ -2060,6 +2133,10 @@ export function parseSceneIr(
         enabled: { kind: "constant", value: false }, amount: { kind: "constant", value: 0 },
         delay: { kind: "constant", value: 0 }, mouseInfluence: { kind: "constant", value: 0 },
       },
+      cameraShake: {
+        enabled: { kind: "constant", value: false }, amplitude: { kind: "constant", value: 0.5 },
+        roughness: { kind: "constant", value: 1 }, speed: { kind: "constant", value: 1 },
+      },
       nodes: [], lights: [], diagnostics: [{ code: "SceneRootInvalid", severity: "error", message: "Scene root is not an object." }], scriptInventory, userProperties, userPropertyValues,
     };
   }
@@ -2097,6 +2174,12 @@ export function parseSceneIr(
     amount: runtimeProperty(general.cameraparallaxamount, 0, finite),
     delay: runtimeProperty(general.cameraparallaxdelay, 0, finite),
     mouseInfluence: runtimeProperty(general.cameraparallaxmouseinfluence, 0, finite),
+  };
+  const cameraShake: SceneCameraShakeIR = {
+    enabled: runtimeProperty(general.camerashake, false, (value, fallback) => typeof value === "boolean" ? value : fallback),
+    amplitude: runtimeProperty(general.camerashakeamplitude, 0.5, (value, fallback) => Math.max(0, Math.min(100, finite(value, fallback)))),
+    roughness: runtimeProperty(general.camerashakeroughness, 1, (value, fallback) => Math.max(0, Math.min(8, finite(value, fallback)))),
+    speed: runtimeProperty(general.camerashakespeed, 1, (value, fallback) => Math.max(-100, Math.min(100, finite(value, fallback)))),
   };
   const dependencyByNode = new Map(manifest?.dependencies.nodes.map((node) => [node.id, node]) ?? []);
   const materialByPath = new Map(manifest?.dependencies.materials.map((material) => [material.path.toLocaleLowerCase(), material]) ?? []);
@@ -2774,7 +2857,7 @@ export function parseSceneIr(
     const area = Math.max(0, node.size[0]) * Math.max(0, node.size[1]);
     return !best || area > best.area ? { id: node.id, area } : best;
   }, undefined)?.id;
-  return { version: typeof source.version === "number" ? source.version : undefined, designSize, clearColor, ambientColor, particleEnvironment, cameraParallax, primaryLayerId, nodes: expandedNodes, lights, diagnostics, scriptInventory, userProperties, userPropertyValues };
+  return { version: typeof source.version === "number" ? source.version : undefined, designSize, clearColor, ambientColor, particleEnvironment, cameraParallax, cameraShake, primaryLayerId, nodes: expandedNodes, lights, diagnostics, scriptInventory, userProperties, userPropertyValues };
 }
 
 export function isBuiltinEffectEnabled(effect: BuiltinEffectIR, userPropertyValues: Readonly<Record<string, unknown>>) {

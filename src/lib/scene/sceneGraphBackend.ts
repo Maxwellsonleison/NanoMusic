@@ -234,11 +234,62 @@ export type ResourceGraphBackendHost = {
   updateTransforms(): void;
   /** Converted-asset URL for a package path (materials/lut.tex etc.). */
   artifactUrl(path: string): string | undefined;
+  /** Numeric TEX channel files retained by the converter.  RG88 textures
+   * cannot use display.png as shader data because that preview stores the
+   * original G channel in alpha for visual inspection. */
+  artifact?(path: string): {
+    url: string;
+    channelUrl?: string;
+    channelGUrl?: string;
+    channelLayout?: string;
+  } | undefined;
   registerTexture(texture: THREE.Texture): void;
   sceneLights?(): readonly SceneLightInput[];
   /** Scene-wide `general.ambientcolor`, kept distinct from clear colour. */
   sceneAmbientColor?(): readonly [number, number, number];
 };
+
+/** Reconstruct the native R8G8_UNORM sampler payload from the converter's
+ * independent greyscale channel images.  The output deliberately uses an
+ * ordinary RGBA upload so authored WPE shaders continue to read `.rg` with
+ * their native meaning on WebGL implementations without RG texture assets. */
+export function packWpeRgSamplerPixels(
+  red: Uint8ClampedArray,
+  green: Uint8ClampedArray,
+): Uint8Array {
+  if (red.length !== green.length || red.length % 4 !== 0) {
+    throw new Error("RG sampler channel dimensions do not match");
+  }
+  const packed = new Uint8Array(red.length);
+  for (let offset = 0; offset < red.length; offset += 4) {
+    packed[offset] = red[offset]!;
+    packed[offset + 1] = green[offset]!;
+    packed[offset + 2] = 0;
+    packed[offset + 3] = 255;
+  }
+  return packed;
+}
+
+/** Flow maps encode a signed vector around WPE's 0.498 neutral value.  The
+ * package texture coordinates have a top-left Y basis while Three's effect
+ * targets use a bottom-left Y basis, so only the vector's Y component changes
+ * sign.  2 * 0.498 * 255 rounds to byte 254. */
+export function packWpeFlowSamplerPixels(
+  red: Uint8ClampedArray,
+  green: Uint8ClampedArray,
+): Uint8Array {
+  if (red.length !== green.length || red.length % 4 !== 0) {
+    throw new Error("flow sampler channel dimensions do not match");
+  }
+  const packed = new Uint8Array(red.length);
+  for (let offset = 0; offset < red.length; offset += 4) {
+    packed[offset] = red[offset]!;
+    packed[offset + 1] = Math.max(0, Math.min(255, 254 - green[offset]!));
+    packed[offset + 2] = 0;
+    packed[offset + 3] = 255;
+  }
+  return packed;
+}
 
 /**
  * Read the already-evaluated layer tint from the legacy runtime material.
@@ -907,6 +958,7 @@ export class ResourceGraphBackend {
     toneMapped: false,
   });
   private readonly samplerTextures = new Map<string, THREE.Texture>();
+  private readonly flowSamplerTextures = new Map<string, THREE.Texture>();
   private readonly wpeProgramsByKey = new Map<string, WpeProgram>();
   private readonly wpeProgramByPass = new Map<string, WpeProgram>();
   private readonly wpeProgramErrors = new Map<string, string>();
@@ -1308,20 +1360,88 @@ export class ResourceGraphBackend {
     { flipY, lutTable }: { flipY: boolean; lutTable: boolean },
   ): Promise<void> {
     if (this.samplerTextures.has(path.toLowerCase())) return;
-    const url = this.host.artifactUrl(path);
+    const artifact = this.host.artifact?.(path);
+    const url = artifact?.url ?? this.host.artifactUrl(path);
     if (!url) return;
     try {
-      const texture = await loader.loadAsync(url);
+      const texture = artifact?.channelLayout === "rg" && artifact.channelUrl && artifact.channelGUrl
+        ? await this.loadRgSamplerTexture(artifact.channelUrl, artifact.channelGUrl)
+        : await loader.loadAsync(url);
       texture.flipY = flipY;
       if (lutTable) configureWpeLutTexture(texture, this.host.renderer.capabilities.getMaxAnisotropy());
       else {
+        texture.colorSpace = THREE.NoColorSpace;
         texture.minFilter = THREE.LinearFilter;
         texture.magFilter = THREE.LinearFilter;
         texture.generateMipmaps = false;
       }
+      texture.needsUpdate = true;
       this.samplerTextures.set(path.toLowerCase(), texture);
       this.host.registerTexture(texture);
     } catch { /* missing samplers surface as pass debug errors */ }
+  }
+
+  private async loadRgSamplerTexture(redUrl: string, greenUrl: string): Promise<THREE.DataTexture> {
+    const loader = new THREE.ImageLoader();
+    const [redImage, greenImage] = await Promise.all([
+      loader.loadAsync(redUrl),
+      loader.loadAsync(greenUrl),
+    ]);
+    if (redImage.width !== greenImage.width || redImage.height !== greenImage.height) {
+      throw new Error("RG sampler channel dimensions do not match");
+    }
+    const read = (image: HTMLImageElement) => {
+      const canvas = document.createElement("canvas");
+      canvas.width = image.width;
+      canvas.height = image.height;
+      const context = canvas.getContext("2d", { willReadFrequently: true });
+      if (!context) throw new Error("RG sampler canvas is unavailable");
+      context.drawImage(image, 0, 0);
+      return context.getImageData(0, 0, image.width, image.height).data;
+    };
+    const data = packWpeRgSamplerPixels(read(redImage), read(greenImage));
+    const texture = new THREE.DataTexture(
+      data,
+      redImage.width,
+      redImage.height,
+      THREE.RGBAFormat,
+      THREE.UnsignedByteType,
+    );
+    texture.unpackAlignment = 1;
+    texture.userData.wpeRgSampler = true;
+    return texture;
+  }
+
+  private flowSamplerTexture(texture: THREE.Texture): THREE.Texture {
+    if (texture.userData.wpeRgSampler !== true || !(texture instanceof THREE.DataTexture)) return texture;
+    const existing = this.flowSamplerTextures.get(texture.uuid);
+    if (existing) return existing;
+    const image = texture.image as { data?: Uint8Array; width?: number; height?: number };
+    if (!(image.data instanceof Uint8Array) || !image.width || !image.height) return texture;
+    const data = image.data.slice();
+    for (let offset = 0; offset < data.length; offset += 4) {
+      data[offset + 1] = Math.max(0, Math.min(255, 254 - data[offset + 1]!));
+    }
+    const adapted = new THREE.DataTexture(
+      data,
+      image.width,
+      image.height,
+      THREE.RGBAFormat,
+      THREE.UnsignedByteType,
+    );
+    adapted.name = `${texture.name || texture.uuid}:flow-top-left-to-bottom-left`;
+    adapted.colorSpace = THREE.NoColorSpace;
+    adapted.flipY = texture.flipY;
+    adapted.wrapS = texture.wrapS;
+    adapted.wrapT = texture.wrapT;
+    adapted.minFilter = texture.minFilter;
+    adapted.magFilter = texture.magFilter;
+    adapted.generateMipmaps = false;
+    adapted.unpackAlignment = 1;
+    adapted.needsUpdate = true;
+    this.flowSamplerTextures.set(texture.uuid, adapted);
+    this.host.registerTexture(adapted);
+    return adapted;
   }
 
   /**
@@ -2481,7 +2601,10 @@ export class ResourceGraphBackend {
       if (!resolved) {
         return { error: `sampler-missing:${uniform.name}`, failedSampler: { name: uniform.name, property: uniform.property }, bindings };
       }
-      const safeTexture = this.feedbackSafeSource(resolved.texture, target, pass.id);
+      const samplerTexture = uniform.textureMode === "flowmask"
+        ? this.flowSamplerTexture(resolved.texture)
+        : resolved.texture;
+      const safeTexture = this.feedbackSafeSource(samplerTexture, target, pass.id);
       samplerTextures.set(index, safeTexture);
       if (resolved.uvScale) this.wpeSamplerUvScale.set(index, resolved.uvScale);
       // The origin string is the binding justification: bind:<resourceId>,
@@ -2498,6 +2621,8 @@ export class ResourceGraphBackend {
           sampledColorSpace: declared.colorSpace === "data" ? "data" : "linear",
           alphaMode: declared.alphaMode,
           uvScale: declared.uvScale,
+          textureMode: uniform.textureMode,
+          uvBasis: uniform.textureMode === "flowmask" ? "top-left-vector-to-bottom-left-vector" : undefined,
         },
       };
       const destination = program.material.uniforms[uniform.name];

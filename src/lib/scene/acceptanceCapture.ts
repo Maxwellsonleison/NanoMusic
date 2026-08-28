@@ -439,6 +439,14 @@ function acceptanceTimes(timePoints?: readonly number[]) {
 
 function puppetConformanceTrace(runtime: SceneRuntime) {
   const trace = runtime.getTraceSnapshot() as {
+    cameraShake?: {
+      enabled?: boolean;
+      amplitude?: number;
+      roughness?: number;
+      speed?: number;
+      offset?: number[];
+      projectionApplied?: boolean;
+    };
     nodes?: Array<{
       id?: string;
       name?: string;
@@ -524,7 +532,7 @@ function puppetConformanceTrace(runtime: SceneRuntime) {
       authoredLocalMatrix: node.authoredLocalMatrix,
       transform: node.transform,
     }));
-  return { timelines, attachments, attachedGroups, nestedImages };
+  return { timelines, attachments, attachedGroups, nestedImages, cameraShake: trace.cameraShake };
 }
 
 /**
@@ -532,7 +540,7 @@ function puppetConformanceTrace(runtime: SceneRuntime) {
  * backends at t = 0/1/5/10 so animation state, gates and fallbacks can be
  * diffed across the timeline instead of at an arbitrary wall-clock frame.
  */
-const CRITICAL_PROBE_KINDS = new Set(["effect-compose", "refraction", "water-flow", "perspective", "wpe-shader", "lut-color-grade", "final-composite", "scene-capture"]);
+const CRITICAL_PROBE_KINDS = new Set(["effect-compose", "refraction", "water-flow", "perspective", "shake", "wpe-shader", "lut-color-grade", "final-composite", "scene-capture"]);
 type CompositePixels = { width: number; height: number; pixels: Uint8Array };
 
 async function captureTimeSeries(
@@ -629,7 +637,23 @@ async function captureTimeSeries(
         graphCenterPixel: probe?.centerPixel,
         criticalProbes: (status?.passStates ?? [])
           .filter((state) => CRITICAL_PROBE_KINDS.has(String(state.kind)) && state.probe !== undefined)
-          .map((state) => ({ passId: state.passId, kind: state.kind, probe: state.probe, probeSpatial: state.probeSpatial })),
+          .map((state) => {
+            const bindings = state.wpeBindings as { uniforms?: { g_Time?: unknown }; samplers?: Record<string, { declaredContract?: { textureMode?: unknown; uvBasis?: unknown } }> } | undefined;
+            const flowSamplers = Object.fromEntries(Object.entries(bindings?.samplers ?? {})
+              .filter(([, sampler]) => sampler.declaredContract?.textureMode === "flowmask")
+              .map(([name, sampler]) => [name, {
+                textureMode: sampler.declaredContract?.textureMode,
+                uvBasis: sampler.declaredContract?.uvBasis,
+              }]));
+            return {
+              passId: state.passId,
+              kind: state.kind,
+              probe: state.probe,
+              probeSpatial: state.probeSpatial,
+              gTime: bindings?.uniforms?.g_Time,
+              flowSamplers: Object.keys(flowSamplers).length > 0 ? flowSamplers : undefined,
+            };
+          }),
         puppetTimelines: puppetTrace.timelines,
         // Attachment matrices are emitted at the exact sampled scene time.
         // They let native/graph comparisons identify whether a mismatch comes
@@ -637,6 +661,7 @@ async function captureTimeSeries(
         puppetAttachments: puppetTrace.attachments,
         attachedGroups: puppetTrace.attachedGroups,
         nestedImageTransforms: puppetTrace.nestedImages,
+        cameraShake: puppetTrace.cameraShake,
         gTime: true,
       });
     }

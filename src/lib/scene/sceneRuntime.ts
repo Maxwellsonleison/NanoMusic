@@ -1,6 +1,6 @@
 import * as THREE from "three";
-import type { AudioNodeIR, BuiltinEffectIR, GroupNodeIR, ImageNodeIR, LightNodeIR, ParticleNodeIR, PuppetAnimationLayerIR, RuntimeProperty, SceneCameraParallaxIR, SceneCompositeNodeIR, SceneIR, SceneDiagnostic, SceneParticleEnvironmentIR, SolidLayerNodeIR } from "./sceneIr.ts";
-import { evaluateIrisOffset, evaluateProperty, evaluateSceneParticleEnvironment, evaluateScrollUv, evaluateSpriteSequenceFrame, isBuiltinEffectEnabled, partitionLocalShakeEffects, segmentOrderedLayerEffects } from "./sceneIr.ts";
+import type { AudioNodeIR, BuiltinEffectIR, GroupNodeIR, ImageNodeIR, LightNodeIR, ParticleNodeIR, PuppetAnimationLayerIR, RuntimeProperty, SceneCameraParallaxIR, SceneCameraShakeIR, SceneCompositeNodeIR, SceneIR, SceneDiagnostic, SceneParticleEnvironmentIR, SolidLayerNodeIR } from "./sceneIr.ts";
+import { evaluateIrisOffset, evaluateProperty, evaluateSceneCameraShake, evaluateSceneParticleEnvironment, evaluateScrollUv, evaluateSpriteSequenceFrame, isBuiltinEffectEnabled, partitionLocalShakeEffects, segmentOrderedLayerEffects } from "./sceneIr.ts";
 import { evaluateDynamicText } from "./sceneDynamicText.ts";
 import { captureWallClockDate, captureWallClockMilliseconds } from "./sceneCaptureClock.ts";
 import type { SceneAudioFrame } from "./sceneAudioBridge.ts";
@@ -16,7 +16,7 @@ import type { PuppetLayerClock, PuppetLayerPlayback } from "./scenePuppetPose.ts
 import { puppetAtlasFrameUv, samplePuppetAtlasFrame } from "./scenePuppetAtlas.ts";
 import { SceneRenderExecutor } from "./sceneRenderExecutor.ts";
 import type { RenderGraphIR, RenderPassIR } from "./sceneRenderGraph.ts";
-import { configureWpeLutTexture, ResourceGraphBackend, genericImageLightingProfile } from "./sceneGraphBackend.ts";
+import { configureWpeLutTexture, ResourceGraphBackend, genericImageLightingProfile, packWpeRgSamplerPixels } from "./sceneGraphBackend.ts";
 import type { SceneLightInput } from "./sceneGraphBackend.ts";
 import { mayExecuteLightingV1Candidate, packLightingV1Uniforms } from "./sceneLightingV1.ts";
 import { hasNativeGenericImageLightingWitness } from "./sceneNativeMaterialWitness.ts";
@@ -878,6 +878,13 @@ export class SceneRuntime {
     delay: { kind: "constant", value: 0 },
     mouseInfluence: { kind: "constant", value: 0 },
   };
+  private cameraShake: SceneCameraShakeIR = {
+    enabled: { kind: "constant", value: false },
+    amplitude: { kind: "constant", value: 0.5 },
+    roughness: { kind: "constant", value: 1 },
+    speed: { kind: "constant", value: 1 },
+  };
+  private cameraShakeOffset: [number, number] = [0, 0];
   private updatePointerPosition(event: PointerEvent) {
     const rect = this.renderer.domElement.getBoundingClientRect();
     if (rect.width <= 0 || rect.height <= 0) return false;
@@ -1031,6 +1038,7 @@ export class SceneRuntime {
     this.ambientColor = ir.ambientColor;
     this.particleEnvironment = ir.particleEnvironment;
     this.cameraParallax = ir.cameraParallax;
+    this.cameraShake = ir.cameraShake;
     this.userPropertyValues = { ...ir.userPropertyValues };
     this.legacyLutPassByNode.clear();
     this.scene.background = ir.clearColor[3] > 0
@@ -1330,17 +1338,51 @@ export class SceneRuntime {
         diagnostics.push({ code: `${effectName}TextureArtifactMissing`, severity: "warning", nodeId, message: `${effectName} 纹理 ${textureId} 缺少转换文件，该局部效果已隔离。` });
         return undefined;
       }
-      const cacheKey = `effect-data:${repeat ? "repeat" : "clamp"}:${artifact.url}`;
+      const hasRgChannels = artifact.channelLayout === "rg" && artifact.channelUrl && artifact.channelGUrl;
+      const cacheKey = `effect-data:${repeat ? "repeat" : "clamp"}:${hasRgChannels ? `${artifact.channelUrl}|${artifact.channelGUrl}` : artifact.url}`;
       let texture = loadedByUrl.get(cacheKey);
       if (texture) return texture;
       try {
-        texture = await awaitLoad(loader.loadAsync(artifact.url));
+        if (hasRgChannels) {
+          const imageLoader = new THREE.ImageLoader();
+          const [redImage, greenImage] = await Promise.all([
+            awaitLoad(imageLoader.loadAsync(artifact.channelUrl!)),
+            awaitLoad(imageLoader.loadAsync(artifact.channelGUrl!)),
+          ]);
+          if (redImage.width !== greenImage.width || redImage.height !== greenImage.height) {
+            throw new Error("RG sampler channel dimensions do not match");
+          }
+          const read = (image: HTMLImageElement) => {
+            const canvas = document.createElement("canvas");
+            canvas.width = image.width;
+            canvas.height = image.height;
+            const context = canvas.getContext("2d", { willReadFrequently: true });
+            if (!context) throw new Error("RG sampler canvas is unavailable");
+            context.drawImage(image, 0, 0);
+            return context.getImageData(0, 0, image.width, image.height).data;
+          };
+          texture = new THREE.DataTexture(
+            packWpeRgSamplerPixels(read(redImage), read(greenImage)),
+            redImage.width,
+            redImage.height,
+            THREE.RGBAFormat,
+            THREE.UnsignedByteType,
+          );
+          texture.unpackAlignment = 1;
+          texture.userData.wpeRgSampler = true;
+          // Match TextureLoader's upload orientation used by the legacy
+          // effect quads; vector-basis conversion remains in Shake itself.
+          texture.flipY = true;
+        } else {
+          texture = await awaitLoad(loader.loadAsync(artifact.url));
+        }
         texture.colorSpace = THREE.NoColorSpace;
         texture.wrapS = repeat ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping;
         texture.wrapT = repeat ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping;
         texture.minFilter = THREE.LinearFilter;
         texture.magFilter = THREE.LinearFilter;
         texture.generateMipmaps = false;
+        texture.needsUpdate = true;
         loadedByUrl.set(cacheKey, texture);
         this.textures.add(texture);
         return texture;
@@ -1915,12 +1957,14 @@ export class SceneRuntime {
           const bindings = segment.effectIndexes.flatMap((effectIndex) => {
             const binding = shakeByEffectIndex.get(effectIndex);
             return binding ? [binding] : [];
-          }).filter((binding, index) => {
-            if (index === 0 || !binding.opacityMask) return true;
-            diagnostics.push({ code: "ShakeOpacitySamplerLimit", severity: "warning", nodeId: node.id, message: "连续 Shake 分段仅首组支持独立不透明度混合，后续带遮罩效果已隔离。" });
-            return false;
           });
-          if (bindings.length > 0) pipelineSegments.push({ kind: "shake", bindings });
+          // Native WPE executes every authored Shake as its own pass.  A
+          // later pass may carry a different opacity mask, so folding a
+          // contiguous run into one material changes both mask ownership and
+          // sampling order (the eye blink chain is one concrete witness).
+          for (const passBindings of orderedShakePassBindings(bindings)) {
+            pipelineSegments.push({ kind: "shake", bindings: passBindings });
+          }
         } else if (segment.kind === "displacement") {
           const order = segment.effectIndexes.flatMap((effectIndex) => {
             const displacement = displacementByEffectIndex.get(effectIndex);
@@ -1998,8 +2042,6 @@ export class SceneRuntime {
       const fisheyeMaterials: { material: THREE.ShaderMaterial; effect: FisheyeEffectIR }[] = [];
       const colorPasses: RuntimeColorPass[] = [];
       let layerInputBaseTexture = nodeTexture;
-      const layerPassWidth = puppet ? node.size[0] : imageWidth;
-      const layerPassHeight = puppet ? node.size[1] : imageHeight;
       if (puppet) {
         nodeTexture.flipY = PUPPET_ATLAS_FLIP_Y;
         nodeTexture.needsUpdate = true;
@@ -2056,6 +2098,17 @@ export class SceneRuntime {
         });
       }
       const requiresPipeline = !puppet && graphAdapterSegments.length > 0;
+      const effectSurface = legacyEffectPipelineSurface(
+        node.size,
+        [imageWidth, imageHeight],
+        {
+          scale: [nodeTexture.repeat.x, nodeTexture.repeat.y],
+          offset: [nodeTexture.offset.x, nodeTexture.offset.y],
+        },
+        requiresPipeline,
+        puppet !== undefined,
+      );
+      const [layerPassWidth, layerPassHeight] = effectSurface.targetSize;
       if (requiresPipeline) {
         const pipelineTargets: THREE.WebGLRenderTarget[] = [];
         const auxiliaryTargets: THREE.WebGLRenderTarget[] = [];
@@ -2074,6 +2127,23 @@ export class SceneRuntime {
             fullPassCount += 1;
             return target;
           };
+          // Native image effects never run over the decoded TEX storage
+          // surface. genericimage first rasterizes the selected
+          // autosize/sequence/crop window into a logical node-sized target
+          // (349x204 for the eye witness), then every Effect consumes that
+          // target with identity UVs. Skipping this boundary makes masks and
+          // flow maps stretch over atlas padding; applying the source UVs
+          // again at final composition crops the already-filtered result a
+          // second time.
+          if (effectSurface.materializeSourceWindow) {
+            const sourceWindowMaterial = createTextureCopyMaterial(
+              nodeTexture,
+              effectSurface.sourceUv.scale,
+              effectSurface.sourceUv.offset,
+            );
+            animationMaterials.push(sourceWindowMaterial);
+            appendPass(sourceWindowMaterial);
+          }
           for (const segment of graphAdapterSegments) {
             if (segment.kind === "shake") {
               const shakeMaterial = createShakeMaterial(layerInputTexture, segment.bindings);
@@ -2176,6 +2246,7 @@ export class SceneRuntime {
             }
           }
           material = createGraphBaseMaterial(layerInputTexture, tint, opacity, graphBasePassByNode.get(node.id), genericImageLighting, this.experimentalGenericImageLightingPbr, hasNativeLightingWitness, this.experimentalGenericImageLightingPbrMode);
+          material.userData.sceneEffectInputMaterialized = effectSurface.materializeSourceWindow;
           const auxiliaryTargetCount = auxiliaryTargets.filter(Boolean).length;
           diagnostics.push({ code: "OrderedLayerEffectPipelineMapped", severity: "warning", nodeId: node.id, message: `已按原始顺序映射 ${pipelineSegments.length} 个图层动画分段，共用 ${pipelineTargets.length} 张全分辨率及 ${auxiliaryTargetCount} 张半/四分之一分辨率辅助目标。` });
         } catch (error) {
@@ -2488,6 +2559,13 @@ export class SceneRuntime {
     const overlayOnly = false;
     if (this.suppressImageLayers) this.scene.background = null;
     this.rebuildDebugOverlay();
+    const artifactForPath = (path: string) => {
+      for (const key of sceneArtifactPathKeys(path)) {
+        const artifact = artifacts.get(key);
+        if (artifact) return artifact;
+      }
+      return undefined;
+    };
     this.graphBackend = renderGraph ? new ResourceGraphBackend({
       renderer: this.renderer,
       designSize: () => this.designSize,
@@ -2500,13 +2578,8 @@ export class SceneRuntime {
       updateTransforms: () => { this.scene.updateMatrixWorld(true); },
       sceneTimeSeconds: () => this.elapsedSeconds,
       sceneAudioFrame: () => this.frameSnapshot.audio as SceneAudioFrame,
-      artifactUrl: (path) => {
-        for (const key of sceneArtifactPathKeys(path)) {
-          const artifact = artifacts.get(key);
-          if (artifact) return artifact.url;
-        }
-        return undefined;
-      },
+      artifactUrl: (path) => artifactForPath(path)?.url,
+      artifact: artifactForPath,
       registerTexture: (texture) => { this.textures.add(texture); },
       sceneLights: () => this.lightInputSnapshot,
       sceneAmbientColor: () => this.ambientColor,
@@ -2515,7 +2588,7 @@ export class SceneRuntime {
       this.graphBackend?.prepare(this.renderExecutor, renderGraph);
       await this.graphBackend?.prepareSamplers(renderGraph);
     }
-    this.dynamicContent = this.scriptCore.animatedBindings > 0 || this.particleNodes.size > 0 || (this.audioProvider !== undefined && this.audioIntensity > 0) || [...this.nodes.values()].some(({ source, animatedImage, puppet }) => animatedImage
+    this.dynamicContent = this.cameraShakeMayAnimate() || this.scriptCore.animatedBindings > 0 || this.particleNodes.size > 0 || (this.audioProvider !== undefined && this.audioIntensity > 0) || [...this.nodes.values()].some(({ source, animatedImage, puppet }) => animatedImage
       || puppet !== undefined
       || source.rasterText?.dynamicBinding !== undefined
       || source.sequence !== undefined
@@ -2583,7 +2656,7 @@ export class SceneRuntime {
 
   setAudioProvider(provider: SceneAudioProvider | undefined) {
     this.audioProvider = provider;
-    this.dynamicContent = this.scriptCore.animatedBindings > 0 || this.particleNodes.size > 0 || (provider !== undefined && this.audioIntensity > 0) || [...this.nodes.values()].some(({ source, animatedImage, puppet }) => animatedImage
+    this.dynamicContent = this.cameraShakeMayAnimate() || this.scriptCore.animatedBindings > 0 || this.particleNodes.size > 0 || (provider !== undefined && this.audioIntensity > 0) || [...this.nodes.values()].some(({ source, animatedImage, puppet }) => animatedImage
       || puppet !== undefined
       || source.rasterText?.dynamicBinding !== undefined
       || source.sequence !== undefined
@@ -2595,7 +2668,7 @@ export class SceneRuntime {
   setAudioIntensity(intensity: number) {
     this.audioIntensity = THREE.MathUtils.clamp(Number.isFinite(intensity) ? intensity : 1, 0, 2);
     if (this.audioIntensity === 0) this.audioFrame = silentSceneAudioFrame();
-    this.dynamicContent = this.scriptCore.animatedBindings > 0 || this.particleNodes.size > 0 || (this.audioProvider !== undefined && this.audioIntensity > 0) || [...this.nodes.values()].some(({ source, animatedImage, puppet }) => animatedImage
+    this.dynamicContent = this.cameraShakeMayAnimate() || this.scriptCore.animatedBindings > 0 || this.particleNodes.size > 0 || (this.audioProvider !== undefined && this.audioIntensity > 0) || [...this.nodes.values()].some(({ source, animatedImage, puppet }) => animatedImage
       || puppet !== undefined
       || source.rasterText?.dynamicBinding !== undefined
       || source.sequence !== undefined
@@ -2670,28 +2743,34 @@ export class SceneRuntime {
     }, source.kind);
   }
 
+  private cameraShakeMayAnimate() {
+    return this.cameraShake.enabled.kind !== "constant" || this.cameraShake.enabled.value;
+  }
+
+  private updateSceneCameraProjection() {
+    this.cameraShakeOffset = evaluateSceneCameraShake(
+      this.cameraShake,
+      this.elapsedSeconds,
+      this.userPropertyValues,
+      this.designSize,
+    );
+    const projection = sceneCameraProjection(
+      this.designSize,
+      [this.width, this.height],
+      this.cameraShakeOffset,
+    );
+    this.camera.left = projection.left;
+    this.camera.right = projection.right;
+    this.camera.bottom = projection.bottom;
+    this.camera.top = projection.top;
+    this.camera.updateProjectionMatrix();
+  }
+
   resize(width: number, height: number) {
     this.width = Math.max(1, width);
     this.height = Math.max(1, height);
     this.renderer.setSize(this.width, this.height, false);
-    const viewportAspect = this.width / this.height;
-    const designAspect = this.designSize[0] / this.designSize[1];
-    let viewWidth: number;
-    let viewHeight: number;
-    if (viewportAspect > designAspect) {
-      viewWidth = this.designSize[0];
-      viewHeight = viewWidth / viewportAspect;
-    } else {
-      viewHeight = this.designSize[1];
-      viewWidth = viewHeight * viewportAspect;
-    }
-    const centerX = this.designSize[0] / 2;
-    const centerY = this.designSize[1] / 2;
-    this.camera.left = centerX - viewWidth / 2;
-    this.camera.right = centerX + viewWidth / 2;
-    this.camera.bottom = centerY - viewHeight / 2;
-    this.camera.top = centerY + viewHeight / 2;
-    this.camera.updateProjectionMatrix();
+    this.updateSceneCameraProjection();
     // Resizing WebGL render targets discards their contents.  While paused,
     // retain the old FinalComposite and scale that immutable image into the
     // resized browser framebuffer; the next active frame will allocate the
@@ -2836,6 +2915,14 @@ export class SceneRuntime {
       // the source data is no longer silently discarded.
       projectionApplied: false,
     };
+    const cameraShake = {
+      enabled: evaluateProperty(this.cameraShake.enabled, this.elapsedSeconds, this.userPropertyValues),
+      amplitude: roundTrace(evaluateProperty(this.cameraShake.amplitude, this.elapsedSeconds, this.userPropertyValues)),
+      roughness: roundTrace(evaluateProperty(this.cameraShake.roughness, this.elapsedSeconds, this.userPropertyValues)),
+      speed: roundTrace(evaluateProperty(this.cameraShake.speed, this.elapsedSeconds, this.userPropertyValues)),
+      offset: this.cameraShakeOffset.map(roundTrace),
+      projectionApplied: true,
+    };
     return {
       // Versioned because layer timeline evidence is consumed by the local
       // trace inspector as an integration-test artifact.
@@ -2848,6 +2935,7 @@ export class SceneRuntime {
       suppressImageLayers: this.suppressImageLayers,
       puppetPlaybackMode: this.puppetPlaybackMode,
       cameraParallax,
+      cameraShake,
       graphExecutor: this.renderExecutor.hasGraph,
       nodes: [...this.nodes.values()].map((runtimeNode) => {
         const material = runtimeNode.mesh.material;
@@ -4136,6 +4224,10 @@ export class SceneRuntime {
     this.audioFrame = this.frameSnapshot.audio as SceneAudioFrame;
     this.userPropertyValues = { ...this.frameSnapshot.userProperties };
     this.mediaSnapshot = this.frameSnapshot.media;
+    // Camera shake is a projection-space operation in native WPE. Applying it
+    // once here moves the body Puppet, every attachment, and ordinary layers
+    // coherently without contaminating any authored local/attachment matrix.
+    this.updateSceneCameraProjection();
     this.syncSceneScriptNodeHosts();
     this.scriptCore.advance(
       this.frameSnapshot.runtimeSeconds,
@@ -4409,8 +4501,15 @@ export class SceneRuntime {
       if (runtimeNode.mesh.material instanceof THREE.ShaderMaterial && runtimeNode.mesh.material.userData.sceneBaseMaterial === true) {
         const uvRepeat = runtimeNode.mesh.material.uniforms.uUvRepeat?.value as THREE.Vector2 | undefined;
         const uvOffset = runtimeNode.mesh.material.uniforms.uUvOffset?.value as THREE.Vector2 | undefined;
-        uvRepeat?.copy(runtimeNode.texture.repeat);
-        uvOffset?.copy(runtimeNode.texture.offset);
+        if (runtimeNode.mesh.material.userData.sceneEffectInputMaterialized === true) {
+          // The source window was already resolved before the first Effect.
+          // The terminal mesh samples that logical FBO exactly once.
+          uvRepeat?.set(1, 1);
+          uvOffset?.set(0, 0);
+        } else {
+          uvRepeat?.copy(runtimeNode.texture.repeat);
+          uvOffset?.copy(runtimeNode.texture.offset);
+        }
       }
       for (const animationMaterial of runtimeNode.animationMaterials) {
         animationMaterial.uniforms.uUvRepeat?.value.set(runtimeNode.texture.repeat.x, runtimeNode.texture.repeat.y);
@@ -5176,8 +5275,113 @@ function textAnchorOffset(node: ImageNodeIR): [number, number] {
  * compatibility fallback for effects that could not be mapped, but mapped
  * `shake` passes must own the motion exclusively.
  */
+export type SceneCameraProjection = {
+  left: number;
+  right: number;
+  bottom: number;
+  top: number;
+  viewWidth: number;
+  viewHeight: number;
+};
+
+/** Orthographic camera bounds shared by legacy and resource-graph drawing.
+ * The shake value shifts the camera center, so every final layer receives the
+ * same projection delta and parent/attachment-local separations stay intact. */
+export function sceneCameraProjection(
+  designSize: readonly [number, number],
+  viewportSize: readonly [number, number],
+  cameraOffset: readonly [number, number] = [0, 0],
+): SceneCameraProjection {
+  const designWidth = Math.max(1, designSize[0]);
+  const designHeight = Math.max(1, designSize[1]);
+  const viewportWidth = Math.max(1, viewportSize[0]);
+  const viewportHeight = Math.max(1, viewportSize[1]);
+  const viewportAspect = viewportWidth / viewportHeight;
+  const designAspect = designWidth / designHeight;
+  let viewWidth: number;
+  let viewHeight: number;
+  if (viewportAspect > designAspect) {
+    viewWidth = designWidth;
+    viewHeight = viewWidth / viewportAspect;
+  } else {
+    viewHeight = designHeight;
+    viewWidth = viewHeight * viewportAspect;
+  }
+  const centerX = designWidth / 2 + cameraOffset[0];
+  const centerY = designHeight / 2 + cameraOffset[1];
+  return {
+    left: centerX - viewWidth / 2,
+    right: centerX + viewWidth / 2,
+    bottom: centerY - viewHeight / 2,
+    top: centerY + viewHeight / 2,
+    viewWidth,
+    viewHeight,
+  };
+}
+
 export function shouldApplyRootShake(mappedShakePassCount: number): boolean {
   return mappedShakePassCount <= 0;
+}
+
+/**
+ * Preserve Wallpaper Engine's authored pass order and per-pass resources.
+ * Adjacent Shake effects may own different opacity masks, so sharing one
+ * material/pass would change both mask ownership and sampling order.
+ */
+export function orderedShakePassBindings<T>(bindings: readonly T[]): T[][] {
+  return bindings.map((binding) => [binding]);
+}
+
+/**
+ * Native genericimage resolves an image model's selected TEX window into the
+ * logical layer extent before the first image-space Effect. The final layer
+ * then samples the completed Effect target with identity UVs. Puppet atlases
+ * intentionally keep their separate MDL mesh-space contract.
+ */
+export function legacyEffectPipelineSurface(
+  nodeSize: readonly [number, number],
+  sourceSize: readonly [number, number],
+  sourceUv: { scale: readonly [number, number]; offset: readonly [number, number] },
+  hasRasterEffects: boolean,
+  puppetAtlas: boolean,
+) {
+  const materializeSourceWindow = hasRasterEffects && !puppetAtlas;
+  const targetSize: [number, number] = puppetAtlas || materializeSourceWindow
+    ? [nodeSize[0], nodeSize[1]]
+    : [sourceSize[0], sourceSize[1]];
+  return {
+    targetSize,
+    materializeSourceWindow,
+    sourceUv: {
+      scale: [sourceUv.scale[0], sourceUv.scale[1]] as [number, number],
+      offset: [sourceUv.offset[0], sourceUv.offset[1]] as [number, number],
+    },
+    finalUv: materializeSourceWindow
+      ? { scale: [1, 1] as [number, number], offset: [0, 0] as [number, number] }
+      : {
+        scale: [sourceUv.scale[0], sourceUv.scale[1]] as [number, number],
+        offset: [sourceUv.offset[0], sourceUv.offset[1]] as [number, number],
+      },
+  };
+}
+
+const WPE_SHAKE_PERIOD = 6.28318530718;
+
+/** CPU witness for the period used by both WPE's packaged Shake shader and
+ * NanoMusic's legacy adapter. WPE calls this engine constant `M_PI_2`, but its
+ * authored value is 2*pi rather than the conventional pi/2. */
+export function wallpaperShakeCyclePhase(timeSeconds: number, speed: number) {
+  const phase = timeSeconds * speed;
+  return phase - Math.floor(phase / WPE_SHAKE_PERIOD) * WPE_SHAKE_PERIOD;
+}
+
+/** Select the second numeric channel from a reconstructed RG88 sampler, while
+ * retaining the legacy display-preview RA contract for non-RG artifacts. */
+export function legacyShakeFlowChannels(
+  sample: readonly [number, number, number, number],
+  reconstructedRg: boolean,
+): [number, number] {
+  return [sample[0], reconstructedRg ? sample[1] : sample[3]];
 }
 
 type SceneTextRasterStyle = {
@@ -5379,6 +5583,11 @@ function createShakeMaterial(
       uFlowMap2: { value: at(2).flowMap },
       uFlowMap3: { value: at(3).flowMap },
       uFlowMap4: { value: at(4).flowMap },
+      uFlowPackedRg0: { value: at(0).flowMap.userData.wpeRgSampler === true ? 1 : 0 },
+      uFlowPackedRg1: { value: at(1).flowMap.userData.wpeRgSampler === true ? 1 : 0 },
+      uFlowPackedRg2: { value: at(2).flowMap.userData.wpeRgSampler === true ? 1 : 0 },
+      uFlowPackedRg3: { value: at(3).flowMap.userData.wpeRgSampler === true ? 1 : 0 },
+      uFlowPackedRg4: { value: at(4).flowMap.userData.wpeRgSampler === true ? 1 : 0 },
       uOpacityMask: { value: opacityMask },
       uShakeMotion0: { value: motion(0) },
       uShakeMotion1: { value: motion(1) },
@@ -5413,6 +5622,11 @@ function createShakeMaterial(
       uniform sampler2D uFlowMap2;
       uniform sampler2D uFlowMap3;
       uniform sampler2D uFlowMap4;
+      uniform float uFlowPackedRg0;
+      uniform float uFlowPackedRg1;
+      uniform float uFlowPackedRg2;
+      uniform float uFlowPackedRg3;
+      uniform float uFlowPackedRg4;
       uniform sampler2D uOpacityMask;
       uniform vec4 uShakeMotion0;
       uniform vec4 uShakeMotion1;
@@ -5433,9 +5647,9 @@ function createShakeMaterial(
       uniform float uOpacityEnabled;
       uniform float uTime;
       varying vec2 vUv;
-      vec2 applyShake(vec2 sourceUv, vec2 encodedFlow, vec4 motion, vec2 friction, float directionMode) {
+      vec2 applyShake(vec2 sourceUv, vec4 flowSample, float packedRg, vec4 motion, vec2 friction, float directionMode) {
         float phase = motion.x * uTime;
-        float offsetValue = sin(fract(phase / 1.57079632679) * 1.57079632679) * 0.498 + 0.5;
+        float offsetValue = sin(fract(phase / ${WPE_SHAKE_PERIOD}) * ${WPE_SHAKE_PERIOD}) * 0.498 + 0.5;
         float directionBranch = step(0.0, cos(phase));
         float easedDown = 1.0 - pow(max(0.0, 1.0 - offsetValue), friction.x);
         float easedUp = pow(max(0.0, offsetValue), friction.y);
@@ -5443,18 +5657,23 @@ function createShakeMaterial(
         offsetValue = clamp((offsetValue - motion.z) / max(0.0001, motion.w - motion.z), 0.0, 1.0);
         if (directionMode < 0.5) offsetValue = offsetValue * 2.0 - 1.0;
         else if (directionMode > 1.5) offsetValue -= 1.0;
+        vec2 encodedFlow = mix(flowSample.ra, flowSample.rg, step(0.5, packedRg));
         vec2 flowVector = (encodedFlow - vec2(0.498)) * 2.0;
+        // WPE flow maps encode vectors in a top-left UV basis. Three's
+        // off-screen effect quads use bottom-left UVs, so the Y component is
+        // contravariant even though the sampled texture itself is flipY'd.
+        flowVector.y = -flowVector.y;
         return clamp(sourceUv + flowVector * offsetValue * motion.y * motion.y, vec2(0.0), vec2(1.0));
       }
       void main() {
         vec2 displacedUv = vUv;
-        if (uShakeCount > 4.5) displacedUv = applyShake(displacedUv, texture2D(uFlowMap4, displacedUv).ra, uShakeMotion4, uShakeFriction4, uShakeDirection4);
-        if (uShakeCount > 3.5) displacedUv = applyShake(displacedUv, texture2D(uFlowMap3, displacedUv).ra, uShakeMotion3, uShakeFriction3, uShakeDirection3);
-        if (uShakeCount > 2.5) displacedUv = applyShake(displacedUv, texture2D(uFlowMap2, displacedUv).ra, uShakeMotion2, uShakeFriction2, uShakeDirection2);
-        if (uShakeCount > 1.5) displacedUv = applyShake(displacedUv, texture2D(uFlowMap1, displacedUv).ra, uShakeMotion1, uShakeFriction1, uShakeDirection1);
+        if (uShakeCount > 4.5) displacedUv = applyShake(displacedUv, texture2D(uFlowMap4, displacedUv), uFlowPackedRg4, uShakeMotion4, uShakeFriction4, uShakeDirection4);
+        if (uShakeCount > 3.5) displacedUv = applyShake(displacedUv, texture2D(uFlowMap3, displacedUv), uFlowPackedRg3, uShakeMotion3, uShakeFriction3, uShakeDirection3);
+        if (uShakeCount > 2.5) displacedUv = applyShake(displacedUv, texture2D(uFlowMap2, displacedUv), uFlowPackedRg2, uShakeMotion2, uShakeFriction2, uShakeDirection2);
+        if (uShakeCount > 1.5) displacedUv = applyShake(displacedUv, texture2D(uFlowMap1, displacedUv), uFlowPackedRg1, uShakeMotion1, uShakeFriction1, uShakeDirection1);
         if (uShakeCount > 0.5) {
           vec2 baseUv = displacedUv;
-          vec2 shiftedUv = applyShake(baseUv, texture2D(uFlowMap0, baseUv).ra, uShakeMotion0, uShakeFriction0, uShakeDirection0);
+          vec2 shiftedUv = applyShake(baseUv, texture2D(uFlowMap0, baseUv), uFlowPackedRg0, uShakeMotion0, uShakeFriction0, uShakeDirection0);
           if (uOpacityEnabled > 0.5) {
             float maskValue = texture2D(uOpacityMask, shiftedUv).r;
             gl_FragColor = mix(texture2D(uMap, baseUv), texture2D(uMap, shiftedUv), maskValue);
@@ -5653,9 +5872,20 @@ function createGodRaysCastMaterial(map: THREE.Texture, effect: GodRaysEffectIR) 
   });
 }
 
-function createTextureCopyMaterial(map: THREE.Texture) {
+function createTextureCopyMaterial(
+  map: THREE.Texture,
+  uvRepeat: readonly [number, number] = [1, 1],
+  uvOffset: readonly [number, number] = [0, 0],
+) {
   return new THREE.ShaderMaterial({
-    uniforms: { uMap: { value: map } },
+    uniforms: {
+      uMap: { value: map },
+      uUvRepeat: { value: new THREE.Vector2(...uvRepeat) },
+      uUvOffset: { value: new THREE.Vector2(...uvOffset) },
+      // Retains the shared animation-material update ABI; source-window
+      // materialization itself is time independent.
+      uTime: { value: 0 },
+    },
     vertexShader: `
       varying vec2 vUv;
       void main() {
@@ -5665,8 +5895,10 @@ function createTextureCopyMaterial(map: THREE.Texture) {
     `,
     fragmentShader: `
       uniform sampler2D uMap;
+      uniform vec2 uUvRepeat;
+      uniform vec2 uUvOffset;
       varying vec2 vUv;
-      void main() { gl_FragColor = texture2D(uMap, vUv); }
+      void main() { gl_FragColor = texture2D(uMap, vUv * uUvRepeat + uUvOffset); }
     `,
     transparent: false,
     blending: THREE.NoBlending,

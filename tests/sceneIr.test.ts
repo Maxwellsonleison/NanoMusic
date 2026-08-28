@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { evaluateIrisOffset, evaluateProperty, evaluateSceneParticleEnvironment, evaluateScrollUv, evaluateSpriteSequenceFrame, isBuiltinEffectEnabled, parseSceneIr, partitionLocalShakeEffects, segmentOrderedLayerEffects, summarizeParticleCapabilities } from "../src/lib/scene/sceneIr.ts";
+import { evaluateIrisOffset, evaluateProperty, evaluateSceneCameraShake, evaluateSceneParticleEnvironment, evaluateScrollUv, evaluateSpriteSequenceFrame, isBuiltinEffectEnabled, parseSceneIr, partitionLocalShakeEffects, segmentOrderedLayerEffects, summarizeParticleCapabilities } from "../src/lib/scene/sceneIr.ts";
 import { compileRenderGraph } from "../src/lib/scene/sceneRenderGraph.ts";
 
 const manifest = {
@@ -45,6 +45,43 @@ test("preserves general gravity and enabled wind as bounded particle forces", ()
 test("disables scene wind without erasing authored gravity", () => {
   const ir = parseSceneIr({ general: { gravitydirection: "1 0 0", gravitystrength: 4, winddirection: "0 1 0", windstrength: 99, windenabled: false }, objects: [] });
   assert.deepEqual(evaluateSceneParticleEnvironment(ir.particleEnvironment), { gravity: [4, 0, 0], wind: [0, 0, 0] });
+});
+
+test("preserves dynamic scene camera-shake controls and evaluates a bounded deterministic offset", () => {
+  const ir = parseSceneIr({
+    general: {
+      camerashake: { user: "enable_camera_motion", value: true },
+      camerashakeamplitude: 0.5,
+      camerashakeroughness: 1,
+      camerashakespeed: 1,
+    },
+    objects: [],
+  }, undefined, {}, {
+    enable_camera_motion: { type: "bool", value: true },
+  } as never);
+
+  assert.deepEqual(ir.cameraShake.enabled, { kind: "user-property", propertyName: "enable_camera_motion", defaultValue: true });
+  assert.deepEqual(ir.cameraShake.amplitude, { kind: "constant", value: 0.5 });
+  const atOne = evaluateSceneCameraShake(ir.cameraShake, 1.25, { enable_camera_motion: true }, [5381, 2306]);
+  const repeated = evaluateSceneCameraShake(ir.cameraShake, 1.25, { enable_camera_motion: true }, [5381, 2306]);
+  const later = evaluateSceneCameraShake(ir.cameraShake, 2.25, { enable_camera_motion: true }, [5381, 2306]);
+  assert.deepEqual(atOne, repeated);
+  assert.notDeepEqual(atOne, later);
+  assert.ok(Math.abs(atOne[0]) <= 5381 * 0.005);
+  assert.ok(Math.abs(atOne[1]) <= 2306 * 0.005);
+  assert.deepEqual(evaluateSceneCameraShake(ir.cameraShake, 1.25, { enable_camera_motion: false }, [5381, 2306]), [0, 0]);
+});
+
+test("camera-shake amplitude scales linearly while roughness changes the trajectory", () => {
+  const base = parseSceneIr({ general: { camerashake: true, camerashakeamplitude: 0.25, camerashakeroughness: 1, camerashakespeed: 1 }, objects: [] }).cameraShake;
+  const doubled = parseSceneIr({ general: { camerashake: true, camerashakeamplitude: 0.5, camerashakeroughness: 1, camerashakespeed: 1 }, objects: [] }).cameraShake;
+  const rougher = parseSceneIr({ general: { camerashake: true, camerashakeamplitude: 0.25, camerashakeroughness: 2, camerashakespeed: 1 }, objects: [] }).cameraShake;
+  const size: [number, number] = [1920, 1080];
+  const low = evaluateSceneCameraShake(base, 3.75, {}, size);
+  const high = evaluateSceneCameraShake(doubled, 3.75, {}, size);
+  assert.ok(Math.abs(high[0] - low[0] * 2) < 1e-9);
+  assert.ok(Math.abs(high[1] - low[1] * 2) < 1e-9);
+  assert.notDeepEqual(evaluateSceneCameraShake(rougher, 3.75, {}, size), low);
 });
 
 test("maps engine virtual models without inventing an albedo texture", () => {

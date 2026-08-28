@@ -5,6 +5,7 @@ import type { PreparedSceneWallpaper } from "../lib/visualLibrary";
 import { sceneCacheFileUrl } from "../lib/visualLibrary";
 import { parseSceneIr } from "../lib/scene/sceneIr";
 import { SceneRuntime } from "../lib/scene/sceneRuntime";
+import type { TextureArtifact } from "../lib/scene/sceneRuntime";
 import { SceneAudioBridge } from "../lib/scene/sceneAudioBridge";
 import { SCENE_AUDIO_INTENSITY_SCALE } from "../types";
 import type { AnalysisFrame, SceneAudioIntensity } from "../types";
@@ -279,7 +280,7 @@ export default function StaticSceneCanvas({ scene, analysisRef, playing, audioIn
     // rendered through the wrong camera viewport.  Seed the measured canvas
     // size synchronously, then keep observing subsequent layout changes.
     runtime.resize(Math.max(1, canvas.clientWidth), Math.max(1, canvas.clientHeight));
-    const artifacts = new Map<string, { id: string; url: string; channelUrl?: string; channelFallback?: boolean; colorSpace: string }>();
+    const artifacts = new Map<string, TextureArtifact>();
     const incompatibleFontPaths = new Set(scene.manifest.assets
       .filter((asset) => asset.fontWebCompatible === false)
       .map((asset) => asset.path.toLocaleLowerCase()));
@@ -294,6 +295,7 @@ export default function StaticSceneCanvas({ scene, analysisRef, playing, audioIn
         continue;
       }
       const rawR = asset.debugPreviews.find((path) => /(?:^|[\\/])r\.png$/i.test(path));
+      const rawG = asset.debugPreviews.find((path) => /(?:^|[\\/])g\.png$/i.test(path));
       const display = asset.debugPreviews.find((path) => /(?:display\.png|embedded\.(?:png|jpe?g|gif))$/i.test(path));
       // A display preview is only an inspection image.  Preserve an authored
       // R-only TEX as a particle alpha mask; treating its greyscale preview
@@ -304,10 +306,13 @@ export default function StaticSceneCanvas({ scene, analysisRef, playing, audioIn
       if (!preview) continue;
       const url = sceneCacheFileUrl(scene.rootDir, preview);
       const channelUrl = rawR ? sceneCacheFileUrl(scene.rootDir, rawR) : undefined;
+      const channelGUrl = rawG ? sceneCacheFileUrl(scene.rootDir, rawG) : undefined;
       if (url) artifacts.set(asset.path.toLocaleLowerCase(), {
         id: asset.path,
         url,
         channelUrl,
+        channelGUrl,
+        channelLayout: asset.texture.channelLayout,
         channelFallback,
         colorSpace: asset.texture.colorSpace,
       });
