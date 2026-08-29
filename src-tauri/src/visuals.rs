@@ -521,25 +521,44 @@ fn registry_query_path(output: &str) -> Option<PathBuf> {
 
 #[cfg(windows)]
 fn windows_registry_steam_roots() -> Vec<PathBuf> {
-    let mut roots = Vec::new();
-    for (key, value) in [
-        (r"HKCU\Software\Valve\Steam", "SteamPath"),
-        (r"HKLM\SOFTWARE\Valve\Steam", "InstallPath"),
-        (r"HKLM\SOFTWARE\WOW6432Node\Valve\Steam", "InstallPath"),
-    ] {
-        let Ok(output) = std::process::Command::new("reg")
-            .args(["query", key, "/v", value])
-            .output()
-        else {
-            continue;
-        };
-        if output.status.success() {
-            if let Some(path) = registry_query_path(&String::from_utf8_lossy(&output.stdout)) {
-                roots.push(path);
+    use std::os::windows::process::CommandExt;
+
+    // A packaged NanoMusic executable uses the Windows GUI subsystem and has
+    // no parent console. Starting the console-subsystem `reg.exe` normally
+    // creates a short-lived visible window for every query. Scene preparation
+    // resolves the engine asset roots, so switching wallpapers used to flash
+    // three console windows. Suppress the child window and retain the result
+    // for this process: Steam's install root cannot meaningfully change while
+    // NanoMusic is running.
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+    static ROOTS: OnceLock<Vec<PathBuf>> = OnceLock::new();
+
+    ROOTS
+        .get_or_init(|| {
+            let mut roots = Vec::new();
+            for (key, value) in [
+                (r"HKCU\Software\Valve\Steam", "SteamPath"),
+                (r"HKLM\SOFTWARE\Valve\Steam", "InstallPath"),
+                (r"HKLM\SOFTWARE\WOW6432Node\Valve\Steam", "InstallPath"),
+            ] {
+                let mut command = std::process::Command::new("reg");
+                command
+                    .args(["query", key, "/v", value])
+                    .creation_flags(CREATE_NO_WINDOW);
+                let Ok(output) = command.output() else {
+                    continue;
+                };
+                if output.status.success() {
+                    if let Some(path) =
+                        registry_query_path(&String::from_utf8_lossy(&output.stdout))
+                    {
+                        roots.push(path);
+                    }
+                }
             }
-        }
-    }
-    roots
+            roots
+        })
+        .clone()
 }
 
 #[cfg(not(windows))]

@@ -6,6 +6,7 @@ import type { AnalysisFrame, LyricLine, SceneAudioIntensity } from "../types";
 import { createSceneScriptMediaSnapshot } from "../lib/scene/sceneScriptCompatibility";
 import TextureInspector from "./TextureInspector";
 import StaticSceneCanvas from "./StaticSceneCanvas";
+import { SCENE_DIAGNOSTICS_ENABLED } from "../lib/scene/sceneDiagnostics";
 
 type Props = {
   resource: ExternalVisualResource;
@@ -151,15 +152,17 @@ export default function ExternalVisualTheme({ resource, analysisRef, text, playi
         : <>
           {scenePreviewUrl
             ? <img className={`external-visual-media scene-visual-preview${sceneRuntimeNodes > 0 ? " is-runtime-covered" : ""}`} src={scenePreviewUrl} alt="" />
-            : <div className="scene-visual-placeholder" role="status">{scenePreparationFailure ? `Scene 加载失败：${scenePreparationFailure}` : "正在解析 Scene 资源…"}</div>}
-          {preparedScene?.compatibility.level === "partial" && <div className={`static-scene-host ${sceneRuntimeNodes > 0 ? "is-ready" : ""}${import.meta.env.DEV ? " scene-dev-interactive" : ""}`}>
+            : <div className="scene-visual-placeholder" role="status">{scenePreparationFailure
+              ? SCENE_DIAGNOSTICS_ENABLED ? `Scene 加载失败：${scenePreparationFailure}` : "Scene 无法加载，已使用预览回退"
+              : "正在解析 Scene 资源…"}</div>}
+          {preparedScene?.compatibility.level === "partial" && <div className={`static-scene-host ${sceneRuntimeNodes > 0 ? "is-ready" : ""}${SCENE_DIAGNOSTICS_ENABLED ? " scene-dev-interactive" : ""}`}>
             <SceneRuntimeBoundary cacheKey={preparedScene.cacheKey}>
               <StaticSceneCanvas scene={preparedScene} analysisRef={analysisRef} playing={playing} audioIntensity={sceneAudioIntensity} media={sceneMedia} onReady={handleSceneReady} onFailure={handleSceneFailure} />
             </SceneRuntimeBoundary>
           </div>}
         </>}
-    {resource.kind === "scene" && preparedScene && <div className="scene-visual-compatibility">{preparedScene.compatibility.level === "failed" ? "Scene 解析失败" : sceneRuntimeNodes > 0 ? `Scene：${sceneAudioIntensity === "off" ? "时间轴播放" : "音乐响应"} · ${sceneRuntimeNodes} 层 · ${preparedScene.compatibility.warnings.length} 项诊断` : `Scene：预览回退 · ${sceneRuntimeError ?? `${preparedScene.compatibility.warnings.length} 项诊断`}`}</div>}
-    {import.meta.env.DEV && resource.kind === "scene" && preparedScene && <TextureInspector scene={preparedScene} />}
+    {SCENE_DIAGNOSTICS_ENABLED && resource.kind === "scene" && preparedScene && <div className="scene-visual-compatibility">{preparedScene.compatibility.level === "failed" ? "Scene 解析失败" : sceneRuntimeNodes > 0 ? `Scene：${sceneAudioIntensity === "off" ? "时间轴播放" : "音乐响应"} · ${sceneRuntimeNodes} 层 · ${preparedScene.compatibility.warnings.length} 项诊断` : `Scene：预览回退 · ${sceneRuntimeError ?? `${preparedScene.compatibility.warnings.length} 项诊断`}`}</div>}
+    {SCENE_DIAGNOSTICS_ENABLED && resource.kind === "scene" && preparedScene && <TextureInspector scene={preparedScene} />}
     <div className="external-visual-shade" />
     <div key={text} className="external-visual-lyric" aria-live="polite">{text}</div>
   </div>;

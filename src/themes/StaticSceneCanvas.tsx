@@ -16,6 +16,7 @@ import ScenePassInspector from "./ScenePassInspector";
 import { compileRenderGraph } from "../lib/scene/sceneRenderGraph";
 import { readNativeMaterialShaderWitnesses } from "../lib/scene/sceneNativeMaterialWitness";
 import { isScenePackageFontPath } from "../lib/scene/sceneScriptCompatibility";
+import { SCENE_DIAGNOSTICS_ENABLED } from "../lib/scene/sceneDiagnostics";
 
 type Props = {
   scene: PreparedSceneWallpaper;
@@ -341,7 +342,7 @@ export default function StaticSceneCanvas({ scene, analysisRef, playing, audioIn
     }
     let disposed = false;
     const writeTrace = () => {
-      if (!import.meta.env.DEV || disposed) return;
+      if (!SCENE_DIAGNOSTICS_ENABLED || disposed) return;
       const rect = canvas.getBoundingClientRect();
       const style = getComputedStyle(canvas);
       const host = canvas.closest(".static-scene-host");
@@ -381,9 +382,11 @@ export default function StaticSceneCanvas({ scene, analysisRef, playing, audioIn
     };
     void runtime.load(ir, artifacts, renderGraph).then((result) => {
       if (disposed) return;
-      setScriptInspector({ coverage: result.scriptCoverage, health: result.scriptHealth });
-      setPassRuntime({ executionPaths: result.executionPaths, diagnostics: result.diagnostics });
-      const scriptSummary = result.scriptCoverage.inventoryBindings > 0
+      if (SCENE_DIAGNOSTICS_ENABLED) {
+        setScriptInspector({ coverage: result.scriptCoverage, health: result.scriptHealth });
+        setPassRuntime({ executionPaths: result.executionPaths, diagnostics: result.diagnostics });
+      }
+      const scriptSummary = SCENE_DIAGNOSTICS_ENABLED && result.scriptCoverage.inventoryBindings > 0
         ? ` · 脚本 ${result.scriptCoverage.mappedBindings}/${result.scriptCoverage.inventoryBindings}`
         : "";
       if (result.renderedNodes === 0) {
@@ -392,7 +395,7 @@ export default function StaticSceneCanvas({ scene, analysisRef, playing, audioIn
       }
       if (!result.hasPrimaryLayer) {
         if (result.overlayOnly) {
-          setSummary(`预览回退 · ${result.renderedParticleNodes} 粒子效果${scriptSummary} · ${result.diagnostics.length} 项诊断`);
+          if (SCENE_DIAGNOSTICS_ENABLED) setSummary(`预览回退 · ${result.renderedParticleNodes} 粒子效果${scriptSummary} · ${result.diagnostics.length} 项诊断`);
           onReady(result.renderedParticleNodes);
           return;
         }
@@ -408,7 +411,7 @@ export default function StaticSceneCanvas({ scene, analysisRef, playing, audioIn
           onFailure("WebGL 上下文不可用，已保持 Scene 预览图回退");
           return;
         }
-        setSummary(`${result.renderedImageNodes} 图片 · ${result.renderedParticleNodes} 粒子层${scriptSummary} · ${result.diagnostics.length} 项节点诊断`);
+        if (SCENE_DIAGNOSTICS_ENABLED) setSummary(`${result.renderedImageNodes} 图片 · ${result.renderedParticleNodes} 粒子层${scriptSummary} · ${result.diagnostics.length} 项节点诊断`);
         onReady(result.renderedNodes);
         // The trace performs deliberate readback/visibility probes.  Let the
         // just-presented FinalComposite settle first; otherwise development
@@ -421,7 +424,7 @@ export default function StaticSceneCanvas({ scene, analysisRef, playing, audioIn
     const observer = new ResizeObserver(([entry]) => {
       if (entry) runtime.resize(entry.contentRect.width, entry.contentRect.height);
     });
-    const healthTimer = import.meta.env.DEV ? window.setInterval(() => {
+    const healthTimer = SCENE_DIAGNOSTICS_ENABLED ? window.setInterval(() => {
       if (disposed) return;
       setScriptInspector((current) => current ? { ...current, health: runtime.getSceneScriptHealth() } : current);
     }, 750) : undefined;
@@ -429,7 +432,7 @@ export default function StaticSceneCanvas({ scene, analysisRef, playing, audioIn
     // diagnostic workload, not a frame-loop activity.  Five seconds still
     // gives an actionable live log while avoiding self-induced presentation
     // races in a newly loaded Scene.
-    const traceTimer = import.meta.env.DEV ? window.setInterval(writeTrace, 5_000) : undefined;
+    const traceTimer = SCENE_DIAGNOSTICS_ENABLED ? window.setInterval(writeTrace, 5_000) : undefined;
     observer.observe(canvas);
     return () => {
       disposed = true;
@@ -456,7 +459,7 @@ export default function StaticSceneCanvas({ scene, analysisRef, playing, audioIn
 
   return <div className="static-scene-runtime">
     <canvas ref={canvasRef} className="external-visual-media static-scene-canvas" aria-label="Static Scene Runtime" />
-    {import.meta.env.DEV && <div className="scene-dev-tools">
+    {SCENE_DIAGNOSTICS_ENABLED && <div className="scene-dev-tools">
       <button type="button" onClick={() => setDebug((value) => !value)}>{debug ? "关闭节点边框" : "显示节点边框"} · {summary || "加载中"}</button>
     </div>}
     {configurablePropertyCount > 0 && <aside className={`scene-config${showPropertyControls ? " is-open" : ""}`}>
@@ -502,11 +505,11 @@ export default function StaticSceneCanvas({ scene, analysisRef, playing, audioIn
         </footer>
       </div>}
     </aside>}
-    {import.meta.env.DEV && scriptInspector && <SceneScriptInspector
+    {SCENE_DIAGNOSTICS_ENABLED && scriptInspector && <SceneScriptInspector
       source={scene.cacheKey}
       coverage={scriptInspector.coverage}
       health={scriptInspector.health}
     />}
-    {import.meta.env.DEV && renderGraph && <ScenePassInspector graph={renderGraph} runtime={passRuntime} />}
+    {SCENE_DIAGNOSTICS_ENABLED && renderGraph && <ScenePassInspector graph={renderGraph} runtime={passRuntime} />}
   </div>;
 }
