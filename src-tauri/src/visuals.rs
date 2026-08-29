@@ -928,13 +928,31 @@ fn scene_package_path(project: &Path, manifest: &Value) -> Option<(PathBuf, Stri
     })
 }
 
-fn scan_manifest(manifest_path: &Path) -> Option<ScannedVisual> {
+fn supported_visual_kinds(kinds: Option<Vec<String>>) -> HashSet<String> {
+    const ALL: [&str; 3] = ["video", "scene", "web"];
+    match kinds {
+        None => ALL.into_iter().map(str::to_owned).collect(),
+        Some(kinds) => kinds
+            .into_iter()
+            .map(|kind| kind.to_ascii_lowercase())
+            .filter(|kind| ALL.contains(&kind.as_str()))
+            .collect(),
+    }
+}
+
+fn scan_manifest_with_kinds(
+    manifest_path: &Path,
+    allowed_kinds: &HashSet<String>,
+) -> Option<ScannedVisual> {
     if fs::metadata(manifest_path).ok()?.len() > MANIFEST_LIMIT {
         return None;
     }
     let project = manifest_path.parent()?.canonicalize().ok()?;
     let manifest: Value = serde_json::from_slice(&fs::read(manifest_path).ok()?).ok()?;
     let kind = manifest.get("type")?.as_str()?.to_ascii_lowercase();
+    if !allowed_kinds.contains(&kind) {
+        return None;
+    }
     let (entry_file, source_modified_ms) = match kind.as_str() {
         "video" | "web" => {
             let entry_relative = safe_relative_path(manifest.get("file")?.as_str()?)?;
@@ -990,7 +1008,12 @@ fn scan_manifest(manifest_path: &Path) -> Option<ScannedVisual> {
     })
 }
 
-fn scan_root(root: &Path) -> Vec<ScannedVisual> {
+#[cfg(test)]
+fn scan_manifest(manifest_path: &Path) -> Option<ScannedVisual> {
+    scan_manifest_with_kinds(manifest_path, &supported_visual_kinds(None))
+}
+
+fn scan_root(root: &Path, allowed_kinds: &HashSet<String>) -> Vec<ScannedVisual> {
     WalkDir::new(root)
         .follow_links(false)
         .max_depth(6)
@@ -1003,7 +1026,7 @@ fn scan_root(root: &Path) -> Vec<ScannedVisual> {
                     .to_string_lossy()
                     .eq_ignore_ascii_case("project.json")
         })
-        .filter_map(|entry| scan_manifest(entry.path()))
+        .filter_map(|entry| scan_manifest_with_kinds(entry.path(), allowed_kinds))
         .collect()
 }
 
@@ -1193,11 +1216,13 @@ pub fn list_visual_resources(app: AppHandle) -> Result<Vec<VisualResource>, Stri
 pub async fn scan_visual_directory(
     app: AppHandle,
     directory: String,
+    kinds: Option<Vec<String>>,
 ) -> Result<Vec<VisualResource>, String> {
     tauri::async_runtime::spawn_blocking(move || {
         let root = canonical_directory(directory)?;
         let root_value = normalized_path(&root);
-        let scanned = scan_root(&root);
+        let allowed_kinds = supported_visual_kinds(kinds);
+        let scanned = scan_root(&root, &allowed_kinds);
         let mut connection = database(&app)?;
         let transaction = connection.transaction().map_err(|error| error.to_string())?;
         transaction.execute(
@@ -1221,7 +1246,11 @@ pub async fn scan_visual_directory(
 }
 
 #[tauri::command]
-pub async fn sync_visual_libraries(app: AppHandle) -> Result<Vec<VisualResource>, String> {
+pub async fn sync_visual_libraries(
+    app: AppHandle,
+    kinds: Option<Vec<String>>,
+) -> Result<Vec<VisualResource>, String> {
+    let allowed_kinds = supported_visual_kinds(kinds).into_iter().collect::<Vec<_>>();
     let roots = {
         let connection = database(&app)?;
         let mut statement = connection
@@ -1235,7 +1264,7 @@ pub async fn sync_visual_libraries(app: AppHandle) -> Result<Vec<VisualResource>
     };
     for root in roots {
         if Path::new(&root).is_dir() {
-            scan_visual_directory(app.clone(), root).await?;
+            scan_visual_directory(app.clone(), root, Some(allowed_kinds.clone())).await?;
         }
     }
     list_visual_resources(app)
@@ -3895,6 +3924,12 @@ mod tests {
         .unwrap();
         let scanned_template = scan_manifest(&template_scene.join("project.json")).unwrap();
         assert_eq!(scanned_template.entry_file, "gifscene.pkg");
+
+        let video_only = supported_visual_kinds(Some(vec!["video".to_string()]));
+        assert!(scan_manifest_with_kinds(&video.join("project.json"), &video_only).is_some());
+        assert!(scan_manifest_with_kinds(&web.join("project.json"), &video_only).is_none());
+        assert!(scan_manifest_with_kinds(&scene.join("project.json"), &video_only).is_none());
+        assert!(supported_visual_kinds(Some(Vec::new())).is_empty());
 
         fs::remove_dir_all(web).unwrap();
         fs::remove_dir_all(video).unwrap();

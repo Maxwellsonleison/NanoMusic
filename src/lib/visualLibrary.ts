@@ -3,6 +3,16 @@ import { open } from "@tauri-apps/plugin-dialog";
 
 export type ExternalVisualKind = "video" | "web" | "scene";
 
+export const ALL_EXTERNAL_VISUAL_KINDS: readonly ExternalVisualKind[] = ["video", "scene", "web"];
+
+export function normalizeExternalVisualKinds(kinds: readonly unknown[] | undefined): ExternalVisualKind[] {
+  if (!Array.isArray(kinds)) return [...ALL_EXTERNAL_VISUAL_KINDS];
+  const selected = new Set(kinds.filter((kind): kind is ExternalVisualKind => (
+    kind === "video" || kind === "scene" || kind === "web"
+  )));
+  return ALL_EXTERNAL_VISUAL_KINDS.filter((kind) => selected.has(kind));
+}
+
 export type ExternalVisualResource = {
   id: string;
   libraryRoot: string;
@@ -250,18 +260,18 @@ export async function listExternalVisualResources() {
   return invoke<ExternalVisualResource[]>("list_visual_resources");
 }
 
-export async function chooseAndScanVisualDirectory(title?: string) {
+export async function chooseAndScanVisualDirectory(title?: string, kinds: readonly ExternalVisualKind[] = ALL_EXTERNAL_VISUAL_KINDS) {
   const directory = await open({
     multiple: false,
     directory: true,
     title,
   });
   if (!directory || Array.isArray(directory)) return null;
-  return invoke<ExternalVisualResource[]>("scan_visual_directory", { directory });
+  return invoke<ExternalVisualResource[]>("scan_visual_directory", { directory, kinds: normalizeExternalVisualKinds(kinds) });
 }
 
-export async function syncVisualLibraries() {
-  return invoke<ExternalVisualResource[]>("sync_visual_libraries");
+export async function syncVisualLibraries(kinds: readonly ExternalVisualKind[] = ALL_EXTERNAL_VISUAL_KINDS) {
+  return invoke<ExternalVisualResource[]>("sync_visual_libraries", { kinds: normalizeExternalVisualKinds(kinds) });
 }
 
 export async function removeVisualLibrary(directory: string) {
