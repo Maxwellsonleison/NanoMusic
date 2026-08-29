@@ -5,7 +5,7 @@ import type { PreparedSceneWallpaper } from "../visualLibrary.ts";
 import { parseSceneIr, summarizeParticleCapabilities } from "./sceneIr.ts";
 import { compileRenderGraph } from "./sceneRenderGraph.ts";
 import { genericImageLightingProfile } from "./sceneGraphBackend.ts";
-import { captureWallClockDate, DEFAULT_ACCEPTANCE_WALL_CLOCK_EPOCH_MS } from "./sceneCaptureClock.ts";
+import { captureWallClockDate, captureWallClockEpochForScene, DEFAULT_ACCEPTANCE_WALL_CLOCK_EPOCH_MS } from "./sceneCaptureClock.ts";
 import { SceneRuntime } from "./sceneRuntime.ts";
 import { sceneArtifactPathKeys } from "./sceneRuntime.ts";
 import type { PuppetPlaybackMode, TextureArtifact } from "./sceneRuntime.ts";
@@ -29,10 +29,36 @@ export type AcceptanceCaptureResult = {
   title?: string;
   status: "captured" | "failed";
   backendAccepted?: boolean;
+  visualAccepted?: boolean;
+  compatibilityStatus?: SceneCompatibilityStatus;
+  compatibilityReasons?: string[];
   files?: string[];
   report?: Record<string, unknown>;
   error?: string;
 };
+
+export type SceneCompatibilityStatus = "pass" | "bounded-degradation" | "unsupported" | "capture-failed";
+
+export function classifySceneCompatibility(input: {
+  backendAccepted: boolean;
+  visual: { pass: boolean; classifications: SceneVisualHealth["classification"][] };
+  effectFailureCount?: number;
+  resourceFailureCount?: number;
+  unsupportedPassCount?: number;
+  unimplementedKindCount?: number;
+  criticalCoverage?: number;
+}): { status: Exclude<SceneCompatibilityStatus, "capture-failed">; reasons: string[] } {
+  const reasons: string[] = [];
+  if (!input.backendAccepted) reasons.push("backend-rejected");
+  if (!input.visual.pass) reasons.push(...input.visual.classifications.map((classification) => `visual-health:${classification}`));
+  if ((input.effectFailureCount ?? 0) > 0) reasons.push(`effect-failures:${input.effectFailureCount}`);
+  if ((input.resourceFailureCount ?? 0) > 0) reasons.push(`resource-failures:${input.resourceFailureCount}`);
+  if ((input.unsupportedPassCount ?? 0) > 0) reasons.push(`unsupported-passes:${input.unsupportedPassCount}`);
+  if ((input.unimplementedKindCount ?? 0) > 0) reasons.push(`unimplemented-kinds:${input.unimplementedKindCount}`);
+  if (typeof input.criticalCoverage === "number" && input.criticalCoverage < 1) reasons.push(`critical-coverage:${input.criticalCoverage}`);
+  if (!input.backendAccepted || !input.visual.pass) return { status: "unsupported", reasons };
+  return { status: reasons.length > 0 ? "bounded-degradation" : "pass", reasons };
+}
 
 const CAPTURE_WIDTH = 1280;
 const CAPTURE_HEIGHT = 720;
@@ -269,6 +295,9 @@ export type AcceptanceOptions = {
    * layers. Omit it for the normal silent/static acceptance baseline.
    */
   audioFixture?: { level?: number };
+  /** Civil-clock epochs copied from the selected Native run. Scene animation
+   * time remains independent and still starts at t=0 for every capture. */
+  wallClockBySceneId?: Record<string, string | number>;
 };
 
 function applyAcceptanceAudioFixture(runtime: SceneRuntime, fixture: AcceptanceOptions["audioFixture"]) {
@@ -303,6 +332,7 @@ export async function runLightingV1Probe(
   const runtime = new SceneRuntime(canvas, {
     enableParticles: true,
     renderBackend: "legacy-node-pipeline",
+    pixelRatio: 1,
     experimentalGenericImageLightingPbr: true,
     nativeMaterialShaderWitnesses,
     experimentalGenericImageLightingPbrMode: "full",
@@ -315,6 +345,7 @@ export async function runLightingV1Probe(
     const diagnosticRuntime = new SceneRuntime(diagnosticCanvas, {
       enableParticles: true,
       renderBackend: "resource-graph",
+      pixelRatio: 1,
       experimentalGenericImageLightingPbr: true,
       nativeMaterialShaderWitnesses,
       experimentalGenericImageLightingPbrMode: mode,
@@ -543,6 +574,117 @@ function puppetConformanceTrace(runtime: SceneRuntime) {
 const CRITICAL_PROBE_KINDS = new Set(["effect-compose", "refraction", "water-flow", "perspective", "shake", "wpe-shader", "lut-color-grade", "final-composite", "scene-capture"]);
 type CompositePixels = { width: number; height: number; pixels: Uint8Array };
 
+export type SceneVisualHealth = {
+  pass: boolean;
+  classification: "healthy" | "empty-transparent" | "empty-black" | "near-empty" | "flat-color";
+  pixelCount: number;
+  visibleCoverage: number;
+  activeColorCoverage: number;
+  nearBlackCoverage: number;
+  meanLuminance: number;
+  luminanceDeviation: number;
+  luminanceRange: [number, number];
+  luminanceCoreRange: [number, number];
+};
+
+/**
+ * Detects catastrophic output, not artistic darkness. A frame only fails when
+ * it is effectively transparent/black, fewer than 0.5% of pixels carry any
+ * visible colour, or a nearly uniform colour covers the framebuffer. Such a frame is review-required rather than proof that the
+ * underlying feature is unsupported; the surrounding load diagnostics make
+ * that distinction explicit.
+ */
+export function analyzeSceneVisualHealth(frame: CompositePixels | undefined): SceneVisualHealth {
+  const pixels = frame?.pixels;
+  const pixelCount = frame ? frame.width * frame.height : 0;
+  if (!pixels || pixelCount <= 0 || pixels.length < pixelCount * 4) {
+    return {
+      pass: false,
+      classification: "empty-transparent",
+      pixelCount: 0,
+      visibleCoverage: 0,
+      activeColorCoverage: 0,
+      nearBlackCoverage: 1,
+      meanLuminance: 0,
+      luminanceDeviation: 0,
+      luminanceRange: [0, 0],
+      luminanceCoreRange: [0, 0],
+    };
+  }
+  let visible = 0;
+  let active = 0;
+  let nearBlack = 0;
+  let luminanceSum = 0;
+  let luminanceSquaredSum = 0;
+  const luminanceHistogram = new Uint32Array(256);
+  let minimum = 255;
+  let maximum = 0;
+  for (let offset = 0; offset < pixelCount * 4; offset += 4) {
+    const alpha = pixels[offset + 3]!;
+    const luminance = 0.2126 * pixels[offset]! + 0.7152 * pixels[offset + 1]! + 0.0722 * pixels[offset + 2]!;
+    if (alpha > 3) visible += 1;
+    if (alpha > 3 && luminance > 12) active += 1;
+    if (alpha <= 3 || luminance <= 6) nearBlack += 1;
+    luminanceSum += luminance;
+    luminanceSquaredSum += luminance * luminance;
+    luminanceHistogram[Math.max(0, Math.min(255, Math.round(luminance)))]! += 1;
+    minimum = Math.min(minimum, luminance);
+    maximum = Math.max(maximum, luminance);
+  }
+  const visibleCoverage = visible / pixelCount;
+  const activeColorCoverage = active / pixelCount;
+  const nearBlackCoverage = nearBlack / pixelCount;
+  const meanLuminance = luminanceSum / pixelCount;
+  const luminanceDeviation = Math.sqrt(Math.max(0, luminanceSquaredSum / pixelCount - meanLuminance * meanLuminance));
+  const percentile = (fraction: number) => {
+    const target = Math.max(1, Math.ceil(pixelCount * fraction));
+    let count = 0;
+    for (let value = 0; value < luminanceHistogram.length; value += 1) {
+      count += luminanceHistogram[value]!;
+      if (count >= target) return value;
+    }
+    return 255;
+  };
+  const luminanceCoreRange: [number, number] = [percentile(0.01), percentile(0.99)];
+  const classification = visibleCoverage < 0.0005
+    ? "empty-transparent"
+    : nearBlackCoverage >= 0.9995
+      ? "empty-black"
+      : activeColorCoverage < 0.005
+        ? "near-empty"
+        : activeColorCoverage > 0.995 && luminanceCoreRange[1] - luminanceCoreRange[0] <= 4
+          ? "flat-color"
+          : "healthy";
+  return {
+    pass: classification === "healthy",
+    classification,
+    pixelCount,
+    visibleCoverage,
+    activeColorCoverage,
+    nearBlackCoverage,
+    meanLuminance,
+    luminanceDeviation,
+    luminanceRange: [minimum, maximum],
+    luminanceCoreRange,
+  };
+}
+
+function summarizeVisualGate(series: Record<string, unknown>[]) {
+  const frames = series.flatMap((sample) => {
+    if (typeof sample.t !== "number") return [];
+    const health = sample.graphVisualHealth as SceneVisualHealth | undefined;
+    return health ? [{ t: sample.t, ...health }] : [];
+  });
+  const healthyFrames = frames.filter((frame) => frame.pass).length;
+  return {
+    pass: healthyFrames > 0,
+    healthyFrames,
+    sampledFrames: frames.length,
+    classifications: [...new Set(frames.map((frame) => frame.classification))],
+    frames,
+  };
+}
+
 async function captureTimeSeries(
   runtime: SceneRuntime,
   canvas: HTMLCanvasElement,
@@ -554,9 +696,10 @@ async function captureTimeSeries(
   dumpResourcePrefixes?: readonly string[],
   timePoints?: readonly number[],
   dumpPassTimes?: readonly number[],
+  wallClockEpochMs = DEFAULT_ACCEPTANCE_WALL_CLOCK_EPOCH_MS,
 ): Promise<Record<string, unknown>[]> {
   runtime.setPlaying(false);
-  runtime.setCaptureWallClockEpoch(DEFAULT_ACCEPTANCE_WALL_CLOCK_EPOCH_MS);
+  runtime.setCaptureWallClockEpoch(wallClockEpochMs);
   // Deterministic baseline: rewound clock, cleared history and particle pools
   // make a repeated t=0 reproducible within tolerance.
   const series: Record<string, unknown>[] = [];
@@ -576,6 +719,7 @@ async function captureTimeSeries(
       runtime.resetSimulationState();
       runtime.setRenderBackend("legacy-node-pipeline");
       runtime.renderAtTime(t);
+      const legacyVisualHealth = analyzeSceneVisualHealth(runtime.dumpPresentedCanvasPixels());
       files.push(await saveArtifact(sceneId, `${prefix}_t${t}_legacy.png`, dataUrlToBytes(canvas.toDataURL("image/png"))));
       if (dumpPasses && dumpTimes.has(t)) {
         const finalTarget = runtime.dumpFinalCompositeTarget();
@@ -598,6 +742,7 @@ async function captureTimeSeries(
       runtime.resetSimulationState();
       runtime.setRenderBackend("resource-graph");
       runtime.renderAtTime(t);
+      const graphVisualHealth = analyzeSceneVisualHealth(runtime.dumpPresentedCanvasPixels());
       const graphBytes = dataUrlToBytes(canvas.toDataURL("image/png"));
       const graphComposite = runtime.dumpFinalCompositeTarget();
       if (t === 0) {
@@ -633,7 +778,9 @@ async function captureTimeSeries(
       const probe = status?.passStates?.find((state) => state.passId === "<present-probe>");
       series.push({
         t,
-        wallClock: captureWallClockDate(DEFAULT_ACCEPTANCE_WALL_CLOCK_EPOCH_MS, t).toISOString(),
+        wallClock: captureWallClockDate(wallClockEpochMs, t).toISOString(),
+        legacyVisualHealth,
+        graphVisualHealth,
         graphCenterPixel: probe?.centerPixel,
         criticalProbes: (status?.passStates ?? [])
           .filter((state) => CRITICAL_PROBE_KINDS.has(String(state.kind)) && state.probe !== undefined)
@@ -761,6 +908,7 @@ async function renderVariant(
   timePoints?: readonly number[],
   dumpPassTimes?: readonly number[],
   audioFixture?: AcceptanceOptions["audioFixture"],
+  wallClockEpochMs = DEFAULT_ACCEPTANCE_WALL_CLOCK_EPOCH_MS,
 ): Promise<{ backendAccepted: boolean; status?: ReturnType<SceneRuntime["graphBackendStatus"]>; graph: ReturnType<typeof compileRenderGraph> }> {
   const projectProperties = withPropertyOverrides(prepared, overrides);
   const ir = parseSceneIr(prepared.scene, prepared.manifest, prepared.particlePresets, projectProperties);
@@ -768,7 +916,7 @@ async function renderVariant(
   const canvas = document.createElement("canvas");
   canvas.width = CAPTURE_WIDTH;
   canvas.height = CAPTURE_HEIGHT;
-  const runtime = new SceneRuntime(canvas, { enableParticles: true, renderBackend: "legacy-node-pipeline" });
+  const runtime = new SceneRuntime(canvas, { enableParticles: true, renderBackend: "legacy-node-pipeline", pixelRatio: 1 });
   try {
     runtime.resize(CAPTURE_WIDTH, CAPTURE_HEIGHT);
     await runtime.load(ir, buildArtifacts(prepared), graph);
@@ -785,7 +933,7 @@ async function renderVariant(
     // which made a rotating authored layer look like a backend mismatch.
     await sleep(LEGACY_SETTLE_MS);
     runtime.setPlaying(false);
-    runtime.setCaptureWallClockEpoch(DEFAULT_ACCEPTANCE_WALL_CLOCK_EPOCH_MS);
+    runtime.setCaptureWallClockEpoch(wallClockEpochMs);
     runtime.resetSimulationState();
     runtime.setRenderBackend("legacy-node-pipeline");
     runtime.renderAtTime(0);
@@ -805,6 +953,7 @@ async function renderVariant(
       dumpResourcePrefixes,
       timePoints,
       dumpPassTimes,
+      wallClockEpochMs,
     );
     // Per-variant report: the effective property snapshot (so a gate that
     // silently failed to apply is visible), event summary and pass states.
@@ -814,7 +963,7 @@ async function renderVariant(
       propertyOverrides: overrides,
       puppetPlaybackMode: runtime.puppetPlaybackModeSnapshot,
       audioFixture: appliedAudioFixture ?? "silent",
-      captureWallClock: new Date(DEFAULT_ACCEPTANCE_WALL_CLOCK_EPOCH_MS).toISOString(),
+      captureWallClock: new Date(wallClockEpochMs).toISOString(),
       captureSceneTime: 0,
       effectiveUserPropertyValues: runtime.userPropertySnapshot,
       assetResolution: prepared.manifest.assetResolutions ?? [],
@@ -842,7 +991,14 @@ async function renderVariant(
   }
 }
 
-async function captureScene(directory: string, onProgress: (message: string) => void, options?: AcceptanceOptions): Promise<AcceptanceCaptureResult> {
+type AcceptanceCaptureRuntime = { canvas: HTMLCanvasElement; runtime: SceneRuntime };
+
+async function captureScene(
+  directory: string,
+  onProgress: (message: string) => void,
+  options?: AcceptanceOptions,
+  sharedCaptureRuntime?: AcceptanceCaptureRuntime,
+): Promise<AcceptanceCaptureResult> {
   // Per-pass PNG dumps are opt-in: they exist for debugging a specific broken
   // pass (pool-corrected, per-execution readback), and hundreds of files per
   // scene are noise during routine acceptance. The report's passStates probes
@@ -850,15 +1006,18 @@ async function captureScene(directory: string, onProgress: (message: string) => 
   // dumps only when a probe actually points at a pass to inspect visually.
   const dumpPasses = options?.dumpPasses === true;
   const sceneId = directory.replaceAll("\\", "/").split("/").filter(Boolean).pop() ?? directory;
+  const wallClockEpochMs = captureWallClockEpochForScene(sceneId, options?.wallClockBySceneId);
   const files: string[] = [];
   const prepared = await prepareSceneWallpaper(directory);
   const properties = Object.fromEntries(Object.entries(prepared.projectProperties ?? {}).map(([name, definition]) => [name, definition.value]));
   const ir = parseSceneIr(prepared.scene, prepared.manifest, prepared.particlePresets, prepared.projectProperties);
   const graph = compileRenderGraph(ir, prepared.manifest);
-  const canvas = document.createElement("canvas");
+  const ownsCaptureRuntime = sharedCaptureRuntime === undefined;
+  const canvas = sharedCaptureRuntime?.canvas ?? document.createElement("canvas");
   canvas.width = CAPTURE_WIDTH;
   canvas.height = CAPTURE_HEIGHT;
-  const runtime = new SceneRuntime(canvas, { enableParticles: true, renderBackend: "legacy-node-pipeline" });
+  const runtime = sharedCaptureRuntime?.runtime
+    ?? new SceneRuntime(canvas, { enableParticles: true, renderBackend: "legacy-node-pipeline", pixelRatio: 1 });
   try {
     runtime.resize(CAPTURE_WIDTH, CAPTURE_HEIGHT);
     const loadResult = await runtime.load(ir, buildArtifacts(prepared), graph);
@@ -871,7 +1030,7 @@ async function captureScene(directory: string, onProgress: (message: string) => 
     // layers (for example circular text + spin) had incomparable poses.
     await sleep(LEGACY_SETTLE_MS);
     runtime.setPlaying(false);
-    runtime.setCaptureWallClockEpoch(DEFAULT_ACCEPTANCE_WALL_CLOCK_EPOCH_MS);
+    runtime.setCaptureWallClockEpoch(wallClockEpochMs);
     runtime.resetSimulationState();
     runtime.setRenderBackend("legacy-node-pipeline");
     runtime.renderAtTime(0);
@@ -906,7 +1065,21 @@ async function captureScene(directory: string, onProgress: (message: string) => 
       options?.dumpResourcePrefixes,
       options?.timePoints,
       options?.dumpPassTimes,
+      wallClockEpochMs,
     );
+    const visualGate = summarizeVisualGate(timeSeries);
+    const availabilityFailures = resourceAvailabilityFailures(status?.events);
+    const compatibility = classifySceneCompatibility({
+      backendAccepted,
+      visual: visualGate,
+      effectFailureCount: status?.effectFailures?.length ?? 0,
+      resourceFailureCount: availabilityFailures.length,
+      unsupportedPassCount: graph.passes.filter((pass) => pass.kind === "unsupported").length,
+      unimplementedKindCount: status?.unimplementedKinds?.length ?? 0,
+      criticalCoverage: typeof status?.criticalOutputCoverage?.coverage === "number"
+        ? status.criticalOutputCoverage.coverage
+        : undefined,
+    });
     const variantSummaries: Record<string, unknown>[] = [];
     for (const variant of options?.variants ?? []) {
       try {
@@ -924,6 +1097,7 @@ async function captureScene(directory: string, onProgress: (message: string) => 
           options?.timePoints,
           options?.dumpPassTimes,
           options?.audioFixture,
+          wallClockEpochMs,
         );
         variantSummaries.push({
           suffix: variant.suffix,
@@ -945,7 +1119,7 @@ async function captureScene(directory: string, onProgress: (message: string) => 
       // Absolute scene time and civil time are separate inputs. The latter is
       // pinned only for t=0/1/5/10 acceptance seeks, so clock widgets cannot
       // make a repeated t=0 differ merely because the real second advanced.
-      captureWallClock: new Date(DEFAULT_ACCEPTANCE_WALL_CLOCK_EPOCH_MS).toISOString(),
+      captureWallClock: new Date(wallClockEpochMs).toISOString(),
       captureSceneTime: 0,
       audioFixture: appliedAudioFixture ?? "silent",
       puppetPlaybackMode: runtime.puppetPlaybackModeSnapshot,
@@ -954,12 +1128,19 @@ async function captureScene(directory: string, onProgress: (message: string) => 
         accepted: backendAccepted,
         unimplementedKinds: status?.unimplementedKinds ?? [],
         eventSummary: summarizeEvents(status?.events),
-        resourceAvailabilityFailures: resourceAvailabilityFailures(status?.events),
+        resourceAvailabilityFailures: availabilityFailures,
         passStates: status?.passStates ?? [],
         effectFailure: status?.effectFailure,
         effectFailures: status?.effectFailures ?? [],
         gpuMemory: status?.gpuMemory,
         criticalOutputCoverage: status?.criticalOutputCoverage,
+      },
+      acceptance: {
+        pass: compatibility.status === "pass",
+        backendAccepted,
+        compatibilityStatus: compatibility.status,
+        compatibilityReasons: compatibility.reasons,
+        visual: visualGate,
       },
       variants: variantSummaries,
       timeSeries,
@@ -984,10 +1165,24 @@ async function captureScene(directory: string, onProgress: (message: string) => 
     files.push(await saveArtifact(sceneId, "batch1_report.json", new TextEncoder().encode(JSON.stringify(report, null, 2))));
     if (dumpPasses) onProgress(`${sceneId}: 已导出指定时点的 pass 目标`);
     onProgress(`${sceneId}: graph 已捕获`);
-    return { sceneId, directory, status: "captured", backendAccepted, files, report };
+    const visualAccepted = visualGate.pass;
+    return {
+      sceneId,
+      directory,
+      status: "captured",
+      backendAccepted,
+      visualAccepted,
+      compatibilityStatus: compatibility.status,
+      compatibilityReasons: compatibility.reasons,
+      files,
+      report,
+    };
   } finally {
-    runtime.dispose();
-    canvas.remove();
+    runtime.setCaptureWallClockEpoch(undefined);
+    if (ownsCaptureRuntime) {
+      runtime.dispose();
+      canvas.remove();
+    }
   }
 }
 
@@ -1026,20 +1221,31 @@ export async function runSceneAcceptanceCapture(
   };
   const consoleCapture = installConsoleCapture(scheduleFlush);
   const results: AcceptanceCaptureResult[] = [];
+  const sharedCanvas = document.createElement("canvas");
+  sharedCanvas.width = CAPTURE_WIDTH;
+  sharedCanvas.height = CAPTURE_HEIGHT;
+  const sharedRuntime = new SceneRuntime(sharedCanvas, { enableParticles: true, renderBackend: "legacy-node-pipeline", pixelRatio: 1 });
   try {
     for (const directory of directories) {
       onProgress(`开始捕获 ${directory}`);
       consoleCapture.lines.length = 0;
       currentSceneIdForLog = directory.replaceAll("\\", "/").split("/").filter(Boolean).pop() ?? directory;
       try {
-        results.push(await captureScene(directory, onProgress, options));
+        results.push(await captureScene(directory, onProgress, options, { canvas: sharedCanvas, runtime: sharedRuntime }));
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
         console.error(`[acceptance] ${directory} 失败:`, error);
         try {
           await saveArtifact(currentSceneIdForLog, "batch1_error.txt", new TextEncoder().encode(message));
         } catch { /* ignore secondary failure */ }
-        results.push({ sceneId: currentSceneIdForLog, directory, status: "failed", error: message });
+        results.push({
+          sceneId: currentSceneIdForLog,
+          directory,
+          status: "failed",
+          compatibilityStatus: "capture-failed",
+          compatibilityReasons: [message],
+          error: message,
+        });
       } finally {
         await writeConsoleLog();
       }
@@ -1048,6 +1254,8 @@ export async function runSceneAcceptanceCapture(
     if (flushTimer !== undefined) clearTimeout(flushTimer);
     await flushChain;
     consoleCapture.restore();
+    sharedRuntime.dispose();
+    sharedCanvas.remove();
   }
   onProgress(`全部完成：${results.filter((result) => result.status === "captured").length}/${results.length} 成功，产物在 tests/.scene-acceptance/`);
   // The index makes silently-missing scenes visible to the review agent.
@@ -1055,7 +1263,15 @@ export async function runSceneAcceptanceCapture(
     await saveArtifact("_index", "batch1_index.json", new TextEncoder().encode(JSON.stringify({
       capturedAt: new Date().toISOString(),
       attemptedDirectories: directories,
-      results: results.map((result) => ({ sceneId: result.sceneId, status: result.status, error: result.error })),
+      results: results.map((result) => ({
+        sceneId: result.sceneId,
+        status: result.status,
+        backendAccepted: result.backendAccepted,
+        visualAccepted: result.visualAccepted,
+        compatibilityStatus: result.compatibilityStatus,
+        compatibilityReasons: result.compatibilityReasons,
+        error: result.error,
+      })),
     }, null, 2)));
   } catch { /* the per-scene artifacts still stand */ }
   return results;

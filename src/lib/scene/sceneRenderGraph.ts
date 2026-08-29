@@ -299,12 +299,32 @@ function passOverride(instance: SceneEffectInstanceDependency, passIndex: number
   return instance.passes.find((pass) => pass.index === passIndex) ?? instance.passes[passIndex];
 }
 
-function overriddenSamplers(materialPass: NonNullable<SceneMaterialDependency["passes"]>[number], instance: SceneEffectInstanceDependency, passIndex: number) {
+function overriddenSamplers(
+  materialPass: NonNullable<SceneMaterialDependency["passes"]>[number],
+  instance: SceneEffectInstanceDependency,
+  passIndex: number,
+  userPropertyValues: Readonly<Record<string, unknown>>,
+) {
   const samplers = new Map<number, { path: string; slot: string }>();
   materialPass.textures.forEach((texture, index) => samplers.set(samplerIndex(texture.slot, index), texture));
   const override = passOverride(instance, passIndex);
-  for (const texture of [...(override?.textures ?? []), ...(override?.userTextures ?? [])]) {
+  for (const texture of override?.textures ?? []) {
     samplers.set(samplerIndex(texture.slot, samplers.size), texture);
+  }
+  for (const texture of override?.userTextures ?? []) {
+    // Preparation serialises a user texture reference as
+    // materials/<property-name>.tex. An empty scenetexture value means "use
+    // the authored textures[] fallback" in Wallpaper Engine; treating the
+    // property name as a real file instead replaces a valid sampler with a
+    // guaranteed missing asset.
+    const normalized = texture.path.replaceAll("\\", "/");
+    const propertyName = /^materials\/(.+)\.tex$/i.exec(normalized)?.[1];
+    const value = propertyName ? userPropertyValues[propertyName] : undefined;
+    if (typeof value !== "string" || value.trim() === "") continue;
+    let resolvedPath = value.trim().replaceAll("\\", "/").replace(/^\.\//, "");
+    if (!resolvedPath.toLowerCase().startsWith("materials/")) resolvedPath = `materials/${resolvedPath}`;
+    if (!/\.[a-z0-9]+$/i.test(resolvedPath)) resolvedPath += ".tex";
+    samplers.set(samplerIndex(texture.slot, samplers.size), { ...texture, path: resolvedPath });
   }
   return [...samplers.entries()].sort(([left], [right]) => left - right).map(([, texture]) => texture);
 }
@@ -517,10 +537,6 @@ function particleAdapterKind(
   return colorSafe && normalSafe ? "particle-refract" : undefined;
 }
 
-function isTransparentSceneClear(scene: SceneIR, resource: string) {
-  return resource === "scene:color:0" && scene.clearColor[3] === 0;
-}
-
 function isBuiltinEffectComposeBackground(path: string | undefined) {
   return path?.replaceAll("\\", "/").toLowerCase() === "materials/util/effectcomposebackground.json";
 }
@@ -564,10 +580,22 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest): Re
   // the graph-owned result of its scene-capture pass.  Point consumers at the
   // capture output instead of attempting to load a nonexistent package file.
   const virtualCompositeResources = new Map<string, string>();
+  // Solid layers have no file-backed texture, but Wallpaper Engine still
+  // exposes their generated layer image through the same authored name. Keep
+  // that generated base as an explicit dependency so a later Blend effect can
+  // sample it even when painter order would otherwise execute the consumer
+  // first. Scene-composite resources stay separate because their SceneColor
+  // capture can legitimately form a cycle and must be isolated instead.
+  const virtualSolidResources = new Map<string, string>();
   for (const node of scene.nodes) {
     if (node.kind === "scene-composite") {
       const textureId = `materials/_rt_imageLayerComposite_${node.id}_a.tex`;
       virtualCompositeResources.set(textureId.toLowerCase(), resourceId(node.id, "base"));
+      continue;
+    }
+    if (node.kind === "solid-layer") {
+      const textureId = `materials/_rt_imageLayerComposite_${node.id}_a.tex`;
+      virtualSolidResources.set(textureId.toLowerCase(), resourceId(node.id, "base"));
       continue;
     }
     if (node.kind !== "image") continue;
@@ -585,13 +613,14 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest): Re
     });
     virtualTextResources.set(textureId.toLowerCase(), id);
   }
+  const virtualSolidResourceIds = new Set(virtualSolidResources.values());
   type GraphVisualNode = ImageNodeIR | SolidLayerNodeIR | SceneCompositeNodeIR | ParticleNodeIR;
   // Particle child presets are expanded after the authored top-level list.  Do
   // not let that implementation detail change painter's order: a child keeps
   // the fractional zIndex assigned next to its parent and must composite at
   // that point, rather than above every authored layer.
   const visible = scene.nodes.filter((node): node is GraphVisualNode => (
-    (node.kind === "image" && !node.rasterText) || node.kind === "solid-layer" || node.kind === "scene-composite" || node.kind === "particle"
+    node.kind === "image" || node.kind === "solid-layer" || node.kind === "scene-composite" || node.kind === "particle"
   ) && evaluateProperty(node.visible, 0, scene.userPropertyValues)).sort((left, right) => left.zIndex - right.zIndex);
   let graphArea = 0;
   const bypassedOptionalEffects = 0;
@@ -654,7 +683,13 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest): Re
     const baseOutput = resourceId(node.id, "base");
     const width = Math.max(1, Math.round(node.size[0]));
     const height = Math.max(1, Math.round(node.size[1]));
-    const sourceColorSpace = colorSpace(sourcePass?.colorSpace ?? texture?.colorSpace, texture?.channelLayout);
+    // Runtime text is already rasterized into a raw RGBA CanvasTexture.  It
+    // has no package TEX/material descriptor, so inheriting the normal image
+    // default would incorrectly advertise an sRGB storage conversion at the
+    // graph boundary.
+    const sourceColorSpace = node.kind === "image" && node.rasterText
+      ? "linear"
+      : colorSpace(sourcePass?.colorSpace ?? texture?.colorSpace, texture?.channelLayout);
     const workingColorSpace = sceneWorkingColorSpace(sourceColorSpace);
     addResource({ id: baseOutput, kind: "temporary", width, height, colorSpace: workingColorSpace, alphaMode: texture?.alphaMode ?? "straight" });
     if (node.kind === "image") {
@@ -737,8 +772,12 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest): Re
     // identity. That keeps the executor contract stable for timeline/script
     // updates instead of introducing an Effect-name side path at runtime.
     addBuiltinPass("copy", {});
-    addBuiltinPass("tint", { color: node.color });
-    addBuiltinPass("opacity", { opacity: node.opacity });
+    // Raster text bakes authored colour and alpha into its CanvasTexture so
+    // that the same texture can also feed _rt_imageLayerComposite samplers.
+    // Direct graph composition must therefore remain neutral; applying the
+    // node properties here would tint/attenuate the text a second time.
+    addBuiltinPass("tint", { color: node.kind === "image" && node.rasterText ? [1, 1, 1] : node.color });
+    addBuiltinPass("opacity", { opacity: node.kind === "image" && node.rasterText ? 1 : node.opacity });
     const dependency = manifest?.dependencies.nodes.find((candidate) => candidate.id === node.id);
     const hasAuthoredEffectPrograms = (dependency?.effects?.length ?? 0) > 0;
     for (const effect of hasAuthoredEffectPrograms ? [] : node.effects) {
@@ -951,19 +990,25 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest): Re
             return [[name, { serializedValue: source.value, scriptProperties }]];
           }));
           const mergedConstants = { ...(materialPass?.constants ?? {}), ...overrideConstants, ...materialScriptProperties };
-          const samplerSources = materialPass ? overriddenSamplers(materialPass, effectInstance, authoredPass.index) : [];
+          const samplerSources = materialPass ? overriddenSamplers(materialPass, effectInstance, authoredPass.index, scene.userPropertyValues) : [];
           const samplers = samplerSources.map((sampler, index) => {
             const samplerTexture = textureByPath.get(sampler.path.toLowerCase())?.texture;
             return {
               name: sampler.slot || `g_Texture${index}`,
               textureId: sampler.path,
               resourceId: virtualTextResources.get(sampler.path.toLowerCase())
-                ?? virtualCompositeResources.get(sampler.path.toLowerCase()),
+                ?? virtualCompositeResources.get(sampler.path.toLowerCase())
+                ?? virtualSolidResources.get(sampler.path.toLowerCase()),
               colorSpace: colorSpace(materialPass?.colorSpace ?? samplerTexture?.colorSpace, samplerTexture?.channelLayout),
               alphaMode: samplerTexture?.alphaMode ?? "straight",
               uvScale: textureUvScale(samplerTexture),
             };
           });
+          for (const sampler of samplers) {
+            if (sampler.resourceId && virtualSolidResourceIds.has(sampler.resourceId) && !inputs.includes(sampler.resourceId)) {
+              inputs.push(sampler.resourceId);
+            }
+          }
           const mappedKind = effect.passes.length === 1 && sourceMaterialPasses.length === 1 && mappedEffects.length === 1
             ? effectKind(mappedEffects[0])
             : undefined;
@@ -971,19 +1016,15 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest): Re
             ?? lutAdapterKind(materialPass?.shader, mergedCombos, mergedConstants, samplers, textureByPath)
             ?? proceduralWorleyAdapterKind(materialPass?.shader, mergedCombos, mergedConstants, samplers);
           // Wallpaper Engine's canonical effect-compose pass performs
-          // source-over against the current SceneColor. It is an identity only
-          // when the compiler can prove that SceneColor is the initial
-          // transparent clear. This narrow proof lets a first-layer effect
-          // retain its authored dependency chain without pretending that the
-          // runtime already supports arbitrary scene-background capture.
-          const identityCompose = authoredPass.compose === true
-            && isBuiltinEffectComposeBackground(authoredPass.material)
-            && sourceMaterial === undefined
-            && isTransparentSceneClear(scene, sceneColor);
-          const adapterKind = identityCompose ? "effect-compose" : mappedKind ?? profileKind;
+          // source-over against the current graph-owned SceneColor resource.
+          // The executor receives that immutable SSA version as the second
+          // input, so this is valid for both the first and later layers.
+          const canonicalCompose = authoredPass.compose === true
+            && isBuiltinEffectComposeBackground(authoredPass.material);
+          const adapterKind = canonicalCompose ? "effect-compose" : mappedKind ?? profileKind;
           const commandKind = authoredPass.command?.toLowerCase() === "copy" ? "copy" : undefined;
           const passWouldBeSupported = commandKind !== undefined
-            || identityCompose
+            || canonicalCompose
             || mappedKind !== undefined
             || shaderPaths !== undefined
             || (passAdapterSupportsCombos(profileKind, mergedCombos)
@@ -1097,17 +1138,21 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest): Re
             name: sampler.slot || `g_Texture${index}`,
             textureId: sampler.path,
             resourceId: virtualTextResources.get(sampler.path.toLowerCase())
-              ?? virtualCompositeResources.get(sampler.path.toLowerCase()),
+              ?? virtualCompositeResources.get(sampler.path.toLowerCase())
+              ?? virtualSolidResources.get(sampler.path.toLowerCase()),
             colorSpace: colorSpace(sourceMaterialPass.colorSpace ?? samplerTexture?.colorSpace, samplerTexture?.channelLayout),
             alphaMode: samplerTexture?.alphaMode ?? "straight",
             uvScale: textureUvScale(samplerTexture),
           };
         });
+        const generatedSamplerInputs = samplers.flatMap((sampler) => (
+          sampler.resourceId && virtualSolidResourceIds.has(sampler.resourceId) ? [sampler.resourceId] : []
+        ));
         addPass({
           id: `pass:${node.id}:material:${materialPath}:${sourceMaterialPass.index}`,
           nodeId: node.id,
           kind: adapterKind ?? (supported ? "copy" : "unsupported"),
-          inputs: [input],
+          inputs: [...new Set([input, ...generatedSamplerInputs])],
           output: target,
           samplers,
           combos: sourceMaterialPass.combos,
@@ -1288,7 +1333,7 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest): Re
             alphaMode: "straight",
             clearPolicy: sourcePass?.clear === undefined || sourcePass.clear === false ? "preserve" : "explicit",
           });
-          const samplerSources = sourcePass ? overriddenSamplers(sourcePass, effectInstance, authoredPass.index) : [];
+          const samplerSources = sourcePass ? overriddenSamplers(sourcePass, effectInstance, authoredPass.index, scene.userPropertyValues) : [];
           addPass({
             id: `pass:${node.id}:isolated-effect:${effectInstance.index}:${authoredPass.index}:${offset}`,
             nodeId: node.id,

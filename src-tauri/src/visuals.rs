@@ -45,7 +45,10 @@ const MANIFEST_LIMIT: u64 = 1024 * 1024;
 // shader sources into ordinary texture dependencies.  Without that, effects
 // such as watercaustics and shimmer can see their engine-owned pattern/gradient
 // maps at native runtime but appear to the webview as missing auxiliary slots.
-const SCENE_MANIFEST_VERSION: u32 = 22;
+// v23 resolves the scene document from project.json's declared entry. Template
+// projects such as gifscene.pkg contain gifscene.json rather than scene.json;
+// stale v22 caches therefore contain a valid package but a null scene root.
+const SCENE_MANIFEST_VERSION: u32 = 23;
 
 /// Scene preparation is normally invoked from a React effect. Development
 /// StrictMode may invoke that effect twice, so two blocking tasks can prepare
@@ -1094,10 +1097,10 @@ pub fn write_scene_trace(app: AppHandle, trace: Value) -> Result<String, String>
 }
 
 /// B3a acceptance capture: stores renderer-produced PNG/JSON artifacts under
-/// `<cwd>/tests/.scene-acceptance/<scene-id>/` so the offline review agent can
-/// diff the two render backends without manual screenshots. The frontend only
-/// supplies a scene id, a file name and bytes; path components are sanitized
-/// here and the destination root is fixed.
+/// `<cwd>/tests/.scene-acceptance/<scene-id>/` by default. An automated local
+/// validation run may redirect the root with the process-owned absolute
+/// `NANOMUSIC_SCENE_ACCEPTANCE_OUTPUT` path, keeping generated candidates out
+/// of the repository. The frontend still supplies only sanitized leaf names.
 #[tauri::command]
 pub fn write_acceptance_artifact(
     scene_id: String,
@@ -1143,10 +1146,17 @@ pub fn write_acceptance_artifact(
             break;
         }
     }
-    let directory = root
-        .join("tests")
-        .join(".scene-acceptance")
-        .join(&safe_scene);
+    let output_root = match std::env::var_os("NANOMUSIC_SCENE_ACCEPTANCE_OUTPUT") {
+        Some(value) => {
+            let configured = PathBuf::from(value);
+            if !configured.is_absolute() {
+                return Err("NANOMUSIC_SCENE_ACCEPTANCE_OUTPUT 必须是绝对路径".to_string());
+            }
+            configured
+        }
+        None => root.join("tests").join(".scene-acceptance"),
+    };
+    let directory = output_root.join(&safe_scene);
     fs::create_dir_all(&directory).map_err(|error| error.to_string())?;
     let path = directory.join(&safe_name);
     let temporary = path.with_extension("tmp");
@@ -1254,13 +1264,29 @@ fn hash_file(path: &Path) -> Result<String, String> {
 }
 
 fn find_scene_json(root: &Path, package: &PkgManifest) -> Option<PathBuf> {
-    package.entries.iter().find_map(|entry| {
-        let normalized = entry.path.replace('\\', "/");
-        (normalized.eq_ignore_ascii_case("scene.json"))
-            .then(|| safe_output_path(root, &entry.path).ok())
-            .flatten()
-            .filter(|path| path.is_file())
-    })
+    let declared = fs::read(root.join("project.json"))
+        .ok()
+        .and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok())
+        .and_then(|project| project.get("file").and_then(Value::as_str).map(str::to_owned))
+        .and_then(|entry| safe_relative_path(&entry))
+        .map(|entry| entry.to_string_lossy().replace('\\', "/"));
+
+    // The manifest entry is authoritative. Keep scene.json as the legacy
+    // fallback for exports whose project metadata omitted or renamed `file`.
+    let scene_json = [declared.as_deref(), Some("scene.json")]
+        .into_iter()
+        .flatten()
+        .find_map(|candidate| {
+            package.entries.iter().find_map(|entry| {
+                let normalized = entry.path.replace('\\', "/");
+                normalized
+                    .eq_ignore_ascii_case(candidate)
+                    .then(|| safe_output_path(root, &entry.path).ok())
+                    .flatten()
+                    .filter(|path| path.is_file())
+            })
+        });
+    scene_json
 }
 
 fn texture_format_name(format: &TextureFormat) -> String {
@@ -2085,7 +2111,7 @@ fn model_dependency(
         "models/util/composelayer.json" => {
             Some(("scene-composite", false, false, true, false, false))
         }
-        "models/util/projectlayer.json" => {
+        "models/util/projectlayer.json" | "models/util/fullscreenlayer.json" => {
             Some(("project-composite", false, true, true, true, true))
         }
         _ => None,
@@ -3955,6 +3981,37 @@ mod tests {
     }
 
     #[test]
+    fn scene_document_uses_the_project_declared_template_entry() {
+        let root = fixture("declared-scene-document");
+        fs::write(
+            root.join("project.json"),
+            r#"{"type":"scene","file":"gifscene.json"}"#,
+        )
+        .unwrap();
+        fs::write(root.join("gifscene.json"), r#"{"objects":[]}"#).unwrap();
+        // A stray conventional entry must not override the declared template.
+        fs::write(root.join("scene.json"), r#"{"objects":[{"id":1}]}"#).unwrap();
+        let package = PkgManifest {
+            magic: "PKGV0024".to_string(),
+            entries: vec![
+                crate::scene_pkg::PkgEntry {
+                    path: "scene.json".to_string(),
+                    offset: 0,
+                    size: 1,
+                },
+                crate::scene_pkg::PkgEntry {
+                    path: "gifscene.json".to_string(),
+                    offset: 1,
+                    size: 1,
+                },
+            ],
+        };
+
+        assert_eq!(find_scene_json(&root, &package), Some(root.join("gifscene.json")));
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
     fn dependency_manifest_exposes_resolved_engine_shader_stages_to_the_webview() {
         let root = fixture("external-standard-shader-manifest");
         let asset_root = fixture("external-standard-shader-assets");
@@ -4271,7 +4328,8 @@ mod tests {
         let scene = serde_json::json!({"objects":[
             {"id":1,"name":"Solid","image":"models/util/solidlayer.json"},
             {"id":2,"name":"Local","image":"models/util/composelayer.json"},
-            {"id":3,"name":"Project","image":"models/util/projectlayer.json"}
+            {"id":3,"name":"Project","image":"models/util/projectlayer.json"},
+            {"id":4,"name":"Fullscreen effects","image":"models/util/fullscreenlayer.json"}
         ]});
         let dependencies = analyze_dependencies(&root, &root, &package, Some(&scene), &[]);
         assert_eq!(
@@ -4289,6 +4347,12 @@ mod tests {
             "project-composite"
         );
         assert!(dependencies.nodes[2].model.as_ref().unwrap().fullscreen);
+        assert_eq!(
+            dependencies.nodes[3].model.as_ref().unwrap().kind,
+            "project-composite"
+        );
+        assert!(dependencies.nodes[3].model.as_ref().unwrap().fullscreen);
+        assert!(dependencies.nodes[3].model.as_ref().unwrap().passthrough);
         assert!(dependencies
             .nodes
             .iter()
@@ -4466,8 +4530,8 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "exports gitignored local-scene registry into tests/.scene-fixtures for the TypeScript conformance runner"]
-    fn exports_registered_real_scene_fixtures() {
+    #[ignore = "exports every discovered local numeric Scene package into tests/.scene-fixtures for the TypeScript conformance runner"]
+    fn exports_discovered_real_scene_fixtures() {
         #[derive(Deserialize)]
         struct Registry {
             #[serde(rename = "schemaVersion")]
@@ -4481,21 +4545,43 @@ mod tests {
         }
 
         let workspace = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..");
-        let registry_path = std::env::var("NANOMUSIC_SCENE_FIXTURE_REGISTRY")
-            .map(PathBuf::from)
-            .unwrap_or_else(|_| workspace.join("tests/fixtures/local-scene-registry.json"));
-        let registry: Registry = serde_json::from_slice(
-            &fs::read(&registry_path).expect("read local scene fixture registry"),
-        )
-        .expect("parse local scene fixture registry");
-        assert_eq!(
-            registry.schema_version, 1,
-            "unsupported fixture registry schema"
-        );
+        let mut fixtures = if let Ok(registry_path) = std::env::var("NANOMUSIC_SCENE_FIXTURE_REGISTRY") {
+            let registry: Registry = serde_json::from_slice(
+                &fs::read(registry_path).expect("read explicit local scene fixture registry"),
+            )
+            .expect("parse explicit local scene fixture registry");
+            assert_eq!(registry.schema_version, 1, "unsupported fixture registry schema");
+            registry.fixtures
+        } else {
+            let doc_root = workspace.join("doc");
+            fs::read_dir(&doc_root)
+                .expect("read workspace doc directory")
+                .filter_map(Result::ok)
+                .filter(|entry| entry.file_type().map(|kind| kind.is_dir()).unwrap_or(false))
+                .filter_map(|entry| {
+                    let id = entry.file_name().to_string_lossy().into_owned();
+                    if id.is_empty() || !id.bytes().all(|byte| byte.is_ascii_digit()) {
+                        return None;
+                    }
+                    let directory = entry.path();
+                    let project_path = directory.join("project.json");
+                    if !project_path.is_file() || !directory.join("scene.pkg").is_file() {
+                        return None;
+                    }
+                    let project: serde_json::Value = serde_json::from_slice(&fs::read(project_path).ok()?).ok()?;
+                    if !project.get("type").and_then(serde_json::Value::as_str).is_some_and(|kind| kind.eq_ignore_ascii_case("scene")) {
+                        return None;
+                    }
+                    Some(RegistryFixture { id, path: directory.to_string_lossy().into_owned() })
+                })
+                .collect()
+        };
+        fixtures.sort_by(|left, right| left.id.cmp(&right.id));
+        assert!(!fixtures.is_empty(), "no local numeric Scene packages discovered under doc");
         let output_root = workspace.join("tests/.scene-fixtures");
         fs::create_dir_all(&output_root).expect("create ignored fixture output root");
         let mut exported = Vec::new();
-        for (index, fixture) in registry.fixtures.iter().enumerate() {
+        for (index, fixture) in fixtures.iter().enumerate() {
             let project = canonical_directory(fixture.path.clone())
                 .expect("canonicalize registered fixture path");
             let output = output_root.join(format!("fixture-{index}"));

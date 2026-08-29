@@ -1,0 +1,22 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+
+import { sceneTextureUvForBackend } from "../src/lib/scene/sceneRuntime.ts";
+import type { BuiltinEffectIR } from "../src/lib/scene/sceneIr.ts";
+
+const scroll: Extract<BuiltinEffectIR, { kind: "scroll" }> = {
+  kind: "scroll",
+  repeat: [1, 1],
+  speedX: { kind: "constant", value: 0.2 },
+  speedY: { kind: "constant", value: 0.1 },
+};
+
+test("Graph restores base UV before its own Scroll pass after a Legacy seek", () => {
+  const base = { repeat: [0.5, 0.25] as [number, number], offset: [0.25, 0.5] as [number, number] };
+
+  const legacy = sceneTextureUvForBackend(base, scroll, "legacy-node-pipeline", 10);
+  assert.deepEqual(legacy.repeat, [0.5, 0.25]);
+  assert.ok(Math.abs(legacy.offset[0] - 0.45) < 1e-12);
+  assert.ok(Math.abs(legacy.offset[1] - 0.525) < 1e-12);
+  assert.deepEqual(sceneTextureUvForBackend(base, scroll, "resource-graph", 0), base);
+});

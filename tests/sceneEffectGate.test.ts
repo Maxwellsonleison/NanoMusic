@@ -7,7 +7,12 @@ import { parseSceneIr } from "../src/lib/scene/sceneIr.ts";
 import { compileRenderGraph } from "../src/lib/scene/sceneRenderGraph.ts";
 import type { SceneManifest } from "../src/lib/visualLibrary.ts";
 
-const FIXTURE_ROOT = path.resolve("tests/.scene-fixtures/fixture-3");
+const FIXTURES_ROOT = path.resolve("tests/.scene-fixtures");
+const FIXTURE_INDEX = JSON.parse(fs.readFileSync(path.join(FIXTURES_ROOT, "index.json"), "utf8")) as {
+  fixtures: Array<{ id: string; rootDir: string }>;
+};
+const FIXTURE_ROOT = FIXTURE_INDEX.fixtures.find((fixture) => fixture.id === "3351179520")?.rootDir;
+if (!FIXTURE_ROOT) throw new Error("3351179520 conformance fixture is missing");
 
 function loadFixtureGraph() {
   const manifest = JSON.parse(fs.readFileSync(path.join(FIXTURE_ROOT, "scene-manifest.json"), "utf8")) as SceneManifest;

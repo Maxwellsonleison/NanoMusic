@@ -12,6 +12,9 @@
     "scene:native:check": "node --experimental-strip-types scripts/scene-native-baselines.ts check",
     "scene:native:graph-plan": "node --experimental-strip-types scripts/scene-native-baselines.ts graph-plan",
     "scene:native:record": "node --experimental-strip-types scripts/scene-native-baselines.ts record-native",
+    "scene:native:extract-video": "node --experimental-strip-types scripts/scene-native-video.ts",
+    "scene:native:compare": "node --experimental-strip-types scripts/scene-native-compare.ts",
+    "scene:graph:capture": "node --experimental-strip-types scripts/scene-graph-capture.ts",
     "preview": "vite preview",
     "tauri": "tauri"
   },

@@ -3275,8 +3275,8 @@ export class ResourceGraphBackend {
       }
       case "effect-compose": {
         // The canonical compose-background pass: source-over the effect input
-        // against the current scene accumulator (transparent for a first
-        // layer, which the compiler proved for this pass kind).
+        // against the immutable graph-owned scene accumulator supplied as the
+        // second input (transparent for the first layer, versioned thereafter).
         if (!inputChain || !pass.output) {
           record({ error: "chain-missing" });
           return;

@@ -286,9 +286,49 @@ vec4 wpeBlur13(sampler2D source, vec2 uv, vec2 offsets) {
   sum += texSample2D(source, uv + offsets * 6.0);
   return sum * 0.000244140625;
 }
+vec2 wpeBlurRotateVec2(vec2 value, float radians) {
+  vec2 cs = vec2(cos(radians), sin(radians));
+  return vec2(value.x * cs.x - value.y * cs.y, value.x * cs.y + value.y * cs.x);
+}
+vec4 wpeBlurRadial13a(sampler2D source, vec2 uv, vec2 center, float amount) {
+  vec2 delta = uv - center;
+  amount *= 0.025;
+  vec2 r1 = wpeBlurRotateVec2(delta, 1.4091998770852122 * amount) - delta;
+  vec2 r2 = wpeBlurRotateVec2(delta, 3.2979348079914822 * amount) - delta;
+  vec2 r3 = wpeBlurRotateVec2(delta, 5.2062900776825969 * amount) - delta;
+  return texSample2D(source, uv) * 0.1976406528809576
+    + texSample2D(source, center + r1 + delta) * 0.2959855056006557
+    + texSample2D(source, center - r1 + delta) * 0.2959855056006557
+    + texSample2D(source, center + r2 + delta) * 0.0935333619980593
+    + texSample2D(source, center - r2 + delta) * 0.0935333619980593
+    + texSample2D(source, center + r3 + delta) * 0.0116608059608062
+    + texSample2D(source, center - r3 + delta) * 0.0116608059608062;
+}
+vec4 wpeBlurRadial7a(sampler2D source, vec2 uv, vec2 center, float amount) {
+  vec2 delta = uv - center;
+  amount *= 0.025;
+  vec2 r1 = wpeBlurRotateVec2(delta, 2.3515644035337887 * amount) - delta;
+  vec2 r2 = wpeBlurRotateVec2(delta, 0.469433779698372 * amount) - delta;
+  vec2 r3 = wpeBlurRotateVec2(delta, -1.4091998770852121 * amount) - delta;
+  vec2 r4 = wpeBlurRotateVec2(delta, -3.0 * amount) - delta;
+  return texSample2D(source, center + r1 + delta) * 0.2028175528299753
+    + texSample2D(source, center + r2 + delta) * 0.4044856614512112
+    + texSample2D(source, center + r3 + delta) * 0.3213933537319605
+    + texSample2D(source, center + r4 + delta) * 0.0713034319868530;
+}
+vec4 wpeBlurRadial3a(sampler2D source, vec2 uv, vec2 center, float amount) {
+  vec2 delta = uv - center;
+  vec2 rotated = wpeBlurRotateVec2(delta, amount * 0.025) - delta;
+  return texSample2D(source, center + delta) * 0.5
+    + texSample2D(source, center + rotated + delta) * 0.25
+    + texSample2D(source, center - rotated + delta) * 0.25;
+}
 #define blur3a(uv, offsets) wpeBlur3(g_Texture0, uv, offsets)
 #define blur7a(uv, offsets) wpeBlur7(g_Texture0, uv, offsets)
 #define blur13a(uv, offsets) wpeBlur13(g_Texture0, uv, offsets)
+#define blurRadial3a(uv, center, amount) wpeBlurRadial3a(g_Texture0, uv, center, amount)
+#define blurRadial7a(uv, center, amount) wpeBlurRadial7a(g_Texture0, uv, center, amount)
+#define blurRadial13a(uv, center, amount) wpeBlurRadial13a(g_Texture0, uv, center, amount)
 #endif
 `;
 
@@ -1027,7 +1067,7 @@ function rewriteDesktopVectorConveniences(source: string): string {
       ? `vec${width} ${_target} = ${constructor}.${Number(width) === 3 ? "rgb" : "xy"}${tail}`
       : whole,
   );
-  // texSample2D's second argument has a fixed vec2 ABI. Desktop WPE lets a
+  // texSample2D/texSample2DLod's second argument has a fixed vec2 ABI. Desktop WPE lets a
   // wider named temporary occur anywhere inside that coordinate expression,
   // e.g. `u_Offset * timer + pointer`; WebGL2 does not. Parse the call's
   // top-level comma instead of relying on a brittle one-token regexp, then
@@ -1036,11 +1076,12 @@ function rewriteDesktopVectorConveniences(source: string): string {
   const rewriteTextureCoordinates = (input: string): string => {
     let output = "";
     let cursor = 0;
-    const call = /\btexSample2D\s*\(/g;
+    const call = /\btexSample2D(?:Lod)?\s*\(/g;
     for (let match = call.exec(input); match; match = call.exec(input)) {
+      const lodCall = match[0].includes("Lod");
       const open = match.index + match[0].lastIndexOf("(");
       let depth = 0;
-      let comma = -1;
+      const commas: number[] = [];
       let close = -1;
       for (let index = open + 1; index < input.length; index += 1) {
         const char = input[index];
@@ -1048,14 +1089,20 @@ function rewriteDesktopVectorConveniences(source: string): string {
         else if (char === ")") {
           if (depth === 0) { close = index; break; }
           depth -= 1;
-        } else if (char === "," && depth === 0 && comma < 0) comma = index;
+        } else if (char === "," && depth === 0) commas.push(index);
       }
-      if (comma < 0 || close < 0) continue;
-      const coordinate = input.slice(comma + 1, close).replace(
+      if (commas.length < (lodCall ? 2 : 1) || close < 0) continue;
+      const coordinateStart = commas[0]! + 1;
+      const coordinateEnd = lodCall ? commas[1]! : close;
+      const coordinate = input.slice(coordinateStart, coordinateEnd).replace(
         /(?<![\w.])([A-Za-z_]\w*)(?![\w.])/g,
         (whole, name: string) => (vectorWidths.get(name) ?? 0) > 2 ? `${name}.xy` : whole,
       );
-      output += input.slice(cursor, comma + 1) + coordinate;
+      let tail = input.slice(coordinateEnd, close);
+      // Desktop GLSL accepts an integer zero for the float LOD argument;
+      // WebGL2 requires the overload to match exactly.
+      if (lodCall) tail = tail.replace(/^(\s*,\s*)([+-]?\d+)(\s*)$/, "$1$2.0$3");
+      output += input.slice(cursor, coordinateStart) + coordinate + tail;
       cursor = close;
       call.lastIndex = close + 1;
     }

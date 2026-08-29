@@ -1,7 +1,20 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { legacyEffectPipelineSurface, legacySceneCompositeLutVisible, legacyShakeFlowChannels, legacyWaterFlowVector, orderedShakePassBindings, sceneCameraProjection, shouldApplyRootShake, wallpaperShakeCyclePhase } from "../src/lib/scene/sceneRuntime.ts";
+import { legacyEffectPipelineSurface, legacySceneCompositeLutVisible, legacyShakeFlowChannels, legacyWaterFlowVector, orderedShakePassBindings, particleInstanceCapacity, sceneCameraProjection, shouldApplyRootShake, wallpaperShakeCyclePhase, wallpaperTextPointSizePixels } from "../src/lib/scene/sceneRuntime.ts";
+
+test("Wallpaper Engine text point sizes retain the engine's four design-pixels-per-point contract", () => {
+  assert.equal(wallpaperTextPointSizePixels(32), 128);
+  assert.equal(wallpaperTextPointSizePixels(9, 2), 72);
+  assert.equal(wallpaperTextPointSizePixels(Number.NaN), 4);
+});
+
+test("particle Count instance override bounds the live particle pool", () => {
+  assert.equal(particleInstanceCapacity(50, 0.63), 31);
+  assert.equal(particleInstanceCapacity(200, 0.49), 98);
+  assert.equal(particleInstanceCapacity(64, 0), 0);
+  assert.equal(particleInstanceCapacity(64, Number.NaN), 0);
+});
 
 test("legacy LUT adapter follows the compiler-owned user visibility gate", () => {
   const pass = {

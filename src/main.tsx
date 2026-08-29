@@ -75,3 +75,38 @@ import("./lib/scene/sceneNativeMaterialWitness.ts").then(({
 createRoot(document.getElementById("root")!).render(
   <StrictMode><App /></StrictMode>,
 );
+
+// Local GPU validation can opt into a fully unattended Tauri capture. The
+// launcher owns both the absolute output root and this JSON payload; normal
+// development and production startup never enter the acceptance path.
+const acceptanceAutorun = import.meta.env.DEV
+  ? import.meta.env.VITE_NANOMUSIC_SCENE_ACCEPTANCE_AUTORUN
+  : undefined;
+if (acceptanceAutorun) {
+  queueMicrotask(async () => {
+    try {
+      const request = JSON.parse(acceptanceAutorun) as { directories?: unknown; options?: unknown };
+      if (!Array.isArray(request.directories) || !request.directories.every((directory) => typeof directory === "string")) {
+        throw new Error("VITE_NANOMUSIC_SCENE_ACCEPTANCE_AUTORUN.directories 必须是字符串数组");
+      }
+      const run = (window as unknown as Record<string, unknown>).__nanomusicRunAcceptance as (
+        directories: string[],
+        options?: AcceptanceOptions,
+      ) => Promise<unknown>;
+      await run(request.directories, request.options as AcceptanceOptions | undefined);
+      document.documentElement.dataset.sceneAcceptanceAutorun = "complete";
+    } catch (error) {
+      document.documentElement.dataset.sceneAcceptanceAutorun = "failed";
+      console.error("[acceptance] unattended capture failed", error);
+    } finally {
+      // The launcher owns this dedicated dev window. Closing it after the
+      // index has been flushed lets `tauri dev` tear down Vite cleanly instead
+      // of leaving a stale process with an old autorun payload on port 5173.
+      setTimeout(() => {
+        import("@tauri-apps/api/window")
+          .then(({ getCurrentWindow }) => getCurrentWindow().close())
+          .catch((error) => console.error("[acceptance] failed to close unattended window", error));
+      }, 250);
+    }
+  });
+}

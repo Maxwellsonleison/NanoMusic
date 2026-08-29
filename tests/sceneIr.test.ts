@@ -1656,7 +1656,7 @@ test("preserves particle initializer alpha and object instance multipliers", () 
     origin: "10 20 0",
     scale: "1.5 2 1",
     angles: "0 0 0.25",
-    instanceoverride: { alpha: 0.6, colorn: "0.75 0.5 0.25", count: 1.5 },
+    instanceoverride: { alpha: 0.6, colorn: "0.75 0.5 0.25", count: 1.5, lifetime: 1.25, rate: 0.75, speed: 0.5 },
   }] }, manifest, {
     [path]: {
       emitter: [{ name: "sphererandom", rate: 2, directions: "1 0.4 0" }],
@@ -1669,7 +1669,15 @@ test("preserves particle initializer alpha and object instance multipliers", () 
   assert.equal(node.kind, "particle");
   if (node.kind !== "particle") return;
   assert.deepEqual(node.preset.alpha, [0.15, 0.2]);
-  assert.deepEqual(node.instanceOverride, { alpha: 0.6, color: [0.75, 0.5, 0.25], count: 1.5, size: 1 });
+  assert.deepEqual(node.instanceOverride, {
+    alpha: 0.6,
+    color: [0.75, 0.5, 0.25],
+    count: 1.5,
+    size: 1,
+    lifetime: 1.25,
+    rate: 0.75,
+    speed: 0.5,
+  });
   assert.deepEqual(evaluateProperty(node.scale), [1.5, 2, 1]);
   assert.deepEqual(evaluateProperty(node.rotation), [0, 0, 0.25]);
 });
@@ -1703,6 +1711,34 @@ test("isolates a declared particle atlas without a verifiable frame grid", () =>
   });
   assert.equal(ir.nodes[0]?.kind, "unsupported");
   assert.ok(ir.diagnostics.some((entry) => entry.code === "ParticleSequenceAtlasUnsupported" && entry.nodeId === "93"));
+});
+
+test("maps a decoded near-square padded particle texture as one static sprite", () => {
+  const path = "particles/workshop/bokeh.json";
+  const texturePath = "materials/workshop/particle/bokeh.tex";
+  const paddedManifest = {
+    assets: [{ path: texturePath, texture: { width: 59, height: 57, channelLayout: "rgba" } }],
+    dependencies: { nodes: [], materials: [{
+      path: "materials/workshop/particle/bokeh.json",
+      blendMode: "translucent",
+      textures: [{ path: texturePath, slot: "pass0[0]" }],
+      shaders: [], referencedByNodes: [],
+    }] },
+  } as never;
+  const ir = parseSceneIr({ objects: [{ id: 330, name: "bokeh", particle: path }] }, paddedManifest, {
+    [path]: {
+      animationmode: "sequence",
+      material: "materials/workshop/particle/bokeh.json",
+      emitter: [{ name: "boxrandom", rate: 2 }],
+      initializer: [{ name: "lifetimerandom", min: 3, max: 5 }],
+      operator: [{ name: "movement" }], renderer: [{ name: "sprite" }], maxcount: 20,
+    },
+  });
+  const node = ir.nodes[0];
+  assert.equal(node.kind, "particle");
+  if (node.kind !== "particle") return;
+  assert.equal(node.sequence, undefined);
+  assert.ok(ir.diagnostics.some((entry) => entry.code === "ParticlePaddedStaticSpriteMapped" && entry.nodeId === "330"));
 });
 
 test("maps a padded particle atlas only when native alpha coverage verifies its grid", () => {
@@ -1927,7 +1963,12 @@ test("maps a bounded SpriteTrail and approximates an explicit velocity remap", (
 test("maps eventspawn particle children to a bounded lifecycle burst", () => {
   const parentPath = "particles/presets/splash.json";
   const childPath = "particles/presets/splash_drops.json";
-  const ir = parseSceneIr({ objects: [{ id: 364, name: "Splash", particle: parentPath }] }, manifest, {
+  const ir = parseSceneIr({ objects: [{
+    id: 364,
+    name: "Splash",
+    particle: parentPath,
+    instanceoverride: { alpha: 0.5, colorn: "0.8 0.7 0.6", count: 0.4, size: 0.75, lifetime: 1.2, rate: 0.8, speed: 0.6 },
+  }] }, manifest, {
     [parentPath]: {
       children: [{ name: childPath, type: "eventspawn", probability: 0.25, scale: "0.2 0.2 0.2" }],
       emitter: [{ name: "sphererandom", rate: 10 }],
@@ -1949,7 +1990,15 @@ test("maps eventspawn particle children to a bounded lifecycle burst", () => {
   if (child?.kind !== "particle") return;
   assert.equal(child.spawnMode, "event-spawn");
   assert.deepEqual(child.eventSpawn, { probability: 0.25, sizeScale: 0.2 });
-  assert.equal(child.instanceOverride.size, 0.2);
+  assert.deepEqual(child.instanceOverride, {
+    alpha: 0.5,
+    color: [0.8, 0.7, 0.6],
+    count: 0.4,
+    size: 0.75 * 0.2,
+    lifetime: 1.2,
+    rate: 0.8,
+    speed: 0.6,
+  });
   assert.ok(ir.diagnostics.some((item) => item.code === "ParticleEventSpawnMapped"));
   assert.ok(!ir.diagnostics.some((item) => item.code === "ParticleChildRelationUnsupported"));
 });

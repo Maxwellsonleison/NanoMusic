@@ -96,6 +96,23 @@ test("models hidden raster text as the explicit source of a virtual text-buffer 
   assert.equal(graph.passes.some((candidate) => candidate.nodeId === "text" && candidate.kind === "final-composite"), false);
 });
 
+test("composes visible raster text through the resource graph without applying baked style twice", () => {
+  const scene = parseSceneIr({
+    general: { orthogonalprojection: { width: 320, height: 180 } },
+    objects: [{ id: "text", text: { value: "12:34" }, size: "120 40", color: "0.2 0.4 0.6", alpha: 0.5 }],
+  });
+  const graph = compileRenderGraph(scene);
+  const base = graph.passes.find((candidate) => candidate.nodeId === "text" && candidate.kind === "base-texture");
+  const tint = graph.passes.find((candidate) => candidate.nodeId === "text" && candidate.kind === "tint");
+  const opacity = graph.passes.find((candidate) => candidate.nodeId === "text" && candidate.kind === "opacity");
+  const composite = graph.passes.find((candidate) => candidate.nodeId === "text" && candidate.kind === "final-composite");
+  assert.equal(base?.samplers[0]?.textureId, "runtime-text:text");
+  assert.equal(base?.colorSpace, "linear");
+  assert.deepEqual(tint?.constants.color, [1, 1, 1]);
+  assert.equal(opacity?.constants.opacity, 1);
+  assert.equal(composite?.supported, true);
+});
+
 test("reports virtual text logical dimensions independently from supersampled backing pixels", () => {
   const texture = {
     image: { width: 12_329, height: 340 },
@@ -145,6 +162,37 @@ test("binds composelayer virtual textures to their graph-owned scene-capture out
   assert.equal(consumer?.samplers.find((sampler) => sampler.name === "effect0:pass0[1]")?.resourceId, "node:capture:base");
   assert.ok(graph.passes.indexOf(capture!) < graph.passes.indexOf(consumer!), "the capture must be produced before its virtual sampler consumer");
   assert.equal(graph.resources.some((resource) => resource.logicalName === "materials/_rt_imageLayerComposite_capture_a.tex"), false, "runtime compositelayers are not filesystem assets");
+});
+
+test("binds a generated solid-layer composite and schedules it before an earlier consumer", () => {
+  const solidManifest = {
+    assets: [{ path: "materials/base.tex", texture: { width: 320, height: 180, channelLayout: "rgba", colorSpace: "srgb", alphaMode: "straight" } }],
+    dependencies: {
+      nodes: [
+        { id: "consumer", materials: ["materials/base.json", "materials/effect.json"], shaders: [], compatibility: "fully-supported", effects: [{ index: 0, file: "effects/blend/effect.json", passes: [{ index: 0, textures: [{ path: "materials/_rt_imageLayerComposite_solid_a.tex", slot: "effect0:pass0[1]" }], userTextures: [{ path: "materials/customCover.tex", slot: "effect0:pass0:user[1]" }] }] }] },
+        { id: "solid", model: { kind: "solid-layer", source: "builtin", solidLayer: true, fullscreen: false, passthrough: false, autosize: false, noPadding: false }, materials: [], shaders: [], effects: [], compatibility: "fully-supported" },
+      ],
+      materials: [
+        manifest.dependencies.materials[0],
+        { path: "materials/effect.json", blendMode: "normal", textures: [], shaders: [{ path: "shaders/effect.vert", source: "package", role: "effect" }, { path: "shaders/effect.frag", source: "package", role: "effect" }], passes: [{ index: 0, shader: "effects/blend", blendMode: "disabled", textures: [], combos: {}, constants: {} }], referencedByNodes: ["consumer"] },
+      ],
+      effects: [{ path: "effects/blend/effect.json", framebuffers: [], passes: [{ index: 0, material: "materials/effect.json", compose: false, binds: [] }], dependencies: [] }],
+    },
+  } as never;
+  const scene = parseSceneIr({
+    general: { orthogonalprojection: { width: 320, height: 180 } },
+    objects: [
+      { id: "consumer", image: "models/base.json", size: "320 180", effects: [{ file: "effects/blend/effect.json", passes: [{ textures: [null, "_rt_imageLayerComposite_solid_a"] }] }] },
+      { id: "solid", image: "models/util/solidlayer.json", size: "64 64" },
+    ],
+  }, solidManifest, {}, { customCover: { type: "scenetexture", value: "" } });
+  const graph = compileRenderGraph(scene, solidManifest);
+  const producer = graph.passes.find((pass) => pass.id === "pass:solid:solid");
+  const consumer = graph.passes.find((pass) => pass.sourceShader === "effects/blend");
+  assert.equal(consumer?.samplers.find((sampler) => sampler.name === "effect0:pass0[1]")?.resourceId, "node:solid:base");
+  assert.equal(consumer?.samplers.some((sampler) => sampler.textureId === "materials/customCover.tex"), false, "an empty user texture preserves the authored fallback sampler");
+  assert.ok(consumer?.inputs.includes("node:solid:base"));
+  assert.ok(graph.passes.indexOf(producer!) < graph.passes.indexOf(consumer!), "the generated solid texture must exist before the Blend draw");
 });
 
 test("recognises only explicit Wallpaper Engine utility sampler defaults", () => {
@@ -1058,7 +1106,7 @@ test("routes only verified genericparticle color and refract interfaces through 
   assert.equal(rejected?.supported, false);
 });
 
-test("executes canonical compose plus refraction only when SceneColor is proven transparent", () => {
+test("executes canonical compose plus refraction against the graph-owned SceneColor", () => {
   const refractMaterial = {
     path: "materials/effects/refract.json",
     blendMode: "normal",
@@ -1077,7 +1125,14 @@ test("executes canonical compose plus refraction only when SceneColor is proven 
     assets: [...manifest.assets, { path: "materials/effects/refractnormal.tex", texture: { width: 64, height: 64, channelLayout: "rg", colorSpace: "linear", alphaMode: "straight" } }],
     dependencies: {
       ...manifest.dependencies,
-      materials: [...manifest.dependencies.materials, refractMaterial],
+      materials: [...manifest.dependencies.materials, {
+        path: "materials/util/effectcomposebackground.json",
+        blendMode: "normal",
+        textures: [],
+        shaders: [],
+        passes: [{ index: 0, shader: "util/effectcomposebackground", blendMode: "normal", textures: [], combos: {}, constants: {} }],
+        referencedByNodes: ["base", "top"],
+      }, refractMaterial],
       effects: [{
         path: "effects/refraction/effect.json",
         framebuffers: [],
@@ -1094,8 +1149,8 @@ test("executes canonical compose plus refraction only when SceneColor is proven 
     },
   } as never;
   const scene = parseSceneIr({
-    // The narrow first-layer optimisation applies only where the authored
-    // scene explicitly requests a transparent initial accumulator.
+    // The first pass begins from transparent, while the second pass must use
+    // the graph-owned accumulator produced by the base layer.
     general: { orthogonalprojection: { width: 320, height: 180 }, clearenabled: false },
     objects: [
       { id: "base", image: "models/base.json", size: "320 180", effects: [{ file: "effects/refraction/effect.json", passes: [{}, { constantshadervalues: { scale: "0.5 0.5", strength: 0.25 }, textures: [null, "effects/refractnormal"] }] }] },
@@ -1113,10 +1168,11 @@ test("executes canonical compose plus refraction only when SceneColor is proven 
 
   const topEffectPasses = graph.passes.filter((pass) => pass.nodeId === "top" && pass.sourceEffectPath === "effects/refraction/effect.json");
   assert.deepEqual(topEffectPasses.map((pass) => [pass.kind, pass.supported]), [
-    ["unsupported", false],
-    // Capability propagation must also isolate a downstream shader adapter
-    // whose authored input came from the unsupported compose pass.
-    ["refraction", false],
+    ["effect-compose", true],
+    ["refraction", true],
   ]);
-  assert.notEqual(graph.passes.find((pass) => pass.id === "pass:top:final")?.inputs[0], topEffectPasses[1]?.output);
+  const baseFinal = graph.passes.find((pass) => pass.id === "pass:base:final");
+  assert.equal(topEffectPasses[0]?.inputs[1], baseFinal?.output);
+  assert.equal(topEffectPasses[1]?.inputs[0], topEffectPasses[0]?.output);
+  assert.equal(graph.passes.find((pass) => pass.id === "pass:top:final")?.inputs[0], topEffectPasses[1]?.output);
 });

@@ -1,0 +1,68 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+
+import { analyzeSceneVisualHealth, classifySceneCompatibility } from "../src/lib/scene/acceptanceCapture.ts";
+
+function frame(width: number, height: number, pixel: (index: number) => [number, number, number, number]) {
+  const pixels = new Uint8Array(width * height * 4);
+  for (let index = 0; index < width * height; index += 1) pixels.set(pixel(index), index * 4);
+  return { width, height, pixels };
+}
+
+test("visual health rejects a completely black presented frame", () => {
+  const health = analyzeSceneVisualHealth(frame(100, 100, () => [0, 0, 0, 255]));
+  assert.equal(health.pass, false);
+  assert.equal(health.classification, "empty-black");
+  assert.equal(health.nearBlackCoverage, 1);
+});
+
+test("visual health rejects a tiny isolated decoration as near-empty", () => {
+  const health = analyzeSceneVisualHealth(frame(100, 100, (index) => index < 20 ? [255, 255, 255, 255] : [0, 0, 0, 255]));
+  assert.equal(health.pass, false);
+  assert.equal(health.classification, "near-empty");
+  assert.equal(health.activeColorCoverage, 0.002);
+});
+
+test("visual health accepts a deliberately dark but materially populated frame", () => {
+  const health = analyzeSceneVisualHealth(frame(100, 100, (index) => index < 1000 ? [20, 12, 8, 255] : [0, 0, 0, 255]));
+  assert.equal(health.pass, true);
+  assert.equal(health.classification, "healthy");
+  assert.ok(health.meanLuminance > 1);
+});
+
+test("visual health rejects a nearly uniform non-black framebuffer", () => {
+  const health = analyzeSceneVisualHealth(frame(100, 100, (index) => index < 5 ? [255, 255, 255, 255] : [0, 180, 185, 255]));
+  assert.equal(health.pass, false);
+  assert.equal(health.classification, "flat-color");
+});
+
+test("visual health rejects a missing framebuffer sample", () => {
+  const health = analyzeSceneVisualHealth(undefined);
+  assert.equal(health.pass, false);
+  assert.equal(health.classification, "empty-transparent");
+});
+
+test("compatibility summary distinguishes clean, degraded, and unsupported captures", () => {
+  const healthy: { pass: boolean; classifications: Array<"healthy"> } = { pass: true, classifications: ["healthy"] };
+  assert.deepEqual(classifySceneCompatibility({ backendAccepted: true, visual: healthy }), {
+    status: "pass",
+    reasons: [],
+  });
+  assert.deepEqual(classifySceneCompatibility({
+    backendAccepted: true,
+    visual: healthy,
+    effectFailureCount: 2,
+    criticalCoverage: 0.97,
+  }), {
+    status: "bounded-degradation",
+    reasons: ["effect-failures:2", "critical-coverage:0.97"],
+  });
+  assert.deepEqual(classifySceneCompatibility({
+    backendAccepted: true,
+    visual: { pass: false, classifications: ["flat-color"] },
+    unsupportedPassCount: 3,
+  }), {
+    status: "unsupported",
+    reasons: ["visual-health:flat-color", "unsupported-passes:3"],
+  });
+});

@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { createReadStream } from "node:fs";
-import { copyFile, mkdir, readFile, readdir, stat, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, readFile, readdir, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -15,6 +15,11 @@ export const DEFAULT_NATIVE_PROFILE = {
   timepoints: [0, 1, 5, 10],
   continuousCapture: { startSeconds: 0, durationSeconds: 10, fps: 60 },
   stochasticRuns: 3,
+  recorder: {
+    captureMode: "specified-window",
+    realTimeZoom: "disabled",
+    cursorRecording: "disabled",
+  },
 } as const;
 
 export type SceneSample = {
@@ -61,6 +66,11 @@ export type NativeBaseline = {
     timepoints: number[];
     continuousCapture: { startSeconds: number; durationSeconds: number; fps: number };
     stochasticRuns: number;
+    recorder: {
+      captureMode: "specified-window";
+      realTimeZoom: "disabled";
+      cursorRecording: "disabled";
+    };
   };
   environment: { gpu: string | null; driver: string | null };
   inputs: {
@@ -79,6 +89,15 @@ export type NativeBaseline = {
     profile: string;
     capturedAt: string;
     trace: string;
+    recorder: {
+      application: string;
+      version: string;
+      captureMode: "specified-window";
+      realTimeZoom: "disabled";
+      cursorRecording: "disabled";
+      sourceClientResolution: [number, number];
+      outputResolution: [number, number];
+    };
     frames: Array<{
       file: string;
       frameNumber: number;
@@ -140,8 +159,16 @@ export function buildNativeFrameTimings(
   });
 }
 
+export function nativeVariabilityEvidence(capturedRuns: number, requestedRuns: number) {
+  const captured = Math.max(0, Math.floor(capturedRuns));
+  const requested = Math.max(1, Math.floor(requestedRuns));
+  if (captured >= requested) return `classified from ${captured} controlled Native run${captured === 1 ? "" : "s"}`;
+  const pending = requested - captured;
+  return `classified from ${captured} controlled Native run${captured === 1 ? "" : "s"}; ${pending} additional stochastic run${pending === 1 ? "" : "s"} pending`;
+}
+
 export type CorpusIssue = {
-  code: "CorpusSceneMissing" | "CorpusSceneUnexpected" | "CorpusResourceHashMismatch" | "PreparedResourceHashMismatch" | "NativeBaselineMetadataMissing" | "NativeBaselineMetadataInvalid" | "NativeBaselineHashMismatch" | "NativeBaselineRunMissing" | "NativeBaselineFrameMissing";
+  code: "CorpusSceneMissing" | "CorpusSceneUnexpected" | "CorpusResourceHashMismatch" | "PreparedResourceHashMismatch" | "NativeBaselineMetadataMissing" | "NativeBaselineMetadataInvalid" | "NativeBaselineHashMismatch" | "NativeBaselineRunMissing" | "NativeBaselineFrameMissing" | "NativeBaselineRecorderTransformInvalid";
   sceneId: string;
   message: string;
 };
@@ -250,6 +277,23 @@ async function baselineHasFrameEvidence(baselineRoot: string, sceneId: string, b
   return true;
 }
 
+export function nativeRunHasControlledRecorderGeometry(run: NativeBaseline["nativeRuns"][number]) {
+  const recorder = run?.recorder;
+  return recorder?.captureMode === "specified-window"
+    && recorder.realTimeZoom === "disabled"
+    && recorder.cursorRecording === "disabled"
+    && Array.isArray(recorder.sourceClientResolution)
+    && recorder.sourceClientResolution.length === 2
+    && recorder.sourceClientResolution.every((value) => Number.isInteger(value) && value > 0)
+    && Array.isArray(recorder.outputResolution)
+    && recorder.outputResolution.length === 2
+    && recorder.outputResolution.every((value) => Number.isInteger(value) && value > 0);
+}
+
+function baselineHasControlledRecorderGeometry(baseline: NativeBaseline) {
+  return baseline.nativeRuns.length > 0 && baseline.nativeRuns.every(nativeRunHasControlledRecorderGeometry);
+}
+
 export async function buildSceneNativeCorpus(samples: readonly SceneSample[], baselineRoot: string): Promise<NativeCorpus> {
   const scenes: NativeCorpusScene[] = [];
   for (const sample of samples) {
@@ -261,6 +305,7 @@ export async function buildSceneNativeCorpus(samples: readonly SceneSample[], ba
       try {
         const baseline = await readJson(metadataFile) as NativeBaseline;
         hasNativeBaseline = baseline.sceneResourceHash === sceneResourceHash
+          && baselineHasControlledRecorderGeometry(baseline)
           && await baselineHasFrameEvidence(baselineRoot, sample.sceneId, baseline);
       } catch {
         hasNativeBaseline = false;
@@ -304,6 +349,7 @@ export function buildNativeBaselineSkeleton(scene: NativeCorpusScene, profile = 
       timepoints: [...profile.timepoints],
       continuousCapture: { ...profile.continuousCapture },
       stochasticRuns: profile.stochasticRuns,
+      recorder: { ...profile.recorder },
     },
     environment: { gpu: null, driver: null },
     inputs: {
@@ -353,6 +399,13 @@ export async function validateSceneNativeCorpus(samples: readonly SceneSample[],
       errors.push({ code: "NativeBaselineRunMissing", sceneId: sample.sceneId, message: "explicit Wallpaper Engine Native capture has not been imported" });
       continue;
     }
+    if (!baselineHasControlledRecorderGeometry(baseline)) {
+      errors.push({
+        code: "NativeBaselineRecorderTransformInvalid",
+        sceneId: sample.sceneId,
+        message: "Native evidence lacks proof that recorder real-time zoom and cursor burn-in were disabled, or lacks exact source/output dimensions",
+      });
+    }
     if (!(await baselineHasFrameEvidence(baselineRoot, sample.sceneId, baseline))) errors.push({ code: "NativeBaselineFrameMissing", sceneId: sample.sceneId, message: "a declared Native trace or frame file is missing" });
   }
   for (const scene of corpus.scenes) if (!sampleById.has(scene.sceneId)) errors.push({ code: "CorpusSceneUnexpected", sceneId: scene.sceneId, message: "corpus entry no longer has a local Scene sample" });
@@ -367,6 +420,15 @@ async function writeJson(file: string, value: unknown) {
 function argumentValue(args: string[], name: string) {
   const index = args.indexOf(name);
   return index >= 0 ? args[index + 1] : undefined;
+}
+
+function parseResolution(value: string | undefined): [number, number] | undefined {
+  const match = value?.match(/^(\d+)x(\d+)$/i);
+  if (!match) return undefined;
+  const width = Number(match[1]);
+  const height = Number(match[2]);
+  if (!Number.isInteger(width) || width <= 0 || !Number.isInteger(height) || height <= 0) return undefined;
+  return [width, height];
 }
 
 async function syncCorpus(projectRoot: string) {
@@ -411,9 +473,16 @@ async function recordNative(projectRoot: string, args: string[]) {
   const driver = argumentValue(args, "--driver");
   const random = argumentValue(args, "--random");
   const eventDriven = argumentValue(args, "--event-driven");
+  const recorderApplication = argumentValue(args, "--recorder-application");
+  const recorderVersion = argumentValue(args, "--recorder-version");
+  const recorderZoom = argumentValue(args, "--recorder-zoom");
+  const recorderCursor = argumentValue(args, "--recorder-cursor");
+  const sourceClientResolution = parseResolution(argumentValue(args, "--source-client-resolution"));
+  const replaceExistingRuns = args.includes("--replace-existing-runs");
   if (!sceneId || !/^\d+$/.test(sceneId) || !framesDirectory || !timestampsFile || !wallpaperVersion || !gpu || !driver
-    || !["present", "absent"].includes(random ?? "") || !["present", "absent"].includes(eventDriven ?? "")) {
-    throw new Error("record-native requires --scene-id, --frames-dir, --timestamps-file, --wallpaper-version, --gpu, --driver, --random present|absent, and --event-driven present|absent");
+    || !["present", "absent"].includes(random ?? "") || !["present", "absent"].includes(eventDriven ?? "")
+    || !recorderApplication || !recorderVersion || recorderZoom !== "disabled" || recorderCursor !== "disabled" || !sourceClientResolution) {
+    throw new Error("record-native requires scene/frame/environment arguments plus --recorder-application, --recorder-version, --recorder-zoom disabled, --recorder-cursor disabled, and --source-client-resolution WIDTHxHEIGHT");
   }
   const baselineRoot = path.join(projectRoot, "tests", "scene-native-baselines");
   const corpus = JSON.parse(await readFile(path.join(baselineRoot, "corpus.json"), "utf8")) as NativeCorpus;
@@ -431,6 +500,9 @@ async function recordNative(projectRoot: string, args: string[]) {
   const runId = argumentValue(args, "--run-id") ?? new Date().toISOString().replace(/[:.]/g, "-");
   if (!/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,79}$/.test(runId)) throw new Error("run-id must contain only letters, digits, dot, underscore, or dash");
   const profile = baseline.capture.profile;
+  if (baseline.nativeRuns.some((run) => run.profile === profile && run.runId === runId)) {
+    throw new Error(`Native run already exists: ${sceneId}/${profile}/${runId}`);
+  }
   const destination = path.join(baselineRoot, sceneId, "native", profile, runId);
   await mkdir(destination, { recursive: true });
   const frames: NativeBaseline["nativeRuns"][number]["frames"] = [];
@@ -447,6 +519,15 @@ async function recordNative(projectRoot: string, args: string[]) {
   await copyFile(path.resolve(timestampsFile), path.join(destination, "timestamps.json"));
   const capturedAt = argumentValue(args, "--captured-at") ?? new Date(earliestFrameMilliseconds).toISOString();
   baseline.inputs.wallClock = argumentValue(args, "--wall-clock") ?? capturedAt;
+  const recorder: NativeBaseline["nativeRuns"][number]["recorder"] = {
+    application: recorderApplication,
+    version: recorderVersion,
+    captureMode: "specified-window",
+    realTimeZoom: "disabled",
+    cursorRecording: "disabled",
+    sourceClientResolution,
+    outputResolution: [...baseline.capture.resolution],
+  };
   const trace = {
     formatVersion: 1,
     truthSource: "wallpaper-engine-native",
@@ -458,6 +539,7 @@ async function recordNative(projectRoot: string, args: string[]) {
     capture: baseline.capture,
     inputs: baseline.inputs,
     environment: { wallpaperEngineVersion: wallpaperVersion, gpu, driver },
+    recorder,
     sourceTiming: {
       mode: "presentation-timestamps",
       manifest: "timestamps.json",
@@ -473,12 +555,23 @@ async function recordNative(projectRoot: string, args: string[]) {
   baseline.animationVariability = {
     random: random as "present" | "absent",
     eventDriven: eventDriven as "present" | "absent",
-    evidence: baseline.capture.stochasticRuns > 1 ? "classified from controlled Native multi-run capture" : "classified from controlled Native capture",
+    evidence: nativeVariabilityEvidence(
+      baseline.nativeRuns.filter((run) => run.profile === profile).length + 1,
+      baseline.capture.stochasticRuns,
+    ),
   };
-  baseline.nativeRuns.push({ runId, profile, capturedAt, trace: "trace.json", frames });
+  const importedRun = { runId, profile, capturedAt, trace: "trace.json", recorder, frames };
+  const replacedRuns = replaceExistingRuns ? [...baseline.nativeRuns] : [];
+  if (replaceExistingRuns) baseline.nativeRuns = [importedRun];
+  else baseline.nativeRuns.push(importedRun);
   await writeJson(metadataFile, baseline);
   const rebuilt = await buildSceneNativeCorpus(await discoverSceneSamples(path.join(projectRoot, "doc")), baselineRoot);
   await writeJson(path.join(baselineRoot, "corpus.json"), rebuilt);
+  for (const replacedRun of replacedRuns) {
+    if (replacedRun.profile === profile && replacedRun.runId === runId) continue;
+    const replacedDirectory = path.join(baselineRoot, sceneId, "native", replacedRun.profile, replacedRun.runId);
+    await rm(replacedDirectory, { recursive: true, force: true });
+  }
   process.stdout.write(`Imported ${frames.length} Native frames for ${sceneId}/${profile}/${runId}\n`);
 }
 

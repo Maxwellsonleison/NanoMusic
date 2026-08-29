@@ -337,7 +337,15 @@ export type ParticleNodeIR = {
    */
   eventSpawn?: { probability: number; sizeScale: number };
   /** Object-level particle modifiers multiply, rather than replace, preset values. */
-  instanceOverride: { alpha: number; color: [number, number, number]; count: number; size: number };
+  instanceOverride: {
+    alpha: number;
+    color: [number, number, number];
+    count: number;
+    size: number;
+    lifetime: number;
+    rate: number;
+    speed: number;
+  };
   sequence?: { frameCount: number; columns: number; rows: number; fps: number; mode: "sequence" | "random-frame" };
   /** Preserved genericparticle material interface. The graph compiler, not
    * the runtime, decides whether this exact shader/sampler contract is safe. */
@@ -1374,7 +1382,7 @@ function particleSpriteSequence(
   textureAlphaGrid: SceneTextureDescriptor["alphaGrid"] | undefined,
   textureAnimation: SceneTextureDescriptor["animation"] | undefined,
   sequenceMultiplier: unknown,
-): { sequence?: ParticleNodeIR["sequence"]; metadataMapped?: boolean; inferredFromAspect: boolean; inferredAlphaGrid: boolean; inferredStaticAlphaGrid?: boolean; inferredImplicitGrid: boolean; unsafeAtlas: boolean } {
+): { sequence?: ParticleNodeIR["sequence"]; metadataMapped?: boolean; inferredFromAspect: boolean; inferredAlphaGrid: boolean; inferredStaticAlphaGrid?: boolean; inferredImplicitGrid: boolean; paddedStaticSprite?: boolean; unsafeAtlas: boolean } {
   const declaresFrames = animationMode === "sequence" || animationMode === "randomframe";
   // TEXS and `<texture>.tex-json` sprite metadata describes the authored
   // cells, whereas alpha coverage can only guess a regular partition.  In
@@ -1508,6 +1516,20 @@ function particleSpriteSequence(
     // isolating an otherwise valid event-spawn child.
     if (integralAspect === 1 && Math.abs(rawAspect - 1) <= 0.001) {
       return { inferredFromAspect: false, inferredAlphaGrid: false, inferredImplicitGrid: false, unsafeAtlas: false };
+    }
+    // Decoded RGBA/R/RG textures occasionally retain a few transparent
+    // border pixels around one authored particle (for example 59x57).  When
+    // there is no TEXS or alpha-grid multi-frame evidence, a <=5% near-square
+    // difference is padding, not a safe basis for inventing an atlas grid.
+    const paddingRatio = Math.abs(textureWidth - textureHeight) / Math.max(textureWidth, textureHeight);
+    if (textureChannelLayout && paddingRatio <= 0.05) {
+      return {
+        inferredFromAspect: false,
+        inferredAlphaGrid: false,
+        inferredImplicitGrid: false,
+        paddedStaticSprite: true,
+        unsafeAtlas: false,
+      };
     }
     if (integralAspect > 128 || Math.abs(rawAspect - integralAspect) > 0.001) {
       return { inferredFromAspect: false, inferredAlphaGrid: false, inferredImplicitGrid: false, unsafeAtlas: true };
@@ -2313,6 +2335,14 @@ export function parseSceneIr(
           message: `粒子节点 ${name ?? id} 的 R8 TEX ${textureWidth}×${textureHeight} 已按已验证的 8×8 静态随机帧 Atlas 映射；每个粒子出生时选择一个雾形。`,
         });
       }
+      if (particleSequence.paddedStaticSprite) {
+        diagnostics.push({
+          code: "ParticlePaddedStaticSpriteMapped",
+          severity: "warning",
+          nodeId: id,
+          message: `粒子节点 ${name ?? id} 的已解码 TEX ${textureWidth}×${textureHeight} 仅含近方形透明 padding，已按单个静态 Sprite 映射。`,
+        });
+      }
       if (!textureId) diagnostics.push({ code: "ParticleTextureUnresolved", severity: "warning", nodeId: id, message: `粒子节点 ${name ?? id} 未解析到 Sprite TEX，将使用软圆点降级。` });
       const instanceOverride = isRecord(object.instanceoverride) ? object.instanceoverride : {};
       return {
@@ -2336,6 +2366,9 @@ export function parseSceneIr(
           color: boundedVec3(instanceOverride.colorn ?? instanceOverride.color, [1, 1, 1], 8),
           count: Math.min(100, Math.max(0, finite(instanceOverride.count, 1))),
           size: Math.min(100, Math.max(0, finite(instanceOverride.size, 1))),
+          lifetime: Math.min(100, Math.max(0, finite(instanceOverride.lifetime, 1))),
+          rate: Math.min(100, Math.max(0, finite(instanceOverride.rate, 1))),
+          speed: Math.min(100, Math.max(0, finite(instanceOverride.speed, 1))),
         },
         sequence,
         material: particleMaterialInterface(particleMaterial, textureAssetByPath),
@@ -2823,7 +2856,20 @@ export function parseSceneIr(
             sizeScale: eventSpawnSizeScale,
           },
         } : {}),
-        instanceOverride: { alpha: 1, color: [1, 1, 1], count: 1, size: eventSpawnSizeScale },
+        // Instance overrides belong to the authored particle-system instance,
+        // not only to its root preset. Wallpaper Engine propagates them into
+        // static/event child systems; dropping them makes children reach the
+        // unscaled maxcount and render at the preset's full size. EventSpawn's
+        // relation scale is an additional child-local size multiplier.
+        instanceOverride: {
+          alpha: parent.instanceOverride.alpha,
+          color: [...parent.instanceOverride.color],
+          count: parent.instanceOverride.count,
+          size: parent.instanceOverride.size * eventSpawnSizeScale,
+          lifetime: parent.instanceOverride.lifetime,
+          rate: parent.instanceOverride.rate,
+          speed: parent.instanceOverride.speed,
+        },
         sequence,
         material: particleMaterialInterface(particleMaterial, textureAssetByPath),
         preset: childPreset,

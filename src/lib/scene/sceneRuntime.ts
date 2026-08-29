@@ -26,6 +26,35 @@ import type { SceneRenderBackendId } from "./sceneGraphBackend.ts";
 import { wpeAutosizeUvWindow } from "./sceneTextureUv.ts";
 import { sceneImageBlendKind } from "./sceneImageBlend.ts";
 
+export type SceneTextureUv = {
+  repeat: [number, number];
+  offset: [number, number];
+};
+
+/**
+ * Resolves the texture transform owned by the active backend. Legacy applies
+ * Scroll through Three's texture transform; Graph restores the immutable
+ * source/sequence window because its authored Scroll pass owns the phase.
+ * Returning a complete transform also prevents backend switches and fixed
+ * seeks from retaining mutable UV state from an earlier Legacy frame.
+ */
+export function sceneTextureUvForBackend(
+  base: SceneTextureUv,
+  scrollEffect: Extract<BuiltinEffectIR, { kind: "scroll" }> | undefined,
+  backend: SceneRenderBackendId,
+  timeSeconds: number,
+  userPropertyValues: Readonly<Record<string, unknown>> = {},
+): SceneTextureUv {
+  if (!scrollEffect || backend === "resource-graph") {
+    return { repeat: [...base.repeat], offset: [...base.offset] };
+  }
+  const scroll = evaluateScrollUv(scrollEffect, timeSeconds, userPropertyValues);
+  return {
+    repeat: [scroll.repeat[0] * base.repeat[0], scroll.repeat[1] * base.repeat[1]],
+    offset: [base.offset[0] + scroll.offset[0] * base.repeat[0], base.offset[1] + scroll.offset[1] * base.repeat[1]],
+  };
+}
+
 export type TextureArtifact = {
   id: string;
   url: string;
@@ -336,9 +365,19 @@ type RuntimeLifecycleEvent = {
 };
 
 export type SceneAudioProvider = (deltaSeconds: number) => SceneAudioFrame;
+
+export function normalizeScenePixelRatio(requested: number | undefined, fallback: number) {
+  const value = Number.isFinite(requested) && Number(requested) > 0
+    ? Number(requested)
+    : Number.isFinite(fallback) && fallback > 0 ? fallback : 1;
+  return Math.min(2, Math.max(0.25, value));
+}
+
 export type SceneRuntimeOptions = {
   enableParticles?: boolean;
   renderBackend?: SceneRenderBackendId;
+  /** Override browser DPI for deterministic offscreen/native comparison. */
+  pixelRatio?: number;
   /**
    * Acceptance-only LightingV1 material experiment. Never enable this for
    * ordinary scene playback: the native desktop oracle must approve each ABI
@@ -977,7 +1016,7 @@ export class SceneRuntime {
     this.renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, preserveDrawingBuffer: import.meta.env.DEV, powerPreference: "high-performance" });
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.NoToneMapping;
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    this.renderer.setPixelRatio(normalizeScenePixelRatio(options.pixelRatio, window.devicePixelRatio || 1));
     this.camera.position.set(0, 0, 10_000);
     this.camera.lookAt(0, 0, 0);
     this.scene.add(this.debugRoot);
@@ -1128,7 +1167,7 @@ export class SceneRuntime {
     let particleBudget = 8_192;
     for (const node of sourceParticleNodes) {
       if (particleBudget <= 0) break;
-      const maxCount = Math.min(node.preset.maxCount, particleBudget);
+      const maxCount = Math.min(particleInstanceCapacity(node.preset.maxCount, node.instanceOverride.count), particleBudget);
       particleNodes.push(maxCount === node.preset.maxCount ? node : { ...node, preset: { ...node.preset, maxCount } });
       particleBudget -= maxCount;
     }
@@ -3622,6 +3661,24 @@ export class SceneRuntime {
     return { width: target.width, height: target.height, pixels };
   }
 
+  /**
+   * Read the pixels that were actually presented to the canvas. This remains
+   * available when no graph final target exists (for example an invalid or
+   * completely unsupported scene), which is exactly when the visual-health
+   * acceptance gate must still be able to distinguish black output from a
+   * successful render.
+   */
+  dumpPresentedCanvasPixels(): { width: number; height: number; pixels: Uint8Array } | undefined {
+    if (!this.hasUsableContext()) return undefined;
+    const size = this.renderer.getDrawingBufferSize(new THREE.Vector2());
+    const width = Math.max(1, Math.floor(size.x));
+    const height = Math.max(1, Math.floor(size.y));
+    const pixels = new Uint8Array(width * height * 4);
+    const gl = this.renderer.getContext();
+    gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+    return { width, height, pixels };
+  }
+
   dumpLegacyCompositionTargets(): { resourceId: string; width: number; height: number; pixels: Uint8Array }[] {
     return this.legacyCompositionDumps.map((dump) => ({ ...dump, pixels: dump.pixels.slice() }));
   }
@@ -4483,8 +4540,6 @@ export class SceneRuntime {
           frameOffsetX = column / textureSequence.columns;
           frameOffsetY = 1 - (row + 1) / textureSequence.rows;
         }
-        runtimeNode.texture.repeat.set(frameRepeatX, frameRepeatY);
-        runtimeNode.texture.offset.set(frameOffsetX, frameOffsetY);
       }
       // A scroll effect has two deliberately separate implementations while
       // the dual backend migration is active.  The legacy node pipeline
@@ -4497,11 +4552,15 @@ export class SceneRuntime {
       // Keep sequence framing on the texture in both backends.  It selects
       // the source cell before an effect pass; only the time-varying scroll
       // offset belongs exclusively to the legacy shortcut.
-      if (runtimeNode.scrollEffect && this.renderBackendId !== "resource-graph") {
-        const scroll = evaluateScrollUv(runtimeNode.scrollEffect, this.elapsedSeconds, this.userPropertyValues);
-        runtimeNode.texture.repeat.set(scroll.repeat[0] * frameRepeatX, scroll.repeat[1] * frameRepeatY);
-        runtimeNode.texture.offset.set(frameOffsetX + scroll.offset[0] * frameRepeatX, frameOffsetY + scroll.offset[1] * frameRepeatY);
-      }
+      const textureUv = sceneTextureUvForBackend(
+        { repeat: [frameRepeatX, frameRepeatY], offset: [frameOffsetX, frameOffsetY] },
+        runtimeNode.scrollEffect,
+        this.renderBackendId,
+        this.elapsedSeconds,
+        this.userPropertyValues,
+      );
+      runtimeNode.texture.repeat.set(...textureUv.repeat);
+      runtimeNode.texture.offset.set(...textureUv.offset);
       if (runtimeNode.mesh.material instanceof THREE.ShaderMaterial && runtimeNode.mesh.material.userData.sceneBaseMaterial === true) {
         const uvRepeat = runtimeNode.mesh.material.uniforms.uUvRepeat?.value as THREE.Vector2 | undefined;
         const uvOffset = runtimeNode.mesh.material.uniforms.uUvOffset?.value as THREE.Vector2 | undefined;
@@ -5026,7 +5085,7 @@ export class SceneRuntime {
         emitterZ += parent.positions[parentOffset + 2];
       }
     }
-    const lifetime = randomBetween(preset.lifetime[0], preset.lifetime[1], random);
+    const lifetime = randomBetween(preset.lifetime[0], preset.lifetime[1], random) * node.source.instanceOverride.lifetime;
     const age = Math.min(initialAge, lifetime * 0.95);
     node.ages[index] = age;
     node.lifetimes[index] = lifetime;
@@ -5056,7 +5115,7 @@ export class SceneRuntime {
       randomBetween(preset.hsvColor.value[0], preset.hsvColor.value[1], random),
     ) : undefined;
     for (let axis = 0; axis < 3; axis += 1) {
-      const velocity = randomBetween(preset.velocity[0][axis], preset.velocity[1][axis], random);
+      const velocity = randomBetween(preset.velocity[0][axis], preset.velocity[1][axis], random) * node.source.instanceOverride.speed;
       node.velocities[offset + axis] = velocity;
       const emitter = axis === 0 ? emitterX : axis === 1 ? emitterY : emitterZ;
       node.basePositions[offset + axis] = emitter + velocity * age;
@@ -5090,7 +5149,7 @@ export class SceneRuntime {
         attractorTarget = node.points.worldToLocal(this.pointerWorld.clone()).add(new THREE.Vector3(...preset.attractor.origin));
       }
       if (node.source.spawnMode !== "event-spawn") {
-        node.spawnAccumulator += preset.rate * node.source.instanceOverride.count * deltaSeconds;
+        node.spawnAccumulator += preset.rate * node.source.instanceOverride.count * node.source.instanceOverride.rate * deltaSeconds;
       }
       const eventParent = node.source.spawnMode === "event-follow" && node.source.parentId
         ? this.particleNodes.get(node.source.parentId)
@@ -5539,7 +5598,7 @@ function drawRasterTextCanvas(
   const width = canvas.width;
   const height = canvas.height;
   const family = sceneTextCssFamily(rasterText.fontPath, node.id);
-  const fontSize = Math.max(1, rasterText.pointSize * rasterScale);
+  const fontSize = wallpaperTextPointSizePixels(rasterText.pointSize, rasterScale);
   const letterSpacing = rasterText.spacing[0] * rasterScale;
   const lineHeight = Math.max(1, fontSize * 1.2 + rasterText.spacing[1] * rasterScale);
   const lines = value.slice(0, 8192).split(/\r?\n/).slice(0, 256);
@@ -5577,6 +5636,19 @@ function drawRasterTextCanvas(
     }
   };
   lines.forEach((line, index) => drawLine(line, firstCenterY + index * lineHeight));
+}
+
+/**
+ * Wallpaper Engine stores text size in typographic points, while text-layer
+ * geometry and Canvas rasterization use scene design pixels. Native witnesses
+ * across 1080p, 2K and 4K scenes resolve one authored point to four design
+ * pixels; treating the raw value as CSS pixels shrinks a 32-point clock to one
+ * quarter of its authored extent.
+ */
+export function wallpaperTextPointSizePixels(pointSize: number, rasterScale = 1) {
+  const safePointSize = Number.isFinite(pointSize) ? Math.max(1, pointSize) : 1;
+  const safeRasterScale = Number.isFinite(rasterScale) ? Math.max(0, rasterScale) : 1;
+  return Math.max(1, safePointSize * 4 * safeRasterScale);
 }
 
 function createShakeMaterial(
@@ -7306,6 +7378,14 @@ export function particleSeedForId(id: string) {
   for (let index = 0; index < id.length; index += 1) hash = Math.imul(hash ^ id.charCodeAt(index), 16777619);
   // xorshift/LCG generators cannot use zero as their only state.
   return (hash >>> 0) || 0x6d2b79f5;
+}
+
+/** Wallpaper Engine's instance Count multiplier bounds the live pool as well
+ * as its emission envelope. Keeping the authored pool unchanged allows a
+ * low-count system to fill back to maxcount after a long seek. */
+export function particleInstanceCapacity(maxCount: number, countMultiplier: number) {
+  if (!Number.isFinite(maxCount) || !Number.isFinite(countMultiplier)) return 0;
+  return Math.max(0, Math.floor(Math.max(0, maxCount) * Math.max(0, countMultiplier)));
 }
 
 function particleSeed(id: string) {

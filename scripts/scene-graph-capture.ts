@@ -1,0 +1,160 @@
+import { spawn } from "node:child_process";
+import { existsSync } from "node:fs";
+import { readFile } from "node:fs/promises";
+import net from "node:net";
+import path from "node:path";
+import { windowsWorkspaceCaptureCleanupScript, windowsWorkspaceCaptureProcessIdsScript } from "./sceneGraphCaptureProcesses.ts";
+
+type NativeCorpus = {
+  profiles: Array<{ timepoints: number[] }>;
+  scenes: Array<{ sceneId: string; sourceDirectory: string; baselineMetadata: string }>;
+};
+
+type CaptureScene = { sceneId: string; sourceDirectory: string; baselineMetadata?: string };
+
+const args = process.argv.slice(2);
+const value = (name: string) => {
+  const index = args.indexOf(name);
+  return index >= 0 ? args[index + 1] : undefined;
+};
+const values = (name: string) => args.flatMap((entry, index) => entry === name && args[index + 1] ? [args[index + 1]!] : []);
+const projectRoot = path.resolve(import.meta.dirname, "..");
+const requestedOutput = value("--out");
+if (!requestedOutput) throw new Error("Usage: npm run scene:graph:capture -- --out <absolute-directory> [--scene <corpus-id> | --directory <absolute-scene-directory>] [--timeout-ms <ms>]");
+const outputRoot = path.resolve(requestedOutput);
+if (!path.isAbsolute(requestedOutput)) throw new Error("--out must be an absolute directory");
+const protectedRoot = path.resolve(projectRoot, "tests", ".scene-acceptance");
+if (outputRoot === protectedRoot || outputRoot.startsWith(`${protectedRoot}${path.sep}`)) {
+  throw new Error("Automated Graph capture must not write tests/.scene-acceptance; choose an external output directory");
+}
+
+const corpus = JSON.parse(await readFile(path.join(projectRoot, "tests", "scene-native-baselines", "corpus.json"), "utf8")) as NativeCorpus;
+const requestedScenes = new Set(values("--scene"));
+const requestedDirectoryArgs = values("--directory");
+for (const directory of requestedDirectoryArgs) {
+  if (!path.isAbsolute(directory)) throw new Error(`--directory must be absolute: ${directory}`);
+}
+const requestedDirectories = requestedDirectoryArgs.map((directory) => path.resolve(directory));
+if (requestedDirectories.length > 0 && requestedScenes.size > 0) throw new Error("--scene and --directory are mutually exclusive");
+const scenes: CaptureScene[] = requestedDirectories.length > 0
+  ? await Promise.all(requestedDirectories.map(async (directory) => {
+      const project = JSON.parse(await readFile(path.join(directory, "project.json"), "utf8")) as { type?: unknown; workshopid?: unknown };
+      if (typeof project.type !== "string" || project.type.toLowerCase() !== "scene") {
+        throw new Error(`--directory is not a Wallpaper Engine Scene project: ${directory}`);
+      }
+      return {
+        sceneId: typeof project.workshopid === "string" && project.workshopid.length > 0 ? project.workshopid : path.basename(directory),
+        sourceDirectory: directory,
+      };
+    }))
+  : corpus.scenes.filter((scene) => requestedScenes.size === 0 || requestedScenes.has(scene.sceneId));
+if (new Set(scenes.map((scene) => scene.sceneId)).size !== scenes.length) throw new Error("Capture scene IDs must be unique");
+if (scenes.length === 0) throw new Error("No matching scenes in the Native corpus");
+const missing = [...requestedScenes].filter((sceneId) => !scenes.some((scene) => scene.sceneId === sceneId));
+if (missing.length > 0) throw new Error(`Unknown corpus scene(s): ${missing.join(", ")}`);
+
+const directories = scenes.map((scene) => path.resolve(projectRoot, scene.sourceDirectory));
+const wallClockEntries = await Promise.all(scenes.map(async (scene) => {
+  if (!scene.baselineMetadata) return undefined;
+  try {
+    const metadata = JSON.parse(await readFile(path.join(projectRoot, "tests", "scene-native-baselines", scene.baselineMetadata), "utf8")) as { inputs?: { wallClock?: unknown } };
+    return typeof metadata.inputs?.wallClock === "string" ? [scene.sceneId, metadata.inputs.wallClock] as const : undefined;
+  } catch {
+    return undefined;
+  }
+}));
+const options = {
+  timePoints: corpus.profiles[0]?.timepoints ?? [0, 1, 5, 10],
+  wallClockBySceneId: Object.fromEntries(wallClockEntries.filter((entry): entry is readonly [string, string] => entry !== undefined)),
+};
+const timeoutMs = Math.max(60_000, Number(value("--timeout-ms") ?? 20 * 60_000));
+const indexFile = path.join(outputRoot, "_index", "batch1_index.json");
+if (existsSync(indexFile)) {
+  throw new Error(`Output already contains a completed capture: ${indexFile}; choose a new run directory`);
+}
+const portBusy = await new Promise<boolean>((resolve) => {
+  const socket = net.createConnection({ host: "127.0.0.1", port: 5173 });
+  socket.once("connect", () => { socket.destroy(); resolve(true); });
+  socket.once("error", () => resolve(false));
+  socket.setTimeout(1_000, () => { socket.destroy(); resolve(false); });
+});
+if (portBusy) throw new Error("Port 5173 is already in use; stop the existing NanoMusic dev server before an unattended capture");
+
+const runPowerShell = (script: string) => new Promise<string>((resolve) => {
+  const process = spawn("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", script], { stdio: ["ignore", "pipe", "ignore"] });
+  let output = "";
+  process.stdout.on("data", (chunk) => { output += String(chunk); });
+  process.once("exit", () => resolve(output));
+  process.once("error", () => resolve(output));
+});
+const baselineWorkspaceProcessIds = process.platform === "win32"
+  ? (await runPowerShell(windowsWorkspaceCaptureProcessIdsScript(projectRoot)))
+    .split(/\r?\n/)
+    .map(Number)
+    .filter(Number.isSafeInteger)
+  : [];
+const command = process.platform === "win32" ? process.env.ComSpec ?? "cmd.exe" : "npm";
+const commandArgs = process.platform === "win32"
+  ? ["/d", "/s", "/c", "npm run tauri -- dev"]
+  : ["run", "tauri", "--", "dev"];
+const child = spawn(command, commandArgs, {
+  cwd: projectRoot,
+  env: {
+    ...process.env,
+    NANOMUSIC_SCENE_ACCEPTANCE_OUTPUT: outputRoot,
+    VITE_NANOMUSIC_SCENE_ACCEPTANCE_AUTORUN: JSON.stringify({ directories, options }),
+  },
+  stdio: "inherit",
+});
+
+let finished = false;
+let timedOut = false;
+const startedAt = Date.now();
+while (Date.now() - startedAt < timeoutMs) {
+  if (existsSync(indexFile)) {
+    finished = true;
+    break;
+  }
+  if (child.exitCode !== null) break;
+  await new Promise((resolve) => setTimeout(resolve, 500));
+}
+if (!finished && child.exitCode === null) timedOut = true;
+
+if (child.exitCode === null) {
+  const gracefulDeadline = Date.now() + 10_000;
+  while (child.exitCode === null && Date.now() < gracefulDeadline) {
+    await new Promise((resolve) => setTimeout(resolve, 250));
+  }
+}
+if (child.exitCode === null) {
+  child.kill();
+  if (process.platform === "win32" && child.pid) {
+    await new Promise<void>((resolve) => {
+      const killer = spawn("taskkill", ["/PID", String(child.pid), "/T", "/F"], { stdio: "ignore" });
+      killer.once("exit", () => resolve());
+      killer.once("error", () => resolve());
+    });
+  }
+}
+if (process.platform === "win32") {
+  await runPowerShell(windowsWorkspaceCaptureCleanupScript(projectRoot, baselineWorkspaceProcessIds));
+}
+if (timedOut) throw new Error(`Graph capture timed out after ${timeoutMs} ms`);
+if (!finished) throw new Error(`Graph capture exited before writing ${indexFile}`);
+
+const report = JSON.parse(await readFile(indexFile, "utf8")) as {
+  results?: Array<{
+    sceneId: string;
+    status: string;
+    backendAccepted?: boolean;
+    visualAccepted?: boolean;
+    compatibilityStatus?: "pass" | "bounded-degradation" | "unsupported" | "capture-failed";
+    compatibilityReasons?: string[];
+    error?: string;
+  }>;
+};
+const failed = (report.results ?? []).filter((result) => result.status !== "captured" || result.compatibilityStatus !== "pass");
+if ((report.results?.length ?? 0) !== scenes.length || failed.length > 0) {
+  throw new Error(`Graph capture gate failed: ${JSON.stringify(failed.length > 0 ? failed : report.results ?? [])}`);
+}
+process.stdout.write(`Captured ${scenes.length}/${scenes.length} Graph scenes to ${outputRoot}\n`);

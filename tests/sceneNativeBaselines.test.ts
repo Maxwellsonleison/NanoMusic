@@ -11,8 +11,47 @@ import {
   discoverSceneSamples,
   hashPreparedSceneResources,
   hashSceneResources,
+  nativeRunHasControlledRecorderGeometry,
+  nativeVariabilityEvidence,
   validateSceneNativeCorpus,
 } from "../scripts/scene-native-baselines.ts";
+
+test("Native variability evidence never calls a single capture a multi-run baseline", () => {
+  assert.equal(nativeVariabilityEvidence(1, 3), "classified from 1 controlled Native run; 2 additional stochastic runs pending");
+  assert.equal(nativeVariabilityEvidence(3, 3), "classified from 3 controlled Native runs");
+});
+
+test("Native truth rejects recorder zoom, cursor burn-in, and unknown source geometry", () => {
+  const run = {
+    runId: "run-01",
+    profile: "desktop-1280x720-high",
+    capturedAt: "2026-08-29T00:00:00.000Z",
+    trace: "trace.json",
+    recorder: {
+      application: "Mirillis Action!",
+      version: "4.48.1.0",
+      captureMode: "specified-window" as const,
+      realTimeZoom: "disabled" as const,
+      cursorRecording: "disabled" as const,
+      sourceClientResolution: [1024, 576] as [number, number],
+      outputResolution: [1280, 720] as [number, number],
+    },
+    frames: [],
+  };
+  assert.equal(nativeRunHasControlledRecorderGeometry(run), true);
+  assert.equal(nativeRunHasControlledRecorderGeometry({
+    ...run,
+    recorder: { ...run.recorder, realTimeZoom: undefined },
+  } as unknown as typeof run), false);
+  assert.equal(nativeRunHasControlledRecorderGeometry({
+    ...run,
+    recorder: { ...run.recorder, cursorRecording: undefined },
+  } as unknown as typeof run), false);
+  assert.equal(nativeRunHasControlledRecorderGeometry({
+    ...run,
+    recorder: { ...run.recorder, sourceClientResolution: [0, 576] },
+  }), false);
+});
 
 test("Native frame timing preserves VFR presentation timestamps instead of inventing CFR time", () => {
   const timings = buildNativeFrameTimings(
@@ -145,6 +184,11 @@ test("baseline skeleton records the reproducibility contract and stays pending u
   assert.equal(baseline.wallpaperEngine.version, null);
   assert.deepEqual(baseline.capture.resolution, [1280, 720]);
   assert.equal(baseline.capture.dpi, 1);
+  assert.deepEqual(baseline.capture.recorder, {
+    captureMode: "specified-window",
+    realTimeZoom: "disabled",
+    cursorRecording: "disabled",
+  });
   assert.ok(baseline.capture.timepoints.length >= 4);
   assert.ok(baseline.capture.warmupFrames > 0);
   assert.deepEqual(baseline.inputs.userProperties, { intensity: 0.75, particles: true });
