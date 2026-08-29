@@ -5,7 +5,7 @@ import type { RuntimeProperty } from "./sceneIr";
 import type { RenderExecutionEvent, RenderPassAdapter, SceneRenderExecutor } from "./sceneRenderExecutor.ts";
 import type { RenderGraphIR, RenderPassIR, RenderResourceIR } from "./sceneRenderGraph.ts";
 import { createGraphRenderTarget } from "./sceneColorBoundary.ts";
-import { harvestWpeCombos, processWpeShader, reconcileWpeVaryingAbi, resolveWpeComboRequirements, WPE_COMMON_BLENDING_H } from "./sceneShaderProcess.ts";
+import { harvestWpeCombos, processWpeShader, reconcileWpeVaryingAbi, resolveWpeComboRequirements, WPE_SCENE_IMAGE_BLEND_FRAGMENT_SHADER } from "./sceneShaderProcess.ts";
 import type { WpeUniformBinding } from "./sceneShaderProcess.ts";
 import { evaluateWpeAudioConstant, silentSceneAudioFrame, wpeAudioSpectrum } from "./sceneAudioBridge.ts";
 import type { SceneAudioFrame, WpeAudioConstantState } from "./sceneAudioBridge.ts";
@@ -841,20 +841,7 @@ export class ResourceGraphBackend {
       uBlendMode: { value: 0 },
     },
     vertexShader: "varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position, 1.0); }",
-    fragmentShader: `
-      ${WPE_COMMON_BLENDING_H}
-      varying vec2 vUv;
-      uniform sampler2D uSceneColor;
-      uniform sampler2D uLayerColor;
-      uniform int uBlendMode;
-      void main() {
-        vec4 backdrop = texture2D(uSceneColor, vUv);
-        vec4 source = texture2D(uLayerColor, vUv);
-        // Exact effectpassthrough ABI: SceneColor alpha survives the blend;
-        // the layer alpha is ApplyBlending's opacity, not source-over alpha.
-        gl_FragColor = vec4(ApplyBlending(uBlendMode, backdrop.rgb, source.rgb, source.a), backdrop.a);
-      }
-    `,
+    fragmentShader: WPE_SCENE_IMAGE_BLEND_FRAGMENT_SHADER,
     blending: THREE.NoBlending,
     depthTest: false,
     depthWrite: false,
@@ -3192,50 +3179,76 @@ export class ResourceGraphBackend {
         } as RenderResourceIR);
         try {
           const sourceMaterial = sourceMesh.material as THREE.Material | undefined;
-          // A colorBlend node still uses its authored base material (normally
-          // genericimage2) before effectpassthrough combines it with
-          // SceneColor.  Rendering only a MeshBasic map loses genericimage2's
-          // g_Color4 path; alpha-mask assets then contribute black RGB even
-          // though their evaluated tint is correct.
-          const graphLayerMaterial = this.graphFinalMaterial(pass.nodeId!, sourceMaterial ?? this.layerMaterial, layerChain.texture);
-          let mesh = this.layerMeshes.get(pass.nodeId!);
-          if (!mesh || mesh.geometry !== sourceMesh.geometry) {
-            mesh = new THREE.Mesh(sourceMesh.geometry, graphLayerMaterial);
-            mesh.matrixAutoUpdate = false;
-            mesh.matrixWorldAutoUpdate = false;
-            // Puppet vertices move outside their reference-pose bounds. The
-            // runtime disables culling on those meshes, but this isolated
-            // color-blend draw owns a fresh mesh. Preserve that evaluated
-            // contract or a valid animated layer can be rejected before its
-            // material/blend pass ever runs.
-            mesh.frustumCulled = sourceMesh.frustumCulled;
-            this.layerMeshes.set(pass.nodeId!, mesh);
-            this.layerScene.add(mesh);
-          }
-          for (const other of this.layerMeshes.values()) other.visible = other === mesh;
-          mesh.material = graphLayerMaterial;
-          mesh.matrix.copy(sourceMesh.matrixWorld);
-          mesh.matrixWorld.copy(sourceMesh.matrixWorld);
-          const safeLayerTexture = this.feedbackSafeSource(layerChain.texture, layerTarget, pass.id);
-          const evaluatedLayer = evaluatedLayerTintOpacity(sourceMaterial, layerChain.color, layerChain.alpha);
-          if (graphLayerMaterial instanceof THREE.MeshBasicMaterial) {
-            graphLayerMaterial.map = safeLayerTexture;
-            graphLayerMaterial.color.copy(evaluatedLayer.color);
-            graphLayerMaterial.opacity = evaluatedLayer.opacity;
-          } else if (graphLayerMaterial instanceof THREE.ShaderMaterial) {
-            if (graphLayerMaterial.uniforms.uMap) graphLayerMaterial.uniforms.uMap.value = safeLayerTexture;
-            const tint = graphLayerMaterial.uniforms.uTint?.value;
-            if (tint instanceof THREE.Color) tint.copy(evaluatedLayer.color);
-            if (graphLayerMaterial.uniforms.uOpacity) graphLayerMaterial.uniforms.uOpacity.value = evaluatedLayer.opacity;
-          }
-          graphLayerMaterial.blending = THREE.NormalBlending;
           const renderer = this.host.renderer;
           renderer.setRenderTarget(layerTarget);
           renderer.setClearColor(0x000000, 0);
           renderer.clear(true, false, false);
           const previousAutoClear = renderer.autoClear;
           renderer.autoClear = false;
-          renderer.render(this.layerScene, this.designCamera);
+          const puppetRasterBounds = pass.nodeId && this.host.nodeIsPuppet?.(pass.nodeId)
+            ? this.puppetRasterAncestor(pass.inputs[0])
+            : undefined;
+          const evaluatedLayer = evaluatedLayerTintOpacity(sourceMaterial, layerChain.color, layerChain.alpha);
+          if (puppetRasterBounds) {
+            // `puppet-raster` has already deformed the sparse MDL atlas into a
+            // node-local rectangular image. Reusing the source Puppet mesh at
+            // the SceneColor boundary would deform that raster a second time
+            // and sample it with atlas UVs, commonly producing an empty layer.
+            // Composite the materialized raster through the same bounded proxy
+            // used by ordinary final-composite.
+            const proxy = this.puppetCompositeMesh(pass.nodeId!);
+            for (const other of this.puppetCompositeMeshes.values()) other.visible = other === proxy;
+            const width = puppetRasterBounds.right - puppetRasterBounds.left;
+            const height = puppetRasterBounds.top - puppetRasterBounds.bottom;
+            proxy.position.set(
+              (puppetRasterBounds.left + puppetRasterBounds.right) * 0.5,
+              (puppetRasterBounds.bottom + puppetRasterBounds.top) * 0.5,
+              0,
+            );
+            proxy.scale.set(width, height, 1);
+            const safeLayerTexture = this.feedbackSafeSource(layerChain.texture, layerTarget, pass.id);
+            const mapChanged = proxy.material.map !== safeLayerTexture;
+            proxy.material.map = safeLayerTexture;
+            proxy.material.color.set(1, 1, 1);
+            proxy.material.opacity = 1;
+            proxy.material.blending = THREE.NormalBlending;
+            if (mapChanged) proxy.material.needsUpdate = true;
+            proxy.updateMatrixWorld(true);
+            this.puppetCompositeScene.updateMatrixWorld(true);
+            renderer.render(this.puppetCompositeScene, this.designCamera);
+          } else {
+            // A colorBlend node still uses its authored base material
+            // (normally genericimage2) before effectpassthrough combines it
+            // with SceneColor. Rendering only a MeshBasic map loses
+            // genericimage2's g_Color4 path on alpha-mask assets.
+            const graphLayerMaterial = this.graphFinalMaterial(pass.nodeId!, sourceMaterial ?? this.layerMaterial, layerChain.texture);
+            let mesh = this.layerMeshes.get(pass.nodeId!);
+            if (!mesh || mesh.geometry !== sourceMesh.geometry) {
+              mesh = new THREE.Mesh(sourceMesh.geometry, graphLayerMaterial);
+              mesh.matrixAutoUpdate = false;
+              mesh.matrixWorldAutoUpdate = false;
+              mesh.frustumCulled = sourceMesh.frustumCulled;
+              this.layerMeshes.set(pass.nodeId!, mesh);
+              this.layerScene.add(mesh);
+            }
+            for (const other of this.layerMeshes.values()) other.visible = other === mesh;
+            mesh.material = graphLayerMaterial;
+            mesh.matrix.copy(sourceMesh.matrixWorld);
+            mesh.matrixWorld.copy(sourceMesh.matrixWorld);
+            const safeLayerTexture = this.feedbackSafeSource(layerChain.texture, layerTarget, pass.id);
+            if (graphLayerMaterial instanceof THREE.MeshBasicMaterial) {
+              graphLayerMaterial.map = safeLayerTexture;
+              graphLayerMaterial.color.copy(evaluatedLayer.color);
+              graphLayerMaterial.opacity = evaluatedLayer.opacity;
+            } else if (graphLayerMaterial instanceof THREE.ShaderMaterial) {
+              if (graphLayerMaterial.uniforms.uMap) graphLayerMaterial.uniforms.uMap.value = safeLayerTexture;
+              const tint = graphLayerMaterial.uniforms.uTint?.value;
+              if (tint instanceof THREE.Color) tint.copy(evaluatedLayer.color);
+              if (graphLayerMaterial.uniforms.uOpacity) graphLayerMaterial.uniforms.uOpacity.value = evaluatedLayer.opacity;
+            }
+            graphLayerMaterial.blending = THREE.NormalBlending;
+            renderer.render(this.layerScene, this.designCamera);
+          }
           renderer.autoClear = previousAutoClear;
 
           // `color-blend` has two writes: the authored layer is first drawn
@@ -3264,6 +3277,8 @@ export class ResourceGraphBackend {
             sourceMaterialType: sourceMaterial?.type,
             appliedTint: evaluatedLayer.color.toArray(),
             appliedOpacity: evaluatedLayer.opacity,
+            execution: puppetRasterBounds ? "puppet-raster-color-blend" : "direct-color-blend",
+            rasterBounds: puppetRasterBounds,
             sceneTexture: this.textureInfo(sceneTexture),
             layerTexture: this.textureInfo(layerChain.texture),
             matrixElements: [...sourceMesh.matrixWorld.elements].map((value) => Math.round(value * 1000) / 1000),

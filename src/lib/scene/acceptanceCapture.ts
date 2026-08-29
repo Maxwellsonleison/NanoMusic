@@ -295,10 +295,34 @@ export type AcceptanceOptions = {
    * layers. Omit it for the normal silent/static acceptance baseline.
    */
   audioFixture?: { level?: number };
-  /** Civil-clock epochs copied from the selected Native run. Scene animation
-   * time remains independent and still starts at t=0 for every capture. */
+  /** Civil-clock epochs copied from the selected Native run. Civil time at
+   * the first retained frame remains t=0 even when simulation was warmed. */
   wallClockBySceneId?: Record<string, string | number>;
+  /** Native playback frames discarded before the first retained frame. */
+  warmupFrames?: number;
+  /** Per-scene simulation pre-roll; stochastic/event-driven corpus entries
+   * may set zero because recorder warmup does not define their phase. */
+  warmupFramesBySceneId?: Record<string, number>;
+  /** Capture cadence used to convert warmupFrames into simulation time. */
+  captureFps?: number;
 };
+
+export function acceptanceWarmupSeconds(options?: Pick<AcceptanceOptions, "warmupFrames" | "captureFps">) {
+  const frames = Number.isFinite(options?.warmupFrames) ? Math.max(0, Number(options?.warmupFrames)) : 0;
+  const fps = Number.isFinite(options?.captureFps) ? Math.max(0, Number(options?.captureFps)) : 0;
+  return fps > 0 ? frames / fps : 0;
+}
+
+export function acceptanceWarmupSecondsForScene(
+  sceneId: string,
+  options?: Pick<AcceptanceOptions, "warmupFrames" | "warmupFramesBySceneId" | "captureFps">,
+) {
+  const sceneFrames = options?.warmupFramesBySceneId?.[sceneId];
+  return acceptanceWarmupSeconds({
+    warmupFrames: Number.isFinite(sceneFrames) ? sceneFrames : options?.warmupFrames,
+    captureFps: options?.captureFps,
+  });
+}
 
 function applyAcceptanceAudioFixture(runtime: SceneRuntime, fixture: AcceptanceOptions["audioFixture"]) {
   if (!fixture) return undefined;
@@ -697,9 +721,10 @@ async function captureTimeSeries(
   timePoints?: readonly number[],
   dumpPassTimes?: readonly number[],
   wallClockEpochMs = DEFAULT_ACCEPTANCE_WALL_CLOCK_EPOCH_MS,
+  warmupSeconds = 0,
 ): Promise<Record<string, unknown>[]> {
   runtime.setPlaying(false);
-  runtime.setCaptureWallClockEpoch(wallClockEpochMs);
+  runtime.setCaptureWallClockEpoch(wallClockEpochMs, warmupSeconds);
   // Deterministic baseline: rewound clock, cleared history and particle pools
   // make a repeated t=0 reproducible within tolerance.
   const series: Record<string, unknown>[] = [];
@@ -718,7 +743,7 @@ async function captureTimeSeries(
     // a backend-order test rather than a backend-equivalence test.
       runtime.resetSimulationState();
       runtime.setRenderBackend("legacy-node-pipeline");
-      runtime.renderAtTime(t);
+      runtime.renderAtTime(warmupSeconds + t);
       const legacyVisualHealth = analyzeSceneVisualHealth(runtime.dumpPresentedCanvasPixels());
       files.push(await saveArtifact(sceneId, `${prefix}_t${t}_legacy.png`, dataUrlToBytes(canvas.toDataURL("image/png"))));
       if (dumpPasses && dumpTimes.has(t)) {
@@ -741,7 +766,7 @@ async function captureTimeSeries(
       }
       runtime.resetSimulationState();
       runtime.setRenderBackend("resource-graph");
-      runtime.renderAtTime(t);
+      runtime.renderAtTime(warmupSeconds + t);
       const graphVisualHealth = analyzeSceneVisualHealth(runtime.dumpPresentedCanvasPixels());
       const graphBytes = dataUrlToBytes(canvas.toDataURL("image/png"));
       const graphComposite = runtime.dumpFinalCompositeTarget();
@@ -815,7 +840,7 @@ async function captureTimeSeries(
     // Repeatability baseline: rewind to t=0 and capture again — the repeat
     // compares the actual final composite pixels, not merely encoder bytes.
     runtime.resetSimulationState();
-    runtime.renderAtTime(0);
+    runtime.renderAtTime(warmupSeconds);
     const repeatBytes = dataUrlToBytes(canvas.toDataURL("image/png"));
     const repeatComposite = runtime.dumpFinalCompositeTarget();
     files.push(await saveArtifact(sceneId, `${prefix}_t0-repeat_graph.png`, repeatBytes));
@@ -909,6 +934,7 @@ async function renderVariant(
   dumpPassTimes?: readonly number[],
   audioFixture?: AcceptanceOptions["audioFixture"],
   wallClockEpochMs = DEFAULT_ACCEPTANCE_WALL_CLOCK_EPOCH_MS,
+  warmupSeconds = 0,
 ): Promise<{ backendAccepted: boolean; status?: ReturnType<SceneRuntime["graphBackendStatus"]>; graph: ReturnType<typeof compileRenderGraph> }> {
   const projectProperties = withPropertyOverrides(prepared, overrides);
   const ir = parseSceneIr(prepared.scene, prepared.manifest, prepared.particlePresets, projectProperties);
@@ -933,14 +959,14 @@ async function renderVariant(
     // which made a rotating authored layer look like a backend mismatch.
     await sleep(LEGACY_SETTLE_MS);
     runtime.setPlaying(false);
-    runtime.setCaptureWallClockEpoch(wallClockEpochMs);
+    runtime.setCaptureWallClockEpoch(wallClockEpochMs, warmupSeconds);
     runtime.resetSimulationState();
     runtime.setRenderBackend("legacy-node-pipeline");
-    runtime.renderAtTime(0);
+    runtime.renderAtTime(warmupSeconds);
     files.push(await saveArtifact(sceneId, `${prefix}_legacy.png`, dataUrlToBytes(canvas.toDataURL("image/png"))));
     runtime.resetSimulationState();
     const backendAccepted = runtime.setRenderBackend("resource-graph");
-    runtime.renderAtTime(0);
+    runtime.renderAtTime(warmupSeconds);
     files.push(await saveArtifact(sceneId, `${prefix}_graph.png`, dataUrlToBytes(canvas.toDataURL("image/png"))));
     const timeSeries = await captureTimeSeries(
       runtime,
@@ -954,6 +980,7 @@ async function renderVariant(
       timePoints,
       dumpPassTimes,
       wallClockEpochMs,
+      warmupSeconds,
     );
     // Per-variant report: the effective property snapshot (so a gate that
     // silently failed to apply is visible), event summary and pass states.
@@ -965,6 +992,7 @@ async function renderVariant(
       audioFixture: appliedAudioFixture ?? "silent",
       captureWallClock: new Date(wallClockEpochMs).toISOString(),
       captureSceneTime: 0,
+      simulationWarmupSeconds: warmupSeconds,
       effectiveUserPropertyValues: runtime.userPropertySnapshot,
       assetResolution: prepared.manifest.assetResolutions ?? [],
       assetRoots: prepared.assetRoots ?? [],
@@ -1007,6 +1035,7 @@ async function captureScene(
   const dumpPasses = options?.dumpPasses === true;
   const sceneId = directory.replaceAll("\\", "/").split("/").filter(Boolean).pop() ?? directory;
   const wallClockEpochMs = captureWallClockEpochForScene(sceneId, options?.wallClockBySceneId);
+  const warmupSeconds = acceptanceWarmupSecondsForScene(sceneId, options);
   const files: string[] = [];
   const prepared = await prepareSceneWallpaper(directory);
   const properties = Object.fromEntries(Object.entries(prepared.projectProperties ?? {}).map(([name, definition]) => [name, definition.value]));
@@ -1030,10 +1059,10 @@ async function captureScene(
     // layers (for example circular text + spin) had incomparable poses.
     await sleep(LEGACY_SETTLE_MS);
     runtime.setPlaying(false);
-    runtime.setCaptureWallClockEpoch(wallClockEpochMs);
+    runtime.setCaptureWallClockEpoch(wallClockEpochMs, warmupSeconds);
     runtime.resetSimulationState();
     runtime.setRenderBackend("legacy-node-pipeline");
-    runtime.renderAtTime(0);
+    runtime.renderAtTime(warmupSeconds);
     const legacyBytes = dataUrlToBytes(canvas.toDataURL("image/png"));
     files.push(await saveArtifact(sceneId, "batch1_legacy.png", legacyBytes));
     onProgress(`${sceneId}: legacy 已捕获`);
@@ -1049,7 +1078,7 @@ async function captureScene(
       graphDumpPrefixes(options?.dumpNodeIds, options?.dumpResourcePrefixes),
       options?.dumpNodeIds,
     );
-    runtime.renderAtTime(0);
+    runtime.renderAtTime(warmupSeconds);
     const graphBytes = dataUrlToBytes(canvas.toDataURL("image/png"));
     files.push(await saveArtifact(sceneId, "batch1_graph.png", graphBytes));
     const status = runtime.graphBackendStatus();
@@ -1066,6 +1095,7 @@ async function captureScene(
       options?.timePoints,
       options?.dumpPassTimes,
       wallClockEpochMs,
+      warmupSeconds,
     );
     const visualGate = summarizeVisualGate(timeSeries);
     const availabilityFailures = resourceAvailabilityFailures(status?.events);
@@ -1098,6 +1128,7 @@ async function captureScene(
           options?.dumpPassTimes,
           options?.audioFixture,
           wallClockEpochMs,
+          warmupSeconds,
         );
         variantSummaries.push({
           suffix: variant.suffix,
@@ -1121,6 +1152,7 @@ async function captureScene(
       // make a repeated t=0 differ merely because the real second advanced.
       captureWallClock: new Date(wallClockEpochMs).toISOString(),
       captureSceneTime: 0,
+      simulationWarmupSeconds: warmupSeconds,
       audioFixture: appliedAudioFixture ?? "silent",
       puppetPlaybackMode: runtime.puppetPlaybackModeSnapshot,
       backend: {

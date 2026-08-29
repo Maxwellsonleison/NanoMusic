@@ -25,6 +25,7 @@ import { FINAL_COMPOSITE_DECODE_CACHE_KEY, injectFinalCompositeSrgbDecode } from
 import type { SceneRenderBackendId } from "./sceneGraphBackend.ts";
 import { wpeAutosizeUvWindow } from "./sceneTextureUv.ts";
 import { sceneImageBlendKind } from "./sceneImageBlend.ts";
+import { WPE_SCENE_IMAGE_BLEND_FRAGMENT_SHADER } from "./sceneShaderProcess.ts";
 
 export type SceneTextureUv = {
   repeat: [number, number];
@@ -784,32 +785,7 @@ export class SceneRuntime {
       uBlendMode: { value: 0 },
     },
     vertexShader: "varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position, 1.0); }",
-    fragmentShader: `
-      varying vec2 vUv;
-      uniform sampler2D uSceneColor;
-      uniform sampler2D uLayerColor;
-      uniform int uBlendMode;
-      vec3 colorBurn(vec3 backdrop, vec3 source) {
-        return max(vec3(0.0), vec3(1.0) - (vec3(1.0) - backdrop) / max(source, vec3(0.000001)));
-      }
-      vec3 colorDodge(vec3 backdrop, vec3 source) {
-        return min(vec3(1.0), backdrop / max(vec3(1.0) - source, vec3(0.000001)));
-      }
-      void main() {
-        vec4 backdrop = texture2D(uSceneColor, vUv);
-        vec4 source = texture2D(uLayerColor, vUv);
-        vec3 blended = source.rgb;
-        if (uBlendMode == 1) blended = min(backdrop.rgb, source.rgb);
-        if (uBlendMode == 2) blended = backdrop.rgb * source.rgb;
-        if (uBlendMode == 3) blended = colorBurn(backdrop.rgb, source.rgb);
-        if (uBlendMode == 6) blended = vec3(1.0) - (vec3(1.0) - backdrop.rgb) * (vec3(1.0) - source.rgb);
-        if (uBlendMode == 7) blended = colorDodge(backdrop.rgb, source.rgb);
-        if (uBlendMode == 31) blended = min(vec3(1.0), backdrop.rgb + source.rgb);
-        float alpha = source.a + backdrop.a * (1.0 - source.a);
-        vec3 premultiplied = blended * source.a + backdrop.rgb * backdrop.a * (1.0 - source.a);
-        gl_FragColor = vec4(alpha > 0.000001 ? premultiplied / alpha : vec3(0.0), alpha);
-      }
-    `,
+    fragmentShader: WPE_SCENE_IMAGE_BLEND_FRAGMENT_SHADER,
     blending: THREE.NoBlending,
     depthTest: false,
     depthWrite: false,
@@ -867,6 +843,10 @@ export class SceneRuntime {
   private puppetPlaybackMode: PuppetPlaybackMode = "full";
   /** Acceptance-only virtual civil clock. Undefined keeps real wall time. */
   private captureWallClockEpochMs: number | undefined;
+  /** Scene-simulation time that corresponds to the capture-relative civil
+   * clock epoch. Native recordings can warm the wallpaper before their first
+   * retained frame, so simulation t=2 may still be capture/civil t=0. */
+  private captureWallClockSceneOriginSeconds = 0;
   private playing = true;
   /**
    * Once the first full composite has been submitted, pausing is a strict
@@ -2351,7 +2331,7 @@ export class SceneRuntime {
       const position = evaluateProperty(node.position, 0, this.userPropertyValues);
       const scale = evaluateProperty(node.scale, 0, this.userPropertyValues);
       const rotation = evaluateProperty(node.rotation, 0, this.userPropertyValues);
-      const anchorOffset = textAnchorOffset(node);
+      const anchorOffset = imageAnchorOffset(node, node.size);
       // Model crop offsets describe source-image/editor bounds. They are not
       // a second scene transform: applying them here shifts separately
       // attached face details away from the Puppet attachment anchor.
@@ -3552,22 +3532,29 @@ export class SceneRuntime {
    * separate from elapsedSeconds: real playback must continue to expose the
    * user's wall clock to clock/date wallpapers.
    */
-  setCaptureWallClockEpoch(epochMilliseconds: number | undefined) {
+  setCaptureWallClockEpoch(epochMilliseconds: number | undefined, sceneOriginSeconds = 0) {
     this.captureWallClockEpochMs = Number.isFinite(epochMilliseconds)
       ? Math.trunc(epochMilliseconds!)
       : undefined;
+    this.captureWallClockSceneOriginSeconds = Number.isFinite(sceneOriginSeconds)
+      ? Math.max(0, sceneOriginSeconds)
+      : 0;
+  }
+
+  private captureRelativeSeconds() {
+    return Math.max(0, this.elapsedSeconds - this.captureWallClockSceneOriginSeconds);
   }
 
   private sceneWallClockMilliseconds() {
     return this.captureWallClockEpochMs === undefined
       ? Date.now()
-      : captureWallClockMilliseconds(this.captureWallClockEpochMs, this.elapsedSeconds);
+      : captureWallClockMilliseconds(this.captureWallClockEpochMs, this.captureRelativeSeconds());
   }
 
   private sceneWallClockDate() {
     return this.captureWallClockEpochMs === undefined
       ? new Date()
-      : captureWallClockDate(this.captureWallClockEpochMs, this.elapsedSeconds);
+      : captureWallClockDate(this.captureWallClockEpochMs, this.captureRelativeSeconds());
   }
 
   /** Captures only legacy SceneColor blend boundaries when explicitly asked
@@ -4429,7 +4416,7 @@ export class SceneRuntime {
         }
       }
       runtimeNode.root.visible = !this.suppressImageLayers && evaluateProperty(node.visible, this.elapsedSeconds, this.userPropertyValues);
-      const anchorOffset = textAnchorOffset(node);
+      const anchorOffset = imageAnchorOffset(node, node.size);
       runtimeNode.root.position.set(position[0] + anchorOffset[0] + offsetX, position[1] + anchorOffset[1] + offsetY, position[2]);
       runtimeNode.root.scale.set(scale[0] * scaleMultiplier, scale[1] * scaleMultiplier, scale[2]);
       runtimeNode.root.rotation.set(
@@ -5329,8 +5316,13 @@ function applyEffectScriptBindings(node: Pick<ImageNodeIR | SolidLayerNodeIR | S
   }
 }
 
-function textAnchorOffset(node: ImageNodeIR): [number, number] {
-  return node.rasterText?.anchor === "topleft" ? [node.size[0] / 2, -node.size[1] / 2] : [0, 0];
+/** Convert Wallpaper Engine's bounds anchor into the centered Three mesh basis. */
+export function imageAnchorOffset(node: Pick<ImageNodeIR, "alignment" | "rasterText">, size: readonly [number, number]): [number, number] {
+  if (node.rasterText?.anchor === "topleft") return [size[0] / 2, -size[1] / 2];
+  const alignment = node.alignment ?? "center";
+  const x = alignment.includes("left") ? size[0] / 2 : alignment.includes("right") ? -size[0] / 2 : 0;
+  const y = alignment.includes("top") ? -size[1] / 2 : alignment.includes("bottom") ? size[1] / 2 : 0;
+  return [x, y];
 }
 
 /**

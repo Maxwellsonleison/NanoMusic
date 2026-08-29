@@ -6,7 +6,11 @@ import path from "node:path";
 import { windowsWorkspaceCaptureCleanupScript, windowsWorkspaceCaptureProcessIdsScript } from "./sceneGraphCaptureProcesses.ts";
 
 type NativeCorpus = {
-  profiles: Array<{ timepoints: number[] }>;
+  profiles: Array<{
+    timepoints: number[];
+    warmupFrames?: number;
+    continuousCapture?: { fps?: number };
+  }>;
   scenes: Array<{ sceneId: string; sourceDirectory: string; baselineMetadata: string }>;
 };
 
@@ -20,7 +24,7 @@ const value = (name: string) => {
 const values = (name: string) => args.flatMap((entry, index) => entry === name && args[index + 1] ? [args[index + 1]!] : []);
 const projectRoot = path.resolve(import.meta.dirname, "..");
 const requestedOutput = value("--out");
-if (!requestedOutput) throw new Error("Usage: npm run scene:graph:capture -- --out <absolute-directory> [--scene <corpus-id> | --directory <absolute-scene-directory>] [--timeout-ms <ms>]");
+if (!requestedOutput) throw new Error("Usage: npm run scene:graph:capture -- --out <absolute-directory> [--scene <corpus-id> | --directory <absolute-scene-directory>] [--dump-node <id>] [--dump-time <seconds>] [--timeout-ms <ms>]");
 const outputRoot = path.resolve(requestedOutput);
 if (!path.isAbsolute(requestedOutput)) throw new Error("--out must be an absolute directory");
 const protectedRoot = path.resolve(projectRoot, "tests", ".scene-acceptance");
@@ -63,8 +67,37 @@ const wallClockEntries = await Promise.all(scenes.map(async (scene) => {
     return undefined;
   }
 }));
+const profile = corpus.profiles[0];
+const warmupFrameEntries = await Promise.all(scenes.map(async (scene) => {
+  if (!scene.baselineMetadata) return [scene.sceneId, 0] as const;
+  try {
+    const metadata = JSON.parse(await readFile(path.join(projectRoot, "tests", "scene-native-baselines", scene.baselineMetadata), "utf8")) as {
+      animationVariability?: { random?: unknown; eventDriven?: unknown };
+    };
+    // Discarded recorder frames do not identify a reproducible simulation
+    // epoch for stochastic or event-triggered layers. Only deterministic
+    // timelines can replay this pre-roll without inventing an unrecorded
+    // random/event phase.
+    const deterministic = metadata.animationVariability?.random === "absent"
+      && metadata.animationVariability?.eventDriven === "absent";
+    return [scene.sceneId, deterministic ? profile?.warmupFrames ?? 0 : 0] as const;
+  } catch {
+    return [scene.sceneId, 0] as const;
+  }
+}));
+const dumpNodeIds = values("--dump-node");
+const dumpPassTimes = values("--dump-time").map(Number);
+if (dumpPassTimes.some((time) => !Number.isFinite(time) || time < 0)) {
+  throw new Error("--dump-time values must be finite non-negative seconds");
+}
 const options = {
-  timePoints: corpus.profiles[0]?.timepoints ?? [0, 1, 5, 10],
+  timePoints: profile?.timepoints ?? [0, 1, 5, 10],
+  warmupFrames: profile?.warmupFrames ?? 0,
+  warmupFramesBySceneId: Object.fromEntries(warmupFrameEntries),
+  captureFps: profile?.continuousCapture?.fps ?? 60,
+  dumpPasses: dumpNodeIds.length > 0,
+  dumpNodeIds,
+  dumpPassTimes: dumpPassTimes.length > 0 ? dumpPassTimes : undefined,
   wallClockBySceneId: Object.fromEntries(wallClockEntries.filter((entry): entry is readonly [string, string] => entry !== undefined)),
 };
 const timeoutMs = Math.max(60_000, Number(value("--timeout-ms") ?? 20 * 60_000));

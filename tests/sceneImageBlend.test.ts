@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { evaluateSceneImageBlend, sceneImageBlendKind } from "../src/lib/scene/sceneImageBlend.ts";
+import { evaluateSceneImageBlend, evaluateSceneImageBlendInLinearScene, sceneImageBlendKind } from "../src/lib/scene/sceneImageBlend.ts";
 
 test("maps the complete official common_blending imageblending ABI", () => {
   assert.equal(sceneImageBlendKind(1), "darken");
@@ -42,4 +42,13 @@ test("multiply CPU reference matches the SceneColor shader equation", () => {
     evaluateSceneImageBlend("multiply", [0.5, 0.25, 1], [0.4, 0.8, 0.25]),
     [0.2, 0.2, 0.25],
   );
+});
+
+test("image-level Color Burn is evaluated in display-encoded SceneColor space", () => {
+  const linearBackdrop = 0.8;
+  const linearSource = 0.031896;
+  const rawLinear = evaluateSceneImageBlend("color-burn", [linearBackdrop, linearBackdrop, linearBackdrop], [linearSource, linearSource, linearSource]);
+  const displayReferred = evaluateSceneImageBlendInLinearScene("color-burn", [linearBackdrop, linearBackdrop, linearBackdrop], [linearSource, linearSource, linearSource]);
+  assert.deepEqual(rawLinear, [0, 0, 0]);
+  assert.ok(displayReferred.every((channel) => channel > 0.2 && channel < 0.3));
 });

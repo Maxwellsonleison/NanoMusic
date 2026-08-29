@@ -7,6 +7,7 @@ import {
   captureWallClockMilliseconds,
   DEFAULT_ACCEPTANCE_WALL_CLOCK_EPOCH_MS,
 } from "../src/lib/scene/sceneCaptureClock.ts";
+import { acceptanceWarmupSeconds, acceptanceWarmupSecondsForScene } from "../src/lib/scene/acceptanceCapture.ts";
 
 test("acceptance wall clock is stable at t=0 and advances only with requested scene time", () => {
   assert.equal(captureWallClockMilliseconds(DEFAULT_ACCEPTANCE_WALL_CLOCK_EPOCH_MS, 0), DEFAULT_ACCEPTANCE_WALL_CLOCK_EPOCH_MS);
@@ -29,4 +30,17 @@ test("Native comparison can replay each scene's recorded civil-clock epoch", () 
 test("acceptance wall clock clamps invalid scene times without consulting Date.now", () => {
   assert.equal(captureWallClockMilliseconds(DEFAULT_ACCEPTANCE_WALL_CLOCK_EPOCH_MS, -1), DEFAULT_ACCEPTANCE_WALL_CLOCK_EPOCH_MS);
   assert.equal(captureWallClockMilliseconds(DEFAULT_ACCEPTANCE_WALL_CLOCK_EPOCH_MS, Number.NaN), DEFAULT_ACCEPTANCE_WALL_CLOCK_EPOCH_MS);
+});
+
+test("Native warmup metadata converts discarded frames into simulation time", () => {
+  assert.equal(acceptanceWarmupSeconds({ warmupFrames: 120, captureFps: 60 }), 2);
+  assert.equal(acceptanceWarmupSeconds({ warmupFrames: 120, captureFps: 0 }), 0);
+  assert.equal(acceptanceWarmupSeconds({ warmupFrames: -1, captureFps: 60 }), 0);
+});
+
+test("corpus capture can suppress unreplayable stochastic pre-roll per scene", () => {
+  const options = { warmupFrames: 120, warmupFramesBySceneId: { stochastic: 0, deterministic: 180 }, captureFps: 60 };
+  assert.equal(acceptanceWarmupSecondsForScene("stochastic", options), 0);
+  assert.equal(acceptanceWarmupSecondsForScene("deterministic", options), 3);
+  assert.equal(acceptanceWarmupSecondsForScene("unlisted", options), 2);
 });

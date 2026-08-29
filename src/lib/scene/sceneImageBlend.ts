@@ -122,3 +122,28 @@ export function evaluateSceneImageBlend(kind: SceneImageBlendKind, backdrop: Col
   if (alpha === 1) return blended;
   return combine(backdrop, blended, (a, b) => mix(a, b, alpha));
 }
+
+const encodeSrgbChannel = (value: number) => {
+  const linear = Math.max(0, value);
+  return linear <= 0.0031308 ? linear * 12.92 : 1.055 * linear ** (1 / 2.4) - 0.055;
+};
+const decodeSrgbChannel = (value: number) => {
+  const encoded = Math.max(0, value);
+  return encoded <= 0.04045 ? encoded / 12.92 : ((encoded + 0.055) / 1.055) ** 2.4;
+};
+
+/** CPU mirror of the SceneColor boundary used by both runtime backends. */
+export function evaluateSceneImageBlendInLinearScene(
+  kind: SceneImageBlendKind,
+  backdropLinear: Color,
+  sourceLinear: Color,
+  opacity = 1,
+): MutableColor {
+  const encoded = evaluateSceneImageBlend(
+    kind,
+    map(backdropLinear, encodeSrgbChannel),
+    map(sourceLinear, encodeSrgbChannel),
+    opacity,
+  );
+  return map(encoded, decodeSrgbChannel);
+}

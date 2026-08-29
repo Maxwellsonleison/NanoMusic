@@ -215,6 +215,8 @@ export type ImageNodeIR = {
   color: RuntimeProperty<[number, number, number]>;
   brightness: RuntimeProperty<number>;
   size: [number, number];
+  /** Which point of the authored image bounds is placed at `position`. */
+  alignment?: "center" | "left" | "right" | "top" | "bottom" | "topleft" | "topright" | "bottomleft" | "bottomright";
   zIndex: number;
   textureId: string;
   blendMode: "normal" | "translucent" | "additive" | "screen";
@@ -2687,6 +2689,11 @@ export function parseSceneIr(
       diagnostics.push({ code: "NodeEffectFallback", severity: "warning", nodeId: id, message: `节点 ${name ?? id} 将仅渲染基础图片层。` });
     }
     const fit = String(object.fit ?? object.fillmode ?? "stretch").toLowerCase();
+    const alignmentValue = String(object.alignment ?? "center").toLowerCase();
+    const alignment = ([
+      "center", "left", "right", "top", "bottom",
+      "topleft", "topright", "bottomleft", "bottomright",
+    ] as const).find((candidate) => candidate === alignmentValue) ?? "center";
     return {
       kind: "image",
       id,
@@ -2701,6 +2708,7 @@ export function parseSceneIr(
       color: runtimeProperty(object.color, [1, 1, 1], vec3),
       brightness: runtimeProperty(object.brightness, 1, (value, fallback) => finite(value, fallback)),
       size,
+      alignment,
       zIndex: index,
       textureId,
       blendMode,

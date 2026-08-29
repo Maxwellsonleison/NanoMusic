@@ -247,6 +247,43 @@ vec3 ContrastSaturationBrightness(vec3 color, float brt, float sat, float con) {
 #endif
 `;
 
+/**
+ * Wallpaper Engine's image-level effectpassthrough operates on display-
+ * encoded SceneColor values. NanoMusic keeps graph FBOs in a linear working
+ * space, so this shared boundary encodes both inputs for ApplyBlending and
+ * decodes its result before returning to the scene accumulator. Keeping one
+ * shader for Legacy and Graph prevents the two migration paths from drifting
+ * in either blend-mode coverage or colour-space semantics.
+ */
+export const WPE_SCENE_IMAGE_BLEND_FRAGMENT_SHADER = `
+  ${WPE_COMMON_BLENDING_H}
+  varying vec2 vUv;
+  uniform sampler2D uSceneColor;
+  uniform sampler2D uLayerColor;
+  uniform int uBlendMode;
+  vec3 wpeSceneEncodeSrgb(vec3 color) {
+    color = max(color, vec3(0.0));
+    return mix(color * 12.92, 1.055 * pow(color, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, color));
+  }
+  vec3 wpeSceneDecodeSrgb(vec3 color) {
+    color = max(color, vec3(0.0));
+    return mix(color / 12.92, pow((color + 0.055) / 1.055, vec3(2.4)), step(0.04045, color));
+  }
+  void main() {
+    vec4 backdrop = texture2D(uSceneColor, vUv);
+    vec4 source = texture2D(uLayerColor, vUv);
+    vec3 encoded = ApplyBlending(
+      uBlendMode,
+      wpeSceneEncodeSrgb(backdrop.rgb),
+      wpeSceneEncodeSrgb(source.rgb),
+      source.a
+    );
+    // Exact effectpassthrough alpha ABI: the SceneColor alpha survives and
+    // source alpha is ApplyBlending's opacity rather than source-over alpha.
+    gl_FragColor = vec4(wpeSceneDecodeSrgb(encoded), backdrop.a);
+  }
+`;
+
 const WPE_COMMON_BLUR_H = `
 ${WPE_COMMON_H}
 #ifndef WPE_COMMON_BLUR_H
