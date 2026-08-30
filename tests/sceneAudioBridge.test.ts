@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { constantSceneAudioFrame, evaluateWpeAudioConstant, SceneAudioBridge, silentSceneAudioFrame, wpeAudioConstantKind, wpeAudioSpectrum } from "../src/lib/scene/sceneAudioBridge.ts";
+import { constantSceneAudioFrame, evaluateWpeAudioConstant, musicSceneAudioFrame, SceneAudioBridge, silentSceneAudioFrame, wpeAudioConstantKind, wpeAudioSpectrum } from "../src/lib/scene/sceneAudioBridge.ts";
 import type { AnalysisFrame } from "../src/types.ts";
 
 function analysis(fill: (frequency: Uint8Array) => void): AnalysisFrame {
@@ -82,6 +82,18 @@ test("creates a stable non-silent frame for deterministic audio-gated acceptance
   assert.equal(frame.beat, 0);
 });
 
+test("creates deterministic music-shaped acceptance input with stereo frequency detail", () => {
+  const first = musicSceneAudioFrame(0.85);
+  const second = musicSceneAudioFrame(0.85);
+  assert.deepEqual(first.left, second.left);
+  assert.deepEqual(first.right, second.right);
+  assert.ok(first.left.some((value, index) => index > 0 && Math.abs(value - first.left[index - 1]!) > 0.02));
+  assert.ok(first.left.some((value, index) => Math.abs(value - first.right[index]!) > 0.01));
+  for (const value of [...first.left, ...first.right, first.energy, first.beat]) {
+    assert.ok(Number.isFinite(value) && value >= 0 && value <= 1);
+  }
+});
+
 test("interprets only audited audio gate and response scripts", () => {
   const gate = {
     value: 0.4,
@@ -98,6 +110,30 @@ test("interprets only audited audio gate and response scripts", () => {
   assert.equal(wpeAudioConstantKind({ script: "engine.registerAudioBuffers(16); return arbitraryPackageCode();" }), undefined);
   const silent = silentSceneAudioFrame();
   assert.equal(evaluateWpeAudioConstant(gate, 0.4, silent, {}, 0, {}), 0);
-  silent.left[2] = silent.right[2] = 1;
+  silent.left.fill(1, 0, 4);
+  silent.right.fill(1, 0, 4);
   assert.ok((evaluateWpeAudioConstant(response, 2, silent, {}, 0, {}) ?? 0) > 2.5);
+});
+
+test("evaluates local-constant audio responses used by Workshop effect controls", () => {
+  const response = {
+    value: 1,
+    script: `
+      let frequencyResolution = 64;
+      let sourceFrequency = 1;
+      let smoothingRate = 16;
+      let minimumValue = 0;
+      let maximumValue = 2;
+      let audioBuffer = engine.registerAudioBuffers(frequencyResolution);
+      var smoothValue = 0;
+      const valueDelta = maximumValue - minimumValue;
+      export function update() { let audioDelta = audioBuffer.average[sourceFrequency] - smoothValue; return initialValue * (smoothValue * valueDelta + minimumValue); }
+    `,
+  };
+  assert.equal(wpeAudioConstantKind(response), "response");
+  assert.equal(evaluateWpeAudioConstant(response, 1, silentSceneAudioFrame(), {}, 0, {}), 0);
+  const audio = silentSceneAudioFrame();
+  audio.left[1] = audio.right[1] = 0.75;
+  const value = evaluateWpeAudioConstant(response, 1, audio, {}, 0, {});
+  assert.ok(value !== undefined && value > 0 && value < 2);
 });

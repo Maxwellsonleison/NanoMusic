@@ -125,6 +125,31 @@ test("recognizes clocks that use a ScriptProperty delimiter instead of a string 
   assert.equal(binding && evaluateDynamicText(binding, new Date(2026, 7, 30, 15, 9)), "03:09");
 });
 
+test("maps combined VHS clock and calendar scripts without executing package code", () => {
+  const binding = recognizeDynamicTextBinding(`
+    export function update(value) {
+      let ent = "\\n";
+      let time = new Date();
+      let months = ['Jan.', 'Feb.', 'Mar.', 'Apr.', 'May.', 'Jun.', 'Jul.', 'Aug.', 'Sep.', 'Oct.', 'Nov.', 'Dec.'];
+      var hours = time.getHours();
+      if (!scriptProperties.use24hFormat) { var meridiem = hours < 12 ? 'AM' : 'PM'; hours %= 12; if (hours == 0) hours = 12; }
+      hours = ("00" + hours).slice(-2);
+      let minutes = ("00" + time.getMinutes()).slice(-2);
+      value = meridiem + " " + hours + scriptProperties.delimiter + minutes + ent + months[time.getMonth()] + " " + time.getDate() + " " + time.getFullYear();
+      return value;
+    }
+  `, { use24hFormat: { value: false }, delimiter: ":" });
+  assert.deepEqual(binding, {
+    kind: "clock-calendar",
+    use24Hour: false,
+    delimiter: ":",
+    leadingZero: true,
+    monthStyle: "short-dot",
+    refreshMs: 60_000,
+  });
+  assert.equal(binding && evaluateDynamicText(binding, new Date(2026, 7, 30, 15, 6)), "PM 03:06\nAug. 30 2026");
+});
+
 test("maps vertical date and Chinese weekday scripts to declarative bindings", () => {
   const verticalDate = recognizeDynamicTextBinding(`
     export function update(value) {

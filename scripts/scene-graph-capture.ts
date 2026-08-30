@@ -25,7 +25,7 @@ const value = (name: string) => {
 const values = (name: string) => args.flatMap((entry, index) => entry === name && args[index + 1] ? [args[index + 1]!] : []);
 const projectRoot = path.resolve(import.meta.dirname, "..");
 const requestedOutput = value("--out");
-if (!requestedOutput) throw new Error("Usage: npm run scene:graph:capture -- --out <absolute-directory> [--scene <corpus-id> | --directory <absolute-scene-directory>] [--audio-level <0..1>] [--user-property <name=value>] [--wall-clock <ISO>] [--timepoint <seconds>] [--dump-node <id>] [--dump-time <seconds>] [--timeout-ms <ms>]");
+if (!requestedOutput) throw new Error("Usage: npm run scene:graph:capture -- --out <absolute-directory> [--scene <corpus-id> | --directory <absolute-scene-directory>] [--audio-level <0..1>] [--audio-profile <flat|music>] [--user-property <name=value>] [--wall-clock <ISO>] [--timepoint <seconds>] [--dump-node <id>] [--dump-time <seconds>] [--timeout-ms <ms>]");
 const outputRoot = path.resolve(requestedOutput);
 if (!path.isAbsolute(requestedOutput)) throw new Error("--out must be an absolute directory");
 const protectedRoot = path.resolve(projectRoot, "tests", ".scene-acceptance");
@@ -100,6 +100,10 @@ const audioLevel = requestedAudioLevel === undefined ? undefined : Number(reques
 if (audioLevel !== undefined && (!Number.isFinite(audioLevel) || audioLevel < 0 || audioLevel > 1)) {
   throw new Error("--audio-level must be a finite value in the range 0..1");
 }
+const requestedAudioProfile = value("--audio-profile");
+if (requestedAudioProfile !== undefined && requestedAudioProfile !== "flat" && requestedAudioProfile !== "music") {
+  throw new Error("--audio-profile must be flat or music");
+}
 const userPropertyOverrides = parseUserPropertyAssignments(values("--user-property"));
 const requestedWallClock = value("--wall-clock");
 const wallClockOverride = requestedWallClock === undefined ? undefined : parseWallClockEpoch(requestedWallClock);
@@ -111,7 +115,9 @@ const options = {
   dumpPasses: dumpNodeIds.length > 0,
   dumpNodeIds,
   dumpPassTimes: dumpPassTimes.length > 0 ? dumpPassTimes : undefined,
-  audioFixture: audioLevel === undefined ? undefined : { level: audioLevel },
+  audioFixture: audioLevel === undefined && requestedAudioProfile === undefined
+    ? undefined
+    : { level: audioLevel ?? (requestedAudioProfile === "music" ? 0.85 : 0.5), profile: requestedAudioProfile ?? "flat" },
   userPropertyOverrides,
   wallClockBySceneId: Object.fromEntries(scenes.map((scene) => [
     scene.sceneId,

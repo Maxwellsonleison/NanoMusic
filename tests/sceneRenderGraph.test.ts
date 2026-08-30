@@ -3,8 +3,8 @@ import test from "node:test";
 
 import { parseSceneIr } from "../src/lib/scene/sceneIr.ts";
 import { compileRenderGraph, samplerIndex } from "../src/lib/scene/sceneRenderGraph.ts";
-import { baseTextureNeedsNodeLocalRaster, builtinWpeSamplerDefault, genericImage4DirectLights, genericImageLightingProfile, isEmbeddedAudioMutedScript, wpeEffectQuadPointToThreeUv, wpeSamplerDefaultTexturePath, wpeTextureResolution } from "../src/lib/scene/sceneGraphBackend.ts";
-import { wpeAutosizeUvWindow } from "../src/lib/scene/sceneTextureUv.ts";
+import { baseTextureNeedsNodeLocalRaster, builtinWpeSamplerDefault, genericImage4DirectLights, genericImageLightingProfile, isEmbeddedAudioMutedScript, shouldBootstrapPersistentEffectRead, wpeAuxiliarySamplerRepeats, wpeEffectQuadPointToThreeUv, wpeSamplerDefaultTexturePath, wpeTexelSize, wpeTextureResolution } from "../src/lib/scene/sceneGraphBackend.ts";
+import { resolveWpeBaseTextureUvWindow, wpeAutosizeUvWindow } from "../src/lib/scene/sceneTextureUv.ts";
 
 const manifest = {
   assets: [{ path: "materials/base.tex", texture: { width: 320, height: 180, channelLayout: "rgba", colorSpace: "srgb", alphaMode: "straight" } }],
@@ -31,6 +31,27 @@ test("promotes shader sampler defaults to confined Engine material paths", () =>
   assert.equal(wpeSamplerDefaultTexturePath("materials/gradient/gradient_ferro_fluid.tex"), "materials/gradient/gradient_ferro_fluid.tex");
   assert.equal(wpeSamplerDefaultTexturePath("../outside"), undefined);
   assert.equal(wpeSamplerDefaultTexturePath("C:/outside"), undefined);
+});
+
+test("bootstraps an unread unique effect framebuffer from the current effect image", () => {
+  assert.equal(shouldBootstrapPersistentEffectRead("node:effect:history", false, true), true);
+  assert.equal(shouldBootstrapPersistentEffectRead("node:effect:history", true, true), false);
+  assert.equal(shouldBootstrapPersistentEffectRead(undefined, false, true), false);
+  assert.equal(shouldBootstrapPersistentEffectRead("node:effect:history", false, false), false);
+});
+
+test("supplies the reciprocal WPE render-target texel size", () => {
+  assert.deepEqual(wpeTexelSize(1920, 1080), [1 / 1920, 1 / 1080]);
+  assert.deepEqual(wpeTexelSize(0, -1), [1, 1]);
+});
+
+test("repeats tiled WPE effect auxiliaries while clamping bounded data maps", () => {
+  assert.equal(wpeAuxiliarySamplerRepeats("water-flow", "g_Texture2"), true, "phase tile repeats past UV 1");
+  assert.equal(wpeAuxiliarySamplerRepeats("water-flow", "effect1:pass0[2]"), true, "authored bracket slots use the same sampler ABI");
+  assert.equal(wpeAuxiliarySamplerRepeats("water-flow", "g_Texture1", "flowmask"), false);
+  assert.equal(wpeAuxiliarySamplerRepeats("wpe-shader", "g_Texture1", "opacitymask"), false);
+  assert.equal(wpeAuxiliarySamplerRepeats("base-texture", "g_Texture1"), false);
+  assert.equal(wpeAuxiliarySamplerRepeats("lut-color-grade", "g_Texture2"), false);
 });
 
 test("compiles base, effect and final passes into a resource graph with temporary allocations", () => {
@@ -590,6 +611,21 @@ test("keeps a cropped autosized attachment node-local through opacity and mask b
   assert.equal(graph.passes.some((pass) => pass.nodeId === "eye" && pass.kind === "puppet-raster"), false, "the attachment relation does not turn an ordinary eye raster into a Puppet mesh");
 });
 
+test("recovers a compiled autosize window when an effect fallback exposes identity runtime UVs", () => {
+  assert.deepEqual(
+    resolveWpeBaseTextureUvWindow([1, 1], [0, 0], [3840 / 4096, 2160 / 4096]),
+    {
+      scale: [3840 / 4096, 2160 / 4096],
+      offset: [0, 1 - 2160 / 4096],
+    },
+  );
+  assert.deepEqual(
+    resolveWpeBaseTextureUvWindow([0.25, 0.5], [0.5, 0.25], [0.9, 0.8]),
+    { scale: [0.25, 0.5], offset: [0.5, 0.25] },
+    "sequence/scroll runtime UVs take precedence over the static autosize declaration",
+  );
+});
+
 test("routes only the verified Spin permutation through the unified graph", () => {
   const spinManifest = structuredClone(manifest) as any;
   spinManifest.dependencies.materials.push({
@@ -930,6 +966,73 @@ test("compiles authored effect FBO routing with immutable previous and versioned
     [1, 2],
   );
   assert.equal(graph.diagnostics.some((diagnostic) => diagnostic.code === "RenderGraphInputMissing"), false);
+});
+
+test("maps an authored unique framebuffer read-before-write to persistent SSA resources", () => {
+  const effectMaterials = ["accumulation", "combine"].map((name) => ({
+    path: `materials/effects/history-${name}.json`,
+    blendMode: "normal",
+    textures: [],
+    shaders: [
+      { path: `shaders/effects/history-${name}.vert`, source: "package", role: "ignorable-effect" },
+      { path: `shaders/effects/history-${name}.frag`, source: "package", role: "ignorable-effect" },
+    ],
+    passes: [{ index: 0, shader: `effects/history-${name}`, blendMode: "normal", textures: [], combos: {}, constants: {} }],
+    referencedByNodes: ["base"],
+  }));
+  const effectManifest = {
+    ...manifest,
+    dependencies: {
+      ...manifest.dependencies,
+      materials: [...manifest.dependencies.materials, ...effectMaterials],
+      effects: [{
+        path: "effects/history/effect.json",
+        framebuffers: [
+          { name: "_history", scale: 1, format: "rgba8888", unique: true },
+          { name: "_current", scale: 1, format: "rgba8888" },
+        ],
+        passes: [
+          {
+            index: 0,
+            material: "materials/effects/history-accumulation.json",
+            target: "_current",
+            compose: false,
+            binds: [{ index: 0, name: "previous" }, { index: 1, name: "_history" }],
+          },
+          { index: 1, command: "copy", source: "_current", target: "_history", compose: false, binds: [] },
+          {
+            index: 2,
+            material: "materials/effects/history-combine.json",
+            compose: false,
+            binds: [{ index: 0, name: "_current" }],
+          },
+        ],
+        dependencies: [],
+      }],
+      nodes: [{
+        ...manifest.dependencies.nodes[0],
+        materials: ["materials/base.json", ...effectMaterials.map((material) => material.path)],
+        effects: [{ index: 0, file: "effects/history/effect.json", passes: [] }],
+      }],
+    },
+  } as never;
+  const scene = parseSceneIr({
+    general: { orthogonalprojection: { width: 320, height: 180 } },
+    objects: [{ id: "base", image: "models/base.json", size: "320 180" }],
+  }, effectManifest);
+  const graph = compileRenderGraph(scene, effectManifest);
+  const history = graph.resources.filter((resource) => resource.logicalName === "_history");
+  assert.deepEqual(history.map((resource) => resource.version), [0, 1]);
+  assert.deepEqual(history.map((resource) => resource.kind), ["external-texture", "target"]);
+  assert.equal(history[0]?.persistenceKey, "base:0:_history");
+  assert.equal(history[1]?.persistenceKey, history[0]?.persistenceKey);
+  assert.equal(history[0]?.allocation, undefined);
+  assert.equal(history[1]?.allocation, undefined, "persistent history must never alias a transient render-target slot");
+  const accumulation = graph.passes.find((pass) => pass.effectPassIndex === 0);
+  const copy = graph.passes.find((pass) => pass.effectPassIndex === 1);
+  assert.equal(accumulation?.binds?.[1]?.resourceId, history[0]?.id);
+  assert.equal(copy?.output, history[1]?.id);
+  assert.equal(graph.diagnostics.some((diagnostic) => diagnostic.code === "RenderGraphEffectTargetReadBeforeWrite"), false);
 });
 
 test("admits exactly resolved engine-owned shader stages through the generic WPE path", () => {

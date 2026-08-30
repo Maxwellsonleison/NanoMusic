@@ -155,8 +155,10 @@ export type PuppetAnimationLayerIR = {
 };
 export type ParticlePresetIR = {
   renderer: { kind: "sprite" } | { kind: "sprite-trail"; length: number; minLength: number; maxLength: number };
-  /** `renderer` is optional in WE presets; its engine default is a sprite. */
-  rendererSource: "authored" | "engine-default";
+  /** `renderer` is optional in WE presets; its engine default is a sprite.
+   * An explicitly empty renderer plus children is a transform/lifecycle
+   * controller and must not draw the parent material. */
+  rendererSource: "authored" | "engine-default" | "controller-only";
   rate: number;
   maxCount: number;
   lifetime: [number, number];
@@ -171,6 +173,10 @@ export type ParticlePresetIR = {
   /** Axis scale of a SphereRandom emission domain (WE `directions`). */
   emitterDirections: [number, number, number];
   emitterShape: "sphere" | "box";
+  /** Bounded approximation of WPE particle module audio-processing mode 3.
+   * It remaps the selected player-spectrum window into an emission-rate
+   * multiplier; module-local audio modifiers remain separately inventoried. */
+  audioEmission?: { mode: 3; bounds: [number, number]; frequency: [number, number] };
   emitterBox: [[number, number, number], [number, number, number]];
   gravity: [number, number, number];
   drag: number;
@@ -1762,7 +1768,12 @@ function particlePreset(source: unknown): ParticlePresetIR | undefined {
   // explicitly authored-but-unknown renderer: that would silently turn an
   // unsupported ribbon/mesh renderer into a wrong quad system.
   const rendererEntries = Array.isArray(source.renderer) ? source.renderer.filter(isRecord) : [];
-  const rendererSource = renderer ? "authored" as const : rendererEntries.length === 0 ? "engine-default" as const : undefined;
+  const childEntries = Array.isArray(source.children) ? source.children.filter(isRecord) : [];
+  const rendererSource = renderer
+    ? "authored" as const
+    : rendererEntries.length === 0 && childEntries.length > 0
+      ? "controller-only" as const
+      : rendererEntries.length === 0 ? "engine-default" as const : undefined;
   if (!rendererSource || !emitter) return undefined;
   const lifetime = namedRecord(source.initializer, "lifetimerandom");
   const size = namedRecord(source.initializer, "sizerandom");
@@ -1808,6 +1819,12 @@ function particlePreset(source: unknown): ParticlePresetIR | undefined {
     ...(velocityTurbulence ? ["turbulence"] : []),
   ];
   const emitterDistance = boundedPair(emitter.distancemin, emitter.distancemax, [0, 100], 0, 20_000);
+  const audioMode = Math.floor(finite(emitter.audioprocessingmode, 0));
+  const audioBounds = vec2(emitter.audioprocessingbounds, [0, 1]);
+  const audioFrequency: [number, number] = [
+    Math.min(1, Math.max(0, finite(emitter.audioprocessingfrequencystart, 0))),
+    Math.min(1, Math.max(0, finite(emitter.audioprocessingfrequencyend, 1))),
+  ];
   const lifetimeRange = boundedPair(lifetime?.min, lifetime?.max, [4, 8], 0.1, 120);
   const sizeRange = boundedPair(size?.min, size?.max, [4, 12], 0.25, 512);
   const velocityMin = velocity?.min ?? remappedVelocity?.outputrangemin;
@@ -1843,6 +1860,13 @@ function particlePreset(source: unknown): ParticlePresetIR | undefined {
     // symmetric random domain and are normalized to their magnitude.
     emitterDirections: boundedVec3(emitter.directions, [1, 1, 1], 4).map((value) => Math.abs(value)) as [number, number, number],
     emitterShape: boxEmitter ? "box" : "sphere",
+    ...(audioMode === 3 ? {
+      audioEmission: {
+        mode: 3 as const,
+        bounds: [Math.min(1, Math.max(0, audioBounds[0])), Math.min(1, Math.max(0, audioBounds[1]))] as [number, number],
+        frequency: audioFrequency,
+      },
+    } : {}),
     emitterBox: [
       boundedVec3(boxEmitter?.min ?? boxEmitter?.boxmin, boxDistance.map((value) => value === 0 ? 0 : -Math.abs(value)) as [number, number, number], 20_000),
       boundedVec3(boxEmitter?.max ?? boxEmitter?.boxmax, [Math.abs(boxDistance[0]), Math.abs(boxDistance[1]), Math.abs(boxDistance[2])], 20_000),
@@ -2115,8 +2139,26 @@ function isGraphExecutableSinglePassBaseMaterial(
   if (pass.textures[0]?.slot.toLocaleLowerCase() !== "pass0[0]") return false;
   const executable = (shader: SceneManifest["dependencies"]["materials"][number]["shaders"][number]) => shader.source === "package"
     || (shader.source === "external" && typeof shader.resolvedPath === "string" && shader.resolvedPath.length > 0);
-  return material.shaders.some((shader) => executable(shader) && /\.vert$/i.test(shader.path))
-    && material.shaders.some((shader) => executable(shader) && /\.frag$/i.test(shader.path));
+  return (material.shaders?.some((shader) => executable(shader) && /\.vert$/i.test(shader.path)) ?? false)
+    && (material.shaders?.some((shader) => executable(shader) && /\.frag$/i.test(shader.path)) ?? false);
+}
+
+/**
+ * Effect materials use the same generic WPE program executor as custom base
+ * materials, but their samplers and temporary targets are supplied by the
+ * effect definition rather than by the material's own texture list.  Do not
+ * apply the single-sampler base-material topology gate to them.  Requiring a
+ * complete executable stage pair keeps unresolved Engine shaders isolated and
+ * mirrors the render-graph compiler's packageShaderPaths admission contract.
+ */
+function isGraphExecutableEffectMaterial(
+  material: SceneManifest["dependencies"]["materials"][number] | undefined,
+) {
+  if (!material || !material.passes?.length) return false;
+  const executable = (shader: SceneManifest["dependencies"]["materials"][number]["shaders"][number]) => shader.source === "package"
+    || (shader.source === "external" && typeof shader.resolvedPath === "string" && shader.resolvedPath.length > 0);
+  return (material.shaders?.some((shader) => executable(shader) && /\.vert$/i.test(shader.path)) ?? false)
+    && (material.shaders?.some((shader) => executable(shader) && /\.frag$/i.test(shader.path)) ?? false);
 }
 
 /**
@@ -2193,28 +2235,32 @@ function requiredNodeShaderFailure(
 ) {
   const normalizePath = (value: string) => value.replaceAll("\\", "/").replace(/^\/+/, "").toLocaleLowerCase();
   const effectMaterialSafety = new Map<string, boolean[]>();
+  const executableEffectMaterials = new Set<string>();
   for (const instance of dependency?.effects ?? []) {
     const definition = effectDefinitions.find((candidate) => normalizePath(candidate.path) === normalizePath(instance.file));
-    if (!definition || definition.passes.length !== 1) continue;
-    const effectPass = definition.passes[0];
-    const materialPath = effectPass?.material;
-    if (!materialPath) continue;
-    const material = materialByPath.get(normalizePath(materialPath));
-    // R1 permits bypassing an unknown effect only after proving that it is an
-    // optional, single-input transform.  This topology has no named target,
-    // framebuffer bind, SceneColor compose, or copy command: dropping it
-    // therefore preserves the last verified node-local image.  It never
-    // authorizes drawing one of the effect material's samplers.
-    const safeSingleInputBypass = Boolean(material)
-      && material!.passes?.length === 1
-      && !effectPass.target
-      && !effectPass.compose
-      && !effectPass.command
-      && effectPass.binds.length === 0;
-    const normalizedMaterial = normalizePath(materialPath);
-    const safety = effectMaterialSafety.get(normalizedMaterial) ?? [];
-    safety.push(safeSingleInputBypass);
-    effectMaterialSafety.set(normalizedMaterial, safety);
+    if (!definition) continue;
+    for (const effectPass of definition.passes) {
+      const materialPath = effectPass.material;
+      if (!materialPath) continue;
+      const normalizedMaterial = normalizePath(materialPath);
+      const material = materialByPath.get(normalizedMaterial);
+      if (isGraphExecutableEffectMaterial(material)) executableEffectMaterials.add(normalizedMaterial);
+      // R1 permits bypassing an unknown effect only after proving that it is an
+      // optional, single-input transform.  This topology has no named target,
+      // framebuffer bind, SceneColor compose, or copy command: dropping it
+      // therefore preserves the last verified node-local image.  It never
+      // authorizes drawing one of the effect material's samplers.
+      const safeSingleInputBypass = definition.passes.length === 1
+        && Boolean(material)
+        && material!.passes?.length === 1
+        && !effectPass.target
+        && !effectPass.compose
+        && !effectPass.command
+        && effectPass.binds.length === 0;
+      const safety = effectMaterialSafety.get(normalizedMaterial) ?? [];
+      safety.push(safeSingleInputBypass);
+      effectMaterialSafety.set(normalizedMaterial, safety);
+    }
   }
   for (const materialPath of dependency?.materials ?? []) {
     const material = materialByPath.get(materialPath.toLocaleLowerCase());
@@ -2224,6 +2270,12 @@ function requiredNodeShaderFailure(
     // not make the node depend on an unimplemented arbitrary shader.
     if (shader && (isCanonicalGenericImageBaseMaterial(material, material?.passes?.[0])
       || isGraphExecutableSinglePassBaseMaterial(material))) continue;
+    // Material paths are not a reliable effect discriminator: Workshop
+    // packages commonly store effect materials below materials/workshop/...
+    // while the corresponding effect program lives below effects/workshop/....
+    // The exact manifest edge is authoritative and prevents those materials
+    // from being mistaken for additional required base surfaces.
+    if (shader && executableEffectMaterials.has(normalizePath(materialPath))) continue;
     const safety = effectMaterialSafety.get(normalizePath(materialPath));
     if (shader && safety?.length && safety.every(Boolean)) continue;
     if (shader) return `节点依赖必需自定义 Shader ${shader.path}，需要完整 Material Pass Graph`;
@@ -2353,6 +2405,8 @@ export function parseSceneIr(
       });
       if (preset.rendererSource === "engine-default") {
         diagnostics.push({ code: "ParticleDefaultSpriteRendererMapped", severity: "warning", nodeId: id, message: `粒子节点 ${name ?? id} 未声明 renderer，已按 Wallpaper Engine 默认 Sprite 语义映射。` });
+      } else if (preset.rendererSource === "controller-only") {
+        diagnostics.push({ code: "ParticleControllerOnlyMapped", severity: "warning", nodeId: id, message: `粒子节点 ${name ?? id} 显式省略父级 renderer，仅保留变换和生命周期以驱动子系统。` });
       }
       if (preset.capability.approximatedOperators.length) {
         diagnostics.push({ code: "ParticleOperatorApproximated", severity: "warning", nodeId: id, message: `粒子节点 ${name ?? id} 的算子采用有界近似：${preset.capability.approximatedOperators.join(", ")}。` });
@@ -2849,7 +2903,12 @@ export function parseSceneIr(
   });
   const expandedNodes = nodes.filter((node) => !(node.kind === "unsupported" && node.sourceType === "light-input"));
   const maximumParticleChildDepth = 4;
-  const maximumParticleChildSystems = 64;
+  // Large authored emitters (Matrix columns are a common example) can use 32
+  // static children plus one trail child per column, then duplicate that root
+  // for the opposite half of the canvas. Keep the hierarchy bounded, but do
+  // not truncate the second half before the runtime's global instance budget
+  // gets a chance to scale all systems proportionally.
+  const maximumParticleChildSystems = 128;
   let particleChildSystems = 0;
   let particleChildLimitReported = false;
   const appendParticleChildren = (parent: ParticleNodeIR, presetRecord: JsonRecord, depth: number, ancestry: ReadonlySet<string>) => {
@@ -2969,7 +3028,7 @@ export function parseSceneIr(
         name: `${parent.name ?? parent.id} / ${childName}`,
         parentId: parent.id,
         visible: parent.visible,
-        position: { kind: "constant", value: [0, 0, 0] },
+        position: { kind: "constant", value: boundedVec3(childRecord.origin, [0, 0, 0], 100_000) },
         scale: { kind: "constant", value: [1, 1, 1] },
         rotation: { kind: "constant", value: [0, 0, 0] },
         parallaxDepth: [0, 0],

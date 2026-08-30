@@ -7,7 +7,11 @@ import {
   captureWallClockMilliseconds,
   DEFAULT_ACCEPTANCE_WALL_CLOCK_EPOCH_MS,
 } from "../src/lib/scene/sceneCaptureClock.ts";
-import { acceptanceWarmupSeconds, acceptanceWarmupSecondsForScene } from "../src/lib/scene/acceptanceCapture.ts";
+import {
+  acceptanceWarmupSeconds,
+  acceptanceWarmupSecondsForScene,
+  deterministicHistoryFrameTimes,
+} from "../src/lib/scene/acceptanceCapture.ts";
 
 test("acceptance wall clock is stable at t=0 and advances only with requested scene time", () => {
   assert.equal(captureWallClockMilliseconds(DEFAULT_ACCEPTANCE_WALL_CLOCK_EPOCH_MS, 0), DEFAULT_ACCEPTANCE_WALL_CLOCK_EPOCH_MS);
@@ -43,4 +47,13 @@ test("corpus capture can suppress unreplayable stochastic pre-roll per scene", (
   assert.equal(acceptanceWarmupSecondsForScene("stochastic", options), 0);
   assert.equal(acceptanceWarmupSecondsForScene("deterministic", options), 3);
   assert.equal(acceptanceWarmupSecondsForScene("unlisted", options), 2);
+});
+
+test("temporal-history replay preserves the requested capture time", () => {
+  const times = deterministicHistoryFrameTimes(5, 30, 60);
+  assert.equal(times.length, 30);
+  assert.equal(times[0], 4.5 + 1 / 60);
+  assert.equal(times.at(-1), 5);
+  assert.deepEqual(deterministicHistoryFrameTimes(0, 30, 60), [0]);
+  assert.deepEqual(deterministicHistoryFrameTimes(5, 0, 60), [5]);
 });

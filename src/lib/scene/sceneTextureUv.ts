@@ -28,3 +28,36 @@ export function wpeAutosizeUvWindow(
   const scale: [number, number] = [windowWidth / physicalWidth, windowHeight / physicalHeight];
   return { scale, offset: [0, 1 - scale[1]] };
 }
+
+/**
+ * Resolve the UV window used when a base image is materialized for an Effect.
+ *
+ * The live runtime texture normally carries sequence/scroll/autosize state.
+ * A legacy effect-pipeline allocation can fail before the graph executes,
+ * however, and its safe fallback material may expose identity UVs even though
+ * the compiled base sampler still owns a smaller autosize window. Preserve a
+ * real runtime transform when present; otherwise recover the compiler-audited
+ * top-left window instead of stretching the whole TEX storage surface.
+ */
+export function resolveWpeBaseTextureUvWindow(
+  runtimeScale: readonly [number, number],
+  runtimeOffset: readonly [number, number],
+  declaredScale?: readonly [number, number],
+): WpeAutosizeUvWindow {
+  const runtimeIsIdentity = Math.abs(runtimeScale[0] - 1) < 1e-8
+    && Math.abs(runtimeScale[1] - 1) < 1e-8
+    && Math.abs(runtimeOffset[0]) < 1e-8
+    && Math.abs(runtimeOffset[1]) < 1e-8;
+  const declaredIsWindow = declaredScale !== undefined
+    && (declaredScale[0] < 1 - 1e-8 || declaredScale[1] < 1 - 1e-8);
+  if (runtimeIsIdentity && declaredIsWindow) {
+    return {
+      scale: [declaredScale[0], declaredScale[1]],
+      offset: [0, 1 - declaredScale[1]],
+    };
+  }
+  return {
+    scale: [runtimeScale[0], runtimeScale[1]],
+    offset: [runtimeOffset[0], runtimeOffset[1]],
+  };
+}

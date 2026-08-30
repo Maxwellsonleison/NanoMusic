@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { legacyEffectPipelineSurface, legacySceneCompositeLutVisible, legacyShakeFlowChannels, legacyWaterFlowVector, orderedShakePassBindings, particleInstanceCapacity, sceneCameraProjection, shouldApplyRootShake, wallpaperSceneEulerRadians, wallpaperShakeCyclePhase, wallpaperTextPointSizePixels } from "../src/lib/scene/sceneRuntime.ts";
+import { allocateParticleInstanceCapacities, legacyEffectPipelineSurface, legacySceneCompositeLutVisible, legacyShakeFlowChannels, legacyWaterFlowVector, orderedShakePassBindings, particleAudioEmissionMultiplier, particleInstanceCapacity, sceneCameraProjection, shouldApplyRootShake, wallpaperSceneEulerRadians, wallpaperShakeCyclePhase, wallpaperTextPointSizePixels } from "../src/lib/scene/sceneRuntime.ts";
+import { constantSceneAudioFrame, silentSceneAudioFrame } from "../src/lib/scene/sceneAudioBridge.ts";
 
 test("Wallpaper Engine text point sizes retain the engine's four design-pixels-per-point contract", () => {
   assert.equal(wallpaperTextPointSizePixels(32), 128);
@@ -21,6 +22,24 @@ test("particle Count instance override bounds the live particle pool", () => {
   assert.equal(particleInstanceCapacity(200, 0.49), 98);
   assert.equal(particleInstanceCapacity(64, 0), 0);
   assert.equal(particleInstanceCapacity(64, Number.NaN), 0);
+});
+
+test("particle audio-processing mode 3 gates emission from the player spectrum", () => {
+  const processing = { mode: 3 as const, bounds: [0.3, 0.7] as [number, number], frequency: [0, 0.5] as [number, number] };
+  assert.equal(particleAudioEmissionMultiplier(undefined, silentSceneAudioFrame()), 1);
+  assert.equal(particleAudioEmissionMultiplier(processing, silentSceneAudioFrame()), 0);
+  assert.ok(Math.abs(particleAudioEmissionMultiplier(processing, constantSceneAudioFrame(0.5)) - 0.5) < 1e-6);
+  assert.equal(particleAudioEmissionMultiplier(processing, constantSceneAudioFrame(0.9)), 1);
+});
+
+test("distributes the global particle budget without starving later child systems", () => {
+  const allocated = allocateParticleInstanceCapacities([8_000, 4_000, 2_000, 1, 0], 8_192);
+  assert.equal(allocated.reduce((sum, capacity) => sum + capacity, 0), 8_192);
+  assert.ok(allocated[0]! > allocated[1]! && allocated[1]! > allocated[2]!);
+  assert.equal(allocated[3], 1);
+  assert.equal(allocated[4], 0);
+  assert.deepEqual(allocateParticleInstanceCapacities([2, 3], 10), [2, 3]);
+  assert.deepEqual(allocateParticleInstanceCapacities([10, 10, 10], 2), [1, 1, 0]);
 });
 
 test("legacy LUT adapter follows the compiler-owned user visibility gate", () => {

@@ -980,6 +980,59 @@ test("does not treat a null puppetPath as a Puppet base-pass exception", () => {
   assert.ok(ir.diagnostics.some((diagnostic) => diagnostic.code === "NodeMaterialGraphRequired"));
 });
 
+test("keeps an image node when a multi-pass Workshop effect has executable package shader stages", () => {
+  const ir = parseSceneIr({ objects: [{ id: "layer", image: "models/layer.json", size: "1920 1080" }] }, {
+    assets: [{ path: "materials/layer.tex", texture: { channelLayout: "rgba", width: 1920, height: 1080 } }],
+    dependencies: {
+      nodes: [{
+        id: "layer",
+        materials: [
+          "materials/layer.json",
+          "materials/workshop/123/effects/blur_x.json",
+          "materials/workshop/123/effects/blur_y.json",
+        ],
+        effects: [{ index: 0, file: "effects/workshop/123/blur/effect.json", visible: true, passes: [] }],
+        compatibility: "supported-with-effect-fallback",
+      }],
+      effects: [{
+        path: "effects/workshop/123/blur/effect.json",
+        framebuffers: [{ name: "_rt", scale: 0.5 }],
+        dependencies: [],
+        passes: [
+          { index: 0, material: "materials/workshop/123/effects/blur_x.json", target: "_rt", compose: false, binds: [] },
+          { index: 1, material: "materials/workshop/123/effects/blur_y.json", compose: false, binds: [{ index: 0, name: "_rt" }] },
+        ],
+      }],
+      materials: [
+        {
+          path: "materials/layer.json",
+          blendMode: "translucent",
+          textures: [{ path: "materials/layer.tex", slot: "pass0[0]" }],
+          shaders: [
+            { path: "shaders/genericimage2.vert", source: "external", resolvedPath: "E:/wallpaper_engine/assets/shaders/genericimage2.vert", role: "layer-required" },
+            { path: "shaders/genericimage2.frag", source: "external", resolvedPath: "E:/wallpaper_engine/assets/shaders/genericimage2.frag", role: "layer-required" },
+          ],
+          passes: [{ index: 0, shader: "genericimage2", blendMode: "translucent", textures: [{ path: "materials/layer.tex", slot: "pass0[0]" }], combos: { VERSION: 2 } }],
+          referencedByNodes: ["layer"],
+        },
+        ...["x", "y"].map((axis) => ({
+          path: `materials/workshop/123/effects/blur_${axis}.json`,
+          blendMode: "normal",
+          textures: [],
+          shaders: [
+            { path: "shaders/workshop/123/effects/blur.vert", source: "package", role: "layer-required" },
+            { path: "shaders/workshop/123/effects/blur.frag", source: "package", role: "layer-required" },
+          ],
+          passes: [{ index: 0, shader: "workshop/123/effects/blur", blendMode: "normal", textures: [], combos: axis === "y" ? { VERTICAL: 1 } : {} }],
+          referencedByNodes: ["layer"],
+        })),
+      ],
+    },
+  } as never);
+  assert.equal(ir.nodes[0]?.kind, "image");
+  assert.equal(ir.diagnostics.some((diagnostic) => diagnostic.code === "NodeMaterialGraphRequired"), false);
+});
+
 test("isolates generic base shader variants with an unmapped combo", () => {
   const ir = parseSceneIr({ objects: [{ id: "variant", image: "models/variant.json", size: "1920 1080" }] }, {
     assets: [{ path: "materials/variant.tex", texture: { channelLayout: "rgba", width: 1920, height: 1080 } }],
@@ -2017,7 +2070,7 @@ test("maps a bounded SpriteTrail and approximates an explicit velocity remap", (
   const eventPath = "particles/presets/rain_event.json";
   const ir = parseSceneIr({ objects: [{ id: 363, name: "Rain", particle: path }] }, manifest, {
     [path]: {
-      children: [{ name: fastPath }],
+      children: [{ name: fastPath, origin: "60 20 0" }],
       emitter: [{ name: "boxrandom", origin: "0 1000 0", distancemax: "2000 800 0", rate: 8 }],
       initializer: [
         { name: "lifetimerandom", min: 4, max: 6 },
@@ -2062,6 +2115,7 @@ test("maps a bounded SpriteTrail and approximates an explicit velocity remap", (
   if (fast.kind !== "particle" || event.kind !== "particle") return;
   assert.equal(fast.parentId, "363");
   assert.equal(fast.spawnMode, "independent");
+  assert.deepEqual(fast.position, { kind: "constant", value: [60, 20, 0] });
   assert.equal(event.parentId, fast.id);
   assert.equal(event.spawnMode, "event-follow");
   assert.ok(ir.diagnostics.some((item) => item.code === "ParticleSpriteTrailMapped"));
@@ -2144,6 +2198,31 @@ test("maps a structurally complete implicit-renderer particle to the engine defa
   assert.equal(ir.nodes[0].preset.renderer.kind, "sprite");
   assert.equal(ir.nodes[0].preset.rendererSource, "engine-default");
   assert.ok(ir.diagnostics.some((item) => item.code === "ParticleDefaultSpriteRendererMapped"));
+});
+
+test("keeps an empty-renderer particle parent as a child-system controller", () => {
+  const rootPath = "particles/presets/controller.json";
+  const childPath = "particles/presets/trail.json";
+  const ir = parseSceneIr({ objects: [{ id: 454, name: "Power up", particle: rootPath }] }, manifest, {
+    [rootPath]: {
+      emitter: [{ name: "sphererandom", rate: 2, audioprocessingmode: 3, audioprocessingbounds: "0.5 1", audioprocessingfrequencystart: 0.1, audioprocessingfrequencyend: 0.8 }],
+      initializer: [{ name: "lifetimerandom", min: 3, max: 5 }],
+      renderer: [],
+      children: [{ name: childPath, type: "eventfollow" }],
+    },
+    [childPath]: {
+      emitter: [{ name: "sphererandom", rate: 6 }],
+      initializer: [{ name: "lifetimerandom", min: 1, max: 1 }],
+      renderer: [{ name: "sprite" }],
+    },
+  });
+  const particles = ir.nodes.filter((node) => node.kind === "particle");
+  assert.equal(particles.length, 2);
+  assert.equal(particles[0]?.preset.rendererSource, "controller-only");
+  assert.deepEqual(particles[0]?.preset.audioEmission, { mode: 3, bounds: [0.5, 1], frequency: [0.1, 0.8] });
+  assert.equal(particles[1]?.spawnMode, "event-follow");
+  assert.ok(ir.diagnostics.some((item) => item.code === "ParticleControllerOnlyMapped"));
+  assert.ok(!ir.diagnostics.some((item) => item.nodeId === "454" && item.code === "ParticleDefaultSpriteRendererMapped"));
 });
 
 test("records explicit particle module support and bounded operator semantics", () => {

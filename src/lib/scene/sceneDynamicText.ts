@@ -21,6 +21,14 @@ export type DynamicTextBindingIR =
     verticalCharacters?: boolean;
     refreshMs: 60_000;
   }
+  | {
+    kind: "clock-calendar";
+    use24Hour: boolean;
+    delimiter: string;
+    leadingZero: boolean;
+    monthStyle: "short-dot" | "short" | "numeric";
+    refreshMs: 60_000;
+  }
   | { kind: "weekday"; locale: "zh-short" | "en-short" | "en-long"; vertical: boolean; uppercase?: boolean; refreshMs: 60_000 }
   | { kind: "ymd-vertical"; refreshMs: 60_000 }
   | { kind: "lunar-zh-vertical"; refreshMs: 60_000 }
@@ -75,6 +83,23 @@ export function recognizeDynamicTextBinding(scriptSource: unknown, scriptPropert
 
   const clockTextAssignment = /value\s*=\s*[^;\n]*\bhours\b[^;\n]*\bminutes\b/.test(scriptSource);
   const formatsClockString = /(?:slice\s*\(\s*-2|padStart\s*\(\s*2)/.test(scriptSource);
+  // A common VHS overlay writes a clock on the first row and a calendar date
+  // on the second. It is neither a clock-only nor date-only binding, so map
+  // the structural Date API contract before those narrower recognizers. The
+  // authored month table only selects punctuation; package code is never run.
+  if (has("getHours") && has("getMinutes") && has("getFullYear") && has("getMonth") && has("getDate")
+    && clockTextAssignment && /(?:\\n|["']\s*\+\s*ent\s*\+)/.test(scriptSource)) {
+    const dottedMonths = /['"]Jan\.['"]/.test(scriptSource) && /['"]Dec\.['"]/.test(scriptSource);
+    const namedMonths = dottedMonths || /['"]January['"]/.test(scriptSource) || /['"]Jan['"]/.test(scriptSource);
+    return {
+      kind: "clock-calendar",
+      use24Hour: booleanProperty(properties, "use24hFormat", true),
+      delimiter: stringProperty(properties, "delimiter", ":"),
+      leadingZero: formatsClockString,
+      monthStyle: dottedMonths ? "short-dot" : namedMonths ? "short" : "numeric",
+      refreshMs: 60_000,
+    };
+  }
   if (has("getHours") && has("getMinutes") && !has("getFullYear") && !has("getMonth") && !has("getDate") && !has("getDay")
     && (/(?:value\s*=|return)[^;\n]*["'`]/.test(scriptSource) || (clockTextAssignment && formatsClockString))) {
     const use24Hour = scriptSource.includes("scriptProperties.clock_format")
@@ -265,6 +290,20 @@ export function evaluateDynamicText(binding: DynamicTextBindingIR, date: Date) {
     let result = `${binding.prefix}${hourText}${separator}${minuteText}${binding.suffixBeforeSeconds}`;
     if (binding.showSeconds) result += `${binding.delimiter}${pad2(date.getSeconds())}`;
     return result;
+  }
+  if (binding.kind === "clock-calendar") {
+    let hour = date.getHours();
+    let meridiem = "";
+    if (!binding.use24Hour) {
+      meridiem = hour < 12 ? "AM " : "PM ";
+      hour = hour % 12 || 12;
+    }
+    const hourText = binding.leadingZero ? pad2(hour) : String(hour);
+    const rawMonth = SHORT_MONTHS[date.getMonth()].trim();
+    const month = binding.monthStyle === "numeric"
+      ? String(date.getMonth() + 1)
+      : `${rawMonth.slice(0, 1)}${rawMonth.slice(1).toLowerCase()}${binding.monthStyle === "short-dot" ? "." : ""}`;
+    return `${meridiem}${hourText}${binding.delimiter}${pad2(date.getMinutes())}\n${month} ${date.getDate()} ${date.getFullYear()}`;
   }
   if (binding.kind === "ymd-vertical") {
     return `${String(date.getFullYear()).split("").join("\n")}\n\n${pad2(date.getMonth() + 1).split("").join("\n")}\n\n${pad2(date.getDate()).split("").join("\n")}`;

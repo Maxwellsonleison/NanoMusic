@@ -12,7 +12,7 @@ import type { PuppetPlaybackMode, TextureArtifact } from "./sceneRuntime.ts";
 import { readNativeMaterialShaderWitnesses } from "./sceneNativeMaterialWitness.ts";
 import { findSceneLightingCandidates } from "./sceneLightingCandidate.ts";
 import { isScenePackageFontPath } from "./sceneScriptCompatibility.ts";
-import { constantSceneAudioFrame } from "./sceneAudioBridge.ts";
+import { constantSceneAudioFrame, musicSceneAudioFrame } from "./sceneAudioBridge.ts";
 
 /**
  * B3a acceptance capture (see doc/WallpaperEngine_Scene_B3a_Acceptance.md).
@@ -291,10 +291,10 @@ export type AcceptanceOptions = {
    */
   puppetPlaybackMode?: PuppetPlaybackMode;
   /**
-   * Optional deterministic flat spectrum for exercising audio-reactive
-   * layers. Omit it for the normal silent/static acceptance baseline.
+   * Optional deterministic spectrum for exercising audio-reactive layers.
+   * Omit it for the normal silent/static acceptance baseline.
    */
-  audioFixture?: { level?: number };
+  audioFixture?: { level?: number; profile?: "flat" | "music" };
   /** Host-provided Wallpaper Engine property values used to replay a Native
    * capture. This is intentionally global to one capture invocation: callers
    * must start a separate run when Native inputs differ between scenes. */
@@ -328,12 +328,38 @@ export function acceptanceWarmupSecondsForScene(
   });
 }
 
+/**
+ * Returns the deterministic frame times needed to rebuild a short temporal
+ * effect history without moving the requested capture time. Wallpaper Engine
+ * runs `unique` framebuffer effects continuously; rendering only the final
+ * absolute time leaves those resources in their bootstrap state and is not a
+ * representative Native comparison.
+ */
+export function deterministicHistoryFrameTimes(
+  targetSeconds: number,
+  historyFrames: number,
+  framesPerSecond = 60,
+): number[] {
+  const target = Number.isFinite(targetSeconds) ? Math.max(0, targetSeconds) : 0;
+  const frameCount = Number.isFinite(historyFrames) ? Math.max(0, Math.floor(historyFrames)) : 0;
+  const fps = Number.isFinite(framesPerSecond) ? Math.max(0, framesPerSecond) : 0;
+  if (target === 0 || frameCount === 0 || fps === 0) return [target];
+  const start = Math.max(0, target - frameCount / fps);
+  const count = Math.min(frameCount, Math.max(1, Math.ceil((target - start) * fps)));
+  return Array.from({ length: count }, (_, index) => start + ((target - start) * (index + 1)) / count);
+}
+
+function renderAtTimeWithHistory(runtime: SceneRuntime, targetSeconds: number, historyFrames: number) {
+  for (const time of deterministicHistoryFrameTimes(targetSeconds, historyFrames)) runtime.renderAtTime(time);
+}
+
 function applyAcceptanceAudioFixture(runtime: SceneRuntime, fixture: AcceptanceOptions["audioFixture"]) {
   if (!fixture) return undefined;
   const level = Math.min(1, Math.max(0, Number.isFinite(fixture.level) ? Number(fixture.level) : 0.5));
-  const frame = constantSceneAudioFrame(level);
+  const profile = fixture.profile === "music" ? "music" : "flat";
+  const frame = profile === "music" ? musicSceneAudioFrame(level) : constantSceneAudioFrame(level);
   runtime.setAudioProvider(() => frame);
-  return { kind: "constant-spectrum", level };
+  return { kind: profile === "music" ? "music-spectrum" : "constant-spectrum", level };
 }
 
 /**
@@ -726,6 +752,7 @@ async function captureTimeSeries(
   dumpPassTimes?: readonly number[],
   wallClockEpochMs = DEFAULT_ACCEPTANCE_WALL_CLOCK_EPOCH_MS,
   warmupSeconds = 0,
+  historyFrames = 0,
 ): Promise<Record<string, unknown>[]> {
   runtime.setPlaying(false);
   runtime.setCaptureWallClockEpoch(wallClockEpochMs, warmupSeconds);
@@ -745,9 +772,9 @@ async function captureTimeSeries(
     // state.  Rendering the legacy side first can legitimately mutate a
     // stateful SceneScript/puppet, so carrying it into graph would make this
     // a backend-order test rather than a backend-equivalence test.
-      runtime.resetSimulationState();
       runtime.setRenderBackend("legacy-node-pipeline");
-      runtime.renderAtTime(warmupSeconds + t);
+      runtime.resetSimulationState();
+      renderAtTimeWithHistory(runtime, warmupSeconds + t, historyFrames);
       const legacyVisualHealth = analyzeSceneVisualHealth(runtime.dumpPresentedCanvasPixels());
       files.push(await saveArtifact(sceneId, `${prefix}_t${t}_legacy.png`, dataUrlToBytes(canvas.toDataURL("image/png"))));
       if (dumpPasses && dumpTimes.has(t)) {
@@ -768,9 +795,11 @@ async function captureTimeSeries(
           files.push(await saveArtifact(sceneId, `${prefix}_t${t}_${safeName}.png`, pixelsToPng(dump.pixels, dump.width, dump.height)));
         }
       }
-      runtime.resetSimulationState();
       runtime.setRenderBackend("resource-graph");
-      runtime.renderAtTime(warmupSeconds + t);
+      // Backend switches may present one immediate frame. Reset after the
+      // switch so persistent effect FBOs cannot inherit that hidden frame.
+      runtime.resetSimulationState();
+      renderAtTimeWithHistory(runtime, warmupSeconds + t, historyFrames);
       const graphVisualHealth = analyzeSceneVisualHealth(runtime.dumpPresentedCanvasPixels());
       const graphBytes = dataUrlToBytes(canvas.toDataURL("image/png"));
       const graphComposite = runtime.dumpFinalCompositeTarget();
@@ -844,7 +873,7 @@ async function captureTimeSeries(
     // Repeatability baseline: rewind to t=0 and capture again — the repeat
     // compares the actual final composite pixels, not merely encoder bytes.
     runtime.resetSimulationState();
-    runtime.renderAtTime(warmupSeconds);
+    renderAtTimeWithHistory(runtime, warmupSeconds, historyFrames);
     const repeatBytes = dataUrlToBytes(canvas.toDataURL("image/png"));
     const repeatComposite = runtime.dumpFinalCompositeTarget();
     files.push(await saveArtifact(sceneId, `${prefix}_t0-repeat_graph.png`, repeatBytes));
@@ -943,6 +972,7 @@ async function renderVariant(
   const projectProperties = withPropertyOverrides(prepared, overrides);
   const ir = parseSceneIr(prepared.scene, prepared.manifest, prepared.particlePresets, projectProperties);
   const graph = compileRenderGraph(ir, prepared.manifest);
+  const historyFrames = graph.resources.some((resource) => resource.persistenceKey) ? 30 : 0;
   const canvas = document.createElement("canvas");
   canvas.width = CAPTURE_WIDTH;
   canvas.height = CAPTURE_HEIGHT;
@@ -964,13 +994,13 @@ async function renderVariant(
     await sleep(LEGACY_SETTLE_MS);
     runtime.setPlaying(false);
     runtime.setCaptureWallClockEpoch(wallClockEpochMs, warmupSeconds);
-    runtime.resetSimulationState();
     runtime.setRenderBackend("legacy-node-pipeline");
-    runtime.renderAtTime(warmupSeconds);
-    files.push(await saveArtifact(sceneId, `${prefix}_legacy.png`, dataUrlToBytes(canvas.toDataURL("image/png"))));
     runtime.resetSimulationState();
+    renderAtTimeWithHistory(runtime, warmupSeconds, historyFrames);
+    files.push(await saveArtifact(sceneId, `${prefix}_legacy.png`, dataUrlToBytes(canvas.toDataURL("image/png"))));
     const backendAccepted = runtime.setRenderBackend("resource-graph");
-    runtime.renderAtTime(warmupSeconds);
+    runtime.resetSimulationState();
+    renderAtTimeWithHistory(runtime, warmupSeconds, historyFrames);
     files.push(await saveArtifact(sceneId, `${prefix}_graph.png`, dataUrlToBytes(canvas.toDataURL("image/png"))));
     const timeSeries = await captureTimeSeries(
       runtime,
@@ -985,6 +1015,7 @@ async function renderVariant(
       dumpPassTimes,
       wallClockEpochMs,
       warmupSeconds,
+      historyFrames,
     );
     // Per-variant report: the effective property snapshot (so a gate that
     // silently failed to apply is visible), event summary and pass states.
@@ -997,6 +1028,7 @@ async function renderVariant(
       captureWallClock: new Date(wallClockEpochMs).toISOString(),
       captureSceneTime: 0,
       simulationWarmupSeconds: warmupSeconds,
+      temporalHistoryPrerollFrames: historyFrames,
       effectiveUserPropertyValues: runtime.userPropertySnapshot,
       assetResolution: prepared.manifest.assetResolutions ?? [],
       assetRoots: prepared.assetRoots ?? [],
@@ -1047,6 +1079,7 @@ async function captureScene(
   const effectivePrepared = { ...prepared, projectProperties };
   const ir = parseSceneIr(prepared.scene, prepared.manifest, prepared.particlePresets, projectProperties);
   const graph = compileRenderGraph(ir, prepared.manifest);
+  const historyFrames = graph.resources.some((resource) => resource.persistenceKey) ? 30 : 0;
   const ownsCaptureRuntime = sharedCaptureRuntime === undefined;
   const canvas = sharedCaptureRuntime?.canvas ?? document.createElement("canvas");
   canvas.width = CAPTURE_WIDTH;
@@ -1066,15 +1099,15 @@ async function captureScene(
     await sleep(LEGACY_SETTLE_MS);
     runtime.setPlaying(false);
     runtime.setCaptureWallClockEpoch(wallClockEpochMs, warmupSeconds);
-    runtime.resetSimulationState();
     runtime.setRenderBackend("legacy-node-pipeline");
-    runtime.renderAtTime(warmupSeconds);
+    runtime.resetSimulationState();
+    renderAtTimeWithHistory(runtime, warmupSeconds, historyFrames);
     const legacyBytes = dataUrlToBytes(canvas.toDataURL("image/png"));
     files.push(await saveArtifact(sceneId, "batch1_legacy.png", legacyBytes));
     onProgress(`${sceneId}: legacy 已捕获`);
     // Graph-backend capture from the same reset baseline.
-    runtime.resetSimulationState();
     const backendAccepted = runtime.setRenderBackend("resource-graph");
+    runtime.resetSimulationState();
     // Routine captures keep compact execution-time probes. Full per-pass
     // readbacks are only needed when PNG dumps were explicitly requested;
     // otherwise hundreds of target readbacks make a completed run look busy.
@@ -1084,7 +1117,7 @@ async function captureScene(
       graphDumpPrefixes(options?.dumpNodeIds, options?.dumpResourcePrefixes),
       options?.dumpNodeIds,
     );
-    runtime.renderAtTime(warmupSeconds);
+    renderAtTimeWithHistory(runtime, warmupSeconds, historyFrames);
     const graphBytes = dataUrlToBytes(canvas.toDataURL("image/png"));
     files.push(await saveArtifact(sceneId, "batch1_graph.png", graphBytes));
     const status = runtime.graphBackendStatus();
@@ -1102,6 +1135,7 @@ async function captureScene(
       options?.dumpPassTimes,
       wallClockEpochMs,
       warmupSeconds,
+      historyFrames,
     );
     const visualGate = summarizeVisualGate(timeSeries);
     const availabilityFailures = resourceAvailabilityFailures(status?.events);
@@ -1159,6 +1193,7 @@ async function captureScene(
       captureWallClock: new Date(wallClockEpochMs).toISOString(),
       captureSceneTime: 0,
       simulationWarmupSeconds: warmupSeconds,
+      temporalHistoryPrerollFrames: historyFrames,
       audioFixture: appliedAudioFixture ?? "silent",
       puppetPlaybackMode: runtime.puppetPlaybackModeSnapshot,
       backend: {

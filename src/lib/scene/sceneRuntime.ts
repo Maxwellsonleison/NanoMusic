@@ -1139,7 +1139,7 @@ export class SceneRuntime {
       .slice(0, 128)
       .map((node) => ({ ...node, effects: node.effects.filter((effect) => isBuiltinEffectEnabled(effect, ir.userPropertyValues)) }));
     const groupNodes = ir.nodes.filter((node): node is GroupNodeIR => node.kind === "group").slice(0, 512);
-    const allParticleNodes = ir.nodes.filter((node) => node.kind === "particle").slice(0, 128);
+    const allParticleNodes = ir.nodes.filter((node) => node.kind === "particle").slice(0, 256);
     const audioNodes = ir.nodes.filter((node): node is AudioNodeIR => node.kind === "audio").slice(0, 32);
     // A particle may enter the runtime only through its own compiler-approved
     // particle-sprite pass. This is deliberately per node: a REFRACT particle
@@ -1152,15 +1152,16 @@ export class SceneRuntime {
       ? allParticleNodes.filter((node) => !renderGraph || graphParticleNodeIds.has(node.id))
       : [];
     const particleNodes: ParticleNodeIR[] = [];
-    let particleBudget = 8_192;
-    for (const node of sourceParticleNodes) {
-      if (particleBudget <= 0) break;
-      const maxCount = Math.min(particleInstanceCapacity(node.preset.maxCount, node.instanceOverride.count), particleBudget);
+    const particleBudget = 8_192;
+    const authoredParticleCapacities = sourceParticleNodes.map((node) => particleInstanceCapacity(node.preset.maxCount, node.instanceOverride.count));
+    const allocatedParticleCapacities = allocateParticleInstanceCapacities(authoredParticleCapacities, particleBudget);
+    for (const [index, node] of sourceParticleNodes.entries()) {
+      const maxCount = allocatedParticleCapacities[index] ?? 0;
+      if (maxCount <= 0) continue;
       particleNodes.push(maxCount === node.preset.maxCount ? node : { ...node, preset: { ...node.preset, maxCount } });
-      particleBudget -= maxCount;
     }
-    if (particleNodes.length < sourceParticleNodes.length || particleBudget === 0) {
-      diagnostics.push({ code: "SceneParticleLimit", severity: "warning", message: "粒子数量达到全场 8192 个上限，超出部分已忽略。" });
+    if (allocatedParticleCapacities.some((capacity, index) => capacity < authoredParticleCapacities[index]!)) {
+      diagnostics.push({ code: "SceneParticleLimit", severity: "warning", message: "粒子数量达到全场 8192 个上限；已按各系统声明容量确定性缩放，保留所有非零系统的最小运行池。" });
     }
     const isolatedParticleCount = allParticleNodes.length - sourceParticleNodes.length;
     if ((!this.enableParticles || isolatedParticleCount > 0) && allParticleNodes.length > 0) {
@@ -2080,6 +2081,7 @@ export class SceneRuntime {
       const opacityMaterials: { material: THREE.ShaderMaterial; effect: OpacityMaskEffectIR }[] = [];
       const fisheyeMaterials: { material: THREE.ShaderMaterial; effect: FisheyeEffectIR }[] = [];
       const colorPasses: RuntimeColorPass[] = [];
+      let effectPipelineAllocationFailed = false;
       let layerInputBaseTexture = nodeTexture;
       if (puppet) {
         nodeTexture.flipY = PUPPET_ATLAS_FLIP_Y;
@@ -2293,6 +2295,7 @@ export class SceneRuntime {
           const auxiliaryTargetCount = auxiliaryTargets.filter(Boolean).length;
           diagnostics.push({ code: "OrderedLayerEffectPipelineMapped", severity: "warning", nodeId: node.id, message: `已按原始顺序映射 ${pipelineSegments.length} 个图层动画分段，使用 ${sourceWindowTargets.length} 张不可变输入目标、${pipelineTargets.length} 张全分辨率效果目标及 ${auxiliaryTargetCount} 张半/四分之一分辨率辅助目标。` });
         } catch (error) {
+          effectPipelineAllocationFailed = true;
           for (const pass of colorPasses.slice(persistentPassCount)) {
             pass.geometry.dispose();
           }
@@ -2338,6 +2341,7 @@ export class SceneRuntime {
             : createGraphBaseMaterial(layerInputBaseTexture, tint, opacity, graphBasePassByNode.get(node.id), genericImageLighting, this.experimentalGenericImageLightingPbr, hasNativeLightingWitness, this.experimentalGenericImageLightingPbrMode);
         if (material instanceof THREE.ShaderMaterial && material.userData.sceneBaseMaterial !== true) animationMaterials.push(material);
       }
+      material.userData.sceneEffectPipelineAllocationFailed = effectPipelineAllocationFailed;
       configureBlendMode(material, node.blendMode);
       const mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial | THREE.ShaderMaterial> = node.audioBarInstances
         ? new THREE.InstancedMesh(geometry, material, node.audioBarInstances.count)
@@ -5193,7 +5197,8 @@ export class SceneRuntime {
         const instanceRate = node.source.instanceOverride.rateProperty
           ? evaluateProperty(node.source.instanceOverride.rateProperty, this.elapsedSeconds, this.userPropertyValues)
           : node.source.instanceOverride.rate;
-        node.spawnAccumulator += preset.rate * node.source.instanceOverride.count * instanceRate * deltaSeconds;
+        const audioRate = particleAudioEmissionMultiplier(preset.audioEmission, this.audioFrame);
+        node.spawnAccumulator += preset.rate * node.source.instanceOverride.count * instanceRate * audioRate * deltaSeconds;
       }
       const eventParent = node.source.spawnMode === "event-follow" && node.source.parentId
         ? this.particleNodes.get(node.source.parentId)
@@ -7548,6 +7553,48 @@ export function particleInstanceCapacity(maxCount: number, countMultiplier: numb
   return Math.max(0, Math.floor(Math.max(0, maxCount) * Math.max(0, countMultiplier)));
 }
 
+/**
+ * Distribute the bounded global particle pool without allowing early large
+ * systems to starve later child graphs. Wallpaper Engine particle trees often
+ * place zero-emission carrier/root systems before the visually useful
+ * children; sequential first-come allocation removes the effect while still
+ * spending the full budget. This remains deterministic and never exceeds the
+ * caller's hard cap.
+ */
+export function allocateParticleInstanceCapacities(capacities: readonly number[], budget: number) {
+  const normalized = capacities.map((capacity) => Number.isFinite(capacity) ? Math.max(0, Math.floor(capacity)) : 0);
+  const hardBudget = Number.isFinite(budget) ? Math.max(0, Math.floor(budget)) : 0;
+  const total = normalized.reduce((sum, capacity) => sum + capacity, 0);
+  if (total <= hardBudget) return normalized;
+  const active = normalized.flatMap((capacity, index) => capacity > 0 ? [index] : []);
+  const result = normalized.map(() => 0);
+  if (hardBudget <= 0 || active.length === 0) return result;
+  if (hardBudget < active.length) {
+    for (let index = 0; index < hardBudget; index += 1) result[active[index]!] = 1;
+    return result;
+  }
+  for (const index of active) result[index] = 1;
+  let remaining = hardBudget - active.length;
+  const residualTotal = active.reduce((sum, index) => sum + normalized[index]! - 1, 0);
+  if (remaining <= 0 || residualTotal <= 0) return result;
+  const remainders: { index: number; fraction: number }[] = [];
+  for (const index of active) {
+    const exact = (normalized[index]! - 1) * remaining / residualTotal;
+    const addition = Math.min(normalized[index]! - 1, Math.floor(exact));
+    result[index] += addition;
+    remainders.push({ index, fraction: exact - addition });
+  }
+  remaining = hardBudget - result.reduce((sum, capacity) => sum + capacity, 0);
+  remainders.sort((left, right) => right.fraction - left.fraction || left.index - right.index);
+  for (const candidate of remainders) {
+    if (remaining <= 0) break;
+    if (result[candidate.index]! >= normalized[candidate.index]!) continue;
+    result[candidate.index]! += 1;
+    remaining -= 1;
+  }
+  return result;
+}
+
 function particleSeed(id: string) {
   return particleSeedForId(id);
 }
@@ -7615,6 +7662,31 @@ export function particleAlphaChangeMultiplier(rate: number, age: number) {
   const safeRate = Number.isFinite(rate) ? rate : 0;
   const safeAge = Math.max(0, Number.isFinite(age) ? age : 0);
   return Math.max(0, 1 + safeRate * safeAge);
+}
+
+/** Map WPE particle audio-processing mode 3 onto NanoMusic's player-owned
+ * spectrum without reading system audio. Silence is always a hard zero; the
+ * authored bounds then form a bounded linear response for the chosen band
+ * window. */
+export function particleAudioEmissionMultiplier(
+  processing: { mode: 3; bounds: [number, number]; frequency: [number, number] } | undefined,
+  frame: Readonly<SceneAudioFrame>,
+) {
+  if (!processing) return 1;
+  const left = frame.left;
+  if (!left.length) return 0;
+  const frequencyStart = Math.min(processing.frequency[0], processing.frequency[1]);
+  const frequencyEnd = Math.max(processing.frequency[0], processing.frequency[1]);
+  const start = Math.min(left.length - 1, Math.floor(frequencyStart * left.length));
+  const end = Math.min(left.length, Math.max(start + 1, Math.ceil(frequencyEnd * left.length)));
+  let signal = 0;
+  for (let index = start; index < end; index += 1) signal += left[index] ?? 0;
+  signal /= Math.max(1, end - start);
+  if (signal <= 1e-6) return 0;
+  const lower = processing.bounds[0];
+  const upper = processing.bounds[1];
+  if (Math.abs(upper - lower) <= 1e-6) return signal >= upper ? 1 : 0;
+  return THREE.MathUtils.clamp((signal - lower) / (upper - lower), 0, 1);
 }
 
 /**

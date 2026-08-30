@@ -19,6 +19,13 @@ export type RenderResourceIR = {
   colorSpace: RenderColorSpace;
   alphaMode: string;
   clearPolicy?: "explicit" | "preserve" | "not-applicable";
+  /**
+   * Stable node/effect-local framebuffer identity retained across frames.
+   * Wallpaper Engine marks these targets `unique`; SSA versions within one
+   * frame share the persistent backing store while still keeping dependency
+   * ordering explicit.
+   */
+  persistenceKey?: string;
   producerPassId?: string;
   allocation?: { slot: number; firstUse: number; lastUse: number; pingPongWith?: string };
 };
@@ -664,7 +671,15 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest): Re
       addPass({
         id: `pass:${node.id}:particle`, nodeId: node.id, kind: adapterKind ?? "unsupported",
         inputs: [sceneColor], output, samplers, combos: node.material?.combos ?? [],
-        constants: { ...(node.material?.constants ?? {}), preset: node.preset, sequence: node.sequence, fallbackShape: node.fallbackShape },
+        constants: {
+          ...(node.material?.constants ?? {}),
+          controllerOnly: node.preset.rendererSource === "controller-only",
+          preset: node.preset,
+          sequence: node.sequence,
+          fallbackShape: node.fallbackShape,
+          spawnMode: node.spawnMode,
+          instanceOverride: node.instanceOverride,
+        },
         blend: node.blendMode, clear: false, target: output, feedback: "ping-pong",
         sourceMaterialPath: node.material?.path, sourceShader: node.material?.shader,
         geometry: "layer", executionMode: supported ? "executor" : "isolated",
@@ -886,10 +901,17 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest): Re
         if (!write && existing) return existing;
         const fbo = framebuffer.get(name);
         const scale = scalarScale(fbo?.scale);
+        const persistenceKey = fbo?.unique === true
+          ? `${node.id}:${effectInstance.index}:${name}`
+          : undefined;
         const id = resourceId(node.id, `effect:${effectInstance.index}:target:${name}:v${nextVersion}`);
         if (!resources.has(id)) addResource({
           id,
-          kind: "target",
+          // A unique framebuffer read before its first current-frame write is
+          // the retained result from the previous frame, not an uninitialised
+          // pooled target. Later SSA writes use the same persistent backing
+          // target through persistenceKey.
+          kind: persistenceKey && !write ? "external-texture" : "target",
           logicalName: name,
           version: nextVersion,
           width: Math.max(1, Math.ceil(width / scale)),
@@ -899,6 +921,7 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest): Re
           colorSpace: "linear",
           alphaMode: "straight",
           clearPolicy: "preserve",
+          ...(persistenceKey ? { persistenceKey } : {}),
         });
         currentTargets.set(name, id);
         return id;
@@ -923,12 +946,14 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest): Re
         if (name.toLowerCase() === "previous") return originalEffectInput;
         if (currentTargets.has(name)) return currentTargets.get(name)!;
         const unresolved = targetResource(name, false);
-        diagnostics.push({
-          code: "RenderGraphEffectTargetReadBeforeWrite",
-          severity: "error",
-          nodeId: node.id,
-          message: `Effect ${effect.path} 在写入 ${name} 前读取了该 Target；保留 v0 资源供 Inspector 定位。`,
-        });
+        if (framebuffer.get(name)?.unique !== true) {
+          diagnostics.push({
+            code: "RenderGraphEffectTargetReadBeforeWrite",
+            severity: "error",
+            nodeId: node.id,
+            message: `Effect ${effect.path} 在写入 ${name} 前读取了该 Target；保留 v0 资源供 Inspector 定位。`,
+          });
+        }
         return unresolved;
       };
 
@@ -1511,6 +1536,14 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest): Re
     // scene ping-pong pair (two slots) serves every version instead of one
     // full FBO per SSA version (30 × 5120×1440 exhausted the GL context).
     if (resource.kind !== "temporary" && resource.kind !== "target" && resource.kind !== "scene-output") continue;
+    // Persistent effect resources are resolved by persistenceKey and must keep
+    // their own backing target across frames.  Giving one a transient alias
+    // slot lets an unrelated later SSA resource inherit that target after the
+    // persistent resource's same-frame last use.  The current frame may still
+    // look plausible, but the later draw overwrites the next frame's history.
+    // Leave these resources outside the transient interval allocator; the
+    // backend's persistence map is their physical allocation contract.
+    if (resource.persistenceKey) continue;
     const producerIndex = resource.producerPassId ? resultPassIndex.get(resource.producerPassId) ?? 0 : 0;
     const lastUse = lastUseByResource.get(resource.id) ?? producerIndex;
     const reusable = allocated.find((entry) => entry.lastUse < producerIndex

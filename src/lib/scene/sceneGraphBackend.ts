@@ -9,6 +9,7 @@ import { harvestWpeCombos, processWpeShader, reconcileWpeVaryingAbi, resolveWpeC
 import type { WpeUniformBinding } from "./sceneShaderProcess.ts";
 import { evaluateWpeAudioConstant, silentSceneAudioFrame, wpeAudioSpectrum } from "./sceneAudioBridge.ts";
 import type { SceneAudioFrame, WpeAudioConstantState } from "./sceneAudioBridge.ts";
+import { resolveWpeBaseTextureUvWindow } from "./sceneTextureUv.ts";
 
 export type SceneRenderBackendId = "legacy-node-pipeline" | "resource-graph";
 
@@ -51,6 +52,20 @@ export function canReadProducedResourceAtPassOrder(
   consumerOrder: number,
 ): boolean {
   return producerOrder === undefined || producerOrder < consumerOrder;
+}
+
+/**
+ * A `unique` WPE framebuffer is previous-frame state. A deterministic seek
+ * has no previous frame to sample, so its first read starts from the effect's
+ * current image rather than transparent storage. Once any SSA version writes
+ * the persistence key, the authored feedback texture takes over normally.
+ */
+export function shouldBootstrapPersistentEffectRead(
+  persistenceKey: string | undefined,
+  initialized: boolean,
+  hasCurrentEffectInput: boolean,
+): boolean {
+  return Boolean(persistenceKey) && !initialized && hasCurrentEffectInput;
 }
 
 /** Coverage excludes passes deliberately disabled by the evaluated property snapshot. */
@@ -96,6 +111,29 @@ export function configureWpeLutTexture(texture: THREE.Texture, maxAnisotropy = 8
 }
 
 /**
+ * WPE effect auxiliary textures (phase/noise/normal tiles) use a repeating
+ * sampler unless their shader metadata identifies a bounded data map.  This
+ * distinction matters even when the source image itself is tiny: WaterFlow,
+ * for example, deliberately samples its 32x32 phase tile beyond UV 1.0.
+ * Clamping that tile turns its edge texels into screen-sized horizontal and
+ * vertical bands.  Layer albedo and authored mask/depth/flow maps remain
+ * clamp-to-edge.
+ */
+export function wpeAuxiliarySamplerRepeats(
+  passKind: RenderPassIR["kind"],
+  samplerName: string,
+  textureContract?: string,
+): boolean {
+  if (passKind === "lut-color-grade") return false;
+  const sampler = /(?:^g_Texture|\[)(\d+)\]?$/i.exec(samplerName);
+  if (!sampler || Number(sampler[1]) === 0) return false;
+  const index = Number(sampler[1]);
+  if (passKind === "water-flow") return index === 2;
+  if (textureContract && /(?:^|[\\/])masks?[\\/]|(?:opacity|flow)mask|depth/i.test(textureContract)) return false;
+  return passKind !== "base-texture" && passKind !== "solid-color";
+}
+
+/**
  * Wallpaper Engine exposes texture resolution as
  * `(logicalWidth, logicalHeight, physicalWidth, physicalHeight)`.
  *
@@ -117,6 +155,11 @@ export function wpeTextureResolution(
   const logicalWidth = logicalSize?.[0] ?? physicalWidth * uvScale[0];
   const logicalHeight = logicalSize?.[1] ?? physicalHeight * uvScale[1];
   return [logicalWidth, logicalHeight, physicalWidth, physicalHeight];
+}
+
+/** Renderer-global reciprocal output size supplied by Wallpaper Engine. */
+export function wpeTexelSize(width: number, height: number): [number, number] {
+  return [1 / Math.max(1, width), 1 / Math.max(1, height)];
 }
 
 function readSceneTextLogicalSize(value: unknown): [number, number] | undefined {
@@ -817,6 +860,12 @@ export class ResourceGraphBackend {
   private readonly particleScene = new THREE.Scene();
   private readonly particlePoints = new Map<string, THREE.Mesh<THREE.InstancedBufferGeometry, THREE.ShaderMaterial>>();
   private readonly targetPool = new Map<string, THREE.WebGLRenderTarget[]>();
+  /** Authored `unique` effect framebuffers. These retain node-local history
+   * across frames and are never returned to the transient target pool. */
+  private readonly persistentEffectTargets = new Map<string, THREE.WebGLRenderTarget>();
+  private readonly persistentEffectTargetSet = new Set<THREE.WebGLRenderTarget>();
+  private readonly persistentEffectKeyByResource = new Map<string, string>();
+  private readonly initializedPersistentEffectKeys = new Set<string>();
   private readonly targetsByResource = new Map<string, THREE.WebGLRenderTarget>();
   private readonly chainByResource = new Map<string, ChainState>();
   private readonly externalTextureByResource = new Map<string, THREE.Texture>();
@@ -1176,17 +1225,35 @@ export class ResourceGraphBackend {
   /** Read the evaluated source UV ABI without borrowing mutable uniforms from
    * the runtime material. Shader-backed generic/animated images carry their
    * transform in uUvRepeat/uUvOffset; plain images carry it on Texture. */
-  private baseTextureUvTransform(nodeId: string, texture: THREE.Texture): { scale: THREE.Vector2; offset: THREE.Vector2 } {
+  private baseTextureUvTransform(nodeId: string, texture: THREE.Texture, pass: RenderPassIR): { scale: THREE.Vector2; offset: THREE.Vector2 } {
     const sourceMaterial = this.host.nodeMesh(nodeId)?.material;
+    let runtimeScale = texture.repeat.clone();
+    let runtimeOffset = texture.offset.clone();
     if (sourceMaterial instanceof THREE.ShaderMaterial) {
       const sourceMap = sourceMaterial.uniforms.uMap?.value;
       const repeat = sourceMaterial.uniforms.uUvRepeat?.value;
       const offset = sourceMaterial.uniforms.uUvOffset?.value;
       if (sourceMap === texture && repeat instanceof THREE.Vector2 && offset instanceof THREE.Vector2) {
-        return { scale: repeat.clone(), offset: offset.clone() };
+        runtimeScale = repeat.clone();
+        runtimeOffset = offset.clone();
       }
     }
-    return { scale: texture.repeat.clone(), offset: texture.offset.clone() };
+    // A successfully materialized legacy effect surface already presents an
+    // identity node-local texture. Only the explicit allocation-failure path
+    // loses its runtime autosize transform and needs the compiled sampler as
+    // recovery; applying it unconditionally crops that surface a second time.
+    const declaredScale = !Array.isArray(sourceMaterial) && sourceMaterial?.userData.sceneEffectPipelineAllocationFailed === true
+      ? pass.samplers.find((sampler) => sampler.name === "g_Texture0")?.uvScale
+      : undefined;
+    const resolved = resolveWpeBaseTextureUvWindow(
+      [runtimeScale.x, runtimeScale.y],
+      [runtimeOffset.x, runtimeOffset.y],
+      declaredScale,
+    );
+    return {
+      scale: new THREE.Vector2(resolved.scale[0], resolved.scale[1]),
+      offset: new THREE.Vector2(resolved.offset[0], resolved.offset[1]),
+    };
   }
 
   /**
@@ -1287,6 +1354,8 @@ export class ResourceGraphBackend {
     this.skippedKinds.clear();
     this.finalSceneResourceId = undefined;
     this.resourceKindById.clear();
+    this.persistentEffectKeyByResource.clear();
+    this.initializedPersistentEffectKeys.clear();
     this.passByOutput.clear();
     this.passById.clear();
     this.passOrderById.clear();
@@ -1304,11 +1373,17 @@ export class ResourceGraphBackend {
     this.historyTarget?.dispose();
     this.historyTarget = undefined;
     this.historyTargetUsed = false;
+    for (const target of this.persistentEffectTargets.values()) target.dispose();
+    this.persistentEffectTargets.clear();
+    this.persistentEffectTargetSet.clear();
     this.failedEffectKeys.clear();
     this.failedEffectFallbacks.clear();
     this.firstEffectFailure = undefined;
     this.effectFailuresByKey.clear();
-    for (const resource of graph.resources) this.resourceKindById.set(resource.id, resource.kind);
+    for (const resource of graph.resources) {
+      this.resourceKindById.set(resource.id, resource.kind);
+      if (resource.persistenceKey) this.persistentEffectKeyByResource.set(resource.id, resource.persistenceKey);
+    }
     {
       const sceneSlots = new Set<number>();
       let sceneBytes = 0;
@@ -1380,7 +1455,7 @@ export class ResourceGraphBackend {
    */
   async prepareSamplers(graph: RenderGraphIR): Promise<void> {
     const loader = new THREE.TextureLoader();
-    const paths = new Map<string, { flipY: boolean; lutTable: boolean }>();
+    const paths = new Map<string, { flipY: boolean; lutTable: boolean; repeat: boolean }>();
     for (const pass of graph.passes) {
       if (!GRAPH_BACKEND_PASS_KINDS.has(pass.kind)) continue;
       for (const sampler of pass.samplers) {
@@ -1390,12 +1465,14 @@ export class ResourceGraphBackend {
         // so they must not be flipped at upload.
         const existing = paths.get(sampler.textureId);
         const lutTable = pass.kind === "lut-color-grade";
+        const repeat = wpeAuxiliarySamplerRepeats(pass.kind, sampler.name, sampler.textureId);
         // One converted TEX can be referenced by more than one pass. LUT
         // semantics win for the shared upload: its atlas is an encoded colour
         // lookup table, not an auxiliary normal/flow map.
         paths.set(sampler.textureId, {
           flipY: lutTable ? false : (existing?.flipY ?? true),
           lutTable: existing?.lutTable === true || lutTable,
+          repeat: existing?.repeat === true || repeat,
         });
       }
     }
@@ -1406,7 +1483,7 @@ export class ResourceGraphBackend {
   private async prepareSamplerTexture(
     loader: THREE.TextureLoader,
     path: string,
-    { flipY, lutTable }: { flipY: boolean; lutTable: boolean },
+    { flipY, lutTable, repeat }: { flipY: boolean; lutTable: boolean; repeat: boolean },
   ): Promise<void> {
     if (this.samplerTextures.has(path.toLowerCase())) return;
     const artifact = this.host.artifact?.(path);
@@ -1420,6 +1497,8 @@ export class ResourceGraphBackend {
       if (lutTable) configureWpeLutTexture(texture, this.host.renderer.capabilities.getMaxAnisotropy());
       else {
         texture.colorSpace = THREE.NoColorSpace;
+        texture.wrapS = repeat ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping;
+        texture.wrapT = repeat ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping;
         texture.minFilter = THREE.LinearFilter;
         texture.magFilter = THREE.LinearFilter;
         texture.generateMipmaps = false;
@@ -1574,7 +1653,7 @@ export class ResourceGraphBackend {
       await Promise.all(activeUniforms.flatMap((uniform) => {
         if (uniform.type !== "sampler2D") return [];
         const path = wpeSamplerDefaultTexturePath(uniform.textureDefault);
-        return path ? [this.prepareSamplerTexture(defaultLoader, path, { flipY: true, lutTable: false })] : [];
+        return path ? [this.prepareSamplerTexture(defaultLoader, path, { flipY: true, lutTable: false, repeat: true })] : [];
       }));
       if (activeUniforms.some((uniform) => uniform.type === "sampler2D" && uniform.property === "framebuffer")) {
         this.wpeFramebufferSamplerPasses.add(pass.id);
@@ -2080,11 +2159,38 @@ export class ResourceGraphBackend {
     return this.historyTarget;
   }
 
+  private persistentEffectTarget(resource: RenderResourceIR): THREE.WebGLRenderTarget {
+    const persistenceKey = resource.persistenceKey;
+    if (!persistenceKey) return this.acquireTarget(resource);
+    const [width, height] = this.targetDimensions(resource);
+    let target = this.persistentEffectTargets.get(persistenceKey);
+    if (target && (target.width !== width || target.height !== height)) {
+      this.persistentEffectTargetSet.delete(target);
+      target.dispose();
+      target = undefined;
+    }
+    if (!target) {
+      target = createGraphRenderTarget(width, height);
+      target.texture.name = `graph-persistent-${persistenceKey}`;
+      this.host.registerTarget(target);
+      this.host.renderer.setRenderTarget(target);
+      this.host.renderer.setClearColor(0x000000, 0);
+      this.host.renderer.clear(true, false, false);
+      this.persistentEffectTargets.set(persistenceKey, target);
+      this.persistentEffectTargetSet.add(target);
+    }
+    return target;
+  }
+
   /** Drops the previous-frame history (deterministic seek/replay). */
   resetHistory() {
     this.historyTarget?.dispose();
     this.historyTarget = undefined;
     this.historyTargetUsed = false;
+    for (const target of this.persistentEffectTargets.values()) target.dispose();
+    this.persistentEffectTargets.clear();
+    this.persistentEffectTargetSet.clear();
+    this.initializedPersistentEffectKeys.clear();
     this.wpeAudioConstantStates.clear();
   }
 
@@ -2181,14 +2287,22 @@ export class ResourceGraphBackend {
   private readonly adapter: RenderPassAdapter<Handle> = {
     resolveExternal: (resource) => {
       if (resource.id === "frame:history") return { kind: "target", target: this.historyFrameTarget() };
+      if (resource.persistenceKey) return { kind: "target", target: this.persistentEffectTarget(resource) };
       const texture = this.externalTextureByResource.get(resource.id);
       return texture ? { kind: "texture", texture } : undefined;
     },
-    createTarget: (resource) => ({ kind: "target", target: this.acquireTarget(resource) }),
+    createTarget: (resource) => ({
+      kind: "target",
+      target: resource.persistenceKey ? this.persistentEffectTarget(resource) : this.acquireTarget(resource),
+    }),
     execute: ({ pass, inputs, output }) => {
       this.activePassOrder = this.passOrderById.get(pass.id) ?? Number.POSITIVE_INFINITY;
       try {
         this.executePass(pass, inputs.map((input) => input.handle), output?.handle);
+        const persistenceKey = output?.resource.persistenceKey;
+        if (persistenceKey && pass.output && this.drawnResources.has(pass.output)) {
+          this.initializedPersistentEffectKeys.add(persistenceKey);
+        }
       } finally {
         this.activePassOrder = Number.POSITIVE_INFINITY;
         this.releaseFeedbackScratchTargets();
@@ -2215,6 +2329,7 @@ export class ResourceGraphBackend {
     },
     disposeTarget: (handle) => {
       if (handle.kind !== "target") return;
+      if (this.persistentEffectTargetSet.has(handle.target)) return;
       if (handle.target === this.lastSceneTarget) {
         this.pinnedSceneTarget = handle.target;
         return;
@@ -2530,6 +2645,14 @@ export class ResourceGraphBackend {
   ): { texture: THREE.Texture; origin: string; uvScale?: [number, number] } | undefined {
     const boundResource = pass.binds?.find((bind) => bind.index === index)?.resourceId;
     if (boundResource) {
+      const persistenceKey = this.persistentEffectKeyByResource.get(boundResource);
+      if (shouldBootstrapPersistentEffectRead(
+        persistenceKey,
+        persistenceKey ? this.initializedPersistentEffectKeys.has(persistenceKey) : false,
+        Boolean(inputChain?.texture),
+      )) {
+        return { texture: inputChain!.texture, origin: `bootstrap:${boundResource}` };
+      }
       const boundChain = this.resolveChain(boundResource);
       const texture = boundChain?.texture;
       if (texture) return { texture, origin: `bind:${boundResource}` };
@@ -2755,6 +2878,12 @@ export class ResourceGraphBackend {
         bindings.uniforms[uniform.name] = time;
         continue;
       }
+      if (uniform.name === "g_TexelSize" && uniform.type === "vec2") {
+        const value = wpeTexelSize(target.width, target.height);
+        destination.value = new THREE.Vector2(...value);
+        bindings.uniforms[uniform.name] = value;
+        continue;
+      }
       const constantName = uniform.property ?? uniform.name;
       const raw = pass.constants[constantName];
       const constantEvaluation = raw === undefined ? undefined : this.evaluateWpePassConstant(pass, uniform, constantName, raw, uniform.defaultValue);
@@ -2849,6 +2978,16 @@ export class ResourceGraphBackend {
     if (!output || output.kind !== "target") return;
     const target = output.target;
     this.targetsByResource.set(pass.output ?? "", target);
+    // External graph resources do not have a producer pass, so resolveChain()
+    // cannot discover their executor handles on its own. Publish only those
+    // handles here (never arbitrary temporary/alias FBOs): generic WPE sampler
+    // binds can then resolve previous-frame and unique-effect history without
+    // mistaking an uninitialised transient allocation for rendered content.
+    pass.inputs.forEach((resourceId, index) => {
+      if (this.resourceKindById.get(resourceId) !== "external-texture" || this.chainByResource.has(resourceId)) return;
+      const texture = handleTexture(inputs[index]);
+      if (texture) this.chainByResource.set(resourceId, { texture, color: [1, 1, 1], alpha: 1 });
+    });
     if (this.resourceKindById.get(pass.output ?? "") === "scene-output") this.lastSceneTarget = target;
     const inputResourceId = pass.inputs[0];
     const inputChain = this.chainForInput(pass, inputs, inputResourceId);
@@ -2866,7 +3005,7 @@ export class ResourceGraphBackend {
           return;
         }
         if (pass.nodeId && this.nodeLocalBaseOutputs.has(pass.output)) {
-          const uv = this.baseTextureUvTransform(pass.nodeId, texture);
+          const uv = this.baseTextureUvTransform(pass.nodeId, texture, pass);
           this.blitMaterial.uniforms.uMap.value = this.feedbackSafeSource(texture, target, pass.id);
           (this.blitMaterial.uniforms.uUvScale.value as THREE.Vector2).copy(uv.scale);
           (this.blitMaterial.uniforms.uUvOffset.value as THREE.Vector2).copy(uv.offset);
@@ -3448,6 +3587,10 @@ export class ResourceGraphBackend {
         }
         if (pass.output) this.chainByResource.set(pass.output, { texture: target.texture, color: [1, 1, 1], alpha: 1 });
         if (pass.output) this.drawnResources.add(pass.output);
+        if (pass.constants.controllerOnly === true) {
+          record({ controllerOnly: true, sceneTexture: this.textureInfo(sceneTexture) });
+          return;
+        }
         if (!sourcePoints) {
           // A missing runtime Points object is actionable only when the
           // capture report preserves the authored material interface.  Do not
@@ -3470,7 +3613,19 @@ export class ResourceGraphBackend {
         let visible = sourcePoints.visible;
         for (let parent = sourcePoints.parent; visible && parent; parent = parent.parent) visible = parent.visible;
         if (!visible || sourcePoints.geometry.instanceCount <= 0) {
-          record({ skipped: !visible ? "particle-hidden" : "particle-empty", sceneTexture: this.textureInfo(sceneTexture), activeVertices: sourcePoints.geometry.instanceCount });
+          const preset = pass.constants.preset as { rate?: unknown; maxCount?: unknown; prewarmSeconds?: unknown } | undefined;
+          record({
+            skipped: !visible ? "particle-hidden" : "particle-empty",
+            sceneTexture: this.textureInfo(sceneTexture),
+            activeVertices: sourcePoints.geometry.instanceCount,
+            particleRuntimeContract: {
+              rate: preset?.rate,
+              maxCount: preset?.maxCount,
+              prewarmSeconds: preset?.prewarmSeconds,
+              spawnMode: pass.constants.spawnMode,
+              instanceOverride: pass.constants.instanceOverride,
+            },
+          });
           return;
         }
         let points = this.particlePoints.get(pass.nodeId!);
@@ -3956,6 +4111,11 @@ export class ResourceGraphBackend {
     this.clearGpuFrameQueries();
     this.passProbeTarget?.dispose();
     this.passProbeTarget = undefined;
+    this.historyTarget?.dispose();
+    this.historyTarget = undefined;
+    for (const target of this.persistentEffectTargets.values()) target.dispose();
+    this.persistentEffectTargets.clear();
+    this.persistentEffectTargetSet.clear();
     this.layerMaterial.dispose();
     this.blitMaterial.dispose();
     this.compositeMaterial.dispose();

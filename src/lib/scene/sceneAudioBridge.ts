@@ -31,6 +31,11 @@ export type WpeAudioConstantState = {
 };
 
 type RawWpeAudioConstant = {
+  kind?: unknown;
+  defaultValue?: unknown;
+  scriptRef?: unknown;
+  scriptProperties?: unknown;
+  scriptPropertyLinks?: unknown;
   script?: unknown;
   scriptproperties?: unknown;
   value?: unknown;
@@ -160,13 +165,52 @@ export function constantSceneAudioFrame(level = 0.5): SceneAudioFrame {
   };
 }
 
+/**
+ * Deterministic, non-flat music-like spectrum for visual acceptance. It is
+ * not a substitute for player analysis; it gives shader bars and spectrum
+ * effects a repeatable frequency shape so a flat fixture cannot accidentally
+ * make a correctly mapped visualizer look unsupported.
+ */
+export function musicSceneAudioFrame(level = 0.85): SceneAudioFrame {
+  const gain = clamp01(level);
+  const left = new Float32Array(BIN_COUNT);
+  const right = new Float32Array(BIN_COUNT);
+  for (let index = 0; index < BIN_COUNT; index += 1) {
+    const lowShelf = 0.2 + 0.55 * Math.exp(-index / 18);
+    const formants = 0.24 * Math.exp(-(((index - 9) / 5) ** 2))
+      + 0.38 * Math.exp(-(((index - 28) / 8) ** 2))
+      + 0.3 * Math.exp(-(((index - 48) / 6) ** 2));
+    const detail = 0.12 * (0.5 + 0.5 * Math.sin(index * 1.73));
+    left[index] = clamp01((lowShelf + formants + detail) * gain);
+    right[index] = clamp01((lowShelf + formants * 0.92 + 0.1 * (0.5 + 0.5 * Math.cos(index * 1.37))) * gain);
+  }
+  const bass = average(left, 0, 9);
+  const lowMid = average(left, 9, 20);
+  const mid = average(left, 20, 36);
+  const highMid = average(left, 36, 52);
+  const treble = average(left, 52, 64);
+  return {
+    left,
+    right,
+    bass,
+    lowMid,
+    mid,
+    highMid,
+    treble,
+    energy: clamp01(bass * 0.34 + lowMid * 0.24 + mid * 0.2 + highMid * 0.13 + treble * 0.09),
+    beat: gain * 0.35,
+  };
+}
+
 /** Return the recognised audio contract, without evaluating package code. */
 export function wpeAudioConstantKind(value: unknown): WpeAudioConstantKind | undefined {
-  if (!value || typeof value !== "object") return undefined;
-  const script = (value as RawWpeAudioConstant).script;
+  const constant = normalizeAudioConstant(value);
+  const script = constant?.script;
   if (typeof script !== "string" || !/\bregisterAudioBuffers\s*\(/.test(script)) return undefined;
   if (/\boldState\b/.test(script) && /\bmaxOpacity\b/.test(script) && /\b(?:fadeInDur|fadeOutDur)\b/.test(script)) return "gate";
-  if (/\bsmoothValue\b/.test(script) && /\b(?:minvalue|maxvalue)\b/.test(script) && /\baudioBuffer\.average\b/.test(script)) return "response";
+  const hasPropertyRange = /\b(?:minvalue|maxvalue)\b/i.test(script);
+  const hasLocalRange = /\bminimumValue\s*=/.test(script) && /\bmaximumValue\s*=/.test(script);
+  if (/\bsmoothValue\b/.test(script) && (hasPropertyRange || hasLocalRange) && /\baudioBuffer\.average\b/.test(script)) return "response";
   return undefined;
 }
 
@@ -204,7 +248,8 @@ export function evaluateWpeAudioConstant(
 ): number | undefined {
   const kind = wpeAudioConstantKind(raw);
   if (!kind) return undefined;
-  const constant = raw as RawWpeAudioConstant;
+  const constant = normalizeAudioConstant(raw);
+  if (!constant) return undefined;
   const authored = finiteNumber(constant.value, finiteNumber(fallback, 0));
   const properties = constant.scriptproperties && typeof constant.scriptproperties === "object"
     ? constant.scriptproperties as Record<string, unknown>
@@ -216,11 +261,19 @@ export function evaluateWpeAudioConstant(
   state.lastTime = nowSeconds;
 
   if (kind === "response") {
-    const frequency = Math.max(0, Math.min(63, Math.floor(propertyNumber(properties, "frequency", userProperties, 0))));
-    const smoothing = Math.max(0, propertyNumber(properties, "smoothing", userProperties, 0));
-    const minimum = propertyNumber(properties, "minvalue", userProperties, 1);
-    const maximum = propertyNumber(properties, "maxvalue", userProperties, 1);
-    const sample = frame.left[frequency * 4 + 2] ?? frame.left[frequency] ?? 0;
+    const script = typeof constant.script === "string" ? constant.script : "";
+    const resolution = audioResolution(script);
+    const frequency = Math.max(0, Math.min(resolution - 1, Math.floor(
+      numericDeclaration(script, "sourceFrequency") ?? propertyNumber(properties, "frequency", userProperties, 0),
+    )));
+    const smoothing = Math.max(0,
+      numericDeclaration(script, "smoothingRate") ?? propertyNumber(properties, "smoothing", userProperties, 0));
+    const minimum = numericDeclaration(script, "minimumValue") ?? propertyNumber(properties, "minvalue", userProperties, 1);
+    const maximum = numericDeclaration(script, "maximumValue") ?? propertyNumber(properties, "maxvalue", userProperties, 1);
+    // `registerAudioBuffers(N).average` exposes exactly N scalar bands. Keep
+    // this identical to the bounded Script VM instead of applying the old
+    // packed-vec4 offset that belongs only to a legacy shader-array ABI.
+    const sample = wpeAudioSpectrum(frame, "left", resolution)[frequency] ?? 0;
     const smoothed = Math.min(1, (state.smoothed ?? 0) + (sample - (state.smoothed ?? 0)) * Math.min(1, delta * smoothing));
     state.smoothed = clamp01(smoothed);
     state.initialized = true;
@@ -248,6 +301,39 @@ export function evaluateWpeAudioConstant(
   }
   state.wasActive = active;
   return clamp01(state.value ?? 0);
+}
+
+function normalizeAudioConstant(value: unknown): RawWpeAudioConstant | undefined {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return undefined;
+  const source = value as RawWpeAudioConstant;
+  if (typeof source.script === "string") return source;
+  if (source.kind !== "script" || typeof source.scriptRef !== "string") return undefined;
+  const values = source.scriptProperties && typeof source.scriptProperties === "object" && !Array.isArray(source.scriptProperties)
+    ? source.scriptProperties as Record<string, unknown>
+    : {};
+  const links = source.scriptPropertyLinks && typeof source.scriptPropertyLinks === "object" && !Array.isArray(source.scriptPropertyLinks)
+    ? source.scriptPropertyLinks as Record<string, unknown>
+    : {};
+  const scriptproperties = Object.fromEntries(Object.entries(values).map(([name, propertyValue]) => {
+    const user = typeof links[name] === "string" ? links[name] : undefined;
+    return [name, user ? { value: propertyValue, user } : propertyValue];
+  }));
+  return { script: source.scriptRef, scriptproperties, value: source.defaultValue };
+}
+
+function numericDeclaration(script: string, name: string) {
+  const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const match = new RegExp(`\\b(?:let|const|var)\\s+${escaped}\\s*=\\s*(-?(?:\\d+(?:\\.\\d*)?|\\.\\d+))\\s*;`).exec(script);
+  if (!match) return undefined;
+  const value = Number(match[1]);
+  return Number.isFinite(value) ? value : undefined;
+}
+
+function audioResolution(script: string): 16 | 32 | 64 {
+  const direct = /\bregisterAudioBuffers\s*\(\s*(?:engine\.AUDIO_RESOLUTION_)?(16|32|64)\s*\)/.exec(script)?.[1];
+  const declared = numericDeclaration(script, "frequencyResolution");
+  const value = Number(direct ?? declared);
+  return value === 16 || value === 32 || value === 64 ? value : 64;
 }
 
 function propertyNumber(properties: Record<string, unknown>, name: string, userProperties: Readonly<Record<string, unknown>>, fallback: number) {
