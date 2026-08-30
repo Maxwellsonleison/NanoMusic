@@ -800,6 +800,18 @@ function rewriteStrictEsExpressions(source: string, injectedDefines: Readonly<Re
   for (const match of result.matchAll(/\b(?:const\s+)?(?:int|uint)\s+(\w+)\b/g)) integerNames.add(match[1]);
   const booleanNames = new Set<string>();
   for (const match of result.matchAll(/\bbool\s+(\w+)\b/g)) booleanNames.add(match[1]);
+  // Editor properties marked as integer still arrive through WPE's float
+  // uniform ABI. Desktop GLSL permits them directly as an integer loop range;
+  // ES requires an explicit conversion at both loop boundaries.
+  result = result.replace(
+    /for\s*\(\s*int\s+([A-Za-z_]\w*)\s*=\s*([A-Za-z_]\w*)\s*;\s*\1\s*([<>]=?)\s*([A-Za-z_]\w*)\s*;/g,
+    (whole, index: string, start: string, operator: string, end: string) => {
+      if (!numericNames.has(start) && !numericNames.has(end)) return whole;
+      const lower = numericNames.has(start) ? `int(floor(${start}))` : start;
+      const upper = numericNames.has(end) ? `int(floor(${end}))` : end;
+      return `for (int ${index} = ${lower}; ${index} ${operator} ${upper};`;
+    },
+  );
   // Combo values are injected as integer preprocessor defines. They are
   // frequently used as a float scale (for example an audio spectrum's
   // RESOLUTION), while still being required as integers for array sizes and
@@ -818,6 +830,22 @@ function rewriteStrictEsExpressions(source: string, injectedDefines: Readonly<Re
   for (const [name, value] of Object.entries(injectedDefines)) {
     if (Number.isInteger(value)) integerMacroNames.add(name);
   }
+  // A combo define has to stay integral at preprocessor and array-size sites,
+  // but desktop GLSL freely promotes it when a decimal operand establishes a
+  // float expression. WebGL2 does not: `(QUALITY + 1.0) * 0.6` is rejected
+  // unless the combo is cast at the arithmetic use site.
+  result = result.replace(
+    /\b([A-Za-z_]\w*)\s*([+\-*/])\s*(-?(?:\d+\.\d*|\.\d+)(?:[eE][+\-]?\d+)?)/g,
+    (whole, name: string, operator: string, literal: string) => integerMacroNames.has(name)
+      ? `float(${name}) ${operator} ${literal}`
+      : whole,
+  );
+  result = result.replace(
+    /(-?(?:\d+\.\d*|\.\d+)(?:[eE][+\-]?\d+)?)\s*([+\-*/])\s*\b([A-Za-z_]\w*)\b/g,
+    (whole, literal: string, operator: string, name: string) => integerMacroNames.has(name)
+      ? `${literal} ${operator} float(${name})`
+      : whole,
+  );
   // A function call (builtin or declared) is always a float context:
   // `2 * abs(x)` is as invalid in GLSL ES 3.00 as `2 * x`.
   // A swizzle inherits the type of its declared base.  Treating `uv.xy` as
@@ -958,6 +986,13 @@ function rewriteStrictEsExpressions(source: string, injectedDefines: Readonly<Re
     (whole, left: string, right: string) => booleanNames.has(right)
       ? `${left} *= (${right} ? 1.0 : 0.0);`
       : whole);
+  // The same desktop numeric-mask convention is also written inline instead
+  // of through a declared bool: `depth *= (depth < limit) * strength`.
+  // Preserve the comparison and lower only its numeric use.
+  result = result.replace(
+    /(\b[A-Za-z_]\w*(?:\.[xyzwrgba]{1,4})?\s*[*/]=\s*)\(\s*([^()]+?\s*(?:==|!=|<=|>=|<|>)\s*[^()]+?)\s*\)/g,
+    (_whole, prefix: string, comparison: string) => `${prefix}((${comparison.trim()}) ? 1.0 : 0.0)`,
+  );
   let cursor = 0;
   while (cursor < result.length) {
     const start = result.indexOf("float(", cursor);
@@ -992,7 +1027,7 @@ function rewriteStrictEsExpressions(source: string, injectedDefines: Readonly<Re
  * and ABI repairs (rather than an effect-name special case), so they benefit all
  * package shaders using the same desktop dialect.
  */
-function rewriteDesktopVectorConveniences(source: string): string {
+function rewriteDesktopVectorConveniences(source: string, injectedIntegerMacros: ReadonlySet<string> = new Set()): string {
   let result = source;
   // Retain the declared vector widths for the two desktop conveniences below.
   // Workshop's desktop compiler permits both scalar-component assignments from
@@ -1005,8 +1040,35 @@ function rewriteDesktopVectorConveniences(source: string): string {
   }
   const floatNames = new Set<string>();
   const uintNames = new Set<string>();
+  const integerMacroNamesForVectorConvenience = new Set<string>();
   for (const match of result.matchAll(/\bfloat\s+([A-Za-z_]\w*)\b/g)) floatNames.add(match[1]);
   for (const match of result.matchAll(/\buint\s+([A-Za-z_]\w*)\b/g)) uintNames.add(match[1]);
+  for (const match of result.matchAll(/^[ \t]*#define[ \t]+([A-Za-z_]\w*)[ \t]+-?\d+[ \t]*$/gm)) integerMacroNamesForVectorConvenience.add(match[1]);
+  for (const name of injectedIntegerMacros) integerMacroNamesForVectorConvenience.add(name);
+  // Desktop declarations may broadcast scalars across several comma-separated
+  // vector declarators (`vec2 a = 0.0, b = 0.0, c = expression`). Split only
+  // top-level commas so constructors and helper calls retain their arguments.
+  result = result.replace(/\bvec([234])\s+([^;]+);/g, (whole, widthText: string, declaration: string) => {
+    if (!declaration.includes("=")) return whole;
+    const width = Number(widthText);
+    const parts: string[] = [];
+    let start = 0;
+    let depth = 0;
+    for (let index = 0; index <= declaration.length; index += 1) {
+      const char = declaration[index];
+      if (char === "(") depth += 1;
+      else if (char === ")") depth -= 1;
+      if ((char === "," && depth === 0) || index === declaration.length) {
+        const part = declaration.slice(start, index);
+        parts.push(part.replace(
+          /(=\s*)(-?(?:\d+\.\d*|\.\d+|\d+)(?:[eE][+\-]?\d+)?)\s*$/,
+          (_match, prefix: string, scalar: string) => `${prefix}vec${width}(${scalar})`,
+        ));
+        start = index + 1;
+      }
+    }
+    return `vec${width} ${parts.join(",")};`;
+  });
   result = result.replace(
     /\b([A-Za-z_]\w*)\.([xyzwrgba])\s*=\s*((?<![\w.])-?\d+)(?![\w.])(\s*;)/g,
     (whole, vector: string, component: string, literal: string, tail: string) => vectorWidths.has(vector)
@@ -1239,6 +1301,17 @@ function rewriteDesktopVectorConveniences(source: string): string {
     return output === "" ? input : `${output}${input.slice(cursor)}`;
   };
   result = rewriteScopedVectorBroadcasts(result);
+  // A swizzle target carries its width in the syntax itself. Desktop WPE
+  // broadcasts a scalar divisor/multiplier for compound assignments, while
+  // GLSL ES requires an explicit matching vector (`albedo.rgb /= scalar`).
+  result = result.replace(
+    /\b([A-Za-z_]\w*)\.([xyzwrgba]{2,4})\s*([*/])=\s*([^;]+)(;)/g,
+    (whole, target: string, swizzle: string, operator: string, expression: string, tail: string) => {
+      if (/\bvec[234]\s*\(/.test(expression)) return whole;
+      const promoted = expression.replace(/(?<!float\()\b([A-Za-z_]\w*)\b/g, (name) => integerMacroNamesForVectorConvenience.has(name) ? `float(${name})` : name);
+      return `${target}.${swizzle} ${operator}= vec${swizzle.length}(${promoted.trim()})${tail}`;
+    },
+  );
   // Likewise, a few Workshop shaders use a time-carrying vec3/vec4 varying
   // in a 2D distance expression (`length(abs(v - CAST2(offset)))`). The
   // smaller operand makes the intended screen-space prefix explicit. Do not
@@ -1659,7 +1732,7 @@ export function processWpeShader(source: string, options: ProcessWpeShaderOption
   // the authored body and must be cast at mixed float arithmetic sites.
   const defines = buildDefines(combos, uniforms, options.combos, body, diagnostics);
   body = rewriteStrictEsExpressions(body, defines);
-  body = rewriteDesktopVectorConveniences(body);
+  body = rewriteDesktopVectorConveniences(body, new Set(Object.entries(defines).filter(([, value]) => Number.isInteger(value)).map(([name]) => name)));
   body = rewriteDesktopFunctionArgumentCoercions(body);
   if (stage === "fragment") body = rewriteFragmentInputs(body, diagnostics);
 
@@ -1745,7 +1818,7 @@ export type WpeVaryingAbiMismatch = {
   name: string;
   vertexType: string;
   fragmentType: string;
-  resolution: "vertex-unused" | "fragment-unused" | "fragment-narrowed" | "fragment-widened" | "semantic-conflict";
+  resolution: "vertex-unused" | "fragment-unused" | "vertex-narrowed" | "fragment-narrowed" | "fragment-widened" | "semantic-conflict";
 };
 
 type StageVarying = { declaration: string; type: string; name: string; suffix: string };
@@ -1864,6 +1937,16 @@ export function reconcileWpeVaryingAbi(vertexSource: string, fragmentSource: str
       && varyingOnlyUsesPrefix(fragment, input, outputWidth)) {
       fragment = fragment.replace(input.declaration, input.declaration.replace(input.type, output.type));
       mismatches.push({ name: input.name, vertexType: output.type, fragmentType: input.type, resolution: "fragment-narrowed" });
+      continue;
+    }
+    // Some package vertices declare a stale vec4 varying but author only its
+    // `.xy` channels, while the fragment correctly declares and consumes a
+    // vec2. Narrowing the producer is preferable to widening the consumer:
+    // the suffix proof guarantees that no z/w value is authored or observed.
+    if (outputWidth !== undefined && inputWidth !== undefined && outputWidth > inputWidth && !output.suffix && !input.suffix
+      && varyingOnlyUsesPrefix(vertex, output, inputWidth)) {
+      vertex = vertex.replace(output.declaration, output.declaration.replace(output.type, input.type));
+      mismatches.push({ name: output.name, vertexType: output.type, fragmentType: input.type, resolution: "vertex-narrowed" });
       continue;
     }
     // A recurring desktop-WPE ABI pattern is a vec4 emitted by the vertex

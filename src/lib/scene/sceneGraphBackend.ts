@@ -53,6 +53,21 @@ export function canReadProducedResourceAtPassOrder(
   return producerOrder === undefined || producerOrder < consumerOrder;
 }
 
+/** Coverage excludes passes deliberately disabled by the evaluated property snapshot. */
+export function criticalPassCoverage(
+  criticalPasses: number,
+  executedClean: number,
+  visibilityOff: number,
+): { eligibleCriticalPasses: number; coverage: number } {
+  const eligibleCriticalPasses = Math.max(0, criticalPasses - visibilityOff);
+  return {
+    eligibleCriticalPasses,
+    coverage: eligibleCriticalPasses > 0
+      ? Math.round((executedClean / eligibleCriticalPasses) * 1000) / 1000
+      : 1,
+  };
+}
+
 /**
  * Batch-1 scope of the resource-graph backend: static layer passes only.
  * Every other kind is skipped in-graph (its output stays an empty target) and
@@ -1888,14 +1903,21 @@ export class ResourceGraphBackend {
     const fallback = [...passIds].filter((id) => this.fallbackPassIds.has(id)).length;
     const atomicSkipped = [...passIds].filter((id) => this.atomicSkippedPassIds.has(id)).length;
     const executedClean = executed - fallback - atomicSkipped;
+    // A visibility-gated pass is not a failed dependency. It is deliberately
+    // inactive for the current property snapshot and therefore belongs in the
+    // report, but not in the denominator used to judge executable coverage.
+    // Counting it as missing made healthy default-property captures look like
+    // renderer degradation (for example 0.975 with zero execution failures).
+    const coverageSummary = criticalPassCoverage(passIds.size, executedClean, visibilityOff);
     return {
       criticalPasses: passIds.size,
+      eligibleCriticalPasses: coverageSummary.eligibleCriticalPasses,
       executed: executedClean,
       fallback,
       atomicSkipped,
       visibilityOff,
       executionFailure: failed + atomicSkipped,
-      coverage: passIds.size > 0 ? Math.round((executedClean / passIds.size) * 1000) / 1000 : 1,
+      coverage: coverageSummary.coverage,
       stableFailures: [...this.failedEffectKeys],
     };
   }

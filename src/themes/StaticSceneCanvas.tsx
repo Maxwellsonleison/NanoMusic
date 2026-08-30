@@ -4,7 +4,7 @@ import { invoke } from "@tauri-apps/api/core";
 import type { PreparedSceneWallpaper } from "../lib/visualLibrary";
 import { sceneCacheFileUrl } from "../lib/visualLibrary";
 import { parseSceneIr } from "../lib/scene/sceneIr";
-import { SceneRuntime } from "../lib/scene/sceneRuntime";
+import { preferredSceneRenderBackend, SceneRuntime } from "../lib/scene/sceneRuntime";
 import type { TextureArtifact } from "../lib/scene/sceneRuntime";
 import { SceneAudioBridge } from "../lib/scene/sceneAudioBridge";
 import { SCENE_AUDIO_INTENSITY_SCALE } from "../types";
@@ -67,12 +67,13 @@ export default function StaticSceneCanvas({ scene, analysisRef, playing, audioIn
       onFailure("scene.json 未进入运行时");
       return;
     }
-    // B3a dual-backend switch: the legacy node pipeline is the default; set
-    // localStorage "nanomusic.scene-render-backend" = "resource-graph" (or call
-    // window.__nanomusicSetRenderBackend) to exercise the graph backend.
-    const preferredBackend = globalThis.localStorage?.getItem("nanomusic.scene-render-backend") === "resource-graph"
-      ? "resource-graph" as const
-      : "legacy-node-pipeline" as const;
+    // The unified resource graph is the production path. Keep the legacy
+    // renderer reachable only as an explicit diagnostic override; defaulting
+    // to it made live playback diverge from the graph acceptance captures and
+    // hid custom audio shaders behind opaque fallback layers.
+    const preferredBackend = preferredSceneRenderBackend(
+      globalThis.localStorage?.getItem("nanomusic.scene-render-backend"),
+    );
     const runtime = new SceneRuntime(canvas, {
       enableParticles: true,
       renderBackend: preferredBackend,

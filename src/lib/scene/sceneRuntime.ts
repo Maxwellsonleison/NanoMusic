@@ -33,6 +33,15 @@ export type SceneTextureUv = {
 };
 
 /**
+ * Resource Graph is the production renderer. The persisted value is only a
+ * diagnostic escape hatch, so stale/unknown values must never silently put
+ * normal playback back on the legacy renderer.
+ */
+export function preferredSceneRenderBackend(storedOverride?: string | null): SceneRenderBackendId {
+  return storedOverride === "legacy-node-pipeline" ? "legacy-node-pipeline" : "resource-graph";
+}
+
+/**
  * Resolves the texture transform owned by the active backend. Legacy applies
  * Scroll through Three's texture transform; Graph restores the immutable
  * source/sequence window because its authored Scroll pass owns the phase.
@@ -742,10 +751,9 @@ export class SceneRuntime {
   private readonly renderTargets = new Set<THREE.WebGLRenderTarget>();
   private readonly renderExecutor = new SceneRenderExecutor();
   /**
-   * Dual render backends (B3a): the legacy node pipeline stays the default;
-   * the resource-graph backend executes the compiled graph pass by pass and
-   * never calls back into the effect-name pipeline. Switch at runtime with
-   * `setRenderBackend`; the legacy path is never removed by the switch.
+   * Dual render backends: the resource graph is the unified production path
+   * and executes the compiled graph pass by pass. The legacy node renderer is
+   * retained as an explicit diagnostic fallback for scenes without a graph.
    */
   private renderBackendId: SceneRenderBackendId;
   private readonly experimentalGenericImageLightingPbr: boolean;
@@ -986,7 +994,7 @@ export class SceneRuntime {
 
   constructor(canvas: HTMLCanvasElement, options: SceneRuntimeOptions = {}) {
     this.enableParticles = options.enableParticles !== false;
-    this.renderBackendId = options.renderBackend ?? "legacy-node-pipeline";
+    this.renderBackendId = options.renderBackend ?? "resource-graph";
     this.experimentalGenericImageLightingPbr = options.experimentalGenericImageLightingPbr === true;
     this.nativeMaterialShaderWitnesses = options.nativeMaterialShaderWitnesses ?? [];
     this.experimentalGenericImageLightingPbrMode = options.experimentalGenericImageLightingPbrMode ?? "full";
@@ -3376,15 +3384,15 @@ export class SceneRuntime {
     }
   }
 
-  /** Active render backend; the legacy node pipeline remains the default. */
+  /** Active render backend; the resource graph is the production default. */
   get renderBackend(): SceneRenderBackendId {
     return this.renderBackendId;
   }
 
   /**
-   * Runtime backend switch for the B3a controlled migration. Switching to the
-   * resource graph requires a prepared graph backend; the legacy pipeline is
-   * never removed and remains reachable by switching back.
+   * Runtime backend switch for diagnostics. Switching to the resource graph
+   * requires a prepared graph backend; the legacy pipeline remains reachable
+   * only when explicitly requested.
    */
   setRenderBackend(id: SceneRenderBackendId): boolean {
     if (id === "resource-graph" && !this.graphBackend) return false;

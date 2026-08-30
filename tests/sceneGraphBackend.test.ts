@@ -1,13 +1,28 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { canReadProducedResourceAtPassOrder, packWpeFlowSamplerPixels, packWpeRgSamplerPixels } from "../src/lib/scene/sceneGraphBackend.ts";
+import { canReadProducedResourceAtPassOrder, criticalPassCoverage, packWpeFlowSamplerPixels, packWpeRgSamplerPixels } from "../src/lib/scene/sceneGraphBackend.ts";
 
 test("identity fallback never resolves a resource from the current or a future producer", () => {
   assert.equal(canReadProducedResourceAtPassOrder(3, 4), true);
   assert.equal(canReadProducedResourceAtPassOrder(4, 4), false);
   assert.equal(canReadProducedResourceAtPassOrder(5, 4), false);
   assert.equal(canReadProducedResourceAtPassOrder(undefined, 4), true);
+});
+
+test("critical coverage does not count author-disabled passes as renderer failures", () => {
+  assert.deepEqual(criticalPassCoverage(80, 78, 2), {
+    eligibleCriticalPasses: 78,
+    coverage: 1,
+  });
+  assert.deepEqual(criticalPassCoverage(80, 77, 2), {
+    eligibleCriticalPasses: 78,
+    coverage: 0.987,
+  });
+  assert.deepEqual(criticalPassCoverage(2, 0, 2), {
+    eligibleCriticalPasses: 0,
+    coverage: 1,
+  });
 });
 
 test("reconstructs an RG88 WPE sampler from its decoded R/G channel images", () => {

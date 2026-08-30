@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { sceneTextureUvForBackend } from "../src/lib/scene/sceneRuntime.ts";
+import { preferredSceneRenderBackend, sceneTextureUvForBackend } from "../src/lib/scene/sceneRuntime.ts";
 import type { BuiltinEffectIR } from "../src/lib/scene/sceneIr.ts";
 
 const scroll: Extract<BuiltinEffectIR, { kind: "scroll" }> = {
@@ -19,4 +19,12 @@ test("Graph restores base UV before its own Scroll pass after a Legacy seek", ()
   assert.ok(Math.abs(legacy.offset[0] - 0.45) < 1e-12);
   assert.ok(Math.abs(legacy.offset[1] - 0.525) < 1e-12);
   assert.deepEqual(sceneTextureUvForBackend(base, scroll, "resource-graph", 0), base);
+});
+
+test("interactive scenes default to Resource Graph and require an explicit legacy override", () => {
+  assert.equal(preferredSceneRenderBackend(undefined), "resource-graph");
+  assert.equal(preferredSceneRenderBackend(null), "resource-graph");
+  assert.equal(preferredSceneRenderBackend("resource-graph"), "resource-graph");
+  assert.equal(preferredSceneRenderBackend("stale-value"), "resource-graph");
+  assert.equal(preferredSceneRenderBackend("legacy-node-pipeline"), "legacy-node-pipeline");
 });

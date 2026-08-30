@@ -490,6 +490,37 @@ void main() {
   assert.match(processed.source, /\(barFreq1 \+ uint\(1\)\) % uint\(RESOLUTION\)/);
 });
 
+test("desktop GLSL coercions lower combo floats, comparison masks and vector broadcasts", () => {
+  const source = `
+// [COMBO] {"material":"Quality","combo":"QUALITY","type":"options","default":2}
+void main() {
+  float quality = (QUALITY + 1.0) * 0.6;
+  float depth = 0.5;
+  depth *= (depth < 0.6) * 6.0;
+  vec2 radial = 0.0, tangential = 0.0, center = vec2(0.5);
+  vec4 albedo = vec4(1.0);
+  albedo.rgb /= QUALITY + QUALITY + 2.0;
+  gl_FragColor = vec4(radial + tangential + center, quality + depth, albedo.r);
+}`;
+  const processed = processWpeShader(source, { stage: "fragment" });
+  assert.match(processed.source, /float quality = \(float\(QUALITY\) \+ 1\.0\) \* 0\.6;/);
+  assert.match(processed.source, /depth \*= \(\(depth < 0\.6\) \? 1\.0 : 0\.0\) \* 6\.0;/);
+  assert.match(processed.source, /vec2 radial = vec2\(0\.0\), tangential = vec2\(0\.0\), center = vec2\(0\.5\);/);
+  assert.match(processed.source, /albedo\.rgb \/= vec3\(float\(QUALITY\) \+ float\(QUALITY\) \+ 2\.0\);/);
+});
+
+test("float editor uniforms become explicit integer loop bounds", () => {
+  const processed = processWpeShader(`
+uniform float u_MinFreqRange;
+uniform float u_MaxFreqRange;
+void main() {
+  float sum = 0.0;
+  for (int i = u_MinFreqRange; i < u_MaxFreqRange; i++) sum += float(i);
+  gl_FragColor = vec4(sum);
+}`, { stage: "fragment" });
+  assert.match(processed.source, /for \(int i = int\(floor\(u_MinFreqRange\)\); i < int\(floor\(u_MaxFreqRange\)\); i\+\+\)/);
+});
+
 test("fixture shader coercions cover sampled-vector math and integer combo scales", () => {
   const ripple = processWpeShader(readFixtureShader("3761159935", "effects/waterripple.frag"), { stage: "fragment" });
   assert.match(ripple.source, /texSample2D\(g_Texture2, rippleCoords\.xy\)\.xyz \* 2\.0 - 1\.0/);
@@ -561,6 +592,13 @@ test("varying ABI reconciliation evaluates active combo branches and narrows pre
   );
   assert.match(widened.fragmentSource, /in vec4 v_TexCoord;/);
   assert.equal(widened.mismatches[0]?.resolution, "fragment-widened");
+
+  const producerNarrowed = reconcileWpeVaryingAbi(
+    "out vec4 v_TexCoord;\nvoid main() { v_TexCoord.xy = vec2(0.0); }",
+    "in vec2 v_TexCoord;\nvoid main() { vec2 uv = v_TexCoord; }",
+  );
+  assert.match(producerNarrowed.vertexSource, /out vec2 v_TexCoord;/);
+  assert.equal(producerNarrowed.mismatches[0]?.resolution, "vertex-narrowed");
 });
 
 test("uniforms inside simple combo guards retain their active permutation", () => {
