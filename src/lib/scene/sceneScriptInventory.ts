@@ -178,7 +178,11 @@ function scanBinding(binding: RawBinding, index: number): SceneScriptBindingInve
   if (exportedEvents.has("applyUserProperties") || hostReferences.includes("engine.userProperties") || /\bscriptProperties\b/.test(code)) capabilities.add("script-user-properties");
   if (/\b(?:media(?:Properties|PlaybackState)?|registerMedia[A-Za-z]*|track|album|artist|playback|timeline|lyric|nanoMusic)\b/i.test(code) && hasHostPrefix("engine.")) capabilities.add("script-media");
   if (propertyWrites.some((write) => write.startsWith("thisScene.")) || /\b(?:createLayer|setParent|createObject|createParticleSystem)\b/.test(code)) capabilities.add("script-dynamic-scene");
-  const translated = recognizeDynamicTextBinding(source, binding.scriptProperties) !== undefined;
+  // Declarative date/time translation produces text and is only valid for a
+  // text binding. Date-driven rotation scripts can read the same clock APIs
+  // but must remain executable Core candidates.
+  const translated = binding.bindingPath.replace(/\[\d+\]/g, "").split(".").at(-1) === "text"
+    && recognizeDynamicTextBinding(source, binding.scriptProperties) !== undefined;
   if (translated || (hostReferences.length === 0 && imports.length === 0 && exportedEvents.has("update"))) capabilities.add("script-static-value");
   const deferredReferences = hostReferences.filter((reference) => !CORE_HOST_REFERENCES.has(reference) && !reference.startsWith("shared."));
   if (forbiddenIdentifiers.length > 0 || source.length > MAX_SOURCE_LENGTH) capabilities.add("script-unsupported");

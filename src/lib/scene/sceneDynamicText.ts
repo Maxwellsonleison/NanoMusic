@@ -17,9 +17,11 @@ export type DynamicTextBindingIR =
     showWeekday: boolean;
     alignWeekdayVertical: boolean;
     delimiter: string;
+    monthFirst?: boolean;
+    verticalCharacters?: boolean;
     refreshMs: 60_000;
   }
-  | { kind: "weekday"; locale: "zh-short" | "en-short" | "en-long"; vertical: boolean; refreshMs: 60_000 }
+  | { kind: "weekday"; locale: "zh-short" | "en-short" | "en-long"; vertical: boolean; uppercase?: boolean; refreshMs: 60_000 }
   | { kind: "ymd-vertical"; refreshMs: 60_000 }
   | { kind: "lunar-zh-vertical"; refreshMs: 60_000 }
   | { kind: "solar-term"; vertical: boolean; dates: Record<string, string>; refreshMs: 60_000 };
@@ -31,7 +33,10 @@ function isRecord(value: unknown): value is JsonRecord {
 }
 
 function booleanProperty(properties: JsonRecord, name: string, fallback: boolean) {
-  return typeof properties[name] === "boolean" ? properties[name] : fallback;
+  const candidate = properties[name];
+  if (typeof candidate === "boolean") return candidate;
+  if (isRecord(candidate) && typeof candidate.value === "boolean") return candidate.value;
+  return fallback;
 }
 
 function stringProperty(properties: JsonRecord, name: string, fallback: string) {
@@ -46,7 +51,10 @@ function stringProperty(properties: JsonRecord, name: string, fallback: string) 
  */
 export function recognizeDynamicTextBinding(scriptSource: unknown, scriptProperties: unknown): DynamicTextBindingIR | undefined {
   if (typeof scriptSource !== "string" || scriptSource.length === 0 || scriptSource.length > 65_536) return undefined;
-  if (!/\bnew\s+Date\s*\(/.test(scriptSource) || !/\bfunction\s+update\s*\(/.test(scriptSource)) return undefined;
+  // Wallpaper Engine's bundled scripts commonly use both `new Date()` and
+  // the equivalent legacy spelling `new Date`. Keep recognition declarative
+  // while accepting both forms.
+  if (!/\bnew\s+Date(?:\s*\(\s*\))?\s*[;.]/.test(scriptSource) || !/\bfunction\s+update\s*\(/.test(scriptSource)) return undefined;
   const properties = isRecord(scriptProperties) ? scriptProperties : {};
   const has = (method: string) => scriptSource.includes(`.${method}(`);
 
@@ -65,8 +73,13 @@ export function recognizeDynamicTextBinding(scriptSource: unknown, scriptPropert
     };
   }
 
-  if (has("getHours") && has("getMinutes") && !has("getFullYear") && !has("getMonth") && !has("getDate") && !has("getDay")) {
-    const use24Hour = booleanProperty(properties, "use24hFormat", true);
+  const clockTextAssignment = /value\s*=\s*[^;\n]*\bhours\b[^;\n]*\bminutes\b/.test(scriptSource);
+  const formatsClockString = /(?:slice\s*\(\s*-2|padStart\s*\(\s*2)/.test(scriptSource);
+  if (has("getHours") && has("getMinutes") && !has("getFullYear") && !has("getMonth") && !has("getDate") && !has("getDay")
+    && (/(?:value\s*=|return)[^;\n]*["'`]/.test(scriptSource) || (clockTextAssignment && formatsClockString))) {
+    const use24Hour = scriptSource.includes("scriptProperties.clock_format")
+      ? booleanProperty(properties, "clock_format", true)
+      : booleanProperty(properties, "use24hFormat", true);
     const showSeconds = has("getSeconds") && booleanProperty(properties, "showSeconds", false);
     const vertical = /\$\{hours\}\\n\$\{minutes\}/.test(scriptSource);
     const wrapped = /value\s*=\s*["']-["']\s*\+\s*hours/.test(scriptSource) && /minutes\s*\+\s*["']-["']/.test(scriptSource);
@@ -88,6 +101,18 @@ export function recognizeDynamicTextBinding(scriptSource: unknown, scriptPropert
     return { kind: "ymd-vertical", refreshMs: 60_000 };
   }
 
+  if (has("getDay") && /return\s+day\s*\[[^\]]*\.getDay\s*\(\s*\)\s*\]/.test(scriptSource)
+    && booleanProperty(properties, "showDay", false)) {
+    const longEnglish = stringProperty(properties, "dayFormat", "1") === "2" || /Sunday/.test(scriptSource);
+    return {
+      kind: "weekday",
+      locale: longEnglish ? "en-long" : "en-short",
+      vertical: booleanProperty(properties, "alignVertical", false),
+      uppercase: /['"]S['"]\s*\+|['"]SUN['"]/.test(scriptSource),
+      refreshMs: 60_000,
+    };
+  }
+
   if (has("getDay") && !has("getFullYear") && !has("getMonth") && !has("getDate")
     && (scriptSource.includes("weekdays") || scriptSource.includes("days"))) {
     const chinese = scriptSource.includes("周") || /[日一二三四五六]/.test(scriptSource);
@@ -98,6 +123,9 @@ export function recognizeDynamicTextBinding(scriptSource: unknown, scriptPropert
 
   if (has("getFullYear") && has("getMonth") && has("getDate") && scriptSource.includes("scriptProperties.monthFormat")) {
     const monthValue = stringProperty(properties, "monthFormat", "1");
+    const verticalCharacters = booleanProperty(properties, "alignVertical", false)
+      && !booleanProperty(properties, "useDelimiter", false)
+      && /\bdtt\b/.test(scriptSource);
     return {
       kind: "calendar-date",
       monthFormat: monthValue === "3" ? "long" : monthValue === "2" ? "short" : "numeric",
@@ -105,6 +133,20 @@ export function recognizeDynamicTextBinding(scriptSource: unknown, scriptPropert
       showWeekday: has("getDay") && booleanProperty(properties, "showDay", false),
       alignWeekdayVertical: booleanProperty(properties, "alignVertical", false),
       delimiter: booleanProperty(properties, "useDelimiter", false) ? stringProperty(properties, "addDelimiter", "/") : " ",
+      ...(verticalCharacters ? { verticalCharacters: true } : {}),
+      refreshMs: 60_000,
+    };
+  }
+
+  if (has("getFullYear") && has("getMonth") && has("getDate") && scriptSource.includes("scriptProperties.date_format")) {
+    return {
+      kind: "calendar-date",
+      monthFormat: "numeric",
+      weekdayFormat: "short",
+      showWeekday: false,
+      alignWeekdayVertical: false,
+      delimiter: "/",
+      monthFirst: booleanProperty(properties, "date_format", true),
       refreshMs: 60_000,
     };
   }
@@ -234,11 +276,12 @@ export function evaluateDynamicText(binding: DynamicTextBindingIR, date: Date) {
     return term ? (binding.vertical ? vertical(term) : term) : " ";
   }
   if (binding.kind === "weekday") {
-    const value = binding.locale === "zh-short"
+    let value = binding.locale === "zh-short"
       ? `周${ZH_WEEKDAYS[date.getDay()]}`
       : binding.locale === "en-long"
         ? LONG_WEEKDAYS[date.getDay()]
         : SHORT_WEEKDAYS[date.getDay()];
+    if (binding.uppercase) value = value.toUpperCase();
     return binding.vertical ? value.split("").join("\n") : value;
   }
   const month = binding.monthFormat === "long"
@@ -246,7 +289,15 @@ export function evaluateDynamicText(binding: DynamicTextBindingIR, date: Date) {
     : binding.monthFormat === "short"
       ? SHORT_MONTHS[date.getMonth()]
       : String(date.getMonth() + 1);
-  const dateText = `${date.getDate()}${binding.delimiter}${month}${binding.delimiter}${date.getFullYear()}`;
+  if (binding.verticalCharacters) {
+    const day = vertical(pad2(date.getDate()));
+    const verticalMonth = vertical(String(month).trim().padStart(binding.monthFormat === "numeric" ? 2 : 0, "0"));
+    const year = vertical(String(date.getFullYear()));
+    return `${day}\n\n${verticalMonth}\n\n${year}`;
+  }
+  const dateText = binding.monthFirst
+    ? `${month}${binding.delimiter}${date.getDate()}${binding.delimiter}${date.getFullYear()}`
+    : `${date.getDate()}${binding.delimiter}${month}${binding.delimiter}${date.getFullYear()}`;
   if (!binding.showWeekday) return dateText;
   const weekday = binding.weekdayFormat === "long" ? LONG_WEEKDAYS[date.getDay()] : SHORT_WEEKDAYS[date.getDay()];
   return `${weekday}${binding.alignWeekdayVertical ? "\n" : ""} ${dateText}`;

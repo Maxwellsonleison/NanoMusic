@@ -3,7 +3,7 @@ import test from "node:test";
 import * as THREE from "three";
 import { evaluateDynamicText, recognizeDynamicTextBinding } from "../src/lib/scene/sceneDynamicText.ts";
 import { parseSceneIr } from "../src/lib/scene/sceneIr.ts";
-import { configureWpeTextBufferSampling, sceneTextRasterScale, WPE_TEXT_BUFFER_COLOR_SPACE } from "../src/lib/scene/sceneRuntime.ts";
+import { configureWpeTextBufferSampling, sceneTextContentBox, sceneTextLayoutLines, sceneTextRasterScale, WPE_TEXT_BUFFER_COLOR_SPACE } from "../src/lib/scene/sceneRuntime.ts";
 
 test("keeps virtual text buffers sharp without exceeding their GPU or pixel budget", () => {
   const wideText = { size: [8119, 224] as [number, number] };
@@ -14,6 +14,20 @@ test("keeps virtual text buffers sharp without exceeding their GPU or pixel budg
   assert.ok(effectInput <= 2);
   assert.ok(8119 * effectInput <= 16_384);
   assert.ok(8119 * 224 * effectInput * effectInput <= 4_194_304);
+});
+
+test("wraps and row-limits WPE raster text before Canvas fillText compression", () => {
+  const lines = sceneTextLayoutLines(
+    "alpha beta gamma delta epsilon zeta",
+    { limitWidth: true, maxWidth: 10, limitRows: true, maxRows: 4, ellipsis: false },
+    (line) => line.length,
+  );
+  assert.deepEqual(lines, ["alpha beta", "gamma", "delta", "epsilon"]);
+});
+
+test("treats WPE text padding as effect-buffer margin instead of a content inset", () => {
+  assert.deepEqual(sceneTextContentBox(99, 41, [32, 32]), { left: 0, top: 0, right: 99, bottom: 41 });
+  assert.deepEqual(sceneTextContentBox(198, 41, [128, 128]), { left: 0, top: 0, right: 198, bottom: 41 });
 });
 
 test("keeps generated WPE text buffers in raw UNORM shader space", () => {
@@ -57,6 +71,58 @@ test("recognizes and formats a bounded Wallpaper Engine clock without executing 
     refreshMs: 1_000,
   });
   assert.equal(binding && evaluateDynamicText(binding, new Date(2026, 6, 23, 0, 4, 9)), "-12:04-:09");
+});
+
+test("recognizes legacy Date spelling and nested Wallpaper Engine clock/date properties", () => {
+  const clock = recognizeDynamicTextBinding(`
+    export function update(value) {
+      let dtime = new Date;
+      let hours = dtime.getHours();
+      let minutes = ("00" + dtime.getMinutes()).slice(-2);
+      if (scriptProperties.clock_format) {
+        hours = ("00" + hours).slice(-2);
+        value = hours + ":" + minutes;
+      }
+      return value;
+    }
+  `, { clock_format: { user: "timeformat", value: true } });
+  assert.equal(clock && evaluateDynamicText(clock, new Date(2026, 7, 30, 5, 9)), "05:09");
+
+  const date = recognizeDynamicTextBinding(`
+    export function update(value) {
+      let date = new Date;
+      let day = date.getDate();
+      let month = date.getMonth() + 1;
+      let year = date.getFullYear();
+      value = day + "/" + month + "/" + year;
+      if (scriptProperties.date_format) value = month + "/" + day + "/" + year;
+      return value;
+    }
+  `, { date_format: { user: "dateformat", value: true } });
+  assert.equal(date && evaluateDynamicText(date, new Date(2026, 7, 30, 5, 9)), "8/30/2026");
+
+  const angle = recognizeDynamicTextBinding(`
+    export function update(value) {
+      let datetime = new Date;
+      return new Vec3(0, 0, datetime.getHours() * 15 + datetime.getMinutes() * 0.25 - 180);
+    }
+  `, {});
+  assert.equal(angle, undefined);
+});
+
+test("recognizes clocks that use a ScriptProperty delimiter instead of a string literal", () => {
+  const binding = recognizeDynamicTextBinding(`
+    export function update(value) {
+      let time = new Date();
+      var hours = time.getHours();
+      if (!scriptProperties.use24hFormat) hours %= 12;
+      hours = ("00" + hours).slice(-2);
+      let minutes = ("00" + time.getMinutes()).slice(-2);
+      value = hours + scriptProperties.delimiter + minutes;
+      return value;
+    }
+  `, { use24hFormat: false, showSeconds: false, delimiter: ":" });
+  assert.equal(binding && evaluateDynamicText(binding, new Date(2026, 7, 30, 15, 9)), "03:09");
 });
 
 test("maps vertical date and Chinese weekday scripts to declarative bindings", () => {
@@ -121,6 +187,29 @@ test("maps configurable day-month-year text and keeps unrelated scripts isolated
 
   const unsupported = recognizeDynamicTextBinding("export function update() { return fetch('https://example.com'); }", {});
   assert.equal(unsupported, undefined);
+});
+
+test("maps the Workshop vertical weekday and character date layout", () => {
+  const weekday = recognizeDynamicTextBinding(`
+    export function update(value) {
+      let day = ['S' + nl + 'U' + nl + 'N'];
+      let date = new Date();
+      if (scriptProperties.showDay == true) return day[date.getDay()];
+      return date.getDate() + months[date.getMonth()] + date.getFullYear();
+    }
+  `, { showDay: true, alignVertical: true, dayFormat: "1", monthFormat: "1" });
+  assert.equal(weekday && evaluateDynamicText(weekday, new Date(2026, 7, 30)), "S\nU\nN");
+
+  const date = recognizeDynamicTextBinding(`
+    let dtt; let months; let year;
+    export function update(value) {
+      let date = new Date();
+      if (scriptProperties.monthFormat == 2) months = ['AUG'];
+      var yearold = date.getFullYear() + "";
+      if (scriptProperties.showDay == false) return dtt[date.getDate()] + delimiterValue + months[date.getMonth()] + delimiterValue + year;
+    }
+  `, { showDay: false, alignVertical: true, useDelimiter: false, monthFormat: "2", dayFormat: "1" });
+  assert.equal(date && evaluateDynamicText(date, new Date(2026, 7, 30)), "3\n0\n\nA\nU\nG\n\n2\n0\n2\n6");
 });
 
 test("formats Chinese lunar columns through Intl without running the source data table", () => {

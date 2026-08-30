@@ -26,4 +26,10 @@ test("preserves image-bound alignment and maps its anchor into centered mesh spa
   assert.deepEqual(imageAnchorOffset(node, node.size), [100, -50]);
   assert.deepEqual(imageAnchorOffset({ alignment: "bottomleft" }, [200, 100]), [100, 50]);
   assert.deepEqual(imageAnchorOffset({ alignment: "right" }, [200, 100]), [-100, 0]);
+  assert.deepEqual(imageAnchorOffset({
+    rasterText: { horizontalAlign: "left", verticalAlign: "center", anchor: "none" },
+  } as never, [293, 165]), [146.5, 0]);
+  assert.deepEqual(imageAnchorOffset({
+    rasterText: { horizontalAlign: "right", verticalAlign: "top", anchor: "none" },
+  } as never, [200, 100]), [-100, -50]);
 });

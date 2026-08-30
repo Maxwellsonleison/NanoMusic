@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 import net from "node:net";
 import path from "node:path";
 import { windowsWorkspaceCaptureCleanupScript, windowsWorkspaceCaptureProcessIdsScript } from "./sceneGraphCaptureProcesses.ts";
+import { parseUserPropertyAssignments, parseWallClockEpoch } from "./sceneGraphCaptureInputs.ts";
 
 type NativeCorpus = {
   profiles: Array<{
@@ -24,7 +25,7 @@ const value = (name: string) => {
 const values = (name: string) => args.flatMap((entry, index) => entry === name && args[index + 1] ? [args[index + 1]!] : []);
 const projectRoot = path.resolve(import.meta.dirname, "..");
 const requestedOutput = value("--out");
-if (!requestedOutput) throw new Error("Usage: npm run scene:graph:capture -- --out <absolute-directory> [--scene <corpus-id> | --directory <absolute-scene-directory>] [--audio-level <0..1>] [--timepoint <seconds>] [--dump-node <id>] [--dump-time <seconds>] [--timeout-ms <ms>]");
+if (!requestedOutput) throw new Error("Usage: npm run scene:graph:capture -- --out <absolute-directory> [--scene <corpus-id> | --directory <absolute-scene-directory>] [--audio-level <0..1>] [--user-property <name=value>] [--wall-clock <ISO>] [--timepoint <seconds>] [--dump-node <id>] [--dump-time <seconds>] [--timeout-ms <ms>]");
 const outputRoot = path.resolve(requestedOutput);
 if (!path.isAbsolute(requestedOutput)) throw new Error("--out must be an absolute directory");
 const protectedRoot = path.resolve(projectRoot, "tests", ".scene-acceptance");
@@ -99,6 +100,9 @@ const audioLevel = requestedAudioLevel === undefined ? undefined : Number(reques
 if (audioLevel !== undefined && (!Number.isFinite(audioLevel) || audioLevel < 0 || audioLevel > 1)) {
   throw new Error("--audio-level must be a finite value in the range 0..1");
 }
+const userPropertyOverrides = parseUserPropertyAssignments(values("--user-property"));
+const requestedWallClock = value("--wall-clock");
+const wallClockOverride = requestedWallClock === undefined ? undefined : parseWallClockEpoch(requestedWallClock);
 const options = {
   timePoints: requestedTimePoints.length > 0 ? requestedTimePoints : profile?.timepoints ?? [0, 1, 5, 10],
   warmupFrames: profile?.warmupFrames ?? 0,
@@ -108,7 +112,11 @@ const options = {
   dumpNodeIds,
   dumpPassTimes: dumpPassTimes.length > 0 ? dumpPassTimes : undefined,
   audioFixture: audioLevel === undefined ? undefined : { level: audioLevel },
-  wallClockBySceneId: Object.fromEntries(wallClockEntries.filter((entry): entry is readonly [string, string] => entry !== undefined)),
+  userPropertyOverrides,
+  wallClockBySceneId: Object.fromEntries(scenes.map((scene) => [
+    scene.sceneId,
+    wallClockOverride ?? wallClockEntries.find((entry) => entry?.[0] === scene.sceneId)?.[1],
+  ]).filter((entry): entry is [string, string] => typeof entry[1] === "string")),
 };
 const timeoutMs = Math.max(60_000, Number(value("--timeout-ms") ?? 20 * 60_000));
 const indexFile = path.join(outputRoot, "_index", "batch1_index.json");

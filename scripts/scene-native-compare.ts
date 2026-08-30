@@ -198,6 +198,16 @@ export function compareFrameSequences(native: readonly RgbaFrame[], candidate: r
   };
 }
 
+export function nativeComparisonPassesGate(
+  overallFidelity: number,
+  frames: readonly Pick<FrameMetrics, "regions">[],
+  threshold: number,
+) {
+  return overallFidelity >= threshold && frames.every((frame) => frame.regions.every(
+    (region) => region.fidelityScore >= region.threshold,
+  ));
+}
+
 function argumentValue(args: string[], name: string) {
   const index = args.indexOf(name);
   return index >= 0 ? args[index + 1] : undefined;
@@ -250,7 +260,12 @@ async function main() {
   const strictPass = overallFidelity >= threshold
     && frames.every((frame) => frame.anomalies.length === 0)
     && temporal.anomalies.length === 0;
-  const pass = overallFidelity >= threshold;
+  // Explicit regions are authored precisely for small but important features
+  // (faces, attachments, clocks and audio geometry) that a large matching
+  // background can otherwise hide. They are mandatory gates, while random
+  // whole-frame phase still remains an aggregate 85% comparison.
+  const regionPass = frames.every((frame) => frame.regions.every((region) => region.fidelityScore >= region.threshold));
+  const pass = nativeComparisonPassesGate(overallFidelity, frames, threshold);
   const compatibilityStatus = pass
     ? "pass"
     : overallFidelity >= 0.65 ? "bounded-degradation" : "unsupported";
@@ -259,6 +274,7 @@ async function main() {
     truthSource: "wallpaper-engine-native",
     threshold,
     pass,
+    regionPass,
     strictPass,
     compatibilityStatus,
     overallFidelity,

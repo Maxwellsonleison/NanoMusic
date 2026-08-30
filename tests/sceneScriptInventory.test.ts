@@ -52,6 +52,23 @@ test("marks known date scripts as translated and exposes the inventory through S
   assert.ok(ir.diagnostics.some((item) => item.code === "SceneScriptInventory"));
 });
 
+test("keeps date-driven angle scripts out of the dynamic-text translator", () => {
+  const inventory = scanSceneScriptInventory({
+    objects: [{
+      id: 13,
+      angles: {
+        value: "0 0 0",
+        script: `export function update(value) {
+          const now = new Date;
+          return new Vec3(0, 0, now.getHours() * 15 + now.getMinutes() * 0.25 - 180);
+        }`,
+      },
+    }],
+  });
+  assert.equal(inventory.bindings[0].compatibility, "core-candidate");
+  assert.equal(inventory.summary.translated, 0);
+});
+
 test("defers audio, cursor, media, and module-dependent scripts by capability", () => {
   const inventory = scanSceneScriptInventory({
     objects: [{

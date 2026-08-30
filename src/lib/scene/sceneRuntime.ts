@@ -1254,6 +1254,9 @@ export class SceneRuntime {
     ]), particleNodes.flatMap((node) => [
       this.scriptCore.register(node.id, ["visible"], node.visible),
       this.scriptCore.register(node.id, ["position", "origin"], node.position),
+      node.instanceOverride.rateProperty
+        ? this.scriptCore.register(node.id, ["instanceoverride.rate", "rate"], node.instanceOverride.rateProperty)
+        : undefined,
     ]), graphMaterialScriptRegistrations).filter((registration) => registration !== undefined);
     const mappedScripts = scriptRegistrations.filter((registration) => registration.status === "mapped");
     const mappedAudioScripts = mappedScripts.filter((registration) => registration.profile === "audio-host-vm");
@@ -1270,7 +1273,16 @@ export class SceneRuntime {
     if (mappedHoverScripts.length > 0) diagnostics.push({ code: "SceneScriptHoverMapped", severity: "warning", message: `其中 ${mappedHoverScripts.length} 个 scale 绑定已将 WEMath 悬停插值编译为 Opcode VM Intrinsic。` });
     if (mappedMediaScripts.length > 0) diagnostics.push({ code: "SceneScriptMediaMapped", severity: "warning", message: `其中 ${mappedMediaScripts.length} 个媒体绑定通过只读 Media Host 与事件进入 Opcode VM，仅使用 NanoMusic 应用内媒体快照，不读取系统媒体会话。` });
     if (mappedAudioClickScripts.length > 0) diagnostics.push({ code: "SceneScriptAudioClickMapped", severity: "warning", message: `其中 ${mappedAudioClickScripts.length} 个双击绑定通过 Input Event VM Action Queue 切换独立 Scene 音效；该音效不会进入 NanoMusic 音乐频谱。` });
-    if (deferredScripts.length > 0) diagnostics.push({ code: "SceneScriptCoreDeferred", severity: "warning", message: `${deferredScripts.length} 个脚本绑定超出首版 Core 语法或 Host API 白名单，继续使用静态值。` });
+    if (deferredScripts.length > 0) {
+      const reasons = Object.entries(scriptCoverage.deferredReasons)
+        .map(([reason, count]) => `${reason} ×${count}`)
+        .join("；");
+      diagnostics.push({
+        code: "SceneScriptCoreDeferred",
+        severity: "warning",
+        message: `${deferredScripts.length} 个脚本绑定超出首版 Core 语法或 Host API 白名单，继续使用静态值${reasons ? `：${reasons}` : "。"}`,
+      });
+    }
     if (rejectedScripts.length > 0) diagnostics.push({ code: "SceneScriptCoreRejected", severity: "warning", message: `${rejectedScripts.length} 个脚本绑定命中拒绝策略，未进入执行器。` });
     if (scriptCoverage.inventoryBindings > 0) diagnostics.push({
       code: "SceneScriptCoverage",
@@ -1491,7 +1503,7 @@ export class SceneRuntime {
       const rotation = evaluateProperty(node.rotation, 0, this.userPropertyValues);
       root.position.set(position[0], position[1], position[2]);
       root.scale.set(scale[0], scale[1], scale[2]);
-      root.rotation.set(rotation[0], rotation[1], rotation[2]);
+      root.rotation.set(...wallpaperSceneEulerRadians(rotation));
       root.updateMatrix();
       this.groupNodes.set(node.id, { source: node, root, authoredLocalMatrix: root.matrix.clone() });
     }
@@ -1589,7 +1601,7 @@ export class SceneRuntime {
       root.visible = evaluateProperty(node.visible, 0, this.userPropertyValues);
       root.position.set(position[0], position[1], position[2]);
       root.scale.set(scale[0], scale[1], scale[2]);
-      root.rotation.set(rotation[0], rotation[1], rotation[2]);
+      root.rotation.set(...wallpaperSceneEulerRadians(rotation));
       root.add(mesh);
       this.generatedNodes.set(node.id, { id: node.id, source: node, root, mesh });
     }
@@ -2353,9 +2365,7 @@ export class SceneRuntime {
       // attached face details away from the Puppet attachment anchor.
       root.position.set(position[0] + anchorOffset[0], position[1] + anchorOffset[1], position[2]);
       root.scale.set(scale[0], scale[1], scale[2]);
-      root.rotation.set(
-        rotation[0], rotation[1], rotation[2],
-      );
+      root.rotation.set(...wallpaperSceneEulerRadians(rotation));
       root.updateMatrix();
       root.add(mesh);
       this.nodes.set(node.id, {
@@ -2411,7 +2421,9 @@ export class SceneRuntime {
               diagnostics.push({ code: "ParticleTextureRequiredMissing", severity: "warning", nodeId: node.id, message: `粒子纹理 ${node.textureId} 缺失且没有可靠替代，节点 ${node.name ?? node.id} 已跳过。` });
               skipParticle = true;
             } else {
-              const fallbackName = node.fallbackShape === "soft-trail" ? "柔边拖尾" : "柔光圆点";
+              const fallbackName = node.fallbackShape === "soft-trail"
+                ? "柔边拖尾"
+                : node.fallbackShape === "solid-square" ? "实心方块" : "柔光圆点";
               diagnostics.push({ code: "ParticleTextureArtifactMissing", severity: "warning", nodeId: node.id, message: `粒子 Sprite ${node.textureId} 缺少转换文件，将使用${fallbackName}降级。` });
             }
           } else {
@@ -4111,6 +4123,12 @@ export class SceneRuntime {
   }
 
   private clearScene() {
+    // A desktop runtime is reused across wallpaper switches. The graph backend
+    // owns per-graph materials, proxy meshes and shader programs; dropping the
+    // reference without disposal leaked them on every switch and eventually
+    // exhausted GPU/driver resources during broad Workshop corpus runs.
+    this.graphBackend?.dispose();
+    this.graphBackend = undefined;
     for (const node of this.nodes.values()) {
       node.mesh.geometry.dispose();
       node.mesh.material.dispose();
@@ -4318,7 +4336,7 @@ export class SceneRuntime {
       runtimeGroup.root.visible = evaluateProperty(source.visible, this.elapsedSeconds, this.userPropertyValues);
       runtimeGroup.root.position.set(position[0], position[1], position[2]);
       runtimeGroup.root.scale.set(scale[0], scale[1], scale[2]);
-      runtimeGroup.root.rotation.set(rotation[0], rotation[1], rotation[2]);
+      runtimeGroup.root.rotation.set(...wallpaperSceneEulerRadians(rotation));
       runtimeGroup.root.updateMatrix();
       runtimeGroup.authoredLocalMatrix.copy(runtimeGroup.root.matrix);
     }
@@ -4329,7 +4347,7 @@ export class SceneRuntime {
       const color = evaluateProperty(node.color, this.elapsedSeconds, this.userPropertyValues);
       runtimeLight.root.visible = evaluateProperty(node.visible, this.elapsedSeconds, this.userPropertyValues);
       runtimeLight.root.position.set(position[0], position[1], position[2]);
-      runtimeLight.root.rotation.set(rotation[0], rotation[1], rotation[2]);
+      runtimeLight.root.rotation.set(...wallpaperSceneEulerRadians(rotation));
       runtimeLight.light.color.setRGB(color[0], color[1], color[2]);
       runtimeLight.light.intensity = Math.max(0, evaluateProperty(node.intensity, this.elapsedSeconds, this.userPropertyValues));
       if (runtimeLight.light instanceof THREE.PointLight && node.radius) runtimeLight.light.distance = Math.max(0, evaluateProperty(node.radius, this.elapsedSeconds, this.userPropertyValues));
@@ -4353,9 +4371,7 @@ export class SceneRuntime {
       runtimeNode.root.visible = nodeVisible && lutVisible;
       runtimeNode.root.position.set(position[0], position[1], position[2]);
       runtimeNode.root.scale.set(scale[0], scale[1], scale[2]);
-      runtimeNode.root.rotation.set(
-        rotation[0], rotation[1], rotation[2],
-      );
+      runtimeNode.root.rotation.set(...wallpaperSceneEulerRadians(rotation));
       if (runtimeNode.mesh.material instanceof THREE.MeshBasicMaterial) {
         runtimeNode.mesh.material.color.setRGB(color[0] * brightness, color[1] * brightness, color[2] * brightness);
         runtimeNode.mesh.material.opacity = opacity;
@@ -4454,11 +4470,11 @@ export class SceneRuntime {
       const anchorOffset = imageAnchorOffset(node, node.size);
       runtimeNode.root.position.set(position[0] + anchorOffset[0] + offsetX, position[1] + anchorOffset[1] + offsetY, position[2]);
       runtimeNode.root.scale.set(scale[0] * scaleMultiplier, scale[1] * scaleMultiplier, scale[2]);
-      runtimeNode.root.rotation.set(
+      runtimeNode.root.rotation.set(...wallpaperSceneEulerRadians([
         rotation[0],
         rotation[1],
-        rotation[2] + THREE.MathUtils.degToRad(rotationOffsetZ),
-      );
+        rotation[2] + rotationOffsetZ,
+      ]));
       runtimeNode.root.updateMatrix();
       runtimeNode.authoredLocalMatrix.copy(runtimeNode.root.matrix);
       const color = evaluateProperty(node.color, this.elapsedSeconds, this.userPropertyValues);
@@ -4610,7 +4626,7 @@ export class SceneRuntime {
       const rotation = evaluateProperty(runtimeParticle.source.rotation, this.elapsedSeconds, this.userPropertyValues);
       runtimeParticle.points.position.set(position[0], position[1], position[2]);
       runtimeParticle.points.scale.set(scale[0], scale[1], scale[2]);
-      runtimeParticle.points.rotation.set(rotation[0], rotation[1], rotation[2]);
+      runtimeParticle.points.rotation.set(...wallpaperSceneEulerRadians(rotation));
     }
     if (deltaSeconds > 0) this.advanceParticleSimulation(deltaSeconds);
   }
@@ -4853,6 +4869,7 @@ export class SceneRuntime {
         uMap: { value: spriteTexture ?? null },
         uMapG: { value: spriteGreenTexture ?? null },
         uUseMap: { value: spriteTexture ? 1 : 0 },
+        uSolidPrimitive: { value: source.fallbackShape === "solid-square" ? 1 : 0 },
         uMapIsAlphaMask: { value: spriteIsAlphaMask ? 1 : 0 },
         uMapFormat: { value: spriteIsRg ? 2 : spriteIsAlphaMask ? 1 : 0 },
         uNormalMap: { value: normalTexture ?? null },
@@ -4915,6 +4932,7 @@ export class SceneRuntime {
         uniform sampler2D uNormalMap;
         uniform sampler2D uSceneColor;
         uniform float uUseMap;
+        uniform float uSolidPrimitive;
         uniform float uMapIsAlphaMask;
         uniform float uMapFormat;
         uniform float uUseRefraction;
@@ -4930,6 +4948,7 @@ export class SceneRuntime {
           float trailSide = 1.0 - smoothstep(0.32, 0.5, abs(spriteUv.y - 0.5) * 2.0);
           float trailEnds = 1.0 - smoothstep(0.38, 0.5, abs(spriteUv.x - 0.5));
           float softEdge = mix(circleEdge, trailSide * trailEnds, uTrailMode);
+          softEdge = mix(softEdge, 1.0, uSolidPrimitive);
           float column = mod(floor(vFrame + 0.5), uAtlasGrid.x);
           float row = floor(floor(vFrame + 0.5) / uAtlasGrid.x);
           vec2 atlasUv = (vec2(spriteUv.x, 1.0 - spriteUv.y) + vec2(column, uAtlasGrid.y - row - 1.0)) / uAtlasGrid;
@@ -4980,7 +4999,7 @@ export class SceneRuntime {
     const rotation = evaluateProperty(source.rotation, 0, this.userPropertyValues);
     points.position.set(position[0], position[1], position[2]);
     points.scale.set(scale[0], scale[1], scale[2]);
-    points.rotation.set(rotation[0], rotation[1], rotation[2]);
+    points.rotation.set(...wallpaperSceneEulerRadians(rotation));
     points.visible = evaluateProperty(source.visible, 0, this.userPropertyValues);
     points.renderOrder = source.zIndex;
     points.frustumCulled = false;
@@ -5171,7 +5190,10 @@ export class SceneRuntime {
         attractorTarget = node.points.worldToLocal(this.pointerWorld.clone()).add(new THREE.Vector3(...preset.attractor.origin));
       }
       if (node.source.spawnMode !== "event-spawn") {
-        node.spawnAccumulator += preset.rate * node.source.instanceOverride.count * node.source.instanceOverride.rate * deltaSeconds;
+        const instanceRate = node.source.instanceOverride.rateProperty
+          ? evaluateProperty(node.source.instanceOverride.rateProperty, this.elapsedSeconds, this.userPropertyValues)
+          : node.source.instanceOverride.rate;
+        node.spawnAccumulator += preset.rate * node.source.instanceOverride.count * instanceRate * deltaSeconds;
       }
       const eventParent = node.source.spawnMode === "event-follow" && node.source.parentId
         ? this.particleNodes.get(node.source.parentId)
@@ -5354,6 +5376,18 @@ function applyEffectScriptBindings(node: Pick<ImageNodeIR | SolidLayerNodeIR | S
 /** Convert Wallpaper Engine's bounds anchor into the centered Three mesh basis. */
 export function imageAnchorOffset(node: Pick<ImageNodeIR, "alignment" | "rasterText">, size: readonly [number, number]): [number, number] {
   if (node.rasterText?.anchor === "topleft") return [size[0] / 2, -size[1] / 2];
+  // WPE raster text uses its horizontal/vertical alignment as the bounds
+  // anchor as well as the glyph alignment. A left-aligned text origin is the
+  // left edge of its rectangle, unlike an ordinary centered image mesh.
+  if (node.rasterText) {
+    const x = node.rasterText.horizontalAlign === "left"
+      ? size[0] / 2
+      : node.rasterText.horizontalAlign === "right" ? -size[0] / 2 : 0;
+    const y = node.rasterText.verticalAlign === "top"
+      ? -size[1] / 2
+      : node.rasterText.verticalAlign === "bottom" ? size[1] / 2 : 0;
+    return [x, y];
+  }
   const alignment = node.alignment ?? "center";
   const x = alignment.includes("left") ? size[0] / 2 : alignment.includes("right") ? -size[0] / 2 : 0;
   const y = alignment.includes("top") ? -size[1] / 2 : alignment.includes("bottom") ? size[1] / 2 : 0;
@@ -5659,34 +5693,46 @@ function drawRasterTextCanvas(
   const fontSize = wallpaperTextPointSizePixels(rasterText.pointSize, rasterScale);
   const letterSpacing = rasterText.spacing[0] * rasterScale;
   const lineHeight = Math.max(1, fontSize * 1.2 + rasterText.spacing[1] * rasterScale);
-  const lines = value.slice(0, 8192).split(/\r?\n/).slice(0, 256);
-  const paddingX = rasterText.padding[0] * rasterScale;
-  const paddingY = rasterText.padding[1] * rasterScale;
+  const contentBox = sceneTextContentBox(width, height, rasterText.padding, rasterScale);
+  context.font = `${fontSize}px "${family}", "Microsoft YaHei", "PingFang SC", sans-serif`;
+  const maximumWidth = Math.max(1, contentBox.right - contentBox.left);
+  const authoredMaximumWidth = Math.max(1, (rasterText.maxWidth ?? safeWidth) * rasterScale);
+  const wrappingWidth = Math.min(maximumWidth, authoredMaximumWidth);
+  const measureLine = (line: string) => {
+    const glyphs = Array.from(line);
+    return glyphs.reduce((total, glyph) => total + context.measureText(glyph).width, 0)
+      + Math.max(0, glyphs.length - 1) * letterSpacing;
+  };
+  const lines = sceneTextLayoutLines(value, {
+    limitWidth: rasterText.limitWidth === true,
+    maxWidth: wrappingWidth,
+    limitRows: rasterText.limitRows === true,
+    maxRows: rasterText.maxRows ?? 256,
+    ellipsis: rasterText.ellipsis === true,
+  }, measureLine);
   const contentHeight = lines.length * lineHeight;
   const firstCenterY = rasterText.verticalAlign === "top"
-    ? paddingY + lineHeight / 2
+    ? contentBox.top + lineHeight / 2
     : rasterText.verticalAlign === "bottom"
-      ? height - paddingY - contentHeight + lineHeight / 2
-      : (height - contentHeight) / 2 + lineHeight / 2;
+      ? contentBox.bottom - contentHeight + lineHeight / 2
+      : (contentBox.top + contentBox.bottom - contentHeight) / 2 + lineHeight / 2;
   context.clearRect(0, 0, width, height);
   const [red, green, blue] = style.color.map((channel) => Math.round(THREE.MathUtils.clamp(channel, 0, 1) * 255));
   context.fillStyle = `rgba(${red}, ${green}, ${blue}, ${THREE.MathUtils.clamp(style.opacity, 0, 1)})`;
-  context.font = `${fontSize}px "${family}", "Microsoft YaHei", "PingFang SC", sans-serif`;
   context.textBaseline = "middle";
-  const maximumWidth = Math.max(1, width - paddingX * 2);
   const horizontalAlign = layout.textBuffer ? "left" : rasterText.horizontalAlign;
   const drawLine = (line: string, baselineY: number) => {
     if (Math.abs(letterSpacing) < 0.001 || line.length < 2) {
       context.textAlign = horizontalAlign;
-      const x = horizontalAlign === "left" ? paddingX : horizontalAlign === "right" ? width - paddingX : width / 2;
+      const x = horizontalAlign === "left" ? contentBox.left : horizontalAlign === "right" ? contentBox.right : (contentBox.left + contentBox.right) / 2;
       context.fillText(line, x, baselineY, maximumWidth);
       return;
     }
     const glyphs = Array.from(line);
     const rawWidth = glyphs.reduce((total, glyph) => total + context.measureText(glyph).width, 0) + letterSpacing * (glyphs.length - 1);
-    let x = horizontalAlign === "left" ? paddingX
-      : horizontalAlign === "right" ? width - paddingX - rawWidth
-        : (width - rawWidth) / 2;
+    let x = horizontalAlign === "left" ? contentBox.left
+      : horizontalAlign === "right" ? contentBox.right - rawWidth
+        : (contentBox.left + contentBox.right - rawWidth) / 2;
     context.textAlign = "left";
     for (const glyph of glyphs) {
       context.fillText(glyph, x, baselineY, maximumWidth);
@@ -5694,6 +5740,53 @@ function drawRasterTextCanvas(
     }
   };
   lines.forEach((line, index) => drawLine(line, firstCenterY + index * lineHeight));
+}
+
+/**
+ * WPE text `padding` reserves render-target margin for downstream effects; it
+ * is not CSS-style content padding. Applying it as an inset compresses short
+ * clock/date layers (whose padding can exceed their logical width) to a
+ * one-pixel draw box.
+ */
+export function sceneTextContentBox(width: number, height: number, _padding: readonly [number, number], _rasterScale = 1) {
+  return { left: 0, top: 0, right: Math.max(1, width), bottom: Math.max(1, height) };
+}
+
+export function sceneTextLayoutLines(
+  value: string,
+  options: { limitWidth: boolean; maxWidth: number; limitRows: boolean; maxRows: number; ellipsis: boolean },
+  measure: (line: string) => number,
+) {
+  const paragraphs = value.slice(0, 8192).split(/\r?\n/).slice(0, 256);
+  const lines: string[] = [];
+  for (const paragraph of paragraphs) {
+    if (!options.limitWidth) {
+      lines.push(paragraph);
+      continue;
+    }
+    const words = paragraph.trim().split(/\s+/).filter(Boolean);
+    if (words.length === 0) {
+      lines.push("");
+      continue;
+    }
+    let line = words[0]!;
+    for (const word of words.slice(1)) {
+      const candidate = `${line} ${word}`;
+      if (measure(candidate) <= options.maxWidth) line = candidate;
+      else {
+        lines.push(line);
+        line = word;
+      }
+    }
+    lines.push(line);
+  }
+  if (!options.limitRows || lines.length <= options.maxRows) return lines.slice(0, 256);
+  const limited = lines.slice(0, Math.max(1, options.maxRows));
+  if (!options.ellipsis) return limited;
+  let last = limited.at(-1) ?? "";
+  while (last.length > 0 && measure(`${last}…`) > options.maxWidth) last = last.slice(0, -1);
+  limited[limited.length - 1] = `${last}…`;
+  return limited;
 }
 
 /**
@@ -5707,6 +5800,15 @@ export function wallpaperTextPointSizePixels(pointSize: number, rasterScale = 1)
   const safePointSize = Number.isFinite(pointSize) ? Math.max(1, pointSize) : 1;
   const safeRasterScale = Number.isFinite(rasterScale) ? Math.max(0, rasterScale) : 1;
   return Math.max(1, safePointSize * 4 * safeRasterScale);
+}
+
+/** Scene object `angles` are authored in degrees; Three.js Euler values are radians. */
+export function wallpaperSceneEulerRadians(angles: readonly [number, number, number]): [number, number, number] {
+  return [
+    THREE.MathUtils.degToRad(Number.isFinite(angles[0]) ? angles[0] : 0),
+    THREE.MathUtils.degToRad(Number.isFinite(angles[1]) ? angles[1] : 0),
+    THREE.MathUtils.degToRad(Number.isFinite(angles[2]) ? angles[2] : 0),
+  ];
 }
 
 function createShakeMaterial(

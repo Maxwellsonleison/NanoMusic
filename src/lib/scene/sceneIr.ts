@@ -271,6 +271,11 @@ export type ImageNodeIR = {
     spacing: [number, number];
     horizontalAlign: "left" | "center" | "right";
     verticalAlign: "top" | "center" | "bottom";
+    limitWidth?: boolean;
+    maxWidth?: number;
+    limitRows?: boolean;
+    maxRows?: number;
+    ellipsis?: boolean;
     anchor: "none" | "topleft";
     scripted: boolean;
     dynamicBinding?: DynamicTextBindingIR;
@@ -340,7 +345,7 @@ export type ParticleNodeIR = {
   zIndex: number;
   presetPath: string;
   textureId?: string;
-  fallbackShape: "soft-circle" | "soft-trail" | "skip";
+  fallbackShape: "solid-square" | "soft-circle" | "soft-trail" | "skip";
   blendMode: "normal" | "translucent" | "additive";
   spawnMode: "independent" | "event-follow" | "event-spawn";
   /**
@@ -357,6 +362,9 @@ export type ParticleNodeIR = {
     size: number;
     lifetime: number;
     rate: number;
+    /** Dynamic WPE instance rate, including registerAudioBuffers bindings.
+     * The numeric `rate` above remains the bounded load-time fallback. */
+    rateProperty?: RuntimeProperty<number>;
     speed: number;
   };
   sequence?: { frameCount: number; columns: number; rows: number; fps: number; mode: "sequence" | "random-frame" };
@@ -1906,7 +1914,10 @@ function particleFallbackShape(textureId: string | undefined, preset: ParticlePr
   // `materials/util/white.tex` is an engine-owned 1x1 particle primitive and
   // is intentionally absent from workshop packages.  Retain a bounded soft
   // primitive instead of dropping the whole emitter as a missing resource.
-  if (/(?:^|\/)materials\/util\/white(?:\.tex)?$/.test(normalized)) return "soft-circle";
+  // This engine-owned texture is a one-pixel opaque white primitive. Native
+  // WPE expands it as the authored quad, so a soft radial fallback changes
+  // squares into circles and is visibly wrong in sparse star emitters.
+  if (/(?:^|\/)materials\/util\/white(?:\.tex)?$/.test(normalized)) return "solid-square";
   if (/(?:^|[/_\-])star(?:[/_\-.]|$)/.test(normalized)) return "skip";
   // These are Wallpaper Engine's global default particle masks.  They are
   // referenced by many workshop packages but are not embedded in a scene
@@ -2430,6 +2441,11 @@ export function parseSceneIr(
       }
       if (!textureId) diagnostics.push({ code: "ParticleTextureUnresolved", severity: "warning", nodeId: id, message: `粒子节点 ${name ?? id} 未解析到 Sprite TEX，将使用软圆点降级。` });
       const instanceOverride = isRecord(object.instanceoverride) ? object.instanceoverride : {};
+      const instanceRateProperty = runtimeProperty(
+        instanceOverride.rate,
+        1,
+        (value, fallback) => Math.min(100, Math.max(0, finite(value, fallback))),
+      );
       return {
         kind: "particle",
         id,
@@ -2452,7 +2468,8 @@ export function parseSceneIr(
           count: Math.min(100, Math.max(0, finite(instanceOverride.count, 1))),
           size: Math.min(100, Math.max(0, finite(instanceOverride.size, 1))),
           lifetime: Math.min(100, Math.max(0, finite(instanceOverride.lifetime, 1))),
-          rate: Math.min(100, Math.max(0, finite(instanceOverride.rate, 1))),
+          rate: evaluateProperty(instanceRateProperty, 0, userPropertyValues),
+          ...(instanceRateProperty.kind !== "constant" ? { rateProperty: instanceRateProperty } : {}),
           speed: Math.min(100, Math.max(0, finite(instanceOverride.speed, 1))),
         },
         sequence,
@@ -2508,11 +2525,24 @@ export function parseSceneIr(
           value: String(textSource.value ?? ""),
           valueProperty: runtimeProperty(textSource, String(textSource.value ?? ""), (value, fallback) => typeof value === "string" ? value : fallback),
           fontPath: typeof object.font === "string" ? object.font.replaceAll("\\", "/").replace(/^\/+/, "") : undefined,
-          pointSize: Math.min(512, Math.max(1, finite(object.pointsize, 32))),
+          pointSize: Math.min(512, Math.max(1, evaluateProperty(
+            runtimeProperty(object.pointsize, 32, (value, fallback) => finite(value, fallback)),
+            0,
+            userPropertyValues,
+          ))),
           padding: [Math.max(0, padding[0]), Math.max(0, padding[1])],
           spacing: [Math.max(-256, Math.min(256, spacing[0])), Math.max(-256, Math.min(256, spacing[1]))],
           horizontalAlign: horizontalAlign === "right" ? "right" : horizontalAlign === "center" ? "center" : "left",
           verticalAlign: verticalAlign === "top" ? "top" : verticalAlign === "bottom" ? "bottom" : "center",
+          ...(object.limitwidth === true ? {
+            limitWidth: true,
+            maxWidth: Math.max(1, finite(object.maxwidth, size[0])),
+          } : {}),
+          ...(object.limitrows === true ? {
+            limitRows: true,
+            maxRows: Math.max(1, Math.min(256, Math.floor(finite(object.maxrows, 1)))),
+            ellipsis: object.limituseellipsis === true,
+          } : {}),
           anchor: anchor === "topleft" ? "topleft" : "none",
           scripted,
           dynamicBinding,

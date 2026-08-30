@@ -809,6 +809,47 @@ test("maps BlurPrecise on a safe raster-text fallback without executing SceneScr
   assert.ok(ir.diagnostics.some((item) => item.code === "TextScriptStaticFallback"));
 });
 
+test("resolves a user-bound raster text point size from the project default", () => {
+  const ir = parseSceneIr({
+    objects: [{
+      id: 23,
+      text: "UNCLE.",
+      pointsize: { user: "title_size", value: 32 },
+      size: "970 332",
+    }],
+  }, undefined, {}, {
+    title_size: { type: "slider", text: "Title size", value: 60 },
+  });
+  const node = ir.nodes[0];
+  assert.equal(node.kind, "image");
+  assert.equal(node.kind === "image" ? node.rasterText?.pointSize : undefined, 60);
+});
+
+test("preserves raster text width and row limits", () => {
+  const ir = parseSceneIr({
+    objects: [{
+      id: 253,
+      text: "Fashion trends Personalization Young and fashionable Individualistic trends distinctive",
+      pointsize: 6,
+      size: "293 165",
+      limitwidth: true,
+      maxwidth: 306.26855,
+      limitrows: true,
+      maxrows: 5,
+      limituseellipsis: false,
+    }],
+  });
+  const node = ir.nodes[0];
+  assert.equal(node.kind, "image");
+  assert.deepEqual(node.kind === "image" ? {
+    limitWidth: node.rasterText?.limitWidth,
+    maxWidth: node.rasterText?.maxWidth,
+    limitRows: node.rasterText?.limitRows,
+    maxRows: node.rasterText?.maxRows,
+    ellipsis: node.rasterText?.ellipsis,
+  } : undefined, { limitWidth: true, maxWidth: 306.26855, limitRows: true, maxRows: 5, ellipsis: false });
+});
+
 test("preserves a user-controlled transform group for nested raster text", () => {
   const ir = parseSceneIr({ objects: [{
     id: 159,
@@ -1925,7 +1966,30 @@ test("maps the engine-owned white particle primitive without requiring a package
   });
   const node = ir.nodes[0];
   assert.equal(node.kind, "particle");
-  if (node.kind === "particle") assert.equal(node.fallbackShape, "soft-circle");
+  if (node.kind === "particle") assert.equal(node.fallbackShape, "solid-square");
+});
+
+test("preserves an audio-driven particle instance rate for the bounded Script Core", () => {
+  const presetPath = "particles/presets/audio-stars.json";
+  const script = `
+    const audioBuffer = engine.registerAudioBuffers(engine.AUDIO_RESOLUTION_16);
+    let initialValue;
+    export function update() { return initialValue * (audioBuffer.average[0] * 2.5 + 0.5); }
+    export function init(value) { initialValue = value; }
+  `;
+  const ir = parseSceneIr({ objects: [{
+    id: 4570,
+    particle: presetPath,
+    instanceoverride: { rate: { value: 1, script, scriptproperties: { frequency: 0 } } },
+  }] }, manifest, {
+    [presetPath]: { emitter: [{ name: "boxrandom", rate: 3 }], renderer: [{ name: "sprite" }] },
+  });
+  const node = ir.nodes[0];
+  assert.equal(node.kind, "particle");
+  if (node.kind !== "particle") return;
+  assert.equal(node.instanceOverride.rate, 1);
+  assert.equal(node.instanceOverride.rateProperty?.kind, "script");
+  assert.equal(node.instanceOverride.rateProperty?.kind === "script" ? node.instanceOverride.rateProperty.defaultValue : undefined, 1);
 });
 
 test("maps RopeTrail to an explicit bounded SpriteTrail approximation", () => {

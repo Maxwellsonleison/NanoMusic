@@ -177,6 +177,25 @@ test("uses a controlled Date and a fixed 60 Hz scheduler for vector shadow state
   assert.deepEqual(property.defaultValue, [1 / 3, 1, 1]);
 });
 
+test("exposes Wallpaper Engine timeOfDay as the controlled wall-clock day fraction", () => {
+  const source = `
+    export function update(value) {
+      let datetime = new Date;
+      if (datetime.getHours() < 12) value = 1 - engine.timeOfDay * 2;
+      else value = engine.timeOfDay * 2 - 1;
+      return value;
+    }
+  `;
+  const property: RuntimeProperty<number> = { kind: "script", defaultValue: 1, scriptRef: source };
+  const runtime = runtimeFor("day-night", "alpha", property);
+  assert.equal(runtime.register("day-night", ["alpha"], property)?.status, "mapped");
+  runtime.advance(0, new Date(2026, 7, 30, 6, 0, 0));
+  assert.equal(property.defaultValue, 0.5);
+  runtime.advance(1 / 60, new Date(2026, 7, 30, 18, 0, 0));
+  assert.equal(property.defaultValue, 0.5);
+  assert.equal(runtime.runtimeHealth.status, "healthy");
+});
+
 test("evaluates generic date text with bounded arrays and string methods", () => {
   const source = `
     export function update(value) {

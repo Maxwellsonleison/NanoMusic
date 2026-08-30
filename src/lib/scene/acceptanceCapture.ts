@@ -295,6 +295,10 @@ export type AcceptanceOptions = {
    * layers. Omit it for the normal silent/static acceptance baseline.
    */
   audioFixture?: { level?: number };
+  /** Host-provided Wallpaper Engine property values used to replay a Native
+   * capture. This is intentionally global to one capture invocation: callers
+   * must start a separate run when Native inputs differ between scenes. */
+  userPropertyOverrides?: Record<string, unknown>;
   /** Civil-clock epochs copied from the selected Native run. Civil time at
    * the first retained frame remains t=0 even when simulation was warmed. */
   wallClockBySceneId?: Record<string, string | number>;
@@ -1039,7 +1043,9 @@ async function captureScene(
   const files: string[] = [];
   const prepared = await prepareSceneWallpaper(directory);
   const properties = Object.fromEntries(Object.entries(prepared.projectProperties ?? {}).map(([name, definition]) => [name, definition.value]));
-  const ir = parseSceneIr(prepared.scene, prepared.manifest, prepared.particlePresets, prepared.projectProperties);
+  const projectProperties = withPropertyOverrides(prepared, options?.userPropertyOverrides ?? {});
+  const effectivePrepared = { ...prepared, projectProperties };
+  const ir = parseSceneIr(prepared.scene, prepared.manifest, prepared.particlePresets, projectProperties);
   const graph = compileRenderGraph(ir, prepared.manifest);
   const ownsCaptureRuntime = sharedCaptureRuntime === undefined;
   const canvas = sharedCaptureRuntime?.canvas ?? document.createElement("canvas");
@@ -1115,7 +1121,7 @@ async function captureScene(
       try {
         const result = await renderVariant(
           sceneId,
-          prepared,
+          effectivePrepared,
           variant.properties,
           variant.suffix,
           variant.puppetPlaybackMode,
@@ -1177,6 +1183,7 @@ async function captureScene(
       variants: variantSummaries,
       timeSeries,
       effectiveUserPropertyValues: runtime.userPropertySnapshot,
+      requestedUserPropertyOverrides: options?.userPropertyOverrides ?? {},
       lightInputs: runtime.lightInputSnapshot,
       load: {
         renderedNodes: loadResult.renderedNodes,

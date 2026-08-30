@@ -4,6 +4,7 @@ import test from "node:test";
 import {
   compareFrameSequences,
   compareRgbaFrames,
+  nativeComparisonPassesGate,
   type RgbaFrame,
   type VisualRegion,
 } from "../scripts/scene-native-compare.ts";
@@ -54,6 +55,8 @@ test("a local face/attachment region fails independently even when the full fram
   assert.ok(result.fidelityScore > 0.85, "large matching background should keep the global score high");
   assert.ok((result.regions[0]?.fidelityScore ?? 1) < 0.85);
   assert.ok(result.anomalies.includes("region:face:below-threshold"));
+  assert.equal(nativeComparisonPassesGate(0.95, [result], 0.85), false,
+    "an explicit Native region must not be hidden by a large matching background");
 });
 
 test("sparse temporal comparison detects missing candidate motion without requiring frame equality", () => {

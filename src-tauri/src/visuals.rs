@@ -48,7 +48,10 @@ const MANIFEST_LIMIT: u64 = 1024 * 1024;
 // v23 resolves the scene document from project.json's declared entry. Template
 // projects such as gifscene.pkg contain gifscene.json rather than scene.json;
 // stale v22 caches therefore contain a valid package but a null scene root.
-const SCENE_MANIFEST_VERSION: u32 = 23;
+// v24 corrects the OpenType Version16Dot16 marker for vhea 1.1. The standard
+// value is 0x00011000 (not the integer-looking 0x00010001); stale v23 caches
+// incorrectly reject valid packaged fonts such as MiSans Heavy.
+const SCENE_MANIFEST_VERSION: u32 = 24;
 
 /// Scene preparation is normally invoked from a React effect. Development
 /// StrictMode may invoke that effect twice, so two blocking tasks can prepare
@@ -1496,7 +1499,7 @@ fn repair_webview_vhea_version(source: &[u8]) -> Result<Option<Vec<u8>>, String>
     if version == 0x0001_0000 {
         return Ok(None);
     }
-    if version != 0x0001_0001 {
+    if version != 0x0001_1000 {
         return Err(format!("vhea 表版本 0x{version:08x} 不受支持"));
     }
     let head = records
@@ -1676,7 +1679,7 @@ fn prepare_font_for_webview(
     };
     let mut hasher = blake3::Hasher::new();
     hasher.update(&bytes);
-    hasher.update(b"webview-vhea-1.1-to-1.0-v1");
+    hasher.update(b"webview-vhea-1.1-to-1.0-v2");
     let key = hasher.finalize().to_hex().to_string();
     let output = root.join("converted").join("fonts").join(format!("{key}.{extension}"));
     if !output.is_file() {
@@ -3790,7 +3793,7 @@ mod tests {
         bytes[vhea_directory..vhea_directory + 4].copy_from_slice(&SFNT_VHEA.to_be_bytes());
         bytes[vhea_directory + 8..vhea_directory + 12].copy_from_slice(&96u32.to_be_bytes());
         bytes[vhea_directory + 12..vhea_directory + 16].copy_from_slice(&36u32.to_be_bytes());
-        bytes[96..100].copy_from_slice(&0x0001_0001u32.to_be_bytes());
+        bytes[96..100].copy_from_slice(&0x0001_1000u32.to_be_bytes());
         bytes
     }
 

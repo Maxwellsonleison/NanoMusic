@@ -652,6 +652,7 @@ export function invokeBoundedScript(module: BoundedScriptModule, exportName: str
       __vmKind: "engine",
       runtime: finite(context.runtimeSeconds),
       frametime: finite(context.frameTimeSeconds),
+      timeOfDay: finite((context.date.getHours() * 3600 + context.date.getMinutes() * 60 + context.date.getSeconds() + context.date.getMilliseconds() / 1000) / 86_400),
       AUDIO_RESOLUTION_16: 16,
       AUDIO_RESOLUTION_32: 32,
       AUDIO_RESOLUTION_64: 64,

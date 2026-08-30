@@ -1,12 +1,19 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { legacyEffectPipelineSurface, legacySceneCompositeLutVisible, legacyShakeFlowChannels, legacyWaterFlowVector, orderedShakePassBindings, particleInstanceCapacity, sceneCameraProjection, shouldApplyRootShake, wallpaperShakeCyclePhase, wallpaperTextPointSizePixels } from "../src/lib/scene/sceneRuntime.ts";
+import { legacyEffectPipelineSurface, legacySceneCompositeLutVisible, legacyShakeFlowChannels, legacyWaterFlowVector, orderedShakePassBindings, particleInstanceCapacity, sceneCameraProjection, shouldApplyRootShake, wallpaperSceneEulerRadians, wallpaperShakeCyclePhase, wallpaperTextPointSizePixels } from "../src/lib/scene/sceneRuntime.ts";
 
 test("Wallpaper Engine text point sizes retain the engine's four design-pixels-per-point contract", () => {
   assert.equal(wallpaperTextPointSizePixels(32), 128);
   assert.equal(wallpaperTextPointSizePixels(9, 2), 72);
   assert.equal(wallpaperTextPointSizePixels(Number.NaN), 4);
+});
+
+test("converts Wallpaper Engine scene angles from authored degrees to Three.js radians", () => {
+  const radians = wallpaperSceneEulerRadians([90, -180, 45]);
+  assert.ok(Math.abs(radians[0] - Math.PI / 2) < 1e-12);
+  assert.ok(Math.abs(radians[1] + Math.PI) < 1e-12);
+  assert.ok(Math.abs(radians[2] - Math.PI / 4) < 1e-12);
 });
 
 test("particle Count instance override bounds the live particle pool", () => {
