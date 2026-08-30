@@ -1901,6 +1901,52 @@ test("uses only recognised global smoke and lightning masks as bounded particle 
   if (lightning?.kind === "particle") assert.equal(lightning.fallbackShape, "soft-trail");
 });
 
+test("maps the engine-owned white particle primitive without requiring a packaged texture", () => {
+  const presetPath = "particles/presets/stars.json";
+  const whiteManifest = {
+    dependencies: {
+      nodes: [],
+      materials: [{
+        path: "materials/presets/stars.json",
+        blendMode: "additive",
+        textures: [{ path: "materials/util/white.tex", slot: "pass0[0]" }],
+        shaders: [],
+        referencedByNodes: [],
+      }],
+    },
+  } as never;
+  const ir = parseSceneIr({ objects: [{ id: 456, particle: presetPath }] }, whiteManifest, {
+    [presetPath]: {
+      material: "materials/presets/stars.json",
+      emitter: [{ name: "sphererandom", rate: 4 }],
+      renderer: [{ name: "sprite" }],
+      maxcount: 16,
+    },
+  });
+  const node = ir.nodes[0];
+  assert.equal(node.kind, "particle");
+  if (node.kind === "particle") assert.equal(node.fallbackShape, "soft-circle");
+});
+
+test("maps RopeTrail to an explicit bounded SpriteTrail approximation", () => {
+  const path = "particles/presets/shootingstar.json";
+  const ir = parseSceneIr({ objects: [{ id: 457, particle: path }] }, manifest, {
+    [path]: {
+      emitter: [{ name: "sphererandom", rate: 1 }],
+      initializer: [{ name: "lifetimerandom", min: 1, max: 2 }],
+      operator: [{ name: "movement" }],
+      renderer: [{ name: "ropetrail", length: 0.2, minlength: 1, maxlength: 6 }],
+      maxcount: 8,
+    },
+  });
+  const node = ir.nodes[0];
+  assert.equal(node.kind, "particle");
+  if (node.kind !== "particle") return;
+  assert.deepEqual(node.preset.renderer, { kind: "sprite-trail", length: 0.2, minLength: 1, maxLength: 6 });
+  assert.ok(node.preset.capability.approximatedOperators.includes("renderer:ropetrail"));
+  assert.equal(node.fallbackShape, "soft-trail");
+});
+
 test("maps a bounded SpriteTrail and approximates an explicit velocity remap", () => {
   const path = "particles/presets/rain_screen_4k.json";
   const fastPath = "particles/presets/rain_fast.json";

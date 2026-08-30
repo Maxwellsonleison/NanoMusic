@@ -159,7 +159,7 @@ test("multi-stage-wave derives a missing node-count permutation from its ABI con
 });
 
 test("compiler-gated standard WPE profiles execute through the generic graph ABI", () => {
-  for (const kind of ["iris", "opacity-effect", "pulse", "spin", "fisheye", "uv-displacement", "water-ripple", "scroll", "shake"]) {
+  for (const kind of ["iris", "opacity-effect", "pulse", "spin", "fisheye", "uv-displacement", "water-ripple", "scroll", "shake", "swing"]) {
     assert.equal(GRAPH_BACKEND_PASS_KINDS.has(kind), true, `${kind} must not bypass the resource graph`);
   }
 });

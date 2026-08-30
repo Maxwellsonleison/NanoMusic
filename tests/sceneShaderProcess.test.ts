@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import test from "node:test";
 
-import { harvestWpeCombos, processWpeShader, reconcileWpeVaryingAbi, resolveWpeComboRequirements, stripGlslComments, WPE_ENGINE_HEADERS, wpeSamplerBindings } from "../src/lib/scene/sceneShaderProcess.ts";
+import { harvestWpeCombos, processWpeShader, reconcileWpeVaryingAbi, resolveWpeComboRequirements, stripGlslComments, WPE_ENGINE_HEADERS, wpeActiveCodeReferencesIdentifier, wpeSamplerBindings } from "../src/lib/scene/sceneShaderProcess.ts";
 
 const FIXTURES_ROOT = path.resolve("tests/.scene-fixtures");
 const FIXTURE_INDEX = JSON.parse(fs.readFileSync(path.join(FIXTURES_ROOT, "index.json"), "utf8")) as {
@@ -140,6 +140,19 @@ test("waterwaves: sampler combo MASK defaults to 0 and uniform ABI binds materia
   const mask = processed.uniforms.find((uniform) => uniform.name === "g_Texture1");
   assert.equal(mask?.combo, "MASK");
   assert.equal(wpeSamplerBindings(processed).map((uniform) => uniform.name).join(","), "g_Texture0,g_Texture1");
+});
+
+test("active sampler detection ignores declarations and disabled combo branches", () => {
+  const disabled = `
+#define BLURALPHA 1
+uniform sampler2D g_Texture1;
+#if BLURALPHA == 0
+vec4 masked = texture(g_Texture1, vec2(0.5));
+#endif
+`;
+  const enabled = disabled.replace("#define BLURALPHA 1", "#define BLURALPHA 0");
+  assert.equal(wpeActiveCodeReferencesIdentifier(disabled, "g_Texture1"), false);
+  assert.equal(wpeActiveCodeReferencesIdentifier(enabled, "g_Texture1"), true);
 });
 
 test("localcontrast gaussian: combo defaults injected and varying arrays survive", () => {

@@ -160,6 +160,7 @@ test("binds composelayer virtual textures to their graph-owned scene-capture out
   const consumer = graph.passes.find((pass) => pass.sourceShader === "workshop/clip");
   assert.equal(capture?.output, "node:capture:base");
   assert.equal(consumer?.samplers.find((sampler) => sampler.name === "effect0:pass0[1]")?.resourceId, "node:capture:base");
+  assert.ok(consumer?.inputs.includes("node:capture:base"), "virtual sampler resources must remain explicit graph dependencies");
   assert.ok(graph.passes.indexOf(capture!) < graph.passes.indexOf(consumer!), "the capture must be produced before its virtual sampler consumer");
   assert.equal(graph.resources.some((resource) => resource.logicalName === "materials/_rt_imageLayerComposite_capture_a.tex"), false, "runtime compositelayers are not filesystem assets");
 });

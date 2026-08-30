@@ -97,3 +97,21 @@ test("an external texture mismatch also receives an explicit conversion", () => 
   assert.equal(converted[1]?.inputs[0], `${source.id}:convert:${consumer.id}`);
   assert.equal(resources.get(`${source.id}:convert:${consumer.id}`)?.kind, "temporary");
 });
+
+test("a converted virtual sampler follows the materialized edge and retains its producer lifetime", () => {
+  const source = { id: "node:capture:base", kind: "temporary", width: 16, height: 16, colorSpace: "linear", alphaMode: "straight", producerPassId: "pass:capture" } as const;
+  const consumer = {
+    id: "pass:test:srgb-wpe", kind: "wpe-shader", inputs: [source.id], output: "target:srgb",
+    samplers: [{ name: "g_Texture1", textureId: "materials/_rt_imageLayerComposite_capture_a.tex", resourceId: source.id, colorSpace: "srgb", alphaMode: "straight" }],
+    binds: [{ index: 1, name: "capture", resourceId: source.id }], combos: {}, constants: {},
+    blend: "disabled", clear: false, colorSpace: "srgb", alphaMode: "straight", supported: true, diagnosticIds: [],
+  } as const;
+  const resources = new Map([[source.id, { ...source }]]);
+  const converted = insertSceneColorConversions(resources, [{ ...consumer, inputs: [...consumer.inputs], samplers: consumer.samplers.map((sampler) => ({ ...sampler })), binds: consumer.binds.map((bind) => ({ ...bind })) }], (resource) => resources.set(resource.id, resource));
+  const convertedId = `${source.id}:convert:${consumer.id}`;
+  const convertedConsumer = converted.at(-1)!;
+  assert.equal(convertedConsumer.inputs[0], convertedId);
+  assert.equal(convertedConsumer.samplers[0]?.resourceId, convertedId);
+  assert.equal(convertedConsumer.binds?.[0]?.resourceId, convertedId);
+  assert.equal(resources.get(convertedId)?.producerPassId, `pass:convert:${consumer.id}:0`);
+});

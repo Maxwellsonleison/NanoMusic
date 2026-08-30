@@ -5,7 +5,7 @@ import type { RuntimeProperty } from "./sceneIr";
 import type { RenderExecutionEvent, RenderPassAdapter, SceneRenderExecutor } from "./sceneRenderExecutor.ts";
 import type { RenderGraphIR, RenderPassIR, RenderResourceIR } from "./sceneRenderGraph.ts";
 import { createGraphRenderTarget } from "./sceneColorBoundary.ts";
-import { harvestWpeCombos, processWpeShader, reconcileWpeVaryingAbi, resolveWpeComboRequirements, WPE_SCENE_IMAGE_BLEND_FRAGMENT_SHADER } from "./sceneShaderProcess.ts";
+import { harvestWpeCombos, processWpeShader, reconcileWpeVaryingAbi, resolveWpeComboRequirements, wpeActiveCodeReferencesIdentifier, WPE_SCENE_IMAGE_BLEND_FRAGMENT_SHADER } from "./sceneShaderProcess.ts";
 import type { WpeUniformBinding } from "./sceneShaderProcess.ts";
 import { evaluateWpeAudioConstant, silentSceneAudioFrame, wpeAudioSpectrum } from "./sceneAudioBridge.ts";
 import type { SceneAudioFrame, WpeAudioConstantState } from "./sceneAudioBridge.ts";
@@ -59,7 +59,7 @@ export function canReadProducedResourceAtPassOrder(
  * reported through `unimplementedKinds` — the backend never falls back to the
  * legacy effect-name pipeline.
  */
-export const GRAPH_BACKEND_PASS_KINDS = new Set(["copy", "base-texture", "puppet-raster", "tint", "opacity", "solid-color", "final-composite", "color-blend", "particle-sprite", "particle-refract", "lut-color-grade", "scene-capture", "wpe-shader", "refraction", "water-flow", "perspective", "procedural-worley", "multi-stage-wave", "iris", "opacity-effect", "pulse", "spin", "fisheye", "uv-displacement", "water-ripple", "scroll", "shake", "effect-compose", "color-convert"]);
+export const GRAPH_BACKEND_PASS_KINDS = new Set(["copy", "base-texture", "puppet-raster", "tint", "opacity", "solid-color", "final-composite", "color-blend", "particle-sprite", "particle-refract", "lut-color-grade", "scene-capture", "wpe-shader", "refraction", "water-flow", "perspective", "procedural-worley", "multi-stage-wave", "iris", "opacity-effect", "pulse", "spin", "fisheye", "uv-displacement", "water-ripple", "scroll", "shake", "swing", "effect-compose", "color-convert"]);
 
 /**
  * Native WPE LUTs are sampled as ordinary RGBA8_UNORM lookup tables, rather
@@ -169,7 +169,7 @@ const WPE_PROGRAM_KINDS = new Set([
   // These are compiler-gated, standard WPE shader profiles.  They share the
   // exact same RawShaderMaterial ABI as package effects; no name-specific
   // renderer is introduced here.
-  "iris", "opacity-effect", "pulse", "spin", "fisheye", "uv-displacement", "water-ripple", "scroll", "shake",
+  "iris", "opacity-effect", "pulse", "spin", "fisheye", "uv-displacement", "water-ripple", "scroll", "shake", "swing",
 ]);
 
 /**
@@ -1542,18 +1542,26 @@ export class ResourceGraphBackend {
         processedFragment = processWpeShader(fragmentSource, { stage: "fragment", combos: effectiveCombos, resolveInclude });
       }
       const declaredUniforms = [...processedVertex.uniforms, ...processedFragment.uniforms];
+      const activeUniforms = declaredUniforms.filter((uniform) => uniform.type !== "sampler2D"
+        // Engine include macros such as blur13a expand to g_Texture0 after our
+        // lightweight active-code scan. The primary framebuffer sampler is
+        // always safely supplied by the effect chain, so retain it even when
+        // its only reference is indirect through a macro body.
+        || uniform.name === "g_Texture0"
+        || wpeActiveCodeReferencesIdentifier(processedVertex.source, uniform.name)
+        || wpeActiveCodeReferencesIdentifier(processedFragment.source, uniform.name));
       // A Material can leave a sampler slot unbound and intentionally rely on
       // the `default` embedded in its WPE shader declaration.  The manifest
       // preparer promotes that default to an Engine asset, so preload it by
       // logical path before preflight/execution.  This is semantic ABI work,
       // not an effect-name branch: the same rule serves every package shader.
       const defaultLoader = new THREE.TextureLoader();
-      await Promise.all(declaredUniforms.flatMap((uniform) => {
+      await Promise.all(activeUniforms.flatMap((uniform) => {
         if (uniform.type !== "sampler2D") return [];
         const path = wpeSamplerDefaultTexturePath(uniform.textureDefault);
         return path ? [this.prepareSamplerTexture(defaultLoader, path, { flipY: true, lutTable: false })] : [];
       }));
-      if (declaredUniforms.some((uniform) => uniform.type === "sampler2D" && uniform.property === "framebuffer")) {
+      if (activeUniforms.some((uniform) => uniform.type === "sampler2D" && uniform.property === "framebuffer")) {
         this.wpeFramebufferSamplerPasses.add(pass.id);
       }
       // An _rt_* entry is not a file-backed texture: it must be supplied by
@@ -1567,7 +1575,7 @@ export class ResourceGraphBackend {
         const index = wpeSamplerIndex(sampler.name);
         const uniform = index === undefined
           ? undefined
-          : declaredUniforms.find((candidate) => candidate.name === `g_Texture${index}`);
+          : activeUniforms.find((candidate) => candidate.name === `g_Texture${index}`);
         // A material may advertise all of its optional texture slots while
         // the active permutation compiles only a subset of them.  The
         // desktop runtime does not require an asset for a sampler hidden by
@@ -1587,7 +1595,7 @@ export class ResourceGraphBackend {
       if (unavailableSampler) {
         const index = wpeSamplerIndex(unavailableSampler.name)!;
         const name = `g_Texture${index}`;
-        const property = declaredUniforms.find((uniform) => uniform.name === name)?.property;
+        const property = activeUniforms.find((uniform) => uniform.name === name)?.property;
         this.wpePreflightFailures.set(pass.id, { name, property });
         this.wpeProgramErrors.set(pass.id, `sampler-missing:${name}`);
         continue;
@@ -1617,7 +1625,7 @@ export class ResourceGraphBackend {
         continue;
       }
       const uniforms = new Map<string, WpeUniformBinding>();
-      for (const uniform of [...processedVertex.uniforms, ...processedFragment.uniforms]) uniforms.set(uniform.name, uniform);
+      for (const uniform of activeUniforms) uniforms.set(uniform.name, uniform);
       const material = new THREE.RawShaderMaterial({
         uniforms: Object.fromEntries([...uniforms.values()].map((uniform) => [uniform.name, { value: this.wpeUniformDefault(uniform) }])),
         vertexShader: varyingAbi.vertexSource.replace(/^\s*#version\s+300\s+es\s*/i, ""),
@@ -2415,6 +2423,13 @@ export class ResourceGraphBackend {
 
   /** Whether an ABI uniform is live in this already-compiled permutation. */
   private wpeUniformEnabled(program: WpeProgram, uniform: WpeUniformBinding) {
+    // Samplers in `program.uniforms` have already survived active-code
+    // analysis for this exact preprocessed permutation.  Shader metadata can
+    // still label a default texture with a combo even when active code samples
+    // it unconditionally (clipping_mask's MASK=0 white mask is one witnessed
+    // case), so applying the metadata gate again would leave a live WebGL
+    // sampler unbound. Truly disabled samplers never enter the program.
+    if (uniform.type === "sampler2D") return true;
     if (uniform.combo && !combosEnabled(program.defines[uniform.combo])) return false;
     return Object.entries(uniform.requires ?? {}).every(([name, expected]) => program.defines[name] === expected);
   }
@@ -3129,7 +3144,8 @@ export class ResourceGraphBackend {
       case "uv-displacement":
       case "water-ripple":
       case "scroll":
-      case "shake": {
+      case "shake":
+      case "swing": {
         if (!pass.output) {
           record({ error: "shader-output-missing" });
           return;

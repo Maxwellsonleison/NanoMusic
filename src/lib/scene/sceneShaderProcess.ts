@@ -1683,6 +1683,64 @@ export function wpeSamplerBindings(processed: ProcessedWpeShader): WpeUniformBin
   return processed.uniforms.filter((uniform) => uniform.type === "sampler2D");
 }
 
+/**
+ * Report whether an identifier is referenced by the active permutation of an
+ * already processed WPE shader. Uniform declarations themselves do not count:
+ * desktop shaders commonly declare auxiliary samplers globally and only read
+ * them inside a disabled `#if` branch. WebGL optimizes those uniforms away, so
+ * requiring their textures before draw would reject a valid permutation.
+ */
+export function wpeActiveCodeReferencesIdentifier(source: string, identifier: string): boolean {
+  const numericDefines = new Map<string, number>();
+  const stack: { parentActive: boolean; active: boolean; matched: boolean }[] = [];
+  let active = true;
+  const escaped = identifier.replace(/[$()*+.?[\]^{|}]/g, "\\$&");
+  const use = new RegExp(`\\b${escaped}\\b`);
+  const declaration = new RegExp(`^\\s*uniform\\s+\\w+\\s+${escaped}(?:\\s*\\[[^\\]]+\\])?\\s*;`);
+  const evaluate = (expression: string) => {
+    const normalized = expression
+      .replace(/defined\s*\(\s*([A-Za-z_]\w*)\s*\)/g, (_match, name: string) => String(numericDefines.has(name) ? 1 : 0))
+      .replace(/\b[A-Za-z_]\w*\b/g, (name) => String(numericDefines.get(name) ?? 0));
+    if (!/^[\d\s()+*/%<>=!&|.\-]+$/.test(normalized)) return false;
+    try { return Boolean(Function(`"use strict"; return (${normalized});`)()); } catch { return false; }
+  };
+  for (const line of source.split("\n")) {
+    const directive = /^\s*#\s*(if|ifdef|ifndef|elif|else|endif|define)\b\s*(.*)$/.exec(line);
+    if (directive) {
+      const [, command, rest] = directive;
+      if (command === "if" || command === "ifdef" || command === "ifndef") {
+        const condition = command === "ifdef" ? numericDefines.has(rest.trim())
+          : command === "ifndef" ? !numericDefines.has(rest.trim()) : evaluate(rest);
+        stack.push({ parentActive: active, active: active && condition, matched: active && condition });
+        active = active && condition;
+      } else if (command === "elif" && stack.length) {
+        const current = stack.at(-1)!;
+        current.active = current.parentActive && !current.matched && evaluate(rest);
+        current.matched ||= current.active;
+        active = current.active;
+      } else if (command === "else" && stack.length) {
+        const current = stack.at(-1)!;
+        current.active = current.parentActive && !current.matched;
+        current.matched ||= current.active;
+        active = current.active;
+      } else if (command === "endif" && stack.length) {
+        stack.pop();
+        active = stack.at(-1)?.active ?? true;
+      } else if (command === "define" && active) {
+        const match = /^([A-Za-z_]\w*)\s+(-?(?:\d+(?:\.\d*)?|\.\d+))\b/.exec(rest);
+        if (match) numericDefines.set(match[1], Number(match[2]));
+        else {
+          const name = /^([A-Za-z_]\w*)\b/.exec(rest)?.[1];
+          if (name) numericDefines.set(name, 1);
+        }
+      }
+      continue;
+    }
+    if (active && !declaration.test(line) && use.test(line)) return true;
+  }
+  return false;
+}
+
 export type WpeVaryingAbiMismatch = {
   name: string;
   vertexType: string;

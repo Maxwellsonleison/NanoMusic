@@ -160,12 +160,14 @@ export function insertSceneColorConversions(
         const input = resources.get(inputId);
         if (!input || !requiresSceneColorConversion(input, pass)) continue;
         const output = `${inputId}:convert:${pass.id}`;
+        const conversionPassId = `pass:convert:${pass.id}:${inputIndex}`;
         if (!resources.has(output)) addResource({
           id: output, kind: "temporary", width: input.width, height: input.height,
           colorSpace: pass.colorSpace, alphaMode: pass.alphaMode, clearPolicy: "not-applicable",
+          producerPassId: conversionPassId,
         });
         withConverts.push({
-          id: `pass:convert:${pass.id}:${inputIndex}`, nodeId: pass.nodeId, kind: "color-convert",
+          id: conversionPassId, nodeId: pass.nodeId, kind: "color-convert",
           inputs: [inputId], output, samplers: [], combos: [],
           constants: sceneColorConversionConstants(input, pass),
           blend: "disabled", clear: false, colorSpace: pass.colorSpace, alphaMode: pass.alphaMode,
@@ -180,6 +182,13 @@ export function insertSceneColorConversions(
         // conversion is introduced on its base or terminal image source.
         if (pass.terminalLayerInput === inputId) pass.terminalLayerInput = output;
         if (pass.baseLayerInput === inputId) pass.baseLayerInput = output;
+        // Generic WPE samplers and named Effect binds resolve their texture
+        // through these fields rather than through positional `inputs`.  They
+        // must follow the same materialized edge; retaining the old resource
+        // both bypasses the conversion and lets its allocation be recycled
+        // before the shader samples it.
+        for (const sampler of pass.samplers) if (sampler.resourceId === inputId) sampler.resourceId = output;
+        for (const bind of pass.binds ?? []) if (bind.resourceId === inputId) bind.resourceId = output;
       }
     }
     withConverts.push(pass);
@@ -613,7 +622,6 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest): Re
     });
     virtualTextResources.set(textureId.toLowerCase(), id);
   }
-  const virtualSolidResourceIds = new Set(virtualSolidResources.values());
   type GraphVisualNode = ImageNodeIR | SolidLayerNodeIR | SceneCompositeNodeIR | ParticleNodeIR;
   // Particle child presets are expanded after the authored top-level list.  Do
   // not let that implementation detail change painter's order: a child keeps
@@ -1012,7 +1020,10 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest): Re
             };
           });
           for (const sampler of samplers) {
-            if (sampler.resourceId && virtualSolidResourceIds.has(sampler.resourceId) && !inputs.includes(sampler.resourceId)) {
+            // Virtual text, composite, and solid textures are all produced by graph
+            // passes. Keep the sampler edge explicit so topological sorting and
+            // resource lifetime tracking cannot schedule the consumer too early.
+            if (sampler.resourceId && !inputs.includes(sampler.resourceId)) {
               inputs.push(sampler.resourceId);
             }
           }
@@ -1152,9 +1163,7 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest): Re
             uvScale: textureUvScale(samplerTexture),
           };
         });
-        const generatedSamplerInputs = samplers.flatMap((sampler) => (
-          sampler.resourceId && virtualSolidResourceIds.has(sampler.resourceId) ? [sampler.resourceId] : []
-        ));
+        const generatedSamplerInputs = samplers.flatMap((sampler) => sampler.resourceId ? [sampler.resourceId] : []);
         addPass({
           id: `pass:${node.id}:material:${materialPath}:${sourceMaterialPass.index}`,
           nodeId: node.id,

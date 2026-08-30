@@ -1740,7 +1740,11 @@ function boundedVec3(value: unknown, fallback: [number, number, number], limit: 
 function particlePreset(source: unknown): ParticlePresetIR | undefined {
   if (!isRecord(source)) return undefined;
   const spriteRenderer = namedRecord(source.renderer, "sprite");
-  const trailRenderer = namedRecord(source.renderer, "spritetrail");
+  const ropeTrailRenderer = namedRecord(source.renderer, "ropetrail");
+  // RopeTrail is a connected ribbon in the native renderer.  A velocity-
+  // stretched SpriteTrail preserves its authored direction, lifetime and
+  // approximate footprint without pretending to support ribbon topology.
+  const trailRenderer = namedRecord(source.renderer, "spritetrail") ?? ropeTrailRenderer;
   const renderer = spriteRenderer ?? trailRenderer;
   const sphereEmitter = namedRecord(source.emitter, "sphererandom");
   const boxEmitter = namedRecord(source.emitter, "boxrandom");
@@ -1791,6 +1795,7 @@ function particlePreset(source: unknown): ParticlePresetIR | undefined {
     ...operatorNames.filter((name) => !supportedOperators.has(name)).map((name) => `operator:${name}`),
   ];
   const approximatedOperators = [
+    ...(ropeTrailRenderer ? ["renderer:ropetrail"] : []),
     ...(remappedVelocity ? ["remapvalue:velocity"] : []),
     ...(velocityTurbulence ? ["turbulence"] : []),
   ];
@@ -1898,6 +1903,10 @@ function particlePreset(source: unknown): ParticlePresetIR | undefined {
 function particleFallbackShape(textureId: string | undefined, preset: ParticlePresetIR): ParticleNodeIR["fallbackShape"] {
   if (preset.renderer.kind === "sprite-trail") return "soft-trail";
   const normalized = textureId?.toLowerCase() ?? "";
+  // `materials/util/white.tex` is an engine-owned 1x1 particle primitive and
+  // is intentionally absent from workshop packages.  Retain a bounded soft
+  // primitive instead of dropping the whole emitter as a missing resource.
+  if (/(?:^|\/)materials\/util\/white(?:\.tex)?$/.test(normalized)) return "soft-circle";
   if (/(?:^|[/_\-])star(?:[/_\-.]|$)/.test(normalized)) return "skip";
   // These are Wallpaper Engine's global default particle masks.  They are
   // referenced by many workshop packages but are not embedded in a scene
