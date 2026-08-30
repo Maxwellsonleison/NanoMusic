@@ -693,6 +693,12 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest): Re
     const workingColorSpace = sceneWorkingColorSpace(sourceColorSpace);
     addResource({ id: baseOutput, kind: "temporary", width, height, colorSpace: workingColorSpace, alphaMode: texture?.alphaMode ?? "straight" });
     if (node.kind === "image") {
+      // Canonical genericimage surfaces keep their audited base-texture
+      // adapter. Package/external custom single-pass surfaces use the generic
+      // WPE compiler instead of being flattened to their first sampler.
+      const baseShaderPaths = /^genericimage[24]$/i.test(sourcePass?.shader ?? "")
+        ? undefined
+        : packageShaderPaths(material);
       const baseCombos = comboRecord(sourcePass?.combos);
       const pbrAuxiliarySamplers = /^genericimage[24]$/i.test(sourcePass?.shader ?? "")
         && Object.entries(baseCombos).some(([name, value]) => {
@@ -732,10 +738,11 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest): Re
       // contract while its sampler keeps the authored storage declaration.
       addResource({ id: input, kind: "external-texture", width: texture?.width ?? width, height: texture?.height ?? height, colorSpace: workingColorSpace, alphaMode: texture?.alphaMode ?? "straight" });
       addPass({
-        id: `pass:${node.id}:base`, nodeId: node.id, kind: "base-texture", inputs: [input], output: baseOutput,
+        id: `pass:${node.id}:base`, nodeId: node.id, kind: baseShaderPaths ? "wpe-shader" : "base-texture", inputs: [input], output: baseOutput,
         samplers: baseSamplers,
         combos: sourcePass?.combos ?? [], constants: sourcePass?.constants ?? {}, blend: sourcePass?.blendMode ?? node.blendMode,
         clear: sourcePass?.clear ?? false, target: sourcePass?.target, input: sourcePass?.input, sourceMaterialPath: material?.path, sourceShader: sourcePass?.shader,
+        ...(baseShaderPaths ? { sourceShaderPaths: baseShaderPaths } : {}),
         geometry: "layer", executionMode: "executor", colorSpace: workingColorSpace, alphaMode: texture?.alphaMode ?? "straight",
         supported: true, diagnosticIds: [],
       });

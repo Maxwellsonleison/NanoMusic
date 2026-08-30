@@ -4,7 +4,7 @@ import { evaluateIrisOffset, evaluateProperty, evaluateSceneCameraShake, evaluat
 import { evaluateDynamicText } from "./sceneDynamicText.ts";
 import { captureWallClockDate, captureWallClockMilliseconds } from "./sceneCaptureClock.ts";
 import type { SceneAudioFrame } from "./sceneAudioBridge.ts";
-import { silentSceneAudioFrame } from "./sceneAudioBridge.ts";
+import { silentSceneAudioFrame, wpeAudioSpectrum } from "./sceneAudioBridge.ts";
 import { buildSceneScriptCoverageReport, SceneScriptCoreRuntime } from "./sceneScriptCore.ts";
 import type { SceneScriptCoverageReport, SceneScriptRuntimeHealthReport } from "./sceneScriptCore.ts";
 import { createSceneFrameSnapshot, createSceneScriptMediaSnapshot, isScenePackageFontPath, sceneTextCssFamily } from "./sceneScriptCompatibility.ts";
@@ -2319,7 +2319,15 @@ export class SceneRuntime {
         if (material instanceof THREE.ShaderMaterial && material.userData.sceneBaseMaterial !== true) animationMaterials.push(material);
       }
       configureBlendMode(material, node.blendMode);
-      const mesh = new THREE.Mesh(geometry, material);
+      const mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial | THREE.ShaderMaterial> = node.audioBarInstances
+        ? new THREE.InstancedMesh(geometry, material, node.audioBarInstances.count)
+        : new THREE.Mesh(geometry, material);
+      if (mesh instanceof THREE.InstancedMesh && node.audioBarInstances) {
+        updateAudioBarInstanceMatrices(mesh, node.audioBarInstances, this.audioFrame, this.elapsedSeconds, this.userPropertyValues);
+        // Instance positions span far beyond the source bar's reference
+        // bounds; the static geometry sphere cannot safely cull the strip.
+        mesh.frustumCulled = false;
+      }
       // Puppet vertices can move far outside their atlas/reference-pose bounds.
       // A stale static bounding sphere would make correctly reassembled parts
       // disappear when Three.js performs frustum culling.
@@ -2562,10 +2570,20 @@ export class SceneRuntime {
       return Math.max(0, intersection.max.x - intersection.min.x) * Math.max(0, intersection.max.y - intersection.min.y);
     };
     const graphPrimary = [...this.nodes.values()].sort((left, right) => visibleCoverage(right) - visibleCoverage(left))[0];
-    const primary = graphPrimary ?? (ir.primaryLayerId ? this.nodes.get(ir.primaryLayerId) : undefined);
+    const authoredPrimary = ir.primaryLayerId ? this.nodes.get(ir.primaryLayerId) : undefined;
+    const primary = authoredPrimary ?? graphPrimary;
     if (primary) primary.audioPrimary = true;
-    const hasPrimaryLayer = graphPrimary !== undefined
-      && visibleCoverage(graphPrimary) >= this.designSize[0] * this.designSize[1] * 0.7;
+    // Collage/portrait scenes commonly use a solid generated background plus
+    // a deliberately partial-screen primary image.  Once the authored
+    // largest image has loaded into the Graph it is a valid primary even when
+    // its rectangle covers less than 70% of the canvas.  Keep the coverage
+    // heuristic only as a fallback for manifests without a primary id; if the
+    // authored primary failed to load it is absent here and preview fallback
+    // safety remains unchanged.
+    const hasPrimaryLayer = authoredPrimary !== undefined || (
+      graphPrimary !== undefined
+      && visibleCoverage(graphPrimary) >= this.designSize[0] * this.designSize[1] * 0.7
+    );
     if (!hasPrimaryLayer && !diagnostics.some((diagnostic) => diagnostic.code === "PrimaryTextureArtifactMissing" || diagnostic.code === "PrimaryTextureLoadFailed")) {
       diagnostics.push({ code: "PrimaryVisualLayerMissing", severity: "warning", message: "缺少可覆盖画布的基础图片层，保持项目预览回退。" });
     }
@@ -4341,6 +4359,15 @@ export class SceneRuntime {
     }
     for (const runtimeNode of this.nodes.values()) {
       const node = runtimeNode.source;
+      if (runtimeNode.mesh instanceof THREE.InstancedMesh && node.audioBarInstances) {
+        updateAudioBarInstanceMatrices(
+          runtimeNode.mesh,
+          node.audioBarInstances,
+          this.frameSnapshot.audio,
+          this.elapsedSeconds,
+          this.userPropertyValues,
+        );
+      }
       if (runtimeNode.puppet) {
         updateRuntimePuppet(
           runtimeNode.puppet,
@@ -5323,6 +5350,37 @@ export function imageAnchorOffset(node: Pick<ImageNodeIR, "alignment" | "rasterT
   const x = alignment.includes("left") ? size[0] / 2 : alignment.includes("right") ? -size[0] / 2 : 0;
   const y = alignment.includes("top") ? -size[1] / 2 : alignment.includes("bottom") ? size[1] / 2 : 0;
   return [x, y];
+}
+
+function updateAudioBarInstanceMatrices(
+  mesh: THREE.InstancedMesh<THREE.BufferGeometry, THREE.Material>,
+  profile: NonNullable<ImageNodeIR["audioBarInstances"]>,
+  audio: Readonly<SceneAudioFrame>,
+  timeSeconds: number,
+  userProperties: Readonly<Record<string, unknown>>,
+) {
+  const width = Math.max(0, evaluateProperty(profile.barWidth, timeSeconds, userProperties));
+  const amplitude = Math.max(0, evaluateProperty(profile.amplitude, timeSeconds, userProperties));
+  const spacing = Math.max(0, evaluateProperty(profile.spacing, timeSeconds, userProperties));
+  const left = wpeAudioSpectrum(audio as SceneAudioFrame, "left", profile.count);
+  const right = wpeAudioSpectrum(audio as SceneAudioFrame, "right", profile.count);
+  const position = new THREE.Vector3();
+  const scale = new THREE.Vector3();
+  const rotation = new THREE.Quaternion();
+  const matrix = new THREE.Matrix4();
+  mesh.count = profile.count;
+  for (let index = 0; index < profile.count; index += 1) {
+    const signal = THREE.MathUtils.clamp(((left[index] ?? 0) + (right[index] ?? 0)) * 0.5, 0, 1);
+    position.set(
+      profile.direction[0] * spacing * (index + 1),
+      profile.direction[1] * spacing * (index + 1),
+      0,
+    );
+    scale.set(width, width, 1);
+    scale[profile.scaleAxis] = signal * amplitude;
+    mesh.setMatrixAt(index, matrix.compose(position, rotation, scale));
+  }
+  mesh.instanceMatrix.needsUpdate = true;
 }
 
 /**

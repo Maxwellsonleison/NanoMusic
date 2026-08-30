@@ -24,7 +24,7 @@ const value = (name: string) => {
 const values = (name: string) => args.flatMap((entry, index) => entry === name && args[index + 1] ? [args[index + 1]!] : []);
 const projectRoot = path.resolve(import.meta.dirname, "..");
 const requestedOutput = value("--out");
-if (!requestedOutput) throw new Error("Usage: npm run scene:graph:capture -- --out <absolute-directory> [--scene <corpus-id> | --directory <absolute-scene-directory>] [--dump-node <id>] [--dump-time <seconds>] [--timeout-ms <ms>]");
+if (!requestedOutput) throw new Error("Usage: npm run scene:graph:capture -- --out <absolute-directory> [--scene <corpus-id> | --directory <absolute-scene-directory>] [--audio-level <0..1>] [--dump-node <id>] [--dump-time <seconds>] [--timeout-ms <ms>]");
 const outputRoot = path.resolve(requestedOutput);
 if (!path.isAbsolute(requestedOutput)) throw new Error("--out must be an absolute directory");
 const protectedRoot = path.resolve(projectRoot, "tests", ".scene-acceptance");
@@ -90,6 +90,11 @@ const dumpPassTimes = values("--dump-time").map(Number);
 if (dumpPassTimes.some((time) => !Number.isFinite(time) || time < 0)) {
   throw new Error("--dump-time values must be finite non-negative seconds");
 }
+const requestedAudioLevel = value("--audio-level");
+const audioLevel = requestedAudioLevel === undefined ? undefined : Number(requestedAudioLevel);
+if (audioLevel !== undefined && (!Number.isFinite(audioLevel) || audioLevel < 0 || audioLevel > 1)) {
+  throw new Error("--audio-level must be a finite value in the range 0..1");
+}
 const options = {
   timePoints: profile?.timepoints ?? [0, 1, 5, 10],
   warmupFrames: profile?.warmupFrames ?? 0,
@@ -98,6 +103,7 @@ const options = {
   dumpPasses: dumpNodeIds.length > 0,
   dumpNodeIds,
   dumpPassTimes: dumpPassTimes.length > 0 ? dumpPassTimes : undefined,
+  audioFixture: audioLevel === undefined ? undefined : { level: audioLevel },
   wallClockBySceneId: Object.fromEntries(wallClockEntries.filter((entry): entry is readonly [string, string] => entry !== undefined)),
 };
 const timeoutMs = Math.max(60_000, Number(value("--timeout-ms") ?? 20 * 60_000));

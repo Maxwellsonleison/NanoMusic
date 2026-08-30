@@ -217,6 +217,17 @@ export type ImageNodeIR = {
   size: [number, number];
   /** Which point of the authored image bounds is placed at `position`. */
   alignment?: "center" | "left" | "right" | "top" | "bottom" | "topleft" | "topright" | "bottomleft" | "bottomright";
+  /** Bounded translation of the common Wallpaper Engine audio-bar script:
+   * one source layer plus N dynamically-created copies driven by
+   * registerAudioBuffers(). No package code is executed. */
+  audioBarInstances?: {
+    count: 16 | 32 | 64;
+    direction: readonly [number, number];
+    scaleAxis: "x" | "y";
+    barWidth: RuntimeProperty<number>;
+    amplitude: RuntimeProperty<number>;
+    spacing: RuntimeProperty<number>;
+  };
   zIndex: number;
   textureId: string;
   blendMode: "normal" | "translucent" | "additive" | "screen";
@@ -714,6 +725,51 @@ function runtimeProperty<T>(value: unknown, fallback: T, decode: (value: unknown
     };
   }
   return { kind: "constant", value: defaultValue };
+}
+
+/**
+ * Recognise the stock bounded audio-bar construction pattern without running
+ * SceneScript. The accepted script may only clone one model a fixed
+ * 16/32/64 times, read audioData.average[i], and assign per-copy origin/scale.
+ * Anything with a different mutation shape stays in the normal isolated VM
+ * path.
+ */
+function recognizeAudioBarInstances(value: unknown): ImageNodeIR["audioBarInstances"] | undefined {
+  if (!isRecord(value) || typeof value.script !== "string") return undefined;
+  const script = value.script;
+  if (!/\bthisScene\.createLayer\s*\(/.test(script)
+    || !/\bengine\.registerAudioBuffers\s*\(/.test(script)
+    || !/\baudioData\.average\s*\[\s*\w+\s*\]/.test(script)
+    || !/\bbar\.scale\s*=\s*scale\b/.test(script)
+    || !/\bbar\.origin\s*=\s*origin\b/.test(script)) return undefined;
+
+  const resolutionToken = /\bregisterAudioBuffers\s*\(\s*(?:engine\.AUDIO_RESOLUTION_)?(16|32|64)\s*\)/.exec(script)?.[1];
+  const count = Number(resolutionToken);
+  if (count !== 16 && count !== 32 && count !== 64) return undefined;
+  const boundedLoop = new RegExp(`for\\s*\\(\\s*var\\s+\\w+\\s*=\\s*(?:0|1)\\s*;[^;]*<\\s*${count}\\s*;`).test(script);
+  if (!boundedLoop) return undefined;
+
+  const widthProperty = /\bnew\s+Vec3\s*\(\s*(?:0\s*\+\s*)?scriptProperties\.(\w+)\s*\)/.exec(script)?.[1];
+  const amplitudeMatch = /\bscale\.(x|y)\s*=\s*\w+\s*\*\s*scriptProperties\.(\w+)/.exec(script);
+  const spacingMatch = /\borigin\.(x|y)\s*(\+=|-=)\s*scriptProperties\.(\w+)/.exec(script);
+  if (!widthProperty || !amplitudeMatch || !spacingMatch) return undefined;
+  const scriptProperties = isRecord(value.scriptproperties) ? value.scriptproperties : {};
+  const numericProperty = (name: string, fallback: number, maximum: number) => runtimeProperty(
+    scriptProperties[name],
+    fallback,
+    (candidate, defaultValue) => Math.min(maximum, Math.max(0, finite(candidate, defaultValue))),
+  );
+  const direction: [number, number] = spacingMatch[1] === "x"
+    ? [spacingMatch[2] === "+=" ? 1 : -1, 0]
+    : [0, spacingMatch[2] === "+=" ? 1 : -1];
+  return {
+    count,
+    direction,
+    scaleAxis: amplitudeMatch[1] as "x" | "y",
+    barWidth: numericProperty(widthProperty, 1, 4),
+    amplitude: numericProperty(amplitudeMatch[2], 1, 8),
+    spacing: numericProperty(spacingMatch[3], 16, 512),
+  };
 }
 
 /**
@@ -2027,6 +2083,22 @@ function isCanonicalGenericImageBaseMaterial(
   return material.shaders.length > 0 && material.shaders.every((shader) => canonicalShader.test(shader.path));
 }
 
+/** A self-contained, single-sampler material can run through the generic WPE
+ * compiler as a node-local base pass. This is a topology/ABI gate, not a
+ * Workshop or shader-name allow-list. */
+function isGraphExecutableSinglePassBaseMaterial(
+  material: SceneManifest["dependencies"]["materials"][number] | undefined,
+) {
+  if (!material || material.passes?.length !== 1) return false;
+  const pass = material.passes[0];
+  if (pass.target || pass.input || pass.textures.length !== 1) return false;
+  if (pass.textures[0]?.slot.toLocaleLowerCase() !== "pass0[0]") return false;
+  const executable = (shader: SceneManifest["dependencies"]["materials"][number]["shaders"][number]) => shader.source === "package"
+    || (shader.source === "external" && typeof shader.resolvedPath === "string" && shader.resolvedPath.length > 0);
+  return material.shaders.some((shader) => executable(shader) && /\.vert$/i.test(shader.path))
+    && material.shaders.some((shader) => executable(shader) && /\.frag$/i.test(shader.path));
+}
+
 /**
  * The static runtime is allowed to flatten only a genuine one-texture raster
  * material.  A pass's first sampler is often an R8/RG mask, a normal map, or
@@ -2043,6 +2115,7 @@ function directRasterFailure(
   const passes = material.passes;
   if (passes && passes.length !== 1) return `材质包含 ${passes.length} 个 Pass，需要渲染图`;
   const pass = passes?.[0];
+  const executableGraphBase = isGraphExecutableSinglePassBaseMaterial(material);
   if (pass?.target) return `材质 Pass 输出到 ${pass.target}，需要临时渲染目标`;
   const verifiedPuppetLightingBase = allowPuppetLightingBase && isVerifiedGenericImage2Version2PuppetLightingBase(pass);
   if (pass && pass.textures.length !== 1 && !verifiedPuppetLightingBase) return `材质 Pass 绑定了 ${pass.textures.length} 张纹理，不能安全降级为单图层`;
@@ -2059,11 +2132,11 @@ function directRasterFailure(
     return !(verifiedGenericImage2Version2 && normalized === "version");
   });
   if (isUnlitGenericLightingReflectionPreview(pass)) unmappedCombos.length = 0;
-  if (unmappedCombos.length > 0) return `材质 Pass 声明未映射 combo ${unmappedCombos.join(", ")}，不能安全降级为普通图片`;
+  if (unmappedCombos.length > 0 && !executableGraphBase) return `材质 Pass 声明未映射 combo ${unmappedCombos.join(", ")}，不能安全降级为普通图片`;
   // Engine-owned genericimage2/4 is a known direct raster surface even when
   // the manifest records it as `external`. Other package/external shaders
   // still require the material graph and cannot reach this fallback.
-  if (passes && !isCanonicalGenericImageBaseMaterial(material, pass)
+  if (passes && !executableGraphBase && !isCanonicalGenericImageBaseMaterial(material, pass)
     && material.shaders.some((shader) => shader.source === "package" || shader.source === "external")) {
     return "材质依赖自定义 Shader，需要原始 Pass 管线";
   }
@@ -2129,7 +2202,8 @@ function requiredNodeShaderFailure(
     // Canonical genericimage2/4 is a standard Engine base surface. Its
     // external provenance merely says where the Engine installed it; it does
     // not make the node depend on an unimplemented arbitrary shader.
-    if (shader && isCanonicalGenericImageBaseMaterial(material, material?.passes?.[0])) continue;
+    if (shader && (isCanonicalGenericImageBaseMaterial(material, material?.passes?.[0])
+      || isGraphExecutableSinglePassBaseMaterial(material))) continue;
     const safety = effectMaterialSafety.get(normalizePath(materialPath));
     if (shader && safety?.length && safety.every(Boolean)) continue;
     if (shader) return `节点依赖必需自定义 Shader ${shader.path}，需要完整 Material Pass Graph`;
@@ -2694,6 +2768,13 @@ export function parseSceneIr(
       "center", "left", "right", "top", "bottom",
       "topleft", "topright", "bottomleft", "bottomright",
     ] as const).find((candidate) => candidate === alignmentValue) ?? "center";
+    const audioBarInstances = recognizeAudioBarInstances(object.visible);
+    if (audioBarInstances) diagnostics.push({
+      code: "SceneScriptAudioBarInstancesMapped",
+      severity: "warning",
+      nodeId: id,
+      message: `节点 ${name ?? id} 的 ${audioBarInstances.count} 路动态建层音频条已映射为有界 GPU 实例；脚本源码未执行。`,
+    });
     return {
       kind: "image",
       id,
@@ -2709,6 +2790,7 @@ export function parseSceneIr(
       brightness: runtimeProperty(object.brightness, 1, (value, fallback) => finite(value, fallback)),
       size,
       alignment,
+      audioBarInstances,
       zIndex: index,
       textureId,
       blendMode,

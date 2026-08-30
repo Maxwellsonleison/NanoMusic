@@ -1121,6 +1121,43 @@ export class ResourceGraphBackend {
     return this.layerMaterial;
   }
 
+  /** Mirror a runtime layer into the graph-owned composition scene while
+   * preserving bounded GPU instances (for translated audio bars). */
+  private graphLayerMesh(nodeId: string, sourceMesh: THREE.Mesh, material: THREE.Material) {
+    const sourceInstances = sourceMesh instanceof THREE.InstancedMesh ? sourceMesh : undefined;
+    const sourceInstanced = sourceInstances !== undefined;
+    let mesh = this.layerMeshes.get(nodeId);
+    const instanceShapeChanged = sourceInstanced !== (mesh instanceof THREE.InstancedMesh)
+      || (sourceInstances && mesh instanceof THREE.InstancedMesh && mesh.instanceMatrix.count !== sourceInstances.instanceMatrix.count);
+    if (!mesh || mesh.geometry !== sourceMesh.geometry || instanceShapeChanged) {
+      mesh?.removeFromParent();
+      mesh = sourceInstances
+        ? new THREE.InstancedMesh(sourceMesh.geometry, material, sourceInstances.instanceMatrix.count)
+        : new THREE.Mesh(sourceMesh.geometry, material);
+      mesh.matrixAutoUpdate = false;
+      mesh.matrixWorldAutoUpdate = false;
+      mesh.frustumCulled = sourceMesh.frustumCulled;
+      this.layerMeshes.set(nodeId, mesh);
+      this.layerScene.add(mesh);
+    }
+    mesh.material = material;
+    mesh.matrix.copy(sourceMesh.matrixWorld);
+    mesh.matrixWorld.copy(sourceMesh.matrixWorld);
+    if (sourceInstanced && mesh instanceof THREE.InstancedMesh) {
+      mesh.count = sourceInstances!.count;
+      mesh.instanceMatrix.copy(sourceInstances!.instanceMatrix);
+      mesh.instanceMatrix.needsUpdate = true;
+      if (sourceInstances!.instanceColor) {
+        // The graph draw happens synchronously after SceneRuntime updates the
+        // source instances, so sharing this immutable-for-the-frame attribute
+        // preserves its exact item type and avoids a per-frame allocation.
+        mesh.instanceColor = sourceInstances!.instanceColor;
+        mesh.instanceColor!.needsUpdate = true;
+      }
+    }
+    return mesh;
+  }
+
   /** Read the evaluated source UV ABI without borrowing mutable uniforms from
    * the runtime material. Shader-backed generic/animated images carry their
    * transform in uUvRepeat/uUvOffset; plain images carry it on Texture. */
@@ -1302,7 +1339,17 @@ export class ResourceGraphBackend {
       if (texture) this.externalTextureByResource.set(resource.id, texture);
     }
     for (const pass of graph.passes) {
-      if (pass.kind === "base-texture" && pass.nodeId) {
+      // A package-authored single-pass image base is represented as a layer
+      // wpe-shader rather than base-texture.  Its first graph input is still
+      // the node's external albedo and must be backed by the runtime texture;
+      // effect wpe-shaders consume temporary outputs and do not match this
+      // resource-kind guard.
+      if (
+        pass.nodeId
+        && (pass.kind === "base-texture" || pass.kind === "wpe-shader")
+        && pass.geometry === "layer"
+        && this.resourceKindById.get(pass.inputs[0] ?? "") === "external-texture"
+      ) {
         const texture = this.host.nodeTexture(pass.nodeId);
         if (texture) this.externalTextureByResource.set(pass.inputs[0] ?? "", texture);
       }
@@ -3596,15 +3643,7 @@ export class ResourceGraphBackend {
           const terminalInput = this.chainForInput(pass, inputs, terminalInputResource)
             ?? this.resolveChain(terminalInputResource);
           if (terminalInput) {
-            let mesh = this.layerMeshes.get(pass.nodeId!);
-            if (!mesh || mesh.geometry !== sourceMesh.geometry) {
-              mesh = new THREE.Mesh(sourceMesh.geometry, this.layerMaterial);
-              mesh.matrixAutoUpdate = false;
-              mesh.matrixWorldAutoUpdate = false;
-              mesh.frustumCulled = sourceMesh.frustumCulled;
-              this.layerMeshes.set(pass.nodeId!, mesh);
-              this.layerScene.add(mesh);
-            }
+            const mesh = this.graphLayerMesh(pass.nodeId!, sourceMesh, this.layerMaterial);
             const terminalResult = this.executeWpeShader(terminalWpe, target, terminalInput, { mesh, sourceMesh });
             if (!terminalResult.error) {
               record({
@@ -3677,27 +3716,8 @@ export class ResourceGraphBackend {
         // the original genericimage4 lighting ABI is implemented, preserve the
         // established unlit pixels and report the semantic input as deferred.
         const graphMaterial = this.graphFinalMaterial(pass.nodeId!, sourceMaterial, layerChain.texture);
-        let mesh = this.layerMeshes.get(pass.nodeId!);
-        if (!mesh || mesh.geometry !== sourceMesh.geometry) {
-          mesh = new THREE.Mesh(sourceMesh.geometry, graphMaterial);
-          // Copy the authored world matrix verbatim: with both auto-updates
-          // disabled the renderer cannot clobber it with an identity recompute.
-          mesh.matrixAutoUpdate = false;
-          mesh.matrixWorldAutoUpdate = false;
-          // MDL Puppet geometry is rewritten every frame and can move well
-          // outside its reference-pose bounding sphere. SceneRuntime disables
-          // culling on the source mesh for that reason; failing to retain the
-          // same contract on this graph-owned draw causes apparently frozen or
-          // intermittent character poses when the animated parts leave that
-          // stale sphere.
-          mesh.frustumCulled = sourceMesh.frustumCulled;
-          this.layerMeshes.set(pass.nodeId!, mesh);
-          this.layerScene.add(mesh);
-        }
-        mesh.material = graphMaterial;
+        const mesh = this.graphLayerMesh(pass.nodeId!, sourceMesh, graphMaterial);
         for (const other of this.layerMeshes.values()) other.visible = other === mesh;
-        mesh.matrix.copy(sourceMesh.matrixWorld);
-        mesh.matrixWorld.copy(sourceMesh.matrixWorld);
         const safeLayerTexture = preservedLayerTexture ?? this.feedbackSafeSource(layerChain.texture, target, pass.id);
         if (graphMaterial instanceof THREE.ShaderMaterial && graphMaterial.uniforms.uMap) graphMaterial.uniforms.uMap.value = safeLayerTexture;
         else if (graphMaterial instanceof THREE.MeshBasicMaterial) graphMaterial.map = safeLayerTexture;
