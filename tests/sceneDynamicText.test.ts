@@ -150,6 +150,100 @@ test("maps combined VHS clock and calendar scripts without executing package cod
   assert.equal(binding && evaluateDynamicText(binding, new Date(2026, 7, 30, 15, 6)), "PM 03:06\nAug. 30 2026");
 });
 
+test("maps spaced clock, meridiem, and day-month text used by Workshop 3493992395", () => {
+  const clock = recognizeDynamicTextBinding(`
+    export var scriptProperties = createScriptProperties().addCheckbox({ name: 'use24hFormat', value: true }).addText({ name: 'delimiter', value: ':' }).finish();
+    export function update(value) {
+      let time = new Date();
+      var hours = time.getHours();
+      const numberSpace = '\\u200B';
+      const beforeColon = '\\u200A';
+      const afterColon = '\\u200A';
+      hours = ("00" + hours).slice(-2);
+      let spacedHours = hours.toString().split('').join(numberSpace);
+      let minutes = ("00" + time.getMinutes()).slice(-2);
+      let spacedMinutes = minutes.split('').join(numberSpace);
+      return spacedHours + beforeColon + scriptProperties.delimiter + afterColon + spacedMinutes;
+    }
+  `, { use24hFormat: true, delimiter: ":" });
+  assert.equal(clock?.kind, "clock");
+  assert.equal(clock && evaluateDynamicText(clock, new Date(2026, 8, 1, 2, 7)), `0\u200B2\u200A:\u200A0\u200B7`);
+
+  const meridiem = recognizeDynamicTextBinding(`
+    export function update(value) {
+      let time = new Date();
+      var hours = time.getHours();
+      const microSpace = '\\u200A';
+      const meridiem = hours < 12 ? 'AM' : 'PM';
+      return meridiem.split('').join(microSpace);
+    }
+  `, {});
+  assert.deepEqual(meridiem, { kind: "meridiem", letterSeparator: "\u200A", refreshMs: 60_000 });
+  assert.equal(meridiem && evaluateDynamicText(meridiem, new Date(2026, 8, 1, 14, 7)), `P\u200AM`);
+
+  const date = recognizeDynamicTextBinding(`
+    export function update(value) {
+      let time = new Date();
+      let months = ['J\\u200Aa\\u200An', 'F\\u200Ae\\u200Ab', 'M\\u200Aa\\u200Ar', 'A\\u200Ap\\u200Ar', 'M\\u200Aa\\u200Ay', 'J\\u200Au\\u200An', 'J\\u200Au\\u200Al', 'A\\u200Au\\u200Ag', 'S\\u200Ae\\u200Ap', 'O\\u200Ac\\u200At', 'N\\u200Ao\\u200Av', 'D\\u200Ae\\u200Ac'];
+      const day = ("0" + time.getDate()).slice(-2);
+      const spacedDay = day.split('').join('\\u200A');
+      return spacedDay + ' ' + months[time.getMonth()];
+    }
+  `, {});
+  assert.deepEqual(date, { kind: "day-month", digitSeparator: "\u200A", monthLetterSeparator: "\u200A", separator: " ", refreshMs: 60_000 });
+  assert.equal(date && evaluateDynamicText(date, new Date(2026, 8, 1, 14, 7)), `0\u200A1 S\u200Ae\u200Ap`);
+});
+
+test("maps Workshop 2902406982 time-period, seconds, and player metadata text", () => {
+  const period = recognizeDynamicTextBinding(`
+    let shichenC = {1:'凌晨',2:'夜间',3:'早晨',4:'上午',5:'中午',6:'下午',7:'傍晚',8:'晚上'};
+    export function update(value) {
+      let hour = new Date().getHours();
+      let timeTag = hour < 2 ? 'lingchen' : hour < 6 ? 'yejian' : hour < 8 ? 'zaochen' : hour < 11 ? 'shangwu' : hour < 13 ? 'zhongwu' : hour < 17 ? 'xiawu' : hour < 20 ? 'bangwan' : 'wanshang';
+      return shichenC[timeTag];
+    }
+  `, {});
+  assert.deepEqual(period, { kind: "time-period", locale: "zh", refreshMs: 60_000 });
+  assert.equal(period && evaluateDynamicText(period, new Date(2026, 8, 1, 14, 35, 20)), "下午");
+  const englishPeriod = recognizeDynamicTextBinding(`
+    let shichenC = {1:'凌晨',6:'下午'};
+    let shichenY = {1:'Before dawn',6:'Afternoon'};
+    export function update(value) {
+      let hour = new Date().getHours();
+      let timeTag = hour < 2 ? 1 : hour < 6 ? 2 : hour < 8 ? 3 : hour < 11 ? 4 : hour < 13 ? 5 : hour < 17 ? 6 : hour < 20 ? 7 : 8;
+      return shichenY[timeTag];
+    }
+  `, {});
+  assert.deepEqual(englishPeriod, { kind: "time-period", locale: "en", refreshMs: 60_000 });
+
+  const seconds = recognizeDynamicTextBinding(`
+    export function update(value) {
+      let time = new Date();
+      let seconds = ("00" + time.getSeconds()).slice(-2) + 's';
+      if (scriptProperties.showSeconds) seconds = '\\0';
+      if (scriptProperties.showCD) seconds = '\\0';
+      return seconds;
+    }
+  `, { showSeconds: false, showCD: false });
+  assert.deepEqual(seconds, { kind: "seconds", suffix: "s", hidden: false, refreshMs: 1_000 });
+  assert.equal(seconds && evaluateDynamicText(seconds, new Date(2026, 8, 1, 14, 35, 7)), "07s");
+
+  const title = recognizeDynamicTextBinding(`
+    var mediaData = "";
+    export function update(value) { return mediaData; }
+    export function mediaPropertiesChanged(event) { mediaData = event.title; }
+  `, {});
+  const artist = recognizeDynamicTextBinding(`
+    var mediaData = "";
+    export function update(value) { return mediaData; }
+    export function mediaPropertiesChanged(event) { mediaData = event.albumArtist; }
+  `, {});
+  assert.deepEqual(title, { kind: "media-field", field: "title", refreshMs: 1_000 });
+  assert.deepEqual(artist, { kind: "media-field", field: "artist", refreshMs: 1_000 });
+  assert.equal(title && evaluateDynamicText(title, new Date(), { media: { title: "Nano Song", artist: "Nano Artist" } }), "Nano Song");
+  assert.equal(artist && evaluateDynamicText(artist, new Date(), { media: { title: "Nano Song", artist: "Nano Artist" } }), "Nano Artist");
+});
+
 test("maps vertical date and Chinese weekday scripts to declarative bindings", () => {
   const verticalDate = recognizeDynamicTextBinding(`
     export function update(value) {

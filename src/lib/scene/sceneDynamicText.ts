@@ -8,6 +8,9 @@ export type DynamicTextBindingIR =
     leadingZero: boolean;
     prefix: string;
     suffixBeforeSeconds: string;
+    digitSeparator?: string;
+    beforeDelimiter?: string;
+    afterDelimiter?: string;
     refreshMs: 1_000 | 60_000;
   }
   | {
@@ -30,6 +33,11 @@ export type DynamicTextBindingIR =
     refreshMs: 60_000;
   }
   | { kind: "weekday"; locale: "zh-short" | "en-short" | "en-long"; vertical: boolean; uppercase?: boolean; refreshMs: 60_000 }
+  | { kind: "meridiem"; letterSeparator: string; refreshMs: 60_000 }
+  | { kind: "day-month"; digitSeparator: string; monthLetterSeparator: string; separator: string; refreshMs: 60_000 }
+  | { kind: "time-period"; locale: "zh" | "en"; refreshMs: 60_000 }
+  | { kind: "seconds"; suffix: string; hidden: boolean; refreshMs: 1_000 }
+  | { kind: "media-field"; field: "title" | "artist"; refreshMs: 1_000 }
   | { kind: "ymd-vertical"; refreshMs: 60_000 }
   | { kind: "lunar-zh-vertical"; refreshMs: 60_000 }
   | { kind: "solar-term"; vertical: boolean; dates: Record<string, string>; refreshMs: 60_000 };
@@ -53,16 +61,34 @@ function stringProperty(properties: JsonRecord, name: string, fallback: string) 
   return String(value).replace(/[\u0000-\u001f\u007f]/g, "").slice(0, 8);
 }
 
+/** Reads only a quoted string literal assigned to a named local. Package code
+ * is never evaluated; the sole escape admitted here is a Unicode code point. */
+function declaredString(scriptSource: string, name: string, fallback = "") {
+  const match = new RegExp(`\\b(?:const|let|var)\\s+${name}\\s*=\\s*(["'])([^"'\\r\\n]{0,32})\\1`).exec(scriptSource);
+  if (!match) return fallback;
+  return match[2].replace(/\\u([0-9a-f]{4})/gi, (_, hex: string) => String.fromCharCode(Number.parseInt(hex, 16))).slice(0, 8);
+}
+
 /**
  * Recognizes a deliberately small, declarative subset of common Wallpaper Engine
  * date/time text scripts. The source is inspected as text and is never executed.
  */
 export function recognizeDynamicTextBinding(scriptSource: unknown, scriptProperties: unknown): DynamicTextBindingIR | undefined {
   if (typeof scriptSource !== "string" || scriptSource.length === 0 || scriptSource.length > 65_536) return undefined;
+  if (!/\bfunction\s+update\s*\(/.test(scriptSource)) return undefined;
+  if (/\bfunction\s+mediaPropertiesChanged\s*\(/.test(scriptSource)
+    && /\breturn\s+mediaData\s*;?/.test(scriptSource)) {
+    if (/mediaData\s*=\s*event\.(?:albumArtist|artist)\b/.test(scriptSource)) {
+      return { kind: "media-field", field: "artist", refreshMs: 1_000 };
+    }
+    if (/mediaData\s*=\s*event\.(?:title|trackTitle)\b/.test(scriptSource)) {
+      return { kind: "media-field", field: "title", refreshMs: 1_000 };
+    }
+  }
   // Wallpaper Engine's bundled scripts commonly use both `new Date()` and
   // the equivalent legacy spelling `new Date`. Keep recognition declarative
   // while accepting both forms.
-  if (!/\bnew\s+Date(?:\s*\(\s*\))?\s*[;.]/.test(scriptSource) || !/\bfunction\s+update\s*\(/.test(scriptSource)) return undefined;
+  if (!/\bnew\s+Date(?:\s*\(\s*\))?\s*[;.]/.test(scriptSource)) return undefined;
   const properties = isRecord(scriptProperties) ? scriptProperties : {};
   const has = (method: string) => scriptSource.includes(`.${method}(`);
 
@@ -82,6 +108,7 @@ export function recognizeDynamicTextBinding(scriptSource: unknown, scriptPropert
   }
 
   const clockTextAssignment = /value\s*=\s*[^;\n]*\bhours\b[^;\n]*\bminutes\b/.test(scriptSource);
+  const returnedClockAssembly = /return\s+[^;\n]*\b(?:spacedHours|hours)\b[^;\n]*\b(?:spacedMinutes|minutes)\b/.test(scriptSource);
   const formatsClockString = /(?:slice\s*\(\s*-2|padStart\s*\(\s*2)/.test(scriptSource);
   // A common VHS overlay writes a clock on the first row and a calendar date
   // on the second. It is neither a clock-only nor date-only binding, so map
@@ -101,7 +128,7 @@ export function recognizeDynamicTextBinding(scriptSource: unknown, scriptPropert
     };
   }
   if (has("getHours") && has("getMinutes") && !has("getFullYear") && !has("getMonth") && !has("getDate") && !has("getDay")
-    && (/(?:value\s*=|return)[^;\n]*["'`]/.test(scriptSource) || (clockTextAssignment && formatsClockString))) {
+    && (/(?:value\s*=|return)[^;\n]*["'`]/.test(scriptSource) || ((clockTextAssignment || returnedClockAssembly) && formatsClockString))) {
     const use24Hour = scriptSource.includes("scriptProperties.clock_format")
       ? booleanProperty(properties, "clock_format", true)
       : booleanProperty(properties, "use24hFormat", true);
@@ -117,7 +144,54 @@ export function recognizeDynamicTextBinding(scriptSource: unknown, scriptPropert
       leadingZero: /padStart\s*\(\s*2|slice\s*\(\s*-2/.test(scriptSource),
       prefix: wrapped ? "-" : "",
       suffixBeforeSeconds: wrapped ? "-" : "",
+      ...(declaredString(scriptSource, "numberSpace") ? { digitSeparator: declaredString(scriptSource, "numberSpace") } : {}),
+      ...(declaredString(scriptSource, "beforeColon") ? { beforeDelimiter: declaredString(scriptSource, "beforeColon") } : {}),
+      ...(declaredString(scriptSource, "afterColon") ? { afterDelimiter: declaredString(scriptSource, "afterColon") } : {}),
       refreshMs: showSeconds ? 1_000 : 60_000,
+    };
+  }
+
+  if (has("getHours") && !has("getMinutes") && /hours\s*<\s*12/.test(scriptSource)
+    && /["']AM["']/.test(scriptSource) && /["']PM["']/.test(scriptSource)) {
+    return {
+      kind: "meridiem",
+      letterSeparator: declaredString(scriptSource, "microSpace"),
+      refreshMs: 60_000,
+    };
+  }
+
+  if (has("getHours") && !has("getMinutes")
+    && /hour\s*<\s*2/.test(scriptSource) && /hour\s*<\s*6/.test(scriptSource)
+    && /hour\s*<\s*20/.test(scriptSource)) {
+    // These Workshop scripts declare both dictionaries in every variant;
+    // inspect the table actually selected by the switch/return instead of
+    // inferring the locale from strings that merely exist in source.
+    const selectsChinese = /(?:kong\s*=\s*shichenC\s*\[|return\s+shichenC\s*\[)/.test(scriptSource);
+    const selectsEnglish = /(?:kong\s*=\s*shichenY\s*\[|return\s+shichenY\s*\[)/.test(scriptSource);
+    if (selectsChinese !== selectsEnglish) {
+      return { kind: "time-period", locale: selectsEnglish ? "en" : "zh", refreshMs: 60_000 };
+    }
+  }
+
+  if (has("getSeconds") && /slice\s*\(\s*-2\s*\)/.test(scriptSource)
+    && /return\s+seconds\s*;?/.test(scriptSource)) {
+    return {
+      kind: "seconds",
+      suffix: /getSeconds\s*\(\s*\)\s*\)\.slice\s*\(\s*-2\s*\)\s*\+\s*["']s["']/.test(scriptSource) ? "s" : "",
+      hidden: booleanProperty(properties, "showSeconds", false) || booleanProperty(properties, "showCD", false),
+      refreshMs: 1_000,
+    };
+  }
+
+  if (has("getMonth") && has("getDate") && !has("getFullYear")
+    && /\bmonths\s*=\s*\[/.test(scriptSource) && /months\s*\[[^\]]*getMonth/.test(scriptSource)) {
+    const monthLetterSeparator = /["']J\\u([0-9a-f]{4})a\\u\1n["']/i.exec(scriptSource);
+    return {
+      kind: "day-month",
+      digitSeparator: declaredString(scriptSource, "spacedDay") || declaredString(scriptSource, "numberSpace") || "\u200A",
+      monthLetterSeparator: monthLetterSeparator ? String.fromCharCode(Number.parseInt(monthLetterSeparator[1], 16)) : "",
+      separator: /spacedDay\s*\+\s*["'] (["'])?\s*\+\s*months/.test(scriptSource) ? " " : " ",
+      refreshMs: 60_000,
     };
   }
 
@@ -279,17 +353,42 @@ function approximateSolarTerm(date: Date) {
   return undefined;
 }
 
-export function evaluateDynamicText(binding: DynamicTextBindingIR, date: Date) {
+export function evaluateDynamicText(
+  binding: DynamicTextBindingIR,
+  date: Date,
+  context: { media?: { title?: string; artist?: string } } = {},
+) {
   if (!Number.isFinite(date.getTime())) return "";
+  if (binding.kind === "media-field") return String(context.media?.[binding.field] ?? "").slice(0, 2_048);
+  if (binding.kind === "seconds") return binding.hidden ? "" : `${pad2(date.getSeconds())}${binding.suffix}`;
+  if (binding.kind === "time-period") {
+    const hour = date.getHours();
+    const index = hour < 2 ? 0 : hour < 6 ? 1 : hour < 8 ? 2 : hour < 11 ? 3 : hour < 13 ? 4 : hour < 17 ? 5 : hour < 20 ? 6 : 7;
+    return binding.locale === "zh"
+      ? ["凌晨", "夜间", "早晨", "上午", "中午", "下午", "傍晚", "晚上"][index]
+      : ["Before dawn", "At night", "Morning", "Morning", "Noon", "Afternoon", "Evening", "Night"][index];
+  }
   if (binding.kind === "clock") {
     let hour = date.getHours();
     if (!binding.use24Hour) hour = hour % 12 || 12;
-    const hourText = binding.leadingZero ? pad2(hour) : String(hour);
-    const minuteText = pad2(date.getMinutes());
-    const separator = binding.layout === "lines" ? "\n" : binding.delimiter;
+    const separateDigits = (value: string) => binding.digitSeparator ? value.split("").join(binding.digitSeparator) : value;
+    const hourText = separateDigits(binding.leadingZero ? pad2(hour) : String(hour));
+    const minuteText = separateDigits(pad2(date.getMinutes()));
+    const separator = binding.layout === "lines"
+      ? "\n"
+      : `${binding.beforeDelimiter ?? ""}${binding.delimiter}${binding.afterDelimiter ?? ""}`;
     let result = `${binding.prefix}${hourText}${separator}${minuteText}${binding.suffixBeforeSeconds}`;
     if (binding.showSeconds) result += `${binding.delimiter}${pad2(date.getSeconds())}`;
     return result;
+  }
+  if (binding.kind === "meridiem") {
+    return (date.getHours() < 12 ? "AM" : "PM").split("").join(binding.letterSeparator);
+  }
+  if (binding.kind === "day-month") {
+    const day = pad2(date.getDate()).split("").join(binding.digitSeparator);
+    const month = SHORT_MONTHS[date.getMonth()].trim().replace(/^(.)(.*)$/, (_, first: string, rest: string) => `${first}${rest.toLowerCase()}`)
+      .split("").join(binding.monthLetterSeparator);
+    return `${day}${binding.separator}${month}`;
   }
   if (binding.kind === "clock-calendar") {
     let hour = date.getHours();

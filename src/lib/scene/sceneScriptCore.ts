@@ -8,7 +8,7 @@ import type { SceneScriptMediaSnapshot } from "./sceneScriptCompatibility.ts";
 import { fingerprintSceneScript } from "./sceneScriptInventory.ts";
 import type { SceneScriptBindingInventory, SceneScriptInventory } from "./sceneScriptInventory.ts";
 import { cloneBoundedModuleState, compileBoundedScriptModule, createBoundedModuleState, invokeBoundedScript } from "./sceneScriptVm.ts";
-import type { BoundedScriptModule, ScriptVmAudioBuffer, ScriptVmHostAction, ScriptVmHostMutation } from "./sceneScriptVm.ts";
+import type { BoundedScriptModule, CompileBoundedScriptOptions, ScriptVmAudioBuffer, ScriptVmHostAction, ScriptVmHostMutation } from "./sceneScriptVm.ts";
 
 type AstNode = { type: string; [key: string]: any };
 type CoreValue = number | boolean | string | null | undefined | CoreValue[] | SafeDate | SafeObject;
@@ -80,6 +80,7 @@ type DeterministicEntrySnapshot = {
 
 type DeterministicBaseline = {
   nodeHosts: Map<string, Record<string, unknown>>;
+  crossLayerOverrides: Map<string, unknown>;
   sharedState: Record<string, unknown>;
   entries: Map<RuntimeProperty<unknown>, DeterministicEntrySnapshot>;
   frameSequence: number;
@@ -332,8 +333,8 @@ function validateAst(root: AstNode) {
   root.body.forEach((statement: unknown) => visitStatement(statement, 0));
 }
 
-export function compileSceneScriptCore(source: string): { program?: CoreProgram; reason?: string } {
-  const lowered = compileBoundedScriptModule(source);
+export function compileSceneScriptCore(source: string, options: CompileBoundedScriptOptions = {}): { program?: CoreProgram; reason?: string } {
+  const lowered = compileBoundedScriptModule(source, options);
   if (!lowered.module) return { reason: lowered.reason ?? "VM lowering failed" };
   if (!lowered.module.functions.update) return { reason: "export function update(value) was not found" };
   return { program: { body: [], vm: lowered.module } };
@@ -526,20 +527,24 @@ function vectorIndex(name: string) {
   return ({ x: 0, y: 1, z: 2, w: 3 } as Record<string, number>)[name];
 }
 
-function executeCore(program: CoreProgram, initialValue: unknown, runtimeSeconds: number, frameTimeSeconds: number, date: Date, scriptProperties: Readonly<Record<string, unknown>>, moduleState: Record<string, unknown>, thisLayer: Readonly<Record<string, unknown>> = {}, input: Readonly<Record<string, unknown>> = {}, shared: Record<string, unknown> = {}, thisScene: Readonly<Record<string, unknown>> = {}, audioBuffers: Readonly<Record<string, ScriptVmAudioBuffer>> = {}, media: Readonly<Record<string, unknown>> = {}) {
-  if (program.vm) return invokeBoundedScript(program.vm, "update", {
-    value: initialValue,
-    runtimeSeconds,
-    frameTimeSeconds,
-    date,
-    scriptProperties,
-    thisLayer,
-    input,
-    shared,
-    thisScene,
-    audioBuffers,
-    media,
-  }, moduleState).value;
+function executeCore(program: CoreProgram, initialValue: unknown, runtimeSeconds: number, frameTimeSeconds: number, date: Date, scriptProperties: Readonly<Record<string, unknown>>, moduleState: Record<string, unknown>, thisLayer: Readonly<Record<string, unknown>> = {}, input: Readonly<Record<string, unknown>> = {}, shared: Record<string, unknown> = {}, thisScene: Readonly<Record<string, unknown>> = {}, audioBuffers: Readonly<Record<string, ScriptVmAudioBuffer>> = {}, media: Readonly<Record<string, unknown>> = {}, hostMutationSink?: ScriptVmHostMutation[]) {
+  if (program.vm) {
+    const result = invokeBoundedScript(program.vm, "update", {
+      value: initialValue,
+      runtimeSeconds,
+      frameTimeSeconds,
+      date,
+      scriptProperties,
+      thisLayer,
+      input,
+      shared,
+      thisScene,
+      audioBuffers,
+      media,
+    }, moduleState);
+    hostMutationSink?.push(...result.hostMutations);
+    return result.value;
+  }
   let operations = 0;
   const env = new Map<string, CoreValue>([
     ["value", cloneValue(initialValue) as CoreValue],
@@ -690,6 +695,7 @@ export class SceneScriptCoreRuntime {
   private inventory: SceneScriptInventory = { schemaVersion: 1, bindings: [], truncated: false, summary: { total: 0, translated: 0, coreCandidates: 0, deferred: 0, rejected: 0, capabilities: {} } };
   private readonly entries = new Map<RuntimeProperty<unknown>, RuntimeEntry>();
   private readonly nodeHosts = new Map<string, Record<string, unknown>>();
+  private readonly crossLayerOverrides = new Map<string, unknown>();
   private readonly nodeNames = new Map<string, string>();
   private readonly nodeTypes = new Map<string, string>();
   private readonly firstNodeByName = new Map<string, string>();
@@ -721,6 +727,7 @@ export class SceneScriptCoreRuntime {
     }
     this.entries.clear();
     this.nodeHosts.clear();
+    this.crossLayerOverrides.clear();
     this.nodeNames.clear();
     this.nodeTypes.clear();
     this.firstNodeByName.clear();
@@ -769,6 +776,7 @@ export class SceneScriptCoreRuntime {
     }
     this.deterministicBaseline = {
       nodeHosts: new Map([...this.nodeHosts].map(([id, host]) => [id, cloneRecord(host)])),
+      crossLayerOverrides: new Map([...this.crossLayerOverrides].map(([key, value]) => [key, cloneValue(value)])),
       sharedState: cloneRecord(this.sharedState),
       entries,
       frameSequence: this.frameSequence,
@@ -790,6 +798,8 @@ export class SceneScriptCoreRuntime {
     );
     this.nodeHosts.clear();
     for (const [id, host] of baseline.nodeHosts) this.nodeHosts.set(id, cloneRecord(host));
+    this.crossLayerOverrides.clear();
+    for (const [key, value] of baseline.crossLayerOverrides) this.crossLayerOverrides.set(key, cloneValue(value));
     for (const key of Object.keys(this.sharedState)) delete this.sharedState[key];
     Object.assign(this.sharedState, cloneRecord(baseline.sharedState));
     for (const [property, entry] of this.entries) {
@@ -892,12 +902,18 @@ export class SceneScriptCoreRuntime {
 
   private syncNodeHost(nodeId: string, propertyName: string, value: unknown) {
     const host = this.nodeHosts.get(nodeId) ?? Object.create(null) as Record<string, unknown>;
-    const copy = cloneValue(value);
+    const override = this.crossLayerOverrides.get(`${nodeId}:${propertyName}`);
+    const copy = cloneValue(override === undefined ? value : override);
     host[propertyName] = copy;
     if (propertyName === "position" || propertyName === "origin") { host.position = copy; host.origin = copy; }
     if (propertyName === "angles" || propertyName === "rotation") { host.angles = copy; host.rotation = copy; }
     if (propertyName === "alpha" || propertyName === "opacity") { host.alpha = copy; host.opacity = copy; }
     this.nodeHosts.set(nodeId, host);
+  }
+
+  sceneLayerPropertyValue<T>(nodeId: string, propertyName: string, fallback: T): T {
+    const value = this.crossLayerOverrides.get(`${nodeId}:${propertyName}`);
+    return (value === undefined ? fallback : cloneValue(value)) as T;
   }
 
   private captureNodeProperty(nodeId: string, bindingPaths: readonly string[], property: RuntimeProperty<unknown>) {
@@ -976,6 +992,7 @@ export class SceneScriptCoreRuntime {
     for (const [nodeId, properties] of [...this.nodeHosts].slice(0, 64)) {
       const name = this.nodeNames.get(nodeId) ?? "";
       const handle = {
+        ...(cloneValue(properties) as Record<string, unknown>),
         __vmKind: "layer-handle",
         sceneGeneration: this.sceneGeneration,
         nodeId,
@@ -1047,6 +1064,7 @@ export class SceneScriptCoreRuntime {
   }
 
   private applyVmUpdate(entry: CoreEntry | MediaEventEntry | InputEventVmEntry, runtimeSeconds: number, frameTimeSeconds: number, date: Date, audioBuffers: Readonly<Record<string, ScriptVmAudioBuffer>> = {}) {
+    const hostMutations: ScriptVmHostMutation[] = [];
     let output = executeCore(
       entry.program,
       cloneValue(entry.shadowValue),
@@ -1061,16 +1079,33 @@ export class SceneScriptCoreRuntime {
       this.sceneHost(),
       audioBuffers,
       this.mediaHost(),
+      hostMutations,
     );
     if (entry.program.vm?.hostCapabilities.audioBufferResolutions.length
       && typeof output === "number" && Array.isArray(entry.shadowValue)) {
       output = entry.shadowValue.map(() => output);
     }
-    const batch = validateSceneScriptMutations(this.inventory, [{ bindingId: entry.binding.id, value: output }]);
-    if (batch.accepted.length !== 1) throw new CoreFault(batch.rejected[0]?.reason ?? "mutation was rejected");
-    entry.shadowValue = cloneValue(batch.accepted[0].value);
-    entry.property.defaultValue = cloneValue(batch.accepted[0].value);
-    this.syncNodeHost(entry.binding.nodeId, entry.binding.targetProperty, batch.accepted[0].value);
+    // SceneScript update handlers may deliberately have no return value, or
+    // may read a shared slot before its writer has run for the first time.
+    // Wallpaper's property callback contract keeps the current value in that
+    // case.  Match the existing init-path behaviour: undefined is a no-op,
+    // while explicit invalid values (NaN, Infinity, wrong types) still cross
+    // the normal bounded mutation validator and remain hard faults.
+    if (output !== undefined) {
+      const batch = validateSceneScriptMutations(this.inventory, [{ bindingId: entry.binding.id, value: output }]);
+      if (batch.accepted.length !== 1) throw new CoreFault(batch.rejected[0]?.reason ?? "mutation was rejected");
+      entry.shadowValue = cloneValue(batch.accepted[0].value);
+      entry.property.defaultValue = cloneValue(batch.accepted[0].value);
+      this.syncNodeHost(entry.binding.nodeId, entry.binding.targetProperty, batch.accepted[0].value);
+    }
+    for (const mutation of hostMutations) {
+      if (mutation.target !== "sceneLayer") continue;
+      if (this.nodeNames.get(mutation.nodeId) !== mutation.layerName || mutation.property !== "visible") {
+        throw new CoreFault("cross-layer mutation target changed during execution");
+      }
+      this.crossLayerOverrides.set(`${mutation.nodeId}:visible`, mutation.value);
+      this.syncNodeHost(mutation.nodeId, "visible", mutation.value);
+    }
   }
 
   private dispatchMediaHandler(entry: MediaEventEntry, handler: MediaEventHandler, event: Readonly<Record<string, unknown>>) {
@@ -1586,7 +1621,9 @@ export class SceneScriptCoreRuntime {
       };
     }
     if (binding.compatibility !== "core-candidate") return { status: "deferred", bindingId: binding.id, reason: binding.reasons.join("; ") };
-    const compiled = compileSceneScriptCore(property.scriptRef);
+    const compiled = compileSceneScriptCore(property.scriptRef, {
+      allowSceneLayerVisibilityWrites: /\bthisScene\.getLayer\s*\([^\r\n)]{1,512}\)\.visible\s*=/.test(property.scriptRef),
+    });
     if (!compiled.program) return { status: "deferred", bindingId: binding.id, reason: compiled.reason ?? "Core compilation failed" };
     const entry: CoreEntry = {
       mode: "core",

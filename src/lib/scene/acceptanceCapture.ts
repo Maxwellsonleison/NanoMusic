@@ -46,6 +46,7 @@ export function classifySceneCompatibility(input: {
   resourceFailureCount?: number;
   unsupportedPassCount?: number;
   unimplementedKindCount?: number;
+  unresolvedDiagnosticCount?: number;
   criticalCoverage?: number;
 }): { status: Exclude<SceneCompatibilityStatus, "capture-failed">; reasons: string[] } {
   const reasons: string[] = [];
@@ -55,9 +56,30 @@ export function classifySceneCompatibility(input: {
   if ((input.resourceFailureCount ?? 0) > 0) reasons.push(`resource-failures:${input.resourceFailureCount}`);
   if ((input.unsupportedPassCount ?? 0) > 0) reasons.push(`unsupported-passes:${input.unsupportedPassCount}`);
   if ((input.unimplementedKindCount ?? 0) > 0) reasons.push(`unimplemented-kinds:${input.unimplementedKindCount}`);
+  if ((input.unresolvedDiagnosticCount ?? 0) > 0) reasons.push(`unresolved-diagnostics:${input.unresolvedDiagnosticCount}`);
   if (typeof input.criticalCoverage === "number" && input.criticalCoverage < 1) reasons.push(`critical-coverage:${input.criticalCoverage}`);
   if (!input.backendAccepted || !input.visual.pass) return { status: "unsupported", reasons };
   return { status: reasons.length > 0 ? "bounded-degradation" : "pass", reasons };
+}
+
+type CompatibilityDiagnostic = { code?: string; severity?: string; nodeId?: string; message?: string };
+
+/**
+ * Runtime health only proves that a frame was produced.  A warning which says
+ * an authored path was isolated, approximated by a fallback, or hit a safety
+ * limit remains a compatibility debt until a controlled Native comparison
+ * proves that the whole Scene still clears the visual threshold.
+ */
+export function unresolvedCompatibilityDiagnostics(diagnostics: readonly CompatibilityDiagnostic[]) {
+  return diagnostics.filter((diagnostic) => {
+    const code = diagnostic.code ?? "";
+    if (!code || diagnostic.severity === "info") return false;
+    // This decoder path preserves the source R-channel contract and is
+    // validated by alpha-grid evidence; its historical name contains
+    // "Fallback" even though no authored capability is discarded.
+    if (code === "ParticleTextureChannelFallback") return false;
+    return /(?:Failed|Unsupported|Limit|Fallback|Isolated|Degraded)$/.test(code);
+  });
 }
 
 const CAPTURE_WIDTH = 1280;
@@ -294,7 +316,10 @@ export type AcceptanceOptions = {
    * Optional deterministic spectrum for exercising audio-reactive layers.
    * Omit it for the normal silent/static acceptance baseline.
    */
-  audioFixture?: { level?: number; profile?: "flat" | "music" };
+  audioFixture?: { level?: number; profile?: "flat" | "music" | "wav"; spectrum?: number[]; source?: string };
+  /** Deterministic normalized cursor position copied from a Native witness.
+   * Omit it to retain the normal no-pointer acceptance baseline. */
+  pointerFixture?: readonly [number, number];
   /** Host-provided Wallpaper Engine property values used to replay a Native
    * capture. This is intentionally global to one capture invocation: callers
    * must start a separate run when Native inputs differ between scenes. */
@@ -356,6 +381,23 @@ function renderAtTimeWithHistory(runtime: SceneRuntime, targetSeconds: number, h
 function applyAcceptanceAudioFixture(runtime: SceneRuntime, fixture: AcceptanceOptions["audioFixture"]) {
   if (!fixture) return undefined;
   const level = Math.min(1, Math.max(0, Number.isFinite(fixture.level) ? Number(fixture.level) : 0.5));
+  if (fixture.profile === "wav" && Array.isArray(fixture.spectrum) && fixture.spectrum.length > 0) {
+    const left = Float32Array.from(fixture.spectrum, (value) => Math.min(1, Math.max(0, Number.isFinite(value) ? value : 0)));
+    const average = (start: number, end: number) => {
+      let total = 0;
+      const boundedEnd = Math.min(end, left.length);
+      for (let index = start; index < boundedEnd; index += 1) total += left[index] ?? 0;
+      return total / Math.max(1, boundedEnd - start);
+    };
+    const bass = average(0, 9);
+    const lowMid = average(9, 20);
+    const mid = average(20, 36);
+    const highMid = average(36, 52);
+    const treble = average(52, 64);
+    const frame = { left, right: left.slice(), bass, lowMid, mid, highMid, treble, energy: Math.min(1, bass * 0.34 + lowMid * 0.24 + mid * 0.2 + highMid * 0.13 + treble * 0.09), beat: 0 };
+    runtime.setAudioProvider(() => frame);
+    return { kind: "wav-spectrum", level, source: fixture.source, bands: left.length };
+  }
   const profile = fixture.profile === "music" ? "music" : "flat";
   const frame = profile === "music" ? musicSceneAudioFrame(level) : constantSceneAudioFrame(level);
   runtime.setAudioProvider(() => frame);
@@ -966,6 +1008,7 @@ async function renderVariant(
   timePoints?: readonly number[],
   dumpPassTimes?: readonly number[],
   audioFixture?: AcceptanceOptions["audioFixture"],
+  pointerFixture?: AcceptanceOptions["pointerFixture"],
   wallClockEpochMs = DEFAULT_ACCEPTANCE_WALL_CLOCK_EPOCH_MS,
   warmupSeconds = 0,
 ): Promise<{ backendAccepted: boolean; status?: ReturnType<SceneRuntime["graphBackendStatus"]>; graph: ReturnType<typeof compileRenderGraph> }> {
@@ -982,6 +1025,7 @@ async function renderVariant(
     await runtime.load(ir, buildArtifacts(prepared), graph);
     const appliedAudioFixture = applyAcceptanceAudioFixture(runtime, audioFixture);
     runtime.setPuppetPlaybackMode(puppetPlaybackMode ?? "full");
+    runtime.setPointerForTest(pointerFixture?.[0], pointerFixture?.[1]);
     // Probe recording is independent of PNG export: every variant gets the
     // same per-pass execution-time probes as the default run.
     runtime.setGraphPassProbeRecording(true);
@@ -1025,6 +1069,7 @@ async function renderVariant(
       propertyOverrides: overrides,
       puppetPlaybackMode: runtime.puppetPlaybackModeSnapshot,
       audioFixture: appliedAudioFixture ?? "silent",
+      pointerFixture: pointerFixture ?? "inactive",
       captureWallClock: new Date(wallClockEpochMs).toISOString(),
       captureSceneTime: 0,
       simulationWarmupSeconds: warmupSeconds,
@@ -1091,6 +1136,7 @@ async function captureScene(
     const loadResult = await runtime.load(ir, buildArtifacts(prepared), graph);
     const appliedAudioFixture = applyAcceptanceAudioFixture(runtime, options?.audioFixture);
     runtime.setPuppetPlaybackMode(options?.puppetPlaybackMode ?? "full");
+    runtime.setPointerForTest(options?.pointerFixture?.[0], options?.pointerFixture?.[1]);
     runtime.setLegacyCompositionDumpRecording(dumpPasses, options?.dumpNodeIds);
     // Let async asset decoding settle first, then capture both backends from
     // the same immutable t=0 simulation baseline. The former sequence
@@ -1139,6 +1185,7 @@ async function captureScene(
     );
     const visualGate = summarizeVisualGate(timeSeries);
     const availabilityFailures = resourceAvailabilityFailures(status?.events);
+    const unresolvedDiagnostics = unresolvedCompatibilityDiagnostics(loadResult.diagnostics);
     const compatibility = classifySceneCompatibility({
       backendAccepted,
       visual: visualGate,
@@ -1146,6 +1193,7 @@ async function captureScene(
       resourceFailureCount: availabilityFailures.length,
       unsupportedPassCount: graph.passes.filter((pass) => pass.kind === "unsupported").length,
       unimplementedKindCount: status?.unimplementedKinds?.length ?? 0,
+      unresolvedDiagnosticCount: unresolvedDiagnostics.length,
       criticalCoverage: typeof status?.criticalOutputCoverage?.coverage === "number"
         ? status.criticalOutputCoverage.coverage
         : undefined,
@@ -1167,6 +1215,7 @@ async function captureScene(
           options?.timePoints,
           options?.dumpPassTimes,
           options?.audioFixture,
+          options?.pointerFixture,
           wallClockEpochMs,
           warmupSeconds,
         );
@@ -1195,6 +1244,7 @@ async function captureScene(
       simulationWarmupSeconds: warmupSeconds,
       temporalHistoryPrerollFrames: historyFrames,
       audioFixture: appliedAudioFixture ?? "silent",
+      pointerFixture: options?.pointerFixture ?? "inactive",
       puppetPlaybackMode: runtime.puppetPlaybackModeSnapshot,
       backend: {
         requested: "resource-graph",
@@ -1213,6 +1263,7 @@ async function captureScene(
         backendAccepted,
         compatibilityStatus: compatibility.status,
         compatibilityReasons: compatibility.reasons,
+        unresolvedDiagnostics: unresolvedDiagnostics.map(({ code, severity, nodeId, message }) => ({ code, severity, nodeId, message })),
         visual: visualGate,
       },
       variants: variantSummaries,

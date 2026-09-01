@@ -21,6 +21,25 @@ export type RuntimeProperty<T> =
 
 export type SceneDiagnostic = { code: string; severity: "warning" | "error"; message: string; nodeId?: string };
 
+/** Wallpaper Engine serializes scene objects in painter order: array index 0
+ * is submitted first and later objects may cover it. This is observable in
+ * authored cutout/matte layers, which are stored after the content they mask. */
+export function wallpaperLayerPaintOrder(
+  left: { zIndex: number },
+  right: { zIndex: number },
+): number {
+  return left.zIndex - right.zIndex;
+}
+
+/** Hit testing uses the inverse of painter submission: the last authored
+ * (largest-index) visible layer is visually topmost and wins. */
+export function wallpaperLayerHitOrder(
+  left: { zIndex: number },
+  right: { zIndex: number },
+): number {
+  return right.zIndex - left.zIndex;
+}
+
 export type TimelineKeyframe<T> = { time: number; value: T; easing: "linear" | "step" | "smooth" | "ease-in" | "ease-out" };
 export type TimelineTrack<T> = { keyframes: TimelineKeyframe<T>[]; duration: number; loop: boolean; pingPong: boolean };
 export type EffectGateIR = { propertyName: string; defaultValue: boolean };
@@ -159,7 +178,12 @@ export type ParticlePresetIR = {
    * An explicitly empty renderer plus children is a transform/lifecycle
    * controller and must not draw the parent material. */
   rendererSource: "authored" | "engine-default" | "controller-only";
+  /** General particle-system Worldspace flag. Spawned particles retain their
+   * birth transform instead of following later emitter-system movement. */
+  worldSpace: boolean;
   rate: number;
+  /** One-shot emitter burst at system activation. */
+  instantaneous: number;
   maxCount: number;
   lifetime: [number, number];
   size: [number, number];
@@ -169,7 +193,12 @@ export type ParticlePresetIR = {
   alpha: [number, number];
   hsvColor?: { hue: [number, number]; saturation: [number, number]; value: [number, number] };
   emitterOrigin: [number, number, number];
+  /** Emitter origins are relative to an authored control point. WPE's
+   * default is slot 0; -1 is the bounded "no control point" sentinel. */
+  emitterControlPoint: number;
   emitterDistance: [number, number];
+  /** Radial speed applied by the emitter before initializer velocities. */
+  emitterSpeed: [number, number];
   /** Axis scale of a SphereRandom emission domain (WE `directions`). */
   emitterDirections: [number, number, number];
   emitterShape: "sphere" | "box";
@@ -187,10 +216,53 @@ export type ParticlePresetIR = {
   angularMotion?: { force: number; drag: number };
   /** Bounded approximation of the operator-level turbulence force. */
   velocityTurbulence?: { speed: [number, number]; scale: number; timeScale: number; mask: [number, number, number]; phase: [number, number] };
-  /** Linear alpha multiplier supplied by the alphachange operator. */
-  alphaChange?: { rate: number };
+  /** Vortex operator around a control point. Flags follow the serialized WE
+   * contract: bit 0 infinite axis, bit 1 maintain distance, bit 2 ring. */
+  vortex?: {
+    controlPoint: number;
+    flags: number;
+    axis: [number, number, number];
+    offset: [number, number, number];
+    distanceInner: number;
+    distanceOuter: number;
+    speedInner: number;
+    speedOuter: number;
+    centerForce: number;
+    ringRadius: number;
+    ringWidth: number;
+    ringPullDistance: number;
+    ringPullForce: number;
+    audio?: { mode: 3; bounds: [number, number]; frequency: [number, number] };
+  };
+  /** Lifetime-normalized scalar curve supplied by alphachange. */
+  alphaChange?: { startTime: number; endTime: number; startValue: number; endValue: number };
+  /** Lifetime-normalized per-channel multiplier supplied by colorchange. */
+  colorChange?: {
+    startTime: number;
+    endTime: number;
+    startValue: [number, number, number];
+    endValue: [number, number, number];
+  };
   turbulence?: { speed: [number, number]; scale: number; offset: number };
-  attractor?: { origin: [number, number, number]; scale: number; threshold: number };
+  /** WPE control points are particle-system-local unless their flags request
+   * mouse linkage or world space. Operators refer to these slots by index. */
+  controlPoints?: { offset: [number, number, number]; linkMouse: boolean; worldSpace: boolean }[];
+  /** Spawn-time ring distribution used by cursor petals and similar effects. */
+  mapSequenceAroundControlPoint?: {
+    controlPoint: number;
+    count: number;
+    bounds: [number, number];
+    axis: [number, number, number];
+    speed: [[number, number, number], [number, number, number]];
+  };
+  /** Spawn-time distribution along the line between two control points. */
+  mapSequenceBetweenControlPoints?: {
+    controlPointStart: number;
+    controlPointEnd: number;
+    count: number;
+    limitBehavior: "repeat" | "mirror" | "clamp";
+  };
+  attractor?: { controlPoint: number; origin: [number, number, number]; scale: number; threshold: number };
   rotation: [number, number];
   angularVelocity: [number, number];
   sizeOverLife: boolean;
@@ -353,11 +425,11 @@ export type ParticleNodeIR = {
   textureId?: string;
   fallbackShape: "solid-square" | "soft-circle" | "soft-trail" | "skip";
   blendMode: "normal" | "translucent" | "additive";
-  spawnMode: "independent" | "event-follow" | "event-spawn";
+  spawnMode: "independent" | "event-follow" | "event-spawn" | "event-death";
   /**
-   * `eventspawn` child systems are emitted once when a parent particle
-   * completes its lifetime.  This is deliberately distinct from
-   * `eventfollow`, whose authored rate remains a continuous approximation.
+   * Event child systems are emitted at a parent particle lifecycle boundary.
+   * This is deliberately distinct from `eventfollow`, whose authored rate
+   * remains a continuous approximation.
    */
   eventSpawn?: { probability: number; sizeScale: number };
   /** Object-level particle modifiers multiply, rather than replace, preset values. */
@@ -1087,7 +1159,9 @@ function builtinEffects(object: JsonRecord, nodeId: string, diagnostics: SceneDi
       const followCursor = Math.floor(finite(combos.FOLLOWCURSOR ?? combos.followcursor, movementIris ? 1 : 0));
       const manualControl = Math.floor(finite(combos.MANUALCONTROL ?? combos.manualcontrol, 0));
       if (movementIris && (followCursor !== 0 || manualControl !== 0)) {
-        diagnostics.push({ code: "IrisMovementModeUnsupported", severity: "warning", nodeId, message: `节点 ${nodeId} 的 Iris Movement+ 使用鼠标跟随或手动控制，已隔离该效果。` });
+        // Cursor/manual Iris Movement+ is executed by the preserved Workshop
+        // shader in the Resource Graph. It deliberately stays out of the
+        // declarative legacy Iris adapter, which only models the noise branch.
         continue;
       }
       const maskTextureId = effectTextureId(Array.isArray(firstPass.textures) ? firstPass.textures[1] : undefined);
@@ -1754,11 +1828,12 @@ function boundedVec3(value: unknown, fallback: [number, number, number], limit: 
 function particlePreset(source: unknown): ParticlePresetIR | undefined {
   if (!isRecord(source)) return undefined;
   const spriteRenderer = namedRecord(source.renderer, "sprite");
+  const ropeRenderer = namedRecord(source.renderer, "rope");
   const ropeTrailRenderer = namedRecord(source.renderer, "ropetrail");
   // RopeTrail is a connected ribbon in the native renderer.  A velocity-
   // stretched SpriteTrail preserves its authored direction, lifetime and
   // approximate footprint without pretending to support ribbon topology.
-  const trailRenderer = namedRecord(source.renderer, "spritetrail") ?? ropeTrailRenderer;
+  const trailRenderer = namedRecord(source.renderer, "spritetrail") ?? ropeTrailRenderer ?? ropeRenderer;
   const renderer = spriteRenderer ?? trailRenderer;
   const sphereEmitter = namedRecord(source.emitter, "sphererandom");
   const boxEmitter = namedRecord(source.emitter, "boxrandom");
@@ -1785,38 +1860,56 @@ function particlePreset(source: unknown): ParticlePresetIR | undefined {
   const rotation = rotations.find((item) => item.min !== undefined || item.max !== undefined) ?? rotations[0];
   const angularVelocity = namedRecord(source.initializer, "angularvelocityrandom");
   const turbulence = namedRecord(source.initializer, "turbulentvelocityrandom");
+  const mapSequenceAroundControlPoint = namedRecord(source.initializer, "mapsequencearoundcontrolpoint");
+  const mapSequenceBetweenControlPoints = namedRecord(source.initializer, "mapsequencebetweencontrolpoints");
   const movement = namedRecord(source.operator, "movement");
   const oscillation = namedRecord(source.operator, "oscillateposition");
   const alphaOscillation = namedRecord(source.operator, "oscillatealpha");
   const sizeOscillation = namedRecord(source.operator, "oscillatesize");
   const sizeChange = namedRecord(source.operator, "sizechange");
   const attractor = namedRecord(source.operator, "controlpointattract");
+  const controlPoints = (Array.isArray(source.controlpoint) ? source.controlpoint : [])
+    .filter(isRecord)
+    .slice(0, 8)
+    .map((controlPoint) => {
+      const flags = Math.max(0, Math.floor(finite(controlPoint.flags, 0)));
+      return {
+        offset: boundedVec3(controlPoint.offset, [0, 0, 0], 20_000),
+        linkMouse: (flags & 1) !== 0,
+        worldSpace: (flags & 2) !== 0,
+      };
+    });
   const remappedVelocity = namedRecords(source.operator, "remapvalue").find((item) => String(item.output ?? "").toLowerCase() === "velocity"
     && String(item.operation ?? "remap").toLowerCase() === "remap");
   const alphaFade = namedRecord(source.operator, "alphafade");
   const angularMotion = namedRecord(source.operator, "angularmovement");
   const velocityTurbulence = namedRecord(source.operator, "turbulence");
+  const vortex = namedRecords(source.operator, "vortex")[0] ?? namedRecords(source.operator, "vortex_v2")[0];
   const alphaChange = namedRecord(source.operator, "alphachange");
+  const colorChange = namedRecord(source.operator, "colorchange");
   const names = (modules: unknown) => (Array.isArray(modules) ? modules : [])
     .flatMap((module) => isRecord(module) && typeof module.name === "string" ? [module.name.toLowerCase()] : []);
   const initializerNames = names(source.initializer);
   const operatorNames = names(source.operator);
   const supportedInitializers = new Set([
     "lifetimerandom", "sizerandom", "velocityrandom", "colorrandom", "alpharandom", "hsvcolorrandom",
-    "rotationrandom", "angularvelocityrandom", "turbulentvelocityrandom",
+    "rotationrandom", "angularvelocityrandom", "turbulentvelocityrandom", "mapsequencearoundcontrolpoint",
+    "mapsequencebetweencontrolpoints",
   ]);
   const supportedOperators = new Set([
     "movement", "oscillateposition", "oscillatealpha", "oscillatesize", "sizechange", "controlpointattract",
-    "remapvalue", "alphafade", "angularmovement", "turbulence", "alphachange",
+    "remapvalue", "alphafade", "angularmovement", "turbulence", "vortex", "vortex_v2", "alphachange", "colorchange",
   ]);
   const unsupportedModules = [
     ...initializerNames.filter((name) => !supportedInitializers.has(name)).map((name) => `initializer:${name}`),
     ...operatorNames.filter((name) => !supportedOperators.has(name)).map((name) => `operator:${name}`),
   ];
   const approximatedOperators = [
+    ...(ropeRenderer ? ["renderer:rope"] : []),
     ...(ropeTrailRenderer ? ["renderer:ropetrail"] : []),
     ...(remappedVelocity ? ["remapvalue:velocity"] : []),
     ...(velocityTurbulence ? ["turbulence"] : []),
+    ...(vortex ? ["vortex"] : []),
   ];
   const emitterDistance = boundedPair(emitter.distancemin, emitter.distancemax, [0, 100], 0, 20_000);
   const audioMode = Math.floor(finite(emitter.audioprocessingmode, 0));
@@ -1830,21 +1923,30 @@ function particlePreset(source: unknown): ParticlePresetIR | undefined {
   const velocityMin = velocity?.min ?? remappedVelocity?.outputrangemin;
   const velocityMax = velocity?.max ?? remappedVelocity?.outputrangemax;
   const boxDistance = boundedVec3(boxEmitter?.distancemax, [100, 100, 0], 20_000);
-  const trailMinimum = Math.min(64, Math.max(0.1, finite(trailRenderer?.minlength, 1)));
-  const trailMaximum = Math.min(64, Math.max(trailMinimum, finite(trailRenderer?.maxlength, Math.max(1, trailMinimum))));
+  // ObjectParser defaults used when spritetrail serializes only its name.
+  // The former 1/1 clamp disabled velocity stretching for these common
+  // presets and turned Native's long rays into square sparks.
+  const trailMinimum = Math.min(64, Math.max(0, finite(trailRenderer?.minlength, 0)));
+  const trailMaximum = Math.min(64, Math.max(trailMinimum, finite(trailRenderer?.maxlength, 10)));
   return {
     renderer: trailRenderer ? {
       kind: "sprite-trail",
-      length: Math.min(10, Math.max(0.0001, finite(trailRenderer.length, 0.01))),
+      length: Math.min(10, Math.max(0.0001, finite(trailRenderer.length, 0.05))),
       minLength: trailMinimum,
       maxLength: trailMaximum,
     } : { kind: "sprite" },
     rendererSource,
-    rate: Math.min(1_000, Math.max(0.01, finite(emitter.rate, 10))),
+    // The General component serializes Worldspace as bit 0. Perspective and
+    // shell/3D flags occupy separate bits and are not implied here.
+    worldSpace: (Math.max(0, Math.floor(finite(source.flags, 0))) & 1) !== 0,
+    rate: Math.min(1_000, Math.max(0, finite(emitter.rate, 10))),
+    instantaneous: Math.min(2_048, Math.max(0, Math.floor(finite(emitter.instantaneous, 0)))),
     maxCount: Math.min(2_048, Math.max(1, Math.floor(finite(source.maxcount, 256)))),
     lifetime: lifetimeRange,
     size: sizeRange,
-    velocity: [boundedVec3(velocityMin, [0, -20, 0], 10_000), boundedVec3(velocityMax, [0, -40, 0], 10_000)],
+    // Native initializes velocity at zero. Emitter radial speed and explicit
+    // velocity initializers add to it independently at spawn time.
+    velocity: [boundedVec3(velocityMin, [0, 0, 0], 10_000), boundedVec3(velocityMax, [0, 0, 0], 10_000)],
     color: [boundedVec3(color?.min, [255, 255, 255], 255), boundedVec3(color?.max, [255, 255, 255], 255)],
     alpha: boundedPair(alpha?.min, alpha?.max, [1, 1], 0, 1),
     hsvColor: hsvColor ? {
@@ -1853,7 +1955,9 @@ function particlePreset(source: unknown): ParticlePresetIR | undefined {
       value: boundedPair(hsvColor.valuemin, hsvColor.valuemax, [1, 1], 0, 2),
     } : undefined,
     emitterOrigin: boundedVec3(emitter.origin, [0, 0, 0], 20_000),
+    emitterControlPoint: Math.min(7, Math.max(-1, Math.floor(finite(emitter.controlpoint, 0)))),
     emitterDistance,
+    emitterSpeed: boundedPair(emitter.speedmin, emitter.speedmax, [0, 0], -10_000, 10_000),
     // `directions` is the authored axis scale of SphereRandom's ellipsoid.
     // A zero component intentionally flattens an emission dimension (fog is
     // commonly a 2D ellipse), while explicit negative values cannot mirror a
@@ -1897,15 +2001,71 @@ function particlePreset(source: unknown): ParticlePresetIR | undefined {
       mask: boundedVec3(velocityTurbulence.mask, [1, 1, 1], 1),
       phase: boundedPair(velocityTurbulence.phasemin, velocityTurbulence.phasemax, [0, 0], -Math.PI * 200, Math.PI * 200),
     } : undefined,
+    vortex: vortex ? {
+      controlPoint: Math.min(7, Math.max(0, Math.floor(finite(vortex.controlpoint, 0)))),
+      flags: Math.min(7, Math.max(0, Math.floor(finite(vortex.flags, 0)))),
+      axis: boundedVec3(vortex.axis, [0, 0, 1], 1),
+      offset: boundedVec3(vortex.offset, [0, 0, 0], 20_000),
+      distanceInner: Math.min(20_000, Math.max(0, finite(vortex.distanceinner, 500))),
+      distanceOuter: Math.min(20_000, Math.max(0, finite(vortex.distanceouter, 650))),
+      speedInner: Math.min(20_000, Math.max(-20_000, finite(vortex.speedinner, 2_500))),
+      speedOuter: Math.min(20_000, Math.max(-20_000, finite(vortex.speedouter, 0))),
+      centerForce: Math.min(20_000, Math.max(-20_000, finite(vortex.centerforce, 1))),
+      ringRadius: Math.min(20_000, Math.max(0, finite(vortex.ringradius, 300))),
+      ringWidth: Math.min(20_000, Math.max(0.001, finite(vortex.ringwidth, 50))),
+      ringPullDistance: Math.min(20_000, Math.max(0.001, finite(vortex.ringpulldistance, 50))),
+      ringPullForce: Math.min(20_000, Math.max(-20_000, finite(vortex.ringpullforce, 10))),
+      ...(Math.floor(finite(vortex.audioprocessingmode, 0)) === 3 ? {
+        audio: {
+          mode: 3 as const,
+          bounds: vec2(vortex.audioprocessingbounds, [0, 1]).map((value) => Math.min(1, Math.max(0, value))) as [number, number],
+          frequency: [
+            Math.min(1, Math.max(0, finite(vortex.audioprocessingfrequencystart, 0))),
+            Math.min(1, Math.max(0, finite(vortex.audioprocessingfrequencyend, 1))),
+          ] as [number, number],
+        },
+      } : {}),
+    } : undefined,
     alphaChange: alphaChange ? {
-      rate: Math.min(20, Math.max(-20, finite(alphaChange.rate ?? alphaChange.speed ?? alphaChange.amount, 0))),
+      startTime: Math.min(1, Math.max(0, finite(alphaChange.starttime, 0))),
+      endTime: Math.min(1, Math.max(0, finite(alphaChange.endtime, 1))),
+      startValue: Math.min(4, Math.max(-4, finite(alphaChange.startvalue, 1))),
+      endValue: Math.min(4, Math.max(-4, finite(alphaChange.endvalue, 0))),
+    } : undefined,
+    colorChange: colorChange ? {
+      startTime: Math.min(1, Math.max(0, finite(colorChange.starttime, 0))),
+      endTime: Math.min(1, Math.max(0, finite(colorChange.endtime, 1))),
+      startValue: boundedVec3(colorChange.startvalue, [1, 1, 1], 4).map((value) => Math.max(0, value)) as [number, number, number],
+      endValue: boundedVec3(colorChange.endvalue, [1, 1, 1], 4).map((value) => Math.max(0, value)) as [number, number, number],
     } : undefined,
     turbulence: turbulence ? {
       speed: boundedPair(turbulence.speedmin, turbulence.speedmax, [0, 0], 0, 1_000),
       scale: Math.min(100, Math.max(0, finite(turbulence.scale, 0))),
       offset: Math.min(100, Math.max(-100, finite(turbulence.offset, 0))),
     } : undefined,
+    controlPoints: controlPoints.length > 0 ? controlPoints : undefined,
+    mapSequenceAroundControlPoint: mapSequenceAroundControlPoint ? {
+      controlPoint: Math.min(7, Math.max(0, Math.floor(finite(mapSequenceAroundControlPoint.controlpoint, 0)))),
+      count: Math.min(2_048, Math.max(1, finite(mapSequenceAroundControlPoint.count, 1))),
+      bounds: vec2(mapSequenceAroundControlPoint.bounds, [0, 1]).map((value) => Math.min(16, Math.max(-16, value))) as [number, number],
+      axis: boundedVec3(mapSequenceAroundControlPoint.axis, [0, 0, 1], 1),
+      speed: [
+        boundedVec3(mapSequenceAroundControlPoint.speedmin, [0, 0, 0], 10_000),
+        boundedVec3(mapSequenceAroundControlPoint.speedmax, [0, 0, 0], 10_000),
+      ],
+    } : undefined,
+    mapSequenceBetweenControlPoints: mapSequenceBetweenControlPoints ? {
+      controlPointStart: Math.min(7, Math.max(0, Math.floor(finite(mapSequenceBetweenControlPoints.controlpointstart, 0)))),
+      controlPointEnd: Math.min(7, Math.max(0, Math.floor(finite(mapSequenceBetweenControlPoints.controlpointend, 1)))),
+      count: Math.min(2_048, Math.max(2, Math.floor(finite(mapSequenceBetweenControlPoints.count, 2)))),
+      limitBehavior: String(mapSequenceBetweenControlPoints.limitbehavior ?? "repeat").toLowerCase() === "mirror"
+        ? "mirror"
+        : String(mapSequenceBetweenControlPoints.limitbehavior ?? "repeat").toLowerCase() === "clamp"
+          ? "clamp"
+          : "repeat",
+    } : undefined,
     attractor: attractor ? {
+      controlPoint: Math.min(7, Math.max(0, Math.floor(finite(attractor.controlpoint, 0)))),
       origin: boundedVec3(attractor.origin, [0, 0, 0], 20_000),
       scale: Math.min(20_000, Math.max(-20_000, finite(attractor.scale, 0))),
       threshold: Math.min(20_000, Math.max(0, finite(attractor.threshold, 0))),
@@ -2647,6 +2807,20 @@ export function parseSceneIr(
         zIndex: index,
       };
     }
+    // Some Workshop scenes use an otherwise empty `solid` object solely as a
+    // SceneScript host for shared audio/media state. It has no model, material
+    // or drawable extent, so treating it as an unsupported visual node creates
+    // a false missing-layer warning. Script inventory/runtime still sees the
+    // property script independently; this node deliberately contributes no
+    // render resource.
+    const visibleSource = isRecord(object.visible) ? object.visible : undefined;
+    if (sourceType === "unknown"
+      && object.solid === true
+      && object.image === undefined
+      && object.size === undefined
+      && typeof visibleSource?.script === "string") {
+      return { kind: "unsupported", id, name, sourceType: "script-host", reason: "Non-visual SceneScript host; handled by the script runtime." };
+    }
     if (sourceType !== "image") {
       diagnostics.push({ code: "NodeTypeUnsupported", severity: "warning", nodeId: id, message: `节点 ${name ?? id} 的 ${sourceType} 类型不在 Static Runtime 范围内。` });
       return { kind: "unsupported", id, name, sourceType, reason: "Static runtime only accepts image nodes." };
@@ -2847,12 +3021,14 @@ export function parseSceneIr(
       : blend === "translucent"
         ? "translucent"
         : "normal";
-    const compatibility = dependency?.compatibility === "unsupported" || dependency?.compatibility === "base-layer-only"
+    const declaredCompatibility = dependency?.compatibility;
+    const compatibility = declaredCompatibility === "unsupported" || declaredCompatibility === "base-layer-only"
       ? "base-layer-only"
-      : dependency?.compatibility === "supported-with-effect-fallback"
+      : declaredCompatibility === "supported-with-effect-fallback"
         ? "supported-with-effect-fallback"
         : "fully-supported";
-    if (compatibility !== "fully-supported") {
+    const hasAuthoredEffects = (dependency?.effects?.length ?? 0) > 0;
+    if (compatibility !== "fully-supported" && (hasAuthoredEffects || declaredCompatibility === "unsupported")) {
       diagnostics.push({ code: "NodeEffectFallback", severity: "warning", nodeId: id, message: `节点 ${name ?? id} 将仅渲染基础图片层。` });
     }
     const fit = String(object.fit ?? object.fillmode ?? "stretch").toLowerCase();
@@ -2928,7 +3104,7 @@ export function parseSceneIr(
       }
       const childPath = typeof childRecord.name === "string" ? childRecord.name.replaceAll("\\", "/").replace(/^\/+/, "") : "";
       const relation = String(childRecord.type ?? "static").toLowerCase();
-      if (!childPath || (relation !== "static" && relation !== "eventfollow" && relation !== "eventspawn")) {
+      if (!childPath || (relation !== "static" && relation !== "eventfollow" && relation !== "eventspawn" && relation !== "eventdeath")) {
         diagnostics.push({ code: "ParticleChildRelationUnsupported", severity: "warning", nodeId: parent.id, message: `粒子节点 ${parent.name ?? parent.id} 包含无法安全映射的子系统关系 ${relation || "unknown"}。` });
         return;
       }
@@ -3013,7 +3189,7 @@ export function parseSceneIr(
           message: `粒子子系统 ${childPath} 的 R8 TEX ${textureWidth}×${textureHeight} 已按已验证的 8×8 静态随机帧 Atlas 映射。`,
         });
       }
-      const eventSpawnScale = relation === "eventspawn"
+      const eventSpawnScale = relation === "eventspawn" || relation === "eventdeath"
         ? boundedVec3(childRecord.scale, [1, 1, 1], 100)
         : undefined;
       // Sprite particle size is two-dimensional.  Preserve the authored XY
@@ -3037,8 +3213,14 @@ export function parseSceneIr(
         textureId,
         fallbackShape: particleFallbackShape(textureId, childPreset),
         blendMode: particleMaterial?.blendMode === "additive" ? "additive" : particleMaterial?.blendMode === "translucent" ? "translucent" : "normal",
-        spawnMode: relation === "eventfollow" ? "event-follow" : relation === "eventspawn" ? "event-spawn" : "independent",
-        ...(relation === "eventspawn" ? {
+        spawnMode: relation === "eventfollow"
+          ? "event-follow"
+          : relation === "eventspawn"
+            ? "event-spawn"
+            : relation === "eventdeath"
+              ? "event-death"
+              : "independent",
+        ...(relation === "eventspawn" || relation === "eventdeath" ? {
           eventSpawn: {
             probability: Math.min(1, Math.max(0, finite(childRecord.probability, 1))),
             sizeScale: eventSpawnSizeScale,
@@ -3067,14 +3249,19 @@ export function parseSceneIr(
       const childMapping = child.spawnMode === "event-follow"
         ? "EventFollow 近似"
         : child.spawnMode === "event-spawn"
-          ? "EventSpawn 生命周期事件"
-          : "静态继承";
+          ? "EventSpawn 出生事件"
+          : child.spawnMode === "event-death"
+            ? "EventDeath 死亡事件"
+            : "静态继承";
       diagnostics.push({ code: "ParticleChildSystemMapped", severity: "warning", nodeId: child.id, message: `粒子子系统 ${childPath} 已按 ${childMapping} 映射。` });
       if (child.spawnMode === "event-follow") {
         diagnostics.push({ code: "ParticleEventFollowApproximated", severity: "warning", nodeId: child.id, message: `粒子子系统 ${childPath} 按预设 rate 在父粒子当前位置附近发射，不执行原生事件脚本。` });
       }
       if (child.spawnMode === "event-spawn") {
-        diagnostics.push({ code: "ParticleEventSpawnMapped", severity: "warning", nodeId: child.id, message: `粒子子系统 ${childPath} 将在父粒子生命周期结束时按概率 ${child.eventSpawn?.probability ?? 1} 触发；Sprite 尺寸缩放为 ${child.eventSpawn?.sizeScale ?? 1}。` });
+        diagnostics.push({ code: "ParticleEventSpawnMapped", severity: "warning", nodeId: child.id, message: `粒子子系统 ${childPath} 将在父粒子出生时按概率 ${child.eventSpawn?.probability ?? 1} 触发；Sprite 尺寸缩放为 ${child.eventSpawn?.sizeScale ?? 1}。` });
+      }
+      if (child.spawnMode === "event-death") {
+        diagnostics.push({ code: "ParticleEventDeathMapped", severity: "warning", nodeId: child.id, message: `粒子子系统 ${childPath} 将在父粒子寿命结束时按概率 ${child.eventSpawn?.probability ?? 1} 触发；Sprite 尺寸缩放为 ${child.eventSpawn?.sizeScale ?? 1}。` });
       }
       const nextAncestry = new Set(ancestry);
       nextAncestry.add(normalizedPath);

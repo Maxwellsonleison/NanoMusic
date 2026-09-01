@@ -1,6 +1,6 @@
 import * as THREE from "three";
-import type { AudioNodeIR, BuiltinEffectIR, GroupNodeIR, ImageNodeIR, LightNodeIR, ParticleNodeIR, PuppetAnimationLayerIR, RuntimeProperty, SceneCameraParallaxIR, SceneCameraShakeIR, SceneCompositeNodeIR, SceneIR, SceneDiagnostic, SceneParticleEnvironmentIR, SolidLayerNodeIR } from "./sceneIr.ts";
-import { evaluateIrisOffset, evaluateProperty, evaluateSceneCameraShake, evaluateSceneParticleEnvironment, evaluateScrollUv, evaluateSpriteSequenceFrame, isBuiltinEffectEnabled, partitionLocalShakeEffects, segmentOrderedLayerEffects } from "./sceneIr.ts";
+import type { AudioNodeIR, BuiltinEffectIR, GroupNodeIR, ImageNodeIR, LightNodeIR, ParticleNodeIR, ParticlePresetIR, PuppetAnimationLayerIR, RuntimeProperty, SceneCameraParallaxIR, SceneCameraShakeIR, SceneCompositeNodeIR, SceneIR, SceneDiagnostic, SceneParticleEnvironmentIR, SolidLayerNodeIR } from "./sceneIr.ts";
+import { evaluateIrisOffset, evaluateProperty, evaluateSceneCameraShake, evaluateSceneParticleEnvironment, evaluateScrollUv, evaluateSpriteSequenceFrame, isBuiltinEffectEnabled, partitionLocalShakeEffects, segmentOrderedLayerEffects, wallpaperLayerHitOrder, wallpaperLayerPaintOrder } from "./sceneIr.ts";
 import { evaluateDynamicText } from "./sceneDynamicText.ts";
 import { captureWallClockDate, captureWallClockMilliseconds } from "./sceneCaptureClock.ts";
 import type { SceneAudioFrame } from "./sceneAudioBridge.ts";
@@ -31,6 +31,17 @@ export type SceneTextureUv = {
   repeat: [number, number];
   offset: [number, number];
 };
+
+/** Apply a top-left source window inside an already selected sprite cell. */
+export function composeSceneTextureUv(frame: SceneTextureUv, window: SceneTextureUv): SceneTextureUv {
+  return {
+    repeat: [frame.repeat[0] * window.repeat[0], frame.repeat[1] * window.repeat[1]],
+    offset: [
+      frame.offset[0] + frame.repeat[0] * window.offset[0],
+      frame.offset[1] + frame.repeat[1] * window.offset[1],
+    ],
+  };
+}
 
 /**
  * Resource Graph is the production renderer. The persisted value is only a
@@ -128,8 +139,96 @@ export type RuntimeLoadResult = {
   executionPaths: { graphExecutor: number; legacyRuntime: number; isolated: number; preview: number };
 };
 
+/**
+ * Pulse is a colour/alpha material pass, never a node transform.  The generic
+ * resource graph can execute a compiler-validated Pulse shader directly; only
+ * report isolation when the authored node has Pulse but its validated graph
+ * has no corresponding pass.
+ */
+export function pulseMaterialPassIsIsolated(
+  effects: ReadonlyArray<BuiltinEffectIR>,
+  graphPassKinds: ReadonlySet<RenderPassIR["kind"]>,
+): boolean {
+  return effects.some((effect) => effect.kind === "pulse") && !graphPassKinds.has("pulse");
+}
+
+/**
+ * The node-local runtime material intentionally leaves Puppet effects alone:
+ * deforming the sparse atlas there would apply image effects in the wrong UV
+ * domain.  A complete Resource Graph chain owns those effects only when it
+ * first materializes the deformed mesh and every authored graph pass for the
+ * node was accepted by the compiler.
+ */
+export function resourceGraphOwnsPuppetEffectChain(
+  puppet: boolean,
+  graphPassKinds: ReadonlySet<RenderPassIR["kind"]>,
+  hasUnsupportedGraphPass: boolean,
+): boolean {
+  return puppet && graphPassKinds.has("puppet-raster") && !hasUnsupportedGraphPass;
+}
+
+/** A manifest may conservatively label an ordinary image as base-only before
+ * package shaders are compiled. A validated generic WPE pass is the later,
+ * stronger capability witness, provided no pass for that node was rejected. */
+export function resourceGraphOwnsAuthoredEffectChain(
+  graphPassKinds: ReadonlySet<RenderPassIR["kind"]>,
+  hasUnsupportedGraphPass: boolean,
+): boolean {
+  if (hasUnsupportedGraphPass) return false;
+  const effectKinds = new Set<RenderPassIR["kind"]>([
+    "opacity-effect", "lut-color-grade", "procedural-worley", "scroll", "shake", "pulse", "spin", "fisheye",
+    "iris", "uv-displacement", "water-ripple", "multi-stage-wave", "water-flow", "perspective", "refraction",
+    "effect-compose", "blur-precise", "swing", "god-rays", "wpe-shader",
+  ]);
+  return [...graphPassKinds].some((kind) => effectKinds.has(kind));
+}
+
+/**
+ * Bounds the legacy compatibility surface to the size that can contribute
+ * useful detail to the presentation. The Resource Graph retains the authored
+ * full-resolution target; allocating another source window and ping-pong pair
+ * at 4K for every layer can otherwise exhaust the scene-wide target budget
+ * before a later layer is reached.
+ */
+export function legacyColorPassTargetSize(
+  sourceWidth: number,
+  sourceHeight: number,
+  rendererMaximumTextureSize: number,
+  viewportWidth: number,
+  viewportHeight: number,
+): [number, number] {
+  const safeWidth = Math.max(1, Number.isFinite(sourceWidth) ? sourceWidth : 1);
+  const safeHeight = Math.max(1, Number.isFinite(sourceHeight) ? sourceHeight : 1);
+  const safeRendererMaximum = Math.max(1, Number.isFinite(rendererMaximumTextureSize) ? rendererMaximumTextureSize : 1);
+  const presentationDimension = Math.max(
+    1,
+    Number.isFinite(viewportWidth) ? viewportWidth : 1,
+    Number.isFinite(viewportHeight) ? viewportHeight : 1,
+  );
+  // 1536 preserves supersampling for the 1280x720 acceptance viewport. At
+  // larger desktop sizes the compatibility path may grow to 2K, while the
+  // graph-owned authored surface remains available at native 4K resolution.
+  const usefulMaximumDimension = Math.min(2048, Math.max(1536, presentationDimension));
+  const maximumDimension = Math.min(usefulMaximumDimension, safeRendererMaximum);
+  const scale = Math.min(1, maximumDimension / Math.max(safeWidth, safeHeight));
+  return [
+    Math.max(1, Math.floor(safeWidth * scale)),
+    Math.max(1, Math.floor(safeHeight * scale)),
+  ];
+}
+
 type IrisEffectIR = Extract<BuiltinEffectIR, { kind: "iris" }>;
 type WaterWaveEffectIR = Extract<BuiltinEffectIR, { kind: "water-wave" }>;
+
+export const layerWaterWaveCapacity = 12;
+const waterWaveChannels = ["r", "g", "b", "a"] as const;
+
+export function waterWaveShaderSlot(index: number): { atlas: number; channel: typeof waterWaveChannels[number] } {
+  if (!Number.isInteger(index) || index < 0 || index >= layerWaterWaveCapacity) {
+    throw new RangeError(`WaterWave index ${index} is outside the supported range 0..${layerWaterWaveCapacity - 1}`);
+  }
+  return { atlas: Math.floor(index / waterWaveChannels.length), channel: waterWaveChannels[index % waterWaveChannels.length]! };
+}
 type MultiStageWaveEffectIR = Extract<BuiltinEffectIR, { kind: "multi-stage-wave" }>;
 type FoliageSwayEffectIR = Extract<BuiltinEffectIR, { kind: "foliage-sway" }>;
 type SwingEffectIR = Extract<BuiltinEffectIR, { kind: "swing" }>;
@@ -204,6 +303,9 @@ type RuntimeNode = {
   root: THREE.Object3D;
   mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial | THREE.ShaderMaterial>;
   texture: THREE.Texture;
+  /** Immutable model autosize window. Dynamic sequence/scroll evaluation is
+   * rebuilt from this value every frame instead of erasing the TEX crop. */
+  sourceWindowUv: SceneTextureUv;
   scrollEffect?: ScrollEffectIR;
   irisEffects: IrisEffectIR[];
   waterWaveEffects: WaterWaveEffectIR[];
@@ -323,6 +425,7 @@ type RuntimeParticleNode = {
   positions: Float32Array<ArrayBuffer>;
   basePositions: Float32Array<ArrayBuffer>;
   velocities: Float32Array<ArrayBuffer>;
+  baseColors: Float32Array<ArrayBuffer>;
   ages: Float32Array<ArrayBuffer>;
   lifetimes: Float32Array<ArrayBuffer>;
   phases: Float32Array<ArrayBuffer>;
@@ -342,8 +445,17 @@ type RuntimeParticleNode = {
   frameSeeds: Float32Array<ArrayBuffer>;
   frames: Float32Array<ArrayBuffer>;
   stretches: Float32Array<ArrayBuffer>;
+  /** Event-follow is instanced per parent particle in Wallpaper Engine.  The
+   * aggregate GPU mesh keeps that association explicitly so every live child
+   * particle inherits its selected parent's displacement after birth. */
+  followParentIndices: Int32Array<ArrayBuffer>;
+  followParentPositions: Float32Array<ArrayBuffer>;
   activeCount: number;
   spawnAccumulator: number;
+  /** Monotonic birth sequence used by spawn initializers. Unlike the live
+   * array index, this continues when a dead slot is recycled. */
+  spawnSequence: number;
+  initialBurstPending: boolean;
   colorDirty: boolean;
   frameDirty: boolean;
   stretchDirty: boolean;
@@ -742,8 +854,9 @@ export class SceneRuntime {
    * genericimage and WPE uniform adapters. */
   private readonly lightNodes = new Map<string, RuntimeLightNode>();
   private readonly particleNodes = new Map<string, RuntimeParticleNode>();
-  /** Child systems indexed by the parent particle system that completes them. */
+  /** Event children indexed by the parent lifecycle boundary that triggers them. */
   private readonly particleEventSpawnChildren = new Map<string, RuntimeParticleNode[]>();
+  private readonly particleEventDeathChildren = new Map<string, RuntimeParticleNode[]>();
   /** Fractional fixed-step time retained between render frames. */
   private particleSimulationRemainderSeconds = 0;
   private readonly audioNodes = new Map<string, RuntimeAudioNode>();
@@ -894,6 +1007,7 @@ export class SceneRuntime {
   private contextLost = false;
   private readonly pointerWorld = new THREE.Vector3();
   private readonly pointerScreen = new THREE.Vector2();
+  private readonly pointerScreenPrevious = new THREE.Vector2();
   private pointerActive = false;
   private pointerInsideCanvas = false;
   /** Parsed scene-wide camera-parallax controls.  They are intentionally
@@ -915,10 +1029,13 @@ export class SceneRuntime {
   private updatePointerPosition(event: PointerEvent) {
     const rect = this.renderer.domElement.getBoundingClientRect();
     if (rect.width <= 0 || rect.height <= 0) return false;
+    const wasPointerActive = this.pointerActive;
     this.pointerInsideCanvas = event.clientX >= rect.left && event.clientX <= rect.right && event.clientY >= rect.top && event.clientY <= rect.bottom;
     const x = THREE.MathUtils.clamp((event.clientX - rect.left) / rect.width, 0, 1);
     const y = THREE.MathUtils.clamp((event.clientY - rect.top) / rect.height, 0, 1);
+    if (wasPointerActive) this.pointerScreenPrevious.copy(this.pointerScreen);
     this.pointerScreen.set(x * this.designSize[0], y * this.designSize[1]);
+    if (!wasPointerActive) this.pointerScreenPrevious.copy(this.pointerScreen);
     this.pointerWorld.set(
       this.camera.left + x * (this.camera.right - this.camera.left),
       this.camera.top - y * (this.camera.top - this.camera.bottom),
@@ -1095,11 +1212,38 @@ export class SceneRuntime {
     // The runtime never promotes a source Effect merely because its name looks
     // familiar; unrecognised shader profiles remain isolated in the graph.
     const graphPassKindsByNode = new Map<string, Set<RenderPassIR["kind"]>>();
+    const graphUnsupportedPassNodeIds = new Set<string>();
     for (const pass of renderGraph?.passes ?? []) {
-      if (!pass.supported || !pass.nodeId) continue;
+      if (!pass.nodeId) continue;
+      if (!pass.supported) {
+        graphUnsupportedPassNodeIds.add(pass.nodeId);
+        continue;
+      }
       const kinds = graphPassKindsByNode.get(pass.nodeId) ?? new Set<RenderPassIR["kind"]>();
       kinds.add(pass.kind);
       graphPassKindsByNode.set(pass.nodeId, kinds);
+    }
+    // Manifest preparation is deliberately conservative and may label a
+    // Puppet as base-layer-only before the shader compiler has inspected its
+    // complete chain. Once the Resource Graph proves a mesh-raster-first,
+    // fully supported chain, retaining that warning would falsely claim the
+    // effects were dropped even though the backend executes every pass.
+    if (renderGraph) {
+      const graphOwnedEffectNodeIds = new Set(ir.nodes.flatMap((node) => {
+        if (node.kind !== "image") return [];
+        const kinds = graphPassKindsByNode.get(node.id) ?? new Set<RenderPassIR["kind"]>();
+        const unsupported = graphUnsupportedPassNodeIds.has(node.id);
+        return resourceGraphOwnsPuppetEffectChain(Boolean(node.puppetPath), kinds, unsupported)
+          || resourceGraphOwnsAuthoredEffectChain(kinds, unsupported)
+          ? [node.id]
+          : [];
+      }));
+      for (let index = diagnostics.length - 1; index >= 0; index -= 1) {
+        const diagnostic = diagnostics[index]!;
+        if (diagnostic.code === "NodeEffectFallback" && diagnostic.nodeId && graphOwnedEffectNodeIds.has(diagnostic.nodeId)) {
+          diagnostics.splice(index, 1);
+        }
+      }
     }
     const samplerUvScaleByTextureId = new Map<string, [number, number]>();
     // A hidden raster-text node can be an effect input rather than a visible
@@ -1268,7 +1412,7 @@ export class SceneRuntime {
     const deferredScripts = scriptRegistrations.filter((registration) => registration.status === "deferred");
     const rejectedScripts = scriptRegistrations.filter((registration) => registration.status === "rejected");
     const scriptCoverage = buildSceneScriptCoverageReport(ir.scriptInventory, scriptRegistrations);
-    if (mappedScripts.length > 0) diagnostics.push({ code: "SceneScriptCoreMapped", severity: "warning", message: `已将 ${mappedScripts.length} 个属性绑定映射到受限 SceneScript Core；支持用户属性事件、有界 shared 和只读 getLayer，仍仅允许绑定级写回。` });
+    if (mappedScripts.length > 0) diagnostics.push({ code: "SceneScriptCoreMapped", severity: "warning", message: `已将 ${mappedScripts.length} 个属性绑定映射到受限 SceneScript Core；支持用户属性事件、有界 shared、getLayer 查询和静态目标 visible 写回。` });
     if (mappedAudioScripts.length > 0) diagnostics.push({ code: "SceneScriptAudioMapped", severity: "warning", message: `其中 ${mappedAudioScripts.length} 个绑定通过只读 Audio Host Adapter 进入 Opcode VM，支持 16/32/64 频段且仅使用 NanoMusic 当前曲目频谱。` });
     if (mappedInputScripts.length > 0) diagnostics.push({ code: "SceneScriptInputMapped", severity: "warning", message: `其中 ${mappedInputScripts.length} 个绑定使用受限拖拽或输入事件 VM；仅命中所属图层时分发指针事件，thisLayer 写入仅能进入绑定所有权队列。` });
     if (mappedHoverScripts.length > 0) diagnostics.push({ code: "SceneScriptHoverMapped", severity: "warning", message: `其中 ${mappedHoverScripts.length} 个 scale 绑定已将 WEMath 悬停插值编译为 Opcode VM Intrinsic。` });
@@ -1626,7 +1770,7 @@ export class SceneRuntime {
         try {
           const fontArtifact = node.rasterText.fontPath ? artifacts.get(node.rasterText.fontPath.toLocaleLowerCase()) : undefined;
           initialDynamicTextValue = node.rasterText.dynamicBinding
-            ? evaluateDynamicText(node.rasterText.dynamicBinding, this.sceneWallClockDate())
+            ? evaluateDynamicText(node.rasterText.dynamicBinding, this.sceneWallClockDate(), { media: this.mediaSnapshot })
             : evaluateProperty(node.rasterText.valueProperty, 0, this.userPropertyValues);
           texture = await awaitLoad(createRasterTextTexture(
             node,
@@ -1713,13 +1857,15 @@ export class SceneRuntime {
           }
         }
         if (hasAutosizeWindow) {
-          const previousRepeatY = nodeTexture.repeat.y;
-          nodeTexture.repeat.x *= autosizeUv.scale[0];
-          nodeTexture.repeat.y *= autosizeUv.scale[1];
           // TEX autosize windows are top-left based. Preserve the selected
           // sprite region, if any, while converting that window to Three's
           // bottom-left UV convention.
-          nodeTexture.offset.y += previousRepeatY * autosizeUv.offset[1];
+          const composedUv = composeSceneTextureUv(
+            { repeat: [nodeTexture.repeat.x, nodeTexture.repeat.y], offset: [nodeTexture.offset.x, nodeTexture.offset.y] },
+            { repeat: autosizeUv.scale, offset: autosizeUv.offset },
+          );
+          nodeTexture.repeat.set(...composedUv.repeat);
+          nodeTexture.offset.set(...composedUv.offset);
         }
         if (scrollEffects.length > 0) {
           nodeTexture.wrapS = THREE.RepeatWrapping;
@@ -1817,11 +1963,11 @@ export class SceneRuntime {
         if (mask) irisBindings.push({ effect: irisEffect, mask, uvScale: samplerUvScale(irisEffect.maskTextureId) });
       }
       const sourceWaterWaveEffects = node.effects.filter((effect): effect is WaterWaveEffectIR => effect.kind === "water-wave");
-      if (sourceWaterWaveEffects.length > 8) {
-        diagnostics.push({ code: "WaterWaveEffectChainLimit", severity: "warning", nodeId: node.id, message: `节点 ${node.name ?? node.id} 包含 ${sourceWaterWaveEffects.length} 组 WaterWaves；当前兼容上限为 8 组。` });
+      if (sourceWaterWaveEffects.length > layerWaterWaveCapacity) {
+        diagnostics.push({ code: "WaterWaveEffectChainLimit", severity: "warning", nodeId: node.id, message: `节点 ${node.name ?? node.id} 包含 ${sourceWaterWaveEffects.length} 组 WaterWaves；当前兼容上限为 ${layerWaterWaveCapacity} 组。` });
       }
       const waterWaveBindings: { effect: WaterWaveEffectIR; mask: THREE.Texture }[] = [];
-      for (const waveEffect of sourceWaterWaveEffects.slice(0, 8)) {
+      for (const waveEffect of sourceWaterWaveEffects.slice(0, layerWaterWaveCapacity)) {
         const mask = await loadMaskTexture(waveEffect.maskTextureId, node.id, "WaterWave", puppet ? "puppet-atlas" : "layer");
         if (mask) waterWaveBindings.push({ effect: waveEffect, mask });
       }
@@ -2048,7 +2194,7 @@ export class SceneRuntime {
           pipelineSegments.push({ kind: "water-flow", binding: flowBinding });
         }
       }
-      if (node.effects.some((effect) => effect.kind === "pulse")) {
+      if (pulseMaterialPassIsIsolated(node.effects, graphPassKinds)) {
         // `effects/pulse` leaves g_ModelViewProjectionMatrix untouched and
         // modulates color and/or alpha in its fragment shader.  It is not a
         // node transform.  Until that material pass has a faithful graph
@@ -2059,7 +2205,7 @@ export class SceneRuntime {
           code: "PulseMaterialPassIsolated",
           severity: "warning",
           nodeId: node.id,
-          message: `节点 ${node.name ?? node.id} 的 Pulse 为颜色/Alpha 材质 Pass，尚未进入 Graph adapter；已隔离，绝不改动节点或 Puppet 几何。`,
+          message: `节点 ${node.name ?? node.id} 的 Pulse 为颜色/Alpha 材质 Pass，但当前编译图没有可执行 Pulse pass；已隔离，绝不改动节点或 Puppet 几何。`,
         });
       }
       if (sourceRefractionEntries.length > 0 && !refractionBinding) {
@@ -2130,7 +2276,11 @@ export class SceneRuntime {
             || (graphPassKinds.has("water-ripple") && segment.order.every((effect) => effect.kind === "water-ripple")));
       });
       const isolatedEffectSegments = pipelineSegments.filter((segment) => !graphAdapterSegments.includes(segment));
-      if (isolatedEffectSegments.length > 0) {
+      const graphOwnsPuppetEffects = Boolean(renderGraph)
+        && resourceGraphOwnsPuppetEffectChain(Boolean(puppet), graphPassKinds, graphUnsupportedPassNodeIds.has(node.id));
+      const graphOwnsAuthoredEffects = Boolean(renderGraph)
+        && resourceGraphOwnsAuthoredEffectChain(graphPassKinds, graphUnsupportedPassNodeIds.has(node.id));
+      if (isolatedEffectSegments.length > 0 && !graphOwnsPuppetEffects && !graphOwnsAuthoredEffects) {
         diagnostics.push({
           code: "RenderGraphOptionalEffectIsolated",
           severity: "warning",
@@ -2378,6 +2528,7 @@ export class SceneRuntime {
         root,
         mesh,
         texture: nodeTexture,
+        sourceWindowUv: { repeat: [...autosizeUv.scale], offset: [...autosizeUv.offset] },
         scrollEffect: scrollEffects[0],
         irisEffects: irisBindings.map(({ effect }) => effect),
         waterWaveEffects: waterWaveBindings.map(({ effect }) => effect),
@@ -2634,6 +2785,14 @@ export class SceneRuntime {
     this.graphBackend = renderGraph ? new ResourceGraphBackend({
       renderer: this.renderer,
       designSize: () => this.designSize,
+      pointerPositionsNormalized: () => {
+        if (!this.pointerActive) return { current: [0.5, 0.5], previous: [0.5, 0.5] };
+        const normalize = (point: THREE.Vector2): [number, number] => [
+          this.designSize[0] > 0 ? point.x / this.designSize[0] : 0.5,
+          this.designSize[1] > 0 ? point.y / this.designSize[1] : 0.5,
+        ];
+        return { current: normalize(this.pointerScreen), previous: normalize(this.pointerScreenPrevious) };
+      },
       nodeTexture: (nodeId) => this.nodes.get(nodeId)?.texture,
       nodeMesh: (nodeId) => this.nodes.get(nodeId)?.mesh ?? this.generatedNodes.get(nodeId)?.mesh,
       nodeIsPuppet: (nodeId) => this.nodes.get(nodeId)?.puppet !== undefined,
@@ -2751,6 +2910,11 @@ export class SceneRuntime {
 
   setMediaSnapshot(snapshot: Partial<SceneScriptMediaSnapshot>) {
     this.mediaSnapshot = createSceneScriptMediaSnapshot(snapshot);
+    for (const runtimeNode of this.nodes.values()) {
+      if (runtimeNode.source.rasterText?.dynamicBinding?.kind === "media-field" && runtimeNode.dynamicText) {
+        runtimeNode.dynamicText.nextCheckAt = 0;
+      }
+    }
     if (this.scriptCore.setMediaSnapshot(this.mediaSnapshot)) {
       // React propagates `media.playing = false` immediately after the player
       // pauses.  Keep the value for the next active frame, but never recompute
@@ -3446,12 +3610,14 @@ export class SceneRuntime {
       this.pointerActive = false;
       this.pointerInsideCanvas = false;
       this.pointerScreen.set(this.designSize[0] * 0.5, this.designSize[1] * 0.5);
+      this.pointerScreenPrevious.copy(this.pointerScreen);
     } else {
       const x = THREE.MathUtils.clamp(Number(normalizedX), 0, 1);
       const y = THREE.MathUtils.clamp(Number(normalizedY), 0, 1);
       this.pointerActive = true;
       this.pointerInsideCanvas = true;
       this.pointerScreen.set(x * this.designSize[0], y * this.designSize[1]);
+      this.pointerScreenPrevious.copy(this.pointerScreen);
       this.pointerWorld.set(
         this.camera.left + x * (this.camera.right - this.camera.left),
         this.camera.top - y * (this.camera.top - this.camera.bottom),
@@ -3810,12 +3976,12 @@ export class SceneRuntime {
       .map((pass) => [pass.nodeId!, pass]));
     const orderedNodes = [...this.nodes.values(), ...this.generatedNodes.values()]
       .map((node, insertionIndex) => ({ node, insertionIndex }))
-      .sort((left, right) => left.node.source.zIndex - right.node.source.zIndex || left.insertionIndex - right.insertionIndex)
+      .sort((left, right) => wallpaperLayerPaintOrder(left.node.source, right.node.source) || left.insertionIndex - right.insertionIndex)
       .map(({ node }) => node);
     const orderedLayers = [
       ...orderedNodes.map((node, insertionIndex) => ({ kind: "visual" as const, node, zIndex: node.source.zIndex, insertionIndex })),
       ...[...this.particleNodes.values()].map((node, insertionIndex) => ({ kind: "particle" as const, node, zIndex: node.source.zIndex, insertionIndex: orderedNodes.length + insertionIndex })),
-    ].sort((left, right) => left.zIndex - right.zIndex || left.insertionIndex - right.insertionIndex);
+    ].sort((left, right) => wallpaperLayerPaintOrder(left, right) || left.insertionIndex - right.insertionIndex);
     const meshVisibility = new Map(orderedNodes.map((node) => [node.mesh, node.mesh.visible]));
     const particleVisibility = new Map([...this.particleNodes.values()].map((node) => [node.points, node.points.visible]));
     const debugVisibility = this.debugRoot.visible;
@@ -4164,6 +4330,7 @@ export class SceneRuntime {
     }
     this.particleNodes.clear();
     this.particleEventSpawnChildren.clear();
+    this.particleEventDeathChildren.clear();
     for (const node of this.audioNodes.values()) {
       node.audio.pause();
       node.audio.removeAttribute("src");
@@ -4190,7 +4357,7 @@ export class SceneRuntime {
           ? [node]
           : [];
       })
-      .sort((left, right) => right.source.zIndex - left.source.zIndex)[0]?.id;
+      .sort((left, right) => wallpaperLayerHitOrder(left.source, right.source))[0]?.id;
   }
 
   private hoverableNodeAtPointer() {
@@ -4201,7 +4368,7 @@ export class SceneRuntime {
         const bounds = new THREE.Box3().setFromObject(node.root);
         return point.x >= bounds.min.x && point.x <= bounds.max.x && point.y >= bounds.min.y && point.y <= bounds.max.y ? [node] : [];
       })
-      .sort((left, right) => right.source.zIndex - left.source.zIndex)[0]?.id;
+      .sort((left, right) => wallpaperLayerHitOrder(left.source, right.source))[0]?.id;
   }
 
   private clickableNodeAtPointer() {
@@ -4212,7 +4379,7 @@ export class SceneRuntime {
         const bounds = new THREE.Box3().setFromObject(node.root);
         return point.x >= bounds.min.x && point.x <= bounds.max.x && point.y >= bounds.min.y && point.y <= bounds.max.y ? [node] : [];
       })
-      .sort((left, right) => right.source.zIndex - left.source.zIndex)[0]?.id;
+      .sort((left, right) => wallpaperLayerHitOrder(left.source, right.source))[0]?.id;
   }
 
   private toggleSceneAudio(layerName: string) {
@@ -4337,7 +4504,11 @@ export class SceneRuntime {
       const position = evaluateProperty(source.position, this.elapsedSeconds, this.userPropertyValues);
       const scale = evaluateProperty(source.scale, this.elapsedSeconds, this.userPropertyValues);
       const rotation = evaluateProperty(source.rotation, this.elapsedSeconds, this.userPropertyValues);
-      runtimeGroup.root.visible = evaluateProperty(source.visible, this.elapsedSeconds, this.userPropertyValues);
+      runtimeGroup.root.visible = this.scriptCore.sceneLayerPropertyValue(
+        source.id,
+        "visible",
+        evaluateProperty(source.visible, this.elapsedSeconds, this.userPropertyValues),
+      );
       runtimeGroup.root.position.set(position[0], position[1], position[2]);
       runtimeGroup.root.scale.set(scale[0], scale[1], scale[2]);
       runtimeGroup.root.rotation.set(...wallpaperSceneEulerRadians(rotation));
@@ -4365,7 +4536,11 @@ export class SceneRuntime {
       const color = evaluateProperty(node.color, this.elapsedSeconds, this.userPropertyValues);
       const brightness = Math.max(0, evaluateProperty(node.brightness, this.elapsedSeconds, this.userPropertyValues));
       const opacity = THREE.MathUtils.clamp(evaluateProperty(node.opacity, this.elapsedSeconds, this.userPropertyValues), 0, 1);
-      const nodeVisible = evaluateProperty(node.visible, this.elapsedSeconds, this.userPropertyValues);
+      const nodeVisible = this.scriptCore.sceneLayerPropertyValue(
+        node.id,
+        "visible",
+        evaluateProperty(node.visible, this.elapsedSeconds, this.userPropertyValues),
+      );
       // A scene-composite LUT has no independent visual layer: disabling it
       // means preserving the already accumulated SceneColor.  The graph
       // achieves that through its trailing select; legacy achieves the same
@@ -4409,7 +4584,7 @@ export class SceneRuntime {
       if (runtimeNode.dynamicText && node.rasterText?.dynamicBinding) {
         const now = this.sceneWallClockMilliseconds();
         if (now >= runtimeNode.dynamicText.nextCheckAt) {
-          const value = evaluateDynamicText(node.rasterText.dynamicBinding, new Date(now));
+          const value = evaluateDynamicText(node.rasterText.dynamicBinding, new Date(now), { media: this.mediaSnapshot });
           if (value !== runtimeNode.dynamicText.lastValue) {
             const canvas = runtimeNode.texture.image;
             if (canvas instanceof HTMLCanvasElement) {
@@ -4470,15 +4645,20 @@ export class SceneRuntime {
           effectBrightness *= 1 + Math.sin(phase) * Math.min(effect.amount, 0.25) * audioAmount;
         }
       }
-      runtimeNode.root.visible = !this.suppressImageLayers && evaluateProperty(node.visible, this.elapsedSeconds, this.userPropertyValues);
+      runtimeNode.root.visible = !this.suppressImageLayers && this.scriptCore.sceneLayerPropertyValue(
+        node.id,
+        "visible",
+        evaluateProperty(node.visible, this.elapsedSeconds, this.userPropertyValues),
+      );
       const anchorOffset = imageAnchorOffset(node, node.size);
       runtimeNode.root.position.set(position[0] + anchorOffset[0] + offsetX, position[1] + anchorOffset[1] + offsetY, position[2]);
       runtimeNode.root.scale.set(scale[0] * scaleMultiplier, scale[1] * scaleMultiplier, scale[2]);
-      runtimeNode.root.rotation.set(...wallpaperSceneEulerRadians([
-        rotation[0],
-        rotation[1],
-        rotation[2] + rotationOffsetZ,
-      ]));
+      const authoredRotation = wallpaperSceneEulerRadians(rotation);
+      runtimeNode.root.rotation.set(
+        authoredRotation[0],
+        authoredRotation[1],
+        authoredRotation[2] + THREE.MathUtils.degToRad(rotationOffsetZ),
+      );
       runtimeNode.root.updateMatrix();
       runtimeNode.authoredLocalMatrix.copy(runtimeNode.root.matrix);
       const color = evaluateProperty(node.color, this.elapsedSeconds, this.userPropertyValues);
@@ -4518,7 +4698,7 @@ export class SceneRuntime {
         const irisOffset1 = animationMaterial.uniforms.uIrisOffset1?.value as THREE.Vector2 | undefined;
         irisOffset0?.set(firstOffset[0], firstOffset[1]);
         irisOffset1?.set(secondOffset[0], secondOffset[1]);
-        for (let index = 0; index < Math.min(8, runtimeNode.waterWaveEffects.length); index += 1) {
+        for (let index = 0; index < Math.min(layerWaterWaveCapacity, runtimeNode.waterWaveEffects.length); index += 1) {
           const wave = runtimeNode.waterWaveEffects[index];
           const motion = animationMaterial.uniforms[`uWaveMotion${index}`]?.value as THREE.Vector4 | undefined;
           const shape = animationMaterial.uniforms[`uWaveShape${index}`]?.value as THREE.Vector2 | undefined;
@@ -4583,6 +4763,10 @@ export class SceneRuntime {
           frameOffsetY = 1 - (row + 1) / textureSequence.rows;
         }
       }
+      const sourceUv = composeSceneTextureUv(
+        { repeat: [frameRepeatX, frameRepeatY], offset: [frameOffsetX, frameOffsetY] },
+        runtimeNode.sourceWindowUv,
+      );
       // A scroll effect has two deliberately separate implementations while
       // the dual backend migration is active.  The legacy node pipeline
       // applies it through Three's texture transform; the resource-graph
@@ -4595,7 +4779,7 @@ export class SceneRuntime {
       // the source cell before an effect pass; only the time-varying scroll
       // offset belongs exclusively to the legacy shortcut.
       const textureUv = sceneTextureUvForBackend(
-        { repeat: [frameRepeatX, frameRepeatY], offset: [frameOffsetX, frameOffsetY] },
+        sourceUv,
         runtimeNode.scrollEffect,
         this.renderBackendId,
         this.elapsedSeconds,
@@ -4624,7 +4808,11 @@ export class SceneRuntime {
     }
     this.applyPuppetAttachments();
     for (const runtimeParticle of this.particleNodes.values()) {
-      runtimeParticle.points.visible = evaluateProperty(runtimeParticle.source.visible, this.elapsedSeconds, this.userPropertyValues);
+      runtimeParticle.points.visible = this.scriptCore.sceneLayerPropertyValue(
+        runtimeParticle.source.id,
+        "visible",
+        evaluateProperty(runtimeParticle.source.visible, this.elapsedSeconds, this.userPropertyValues),
+      );
       const position = evaluateProperty(runtimeParticle.source.position, this.elapsedSeconds, this.userPropertyValues);
       const scale = evaluateProperty(runtimeParticle.source.scale, this.elapsedSeconds, this.userPropertyValues);
       const rotation = evaluateProperty(runtimeParticle.source.rotation, this.elapsedSeconds, this.userPropertyValues);
@@ -4697,12 +4885,13 @@ export class SceneRuntime {
   }
 
   private createColorPassTarget(sourceWidth: number, sourceHeight: number) {
-    const safeWidth = Math.max(1, Number.isFinite(sourceWidth) ? sourceWidth : 1);
-    const safeHeight = Math.max(1, Number.isFinite(sourceHeight) ? sourceHeight : 1);
-    const maximumDimension = Math.min(4096, this.renderer.capabilities.maxTextureSize);
-    const scale = Math.min(1, maximumDimension / Math.max(safeWidth, safeHeight));
-    const width = Math.max(1, Math.floor(safeWidth * scale));
-    const height = Math.max(1, Math.floor(safeHeight * scale));
+    const [width, height] = legacyColorPassTargetSize(
+      sourceWidth,
+      sourceHeight,
+      this.renderer.capabilities.maxTextureSize,
+      this.width,
+      this.height,
+    );
     const pixels = width * height;
     const maximumColorPassPixels = 33_554_432;
     if (!Number.isSafeInteger(pixels) || pixels <= 0 || this.colorPassPixels + pixels > maximumColorPassPixels) {
@@ -4822,6 +5011,7 @@ export class SceneRuntime {
     const basePositions = new Float32Array(count * 3);
     const velocities = new Float32Array(count * 3);
     const colors = new Float32Array(count * 3);
+    const baseColors = new Float32Array(count * 3);
     const sizes = new Float32Array(count);
     const alphas = new Float32Array(count);
     const ages = new Float32Array(count);
@@ -4843,6 +5033,9 @@ export class SceneRuntime {
     const frameSeeds = new Float32Array(count);
     const frames = new Float32Array(count);
     const stretches = new Float32Array(count);
+    const followParentIndices = new Int32Array(count);
+    followParentIndices.fill(-1);
+    const followParentPositions = new Float32Array(count * 3);
     const geometry = new THREE.InstancedBufferGeometry();
     // One unit quad per instance. Authored particle size lives in design
     // space, so large fog is no longer constrained by WebGL PointSprite caps.
@@ -5013,6 +5206,7 @@ export class SceneRuntime {
       positions,
       basePositions,
       velocities,
+      baseColors,
       ages,
       lifetimes,
       phases,
@@ -5032,8 +5226,12 @@ export class SceneRuntime {
       frameSeeds,
       frames,
       stretches,
+      followParentIndices,
+      followParentPositions,
       activeCount: 0,
       spawnAccumulator: 0,
+      spawnSequence: 0,
+      initialBurstPending: true,
       colorDirty: true,
       frameDirty: true,
       stretchDirty: true,
@@ -5050,10 +5248,14 @@ export class SceneRuntime {
     node.randomState = particleSeed(node.source.id);
     node.activeCount = 0;
     node.spawnAccumulator = 0;
+    node.spawnSequence = 0;
+    node.initialBurstPending = true;
     node.colorDirty = true;
     node.frameDirty = true;
     node.stretchDirty = true;
     node.points.geometry.instanceCount = 0;
+    node.followParentIndices.fill(-1);
+    node.followParentPositions.fill(0);
     // Prewarm must use exactly the same spawn, integration, fade and recycle
     // path as a live frame. Randomly assigning an initial age creates the
     // right count but the wrong positions/density, especially for fog.
@@ -5077,23 +5279,29 @@ export class SceneRuntime {
     }
   }
 
-  /** Index event-spawn children once their particle meshes have been parented.
+  /** Index event children once their particle meshes have been parented.
    * The map avoids any name/path lookups in the fixed simulation loop. */
   private rebuildParticleEventSpawnChildren() {
     this.particleEventSpawnChildren.clear();
+    this.particleEventDeathChildren.clear();
     for (const child of this.particleNodes.values()) {
-      if (child.source.spawnMode !== "event-spawn" || !child.source.parentId) continue;
-      const children = this.particleEventSpawnChildren.get(child.source.parentId) ?? [];
+      if (!child.source.parentId) continue;
+      const childMap = child.source.spawnMode === "event-spawn"
+        ? this.particleEventSpawnChildren
+        : child.source.spawnMode === "event-death"
+          ? this.particleEventDeathChildren
+          : undefined;
+      if (!childMap) continue;
+      const children = childMap.get(child.source.parentId) ?? [];
       children.push(child);
-      this.particleEventSpawnChildren.set(child.source.parentId, children);
+      childMap.set(child.source.parentId, children);
     }
   }
 
-  /** Spawn the bounded child burst authored by an `eventspawn` relation.
-   * A child is only created on an actual parent completion; unlike
+  /** Spawn the bounded child burst authored by an event relation. Unlike
    * `eventfollow`, it never consumes the child's continuous emitter rate. */
-  private spawnParticleEventChildren(parent: RuntimeParticleNode, parentIndex: number) {
-    const children = this.particleEventSpawnChildren.get(parent.source.id);
+  private spawnParticleEventChildren(parent: RuntimeParticleNode, parentIndex: number, event: "spawn" | "death") {
+    const children = (event === "spawn" ? this.particleEventSpawnChildren : this.particleEventDeathChildren).get(parent.source.id);
     if (!children || children.length === 0) return;
     const parentOffset = parentIndex * 3;
     const origin: [number, number, number] = [
@@ -5104,32 +5312,78 @@ export class SceneRuntime {
     for (const child of children) {
       const probability = child.source.eventSpawn?.probability ?? 1;
       if (nextParticleRandom(child) > probability || child.activeCount >= child.source.preset.maxCount) continue;
-      this.spawnParticle(child, child.activeCount, 0, origin);
-      child.activeCount += 1;
+      // Event child presets conventionally use rate=0 + instantaneous=N. A
+      // legacy rate-only preset still receives one bounded representative
+      // particle instead of silently disappearing.
+      const burstCount = Math.max(1, child.source.preset.instantaneous);
+      for (let burstIndex = 0; burstIndex < burstCount && child.activeCount < child.source.preset.maxCount; burstIndex += 1) {
+        this.spawnParticle(child, child.activeCount, 0, origin);
+        child.activeCount += 1;
+        // Nested EventSpawn relations observe each real child birth too.
+        this.spawnParticleEventChildren(child, child.activeCount - 1, "spawn");
+      }
       child.points.geometry.instanceCount = child.activeCount;
     }
+  }
+
+  private particleControlPointTarget(
+    node: RuntimeParticleNode,
+    controlPointIndex: number,
+    operatorOffset: readonly [number, number, number] = [0, 0, 0],
+  ) {
+    node.points.updateWorldMatrix(true, false);
+    const controlPoint = node.source.preset.controlPoints?.[controlPointIndex];
+    const baseOffset = new THREE.Vector3(...(controlPoint?.offset ?? [0, 0, 0]));
+    let target: THREE.Vector3;
+    if (controlPoint?.linkMouse) {
+      const pointer = this.pointerActive
+        ? this.pointerWorld.clone()
+        : new THREE.Vector3(
+          (this.camera.left + this.camera.right) * 0.5,
+          (this.camera.top + this.camera.bottom) * 0.5,
+          0,
+        );
+      target = node.points.worldToLocal(pointer).add(baseOffset);
+    } else if (controlPoint?.worldSpace) {
+      target = node.points.worldToLocal(baseOffset);
+    } else {
+      target = baseOffset;
+    }
+    return target.add(new THREE.Vector3(...operatorOffset));
   }
 
   private spawnParticle(node: RuntimeParticleNode, index: number, initialAge = 0, eventOrigin?: readonly [number, number, number]) {
     const { preset } = node.source;
     const random = () => nextParticleRandom(node);
     const offset = index * 3;
-    const sphereOffset = preset.emitterShape === "sphere"
+    const shapeOffset = preset.emitterShape === "sphere"
       ? sampleSphereRandomOffset(preset.emitterDistance, preset.emitterDirections, random)
-      : [0, 0, 0] as [number, number, number];
-    let emitterX = (eventOrigin?.[0] ?? 0) + preset.emitterOrigin[0] + (preset.emitterShape === "box" ? randomBetween(preset.emitterBox[0][0], preset.emitterBox[1][0], random) : sphereOffset[0]);
-    let emitterY = (eventOrigin?.[1] ?? 0) + preset.emitterOrigin[1] + (preset.emitterShape === "box" ? randomBetween(preset.emitterBox[0][1], preset.emitterBox[1][1], random) : sphereOffset[1]);
-    let emitterZ = (eventOrigin?.[2] ?? 0) + preset.emitterOrigin[2] + (preset.emitterShape === "box" ? randomBetween(preset.emitterBox[0][2], preset.emitterBox[1][2], random) : sphereOffset[2]);
+      : [
+        randomBetween(preset.emitterBox[0][0], preset.emitterBox[1][0], random),
+        randomBetween(preset.emitterBox[0][1], preset.emitterBox[1][1], random),
+        randomBetween(preset.emitterBox[0][2], preset.emitterBox[1][2], random),
+      ] as [number, number, number];
+    const emitterControlPoint = preset.emitterControlPoint >= 0
+      ? this.particleControlPointTarget(node, preset.emitterControlPoint)
+      : new THREE.Vector3();
+    let emitterX = (eventOrigin?.[0] ?? 0) + emitterControlPoint.x + preset.emitterOrigin[0] + shapeOffset[0];
+    let emitterY = (eventOrigin?.[1] ?? 0) + emitterControlPoint.y + preset.emitterOrigin[1] + shapeOffset[1];
+    let emitterZ = (eventOrigin?.[2] ?? 0) + emitterControlPoint.z + preset.emitterOrigin[2] + shapeOffset[2];
+    let followParentIndex = -1;
     if (node.source.spawnMode === "event-follow" && node.source.parentId) {
       const parent = this.particleNodes.get(node.source.parentId);
       if (parent && parent.activeCount > 0) {
-        const parentIndex = Math.min(parent.activeCount - 1, Math.floor(random() * parent.activeCount));
-        const parentOffset = parentIndex * 3;
+        followParentIndex = Math.min(parent.activeCount - 1, Math.floor(random() * parent.activeCount));
+        const parentOffset = followParentIndex * 3;
         emitterX += parent.positions[parentOffset];
         emitterY += parent.positions[parentOffset + 1];
         emitterZ += parent.positions[parentOffset + 2];
+        node.followParentPositions[offset] = parent.positions[parentOffset];
+        node.followParentPositions[offset + 1] = parent.positions[parentOffset + 1];
+        node.followParentPositions[offset + 2] = parent.positions[parentOffset + 2];
       }
     }
+    node.followParentIndices[index] = followParentIndex;
     const lifetime = randomBetween(preset.lifetime[0], preset.lifetime[1], random) * node.source.instanceOverride.lifetime;
     const age = Math.min(initialAge, lifetime * 0.95);
     node.ages[index] = age;
@@ -5159,15 +5413,53 @@ export class SceneRuntime {
       randomBetween(preset.hsvColor.saturation[0], preset.hsvColor.saturation[1], random),
       randomBetween(preset.hsvColor.value[0], preset.hsvColor.value[1], random),
     ) : undefined;
+    const radialLength = Math.hypot(...shapeOffset);
+    const radialSpeed = randomBetween(preset.emitterSpeed[0], preset.emitterSpeed[1], random);
+    let spawnVelocity: [number, number, number] = [0, 1, 2].map((axis) => (
+      randomBetween(preset.velocity[0][axis], preset.velocity[1][axis], random)
+      + (radialLength > 1e-9 ? shapeOffset[axis] / radialLength * radialSpeed : 0)
+    )) as [number, number, number];
+    let spawnPosition: [number, number, number] = [emitterX, emitterY, emitterZ];
+    if (preset.mapSequenceAroundControlPoint) {
+      const center = this.particleControlPointTarget(node, preset.mapSequenceAroundControlPoint.controlPoint);
+      const mapped = particleMapSequenceAroundControlPoint(
+        spawnPosition,
+        spawnVelocity,
+        [
+          center.x + (eventOrigin?.[0] ?? 0),
+          center.y + (eventOrigin?.[1] ?? 0),
+          center.z + (eventOrigin?.[2] ?? 0),
+        ],
+        node.spawnSequence,
+        preset.mapSequenceAroundControlPoint,
+        random,
+      );
+      spawnPosition = mapped.position;
+      spawnVelocity = mapped.velocity;
+    }
+    if (preset.mapSequenceBetweenControlPoints) {
+      const start = this.particleControlPointTarget(node, preset.mapSequenceBetweenControlPoints.controlPointStart);
+      const end = this.particleControlPointTarget(node, preset.mapSequenceBetweenControlPoints.controlPointEnd);
+      const eventOffset: [number, number, number] = [eventOrigin?.[0] ?? 0, eventOrigin?.[1] ?? 0, eventOrigin?.[2] ?? 0];
+      spawnPosition = particleMapSequenceBetweenControlPoints(
+        spawnPosition,
+        [start.x + eventOffset[0], start.y + eventOffset[1], start.z + eventOffset[2]],
+        [end.x + eventOffset[0], end.y + eventOffset[1], end.z + eventOffset[2]],
+        node.spawnSequence,
+        preset.mapSequenceBetweenControlPoints,
+      );
+    }
+    node.spawnSequence += 1;
     for (let axis = 0; axis < 3; axis += 1) {
-      const velocity = randomBetween(preset.velocity[0][axis], preset.velocity[1][axis], random) * node.source.instanceOverride.speed;
+      const velocity = spawnVelocity[axis] * node.source.instanceOverride.speed;
       node.velocities[offset + axis] = velocity;
-      const emitter = axis === 0 ? emitterX : axis === 1 ? emitterY : emitterZ;
-      node.basePositions[offset + axis] = emitter + velocity * age;
+      node.basePositions[offset + axis] = spawnPosition[axis] + velocity * age;
       node.positions[offset + axis] = node.basePositions[offset + axis];
       const colorAttribute = node.points.geometry.getAttribute("particleColor") as THREE.BufferAttribute;
       const presetColor = hsv?.[axis] ?? randomBetween(preset.color[0][axis], preset.color[1][axis], random) / 255;
-      colorAttribute.array[offset + axis] = presetColor * node.source.instanceOverride.color[axis];
+      const baseColor = presetColor * node.source.instanceOverride.color[axis];
+      node.baseColors[offset + axis] = baseColor;
+      colorAttribute.array[offset + axis] = baseColor;
     }
     const sizeAttribute = node.points.geometry.getAttribute("particleSize") as THREE.BufferAttribute;
     const alphaAttribute = node.points.geometry.getAttribute("particleAlpha") as THREE.BufferAttribute;
@@ -5189,11 +5481,13 @@ export class SceneRuntime {
       const { preset } = node.source;
       if (!node.points.visible) continue;
       let attractorTarget: THREE.Vector3 | undefined;
-      if (this.pointerActive && preset.attractor) {
-        node.points.updateWorldMatrix(true, false);
-        attractorTarget = node.points.worldToLocal(this.pointerWorld.clone()).add(new THREE.Vector3(...preset.attractor.origin));
+      if (preset.attractor) {
+        attractorTarget = this.particleControlPointTarget(node, preset.attractor.controlPoint, preset.attractor.origin);
       }
-      if (node.source.spawnMode !== "event-spawn") {
+      const vortexTarget = preset.vortex
+        ? this.particleControlPointTarget(node, preset.vortex.controlPoint, preset.vortex.offset)
+        : undefined;
+      if (node.source.spawnMode !== "event-spawn" && node.source.spawnMode !== "event-death") {
         const instanceRate = node.source.instanceOverride.rateProperty
           ? evaluateProperty(node.source.instanceOverride.rateProperty, this.elapsedSeconds, this.userPropertyValues)
           : node.source.instanceOverride.rate;
@@ -5206,9 +5500,19 @@ export class SceneRuntime {
       const canSpawn = node.source.spawnMode === "independent"
         || (node.source.spawnMode === "event-follow" && eventParent !== undefined && eventParent.activeCount > 0);
       if (!canSpawn) node.spawnAccumulator = Math.min(1, node.spawnAccumulator);
+      if (canSpawn && node.initialBurstPending) {
+        for (let burstIndex = 0; burstIndex < preset.instantaneous && node.activeCount < preset.maxCount; burstIndex += 1) {
+          this.spawnParticle(node, node.activeCount);
+          node.activeCount += 1;
+          this.spawnParticleEventChildren(node, node.activeCount - 1, "spawn");
+        }
+        node.initialBurstPending = false;
+        node.points.geometry.instanceCount = node.activeCount;
+      }
       while (canSpawn && node.spawnAccumulator >= 1 && node.activeCount < preset.maxCount) {
         this.spawnParticle(node, node.activeCount);
         node.activeCount += 1;
+        this.spawnParticleEventChildren(node, node.activeCount - 1, "spawn");
         node.spawnAccumulator -= 1;
         node.points.geometry.instanceCount = node.activeCount;
       }
@@ -5219,26 +5523,60 @@ export class SceneRuntime {
       const stretchAttribute = node.points.geometry.getAttribute("particleStretch") as THREE.BufferAttribute;
       for (let index = 0; index < node.activeCount; index += 1) {
         const offset = index * 3;
+        const followParentIndex = node.followParentIndices[index];
+        if (eventParent && !preset.worldSpace && followParentIndex >= 0 && followParentIndex < eventParent.activeCount) {
+          const parentOffset = followParentIndex * 3;
+          const delta = particleEventFollowDelta(
+            [
+              eventParent.positions[parentOffset],
+              eventParent.positions[parentOffset + 1],
+              eventParent.positions[parentOffset + 2],
+            ],
+            [
+              node.followParentPositions[offset],
+              node.followParentPositions[offset + 1],
+              node.followParentPositions[offset + 2],
+            ],
+          );
+          node.basePositions[offset] += delta[0];
+          node.basePositions[offset + 1] += delta[1];
+          node.basePositions[offset + 2] += delta[2];
+          node.followParentPositions[offset] = eventParent.positions[parentOffset];
+          node.followParentPositions[offset + 1] = eventParent.positions[parentOffset + 1];
+          node.followParentPositions[offset + 2] = eventParent.positions[parentOffset + 2];
+        }
         node.ages[index] += deltaSeconds * motionRate;
         if (node.ages[index] >= node.lifetimes[index]) {
-          this.spawnParticleEventChildren(node, index);
+          this.spawnParticleEventChildren(node, index, "death");
           this.spawnParticle(node, index);
+          this.spawnParticleEventChildren(node, index, "spawn");
         }
         const age = node.ages[index];
         const lifetime = node.lifetimes[index];
         const dragFactor = Math.exp(-preset.drag * deltaSeconds);
         if (attractorTarget && preset.attractor) {
-          const dx = attractorTarget.x - node.basePositions[offset];
-          const dy = attractorTarget.y - node.basePositions[offset + 1];
-          const dz = attractorTarget.z - node.basePositions[offset + 2];
-          const distance = Math.max(1, Math.hypot(dx, dy, dz));
-          if (preset.attractor.threshold <= 0 || distance <= preset.attractor.threshold) {
-            const direction = preset.attractor.scale <= 0 ? 1 : -1;
-            const acceleration = Math.min(500, Math.abs(preset.attractor.scale) / Math.max(32, distance));
-            node.velocities[offset] += dx / distance * acceleration * direction * deltaSeconds;
-            node.velocities[offset + 1] += dy / distance * acceleration * direction * deltaSeconds;
-            node.velocities[offset + 2] += dz / distance * acceleration * direction * deltaSeconds;
-          }
+          const velocityDelta = particleControlPointVelocityDelta(
+            [node.basePositions[offset], node.basePositions[offset + 1], node.basePositions[offset + 2]],
+            [attractorTarget.x, attractorTarget.y, attractorTarget.z],
+            preset.attractor.scale,
+            preset.attractor.threshold,
+            deltaSeconds,
+          );
+          node.velocities[offset] += velocityDelta[0];
+          node.velocities[offset + 1] += velocityDelta[1];
+          node.velocities[offset + 2] += velocityDelta[2];
+        }
+        if (vortexTarget && preset.vortex) {
+          const velocityDelta = particleVortexVelocityDelta(
+            [node.basePositions[offset], node.basePositions[offset + 1], node.basePositions[offset + 2]],
+            [vortexTarget.x, vortexTarget.y, vortexTarget.z],
+            preset.vortex,
+            deltaSeconds * node.source.instanceOverride.speed,
+            particleAudioEmissionMultiplier(preset.vortex.audio, this.audioFrame),
+          );
+          node.velocities[offset] += velocityDelta[0];
+          node.velocities[offset + 1] += velocityDelta[1];
+          node.velocities[offset + 2] += velocityDelta[2];
         }
         for (let axis = 0; axis < 3; axis += 1) {
           if (preset.velocityTurbulence) {
@@ -5264,24 +5602,31 @@ export class SceneRuntime {
             : 0;
           node.positions[offset + axis] = node.basePositions[offset + axis] + oscillation + turbulence;
         }
-        const fadeIn = preset.fadeInTime > 0 ? Math.min(1, age / preset.fadeInTime) : 1;
-        const fadeOut = preset.fadeOutTime > 0 ? Math.min(1, Math.max(0, (lifetime - age) / preset.fadeOutTime)) : 1;
+        const alphaFade = particleAlphaFadeMultiplier(preset.fadeInTime, preset.fadeOutTime, age, lifetime);
         const alphaOscillation = preset.alphaOscillation
           ? randomWave(age, node.alphaFrequencies[index], node.alphaPhases[index], preset.alphaOscillation.scale)
           : 1;
-        alphaAttribute.array[index] = node.baseAlphas[index] * fadeIn * fadeOut * alphaOscillation
-          * (preset.alphaChange ? particleAlphaChangeMultiplier(preset.alphaChange.rate, age) : 1);
+        alphaAttribute.array[index] = node.baseAlphas[index] * alphaFade * alphaOscillation
+          * (preset.alphaChange ? particleAlphaChangeMultiplier(preset.alphaChange, age, lifetime) : 1);
         const sizeOscillation = preset.sizeOscillation
           ? randomWave(age, node.sizeFrequencies[index], node.sizePhases[index], preset.sizeOscillation.scale)
           : 1;
         const sizeOverLife = preset.sizeOverLife ? Math.max(0, 1 - age / lifetime) : 1;
         sizeAttribute.array[index] = node.baseSizes[index] * sizeOscillation * sizeOverLife;
+        if (preset.colorChange) {
+          const multiplier = particleColorChangeMultiplier(preset.colorChange, age, lifetime);
+          const colorAttribute = node.points.geometry.getAttribute("particleColor") as THREE.BufferAttribute;
+          colorAttribute.array[offset] = node.baseColors[offset] * multiplier[0];
+          colorAttribute.array[offset + 1] = node.baseColors[offset + 1] * multiplier[1];
+          colorAttribute.array[offset + 2] = node.baseColors[offset + 2] * multiplier[2];
+          node.colorDirty = true;
+        }
         if (preset.renderer.kind === "sprite-trail") {
           const velocityX = node.velocities[offset];
           const velocityY = node.velocities[offset + 1];
           const speed = Math.hypot(velocityX, velocityY, node.velocities[offset + 2]);
           node.rotations[index] = Math.hypot(velocityX, velocityY) > 0.001 ? Math.atan2(velocityY, velocityX) : -Math.PI / 2;
-          stretchAttribute.array[index] = THREE.MathUtils.clamp(speed * preset.renderer.length, preset.renderer.minLength, preset.renderer.maxLength);
+          stretchAttribute.array[index] = Math.max(0.05, THREE.MathUtils.clamp(speed * preset.renderer.length, preset.renderer.minLength, preset.renderer.maxLength));
         } else {
           // angularvelocityrandom only seeds state. It is the authored
           // angularmovement operator that permits the state to advance.
@@ -5807,12 +6152,12 @@ export function wallpaperTextPointSizePixels(pointSize: number, rasterScale = 1)
   return Math.max(1, safePointSize * 4 * safeRasterScale);
 }
 
-/** Scene object `angles` are authored in degrees; Three.js Euler values are radians. */
+/** Scene object `angles` are serialized in radians, matching Three.js Euler. */
 export function wallpaperSceneEulerRadians(angles: readonly [number, number, number]): [number, number, number] {
   return [
-    THREE.MathUtils.degToRad(Number.isFinite(angles[0]) ? angles[0] : 0),
-    THREE.MathUtils.degToRad(Number.isFinite(angles[1]) ? angles[1] : 0),
-    THREE.MathUtils.degToRad(Number.isFinite(angles[2]) ? angles[2] : 0),
+    Number.isFinite(angles[0]) ? angles[0] : 0,
+    Number.isFinite(angles[1]) ? angles[1] : 0,
+    Number.isFinite(angles[2]) ? angles[2] : 0,
   ];
 }
 
@@ -6622,22 +6967,40 @@ function createLayerAnimationMaterial(
     return new THREE.Vector4(-Math.sin(direction), Math.cos(direction), effect?.speed ?? 0, effect?.scale ?? 0);
   };
   const waveShape = (effect?: WaterWaveEffectIR) => new THREE.Vector2(effect?.exponent ?? 1, effect?.strength ?? 0);
-  const waveChannels = ["r", "g", "b", "a"];
   const orderedUvOperations = [...effectOrder].reverse().map((effect, operationIndex) => {
     if (effect.kind === "iris") {
       const index = Math.min(1, Math.max(0, effect.index));
       return `float irisMask${operationIndex} = texture2D(uMaskMap${index}, displacedUv * uMaskUvScale${index}).r;\n        displacedUv = clamp(displacedUv + uIrisOffset${index} * irisMask${operationIndex}, vec2(0.0), vec2(1.0));`;
     }
     if (effect.kind === "water-wave") {
-      const index = Math.min(7, Math.max(0, effect.index));
-      const atlas = Math.floor(index / 4);
-      const channel = waveChannels[index % 4];
+      const index = Math.min(layerWaterWaveCapacity - 1, Math.max(0, effect.index));
+      const { atlas, channel } = waterWaveShaderSlot(index);
       return `displacedUv = applyWaterWave(displacedUv, texture2D(uWaveAtlas${atlas}, displacedUv).${channel}, uWaveMotion${index}, uWaveShape${index});`;
     }
     if (effect.kind === "foliage-sway") return "displacedUv = applyFoliageSway(displacedUv);";
     if (effect.kind === "swing") return "displacedUv = applySwing(displacedUv);";
     return "displacedUv = applyWaterRipple(displacedUv);";
   }).join("\n        ");
+  const waveAtlasUniforms = Object.fromEntries(Array.from(
+    { length: Math.ceil(layerWaterWaveCapacity / waterWaveChannels.length) },
+    (_, index) => [`uWaveAtlas${index}`, { value: waterWaveAtlases[index] ?? waterWaveAtlases[0] ?? fallbackMask }],
+  )) as Record<string, THREE.IUniform>;
+  const waveMotionUniforms = Object.fromEntries(Array.from(
+    { length: layerWaterWaveCapacity },
+    (_, index) => [`uWaveMotion${index}`, { value: waveMotion(waveAt(index)) }],
+  )) as Record<string, THREE.IUniform>;
+  const waveShapeUniforms = Object.fromEntries(Array.from(
+    { length: layerWaterWaveCapacity },
+    (_, index) => [`uWaveShape${index}`, { value: waveShape(waveAt(index)) }],
+  )) as Record<string, THREE.IUniform>;
+  const waveUniformDeclarations = [
+    ...Array.from(
+      { length: Math.ceil(layerWaterWaveCapacity / waterWaveChannels.length) },
+      (_, index) => `uniform sampler2D uWaveAtlas${index};`,
+    ),
+    ...Array.from({ length: layerWaterWaveCapacity }, (_, index) => `uniform vec4 uWaveMotion${index};`),
+    ...Array.from({ length: layerWaterWaveCapacity }, (_, index) => `uniform vec2 uWaveShape${index};`),
+  ].join("\n      ");
   return new THREE.ShaderMaterial({
     uniforms: {
       uMap: { value: map },
@@ -6648,24 +7011,9 @@ function createLayerAnimationMaterial(
       uIrisOffset0: { value: new THREE.Vector2() },
       uIrisOffset1: { value: new THREE.Vector2() },
       uIrisCount: { value: irisMaskMaps.length },
-      uWaveAtlas0: { value: waterWaveAtlases[0] ?? fallbackMask },
-      uWaveAtlas1: { value: waterWaveAtlases[1] ?? waterWaveAtlases[0] ?? fallbackMask },
-      uWaveMotion0: { value: waveMotion(waveAt(0)) },
-      uWaveMotion1: { value: waveMotion(waveAt(1)) },
-      uWaveMotion2: { value: waveMotion(waveAt(2)) },
-      uWaveMotion3: { value: waveMotion(waveAt(3)) },
-      uWaveMotion4: { value: waveMotion(waveAt(4)) },
-      uWaveMotion5: { value: waveMotion(waveAt(5)) },
-      uWaveMotion6: { value: waveMotion(waveAt(6)) },
-      uWaveMotion7: { value: waveMotion(waveAt(7)) },
-      uWaveShape0: { value: waveShape(waveAt(0)) },
-      uWaveShape1: { value: waveShape(waveAt(1)) },
-      uWaveShape2: { value: waveShape(waveAt(2)) },
-      uWaveShape3: { value: waveShape(waveAt(3)) },
-      uWaveShape4: { value: waveShape(waveAt(4)) },
-      uWaveShape5: { value: waveShape(waveAt(5)) },
-      uWaveShape6: { value: waveShape(waveAt(6)) },
-      uWaveShape7: { value: waveShape(waveAt(7)) },
+      ...waveAtlasUniforms,
+      ...waveMotionUniforms,
+      ...waveShapeUniforms,
       uWaveCount: { value: waterWaves.length },
       uFoliageMask: { value: foliage?.mask ?? fallbackMask },
       uFoliageEnabled: { value: foliage ? 1 : 0 },
@@ -6705,24 +7053,7 @@ function createLayerAnimationMaterial(
       uniform vec2 uIrisOffset0;
       uniform vec2 uIrisOffset1;
       uniform float uIrisCount;
-      uniform sampler2D uWaveAtlas0;
-      uniform sampler2D uWaveAtlas1;
-      uniform vec4 uWaveMotion0;
-      uniform vec4 uWaveMotion1;
-      uniform vec4 uWaveMotion2;
-      uniform vec4 uWaveMotion3;
-      uniform vec4 uWaveMotion4;
-      uniform vec4 uWaveMotion5;
-      uniform vec4 uWaveMotion6;
-      uniform vec4 uWaveMotion7;
-      uniform vec2 uWaveShape0;
-      uniform vec2 uWaveShape1;
-      uniform vec2 uWaveShape2;
-      uniform vec2 uWaveShape3;
-      uniform vec2 uWaveShape4;
-      uniform vec2 uWaveShape5;
-      uniform vec2 uWaveShape6;
-      uniform vec2 uWaveShape7;
+      ${waveUniformDeclarations}
       uniform float uWaveCount;
       uniform sampler2D uFoliageMask;
       uniform float uFoliageEnabled;
@@ -7545,6 +7876,95 @@ export function particleSeedForId(id: string) {
   return (hash >>> 0) || 0x6d2b79f5;
 }
 
+/** A WPE Event Follow child system remains attached to the same parent
+ * particle after creation.  This is the local-space displacement inherited
+ * by every child particle for one simulation step. */
+export function particleEventFollowDelta(
+  current: readonly [number, number, number],
+  previous: readonly [number, number, number],
+): [number, number, number] {
+  return [0, 1, 2].map((axis) => {
+    const next = current[axis];
+    const prior = previous[axis];
+    return Number.isFinite(next) && Number.isFinite(prior) ? next - prior : 0;
+  }) as [number, number, number];
+}
+
+/** Exact spawn-time geometry of WPE's MapSequenceAroundControlPoint
+ * initializer. It rotates the emitter offset around the authored axis and
+ * adds a correspondingly rotated random velocity vector. */
+export function particleMapSequenceAroundControlPoint(
+  position: readonly [number, number, number],
+  velocity: readonly [number, number, number],
+  center: readonly [number, number, number],
+  spawnSequence: number,
+  config: NonNullable<ParticlePresetIR["mapSequenceAroundControlPoint"]>,
+  random: () => number = Math.random,
+): { position: [number, number, number]; velocity: [number, number, number] } {
+  const axis = new THREE.Vector3(...config.axis);
+  if (axis.lengthSq() <= 1e-12) axis.set(0, 0, 1);
+  axis.normalize();
+  const basis = Math.abs(axis.z) > 0.5
+    ? new THREE.Vector3(0, 1, 0)
+    : new THREE.Vector3(1, 0, 0);
+  basis.addScaledVector(axis, -basis.dot(axis)).normalize();
+  const tangent = basis.clone().cross(axis).normalize();
+  const safeSequence = Number.isFinite(spawnSequence) ? Math.max(0, Math.floor(spawnSequence)) : 0;
+  const angle = Math.PI * 2 * safeSequence / Math.max(1e-6, config.count)
+    * (config.bounds[1] - config.bounds[0])
+    + Math.PI * 2 * config.bounds[0];
+  const relative = new THREE.Vector3(
+    position[0] - center[0],
+    position[1] - center[1],
+    position[2] - center[2],
+  );
+  const parallel = axis.clone().multiplyScalar(relative.dot(axis));
+  const radius = relative.clone().sub(parallel).length();
+  const mappedPosition = new THREE.Vector3(...center)
+    .add(parallel)
+    .addScaledVector(basis, radius * Math.cos(angle))
+    .addScaledVector(tangent, radius * Math.sin(angle));
+  const initializerVelocity = new THREE.Vector3(
+    randomBetween(config.speed[0][0], config.speed[1][0], random),
+    randomBetween(config.speed[0][1], config.speed[1][1], random),
+    randomBetween(config.speed[0][2], config.speed[1][2], random),
+  ).applyAxisAngle(axis, -angle);
+  const mappedVelocity = new THREE.Vector3(...velocity).add(initializerVelocity);
+  return {
+    position: mappedPosition.toArray() as [number, number, number],
+    velocity: mappedVelocity.toArray() as [number, number, number],
+  };
+}
+
+/** Exact spawn-time geometry of WPE's MapSequenceBetweenControlPoints
+ * initializer. The particle keeps only its perpendicular emitter offset and
+ * is advanced through the authored control-point line by birth sequence. */
+export function particleMapSequenceBetweenControlPoints(
+  position: readonly [number, number, number],
+  start: readonly [number, number, number],
+  end: readonly [number, number, number],
+  spawnSequence: number,
+  config: NonNullable<ParticlePresetIR["mapSequenceBetweenControlPoints"]>,
+): [number, number, number] {
+  const count = Math.max(2, Math.floor(config.count));
+  const sequence = Number.isFinite(spawnSequence) ? Math.max(0, Math.floor(spawnSequence)) : 0;
+  let index: number;
+  if (config.limitBehavior === "clamp") index = Math.min(sequence, count - 1);
+  else if (config.limitBehavior === "mirror") {
+    const period = (count - 1) * 2;
+    const value = sequence % period;
+    index = value < count ? value : period - value;
+  } else index = sequence % count;
+  const amount = index / (count - 1);
+  const path = new THREE.Vector3(end[0] - start[0], end[1] - start[1], end[2] - start[2]);
+  const relative = new THREE.Vector3(position[0] - start[0], position[1] - start[1], position[2] - start[2]);
+  if (path.lengthSq() > 1e-12) {
+    const direction = path.clone().normalize();
+    relative.addScaledVector(direction, -relative.dot(direction));
+  }
+  return new THREE.Vector3(...start).addScaledVector(path, amount).add(relative).toArray() as [number, number, number];
+}
+
 /** Wallpaper Engine's instance Count multiplier bounds the live pool as well
  * as its emission envelope. Keeping the authored pool unchanged allows a
  * low-count system to fill back to maxcount after a long seek. */
@@ -7619,6 +8039,102 @@ export function particleRandomTrace(id: string, count: number) {
   return values;
 }
 
+/** Exact controlpointattract velocity increment used by WPE replicas:
+ * positive scale attracts, negative scale repels, and the threshold is a
+ * strict local-space radius. */
+export function particleControlPointVelocityDelta(
+  position: readonly [number, number, number],
+  target: readonly [number, number, number],
+  scale: number,
+  threshold: number,
+  deltaSeconds: number,
+): [number, number, number] {
+  const difference: [number, number, number] = [
+    target[0] - position[0],
+    target[1] - position[1],
+    target[2] - position[2],
+  ];
+  const distance = Math.hypot(...difference);
+  if (!(distance > 1e-9) || distance >= Math.max(0, threshold)) return [0, 0, 0];
+  const amount = (Number.isFinite(scale) ? scale : 0)
+    * Math.max(0, Number.isFinite(deltaSeconds) ? deltaSeconds : 0) / distance;
+  return difference.map((component) => component === 0 ? 0 : component * amount) as [number, number, number];
+}
+
+/** Vortex velocity increment from WE's serialized operator contract. The
+ * runtime stores particle Y in screen-oriented local space, so the reference
+ * y-up cross product is reflected before it reaches the renderer. */
+export function particleVortexVelocityDelta(
+  position: readonly [number, number, number],
+  center: readonly [number, number, number],
+  vortex: NonNullable<ParticlePresetIR["vortex"]>,
+  deltaSeconds: number,
+  audioMultiplier = 1,
+): [number, number, number] {
+  const dt = Math.min(0.25, Math.max(0, Number.isFinite(deltaSeconds) ? deltaSeconds : 0));
+  const audio = Math.min(1, Math.max(0, Number.isFinite(audioMultiplier) ? audioMultiplier : 0));
+  if (dt === 0 || audio === 0) return [0, 0, 0];
+  const axisLength = Math.hypot(vortex.axis[0], vortex.axis[1], vortex.axis[2]);
+  const axis: [number, number, number] = axisLength > 1e-9
+    ? [vortex.axis[0] / axisLength, -vortex.axis[1] / axisLength, vortex.axis[2] / axisLength]
+    : [0, 0, 1];
+  const toParticle: [number, number, number] = [
+    position[0] - center[0],
+    position[1] - center[1],
+    position[2] - center[2],
+  ];
+  const projection = toParticle[0] * axis[0] + toParticle[1] * axis[1] + toParticle[2] * axis[2];
+  const radial: [number, number, number] = (vortex.flags & 1) !== 0
+    ? [
+      toParticle[0] - axis[0] * projection,
+      toParticle[1] - axis[1] * projection,
+      toParticle[2] - axis[2] * projection,
+    ]
+    : toParticle;
+  const distance = Math.hypot(...radial);
+  if (!(distance > 1e-6)) return [0, 0, 0];
+  const inverseDistance = 1 / distance;
+  const tangentRaw: [number, number, number] = [
+    -(axis[1] * radial[2] - axis[2] * radial[1]),
+    -(axis[2] * radial[0] - axis[0] * radial[2]),
+    -(axis[0] * radial[1] - axis[1] * radial[0]),
+  ];
+  const tangentLength = Math.hypot(...tangentRaw);
+  const tangent = tangentLength > 1e-9
+    ? tangentRaw.map((value) => value / tangentLength) as [number, number, number]
+    : [0, 0, 0] as [number, number, number];
+  let speed = 0;
+  let radialForce: [number, number, number] = [0, 0, 0];
+  if ((vortex.flags & 4) !== 0) {
+    const ringInner = Math.max(0, vortex.ringRadius - vortex.ringWidth * 0.5);
+    const ringOuter = vortex.ringRadius + vortex.ringWidth * 0.5;
+    if (distance >= ringInner && distance <= ringOuter) {
+      const t = (distance - ringInner) / Math.max(vortex.ringWidth, 1e-6);
+      speed = vortex.speedInner + (vortex.speedOuter - vortex.speedInner) * t;
+    } else if (distance > ringOuter && distance <= ringOuter + vortex.ringPullDistance) {
+      const pull = (distance - ringOuter) / Math.max(vortex.ringPullDistance, 1e-6);
+      speed = vortex.speedOuter * (1 - pull);
+      const force = -vortex.ringPullForce * pull;
+      radialForce = radial.map((value) => value * inverseDistance * force) as [number, number, number];
+    }
+  } else {
+    const span = vortex.distanceOuter - vortex.distanceInner + 0.1;
+    speed = span < 0 || distance < vortex.distanceInner
+      ? vortex.speedInner
+      : distance > vortex.distanceOuter
+        ? vortex.speedOuter
+        : vortex.speedInner + (vortex.speedOuter - vortex.speedInner) * ((distance - vortex.distanceInner) / span);
+  }
+  const amount = dt * audio;
+  const result = tangent.map((component, axisIndex) => (component * speed + radialForce[axisIndex]!) * amount) as [number, number, number];
+  if ((vortex.flags & 2) !== 0) {
+    for (let axisIndex = 0; axisIndex < 3; axisIndex += 1) {
+      result[axisIndex] -= radial[axisIndex]! * inverseDistance * vortex.centerForce * amount;
+    }
+  }
+  return result;
+}
+
 function randomBetween(left: number, right: number, random: () => number = Math.random) {
   const minimum = Math.min(left, right);
   return minimum + random() * Math.abs(right - left);
@@ -7657,17 +8173,67 @@ export function integrateParticleAngularVelocity(angularVelocity: number, force:
   return (angularVelocity + acceleration * dt) * Math.exp(-damping * dt);
 }
 
-/** Linear alpha-change never produces a negative alpha. */
-export function particleAlphaChangeMultiplier(rate: number, age: number) {
-  const safeRate = Number.isFinite(rate) ? rate : 0;
-  const safeAge = Math.max(0, Number.isFinite(age) ? age : 0);
-  return Math.max(0, 1 + safeRate * safeAge);
+type ParticleAlphaChange = { startTime: number; endTime: number; startValue: number; endValue: number };
+type ParticleColorChange = {
+  startTime: number;
+  endTime: number;
+  startValue: readonly [number, number, number];
+  endValue: readonly [number, number, number];
+};
+
+function particleLifetimePosition(age: number, lifetime: number) {
+  if (!Number.isFinite(age) || !Number.isFinite(lifetime) || lifetime <= 0) return 0;
+  return THREE.MathUtils.clamp(age / lifetime, 0, 1);
+}
+
+function particleLifetimeCurve(position: number, start: number, end: number, startValue: number, endValue: number) {
+  if (position <= start) return startValue;
+  if (position > end || end <= start) return endValue;
+  return THREE.MathUtils.lerp(startValue, endValue, (position - start) / (end - start));
+}
+
+/** WPE alphachange uses normalized lifetime. The numeric overload preserves
+ * the old diagnostic helper contract for external callers only. */
+export function particleAlphaChangeMultiplier(change: ParticleAlphaChange | number, age: number, lifetime = 1) {
+  if (typeof change === "number") {
+    const safeRate = Number.isFinite(change) ? change : 0;
+    const safeAge = Math.max(0, Number.isFinite(age) ? age : 0);
+    return Math.max(0, 1 + safeRate * safeAge);
+  }
+  return particleLifetimeCurve(
+    particleLifetimePosition(age, lifetime),
+    change.startTime,
+    change.endTime,
+    change.startValue,
+    change.endValue,
+  );
+}
+
+/** WPE colorchange multiplies the initializer color over normalized lifetime. */
+export function particleColorChangeMultiplier(change: ParticleColorChange, age: number, lifetime: number): [number, number, number] {
+  const position = particleLifetimePosition(age, lifetime);
+  return [0, 1, 2].map((channel) => particleLifetimeCurve(
+    position,
+    change.startTime,
+    change.endTime,
+    change.startValue[channel],
+    change.endValue[channel],
+  )) as [number, number, number];
+}
+
+/** WPE alphafade fields are normalized transition boundaries, not seconds. */
+export function particleAlphaFadeMultiplier(fadeIn: number, fadeOut: number, age: number, lifetime: number) {
+  const position = particleLifetimePosition(age, lifetime);
+  let multiplier = 1;
+  if (fadeIn > 0 && position <= fadeIn) multiplier *= particleLifetimeCurve(position, 0, fadeIn, 0, 1);
+  if (fadeOut < 1 && position > fadeOut) multiplier *= 1 - particleLifetimeCurve(position, fadeOut, 1, 0, 1);
+  return THREE.MathUtils.clamp(multiplier, 0, 1);
 }
 
 /** Map WPE particle audio-processing mode 3 onto NanoMusic's player-owned
- * spectrum without reading system audio. Silence is always a hard zero; the
- * authored bounds then form a bounded linear response for the chosen band
- * window. */
+ * spectrum without reading system audio. WPE responds to the peak envelope
+ * in the selected range: averaging all 64 bins incorrectly turns narrow-band
+ * music into silence even though Native emits at the authored lower bound. */
 export function particleAudioEmissionMultiplier(
   processing: { mode: 3; bounds: [number, number]; frequency: [number, number] } | undefined,
   frame: Readonly<SceneAudioFrame>,
@@ -7680,8 +8246,7 @@ export function particleAudioEmissionMultiplier(
   const start = Math.min(left.length - 1, Math.floor(frequencyStart * left.length));
   const end = Math.min(left.length, Math.max(start + 1, Math.ceil(frequencyEnd * left.length)));
   let signal = 0;
-  for (let index = start; index < end; index += 1) signal += left[index] ?? 0;
-  signal /= Math.max(1, end - start);
+  for (let index = start; index < end; index += 1) signal = Math.max(signal, left[index] ?? 0);
   if (signal <= 1e-6) return 0;
   const lower = processing.bounds[0];
   const upper = processing.bounds[1];

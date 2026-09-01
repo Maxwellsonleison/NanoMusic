@@ -28,6 +28,19 @@ export function sceneColorConversionConstants(from: SceneColorContract, to: Scen
 }
 
 /**
+ * Wallpaper Engine serializes picker/user-property colours as display sRGB
+ * channel values. SceneColor is a linear framebuffer contract, so constants
+ * cross that boundary through the EOTF once, just like sampled sRGB images.
+ */
+export function wpeDisplayColorToLinear(color: readonly [number, number, number]): [number, number, number] {
+  const decode = (value: number) => {
+    const bounded = Math.min(1, Math.max(0, Number.isFinite(value) ? value : 0));
+    return bounded <= 0.04045 ? bounded / 12.92 : ((bounded + 0.055) / 1.055) ** 2.4;
+  };
+  return [decode(color[0]), decode(color[1]), decode(color[2])];
+}
+
+/**
  * Color boundary between the render graph's framebuffer resources and the
  * canvas (see doc/WallpaperEngine_Scene_Shader_Pipeline.md §7).
  *

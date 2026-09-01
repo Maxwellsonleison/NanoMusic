@@ -63,6 +63,28 @@ test("compiles base, effect and final passes into a resource graph with temporar
   assert.equal(graph.coverage.visibleNodeCoverage, 1);
 });
 
+test("composites the authored object array in painter order", () => {
+  const layerManifest = {
+    ...manifest,
+    dependencies: {
+      ...manifest.dependencies,
+      nodes: ["front", "back"].map((id) => ({ id, materials: ["materials/base.json"], compatibility: "fully-supported" })),
+    },
+  } as never;
+  const scene = parseSceneIr({
+    general: { orthogonalprojection: { width: 320, height: 180 } },
+    objects: [
+      { id: "back", image: "models/base.json", size: "320 180" },
+      { id: "front", image: "models/base.json", size: "160 90" },
+    ],
+  }, layerManifest);
+  const graph = compileRenderGraph(scene, layerManifest);
+  assert.deepEqual(
+    graph.passes.filter((pass) => pass.kind === "final-composite").map((pass) => pass.nodeId),
+    ["back", "front"],
+  );
+});
+
 test("registers parsed lights as graph inputs without adding a SceneColor pass", () => {
   const scene = parseSceneIr({
     general: { orthogonalprojection: { width: 320, height: 180 } },
@@ -880,7 +902,7 @@ test("preserves copybackground false as a transparent effect canvas", () => {
   assert.equal(capture?.constants.copyBackground, false);
 });
 
-test("initialises SceneColor with the authored clear colour", () => {
+test("initialises linear SceneColor from the authored display clear colour", () => {
   const scene = parseSceneIr({
     general: {
       orthogonalprojection: { width: 320, height: 180 },
@@ -893,7 +915,7 @@ test("initialises SceneColor with the authored clear colour", () => {
   });
   const graph = compileRenderGraph(scene, manifest);
   const clear = graph.passes.find((pass) => pass.id === "pass:scene:clear");
-  assert.deepEqual(clear?.clear, [0.5, 0.125, 0.25, 1]);
+  assert.deepEqual(clear?.clear, [0.21404114048223255, 0.014349874706802563, 0.05087608817155679, 1]);
 });
 
 test("keeps an explicitly disabled scene clear transparent", () => {
@@ -907,7 +929,7 @@ test("keeps an explicitly disabled scene clear transparent", () => {
   }, manifest);
   const graph = compileRenderGraph(scene, manifest);
   const clear = graph.passes.find((pass) => pass.id === "pass:scene:clear");
-  assert.deepEqual(clear?.clear, [0.5, 0.125, 0.25, 0]);
+  assert.deepEqual(clear?.clear, [0.21404114048223255, 0.014349874706802563, 0.05087608817155679, 0]);
 });
 
 test("compiles authored effect FBO routing with immutable previous and versioned targets", () => {

@@ -1049,7 +1049,10 @@ function rewriteDesktopVectorConveniences(source: string, injectedIntegerMacros:
   // vector declarators (`vec2 a = 0.0, b = 0.0, c = expression`). Split only
   // top-level commas so constructors and helper calls retain their arguments.
   result = result.replace(/\bvec([234])\s+([^;]+);/g, (whole, widthText: string, declaration: string) => {
-    if (!declaration.includes("=")) return whole;
+    // A vecN function return type is not a declaration. Without this guard,
+    // the regexp can span from `vec2 helper(...) {` to the first scalar local
+    // and rewrite `float samples = 24.0` as `vec2(24.0)`.
+    if (!declaration.includes("=") || /^[A-Za-z_]\w*\s*\(/.test(declaration) || /[{}]/.test(declaration)) return whole;
     const width = Number(widthText);
     const parts: string[] = [];
     let start = 0;
@@ -1694,6 +1697,39 @@ function rewriteFragmentInputs(body: string, diagnostics: string[]): string {
 }
 
 /**
+ * The widely reused Simple Audio Bars Workshop shader evaluates its generated
+ * shape in Wallpaper Engine's top-left UV domain, while sampling the previous
+ * scene image with the ordinary effect texture coordinate. Three's fullscreen
+ * quad exposes a bottom-left `a_TexCoord`; using that value for both jobs makes
+ * a Bottom bar grow down from the top edge of its composition layer.
+ *
+ * Keep the texture lookup untouched (changing it would vertically mirror the
+ * captured scene) and convert only the procedural shape coordinates. The ABI
+ * signature deliberately requires the whole audio-bar family rather than a
+ * package id or scene id, so unrelated shaders cannot be rewritten by an
+ * accidental variable-name match.
+ */
+export function rewriteWpeAudioBarShapeUv(source: string) {
+  const isAudioBarFamily = [
+    /\bu_BarCount\b/,
+    /\bu_BarBounds\b/,
+    /\bg_AudioSpectrum(?:16|32|64)(?:Left|Right)\b/,
+    /#define\s+BOTTOM\s+0\b/,
+    /\bshapeCoord\b/,
+  ].every((pattern) => pattern.test(source));
+  if (!isAudioBarFamily) return source;
+
+  const topLeftUv = "vec2(v_TexCoord.x, 1.0 - v_TexCoord.y)";
+  return source
+    .replace(/\bvec2\s+shapeCoord\s*=\s*v_TexCoord(?:\.xy)?\s*;/g, `vec2 shapeCoord = ${topLeftUv};`)
+    .replace(/\bvec2\s+shapeCoord\s*=\s*v_TexCoord\.yx\s*;/g, `vec2 shapeCoord = ${topLeftUv}.yx;`)
+    .replace(
+      /\bvec2\s+circleCoord\s*=\s*\(\s*v_TexCoord(?:\.xy)?\s*-\s*0\.5\s*\)\s*\*\s*2\.0\s*;/g,
+      `vec2 circleCoord = (${topLeftUv} - 0.5) * 2.0;`,
+    );
+}
+
+/**
  * Convert Wallpaper Engine shader source into GLSL 300 es. Never throws:
  * unrecoverable input yields an empty `source` plus diagnostics.
  */
@@ -1713,6 +1749,7 @@ export function processWpeShader(source: string, options: ProcessWpeShaderOption
   const emitted = new Set<string>(["common.h"]);
   const expanded = expandIncludes(normalized, options.resolveInclude, diagnostics, 0, emitted);
   let body = normalizePreprocessorDirectiveSemicolons(sanitizePreprocessorNesting(stripGlslComments(expanded), diagnostics));
+  if (stage === "fragment") body = rewriteWpeAudioBarShapeUv(body);
 
   // Desktop GLSL keyword mapping.
   if (stage === "vertex") {

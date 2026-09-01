@@ -4,7 +4,7 @@ import { evaluateProperty } from "./sceneIr.ts";
 import type { RuntimeProperty } from "./sceneIr";
 import type { RenderExecutionEvent, RenderPassAdapter, SceneRenderExecutor } from "./sceneRenderExecutor.ts";
 import type { RenderGraphIR, RenderPassIR, RenderResourceIR } from "./sceneRenderGraph.ts";
-import { createGraphRenderTarget } from "./sceneColorBoundary.ts";
+import { createGraphRenderTarget, wpeDisplayColorToLinear } from "./sceneColorBoundary.ts";
 import { harvestWpeCombos, processWpeShader, reconcileWpeVaryingAbi, resolveWpeComboRequirements, wpeActiveCodeReferencesIdentifier, WPE_SCENE_IMAGE_BLEND_FRAGMENT_SHADER } from "./sceneShaderProcess.ts";
 import type { WpeUniformBinding } from "./sceneShaderProcess.ts";
 import { evaluateWpeAudioConstant, silentSceneAudioFrame, wpeAudioSpectrum } from "./sceneAudioBridge.ts";
@@ -52,6 +52,22 @@ export function canReadProducedResourceAtPassOrder(
   consumerOrder: number,
 ): boolean {
   return producerOrder === undefined || producerOrder < consumerOrder;
+}
+
+/**
+ * Texture.clone() deliberately keeps the decoded image/Source while giving
+ * the clone independent UV state. SceneRuntime uses that contract for TEX
+ * autosize and sprite windows, whereas the graph's external resource still
+ * points at the original Texture. Treat those handles as the same source
+ * atlas without confusing a render-target result (which owns another Source)
+ * with the atlas.
+ */
+export function texturesShareImageSource(left: THREE.Texture | undefined, right: THREE.Texture | undefined): boolean {
+  if (!left || !right) return false;
+  if (left === right || left.source === right.source) return true;
+  const leftImage = left.image as unknown;
+  const rightImage = right.image as unknown;
+  return leftImage !== undefined && leftImage !== null && leftImage === rightImage;
 }
 
 /**
@@ -273,6 +289,13 @@ export function inferWpeNodeCount(constants: Readonly<Record<string, unknown>>):
 export type ResourceGraphBackendHost = {
   renderer: THREE.WebGLRenderer;
   designSize(): [number, number];
+  /** Wallpaper Engine's top-left, normalized screen-space pointer ABI. The
+   * previous sample is frame-stable so a multi-pass effect cannot consume a
+   * different delta in each pass. */
+  pointerPositionsNormalized?(): {
+    current: readonly [number, number];
+    previous: readonly [number, number];
+  };
   /** Absolute scene clock for engine uniforms (g_Time). */
   sceneTimeSeconds(): number;
   /** Player-owned analyser frame, adapted once by SceneAudioBridge. */
@@ -361,16 +384,21 @@ export function evaluatedLayerTintOpacity(
   fallbackColor: readonly [number, number, number],
   fallbackOpacity: number,
 ) {
-  if (material instanceof THREE.MeshBasicMaterial) return { color: material.color, opacity: material.opacity };
+  const linearTint = (color: THREE.Color) => {
+    const linear = wpeDisplayColorToLinear([color.r, color.g, color.b]);
+    return new THREE.Color(linear[0], linear[1], linear[2]);
+  };
+  if (material instanceof THREE.MeshBasicMaterial) return { color: linearTint(material.color), opacity: material.opacity };
   if (material instanceof THREE.ShaderMaterial) {
     const tint = material.uniforms.uTint?.value;
     const opacity = material.uniforms.uOpacity?.value;
     if (tint instanceof THREE.Color) {
-      return { color: tint, opacity: typeof opacity === "number" && Number.isFinite(opacity) ? opacity : fallbackOpacity };
+      return { color: linearTint(tint), opacity: typeof opacity === "number" && Number.isFinite(opacity) ? opacity : fallbackOpacity };
     }
   }
+  const linearFallback = wpeDisplayColorToLinear(fallbackColor);
   return {
-    color: new THREE.Color(fallbackColor[0], fallbackColor[1], fallbackColor[2]),
+    color: new THREE.Color(linearFallback[0], linearFallback[1], linearFallback[2]),
     opacity: fallbackOpacity,
   };
 }
@@ -407,8 +435,23 @@ const combosEnabled = (value: unknown) => value === true || (typeof value === "n
  * numeric fallback made `g_Alpha` zero, so any `RETAIN` overlay shader could
  * execute successfully yet blend exactly none of its generated pixels.
  */
-export function wpeEngineUniformFallback(name: string): number | undefined {
-  return name === "g_Alpha" ? 1 : undefined;
+export function wpeEngineUniformFallback(name: string): number | readonly number[] | undefined {
+  if (name === "g_Alpha") return 1;
+  // WPE exposes normalized pointer/parallax coordinates through the engine
+  // host.  A renderer without an interactive pointer starts those values at
+  // the neutral image centre; leaving WebGL's implicit zero here drives
+  // depth-parallax and cursor-space shaders toward the top-left extreme and
+  // can make their iterative UV maths produce an all-white/NaN surface.
+  if (name === "g_ParallaxPosition" || name === "g_PointerPosition" || name === "g_PointerPositionLast") {
+    return [0.5, 0.5];
+  }
+  return undefined;
+}
+
+/** Engine globals whose semantics still cannot be represented by this host. */
+export function wpeEngineUniformNeedsLiveHost(name: string): boolean {
+  void name;
+  return false;
 }
 
 /**
@@ -743,6 +786,32 @@ export function wpeLayerMvpAtPresent(
   return new THREE.Matrix4()
     .makeScale(1 / Math.max(scaleX, Number.EPSILON), 1 / Math.max(scaleY, Number.EPSILON), 1)
     .multiply(designMvp);
+}
+
+/**
+ * Build Wallpaper Engine's effect-texture projection from the exact
+ * design-space rectangle materialized by an image effect. Effect shaders draw
+ * a unit quad in [-1, 1], while g_PointerPosition is expressed in the final
+ * visible viewport. The centred cover transform therefore belongs in the
+ * matrix before inversion; omitting it makes cursor effects drift whenever
+ * the scene and player aspect ratios differ.
+ */
+export function wpeEffectTextureProjectionMatrix(
+  bounds: Readonly<{ left: number; right: number; bottom: number; top: number }>,
+  designSize: readonly [number, number],
+  presentUvScale: readonly [number, number] = [1, 1],
+): THREE.Matrix4 | undefined {
+  const width = bounds.right - bounds.left;
+  const height = bounds.top - bounds.bottom;
+  const [designWidth, designHeight] = designSize;
+  if (![bounds.left, bounds.right, bounds.bottom, bounds.top, designWidth, designHeight].every(Number.isFinite)
+    || width <= Number.EPSILON || height <= Number.EPSILON
+    || designWidth <= Number.EPSILON || designHeight <= Number.EPSILON) return undefined;
+  const localUnitToDesign = new THREE.Matrix4()
+    .makeTranslation((bounds.left + bounds.right) * 0.5, (bounds.bottom + bounds.top) * 0.5, 0)
+    .multiply(new THREE.Matrix4().makeScale(width * 0.5, height * 0.5, 1));
+  const designProjection = new THREE.Matrix4().makeOrthographic(0, designWidth, designHeight, 0, 0.1, 20_000);
+  return wpeLayerMvpAtPresent(designProjection.multiply(localUnitToDesign), presentUvScale);
 }
 
 function matrixTrace(matrix: THREE.Matrix4): { columnMajor: number[]; rows: number[][] } {
@@ -1168,7 +1237,7 @@ export class ResourceGraphBackend {
       // A direct atlas texture keeps the source material's TEXS transform.
       // An effect result is already node-local, so the original atlas crop
       // must not be applied a second time to its render target.
-      const usesSourceAtlas = sourceUniforms.uMap?.value === texture;
+      const usesSourceAtlas = texturesShareImageSource(sourceUniforms.uMap?.value as THREE.Texture | undefined, texture);
       const repeat = material.uniforms.uUvRepeat?.value as THREE.Vector2 | undefined;
       const offset = material.uniforms.uUvOffset?.value as THREE.Vector2 | undefined;
       if (usesSourceAtlas) {
@@ -1233,7 +1302,7 @@ export class ResourceGraphBackend {
       const sourceMap = sourceMaterial.uniforms.uMap?.value;
       const repeat = sourceMaterial.uniforms.uUvRepeat?.value;
       const offset = sourceMaterial.uniforms.uUvOffset?.value;
-      if (sourceMap === texture && repeat instanceof THREE.Vector2 && offset instanceof THREE.Vector2) {
+      if (texturesShareImageSource(sourceMap as THREE.Texture | undefined, texture) && repeat instanceof THREE.Vector2 && offset instanceof THREE.Vector2) {
         runtimeScale = repeat.clone();
         runtimeOffset = offset.clone();
       }
@@ -1310,6 +1379,43 @@ export class ResourceGraphBackend {
       if (bounds) return bounds;
     }
     return undefined;
+  }
+
+  /** Exact screen projection represented by an intermediate image-effect
+   * texture. Puppet passes already own an axis-aligned materialized raster;
+   * ordinary image effects derive the same unit-quad contract from the live
+   * layer geometry and world matrix. */
+  private effectTextureProjectionMatrix(pass: RenderPassIR): THREE.Matrix4 | undefined {
+    const puppetBounds = pass.nodeId && this.host.nodeIsPuppet?.(pass.nodeId)
+      ? this.puppetRasterAncestor(pass.inputs[0])
+      : undefined;
+    if (puppetBounds) {
+      return wpeEffectTextureProjectionMatrix(puppetBounds, this.host.designSize(), this.presentUvScale);
+    }
+    const sourceMesh = pass.nodeId ? this.host.nodeMesh(pass.nodeId) : undefined;
+    const position = sourceMesh?.geometry.getAttribute("position");
+    if (!sourceMesh || !position || position.count === 0) return undefined;
+    let left = Number.POSITIVE_INFINITY;
+    let right = Number.NEGATIVE_INFINITY;
+    let bottom = Number.POSITIVE_INFINITY;
+    let top = Number.NEGATIVE_INFINITY;
+    for (let index = 0; index < position.count; index += 1) {
+      left = Math.min(left, position.getX(index));
+      right = Math.max(right, position.getX(index));
+      bottom = Math.min(bottom, position.getY(index));
+      top = Math.max(top, position.getY(index));
+    }
+    if (![left, right, bottom, top].every(Number.isFinite) || right <= left || top <= bottom) return undefined;
+    sourceMesh.updateWorldMatrix(true, false);
+    this.designCamera.updateMatrixWorld();
+    const localUnitToLayer = new THREE.Matrix4()
+      .makeTranslation((left + right) * 0.5, (bottom + top) * 0.5, 0)
+      .multiply(new THREE.Matrix4().makeScale((right - left) * 0.5, (top - bottom) * 0.5, 1));
+    const designMvp = new THREE.Matrix4()
+      .multiplyMatrices(this.designCamera.projectionMatrix, this.designCamera.matrixWorldInverse)
+      .multiply(sourceMesh.matrixWorld)
+      .multiply(localUnitToLayer);
+    return wpeLayerMvpAtPresent(designMvp, this.presentUvScale);
   }
 
   private puppetCompositeMesh(nodeId: string): THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial> {
@@ -2481,7 +2587,27 @@ export class ResourceGraphBackend {
     fallback: "transparent" | "passthrough",
   ) {
     if (fallback === "passthrough" && inputChain) {
-      this.chainByResource.set(output, inputChain);
+      // A passthrough is still a materialised WPE ping-pong framebuffer.
+      // Publishing an alias to the previous transient target makes the
+      // executor believe that target dies with the input resource; its pool
+      // can then recycle the pixels while a later effect still resolves the
+      // alias.  The result depends on allocation order (a sparse foreground
+      // can suddenly sample an unrelated opaque background).  Copy into the
+      // declared SSA output so its lifetime is owned by `output`.
+      this.blitMaterial.uniforms.uMap.value = this.feedbackSafeSource(
+        inputChain.texture,
+        target,
+        `fallback:${output}`,
+      );
+      (this.blitMaterial.uniforms.uUvScale.value as THREE.Vector2).set(1, 1);
+      (this.blitMaterial.uniforms.uUvOffset.value as THREE.Vector2).set(0, 0);
+      this.drawFullscreen(this.blitMaterial, target, false);
+      this.chainByResource.set(output, {
+        texture: target.texture,
+        color: [...inputChain.color] as [number, number, number],
+        alpha: inputChain.alpha,
+      });
+      this.drawnResources.add(output);
       return;
     }
     const renderer = this.host.renderer;
@@ -2748,6 +2874,12 @@ export class ResourceGraphBackend {
   ): WpeExecutionResult {
     const program = this.wpeProgramByPass.get(pass.id);
     const bindings: WpeExecutionResult["bindings"] = { samplers: {}, uniforms: {}, materialScripts: {}, combos: { ...(program?.defines ?? {}) } };
+    const pointerPositions = this.host.pointerPositionsNormalized?.() ?? {
+      current: [0.5, 0.5] as const,
+      previous: [0.5, 0.5] as const,
+    };
+    let effectTextureProjection: THREE.Matrix4 | undefined;
+    let effectTextureProjectionResolved = false;
     // Resolution UV scales are meaningful only for this one shader draw.
     // Retaining an old slot's scale can corrupt a later permutation that does
     // not provide a scale for the same g_TextureN index.
@@ -2757,6 +2889,13 @@ export class ResourceGraphBackend {
       return {
         error: this.wpeProgramErrors.get(pass.id) ?? "shader-program-unavailable",
         ...(failedSampler ? { failedSampler } : {}),
+        bindings,
+      };
+    }
+    const unavailableEngineUniform = program.uniforms.find((uniform) => wpeEngineUniformNeedsLiveHost(uniform.name));
+    if (unavailableEngineUniform) {
+      return {
+        error: `engine-uniform-unavailable:${unavailableEngineUniform.name}`,
         bindings,
       };
     }
@@ -2868,6 +3007,35 @@ export class ResourceGraphBackend {
           destination.value = new THREE.Matrix4();
           bindings.uniforms[uniform.name] = "identity";
         }
+        continue;
+      }
+      if (uniform.name === "g_ParallaxPosition" || uniform.name === "g_PointerPosition" || uniform.name === "g_PointerPositionLast") {
+        // WPE exposes parallax as a normalized current-layer offset. Stock
+        // depth-parallax then applies its own authored scale/sensitivity, so
+        // multiplying the global scene amount here would attenuate it twice.
+        const source = uniform.name === "g_PointerPositionLast" ? pointerPositions.previous : pointerPositions.current;
+        const value: [number, number] = [
+          THREE.MathUtils.clamp(Number(source[0]), 0, 1),
+          THREE.MathUtils.clamp(Number(source[1]), 0, 1),
+        ];
+        destination.value = new THREE.Vector2(...value);
+        bindings.uniforms[uniform.name] = value;
+        continue;
+      }
+      if (uniform.name === "g_EffectTextureProjectionMatrix" || uniform.name === "g_EffectTextureProjectionMatrixInverse") {
+        if (!effectTextureProjectionResolved) {
+          effectTextureProjection = this.effectTextureProjectionMatrix(pass);
+          effectTextureProjectionResolved = true;
+        }
+        if (!effectTextureProjection) {
+          return { error: `engine-uniform-unavailable:${uniform.name}`, bindings };
+        }
+        const value = uniform.name.endsWith("Inverse")
+          ? effectTextureProjection.clone().invert()
+          : effectTextureProjection.clone();
+        destination.value = value;
+        bindings.uniforms[uniform.name] = uniform.name.endsWith("Inverse") ? "effect-texture-projection-inverse" : "effect-texture-projection";
+        bindings.uniforms[`${uniform.name}Trace`] = matrixTrace(value);
         continue;
       }
       if (uniform.name === "g_Time") {

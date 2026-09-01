@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 import net from "node:net";
 import path from "node:path";
 import { windowsWorkspaceCaptureCleanupScript, windowsWorkspaceCaptureProcessIdsScript } from "./sceneGraphCaptureProcesses.ts";
-import { parseUserPropertyAssignments, parseWallClockEpoch } from "./sceneGraphCaptureInputs.ts";
+import { parseUserPropertyAssignments, parseWallClockEpoch, pcm16WavSpectrum } from "./sceneGraphCaptureInputs.ts";
 
 type NativeCorpus = {
   profiles: Array<{
@@ -25,7 +25,7 @@ const value = (name: string) => {
 const values = (name: string) => args.flatMap((entry, index) => entry === name && args[index + 1] ? [args[index + 1]!] : []);
 const projectRoot = path.resolve(import.meta.dirname, "..");
 const requestedOutput = value("--out");
-if (!requestedOutput) throw new Error("Usage: npm run scene:graph:capture -- --out <absolute-directory> [--scene <corpus-id> | --directory <absolute-scene-directory>] [--audio-level <0..1>] [--audio-profile <flat|music>] [--user-property <name=value>] [--wall-clock <ISO>] [--timepoint <seconds>] [--dump-node <id>] [--dump-time <seconds>] [--timeout-ms <ms>]");
+if (!requestedOutput) throw new Error("Usage: npm run scene:graph:capture -- --out <absolute-directory> [--scene <corpus-id> | --directory <absolute-scene-directory>] [--audio-level <0..1>] [--audio-profile <flat|music> | --audio-wav <absolute-pcm16-wav>] [--pointer <normalized-x,normalized-y>] [--puppet-mode <full|atlas-only|pose-only>] [--user-property <name=value>] [--wall-clock <ISO>] [--timepoint <seconds>] [--dump-node <id>] [--dump-time <seconds>] [--timeout-ms <ms>]");
 const outputRoot = path.resolve(requestedOutput);
 if (!path.isAbsolute(requestedOutput)) throw new Error("--out must be an absolute directory");
 const protectedRoot = path.resolve(projectRoot, "tests", ".scene-acceptance");
@@ -104,6 +104,23 @@ const requestedAudioProfile = value("--audio-profile");
 if (requestedAudioProfile !== undefined && requestedAudioProfile !== "flat" && requestedAudioProfile !== "music") {
   throw new Error("--audio-profile must be flat or music");
 }
+const requestedAudioWav = value("--audio-wav");
+if (requestedAudioWav !== undefined && !path.isAbsolute(requestedAudioWav)) throw new Error("--audio-wav must be an absolute path");
+if (requestedAudioWav !== undefined && requestedAudioProfile !== undefined) throw new Error("--audio-wav and --audio-profile are mutually exclusive");
+const wavSpectrum = requestedAudioWav === undefined
+  ? undefined
+  : pcm16WavSpectrum(await readFile(path.resolve(requestedAudioWav)), audioLevel ?? 0.85);
+const requestedPointer = value("--pointer");
+const pointerFixture = requestedPointer === undefined
+  ? undefined
+  : requestedPointer.split(",").map((entry) => Number(entry.trim()));
+if (pointerFixture !== undefined && (pointerFixture.length !== 2 || pointerFixture.some((entry) => !Number.isFinite(entry) || entry < 0 || entry > 1))) {
+  throw new Error("--pointer must contain two finite normalized values in the range 0..1, for example 0.5,0.5");
+}
+const requestedPuppetMode = value("--puppet-mode");
+if (requestedPuppetMode !== undefined && requestedPuppetMode !== "full" && requestedPuppetMode !== "atlas-only" && requestedPuppetMode !== "pose-only") {
+  throw new Error("--puppet-mode must be full, atlas-only, or pose-only");
+}
 const userPropertyOverrides = parseUserPropertyAssignments(values("--user-property"));
 const requestedWallClock = value("--wall-clock");
 const wallClockOverride = requestedWallClock === undefined ? undefined : parseWallClockEpoch(requestedWallClock);
@@ -115,9 +132,13 @@ const options = {
   dumpPasses: dumpNodeIds.length > 0,
   dumpNodeIds,
   dumpPassTimes: dumpPassTimes.length > 0 ? dumpPassTimes : undefined,
-  audioFixture: audioLevel === undefined && requestedAudioProfile === undefined
-    ? undefined
-    : { level: audioLevel ?? (requestedAudioProfile === "music" ? 0.85 : 0.5), profile: requestedAudioProfile ?? "flat" },
+  audioFixture: wavSpectrum !== undefined
+    ? { level: audioLevel ?? 0.85, profile: "wav" as const, spectrum: wavSpectrum, source: path.basename(requestedAudioWav!) }
+    : audioLevel === undefined && requestedAudioProfile === undefined
+      ? undefined
+      : { level: audioLevel ?? (requestedAudioProfile === "music" ? 0.85 : 0.5), profile: requestedAudioProfile ?? "flat" },
+  pointerFixture: pointerFixture as [number, number] | undefined,
+  puppetPlaybackMode: requestedPuppetMode as "full" | "atlas-only" | "pose-only" | undefined,
   userPropertyOverrides,
   wallClockBySceneId: Object.fromEntries(scenes.map((scene) => [
     scene.sceneId,

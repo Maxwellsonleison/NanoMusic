@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { integrateParticleAngularVelocity, particleAlphaChangeMultiplier, particleRandomTrace, particleRefractionUvScale, particleSeedForId, particleTurbulenceVelocityDelta, sampleSphereRandomOffset } from "../src/lib/scene/sceneRuntime.ts";
+import { integrateParticleAngularVelocity, particleAlphaChangeMultiplier, particleAlphaFadeMultiplier, particleColorChangeMultiplier, particleEventFollowDelta, particleMapSequenceAroundControlPoint, particleMapSequenceBetweenControlPoints, particleRandomTrace, particleRefractionUvScale, particleSeedForId, particleTurbulenceVelocityDelta, particleVortexVelocityDelta, sampleSphereRandomOffset } from "../src/lib/scene/sceneRuntime.ts";
 import { GRAPH_BACKEND_PASS_KINDS } from "../src/lib/scene/sceneGraphBackend.ts";
 
 test("particle refraction converts the local point footprint to screen UV", () => {
@@ -19,6 +19,55 @@ test("particle systems use a stable per-node random trace after reset", () => {
   assert.notEqual(particleSeedForId("rain-42"), particleSeedForId("rain-43"));
   assert.deepEqual(particleRandomTrace("rain-42", 6), particleRandomTrace("rain-42", 6));
   assert.notDeepEqual(particleRandomTrace("rain-42", 6), particleRandomTrace("rain-43", 6));
+});
+
+test("event-follow children inherit the selected parent particle displacement", () => {
+  assert.deepEqual(particleEventFollowDelta([20, -15, 3], [8, -10, 1]), [12, -5, 2]);
+  assert.deepEqual(particleEventFollowDelta([Number.NaN, 4, 5], [1, Number.POSITIVE_INFINITY, 2]), [0, 0, 3]);
+});
+
+test("map-sequence initializer distributes births around a control point and rotates its speed", () => {
+  const mapped = particleMapSequenceAroundControlPoint(
+    [1, 0, 0],
+    [1, 2, 3],
+    [0, 0, 0],
+    1,
+    {
+      controlPoint: 0,
+      count: 4,
+      bounds: [0, 1],
+      axis: [0, 0, 1],
+      speed: [[0, 100, 0], [0, 100, 0]],
+    },
+    () => 0.5,
+  );
+  assert.ok(Math.abs(mapped.position[0] - 1) < 1e-9);
+  assert.ok(Math.abs(mapped.position[1]) < 1e-9);
+  assert.ok(Math.abs(mapped.position[2]) < 1e-9);
+  assert.ok(Math.abs(mapped.velocity[0] - 101) < 1e-9);
+  assert.ok(Math.abs(mapped.velocity[1] - 2) < 1e-9);
+  assert.ok(Math.abs(mapped.velocity[2] - 3) < 1e-9);
+});
+
+test("map-sequence initializer distributes births between control points with mirror limits", () => {
+  const config = { controlPointStart: 0, controlPointEnd: 1, count: 3, limitBehavior: "mirror" as const };
+  assert.deepEqual(particleMapSequenceBetweenControlPoints([2, 3, 4], [0, 0, 0], [0, 10, 0], 0, config), [2, 0, 4]);
+  assert.deepEqual(particleMapSequenceBetweenControlPoints([2, 3, 4], [0, 0, 0], [0, 10, 0], 1, config), [2, 5, 4]);
+  assert.deepEqual(particleMapSequenceBetweenControlPoints([2, 3, 4], [0, 0, 0], [0, 10, 0], 2, config), [2, 10, 4]);
+  assert.deepEqual(particleMapSequenceBetweenControlPoints([2, 3, 4], [0, 0, 0], [0, 10, 0], 3, config), [2, 5, 4]);
+});
+
+test("vortex adds bounded tangential velocity around its control point", () => {
+  const vortex = {
+    controlPoint: 0, flags: 0, axis: [0, 0, 1] as [number, number, number], offset: [0, 0, 0] as [number, number, number],
+    distanceInner: 500, distanceOuter: 650, speedInner: 100, speedOuter: 0, centerForce: 1,
+    ringRadius: 300, ringWidth: 50, ringPullDistance: 50, ringPullForce: 10,
+  };
+  const delta = particleVortexVelocityDelta([10, 0, 0], [0, 0, 0], vortex, 0.1);
+  assert.ok(Math.abs(delta[0]) < 1e-9);
+  assert.ok(Math.abs(delta[1] + 10) < 1e-9);
+  assert.ok(Math.abs(delta[2]) < 1e-9);
+  assert.deepEqual(particleVortexVelocityDelta([10, 0, 0], [0, 0, 0], vortex, 0.1, 0), [0, 0, 0]);
 });
 
 test("sphere random emits a bounded three-dimensional ellipsoid instead of an XY ring", () => {
@@ -40,6 +89,28 @@ test("particle angular movement is opt-in and remains damped", () => {
   assert.ok(integrateParticleAngularVelocity(3, 0, 2, 1) < 2);
   assert.equal(particleAlphaChangeMultiplier(-1, 2), 0);
   assert.equal(particleAlphaChangeMultiplier(0.5, 2), 2);
+});
+
+test("evaluates WPE alpha curves against normalized particle lifetime", () => {
+  const change = { startTime: 0, endTime: 0.8, startValue: 1, endValue: 0 };
+  assert.equal(particleAlphaChangeMultiplier(change, 0, 10), 1);
+  assert.equal(particleAlphaChangeMultiplier(change, 4, 10), 0.5);
+  assert.equal(particleAlphaChangeMultiplier(change, 8, 10), 0);
+  assert.equal(particleAlphaFadeMultiplier(0.2, 0.8, 1, 10), 0.5);
+  assert.equal(particleAlphaFadeMultiplier(0.2, 0.8, 5, 10), 1);
+  assert.ok(Math.abs(particleAlphaFadeMultiplier(0.2, 0.8, 9, 10) - 0.5) < 1e-12);
+});
+
+test("evaluates WPE colorchange as a normalized multiplier of the initializer color", () => {
+  const change = {
+    startTime: 0.2,
+    endTime: 0.8,
+    startValue: [1, 0.5, 0.25] as [number, number, number],
+    endValue: [0.25, 0.75, 1] as [number, number, number],
+  };
+  assert.deepEqual(particleColorChangeMultiplier(change, 0, 10), [1, 0.5, 0.25]);
+  for (const value of particleColorChangeMultiplier(change, 5, 10)) assert.ok(Math.abs(value - 0.625) < 1e-12);
+  assert.deepEqual(particleColorChangeMultiplier(change, 10, 10), [0.25, 0.75, 1]);
 });
 
 test("operator turbulence is deterministic, masked, and bounded", () => {

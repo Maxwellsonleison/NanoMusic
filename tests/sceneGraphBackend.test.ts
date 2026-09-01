@@ -1,13 +1,29 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { canReadProducedResourceAtPassOrder, criticalPassCoverage, packWpeFlowSamplerPixels, packWpeRgSamplerPixels } from "../src/lib/scene/sceneGraphBackend.ts";
+import * as THREE from "three";
+
+import { canReadProducedResourceAtPassOrder, criticalPassCoverage, packWpeFlowSamplerPixels, packWpeRgSamplerPixels, texturesShareImageSource } from "../src/lib/scene/sceneGraphBackend.ts";
 
 test("identity fallback never resolves a resource from the current or a future producer", () => {
   assert.equal(canReadProducedResourceAtPassOrder(3, 4), true);
   assert.equal(canReadProducedResourceAtPassOrder(4, 4), false);
   assert.equal(canReadProducedResourceAtPassOrder(5, 4), false);
   assert.equal(canReadProducedResourceAtPassOrder(undefined, 4), true);
+});
+
+test("recognizes an autosize texture clone as the graph's source atlas", () => {
+  const atlas = new THREE.Texture({ width: 4096, height: 4096 });
+  const autosizeClone = atlas.clone();
+  autosizeClone.repeat.set(3840 / 4096, 2160 / 4096);
+  const effectTarget = new THREE.WebGLRenderTarget(1536, 864);
+
+  assert.equal(texturesShareImageSource(autosizeClone, atlas), true);
+  assert.equal(texturesShareImageSource(autosizeClone, effectTarget.texture), false);
+
+  atlas.dispose();
+  autosizeClone.dispose();
+  effectTarget.dispose();
 });
 
 test("critical coverage does not count author-disabled passes as renderer failures", () => {

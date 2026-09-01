@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { evaluateIrisOffset, evaluateProperty, evaluateSceneCameraShake, evaluateSceneParticleEnvironment, evaluateScrollUv, evaluateSpriteSequenceFrame, isBuiltinEffectEnabled, parseSceneIr, partitionLocalShakeEffects, segmentOrderedLayerEffects, summarizeParticleCapabilities } from "../src/lib/scene/sceneIr.ts";
+import { evaluateIrisOffset, evaluateProperty, evaluateSceneCameraShake, evaluateSceneParticleEnvironment, evaluateScrollUv, evaluateSpriteSequenceFrame, isBuiltinEffectEnabled, parseSceneIr, partitionLocalShakeEffects, segmentOrderedLayerEffects, summarizeParticleCapabilities, wallpaperLayerHitOrder, wallpaperLayerPaintOrder } from "../src/lib/scene/sceneIr.ts";
 import { compileRenderGraph } from "../src/lib/scene/sceneRenderGraph.ts";
 
 const manifest = {
@@ -17,6 +17,12 @@ const manifest = {
   },
 } as never;
 
+test("Wallpaper Engine layer arrays paint in authored order and hit-test from the visual top", () => {
+  const layers = [{ id: "back", zIndex: 0 }, { id: "middle", zIndex: 1 }, { id: "front", zIndex: 2 }];
+  assert.deepEqual([...layers].sort(wallpaperLayerPaintOrder).map(({ id }) => id), ["back", "middle", "front"]);
+  assert.deepEqual([...layers].sort(wallpaperLayerHitOrder).map(({ id }) => id), ["front", "middle", "back"]);
+});
+
 test("parses Wallpaper Engine string vectors and resolves the base texture", () => {
   const ir = parseSceneIr({
     general: { orthogonalprojection: { width: 8192, height: 4096 } },
@@ -27,6 +33,38 @@ test("parses Wallpaper Engine string vectors and resolves the base texture", () 
   if (node.kind !== "image") return;
   assert.deepEqual(node.position, { kind: "constant", value: [4096, 2048, 0] });
   assert.equal(node.textureId, "materials/bg.tex");
+});
+
+test("does not report an effect fallback for a base-only image with no authored effects", () => {
+  const baseOnlyManifest = {
+    dependencies: {
+      nodes: [{ id: "logo", materials: ["materials/logo.json"], effects: [], compatibility: "base-layer-only" }],
+      materials: [{
+        path: "materials/logo.json",
+        blendMode: "translucent",
+        textures: [{ path: "materials/logo.tex", slot: "pass0[0]" }],
+        shaders: [],
+        referencedByNodes: ["logo"],
+      }],
+    },
+  } as never;
+  const ir = parseSceneIr({ objects: [{ id: "logo", image: "models/logo.json", size: "64 64", effects: [] }] }, baseOnlyManifest);
+  assert.equal(ir.nodes[0]?.kind, "image");
+  assert.equal(ir.diagnostics.some((diagnostic) => diagnostic.code === "NodeEffectFallback"), false);
+});
+
+test("keeps an extent-less solid SceneScript controller out of visual unsupported diagnostics", () => {
+  const ir = parseSceneIr({
+    objects: [{ id: 752, name: "global", solid: true, visible: { value: true, script: "export function update() { return true; }" } }],
+  });
+  assert.deepEqual(ir.nodes[0], {
+    kind: "unsupported",
+    id: "752",
+    name: "global",
+    sourceType: "script-host",
+    reason: "Non-visual SceneScript host; handled by the script runtime.",
+  });
+  assert.equal(ir.diagnostics.some((diagnostic) => diagnostic.code === "NodeTypeUnsupported"), false);
 });
 
 test("preserves general gravity and enabled wind as bounded particle forces", () => {
@@ -1304,7 +1342,7 @@ test("maps an Iris layer effect to a bounded R8 mask displacement", () => {
   assert.ok(offset.every((value) => Number.isFinite(value) && Math.abs(value) < 0.01));
 });
 
-test("maps noise-only Iris Movement+ with multiplied scale and rejects pointer modes", () => {
+test("maps noise-only Iris Movement+ while cursor mode remains on the exact Graph shader path", () => {
   const ir = parseSceneIr({
     objects: [{
       id: 16,
@@ -1335,7 +1373,7 @@ test("maps noise-only Iris Movement+ with multiplied scale and rejects pointer m
     phase: -0.31,
     maskTextureId: "materials/masks/iris_movement___mask_bc79a2d7.tex",
   }]);
-  assert.ok(ir.diagnostics.some((item) => item.code === "IrisMovementModeUnsupported"));
+  assert.equal(ir.diagnostics.some((item) => item.code === "IrisMovementModeUnsupported"), false);
 });
 
 test("maps bounded single-wave WaterWaves and rejects advanced combo modes", () => {
@@ -1569,7 +1607,11 @@ test("maps bounded advanced particle operators and a BoxRandom emitter", () => {
         { name: "oscillatealpha", frequencymin: 2, frequencymax: 15, scalemin: 0.5, scalemax: 0.8 },
         { name: "oscillatesize", frequencymin: 10, frequencymax: 25 },
         { name: "sizechange" },
-        { name: "controlpointattract", origin: "0 0 0", scale: -2000, threshold: 1000 },
+        { name: "controlpointattract", controlpoint: 1, origin: "0 0 0", scale: -2000, threshold: 1000 },
+      ],
+      controlpoint: [
+        { id: 0, flags: 0, offset: "1 2 3" },
+        { id: 1, flags: 3, offset: "4 5 6" },
       ],
       renderer: [{ name: "sprite" }],
       maxcount: 500,
@@ -1589,7 +1631,11 @@ test("maps bounded advanced particle operators and a BoxRandom emitter", () => {
   assert.deepEqual(node.preset.turbulence, { speed: [35, 100], scale: 0.5, offset: 3 });
   assert.equal(node.preset.sizeOverLife, true);
   assert.equal(node.preset.fadeOutTime, 0.9);
-  assert.deepEqual(node.preset.attractor, { origin: [0, 0, 0], scale: -2000, threshold: 1000 });
+  assert.deepEqual(node.preset.controlPoints, [
+    { offset: [1, 2, 3], linkMouse: false, worldSpace: false },
+    { offset: [4, 5, 6], linkMouse: true, worldSpace: true },
+  ]);
+  assert.deepEqual(node.preset.attractor, { controlPoint: 1, origin: [0, 0, 0], scale: -2000, threshold: 1000 });
   assert.deepEqual(node.preset.hsvColor, { hue: [0.4, 0.9], saturation: [0.8, 1], value: [1, 1] });
 });
 
@@ -2064,6 +2110,68 @@ test("maps RopeTrail to an explicit bounded SpriteTrail approximation", () => {
   assert.equal(node.fallbackShape, "soft-trail");
 });
 
+test("maps the native rope alias and control-point ring initializer without dropping the system", () => {
+  const path = "particles/presets/cursor-petals.json";
+  const ir = parseSceneIr({ objects: [{ id: 349, particle: path }] }, manifest, {
+    [path]: {
+      controlpoint: [{ id: 0, flags: 1, offset: "0 0 0" }],
+      emitter: [{ name: "sphererandom", rate: 100, distancemin: 1, distancemax: 1, speedmin: 0, speedmax: 20 }],
+      initializer: [
+        { name: "lifetimerandom", min: 1, max: 2.25 },
+        { name: "mapsequencearoundcontrolpoint", controlpoint: 0, count: 5, bounds: "0 1", speedmin: "0 100 0", speedmax: "0 100 0" },
+      ],
+      operator: [{ name: "movement" }],
+      renderer: [{ name: "rope" }],
+      maxcount: 128,
+    },
+  });
+  const node = ir.nodes[0];
+  assert.equal(node.kind, "particle");
+  if (node.kind !== "particle") return;
+  assert.deepEqual(node.preset.renderer, { kind: "sprite-trail", length: 0.05, minLength: 0, maxLength: 10 });
+  assert.equal(node.preset.emitterControlPoint, 0);
+  assert.deepEqual(node.preset.emitterSpeed, [0, 20]);
+  assert.deepEqual(node.preset.velocity, [[0, 0, 0], [0, 0, 0]]);
+  assert.deepEqual(node.preset.mapSequenceAroundControlPoint, {
+    controlPoint: 0,
+    count: 5,
+    bounds: [0, 1],
+    axis: [0, 0, 1],
+    speed: [[0, 100, 0], [0, 100, 0]],
+  });
+  assert.ok(node.preset.capability.approximatedOperators.includes("renderer:rope"));
+  assert.equal(node.preset.capability.unsupportedModules.includes("initializer:mapsequencearoundcontrolpoint"), false);
+  assert.equal(node.fallbackShape, "soft-trail");
+});
+
+test("maps DNA-style birth sequences between control points", () => {
+  const path = "particles/presets/dna.json";
+  const ir = parseSceneIr({ objects: [{ id: 98, particle: path }] }, manifest, {
+    [path]: {
+      controlpoint: [
+        { id: 0, offset: "0 0 0" },
+        { id: 1, offset: "0 500 0" },
+      ],
+      emitter: [{ name: "sphererandom", rate: 32, directions: "1 0 1", distancemin: 32, distancemax: 32 }],
+      initializer: [
+        { name: "mapsequencearoundcontrolpoint", axis: "0 1 0", count: 2.2 },
+        { name: "mapsequencebetweencontrolpoints", count: 64, limitbehavior: "mirror" },
+      ],
+      renderer: [{ name: "sprite" }],
+    },
+  });
+  const node = ir.nodes[0];
+  assert.equal(node.kind, "particle");
+  if (node.kind !== "particle") return;
+  assert.deepEqual(node.preset.mapSequenceBetweenControlPoints, {
+    controlPointStart: 0,
+    controlPointEnd: 1,
+    count: 64,
+    limitBehavior: "mirror",
+  });
+  assert.equal(node.preset.capability.unsupportedModules.includes("initializer:mapsequencebetweencontrolpoints"), false);
+});
+
 test("maps a bounded SpriteTrail and approximates an explicit velocity remap", () => {
   const path = "particles/presets/rain_screen_4k.json";
   const fastPath = "particles/presets/rain_fast.json";
@@ -2124,7 +2232,7 @@ test("maps a bounded SpriteTrail and approximates an explicit velocity remap", (
   assert.ok(ir.diagnostics.some((item) => item.code === "ParticleEventFollowApproximated"));
 });
 
-test("maps eventspawn particle children to a bounded lifecycle burst", () => {
+test("maps eventspawn particle children to a bounded birth event", () => {
   const parentPath = "particles/presets/splash.json";
   const childPath = "particles/presets/splash_drops.json";
   const ir = parseSceneIr({ objects: [{
@@ -2142,7 +2250,7 @@ test("maps eventspawn particle children to a bounded lifecycle burst", () => {
       maxcount: 16,
     },
     [childPath]: {
-      emitter: [{ name: "sphererandom", rate: 1 }],
+      emitter: [{ name: "sphererandom", rate: 0, instantaneous: 3 }],
       initializer: [{ name: "lifetimerandom", min: 0.1, max: 1 }],
       operator: [{ name: "movement" }],
       renderer: [{ name: "sprite" }],
@@ -2153,6 +2261,8 @@ test("maps eventspawn particle children to a bounded lifecycle burst", () => {
   assert.equal(child?.kind, "particle");
   if (child?.kind !== "particle") return;
   assert.equal(child.spawnMode, "event-spawn");
+  assert.equal(child.preset.rate, 0);
+  assert.equal(child.preset.instantaneous, 3);
   assert.deepEqual(child.eventSpawn, { probability: 0.25, sizeScale: 0.2 });
   assert.deepEqual(child.instanceOverride, {
     alpha: 0.5,
@@ -2165,6 +2275,35 @@ test("maps eventspawn particle children to a bounded lifecycle burst", () => {
   });
   assert.ok(ir.diagnostics.some((item) => item.code === "ParticleEventSpawnMapped"));
   assert.ok(!ir.diagnostics.some((item) => item.code === "ParticleChildRelationUnsupported"));
+});
+
+test("maps eventdeath separately from eventspawn and preserves particle worldspace", () => {
+  const parentPath = "particles/presets/rocket.json";
+  const childPath = "particles/presets/explosion.json";
+  const ir = parseSceneIr({ objects: [{ id: 365, name: "Rocket", particle: parentPath }] }, manifest, {
+    [parentPath]: {
+      children: [{ name: childPath, type: "eventdeath", probability: 0.75, scale: "0.5 0.25 1" }],
+      emitter: [{ name: "sphererandom", rate: 2 }],
+      initializer: [{ name: "lifetimerandom", min: 1, max: 1 }],
+      operator: [{ name: "movement" }],
+      renderer: [{ name: "sprite" }],
+    },
+    [childPath]: {
+      flags: 1,
+      emitter: [{ name: "sphererandom", rate: 1 }],
+      initializer: [{ name: "lifetimerandom", min: 0.5, max: 0.5 }],
+      operator: [{ name: "movement" }],
+      renderer: [{ name: "sprite" }],
+    },
+  });
+  const child = ir.nodes.find((node) => node.kind === "particle" && node.parentId === "365");
+  assert.equal(child?.kind, "particle");
+  if (child?.kind !== "particle") return;
+  assert.equal(child.spawnMode, "event-death");
+  assert.equal(child.preset.worldSpace, true);
+  assert.deepEqual(child.eventSpawn, { probability: 0.75, sizeScale: Math.sqrt(0.5 * 0.25) });
+  assert.ok(ir.diagnostics.some((item) => item.code === "ParticleEventDeathMapped"));
+  assert.ok(!ir.diagnostics.some((item) => item.code === "ParticleEventSpawnMapped"));
 });
 
 test("stops cyclic particle child graphs", () => {
@@ -2198,6 +2337,21 @@ test("maps a structurally complete implicit-renderer particle to the engine defa
   assert.equal(ir.nodes[0].preset.renderer.kind, "sprite");
   assert.equal(ir.nodes[0].preset.rendererSource, "engine-default");
   assert.ok(ir.diagnostics.some((item) => item.code === "ParticleDefaultSpriteRendererMapped"));
+});
+
+test("uses Wallpaper Engine parser defaults for a fieldless SpriteTrail renderer", () => {
+  const path = "particles/presets/default-trail.json";
+  const ir = parseSceneIr({ objects: [{ id: 447, name: "Default trail", particle: path }] }, manifest, {
+    [path]: {
+      emitter: [{ name: "sphererandom", rate: 2 }],
+      initializer: [{ name: "lifetimerandom", min: 1, max: 2 }],
+      operator: [{ name: "movement" }],
+      renderer: [{ name: "spritetrail" }],
+    },
+  });
+  assert.equal(ir.nodes[0]?.kind, "particle");
+  if (ir.nodes[0]?.kind !== "particle") return;
+  assert.deepEqual(ir.nodes[0].preset.renderer, { kind: "sprite-trail", length: 0.05, minLength: 0, maxLength: 10 });
 });
 
 test("keeps an empty-renderer particle parent as a child-system controller", () => {
@@ -2235,7 +2389,8 @@ test("records explicit particle module support and bounded operator semantics", 
         { name: "movement" },
         { name: "angularmovement", force: "0 0 -1", drag: 2 },
         { name: "turbulence", speedmin: 25, speedmax: 50, scale: 0.005, timescale: 5, mask: "1 0 0" },
-        { name: "alphachange", rate: -0.25 },
+        { name: "vortex", flags: 1, axis: "0 0 1", distanceinner: 32, distanceouter: 128, speedinner: 128, audioprocessingmode: 3, audioprocessingbounds: "0.5 1" },
+        { name: "alphachange", starttime: 0.2, endtime: 0.8, startvalue: 1, endvalue: 0 },
         { name: "futureoperator" },
       ],
       renderer: [{ name: "sprite" }],
@@ -2247,8 +2402,24 @@ test("records explicit particle module support and bounded operator semantics", 
   assert.deepEqual(node.preset.angularMotion, { force: -1, drag: 2 });
   assert.deepEqual(node.preset.emitterDirections, [1, 0.4, 0]);
   assert.deepEqual(node.preset.velocityTurbulence?.mask, [1, 0, 0]);
-  assert.deepEqual(node.preset.alphaChange, { rate: -0.25 });
-  assert.deepEqual(node.preset.capability.approximatedOperators, ["turbulence"]);
+  assert.deepEqual(node.preset.vortex, {
+    controlPoint: 0,
+    flags: 1,
+    axis: [0, 0, 1],
+    offset: [0, 0, 0],
+    distanceInner: 32,
+    distanceOuter: 128,
+    speedInner: 128,
+    speedOuter: 0,
+    centerForce: 1,
+    ringRadius: 300,
+    ringWidth: 50,
+    ringPullDistance: 50,
+    ringPullForce: 10,
+    audio: { mode: 3, bounds: [0.5, 1], frequency: [0, 1] },
+  });
+  assert.deepEqual(node.preset.alphaChange, { startTime: 0.2, endTime: 0.8, startValue: 1, endValue: 0 });
+  assert.deepEqual(node.preset.capability.approximatedOperators, ["turbulence", "vortex"]);
   assert.deepEqual(node.preset.capability.unsupportedModules, ["operator:futureoperator"]);
   assert.deepEqual(summarizeParticleCapabilities(ir)[0]?.unsupportedModules, ["operator:futureoperator"]);
 });

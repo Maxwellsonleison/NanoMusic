@@ -57,6 +57,29 @@ test("permits only finite scalar updates for authored effect-pass constants", ()
   assert.match(batch.rejected[1].reason, /not writable/);
 });
 
+test("permits bounded particle instance rate writes without opening arbitrary rate fields", () => {
+  const inventory = scanSceneScriptInventory({ objects: [{
+    id: "stars",
+    instanceoverride: {
+      rate: { value: 1, script: "export function update() { return 2; }" },
+    },
+    rate: { value: 1, script: "export function update() { return 3; }" },
+  }] });
+  const particleRate = inventory.bindings.find((binding) => binding.bindingPath === "instanceoverride.rate");
+  const arbitraryRate = inventory.bindings.find((binding) => binding.bindingPath === "rate");
+  assert.ok(particleRate && arbitraryRate);
+
+  const batch = validateSceneScriptMutations(inventory, [
+    { bindingId: particleRate.id, value: 2 },
+    { bindingId: particleRate.id, value: Number.POSITIVE_INFINITY },
+    { bindingId: arbitraryRate.id, value: 3 },
+  ]);
+  assert.deepEqual(batch.accepted.map((mutation) => mutation.value), [2]);
+  assert.equal(batch.rejected.length, 2);
+  assert.match(batch.rejected[0].reason, /bounded finite number/);
+  assert.match(batch.rejected[1].reason, /not writable/);
+});
+
 test("builds a bounded NanoMusic media snapshot for the future SceneScript host adapter", () => {
   const snapshot = createSceneScriptMediaSnapshot({
     title: "Track",

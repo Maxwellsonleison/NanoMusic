@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import test from "node:test";
 
-import { harvestWpeCombos, processWpeShader, reconcileWpeVaryingAbi, resolveWpeComboRequirements, stripGlslComments, WPE_ENGINE_HEADERS, wpeActiveCodeReferencesIdentifier, wpeSamplerBindings } from "../src/lib/scene/sceneShaderProcess.ts";
+import { harvestWpeCombos, processWpeShader, reconcileWpeVaryingAbi, resolveWpeComboRequirements, rewriteWpeAudioBarShapeUv, stripGlslComments, WPE_ENGINE_HEADERS, wpeActiveCodeReferencesIdentifier, wpeSamplerBindings } from "../src/lib/scene/sceneShaderProcess.ts";
 
 const FIXTURES_ROOT = path.resolve("tests/.scene-fixtures");
 const FIXTURE_INDEX = JSON.parse(fs.readFileSync(path.join(FIXTURES_ROOT, "index.json"), "utf8")) as {
@@ -185,6 +185,16 @@ test("strict WebGL2 rewrite removes legacy reserved identifiers and coercions", 
   assert.match(audioBars.source, /#define M_PI /);
 });
 
+test("Simple Audio Bars evaluates generated shapes in WPE's top-left UV domain", () => {
+  const authored = readFixtureShader("3351179520", "workshop/2084198056/effects/Simple_Audio_Bars.frag");
+  const rewritten = rewriteWpeAudioBarShapeUv(authored);
+  assert.match(rewritten, /vec2 shapeCoord = vec2\(v_TexCoord\.x, 1\.0 - v_TexCoord\.y\);/);
+  assert.match(rewritten, /vec2 shapeCoord = vec2\(v_TexCoord\.x, 1\.0 - v_TexCoord\.y\)\.yx;/);
+  assert.match(rewritten, /vec2 circleCoord = \(vec2\(v_TexCoord\.x, 1\.0 - v_TexCoord\.y\) - 0\.5\) \* 2\.0;/);
+  assert.match(rewritten, /texSample2D\(g_Texture0, v_TexCoord\)/, "the previous scene image must not be vertically mirrored");
+  assert.equal(rewriteWpeAudioBarShapeUv("vec2 shapeCoord = v_TexCoord;"), "vec2 shapeCoord = v_TexCoord;", "partial name matches are not enough to opt in");
+});
+
 test("material combos override [COMBO] metadata defaults", () => {
   const source = readFixtureShader("3351179520", "effects/localcontrast_gaussian.vert");
   const processed = processWpeShader(source, { stage: "vertex", combos: { KERNEL: 2, VERTICAL: 1 } });
@@ -307,9 +317,21 @@ test("integer literal before a builtin call is floated (2 * abs(x) -> 2.0 * abs(
 });
 
 test("float declaration initializers are floated (float mask = 1; -> 1.0)", () => {
-  const source = `void main() {\n  float mask = 1;\n  int count = 1;\n  gl_FragColor = vec4(mask);\n}\n`;
+  const source = `
+vec2 depthOffset(vec2 uv) {
+  float numLayers = 24;
+  return uv / numLayers;
+}
+void main() {
+  float mask = 1;
+  int count = 1;
+  gl_FragColor = vec4(depthOffset(vec2(mask)), 0.0, 1.0);
+}
+`;
   const processed = processWpeShader(source, { stage: "fragment" });
   assert.match(processed.source, /float mask = 1\.0;/);
+  assert.match(processed.source, /float numLayers = 24\.0;/);
+  assert.doesNotMatch(processed.source, /float numLayers = vec2\(/);
   assert.match(processed.source, /int count = 1;/, "int declarations stay integers");
 });
 

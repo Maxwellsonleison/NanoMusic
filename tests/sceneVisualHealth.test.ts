@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { analyzeSceneVisualHealth, classifySceneCompatibility } from "../src/lib/scene/acceptanceCapture.ts";
+import { analyzeSceneVisualHealth, classifySceneCompatibility, unresolvedCompatibilityDiagnostics } from "../src/lib/scene/acceptanceCapture.ts";
 
 function frame(width: number, height: number, pixel: (index: number) => [number, number, number, number]) {
   const pixels = new Uint8Array(width * height * 4);
@@ -52,10 +52,11 @@ test("compatibility summary distinguishes clean, degraded, and unsupported captu
     backendAccepted: true,
     visual: healthy,
     effectFailureCount: 2,
+    unresolvedDiagnosticCount: 3,
     criticalCoverage: 0.97,
   }), {
     status: "bounded-degradation",
-    reasons: ["effect-failures:2", "critical-coverage:0.97"],
+    reasons: ["effect-failures:2", "unresolved-diagnostics:3", "critical-coverage:0.97"],
   });
   assert.deepEqual(classifySceneCompatibility({
     backendAccepted: true,
@@ -65,4 +66,18 @@ test("compatibility summary distinguishes clean, degraded, and unsupported captu
     status: "unsupported",
     reasons: ["visual-health:flat-color", "unsupported-passes:3"],
   });
+});
+
+test("known fallback and isolation diagnostics require Native verification", () => {
+  assert.deepEqual(unresolvedCompatibilityDiagnostics([
+    { code: "BuiltinEffectMapped", severity: "warning" },
+    { code: "LayerAnimationPipelineFailed", severity: "warning", nodeId: "22" },
+    { code: "RenderGraphOptionalEffectIsolated", severity: "warning", nodeId: "16" },
+    { code: "ParticleTextureChannelFallback", severity: "warning" },
+    { code: "SceneScriptRuntimeDegraded", severity: "warning" },
+  ]).map((diagnostic) => diagnostic.code), [
+    "LayerAnimationPipelineFailed",
+    "RenderGraphOptionalEffectIsolated",
+    "SceneScriptRuntimeDegraded",
+  ]);
 });

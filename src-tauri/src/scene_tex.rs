@@ -15,7 +15,7 @@ const MAX_TEXTURE_ANIMATION_DURATION: f32 = 3_600.0;
 // Alpha-grid inference is part of the manifest contract. Bump this whenever
 // its acceptance rules change so existing scene manifests are rebuilt instead
 // of retaining stale "single sprite" descriptors.
-pub const DECODER_SCHEMA_VERSION: u32 = 7;
+pub const DECODER_SCHEMA_VERSION: u32 = 8;
 
 #[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -311,30 +311,61 @@ fn parse_tex(bytes: &[u8]) -> Result<(TextureDescriptor, usize), String> {
     }
     skip(&mut offset, 1, bytes.len(), "TEXB 分隔符")?;
     let image_count = read_u32(bytes, &mut offset, "图像数量")?;
-    // TEXB0002 predates the two reserved u32 fields used by TEXB0003/0004.
-    // Reading it through the newer layout shifts width/height and the payload
-    // header by four bytes, which used to make valid built-in R8 atlases look
-    // corrupt or missing.  Keep this branch at the container boundary instead
-    // of guessing from dimensions further down the decoder.
-    let (mipmap_count, width, height) = if block_version.ends_with('2') {
-        skip(&mut offset, 4, bytes.len(), "TEXB0002 图像保留字段")?;
-        (
-            None,
-            read_u32(bytes, &mut offset, "纹理逻辑宽度")?,
-            read_u32(bytes, &mut offset, "纹理逻辑高度")?,
-        )
-    } else {
-        skip(&mut offset, 8, bytes.len(), "图像保留字段")?;
-        let mipmap_count = block_version
-            .ends_with('4')
-            .then(|| read_u32(bytes, &mut offset, "mipmap 数量"))
-            .transpose()?;
-        (
-            mipmap_count,
-            read_u32(bytes, &mut offset, "纹理逻辑宽度")?,
-            read_u32(bytes, &mut offset, "纹理逻辑高度")?,
-        )
-    };
+    // TEXB0001 stores the mip count, logical extent and raw first-mip size
+    // directly after image_count. Built-in engine textures such as
+    // materials/util/white.tex and noflow.tex use this layout; interpreting
+    // those words as the reserved/LZ4 fields of a newer block rejects valid
+    // 32x32 RGBA data before decoding begins.
+    //
+    // TEXB0002 in turn predates the two reserved u32 fields used by
+    // TEXB0003/0004. Keep both legacy layouts at the container boundary
+    // instead of guessing from dimensions further down the decoder.
+    let (mipmap_count, width, height, lz4_compressed, decompressed_size, payload_size) =
+        if block_version.ends_with('1') {
+            let mipmap_count = read_u32(bytes, &mut offset, "mipmap 数量")?;
+            let width = read_u32(bytes, &mut offset, "纹理逻辑宽度")?;
+            let height = read_u32(bytes, &mut offset, "纹理逻辑高度")?;
+            let payload_size = read_u32(bytes, &mut offset, "数据大小")? as u64;
+            (
+                Some(mipmap_count),
+                width,
+                height,
+                false,
+                payload_size,
+                payload_size,
+            )
+        } else {
+            let (mipmap_count, width, height) = if block_version.ends_with('2') {
+                skip(&mut offset, 4, bytes.len(), "TEXB0002 图像保留字段")?;
+                (
+                    None,
+                    read_u32(bytes, &mut offset, "纹理逻辑宽度")?,
+                    read_u32(bytes, &mut offset, "纹理逻辑高度")?,
+                )
+            } else {
+                skip(&mut offset, 8, bytes.len(), "图像保留字段")?;
+                let mipmap_count = block_version
+                    .ends_with('4')
+                    .then(|| read_u32(bytes, &mut offset, "mipmap 数量"))
+                    .transpose()?;
+                (
+                    mipmap_count,
+                    read_u32(bytes, &mut offset, "纹理逻辑宽度")?,
+                    read_u32(bytes, &mut offset, "纹理逻辑高度")?,
+                )
+            };
+            let lz4_compressed = read_u32(bytes, &mut offset, "LZ4 标志")? == 1;
+            let decompressed_size = read_u32(bytes, &mut offset, "解压后大小")? as u64;
+            let payload_size = read_u32(bytes, &mut offset, "数据大小")? as u64;
+            (
+                mipmap_count,
+                width,
+                height,
+                lz4_compressed,
+                decompressed_size,
+                payload_size,
+            )
+        };
     if width == 0
         || height == 0
         || width > MAX_TEXTURE_DIMENSION
@@ -346,9 +377,6 @@ fn parse_tex(bytes: &[u8]) -> Result<(TextureDescriptor, usize), String> {
             "纹理存储尺寸不合法：logical={width}×{height}, storage={storage_width}×{storage_height}"
         ));
     }
-    let lz4_compressed = read_u32(bytes, &mut offset, "LZ4 标志")? == 1;
-    let decompressed_size = read_u32(bytes, &mut offset, "解压后大小")? as u64;
-    let payload_size = read_u32(bytes, &mut offset, "数据大小")? as u64;
     if payload_size > MAX_TEXTURE_PAYLOAD {
         return Err("纹理数据超过 512 MiB 限制".to_string());
     }
@@ -1039,6 +1067,28 @@ mod tests {
         bytes
     }
 
+    fn texb1_raw_rgba_bytes(width: u32, height: u32, payload: &[u8]) -> Vec<u8> {
+        let mut bytes = Vec::new();
+        bytes.extend_from_slice(b"TEXV0005");
+        bytes.push(0);
+        bytes.extend_from_slice(b"TEXI0001");
+        bytes.push(0);
+        bytes.extend_from_slice(&0_u32.to_le_bytes()); // raw/embedded RGBA
+        bytes.extend_from_slice(&[0; 4]);
+        bytes.extend_from_slice(&width.to_le_bytes());
+        bytes.extend_from_slice(&height.to_le_bytes());
+        bytes.extend_from_slice(&[0; 12]);
+        bytes.extend_from_slice(b"TEXB0001");
+        bytes.push(0);
+        bytes.extend_from_slice(&1_u32.to_le_bytes()); // image count
+        bytes.extend_from_slice(&1_u32.to_le_bytes()); // mip count
+        bytes.extend_from_slice(&width.to_le_bytes());
+        bytes.extend_from_slice(&height.to_le_bytes());
+        bytes.extend_from_slice(&(payload.len() as u32).to_le_bytes());
+        bytes.extend_from_slice(payload);
+        bytes
+    }
+
     fn append_texs_v3(
         bytes: &mut Vec<u8>,
         frame_width: u32,
@@ -1083,6 +1133,23 @@ mod tests {
         };
         assert_eq!(channels, 1);
         assert_eq!(pixels, raw);
+    }
+
+    #[test]
+    fn decodes_texb1_raw_rgba_with_its_builtin_texture_layout() {
+        let pixels = [
+            255, 255, 255, 255, 127, 127, 0, 255, 0, 0, 0, 255, 32, 64, 96, 128,
+        ];
+        let bytes = texb1_raw_rgba_bytes(2, 2, &pixels);
+        let (descriptor, decoded) = decode_tex(&bytes).unwrap();
+        assert_eq!(descriptor.block_version, "TEXB0001");
+        assert_eq!(descriptor.mipmap_count, Some(1));
+        assert!(!descriptor.lz4_compressed);
+        assert_eq!((descriptor.width, descriptor.height), (2, 2));
+        let DecodedTexture::Rgba { pixels: decoded } = decoded else {
+            panic!("expected rgba");
+        };
+        assert_eq!(decoded, pixels);
     }
 
     #[test]

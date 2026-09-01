@@ -192,6 +192,16 @@ function isEffectPassScalarConstant(binding: Pick<SceneScriptBindingInventory, "
   return /^effects\[\d+\]\.passes\[\d+\]\.constantshadervalues\.[A-Za-z_$][\w$]*$/.test(binding.bindingPath);
 }
 
+/**
+ * Particle instance rate is the one instance override currently owned by the
+ * runtime as a RuntimeProperty. Keep this path-qualified: accepting every
+ * property named `rate` would let unrelated authored data cross the binding
+ * mutation boundary without a renderer consumer.
+ */
+function isParticleInstanceRate(binding: Pick<SceneScriptBindingInventory, "bindingPath" | "targetProperty">) {
+  return binding.targetProperty === "rate" && binding.bindingPath.toLowerCase() === "instanceoverride.rate";
+}
+
 function validateBindingValue(binding: Pick<SceneScriptBindingInventory, "bindingPath" | "targetProperty">, value: unknown): ValidatedBindingValue {
   const { targetProperty } = binding;
   if (targetProperty === "text") {
@@ -202,7 +212,7 @@ function validateBindingValue(binding: Pick<SceneScriptBindingInventory, "bindin
   if (BOOLEAN_PROPERTIES.has(targetProperty)) {
     return typeof value === "boolean" ? { value } as const : { reason: `${targetProperty} mutation must be boolean` } as const;
   }
-  if (NUMBER_PROPERTIES.has(targetProperty)) {
+  if (NUMBER_PROPERTIES.has(targetProperty) || isParticleInstanceRate(binding)) {
     return typeof value === "number" && Number.isFinite(value) && Math.abs(value) <= MAX_ABSOLUTE_NUMBER
       ? { value } as const
       : { reason: `${targetProperty} mutation must be a bounded finite number` } as const;

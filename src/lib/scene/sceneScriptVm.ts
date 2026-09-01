@@ -9,6 +9,7 @@ export type ScriptOpcode =
   | { kind: "store"; scope: Exclude<Scope, "host">; name: string; operator: string }
   | { kind: "store-shared-member"; name: string; operator: string }
   | { kind: "store-this-layer-member"; name: "origin" | "position"; operator: string }
+  | { kind: "store-scene-layer-member"; selector: string | number; name: "visible"; operator: "=" }
   | { kind: "store-script-property"; name: string; operator: string }
   | { kind: "array"; length: number }
   | { kind: "member"; name?: string; computed: boolean }
@@ -39,14 +40,13 @@ export type BoundedScriptModule = {
     weMathBindings: string[];
     writableThisLayerMembers: Array<"origin" | "position">;
     sceneAudioActions: boolean;
+    sceneLayerVisibilityWrites: boolean;
   };
 };
 
-export type ScriptVmHostMutation = {
-  target: "thisLayer";
-  property: "origin" | "position";
-  value: unknown;
-};
+export type ScriptVmHostMutation =
+  | { target: "thisLayer"; property: "origin" | "position"; value: unknown }
+  | { target: "sceneLayer"; nodeId: string; layerName: string; property: "visible"; value: boolean };
 
 export type ScriptVmHostAction = {
   kind: "toggle-scene-audio";
@@ -91,6 +91,7 @@ export type CompileBoundedScriptOptions = {
   writableThisLayerMembers?: readonly ("origin" | "position")[];
   writableScriptProperties?: readonly string[];
   allowSceneAudioActions?: boolean;
+  allowSceneLayerVisibilityWrites?: boolean;
 };
 
 const MAX_SOURCE_LENGTH = 65_536;
@@ -114,6 +115,11 @@ const STRING_METHODS = new Set(["slice", "substring", "split", "padStart", "padE
 const ARRAY_METHODS = new Set(["join", "slice"]);
 const VECTOR_METHODS = new Set(["add", "subtract", "multiply"]);
 const MATH_METHODS = new Set(["abs", "min", "max", "floor", "ceil", "round", "sin", "cos", "tan", "pow", "sqrt"]);
+const LAYER_HANDLE_READ_MEMBERS = new Set([
+  "name", "type", "index", "visible", "exists",
+  "origin", "position", "angles", "rotation", "scale",
+  "alpha", "opacity", "color", "brightness",
+]);
 
 class VmFault extends Error {}
 
@@ -218,6 +224,7 @@ function compileFunction(
   hostNames: ReadonlySet<string>,
   writableThisLayerMembers: ReadonlySet<string>,
   writableScriptProperties: ReadonlySet<string>,
+  allowSceneLayerVisibilityWrites: boolean,
   budget: { nodes: number },
 ): BoundedScriptFunction {
   const declaration = ast(nodeValue);
@@ -377,6 +384,13 @@ function compileFunction(
         emit({ kind: "store-script-property", name, operator: String(assignment.operator) });
         return;
       }
+      if (allowSceneLayerVisibilityWrites && target.type === "MemberExpression" && isSceneLayerVisibilityWrite(target, assignment, hostNames)) {
+        const call = ast(target.object);
+        const selectorNode = ast(call.arguments[0]);
+        const selector = selectorNode.value;
+        emit({ kind: "store-scene-layer-member", selector, name: "visible", operator: "=" });
+        return;
+      }
       throw new VmFault("assignment target is not allowed");
     }
     if (item.type === "IfStatement") {
@@ -402,6 +416,20 @@ function compileFunction(
   body.body.forEach((child: unknown) => statement(child, 0));
   if (code.at(-1)?.kind !== "return") { emit({ kind: "load", scope: "local", name: "value" }); emit({ kind: "return" }); }
   return { name: String(identifier.name), parameters, locals: [...localNames], code };
+}
+
+function isSceneLayerVisibilityWrite(target: AstNode, assignment: AstNode, hostNames: ReadonlySet<string>) {
+  if (!hostNames.has("thisScene") || assignment.operator !== "=" || staticMemberName(target) !== "visible") return false;
+  const call = ast(target.object);
+  if (call.type !== "CallExpression" || call.arguments.length !== 1) return false;
+  const callee = ast(call.callee);
+  if (callee.type !== "MemberExpression" || staticMemberName(callee) !== "getLayer") return false;
+  const owner = ast(callee.object);
+  if (owner.type !== "Identifier" || owner.name !== "thisScene") return false;
+  const selector = ast(call.arguments[0]);
+  return selector.type === "Literal"
+    && ((typeof selector.value === "string" && selector.value.length <= 512)
+      || (typeof selector.value === "number" && Number.isInteger(selector.value) && selector.value >= 0));
 }
 
 export function compileBoundedScriptModule(source: string, options: CompileBoundedScriptOptions = {}): { module?: BoundedScriptModule; reason?: string } {
@@ -445,7 +473,15 @@ export function compileBoundedScriptModule(source: string, options: CompileBound
     const budget = { nodes: 0 };
     const functions: Record<string, BoundedScriptFunction> = Object.create(null);
     for (const declaration of declarations) {
-      const compiled = compileFunction(declaration, moduleNames, hostNames, writableThisLayerMembers, writableScriptProperties, budget);
+      const compiled = compileFunction(
+        declaration,
+        moduleNames,
+        hostNames,
+        writableThisLayerMembers,
+        writableScriptProperties,
+        options.allowSceneLayerVisibilityWrites === true,
+        budget,
+      );
       functions[compiled.name] = compiled;
     }
     if (Object.keys(functions).length === 0) throw new VmFault("no exported handler was found");
@@ -461,6 +497,7 @@ export function compileBoundedScriptModule(source: string, options: CompileBound
       weMathBindings: [...new Set(weMathBindings)],
       writableThisLayerMembers: [...writableThisLayerMembers] as Array<"origin" | "position">,
       sceneAudioActions: options.allowSceneAudioActions === true,
+      sceneLayerVisibilityWrites: options.allowSceneLayerVisibilityWrites === true,
     } } };
   } catch (error) {
     return { reason: error instanceof Error ? error.message : String(error) };
@@ -510,7 +547,7 @@ function readMember(object: unknown, name: string, sceneGeneration?: number, aud
   if (object && typeof object === "object" && (object as Record<string, unknown>).__vmKind === "layer-handle") {
     const handle = object as Record<string, unknown>;
     if (handle.sceneGeneration !== sceneGeneration) throw new VmFault("layer handle belongs to a stale scene generation");
-    if (name === "name" || name === "type" || name === "index" || name === "visible" || name === "exists") return cloneValue(handle[name]);
+    if (LAYER_HANDLE_READ_MEMBERS.has(name)) return cloneValue(handle[name]);
     return undefined;
   }
   if (object && typeof object === "object" && (object as Record<string, unknown>).__vmKind === "audio-buffer") {
@@ -698,6 +735,33 @@ export function invokeBoundedScript(module: BoundedScriptModule, exportName: str
       const value = cloneValue(combine(opcode.operator, layer[opcode.name], pop()));
       layer[opcode.name] = value;
       hostMutations.push({ target: "thisLayer", property: opcode.name, value });
+    } else if (opcode.kind === "store-scene-layer-member") {
+      if (!module.hostCapabilities.sceneLayerVisibilityWrites) throw new VmFault("Scene layer visibility writes are outside the Host capability whitelist");
+      if (++trace.hostWrites > 16) throw new VmFault("host mutation budget exceeded");
+      const scene = hosts.thisScene as {
+        sceneGeneration?: unknown;
+        layersByName?: Record<string, unknown>;
+        layersByIndex?: unknown[];
+      };
+      const candidate = typeof opcode.selector === "number"
+        ? scene.layersByIndex?.[opcode.selector]
+        : scene.layersByName?.[opcode.selector];
+      if (!candidate || typeof candidate !== "object") throw new VmFault("Scene layer visibility target does not exist");
+      const handle = candidate as Record<string, unknown>;
+      if (handle.__vmKind !== "layer-handle" || handle.sceneGeneration !== scene.sceneGeneration
+        || typeof handle.nodeId !== "string" || typeof handle.name !== "string") {
+        throw new VmFault("Scene layer visibility target is stale or invalid");
+      }
+      const value = pop();
+      if (typeof value !== "boolean") throw new VmFault("Scene layer visibility requires a boolean value");
+      handle.visible = value;
+      hostMutations.push({
+        target: "sceneLayer",
+        nodeId: handle.nodeId,
+        layerName: handle.name,
+        property: "visible",
+        value,
+      });
     } else if (opcode.kind === "store-script-property") {
       if (++trace.hostWrites > 16) throw new VmFault("host mutation budget exceeded");
       const properties = hosts.scriptProperties as Record<string, unknown>;

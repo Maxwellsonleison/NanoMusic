@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { allocateParticleInstanceCapacities, legacyEffectPipelineSurface, legacySceneCompositeLutVisible, legacyShakeFlowChannels, legacyWaterFlowVector, orderedShakePassBindings, particleAudioEmissionMultiplier, particleInstanceCapacity, sceneCameraProjection, shouldApplyRootShake, wallpaperSceneEulerRadians, wallpaperShakeCyclePhase, wallpaperTextPointSizePixels } from "../src/lib/scene/sceneRuntime.ts";
+import { allocateParticleInstanceCapacities, layerWaterWaveCapacity, legacyColorPassTargetSize, legacyEffectPipelineSurface, legacySceneCompositeLutVisible, legacyShakeFlowChannels, legacyWaterFlowVector, orderedShakePassBindings, particleAudioEmissionMultiplier, particleControlPointVelocityDelta, particleInstanceCapacity, pulseMaterialPassIsIsolated, resourceGraphOwnsAuthoredEffectChain, resourceGraphOwnsPuppetEffectChain, sceneCameraProjection, shouldApplyRootShake, wallpaperSceneEulerRadians, wallpaperShakeCyclePhase, wallpaperTextPointSizePixels, waterWaveShaderSlot } from "../src/lib/scene/sceneRuntime.ts";
 import { constantSceneAudioFrame, silentSceneAudioFrame } from "../src/lib/scene/sceneAudioBridge.ts";
 
 test("Wallpaper Engine text point sizes retain the engine's four design-pixels-per-point contract", () => {
@@ -10,11 +10,10 @@ test("Wallpaper Engine text point sizes retain the engine's four design-pixels-p
   assert.equal(wallpaperTextPointSizePixels(Number.NaN), 4);
 });
 
-test("converts Wallpaper Engine scene angles from authored degrees to Three.js radians", () => {
-  const radians = wallpaperSceneEulerRadians([90, -180, 45]);
-  assert.ok(Math.abs(radians[0] - Math.PI / 2) < 1e-12);
-  assert.ok(Math.abs(radians[1] + Math.PI) < 1e-12);
-  assert.ok(Math.abs(radians[2] - Math.PI / 4) < 1e-12);
+test("preserves Wallpaper Engine scene angles already authored in radians", () => {
+  const radians = wallpaperSceneEulerRadians([Math.PI / 2, -Math.PI, Math.PI / 4]);
+  assert.deepEqual(radians, [Math.PI / 2, -Math.PI, Math.PI / 4]);
+  assert.deepEqual(wallpaperSceneEulerRadians([Number.NaN, Number.POSITIVE_INFINITY, 0.25]), [0, 0, 0.25]);
 });
 
 test("particle Count instance override bounds the live particle pool", () => {
@@ -24,12 +23,21 @@ test("particle Count instance override bounds the live particle pool", () => {
   assert.equal(particleInstanceCapacity(64, Number.NaN), 0);
 });
 
+test("controlpointattract follows WPE force sign and strict threshold semantics", () => {
+  assert.deepEqual(particleControlPointVelocityDelta([0, 0, 0], [10, 0, 0], 20, 100, 0.5), [10, 0, 0]);
+  assert.deepEqual(particleControlPointVelocityDelta([0, 0, 0], [10, 0, 0], -20, 100, 0.5), [-10, 0, 0]);
+  assert.deepEqual(particleControlPointVelocityDelta([0, 0, 0], [10, 0, 0], 20, 10, 0.5), [0, 0, 0]);
+});
+
 test("particle audio-processing mode 3 gates emission from the player spectrum", () => {
   const processing = { mode: 3 as const, bounds: [0.3, 0.7] as [number, number], frequency: [0, 0.5] as [number, number] };
   assert.equal(particleAudioEmissionMultiplier(undefined, silentSceneAudioFrame()), 1);
   assert.equal(particleAudioEmissionMultiplier(processing, silentSceneAudioFrame()), 0);
   assert.ok(Math.abs(particleAudioEmissionMultiplier(processing, constantSceneAudioFrame(0.5)) - 0.5) < 1e-6);
   assert.equal(particleAudioEmissionMultiplier(processing, constantSceneAudioFrame(0.9)), 1);
+  const narrowBand = silentSceneAudioFrame();
+  narrowBand.left[3] = 0.5;
+  assert.ok(Math.abs(particleAudioEmissionMultiplier(processing, narrowBand) - 0.5) < 1e-6);
 });
 
 test("distributes the global particle budget without starving later child systems", () => {
@@ -58,6 +66,28 @@ test("mapped shake pass owns local motion without a second root-space offset", (
   assert.equal(shouldApplyRootShake(2), false);
 });
 
+test("Pulse isolation diagnostics follow the validated graph instead of the authored effect name", () => {
+  const pulse = { kind: "pulse" } as const;
+  assert.equal(pulseMaterialPassIsIsolated([pulse], new Set(["pulse"])), false);
+  assert.equal(pulseMaterialPassIsIsolated([pulse], new Set()), true);
+  assert.equal(pulseMaterialPassIsIsolated([], new Set()), false);
+});
+
+test("a fully compiled mesh-raster-first Puppet chain is owned by the Resource Graph", () => {
+  assert.equal(resourceGraphOwnsPuppetEffectChain(true, new Set(["puppet-raster", "uv-displacement"]), false), true);
+  assert.equal(resourceGraphOwnsPuppetEffectChain(true, new Set(["uv-displacement"]), false), false);
+  assert.equal(resourceGraphOwnsPuppetEffectChain(true, new Set(["puppet-raster", "uv-displacement"]), true), false);
+  assert.equal(resourceGraphOwnsPuppetEffectChain(false, new Set(["puppet-raster", "uv-displacement"]), false), false);
+});
+
+test("a fully compiled generic WPE chain supersedes a conservative manifest fallback", () => {
+  assert.equal(resourceGraphOwnsAuthoredEffectChain(new Set(["base-texture", "wpe-shader"]), false), true);
+  assert.equal(resourceGraphOwnsAuthoredEffectChain(new Set(["base-texture", "water-ripple"]), false), true);
+  assert.equal(resourceGraphOwnsAuthoredEffectChain(new Set(["base-texture", "spin"]), false), true);
+  assert.equal(resourceGraphOwnsAuthoredEffectChain(new Set(["base-texture"]), false), false);
+  assert.equal(resourceGraphOwnsAuthoredEffectChain(new Set(["base-texture", "water-flow"]), true), false);
+});
+
 test("each ordered Shake retains its own opacity mask and pass boundary", () => {
   const first = { id: "lower-lid", opacityMask: "lower-mask" };
   const second = { id: "upper-lid", opacityMask: "upper-mask" };
@@ -66,6 +96,15 @@ test("each ordered Shake retains its own opacity mask and pass boundary", () => 
   assert.equal(groups.length, 2);
   assert.deepEqual(groups[0], [first]);
   assert.deepEqual(groups[1], [second]);
+});
+
+test("WaterWaves use three RGBA mask atlases without dropping an authored twelve-pass chain", () => {
+  assert.equal(layerWaterWaveCapacity, 12);
+  assert.deepEqual(waterWaveShaderSlot(0), { atlas: 0, channel: "r" });
+  assert.deepEqual(waterWaveShaderSlot(7), { atlas: 1, channel: "a" });
+  assert.deepEqual(waterWaveShaderSlot(8), { atlas: 2, channel: "r" });
+  assert.deepEqual(waterWaveShaderSlot(11), { atlas: 2, channel: "a" });
+  assert.throws(() => waterWaveShaderSlot(12), /outside the supported range/);
 });
 
 test("legacy Shake wraps on Wallpaper Engine's authored 2pi period", () => {
@@ -121,6 +160,15 @@ test("legacy source materialization never consumes a reusable effect ping-pong s
   assert.equal(surface.materializeSourceWindow, true);
   assert.equal(surface.sourceTargetRole, "dedicated");
   assert.equal(surface.firstEffectTargetIndex, 0, "the first Effect still writes T0; the immutable source is not T0");
+});
+
+test("legacy compatibility passes keep presentation detail without duplicating authored 4K graph targets", () => {
+  assert.deepEqual(legacyColorPassTargetSize(3840, 2160, 8192, 1280, 720), [1536, 864]);
+  assert.deepEqual(legacyColorPassTargetSize(1777, 1780, 8192, 1280, 720), [1533, 1536]);
+  assert.deepEqual(legacyColorPassTargetSize(3840, 2160, 8192, 1920, 1080), [1920, 1080]);
+  assert.deepEqual(legacyColorPassTargetSize(3840, 2160, 8192, 3840, 2160), [2048, 1152]);
+  assert.deepEqual(legacyColorPassTargetSize(640, 360, 8192, 1280, 720), [640, 360]);
+  assert.deepEqual(legacyColorPassTargetSize(640, 360, 1024, 1280, 720), [640, 360]);
 });
 
 test("scene camera shake translates the whole projection without changing attachment separation", () => {

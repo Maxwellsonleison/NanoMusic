@@ -322,6 +322,25 @@ test("writes audio response output to a supported numeric effect constant", () =
   assert.ok(Math.abs(property.defaultValue - Math.PI * 0.6) < 1e-12);
 });
 
+test("drives an authored particle instance rate from the Audio Host VM", () => {
+  const property: RuntimeProperty<number> = {
+    kind: "script",
+    defaultValue: 1,
+    scriptRef: AUDIO_RESPONSE_SOURCE,
+    scriptProperties: { frequency: 0, smoothing: 15, minvalue: 0.5, maxvalue: 3 },
+  };
+  const runtime = runtimeFor("stars", "instanceoverride.rate", property);
+  assert.equal(runtime.register("stars", ["instanceoverride.rate", "rate"], property)?.profile, "audio-host-vm");
+
+  runtime.advance(0, new Date(2026, 6, 23), audioFrame(0), 1);
+  assert.equal(property.defaultValue, 0.5);
+  runtime.advance(1 / 60, new Date(2026, 6, 23), audioFrame(1), 1);
+  assert.equal(property.defaultValue, 1.125);
+  assert.equal(runtime.runtimeHealth.status, "healthy");
+  assert.equal(runtime.runtimeHealth.totalFaultEvents, 0);
+  assert.deepEqual(runtime.runtimeHealth.recentFaults, []);
+});
+
 test("runs bounded custom audio scripts through the generic Audio Host VM", () => {
   const source = `
     const audioBuffer = engine.registerAudioBuffers(engine.AUDIO_RESOLUTION_16);
@@ -750,6 +769,16 @@ test("shares a bounded in-memory namespace across script bindings", () => {
   assert.equal(reader.defaultValue, 0.8);
 });
 
+test("keeps the current property when an update reads an uninitialized shared value", () => {
+  const source = "export function update(value) { return shared.uiopacity; }";
+  const property: RuntimeProperty<number> = { kind: "script", defaultValue: 0.65, scriptRef: source };
+  const runtime = runtimeFor("shared-before-writer", "opacity", property);
+  assert.equal(runtime.register("shared-before-writer", ["opacity"], property)?.profile, "core");
+  runtime.advance(0);
+  assert.equal(property.defaultValue, 0.65);
+  assert.equal(runtime.runtimeHealth.status, "healthy");
+});
+
 test("resolves thisScene layers by custom name and stable index through read-only handles", () => {
   const source = "export function update(value) { return thisScene.getLayer(0).name + ':' + thisScene.getLayerCount(); }";
   const property: RuntimeProperty<string> = { kind: "script", defaultValue: "", scriptRef: source };
@@ -776,6 +805,38 @@ test("resolves thisScene layers by custom name and stable index through read-onl
 
   const rejected = compileSceneScriptCore("export function update(value) { thisScene.getLayer('Background').visible = false; return value; }");
   assert.match(rejected.reason ?? "", /assignment target/);
+});
+
+test("applies bounded Wallpaper cross-layer visibility writes to the addressed layers", () => {
+  const source = `export function update(value) {
+    if (thisScene.getLayer("sky").angles.z >= 110 || thisScene.getLayer("sky").angles.z <= -110) {
+      thisScene.getLayer("day").visible = false;
+      thisScene.getLayer("night").visible = true;
+    } else {
+      thisScene.getLayer("day").visible = true;
+      thisScene.getLayer("night").visible = false;
+    }
+    return value;
+  }`;
+  const property: RuntimeProperty<boolean> = { kind: "script", defaultValue: true, scriptRef: source };
+  const scene = { objects: [{ id: "sky", name: "sky", visible: { value: true, script: source } }] };
+  const runtime = new SceneScriptCoreRuntime();
+  runtime.reset(scanSceneScriptInventory(scene));
+  runtime.registerNodeIdentity("sky", "sky", { angles: [0, 0, -170], visible: true }, "image");
+  runtime.registerNodeIdentity("day-id", "day", { visible: true }, "image");
+  runtime.registerNodeIdentity("night-id", "night", { visible: false }, "image");
+  assert.equal(runtime.register("sky", ["visible"], property)?.profile, "core");
+  runtime.advance(0, new Date(2026, 8, 1, 0, 0, 0));
+  assert.equal(runtime.sceneLayerPropertyValue("day-id", "visible", true), false);
+  assert.equal(runtime.sceneLayerPropertyValue("night-id", "visible", false), true);
+  runtime.captureDeterministicBaseline();
+  runtime.registerNodeIdentity("sky", "sky", { angles: [0, 0, 0] }, "image");
+  runtime.advance(1 / 60, new Date(2026, 8, 1, 12, 0, 0));
+  assert.equal(runtime.sceneLayerPropertyValue("day-id", "visible", false), true);
+  assert.equal(runtime.sceneLayerPropertyValue("night-id", "visible", true), false);
+  assert.equal(runtime.restoreDeterministicBaseline(), true);
+  assert.equal(runtime.sceneLayerPropertyValue("day-id", "visible", true), false);
+  assert.equal(runtime.sceneLayerPropertyValue("night-id", "visible", false), true);
 });
 
 test("orders lifecycle handlers as init, initial user properties, media events, then update", () => {

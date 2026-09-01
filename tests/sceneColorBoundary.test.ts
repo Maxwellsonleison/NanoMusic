@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import * as THREE from "three";
 
-import { createGraphRenderTarget, FINAL_COMPOSITE_DECODE_CACHE_KEY, injectFinalCompositeSrgbDecode, requiresSceneColorConversion, sceneColorConversionConstants } from "../src/lib/scene/sceneColorBoundary.ts";
-import { baseTextureNeedsNodeLocalRaster, configureWpeLutTexture, evaluatedLayerTintOpacity, graphResourceRenderScale, graphTargetRenderScale, GRAPH_BACKEND_PASS_KINDS, inferWpeNodeCount, normalizeWpePercentRange, normalizeWpeScalarValue, regionCaptureUv, summarizeRgbaSpatialProbe, wpeLayerMvpAtPresent, wpeLayerProjectionTrace, unimplementedPassFallback, wpeEngineUniformFallback, wpeFailureFallback, wpeFailureFallbackForPass, wpeScalarValueEncoding } from "../src/lib/scene/sceneGraphBackend.ts";
+import { createGraphRenderTarget, FINAL_COMPOSITE_DECODE_CACHE_KEY, injectFinalCompositeSrgbDecode, requiresSceneColorConversion, sceneColorConversionConstants, wpeDisplayColorToLinear } from "../src/lib/scene/sceneColorBoundary.ts";
+import { baseTextureNeedsNodeLocalRaster, configureWpeLutTexture, evaluatedLayerTintOpacity, graphResourceRenderScale, graphTargetRenderScale, GRAPH_BACKEND_PASS_KINDS, inferWpeNodeCount, normalizeWpePercentRange, normalizeWpeScalarValue, regionCaptureUv, summarizeRgbaSpatialProbe, wpeEffectTextureProjectionMatrix, wpeLayerMvpAtPresent, wpeLayerProjectionTrace, unimplementedPassFallback, wpeEngineUniformFallback, wpeEngineUniformNeedsLiveHost, wpeFailureFallback, wpeFailureFallbackForPass, wpeScalarValueEncoding } from "../src/lib/scene/sceneGraphBackend.ts";
 
 test("presentation decode is injected exactly once with an explicit toggle", () => {
   const shader = {
@@ -23,7 +23,11 @@ test("presentation decode is injected exactly once with an explicit toggle", () 
 
 test("WPE unmodulated material alpha keeps the engine ABI default", () => {
   assert.equal(wpeEngineUniformFallback("g_Alpha"), 1);
+  assert.deepEqual(wpeEngineUniformFallback("g_ParallaxPosition"), [0.5, 0.5]);
+  assert.deepEqual(wpeEngineUniformFallback("g_PointerPosition"), [0.5, 0.5]);
   assert.equal(wpeEngineUniformFallback("g_Unrelated"), undefined);
+  assert.equal(wpeEngineUniformNeedsLiveHost("g_ParallaxPosition"), false);
+  assert.equal(wpeEngineUniformNeedsLiveHost("g_PointerPosition"), false);
 });
 
 test("WPE material scalar codec preserves unknown sliders and converts the witnessed centre-distance ABI", () => {
@@ -96,6 +100,16 @@ test("colour contracts convert colour and alpha edges but never gamma-convert da
     sceneColorConversionConstants({ colorSpace: "srgb", alphaMode: "straight" }, { colorSpace: "linear", alphaMode: "premultiplied" }),
     { from: ["srgb", "straight"], to: ["linear", "premultiplied"] },
   );
+});
+
+test("Wallpaper Engine authored display colours enter linear SceneColor exactly once", () => {
+  const encoded: [number, number, number] = [91 / 255, 167 / 255, 254 / 255];
+  const linear = wpeDisplayColorToLinear(encoded);
+  assert.deepEqual(linear.map((value) => Number(value.toFixed(6))), [0.104616, 0.386429, 0.991102]);
+  const roundTrip = linear.map((value) => value <= 0.0031308
+    ? value * 12.92
+    : 1.055 * value ** (1 / 2.4) - 0.055);
+  assert.deepEqual(roundTrip.map((value) => Math.round(value * 255)), [91, 167, 254]);
 });
 
 test("spatial probe exposes alpha coverage and stable grid positions without another readback", () => {
@@ -173,7 +187,7 @@ test("effect-backed layers preserve SceneRuntime's evaluated tint at the graph b
     uniforms: { uTint: { value: new THREE.Color(0.49412, 0.06667, 0.05098) }, uOpacity: { value: 0.75 } },
   });
   const state = evaluatedLayerTintOpacity(material, [1, 1, 1], 1);
-  assert.deepEqual(state.color.toArray().map((value) => Number(value.toFixed(5))), [0.49412, 0.06667, 0.05098]);
+  assert.deepEqual(state.color.toArray().map((value) => Number(value.toFixed(5))), [0.20864, 0.00561, 0.00402]);
   assert.equal(state.opacity, 0.75);
   material.dispose();
 });
@@ -226,4 +240,30 @@ test("terminal WPE layers use the centred cover viewport MVP instead of the wide
     [0, 0, 1, 0],
     [0, 0, 0, 1],
   ]);
+});
+
+test("effect texture projection maps screen NDC into the centered local effect quad", () => {
+  const projection = wpeEffectTextureProjectionMatrix(
+    { left: 25, right: 75, bottom: 25, top: 75 },
+    [100, 100],
+  );
+  assert.ok(projection);
+  const inverse = projection.clone().invert();
+  const center = new THREE.Vector4(0, 0, 0, 1).applyMatrix4(inverse);
+  const upperRight = new THREE.Vector4(0.5, 0.5, 0, 1).applyMatrix4(inverse);
+  assert.deepEqual([center.x, center.y, center.w].map((value) => Number(value.toFixed(6))), [0, 0, 1]);
+  assert.deepEqual([upperRight.x, upperRight.y, upperRight.w].map((value) => Number(value.toFixed(6))), [1, 1, 1]);
+});
+
+test("effect texture projection includes the centered presentation crop", () => {
+  const projection = wpeEffectTextureProjectionMatrix(
+    { left: 25, right: 75, bottom: 0, top: 100 },
+    [100, 100],
+    [0.5, 1],
+  );
+  assert.ok(projection);
+  const inverse = projection.clone().invert();
+  // The half-width layer fills the cropped viewport, so its visible right
+  // edge (screen NDC +1) is still local effect coordinate +1.
+  assert.equal(Number(new THREE.Vector4(1, 0, 0, 1).applyMatrix4(inverse).x.toFixed(6)), 1);
 });

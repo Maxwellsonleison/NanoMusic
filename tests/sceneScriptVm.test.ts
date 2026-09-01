@@ -272,3 +272,34 @@ test("queues Scene audio actions only for current named audio layer handles", ()
     thisScene: nonAudioScene,
   }, createBoundedModuleState(allowed.module!)), /requires a named audio layer/);
 });
+
+test("queues bounded cross-layer visibility writes only for static current layer handles", () => {
+  const source = `export function update(value) {
+    thisScene.getLayer("day").visible = false;
+    thisScene.getLayer(2).visible = true;
+    return value;
+  }`;
+  assert.match(compileBoundedScriptModule(source).reason ?? "", /assignment target/);
+  const compiled = compileBoundedScriptModule(source, { allowSceneLayerVisibilityWrites: true });
+  assert.ok(compiled.module, compiled.reason);
+  const day = { __vmKind: "layer-handle", sceneGeneration: 9, nodeId: "day-id", name: "day", type: "image", index: 1, visible: true, exists: true };
+  const night = { __vmKind: "layer-handle", sceneGeneration: 9, nodeId: "night-id", name: "night", type: "image", index: 2, visible: false, exists: true };
+  const result = invokeBoundedScript(compiled.module!, "update", {
+    ...context(true),
+    thisScene: {
+      __vmKind: "scene",
+      sceneGeneration: 9,
+      layerCount: 3,
+      layersByName: { day, night },
+      layersByIndex: [null, day, night],
+    },
+  }, createBoundedModuleState(compiled.module!));
+  assert.deepEqual(result.hostMutations.map((mutation) => ({ ...mutation })), [
+    { target: "sceneLayer", nodeId: "day-id", layerName: "day", property: "visible", value: false },
+    { target: "sceneLayer", nodeId: "night-id", layerName: "night", property: "visible", value: true },
+  ]);
+  assert.match(
+    compileBoundedScriptModule("export function update(value) { thisScene.getLayer(value).visible = true; return value; }", { allowSceneLayerVisibilityWrites: true }).reason ?? "",
+    /assignment target/,
+  );
+});

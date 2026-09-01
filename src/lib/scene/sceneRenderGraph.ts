@@ -1,8 +1,8 @@
 import type { SceneEffectDependency, SceneEffectInstanceDependency, SceneManifest, SceneMaterialDependency } from "../visualLibrary";
-import { evaluateProperty, materialConstantRuntimeProperty } from "./sceneIr.ts";
+import { evaluateProperty, materialConstantRuntimeProperty, wallpaperLayerPaintOrder } from "./sceneIr.ts";
 import type { BuiltinEffectIR, ImageNodeIR, ParticleNodeIR, RuntimeProperty, SceneCompositeNodeIR, SceneDiagnostic, SceneIR, SolidLayerNodeIR, UnsupportedNodeIR } from "./sceneIr";
 import { isSupportedSceneImageBlendMode } from "./sceneImageBlend.ts";
-import { requiresSceneColorConversion, sceneColorConversionConstants } from "./sceneColorBoundary.ts";
+import { requiresSceneColorConversion, sceneColorConversionConstants, wpeDisplayColorToLinear } from "./sceneColorBoundary.ts";
 import { wpeAutosizeUvWindow } from "./sceneTextureUv.ts";
 
 export type RenderColorSpace = "srgb" | "linear" | "data";
@@ -636,7 +636,7 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest): Re
   // that point, rather than above every authored layer.
   const visible = scene.nodes.filter((node): node is GraphVisualNode => (
     node.kind === "image" || node.kind === "solid-layer" || node.kind === "scene-composite" || node.kind === "particle"
-  ) && evaluateProperty(node.visible, 0, scene.userPropertyValues)).sort((left, right) => left.zIndex - right.zIndex);
+  ) && evaluateProperty(node.visible, 0, scene.userPropertyValues)).sort(wallpaperLayerPaintOrder);
   let graphArea = 0;
   const bypassedOptionalEffects = 0;
   // A scene colour is an accumulator, not a single mutable render target.
@@ -644,6 +644,7 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest): Re
   // legal framebuffer ping-pong from accidental same-texture feedback.
   let sceneColor = "scene:color:0";
   if (visible.length) {
+    const linearClear = wpeDisplayColorToLinear([scene.clearColor[0], scene.clearColor[1], scene.clearColor[2]]);
     addResource({ id: sceneColor, kind: "scene-output", width: scene.designSize[0], height: scene.designSize[1], colorSpace: "linear", alphaMode: "straight" });
     addPass({
       id: "pass:scene:clear", kind: "copy", inputs: [], output: sceneColor,
@@ -651,7 +652,7 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest): Re
       // target.  In particular, genericimage2 translucent source pixels must
       // blend against `general.clearcolor` exactly as they do in the legacy
       // renderer; starting from black silently changes their apparent tint.
-      samplers: [], combos: [], constants: {}, blend: "disabled", clear: scene.clearColor, target: sceneColor,
+      samplers: [], combos: [], constants: {}, blend: "disabled", clear: [...linearClear, scene.clearColor[3]], target: sceneColor,
       colorSpace: "linear", alphaMode: "straight", supported: true, diagnosticIds: [],
     });
   }
