@@ -999,12 +999,37 @@
       "app": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app"
     },
     "releaseUISmoke": {
-      "status": "pending-unlock",
+      "status": "passed",
       "realMusic": "老人と海 / ヨルシカ",
       "duration": "04:15",
       "lyrics": 80,
       "libraryTracks": 423,
-      "note": "New-build music/UI smoke passed before lock. Final static-writer review rebuilt successfully; final-package relaunch is blocked by the Mac lock screen."
+      "queueTracks": 4,
+      "scene": {
+        "id": "2870486914",
+        "title": "Luna PGR Refresh",
+        "selection": "existing T / arrow-key effect switcher",
+        "animatedPrimary": "visually confirmed"
+      },
+      "pause": {
+        "position": "01:37",
+        "positionStable": true,
+        "videoVisuallyStable": true,
+        "resumedMusicAndVideo": true
+      },
+      "nativeFullscreen": {
+        "entered": true,
+        "exited": true,
+        "videoContinued": true
+      },
+      "minimizeRestore": {
+        "minimized": true,
+        "restoredWith": "Command+0",
+        "sceneRetained": true,
+        "trackAndQueueRetained": true,
+        "videoAndLyricsContinued": true
+      },
+      "note": "Final universal release launched after unlock. Native UI and screenshot observations confirmed real playback, Luna video animation, pause/resume, native fullscreen, and minimize/restore. Left foreground in immersive Luna playback. Visual checks do not replace the recorded deterministic GPU probe or certify complete Wallpaper Engine Native fidelity."
     },
     "postCaptureCompilerEquivalence": {
       "sceneGraphs": 70,

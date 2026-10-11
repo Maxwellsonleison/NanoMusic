@@ -137,6 +137,6 @@ Rust 解码器验证完整 ISO BMFF 顶层 box 边界及 `ftyp / moov / mdat`，
 
 497 项 Scene、23 项 Mac、49 项 Rust 测试通过；2 项 Rust 素材测试仍默认忽略，真实导出测试已另行显式执行并通过，重新生成 9 个 Scene／178 个 Shader 后再次通过全部 Scene 测试。Windows 24 组页面 SSR 与基线逐字一致。锁定依赖的离线 universal release 构建成功，arm64／x86_64 与严格签名完整性检查通过，已同步到 `src-tauri/target/release/bundle/macos/NanoMusic.app`。最终审查的静态禁用 writer 过滤规则与采集时的编译器在 70 个真实 Scene 上生成完全一致的 Graph，497 项测试再次通过，已重新构建并验证通用包。
 
-新版已实机播放《老人と海》，显示 04:15、80 行歌词、423 首资料库及原有 4 首队列。切换 Luna 视频场景前 Mac 进入锁屏，最终包的重新启动、视频实机演示与窗口恢复检查等待解锁；视频的真实 WKWebView GPU 抓帧和反馈探针已完成。
+解锁后已启动最终通用包并完成实机验收：播放《老人と海》，显示 04:15、80 行歌词、423 首资料库及原有 4 首队列。通过现有特效切换器的 T／方向键切换到 Luna PGR Refresh（2870486914），确认视频主图持续更新。暂停后进度保持 01:37，间隔观察的主图画面保持不变；恢复播放后音乐与视频继续更新。原生全屏进入／退出、最小化后 ⌘0 恢复均正常，恢复后仍保留 Luna 场景、歌曲和队列，歌词及视频继续更新。最终版已保持前台运行于沉浸式 Luna 播放页，供用户查看。视频的真实 WKWebView GPU 抓帧和反馈探针也已完成。
 
 完整证据见 [scene-video-feedback-2026-10-11.json](scene-video-feedback-2026-10-11.json)。本机产物目录为 `/private/tmp/nanomusic-scene-media-corpus-final-03`、`/private/tmp/nanomusic-scene-media-color-02`、`/private/tmp/nanomusic-embedded-mp4-probe-absolute-02`、`/private/tmp/nanomusic-video-surface-validation-03` 和 `/private/tmp/nanomusic-scene-native-media-diagnostic-03`。原始素材未加入 Git。录像工具新增可选 absolute-times CSV，用于直接核对容器时间；原有相对首个 PTS 的调用方式保持不变。
