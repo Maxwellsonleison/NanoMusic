@@ -1628,7 +1628,7 @@ test("maps bounded advanced particle operators and a BoxRandom emitter", () => {
   assert.deepEqual(node.preset.sizeOscillation, { frequency: [10, 25], scale: [0.75, 1.25] });
   assert.deepEqual(node.preset.rotation, [-1, 1]);
   assert.deepEqual(node.preset.angularVelocity, [-2, 2]);
-  assert.deepEqual(node.preset.turbulence, { speed: [35, 100], scale: 0.5, offset: 3 });
+  assert.deepEqual(node.preset.turbulence, { speed: [35, 100], scale: 0.5, offset: 3, phase: [0, Math.PI * 2], timeScale: 0.1, forward: [0, 1, 0], normal: [0, 0, 1] });
   assert.equal(node.preset.sizeOverLife, true);
   assert.equal(node.preset.fadeOutTime, 0.9);
   assert.deepEqual(node.preset.controlPoints, [

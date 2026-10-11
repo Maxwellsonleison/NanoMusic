@@ -243,7 +243,7 @@ export type ParticlePresetIR = {
     startValue: [number, number, number];
     endValue: [number, number, number];
   };
-  turbulence?: { speed: [number, number]; scale: number; offset: number };
+  turbulence?: { speed: [number, number]; scale: number; offset: number; phase?: [number, number]; timeScale?: number; forward?: [number, number, number]; normal?: [number, number, number] };
   /** WPE control points are particle-system-local unless their flags request
    * mouse linkage or world space. Operators refer to these slots by index. */
   controlPoints?: { offset: [number, number, number]; linkMouse: boolean; worldSpace: boolean }[];
@@ -446,6 +446,9 @@ export type ParticleNodeIR = {
     speed: number;
   };
   sequence?: { frameCount: number; columns: number; rows: number; fps: number; mode: "sequence" | "random-frame" };
+  /** Particle sheets span normalized lifetime; TEX frame durations are image metadata only. */
+  sequenceMultiplier?: number;
+  frameBlending?: boolean;
   /** Preserved genericparticle material interface. The graph compiler, not
    * the runtime, decides whether this exact shader/sampler contract is safe. */
   material?: {
@@ -1908,6 +1911,7 @@ function particlePreset(source: unknown): ParticlePresetIR | undefined {
     ...(ropeTrailRenderer ? ["renderer:ropetrail-tessellation"] : []),
     ...(remappedVelocity ? ["remapvalue:velocity"] : []),
     ...(velocityTurbulence ? ["turbulence"] : []),
+    ...(turbulence ? ["initializer:turbulentvelocityrandom-noise", ...(turbulence.speedmin === undefined || turbulence.speedmax === undefined ? ["initializer:turbulentvelocityrandom-default-speed"] : [])] : []),
     ...(vortex ? ["vortex"] : []),
   ];
   const emitterDistance = boundedPair(emitter.distancemin, emitter.distancemax, [0, 100], 0, 20_000);
@@ -2041,6 +2045,10 @@ function particlePreset(source: unknown): ParticlePresetIR | undefined {
       speed: boundedPair(turbulence.speedmin, turbulence.speedmax, [0, 0], 0, 1_000),
       scale: Math.min(100, Math.max(0, finite(turbulence.scale, 0))),
       offset: Math.min(100, Math.max(-100, finite(turbulence.offset, 0))),
+      phase: boundedPair(turbulence.phasemin, turbulence.phasemax, [0, Math.PI * 2], -100, 100),
+      timeScale: Math.min(100, Math.max(-100, finite(turbulence.timescale, 0.1))),
+      forward: boundedVec3(turbulence.forward, [0, 1, 0], 100),
+      normal: boundedVec3(turbulence.right, [0, 0, 1], 100),
     } : undefined,
     controlPoints: controlPoints.length > 0 ? controlPoints : undefined,
     mapSequenceAroundControlPoint: mapSequenceAroundControlPoint ? {
@@ -2686,6 +2694,8 @@ export function parseSceneIr(
           speed: Math.min(100, Math.max(0, finite(instanceOverride.speed, 1))),
         },
         sequence,
+        sequenceMultiplier: Math.min(100, Math.max(0, finite(presetRecord.sequencemultiplier, 1))),
+        frameBlending: presetRecord.noframeblending !== true,
         material: particleMaterialInterface(particleMaterial, textureAssetByPath),
         preset,
       };
@@ -3240,6 +3250,8 @@ export function parseSceneIr(
           speed: parent.instanceOverride.speed,
         },
         sequence,
+        sequenceMultiplier: Math.min(100, Math.max(0, finite(childPresetRecord.sequencemultiplier, 1))),
+        frameBlending: childPresetRecord.noframeblending !== true,
         material: particleMaterialInterface(particleMaterial, textureAssetByPath),
         preset: childPreset,
       };

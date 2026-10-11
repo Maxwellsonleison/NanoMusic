@@ -348,6 +348,45 @@ test("self-defined macros are not redefined by combo injection", () => {
   assert.match(processed.source, /#define MODE 3\n/);
 });
 
+test("numeric defaults do not enable absent macro presence branches", () => {
+  const source = `uniform sampler2D g_Texture1;
+#ifdef SKINNING_ALPHA
+uniform float g_BonesAlpha[BONECOUNT];
+#endif
+void main() {
+#if SKINNING_ALPHA
+  gl_FragColor = texture2D(g_Texture1, vec2(0.5));
+#elif defined(SKINNING_ALPHA)
+  gl_FragColor = texture2D(g_Texture1, vec2(0.5));
+#else
+  gl_FragColor = vec4(1.0);
+#endif
+}`;
+  const processed = processWpeShader(source, { stage: "fragment" });
+  assert.equal("SKINNING_ALPHA" in processed.defines, false);
+  assert.match(processed.source, /#if 0\n/);
+  assert.match(processed.source, /#elif defined\(SKINNING_ALPHA\)/);
+  assert.equal(wpeActiveCodeReferencesIdentifier(processed.source, "g_Texture1"), false);
+});
+
+test("explicit zero macros retain presence and authored macro definitions survive", () => {
+  const source = `uniform sampler2D g_Texture1;
+#define LOCAL_FLAG 0
+void main() {
+#ifdef FEATURE
+  gl_FragColor = texture2D(g_Texture1, vec2(0.5));
+#endif
+#if FEATURE || LOCAL_FLAG
+  gl_FragColor = vec4(1.0);
+#endif
+}`;
+  const processed = processWpeShader(source, { stage: "fragment", combos: { FEATURE: 0 } });
+  assert.equal(processed.defines.FEATURE, 0);
+  assert.match(processed.source, /#ifdef FEATURE/);
+  assert.match(processed.source, /#if FEATURE \|\| LOCAL_FLAG/);
+  assert.equal(wpeActiveCodeReferencesIdentifier(processed.source, "g_Texture1"), true);
+});
+
 test("package includes resolve through the callback and missing includes diagnose", () => {
   const source = `#include "effects/shared.h"\nvoid main() { gl_FragColor = vec4(1.0); }\n`;
   const resolved = processWpeShader(source, {

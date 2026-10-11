@@ -23,6 +23,7 @@ test("presentation decode is injected exactly once with an explicit toggle", () 
 
 test("WPE unmodulated material alpha keeps the engine ABI default", () => {
   assert.equal(wpeEngineUniformFallback("g_Alpha"), 1);
+  assert.deepEqual(wpeEngineUniformFallback("g_Color4"), [1, 1, 1, 1]);
   assert.deepEqual(wpeEngineUniformFallback("g_ParallaxPosition"), [0.5, 0.5]);
   assert.deepEqual(wpeEngineUniformFallback("g_PointerPosition"), [0.5, 0.5]);
   assert.equal(wpeEngineUniformFallback("g_Unrelated"), undefined);

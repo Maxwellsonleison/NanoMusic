@@ -52,7 +52,8 @@ test("user-gated localcontrast keeps its complete four-pass FBO topology in the 
   assert.deepEqual(downsample?.binds?.map((bind) => [bind.name, bind.resourceId]), [["previous", "node:680:effect:0:select"]]);
   assert.equal(downsample?.output, "node:680:effect:1:target:_rt_QuarterCompoBuffer1:v1");
   // gaussian x: QuarterBuffer1@v1 -> QuarterBuffer2@v1
-  assert.deepEqual(gaussianX?.inputs, ["node:680:effect:1:target:_rt_QuarterCompoBuffer1:v1"]);
+  assert.deepEqual(gaussianX?.inputs.filter((id) => id !== gaussianX.sceneColorInput), ["node:680:effect:1:target:_rt_QuarterCompoBuffer1:v1"]);
+  assert.ok(gaussianX?.sceneColorInput && gaussianX.inputs.includes(gaussianX.sceneColorInput), "native framebuffer has an explicit immutable SceneColor edge");
   assert.equal(gaussianX?.output, "node:680:effect:1:target:_rt_QuarterCompoBuffer2:v1");
   // gaussian y: QuarterBuffer2@v1 -> QuarterBuffer1@v2 (version bump on rewrite)
   assert.equal(gaussianY?.output, "node:680:effect:1:target:_rt_QuarterCompoBuffer1:v2");

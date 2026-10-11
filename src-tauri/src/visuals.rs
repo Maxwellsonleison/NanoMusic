@@ -51,7 +51,7 @@ const MANIFEST_LIMIT: u64 = 1024 * 1024;
 // v24 corrects the OpenType Version16Dot16 marker for vhea 1.1. The standard
 // value is 0x00011000 (not the integer-looking 0x00010001); stale v23 caches
 // incorrectly reject valid packaged fonts such as MiSans Heavy.
-const SCENE_MANIFEST_VERSION: u32 = 25;
+const SCENE_MANIFEST_VERSION: u32 = 26;
 
 /// Scene preparation is normally invoked from a React effect. Development
 /// StrictMode may invoke that effect twice, so two blocking tasks can prepare
@@ -1945,12 +1945,13 @@ fn cache_external_tex(
 /// runtime-only image/composelayer output.  These targets are produced by the
 /// render graph at frame time; they are deliberately not package or engine
 /// assets and must never be reported as a missing file.
-fn is_runtime_composite_texture_path(value: &str) -> bool {
+fn is_runtime_texture_path(value: &str) -> bool {
     let normalized = value.replace('\\', "/").to_ascii_lowercase();
     let name = normalized
         .strip_prefix("materials/")
         .unwrap_or(&normalized);
-    name.starts_with("_rt_imagelayercomposite_") && name.ends_with("_a.tex")
+    (name.starts_with("_rt_imagelayercomposite_") && (name.ends_with("_a.tex") || name.ends_with("_b.tex")))
+        || matches!(name, "_rt_fullframebuffer.tex" | "_rt_mipmappedframebuffer.tex" | "_rt_shadowatlas.tex" | "_alias_lightcookie.tex")
 }
 
 /// Canonicalize the small, declarative `default` value attached to a WPE
@@ -2014,7 +2015,7 @@ fn referenced_texture_paths(root: &Path, dependencies: &SceneDependencies) -> Ve
     let mut values: Vec<(String, Vec<String>)> = Vec::new();
     let mut push = |value: &str, role: &str| {
         let value = value.replace('\\', "/");
-        if is_runtime_composite_texture_path(&value) {
+        if is_runtime_texture_path(&value) {
             return;
         }
         if let Some((_, roles)) = values
@@ -4018,6 +4019,15 @@ mod tests {
         );
         assert_eq!(shader_default_texture_path("../outside"), None);
         assert_eq!(shader_default_texture_path(r"C:\\outside"), None);
+    }
+
+    #[test]
+    fn engine_runtime_targets_are_not_missing_disk_assets() {
+        for path in ["materials/_rt_FullFrameBuffer.tex", "materials/_rt_MipMappedFrameBuffer.tex", "materials/_rt_shadowAtlas.tex", "materials/_alias_lightCookie.tex", "materials/_rt_imageLayerComposite_13_b.tex"] {
+            assert!(is_runtime_texture_path(path));
+        }
+        assert!(!is_runtime_texture_path("materials/_rt_unknown.tex"));
+        assert!(!is_runtime_texture_path("materials/particle/halo_2.tex"));
     }
 
     #[test]

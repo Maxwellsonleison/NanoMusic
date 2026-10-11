@@ -88,6 +88,7 @@ export type TextureArtifact = {
   channelUrl?: string;
   channelGUrl?: string;
   channelLayout?: string;
+  textureFormat?: string;
   mediaKind?: "video";
   /** `url` is an extracted single-channel preview rather than an RGBA display
    * preview.  It is safe as a particle alpha mask, never as a generic image. */
@@ -519,30 +520,25 @@ export type SceneRuntimeOptions = {
 };
 export type PuppetAnimationLayerControl = { playback: PuppetLayerPlayback; frame?: number };
 
-export const PARTICLE_REFRACTION_RESPONSE = 2.5;
-export const MAX_PARTICLE_REFRACTION_PIXELS = 18;
+/** Fractional frame position, matching common_particles.h's normalized lifetime. */
+export function particleSpriteFrame(sequence: NonNullable<ParticleNodeIR["sequence"]>, age: number, lifetime: number, multiplier: number, seed: number): number {
+  if (sequence.mode === "random-frame") return Math.min(sequence.frameCount - 1, Math.max(0, Math.floor(seed)));
+  const phase = Math.max(0, Number.isFinite(age) ? age : 0) / Math.max(0.001, lifetime) * Math.max(0, Number.isFinite(multiplier) ? multiplier : 1);
+  return (phase - Math.floor(phase)) * sequence.frameCount;
+}
 
-/**
- * Wallpaper Engine's particle refraction amount is evaluated in the local
- * sprite footprint. Convert that footprint to render-target UV before
- * sampling the scene snapshot. Treating the authored value as a full-screen
- * UV offset makes a 50-100 px rain drop displace tens of pixels.
- */
-export function particleRefractionUvScale(
-  refractAmount: number,
-  pointSizePixels: number,
-  viewportPixels: readonly [number, number],
-): [number, number] {
-  const amount = Math.min(4, Math.max(0, Number.isFinite(refractAmount) ? refractAmount : 0));
-  const size = Math.max(0, Number.isFinite(pointSizePixels) ? pointSizePixels : 0);
-  const displacementPixels = Math.min(
-    MAX_PARTICLE_REFRACTION_PIXELS,
-    amount * size * PARTICLE_REFRACTION_RESPONSE,
-  );
-  return [
-    displacementPixels / Math.max(1, viewportPixels[0]),
-    displacementPixels / Math.max(1, viewportPixels[1]),
-  ];
+/** Bounded turbulent birth direction; the native noise kernel remains unverified. */
+export function particleTurbulentBirthVelocity(config: NonNullable<ParticlePresetIR["turbulence"]>, speed: number, phase: number): [number, number, number] {
+  const forward = new THREE.Vector3(...(config.forward ?? [0, 1, 0]));
+  if (forward.lengthSq() < 1e-9) forward.set(0, 1, 0);
+  forward.normalize();
+  const normal = new THREE.Vector3(...(config.normal ?? [0, 0, 1]));
+  const right = new THREE.Vector3().crossVectors(normal, forward);
+  if (right.lengthSq() < 1e-9) right.crossVectors(Math.abs(forward.z) < 0.9 ? new THREE.Vector3(0, 0, 1) : new THREE.Vector3(1, 0, 0), forward);
+  right.normalize();
+  const direction = forward.multiplyScalar(1 + config.offset + Math.cos(phase) * config.scale).addScaledVector(right, Math.sin(phase) * config.scale);
+  if (direction.lengthSq() < 1e-9) return [0, 0, 0];
+  return direction.normalize().multiplyScalar(Math.max(0, Number.isFinite(speed) ? speed : 0)).toArray() as [number, number, number];
 }
 
 function createPuppetGeometry(model: PuppetModel) {
@@ -2594,6 +2590,9 @@ export class SceneRuntime {
         let spriteGreenTexture: THREE.Texture | undefined;
         let spriteIsRg = false;
         let normalTexture: THREE.Texture | undefined;
+        let normalGreenTexture: THREE.Texture | undefined;
+        let normalIsRg = false;
+        let normalIsCompressed = false;
         let skipParticle = false;
         if (!node.textureId && node.fallbackShape === "skip") {
           diagnostics.push({ code: "ParticleTextureRequiredMissing", severity: "warning", nodeId: node.id, message: `粒子节点 ${node.name ?? node.id} 未解析到纹理且没有可靠替代，已跳过。` });
@@ -2671,31 +2670,54 @@ export class SceneRuntime {
         }
         const particleRefract = graphPassKindsByNode.get(node.id)?.has("particle-refract") === true;
         const normalTextureId = particleRefract ? node.material?.textures[1]?.textureId : undefined;
-        if (particleRefract) {
+        if (particleRefract && normalTextureId) {
           const artifact = normalTextureId ? artifacts.get(normalTextureId.toLocaleLowerCase()) : undefined;
           if (!artifact) {
             diagnostics.push({ code: "ParticleRefractNormalMissing", severity: "warning", nodeId: node.id, message: `折射粒子 ${node.name ?? node.id} 缺少已验证的 normal sampler，运行时已隔离。` });
             skipParticle = true;
           } else {
-            normalTexture = loadedByUrl.get(artifact.url);
+            normalIsRg = artifact.channelLayout === "rg";
+            normalIsCompressed = /^(bc[1237]|etc)/i.test(artifact.textureFormat ?? "");
+            const normalUrl = normalIsRg ? artifact.channelUrl : artifact.url;
+            if (!normalUrl || (normalIsRg && !artifact.channelGUrl)) {
+              diagnostics.push({ code: "ParticleRefractNormalChannelsMissing", severity: "warning", nodeId: node.id, message: "折射粒子 normal 的数据通道不完整，节点已隔离。" });
+              continue;
+            }
+            normalTexture = loadedByUrl.get(normalUrl);
             if (!normalTexture) {
               try {
-                normalTexture = await awaitLoad(loader.loadAsync(artifact.url));
+                normalTexture = await awaitLoad(loader.loadAsync(normalUrl));
                 normalTexture.colorSpace = THREE.NoColorSpace;
                 normalTexture.minFilter = THREE.LinearFilter;
                 normalTexture.magFilter = THREE.LinearFilter;
                 normalTexture.generateMipmaps = false;
-                loadedByUrl.set(artifact.url, normalTexture);
+                loadedByUrl.set(normalUrl, normalTexture);
                 this.textures.add(normalTexture);
               } catch (error) {
                 diagnostics.push({ code: "ParticleRefractNormalLoadFailed", severity: "warning", nodeId: node.id, message: `折射粒子 normal sampler ${normalTextureId} 加载失败，节点已隔离：${String(error)}` });
                 skipParticle = true;
               }
             }
+            if (normalIsRg && artifact.channelGUrl) {
+              try {
+                normalGreenTexture = loadedByUrl.get(artifact.channelGUrl);
+                if (!normalGreenTexture) {
+                  normalGreenTexture = await awaitLoad(loader.loadAsync(artifact.channelGUrl));
+                  normalGreenTexture.colorSpace = THREE.NoColorSpace;
+                  normalGreenTexture.minFilter = normalGreenTexture.magFilter = THREE.LinearFilter;
+                  normalGreenTexture.generateMipmaps = false;
+                  loadedByUrl.set(artifact.channelGUrl, normalGreenTexture);
+                  this.textures.add(normalGreenTexture);
+                }
+              } catch (error) {
+                diagnostics.push({ code: "ParticleRefractNormalLoadFailed", severity: "warning", nodeId: node.id, message: `折射粒子 normal 的 G 通道加载失败：${String(error)}` });
+                skipParticle = true;
+              }
+            }
           }
         }
         if (skipParticle) continue;
-        this.particleNodes.set(node.id, this.createParticleNode(node, spriteTexture, normalTexture, spriteIsAlphaMask, spriteGreenTexture, spriteIsRg));
+        this.particleNodes.set(node.id, this.createParticleNode(node, spriteTexture, normalTexture, spriteIsAlphaMask, spriteGreenTexture, spriteIsRg, particleRefract, normalGreenTexture, normalIsRg, normalIsCompressed));
       } catch (error) {
         diagnostics.push({ code: "ParticleRuntimeFailed", severity: "warning", nodeId: node.id, message: `粒子节点 ${node.name ?? node.id} 创建失败：${String(error)}` });
       }
@@ -5081,6 +5103,10 @@ export class SceneRuntime {
     spriteIsAlphaMask = false,
     spriteGreenTexture?: THREE.Texture,
     spriteIsRg = false,
+    refract = false,
+    normalGreenTexture?: THREE.Texture,
+    normalIsRg = false,
+    normalIsCompressed = false,
   ): RuntimeParticleNode {
     const count = source.preset.maxCount;
     const positions = new Float32Array(count * 3);
@@ -5159,6 +5185,8 @@ export class SceneRuntime {
     geometry.instanceCount = 0;
     const materialOverbrightValue = Number(source.material?.constants.ui_editor_properties_overbright ?? 1);
     const materialOverbright = Number.isFinite(materialOverbrightValue) ? Math.max(0, materialOverbrightValue) : 1;
+    const spriteImage = spriteTexture?.image as { width?: number; height?: number } | undefined;
+    const textureRatio = (spriteImage?.height ?? 1) / (source.sequence?.rows ?? 1) / ((spriteImage?.width ?? 1) / (source.sequence?.columns ?? 1));
     const material = new THREE.ShaderMaterial({
       uniforms: {
         uViewportScale: { value: this.height / this.designSize[1] * this.renderer.getPixelRatio() },
@@ -5170,11 +5198,18 @@ export class SceneRuntime {
         uMapIsAlphaMask: { value: spriteIsAlphaMask ? 1 : 0 },
         uMapFormat: { value: spriteIsRg ? 2 : spriteIsAlphaMask ? 1 : 0 },
         uNormalMap: { value: normalTexture ?? null },
-        uUseRefraction: { value: normalTexture ? 1 : 0 },
+        uUseRefraction: { value: refract ? 1 : 0 },
+        uUseNormal: { value: normalTexture ? 1 : 0 },
+        uNormalMapG: { value: normalGreenTexture ?? null },
+        uNormalFormat: { value: normalIsRg ? 1 : 0 },
+        uNormalYBias: { value: normalIsCompressed ? 0.965 : 1 },
+        uTextureRatio: { value: Number.isFinite(textureRatio) && textureRatio > 0 ? textureRatio : 1 },
         uSceneColor: { value: null },
         uViewport: { value: new THREE.Vector2(1, 1) },
-        uRefractAmount: { value: Math.max(0, Number(source.material?.constants.ui_editor_properties_refract_amount ?? 0.05)) },
+        uRefractAmount: { value: THREE.MathUtils.clamp(Number(source.material?.constants.ui_editor_properties_refract_amount ?? 0.05), -4, 4) },
         uAtlasGrid: { value: new THREE.Vector2(source.sequence?.columns ?? 1, source.sequence?.rows ?? 1) },
+        uFrameCount: { value: source.sequence?.frameCount ?? 1 },
+        uFrameBlend: { value: source.sequence?.mode === "sequence" && source.frameBlending !== false ? 1 : 0 },
         // A missing, recognised global lightning mask is represented by the
         // same bounded primitive as a SpriteTrail.  This remains a visible
         // semantic fallback, not a claim that the absent artwork was loaded.
@@ -5197,9 +5232,10 @@ export class SceneRuntime {
         varying float vRotation;
         varying float vFrame;
         varying float vStretch;
-        varying float vFootprintPixels;
+        varying vec4 vRefractionTangents;
         varying vec2 vSpriteUv;
         uniform float uViewportScale;
+        uniform float uTextureRatio;
         uniform float uTrailMode;
         uniform float uRopeMode;
         uniform sampler2D uTrailHistory;
@@ -5214,12 +5250,12 @@ export class SceneRuntime {
           vRotation = particleRotation;
           vFrame = particleFrame;
           vStretch = particleStretch;
-          float trailStretch = mix(1.0, max(1.0, particleStretch), uTrailMode);
+          float trailStretch = mix(1.0, max(0.05, particleStretch), uTrailMode);
           vec2 local = position.xy;
-          local.x *= trailStretch;
+          local.y *= trailStretch * uTextureRatio;
           float cosine = cos(particleRotation);
           float sine = sin(particleRotation);
-          local = mat2(cosine, -sine, sine, cosine) * local;
+          local = mat2(cosine, sine, -sine, cosine) * local;
           vec3 world = particlePosition + vec3(local * particleSize, 0.0);
           if (uRopeMode > 0.5) {
             float sampleIndex = uv.x * (uTrailHistorySize.x - 1.0);
@@ -5230,7 +5266,9 @@ export class SceneRuntime {
             world = centre + vec3(normal * position.y * particleSize, 0.0);
           }
           gl_Position = projectionMatrix * modelViewMatrix * vec4(world, 1.0);
-          vFootprintPixels = particleSize * trailStretch * uViewportScale;
+          vec3 screenRight = normalize((modelViewMatrix * vec4(cosine, sine, 0.0, 0.0)).xyz);
+          vec3 screenUp = normalize((modelViewMatrix * vec4(-sine, cosine, 0.0, 0.0)).xyz);
+          vRefractionTangents = vec4(screenRight.x, screenUp.x, screenRight.y, screenUp.y);
           vSpriteUv = uv;
         }
       `,
@@ -5240,7 +5278,7 @@ export class SceneRuntime {
         varying float vRotation;
         varying float vFrame;
         varying float vStretch;
-        varying float vFootprintPixels;
+        varying vec4 vRefractionTangents;
         varying vec2 vSpriteUv;
         uniform float uBrightness;
         uniform sampler2D uMap;
@@ -5252,53 +5290,59 @@ export class SceneRuntime {
         uniform float uMapIsAlphaMask;
         uniform float uMapFormat;
         uniform float uUseRefraction;
+        uniform float uUseNormal;
+        uniform sampler2D uNormalMapG;
+        uniform float uNormalFormat;
+        uniform float uNormalYBias;
         uniform float uRefractAmount;
         uniform vec2 uViewport;
         uniform vec2 uAtlasGrid;
+        uniform float uFrameCount;
+        uniform float uFrameBlend;
         uniform float uTrailMode;
+        vec2 frameUv(float frame, vec2 spriteUv) {
+          float column = mod(frame, uAtlasGrid.x);
+          float row = floor(frame / uAtlasGrid.x);
+          return (spriteUv + vec2(column, uAtlasGrid.y - row - 1.0)) / uAtlasGrid;
+        }
+        vec4 spriteSample(vec2 uv) {
+          vec4 sampleColor = texture2D(uMap, uv);
+          if (uMapFormat > 1.5) return vec4(sampleColor.rrr, texture2D(uMapG, uv).r);
+          if (uMapIsAlphaMask > 0.5) return vec4(1.0, 1.0, 1.0, sampleColor.r);
+          return sampleColor;
+        }
         void main() {
           float distanceToCenter = length(vSpriteUv - vec2(0.5));
           vec2 spriteUv = vSpriteUv;
           if (uTrailMode > 0.5 && (spriteUv.x < 0.0 || spriteUv.x > 1.0 || spriteUv.y < 0.0 || spriteUv.y > 1.0)) discard;
           float circleEdge = 1.0 - smoothstep(0.28, 0.5, distanceToCenter);
-          float trailSide = 1.0 - smoothstep(0.32, 0.5, abs(spriteUv.y - 0.5) * 2.0);
-          float trailEnds = 1.0 - smoothstep(0.38, 0.5, abs(spriteUv.x - 0.5));
+          float trailSide = 1.0 - smoothstep(0.32, 0.5, abs(spriteUv.x - 0.5) * 2.0);
+          float trailEnds = 1.0 - smoothstep(0.38, 0.5, abs(spriteUv.y - 0.5));
           float softEdge = mix(circleEdge, trailSide * trailEnds, uTrailMode);
           softEdge = mix(softEdge, 1.0, uSolidPrimitive);
-          float column = mod(floor(vFrame + 0.5), uAtlasGrid.x);
-          float row = floor(floor(vFrame + 0.5) / uAtlasGrid.x);
-          vec2 atlasUv = (vec2(spriteUv.x, 1.0 - spriteUv.y) + vec2(column, uAtlasGrid.y - row - 1.0)) / uAtlasGrid;
-          vec4 sprite = texture2D(uMap, atlasUv);
-          // Match Wallpaper Engine's ConvertTexture0Format for RG88 / RG1616F:
-          // the exported R channel carries greyscale RGB and G carries alpha.
-          if (uMapFormat > 1.5) sprite = vec4(sprite.rrr, texture2D(uMapG, atlasUv).r);
-          vec4 normalSample = texture2D(uNormalMap, atlasUv);
-          vec3 spriteColor = mix(vec3(1.0), mix(sprite.rgb, vec3(1.0), uMapIsAlphaMask), uUseMap);
-          float mapAlpha = mix(sprite.a, sprite.r, uMapIsAlphaMask);
-          float spriteAlpha = mix(softEdge, mapAlpha, uUseMap);
+          float frame = floor(vFrame);
+          vec2 atlasUv = frameUv(frame, spriteUv);
+          vec4 sprite = mix(spriteSample(atlasUv), spriteSample(frameUv(min(uFrameCount - 1.0, frame + 1.0), spriteUv)), fract(vFrame) * uFrameBlend);
+          vec3 spriteColor = mix(vec3(1.0), sprite.rgb, uUseMap);
+          float spriteAlpha = mix(softEdge, sprite.a, uUseMap);
           float outputAlpha = vAlpha * spriteAlpha;
           vec3 outputColor = vColor * spriteColor * uBrightness;
           if (uUseRefraction > 0.5) {
-            // Wallpaper Engine's DecompressNormal consumes DXT5nm: X is in
-            // alpha and Y is in green. Red/blue are padding in these atlases.
-            // Treating RG as XY makes this asset a constant horizontal normal.
-            vec2 normal = normalSample.ag * 2.0 - 1.0;
+            vec2 offset = vec2(0.0);
+            if (uUseNormal > 0.5) {
+              vec4 normalSample = texture2D(uNormalMap, atlasUv);
+              vec2 normal = normalSample.ag * 2.0 - vec2(1.0, uNormalYBias);
+              float normalMask = normalSample.r;
+              if (uNormalFormat > 0.5) {
+                normal = vec2(texture2D(uNormalMapG, atlasUv).r, normalSample.r) * 2.0 - 1.0;
+                normalMask = 1.0;
+              }
+              // common_particles.h projects normalized right/up tangents;
+              // common_fragment.h preserves R as DXT5nm's displacement mask.
+              offset = (vRefractionTangents.xy * normal.x + vRefractionTangents.zw * normal.y) * vec2(1.0, -1.0) * uRefractAmount * normalMask * vAlpha;
+            }
             vec2 screenUv = gl_FragCoord.xy / max(uViewport, vec2(1.0));
-            // The authored amount is local to the particle quad. Convert the
-            // actual on-screen point footprint to render-target UV. This is
-            // the geometry-stage normalization used by WPE's particle path;
-            // applying the value directly as screen UV grossly over-distorts.
-            float authoredAmount = min(uRefractAmount, 4.0);
-            // The source response is intentionally bounded in pixel space:
-            // small authored rain normals stay visible, while high material
-            // values cannot turn a local particle into a full-screen warp.
-            float displacementPixels = min(
-              vFootprintPixels * authoredAmount * ${PARTICLE_REFRACTION_RESPONSE.toFixed(1)},
-              ${MAX_PARTICLE_REFRACTION_PIXELS.toFixed(1)}
-            );
-            vec2 displacementUv = vec2(displacementPixels) / max(uViewport, vec2(1.0));
-            vec3 refracted = texture2D(uSceneColor, clamp(screenUv + normal * displacementUv * outputAlpha, 0.0, 1.0)).rgb;
-            outputColor = refracted;
+            outputColor *= texture2D(uSceneColor, clamp(screenUv + offset, 0.0, 1.0)).rgb;
           }
           gl_FragColor = vec4(outputColor, outputAlpha);
         }
@@ -5529,7 +5573,7 @@ export class SceneRuntime {
     node.sizeFrequencies[index] = preset.sizeOscillation ? randomBetween(preset.sizeOscillation.frequency[0], preset.sizeOscillation.frequency[1], random) : 0;
     node.sizePhases[index] = random() * Math.PI * 2;
     node.frameSeeds[index] = node.source.sequence ? Math.floor(random() * node.source.sequence.frameCount) : 0;
-    node.frames[index] = node.frameSeeds[index];
+    node.frames[index] = node.source.sequence ? particleSpriteFrame(node.source.sequence, age, lifetime, node.source.sequenceMultiplier ?? 1, node.frameSeeds[index]) : 0;
     node.stretches[index] = 1;
     node.colorDirty = true;
     node.frameDirty = true;
@@ -5545,6 +5589,12 @@ export class SceneRuntime {
       randomBetween(preset.velocity[0][axis], preset.velocity[1][axis], random)
       + (radialLength > 1e-9 ? shapeOffset[axis] / radialLength * radialSpeed : 0)
     )) as [number, number, number];
+    if (preset.turbulence) {
+      const phase = randomBetween(preset.turbulence.phase?.[0] ?? 0, preset.turbulence.phase?.[1] ?? Math.PI * 2, random)
+        + this.elapsedSeconds * (preset.turbulence.timeScale ?? 0.1);
+      const birthVelocity = particleTurbulentBirthVelocity(preset.turbulence, node.turbulenceSpeeds[index], phase);
+      spawnVelocity = spawnVelocity.map((value, axis) => value + birthVelocity[axis]) as [number, number, number];
+    }
     let spawnPosition: [number, number, number] = [emitterX, emitterY, emitterZ];
     if (preset.mapSequenceAroundControlPoint) {
       const center = this.particleControlPointTarget(node, preset.mapSequenceAroundControlPoint.controlPoint);
@@ -5601,7 +5651,8 @@ export class SceneRuntime {
   }
 
   private updateParticles(deltaSeconds: number, onlyNode?: RuntimeParticleNode) {
-    const motionRate = 1 + this.audioIntensity * this.audioFrame.energy * 0.12;
+    // Audio changes motion only through authored bindings and particle modules.
+    const motionRate = 1;
     const environment = this.particleEnvironment
       ? evaluateSceneParticleEnvironment(this.particleEnvironment, this.elapsedSeconds, this.userPropertyValues)
       : { gravity: [0, 0, 0] as [number, number, number], wind: [0, 0, 0] as [number, number, number] };
@@ -5726,10 +5777,7 @@ export class SceneRuntime {
           const oscillation = preset.oscillation
             ? Math.sin(age * node.frequencies[index] * Math.PI * 2 + node.phases[index]) * node.oscillationScales[index] * preset.oscillation.mask[axis]
             : 0;
-          const turbulence = preset.turbulence
-            ? Math.sin(age * node.turbulenceSpeeds[index] * 0.1 + node.phases[index] + axis * 2.1 + preset.turbulence.offset) * preset.turbulence.scale * 20
-            : 0;
-          node.positions[offset + axis] = node.basePositions[offset + axis] + oscillation + turbulence;
+          node.positions[offset + axis] = node.basePositions[offset + axis] + oscillation;
         }
         if (node.trail && preset.renderer.kind === "rope-trail") {
           const samples = node.trail.samples[index]!;
@@ -5759,7 +5807,7 @@ export class SceneRuntime {
           const velocityX = node.velocities[offset];
           const velocityY = node.velocities[offset + 1];
           const speed = Math.hypot(velocityX, velocityY, node.velocities[offset + 2]);
-          node.rotations[index] = Math.hypot(velocityX, velocityY) > 0.001 ? Math.atan2(velocityY, velocityX) : -Math.PI / 2;
+          node.rotations[index] = Math.hypot(velocityX, velocityY) > 0.001 ? Math.atan2(velocityY, velocityX) - Math.PI / 2 : 0;
           stretchAttribute.array[index] = Math.max(0.05, THREE.MathUtils.clamp(speed * preset.renderer.length, preset.renderer.minLength, preset.renderer.maxLength));
         } else {
           // angularvelocityrandom only seeds state. It is the authored
@@ -5777,14 +5825,12 @@ export class SceneRuntime {
         }
         rotationAttribute.array[index] = node.rotations[index];
         if (node.source.sequence) {
-          frameAttribute.array[index] = node.source.sequence.mode === "random-frame"
-            ? node.frameSeeds[index]
-            : Math.floor(age * node.source.sequence.fps + node.frameSeeds[index]) % node.source.sequence.frameCount;
+          frameAttribute.array[index] = particleSpriteFrame(node.source.sequence, age, lifetime, node.source.sequenceMultiplier ?? 1, node.frameSeeds[index]);
         }
       }
       const materialOverbrightValue = Number(node.source.material?.constants.ui_editor_properties_overbright ?? 1);
       const materialOverbright = Number.isFinite(materialOverbrightValue) ? Math.max(0, materialOverbrightValue) : 1;
-      node.points.material.uniforms.uBrightness.value = materialOverbright * (1 + this.audioIntensity * (this.audioFrame.treble * 0.2 + this.audioFrame.beat * 0.08));
+      node.points.material.uniforms.uBrightness.value = materialOverbright;
       (node.points.geometry.getAttribute("particlePosition") as THREE.BufferAttribute).needsUpdate = true;
       const colorAttribute = node.points.geometry.getAttribute("particleColor") as THREE.BufferAttribute;
       if (node.colorDirty) {

@@ -197,3 +197,56 @@ Desktop／HLSL 写法的标量广播、已知 vec→float 前缀截断、动态 
 最终实机验收：三张截图对应素材均正常显示；播放真实音乐并自动切换歌曲，保留 423 首资料库和原有四首队列。最终版暂停《来自尘埃的光》后音乐进度稳定在 45.29692 秒，间隔观察 Nissan 雨和轮胎粒子继续运动、Dorothy 切换裙装而进度不变。暂停状态切换到 Namakxin，完成已加载场景的原生全屏进入／退出、最小化及 ⌘0 恢复，场景和暂停状态均保留，画面继续渲染。新版保持前台运行，供用户查看。
 
 完整逐场景状态、重复抓帧、内存、源／缓存 hash、逐帧录像指标、测试及交付记录见 [scene-visual-repair-2026-10-11.json](scene-visual-repair-2026-10-11.json)。本机临时产物可能被系统清理，原始资源可用于重现；资源包、录像及截图不加入 Git。
+
+## 后续阶段：公共资源接入与粒子语义修复（10 月 12 日）
+
+本阶段以 `7605676` 为基线。用户提供的 `/Users/cevil/we engine/assets` 已通过现有设置窗口接入，作为 `user-assets` 资源根持久保存。解析仍优先使用 Scene 包；公共资源按路径查找并保留来源及内容 hash，不按场景 ID 替换图像。原始资源目录的 2,945 个文件、79,577,924 字节逐文件 SHA-256 与接入时清单一致，未复制到 Git，也未改写用户素材。
+
+### 资源与 Shader 输入
+
+生产渲染器与采集器同时登记外部 Shader 的逻辑路径和已批准的解析路径，修复 `genericimage3` 已找到文件但运行时仍按绝对路径查不到源码的问题。`_rt_FullFrameBuffer` 明确绑定到当前图层之前的 SceneColor，输入边进入 Render Graph 并参与资源寿命管理；输出发生别名时继续使用既有独立快照，不能读取尚未完成的最终画面。70 个图编译检查中的 1,844 条新增 SceneColor 输入边均被正式声明。
+
+Manifest 25→26，重建旧缓存的资源分类。FullFrameBuffer、MipMappedFrameBuffer、shadowAtlas、lightCookie alias 和 Composite 的 a／b 目标属于运行时资源，不再作为磁盘缺失文件搜索。这只修复资源分类：MipMap／光照／阴影接口仍需对应后端实现，未因此声称 3D/PBR 兼容。未知 `_rt_*` 路径继续报告缺失。
+
+### 粒子修复依据
+
+依据用户提供的 `genericparticle`、`common_particles.h`、`common_fragment.h` 接口，修正以下确定性语义：折射保留粒子颜色并乘 SceneColor，只有颜色纹理的 REFRACT 也可执行；压缩 normal 使用 A/G 方向及 R 位移遮罩，RG normal 必须具有完整 R/G 数据通道；使用已投影的粒子 right/up 切线和 authored 折射强度，移除之前经验性的像素限幅。贴图恢复正确 UV 方向及单帧长宽比，SpriteTrail 沿素材向上的轴延伸并随速度旋转。
+
+粒子序列按生命周期和 `sequencemultiplier` 计算连续帧，支持 `noframeblending`；RandomFrame 固定于出生帧。TEX 图像的帧时长不控制粒子播放速度，这与 [Wallpaper Engine SpriteSheet 文档](https://docs.wallpaperengine.io/en/scene/particles/tutorial/spritesheet.html) 及 [粒子通用参数](https://docs.wallpaperengine.io/en/scene/particles/component/general.html) 一致。移除无 authored 绑定时额外叠加的音乐运动速度及亮度，以免真实音乐改变原场景不应响应音频的粒子。
+
+`turbulentvelocityrandom` 从持续位置摆动改为出生时的初速度，读取声明的 speed、phase、timescale、forward／right。原生 CPU 噪声算法及省略字段的 speed 默认值尚未确认，因此继续明确报告近似及默认值缺口，不用某个 Scene ID 的猜测数值掩盖。3014351069 的画外火星发射器仍受此问题影响，不能宣称火星已完整恢复。
+
+8 个独立合成 Scene 在实际 WKWebView/WebGL 中通过：零 R normal 遮罩与背景四帧逐像素一致；单纹理折射保留绿色颜色，背景 `(51,102,153)` 得到 `(0,102,0)`；TEX 帧时长 1／10 的两个粒子序列四帧一致，关闭混帧后保留离散颜色；2:1 素材正确显示对应宽高；向上 SpriteTrail 沿垂直速度延伸。合成测试仅验证接口语义，不作为原引擎还原度认证。
+
+补修严格预处理器中的宏存在性问题：未声明的宏在数值 `#if` 中按零处理，但不能因此成为 `#ifdef`／`defined()` 中的已定义宏；显式零值宏及源码自定义宏保留语义。外部 `genericimage3` 不再错误要求 `BONECOUNT`。同时绑定未调色图像的中性 `g_Color4`，修复 Shader 编译成功后仍输出全透明的问题。3113287126／3457847349 的真实 GPU 探针恢复健康画面，效果失败为零；前者仍缺少 MDLV0017 Puppet 图层，不能视作完整角色恢复。
+
+最终逐帧检查修正了折射切线组合的转置错误：按原 `genericparticle.frag` 的向量组合计算，保留 GLSL Y 方向转换。独立正／负 90° 用例的中心蓝通道分别为 114／140，四个时点均一致；全部 9 个执行折射的真实 Scene 已重新采集，其余 61 个 Scene 不执行这段修改。
+
+### 最终回归、原生对照与交付
+
+Scene **513 项**、Mac **24 项**、Rust **54 项**测试通过，Rust 默认忽略三项素材测试。Windows 24 组页面和 6 组外部视觉页面 SSR 均与既有基线一致。离线 universal release 已生成并同步至 `src-tauri/target/release/bundle/macos/NanoMusic.app`，arm64／x86_64、最低 macOS 11 和严格签名检查通过；Windows GPU 真机未实测。Mac 继续渲染的暂停策略和沉浸式播放页实现没有修改。
+
+最终合并 **70/70** Scene：**6 pass、61 bounded-degradation、3 unsupported**，相对上一阶段的 3／62／5 没有新增兼容状态退化。效果执行失败 **26→0**；70 个重复 t=0 均逐像素一致，无 context loss。公共资源恢复 62 种、451 条跨场景引用，实际渲染粒子节点 **434→539**。仍真实缺少 `materials/newproperty25.tex`、`materials/newproperty26.tex` 和 `fonts/dianyingzimuti-2.ttf`，没有用其他资源冒充。三项 unsupported 为 3288381550／3471294034／3509243656。
+
+最终证据组合为批次 22 的 69 个普通包、批次 23 的 Luna `gifscene.pkg`，并以批次 24 覆盖全部 9 个折射场景。最后的修改仅位于 normal 位移分支，未执行该分支的其他 61 个包保留对应采集，报告逐包保留真实产物路径及 hash。没有把锁屏中断的批次 18 或中间候选冒充最终结果。
+
+10 份原生录像、39 个采样点按完整 1280×720 RGBA 对照，保留实际 PTS、录像／候选 PNG 的 SHA-256；没有裁剪、缩放、位移对齐或相位搜索。平均诊断 fidelity 如下：
+
+| Scene | 上一阶段 | 本阶段 |
+| --- | ---: | ---: |
+| 2645592994 | 92.72% | 91.50% |
+| 2835498461 | 74.71% | 73.94% |
+| 2910422008 | 84.78% | 85.00% |
+| 3014351069 | 91.33% | 91.44% |
+| 3351179520 | 71.88% | 68.34% |
+| 3403771915 | 89.91% | 90.79% |
+| 3463692991 | 64.29% | 64.29% |
+| 3566880847 | 90.45% | 88.83% |
+| 3610728777 | 88.55% | 88.32% |
+| 3761159935 | 85.60% | 85.22% |
+
+**六个场景的诊断平均值下降，不能声称整体还原度提升。** 3351179520 的近景玻璃雨滴及折射明显偏强；资源恢复让此前缺失的层真正进入渲染，也暴露出粒子朝向、发射／尺寸算子、属性及 CPU 模拟契约尚未校准的问题。候选使用项目默认属性；录像的对应属性、时间原点、预热、音频与指针未被确认，因此既不能将差异全部归因于模拟，也不能假设关闭雨层就等价于 Native。下一阶段应以相同输入核对这些接口；3014351069 画外火星和新版 MDL／3D 能力继续保留缺口。本轮技术执行修复不等于 Native 视觉认证。
+
+最终通用版已重新启动并完成实机检查：播放《来自尘埃的光》，保留 423 首资料库、4 首队列及沉浸式播放页。暂停音乐后进度保持 **60.12328 秒**，Nissan 雨和轮胎轨迹继续运动；原生全屏进入／退出、⌘M 后 ⌘0 恢复保留场景及暂停状态。暂停切到 Luna 后，视频主图、真实 Sakura 花瓣及 halo 继续更新，进度不变。新版保持前台运行于 Luna 页面供用户查看。
+
+完整逐场景状态、资源来源、重复抓帧、源码／包 hash、原生逐帧指标及界面记录见 [scene-public-assets-particles-2026-10-12.json](scene-public-assets-particles-2026-10-12.json)。本机采集目录为 `/private/tmp/nanomusic-public-assets-particles-final-22`、`/private/tmp/nanomusic-public-assets-particles-media-23`、`/private/tmp/nanomusic-public-assets-refraction-final-24`，录像诊断为 `/private/tmp/nanomusic-public-assets-native-diagnostic-24`。临时目录可能被系统清理，原始资源保持只读，可重新生成；所有本次 Shader 和资源修复均按接口实现，没有 Workshop ID 分支。

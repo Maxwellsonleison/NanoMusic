@@ -220,6 +220,7 @@ function buildArtifacts(prepared: PreparedSceneWallpaper): Map<string, TextureAr
       channelUrl,
       channelGUrl,
       channelLayout: asset.texture.channelLayout,
+      textureFormat: typeof asset.texture.format === "string" ? asset.texture.format : undefined,
       mediaKind: video ? "video" : undefined,
       channelFallback,
       colorSpace: asset.texture.colorSpace,
@@ -229,7 +230,11 @@ function buildArtifacts(prepared: PreparedSceneWallpaper): Map<string, TextureAr
     for (const shader of material.shaders) {
       if (shader.source !== "package" && !(shader.source === "external" && shader.resolvedPath)) continue;
       const url = sceneCacheFileUrl(prepared.rootDir, shader.resolvedPath ?? shader.path);
-      if (url) register(shader.path, { id: shader.path, url, colorSpace: "linear" });
+      if (url) {
+        const artifact = { id: shader.path, url, colorSpace: "linear" };
+        register(shader.path, artifact);
+        if (shader.resolvedPath) register(shader.resolvedPath, artifact);
+      }
     }
   }
   return artifacts;

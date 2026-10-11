@@ -1,17 +1,22 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { integrateParticleAngularVelocity, particleAlphaChangeMultiplier, particleAlphaFadeMultiplier, particleColorChangeMultiplier, particleEventFollowDelta, particleMapSequenceAroundControlPoint, particleMapSequenceBetweenControlPoints, particleRandomTrace, particleRefractionUvScale, particleSeedForId, particleTurbulenceVelocityDelta, particleVortexVelocityDelta, sampleSphereRandomOffset } from "../src/lib/scene/sceneRuntime.ts";
+import { integrateParticleAngularVelocity, particleAlphaChangeMultiplier, particleAlphaFadeMultiplier, particleColorChangeMultiplier, particleEventFollowDelta, particleMapSequenceAroundControlPoint, particleMapSequenceBetweenControlPoints, particleRandomTrace, particleSpriteFrame, particleTurbulentBirthVelocity, particleSeedForId, particleTurbulenceVelocityDelta, particleVortexVelocityDelta, sampleSphereRandomOffset } from "../src/lib/scene/sceneRuntime.ts";
 import { GRAPH_BACKEND_PASS_KINDS } from "../src/lib/scene/sceneGraphBackend.ts";
 
-test("particle refraction converts the local point footprint to screen UV", () => {
-  assert.deepEqual(particleRefractionUvScale(0.05, 100, [1600, 1000]), [0.0078125, 0.0125]);
+test("particle sequence completes one cycle per lifetime regardless of TEX fps", () => {
+  const sequence = { frameCount: 30, columns: 6, rows: 5, fps: 60, mode: "sequence" as const };
+  assert.equal(particleSpriteFrame(sequence, 0, 10, 1, 17), 0);
+  assert.equal(particleSpriteFrame(sequence, 2.5, 10, 1, 17), 7.5);
+  assert.equal(particleSpriteFrame({ ...sequence, fps: 1 }, 2.5, 10, 1, 17), 7.5);
+  assert.equal(particleSpriteFrame(sequence, 5, 10, 2, 17), 0);
+  assert.equal(particleSpriteFrame(sequence, 2.5, 10, 0, 17), 0);
 });
 
-test("particle refraction scale is bounded and safe for invalid viewport values", () => {
-  assert.deepEqual(particleRefractionUvScale(8, 2, [0, 0]), [18, 18]);
-  assert.deepEqual(particleRefractionUvScale(2, 100, [1600, 1000]), [0.01125, 0.018]);
-  assert.deepEqual(particleRefractionUvScale(Number.NaN, 100, [1600, 1000]), [0, 0]);
+test("random particle sheets keep their birth frame when aging or replaying", () => {
+  const sequence = { frameCount: 30, columns: 6, rows: 5, fps: 60, mode: "random-frame" as const };
+  assert.equal(particleSpriteFrame(sequence, 0, 10, 1, 17), 17);
+  assert.equal(particleSpriteFrame(sequence, 9, 10, 100, 17), 17);
 });
 
 test("particle systems use a stable per-node random trace after reset", () => {
@@ -123,4 +128,12 @@ test("operator turbulence is deterministic, masked, and bounded", () => {
 test("verified generic-particle passes are graph-owned composition passes", () => {
   assert.equal(GRAPH_BACKEND_PASS_KINDS.has("particle-sprite"), true);
   assert.equal(GRAPH_BACKEND_PASS_KINDS.has("particle-refract"), true);
+});
+
+test("turbulent initializer contributes a birth velocity along its declared forward direction", () => {
+  const config = { speed: [100, 100] as [number, number], scale: 0, offset: 0, forward: [1, 0, 0] as [number, number, number], normal: [0, 0, 1] as [number, number, number] };
+  assert.deepEqual(particleTurbulentBirthVelocity(config, 100, 5), [100, 0, 0]);
+  assert.deepEqual(particleTurbulentBirthVelocity(config, 0, 5), [0, 0, 0]);
+  const velocity = particleTurbulentBirthVelocity({ ...config, scale: 1 }, 100, 1);
+  assert.ok(Math.abs(Math.hypot(...velocity) - 100) < 1e-9);
 });

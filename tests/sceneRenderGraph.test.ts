@@ -1249,11 +1249,21 @@ test("routes only verified genericparticle color and refract interfaces through 
   material.passes[0].constants = { ui_editor_properties_refract_amount: 0.05 };
   material.passes[0].textures.push({ path: "materials/particles/drop-normal.tex", slot: "pass0[1]" });
   material.textures.push({ path: "materials/particles/drop-normal.tex", slot: "pass0[1]" });
-  refractManifest.assets.push({ path: "materials/particles/drop-normal.tex", texture: { width: 64, height: 64, channelLayout: "rg", colorSpace: "linear", alphaMode: "straight" } });
+  refractManifest.assets.push({ path: "materials/particles/drop-normal.tex", texture: { width: 64, height: 64, channelLayout: "rg", colorSpace: "linear", alphaMode: "straight" }, debugPreviews: ["converted/normal/r.png", "converted/normal/g.png"] });
   const refract = compileRenderGraph(parseSceneIr(source, refractManifest, { [presetPath]: preset }), refractManifest).passes.find((candidate) => candidate.nodeId === "rain");
   assert.equal(refract?.kind, "particle-refract");
   assert.equal(refract?.supported, true);
   assert.deepEqual(refract?.samplers.map((sampler) => sampler.textureId), ["materials/particles/drop.tex", "materials/particles/drop-normal.tex"]);
+
+  const noNormalManifest = structuredClone(refractManifest) as any;
+  noNormalManifest.dependencies.materials[0].textures.pop();
+  noNormalManifest.dependencies.materials[0].passes[0].textures.pop();
+  const noNormal = compileRenderGraph(parseSceneIr(source, noNormalManifest, { [presetPath]: preset }), noNormalManifest).passes.find((candidate) => candidate.nodeId === "rain");
+  assert.equal(noNormal?.kind, "particle-refract");
+  assert.equal(noNormal?.supported, true);
+  const incompleteNormal = structuredClone(refractManifest) as any;
+  incompleteNormal.assets[1].debugPreviews = ["converted/normal/r.png"];
+  assert.equal(compileRenderGraph(parseSceneIr(source, incompleteNormal, { [presetPath]: preset }), incompleteNormal).passes.find((candidate) => candidate.nodeId === "rain")?.supported, false);
 
   const rgAlbedoManifest = structuredClone(refractManifest) as any;
   rgAlbedoManifest.assets[0].texture.channelLayout = "rg";

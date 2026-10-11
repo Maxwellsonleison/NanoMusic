@@ -320,6 +320,7 @@ export default function StaticSceneCanvas({ scene, analysisRef, playing, continu
         channelUrl,
         channelGUrl,
         channelLayout: asset.texture.channelLayout,
+        textureFormat: typeof asset.texture.format === "string" ? asset.texture.format : undefined,
         mediaKind: video ? "video" : undefined,
         channelFallback,
         colorSpace: asset.texture.colorSpace,
@@ -332,7 +333,11 @@ export default function StaticSceneCanvas({ scene, analysisRef, playing, continu
       for (const shader of material.shaders) {
         if (shader.source !== "package" && !(shader.source === "external" && shader.resolvedPath)) continue;
         const url = sceneCacheFileUrl(scene.rootDir, shader.resolvedPath ?? shader.path);
-        if (url) artifacts.set(shader.path.toLocaleLowerCase(), { id: shader.path, url, colorSpace: "linear" });
+        if (url) {
+          const artifact = { id: shader.path, url, colorSpace: "linear" };
+          artifacts.set(shader.path.toLocaleLowerCase(), artifact);
+          if (shader.resolvedPath) artifacts.set(shader.resolvedPath.toLocaleLowerCase(), artifact);
+        }
       }
     }
     for (const node of ir.nodes) {

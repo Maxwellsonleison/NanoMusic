@@ -441,6 +441,9 @@ const combosEnabled = (value: unknown) => value === true || (typeof value === "n
  */
 export function wpeEngineUniformFallback(name: string): number | readonly number[] | undefined {
   if (name === "g_Alpha") return 1;
+  // Unmodulated image color is neutral; node tint/opacity are separate graph
+  // passes. A zero vec4 makes an otherwise valid genericimage3 invisible.
+  if (name === "g_Color4") return [1, 1, 1, 1];
   // WPE exposes normalized pointer/parallax coordinates through the engine
   // host.  A renderer without an interactive pointer starts those values at
   // the neutral image centre; leaving WebGL's implicit zero here drives
@@ -1851,6 +1854,7 @@ export class ResourceGraphBackend {
           && index > 0
           && !pass.binds?.some((bind) => bind.index === index)
           && !sampler.resourceId
+          && !(pass.sceneColorInput && wpeSamplerDefaultTexturePath(sampler.textureId)?.toLowerCase() === "materials/_rt_fullframebuffer.tex")
           && !this.samplerTextures.has(sampler.textureId.toLowerCase())
           && !builtinWpeSamplerDefault(sampler.textureId);
       });
@@ -2832,6 +2836,11 @@ export class ResourceGraphBackend {
     inputChain: ChainState | undefined,
     defaultPath?: string,
   ): { texture: THREE.Texture; origin: string; uvScale?: [number, number] } | undefined {
+    const runtimeSceneColor = (path: string | undefined) => {
+      if (wpeSamplerDefaultTexturePath(path)?.toLowerCase() !== "materials/_rt_fullframebuffer.tex" || !pass.sceneColorInput) return undefined;
+      const texture = this.resolveChain(pass.sceneColorInput)?.texture;
+      return texture ? { texture, origin: `scene-color:${pass.sceneColorInput}` } : undefined;
+    };
     const boundResource = pass.binds?.find((bind) => bind.index === index)?.resourceId;
     if (boundResource) {
       const persistenceKey = this.persistentEffectKeyByResource.get(boundResource);
@@ -2860,6 +2869,8 @@ export class ResourceGraphBackend {
           ?? this.resolveChain(byBracket.resourceId)?.texture;
         if (texture) return { texture, origin: `virtual:${byBracket.resourceId}`, uvScale: byBracket.uvScale };
       }
+      const sceneSnapshot = runtimeSceneColor(byBracket.textureId);
+      if (sceneSnapshot) return sceneSnapshot;
       const texture = this.samplerTextures.get(byBracket.textureId.toLowerCase());
       if (texture) return { texture, origin: `sampler:${byBracket.textureId} (${byBracket.name})`, uvScale: byBracket.uvScale };
       // The only explicit-sampler fallback allowed here is the closed set of
@@ -2878,6 +2889,8 @@ export class ResourceGraphBackend {
     // pass only declares auxiliary textures (normal map at [1]), guessing by
     // array position would bind that map as the main image.
     if (index === 0 && inputChain) return { texture: inputChain.texture, origin: `previous:${pass.inputs[0] ?? ""}` };
+    const sceneSnapshot = runtimeSceneColor(defaultPath);
+    if (sceneSnapshot) return sceneSnapshot;
     const defaultTexturePath = wpeSamplerDefaultTexturePath(defaultPath);
     if (defaultTexturePath) {
       const texture = this.samplerTextures.get(defaultTexturePath.toLowerCase());

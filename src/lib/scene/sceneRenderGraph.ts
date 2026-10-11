@@ -96,6 +96,8 @@ export type RenderPassIR = {
   sourceShader?: string;
   /** Package shader files for the generic WebGL2 executor, retained by stage. */
   sourceShaderPaths?: { vertex: string; fragment: string };
+  /** Immutable lower-layer SceneColor for the engine FullFrameBuffer sampler ABI. */
+  sceneColorInput?: string;
   /** Wallpaper Engine image-level BLENDMODE combo, when present. */
   colorBlendMode?: number;
   colorSpace: RenderColorSpace;
@@ -536,8 +538,8 @@ function particleAdapterKind(
   const combos = comboRecord(material.combos);
   const active = Object.entries(combos).filter(([, value]) => comboIsEnabled(value)).map(([name]) => name.toUpperCase());
   // The verified adapter implements the ordinary color sprite permutation.
-  // REFRACT and other multi-sampler variants require immutable SceneColor and
-  // a normal map. Both profiles are selected by their complete interface.
+  // REFRACT multiplies albedo by immutable SceneColor. The original engine
+  // permits an absent normal map: that permutation samples without displacement.
   const allowedConstants = Object.keys(material.constants).every((name) => name === "ui_editor_properties_overbright" || name === "ui_editor_properties_refract_amount");
   if (!allowedConstants) return undefined;
   if (active.length === 0) {
@@ -545,7 +547,7 @@ function particleAdapterKind(
     if (material.textures.length === 0 && node.fallbackShape === "skip") return undefined;
     return "particle-sprite";
   }
-  if (active.length !== 1 || active[0] !== "REFRACT" || material.textures.length !== 2) return undefined;
+  if (active.length !== 1 || active[0] !== "REFRACT" || material.textures.length < 1 || material.textures.length > 2) return undefined;
   const [colorAsset, normalAsset] = material.textures.map((texture) => textureByPath.get(texture.textureId.toLowerCase()));
   const colorTexture = colorAsset?.texture;
   const normalTexture = normalAsset?.texture;
@@ -556,10 +558,15 @@ function particleAdapterKind(
   const colorRgChannels = colorTexture?.channelLayout === "rg"
     && colorAsset?.debugPreviews?.some((path) => /(?:^|[/\\])r\.png$/i.test(path))
     && colorAsset?.debugPreviews?.some((path) => /(?:^|[/\\])g\.png$/i.test(path));
-  const colorSafe = colorTexture?.channelLayout === "rgba"
+  const colorSafe = colorTexture?.channelLayout === "r" || colorTexture?.channelLayout === "rgba"
     || (colorTexture?.channelLayout === "encoded" && colorDisplay)
     || colorRgChannels;
-  const normalSafe = normalTexture?.channelLayout === "rgba" || normalTexture?.channelLayout === "rg";
+  if (material.textures.length === 1) return colorSafe ? "particle-refract" : undefined;
+  const normalSafe = normalTexture?.channelLayout === "rgba"
+    || (normalTexture?.channelLayout === "encoded" && normalAsset?.debugPreviews?.some((path) => /(?:display\.png|embedded\.(?:png|jpe?g))$/i.test(path)))
+    || (normalTexture?.channelLayout === "rg"
+      && normalAsset?.debugPreviews?.some((path) => /(?:^|[/\\])r\.png$/i.test(path))
+      && normalAsset?.debugPreviews?.some((path) => /(?:^|[/\\])g\.png$/i.test(path)));
   return colorSafe && normalSafe ? "particle-refract" : undefined;
 }
 
@@ -574,6 +581,7 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest): Re
   const diagnostics: SceneDiagnostic[] = [];
   const addResource = (resource: RenderResourceIR) => resources.set(resource.id, resource);
   const addPass = (pass: RenderPassIR) => {
+    if (pass.sceneColorInput && !pass.inputs.includes(pass.sceneColorInput)) pass.inputs.push(pass.sceneColorInput);
     passes.push(pass);
     if (pass.output) {
       const resource = resources.get(pass.output);
@@ -687,6 +695,8 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest): Re
           controllerOnly: node.preset.rendererSource === "controller-only",
           preset: node.preset,
           sequence: node.sequence,
+          sequenceMultiplier: node.sequenceMultiplier,
+          frameBlending: node.frameBlending,
           fallbackShape: node.fallbackShape,
           spawnMode: node.spawnMode,
           instanceOverride: node.instanceOverride,
@@ -704,7 +714,7 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest): Re
         code: "RenderGraphParticleMaterialUnsupported",
         severity: "warning",
         nodeId: node.id,
-        message: `粒子节点 ${node.name ?? node.id} 的 ${node.material?.shader ?? "missing"} 材质不是已验证的单采样 genericparticle 颜色 Pass；已保留接口并隔离。`,
+        message: `粒子节点 ${node.name ?? node.id} 的 ${node.material?.shader ?? "missing"} 材质不属于已验证的 genericparticle 颜色／折射接口；已保留接口并隔离。`,
       });
       continue;
     }
@@ -776,7 +786,7 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest): Re
         samplers: baseSamplers,
         combos: sourcePass?.combos ?? [], constants: sourcePass?.constants ?? {}, blend: sourcePass?.blendMode ?? node.blendMode,
         clear: sourcePass?.clear ?? false, target: sourcePass?.target, input: sourcePass?.input, sourceMaterialPath: material?.path, sourceShader: sourcePass?.shader,
-        ...(baseShaderPaths ? { sourceShaderPaths: baseShaderPaths } : {}),
+        ...(baseShaderPaths ? { sourceShaderPaths: baseShaderPaths, sceneColorInput: sceneColor } : {}),
         geometry: "layer", executionMode: "executor", colorSpace: workingColorSpace, alphaMode: texture?.alphaMode ?? "straight",
         supported: true, diagnosticIds: [],
       });
@@ -1014,7 +1024,7 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest): Re
           const inputs = [...new Set([
             ...(authoredPass.command && authoredPass.source ? [resolveAuthoredInput(authoredPass.source)] : []),
             ...(binds.length > 0 ? binds.map((bind) => bind.resourceId) : [effectTopologyCurrent]),
-            ...(authoredPass.compose ? [sceneColor] : []),
+            ...(authoredPass.compose || shaderPaths ? [sceneColor] : []),
           ])];
           const targetName = authoredPass.target;
           const output = targetName
@@ -1115,7 +1125,7 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest): Re
             feedback: inputs.includes(output) ? "ping-pong" : undefined,
             sourceMaterialPath: authoredPass.material,
             sourceShader: materialPass?.shader,
-            ...(shaderPaths ? { sourceShaderPaths: shaderPaths } : {}),
+            ...(shaderPaths ? { sourceShaderPaths: shaderPaths, sceneColorInput: sceneColor } : {}),
             sourceEffectPath: effect.path,
             effectInstanceIndex: effectInstance.index,
             effectPassIndex: authoredPass.index,

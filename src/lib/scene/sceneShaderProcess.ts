@@ -695,13 +695,17 @@ function buildDefines(
   for (const name of Object.keys(defines)) {
     if (new RegExp(`^\\s*#define\\s+${name}\\b`, "m").test(strippedBody)) delete defines[name];
   }
+  const presenceProbes = new Set([
+    ...[...strippedBody.matchAll(/^\s*#(?:ifdef|ifndef)\s+([A-Za-z_]\w*)/gm)].map((match) => match[1]),
+    ...[...strippedBody.matchAll(/\bdefined\s*(?:\(\s*([A-Za-z_]\w*)\s*\)|([A-Za-z_]\w*))/g)].map((match) => match[1] ?? match[2]),
+  ]);
   // GLSL `#if` expressions must not reference unknown macros on strict
   // preprocessors: default every identifier used in #if/#elif (but not the
   // defined-ness probes #ifdef/#ifndef) to 0 unless already defined.
   for (const match of strippedBody.matchAll(/^\s*#(?:if|elif)\s+(.+)$/gm)) {
     for (const identifier of match[1].matchAll(/\b[A-Za-z_]\w*\b/g)) {
       const name = identifier[0];
-      if (name === "defined" || name in defines) continue;
+      if (name === "defined" || name in defines || presenceProbes.has(name)) continue;
       if (new RegExp(`^\\s*#define\\s+${name}\\b`, "m").test(strippedBody)) continue;
       defines[name] = 0;
     }
@@ -1877,6 +1881,11 @@ export function processWpeShader(source: string, options: ProcessWpeShaderOption
   // is emitted in the generated header, yet is already an integer operand in
   // the authored body and must be cast at mixed float arithmetic sites.
   const defines = buildDefines(combos, uniforms, options.combos, body, diagnostics);
+  // A numeric fallback must not make an absent macro exist for #ifdef or
+  // defined(). Replace only unknown numeric operands, preserving presence
+  // probes and explicitly supplied zero-valued macros.
+  const knownMacros = new Set([...Object.keys(defines), ...[...body.matchAll(/^\s*#define\s+([A-Za-z_]\w*)/gm)].map((match) => match[1])]);
+  body = body.replace(/^(\s*#(?:if|elif)\s+)([^\n]+)/gm, (_match, prefix: string, expression: string) => prefix + expression.replace(/\bdefined\s*(?:\(\s*[A-Za-z_]\w*\s*\)|[A-Za-z_]\w*)|\b[A-Za-z_]\w*\b/g, (token: string) => /^defined\b/.test(token) || knownMacros.has(token) ? token : "0"));
   body = rewriteStrictEsExpressions(body, defines);
   body = rewriteDesktopVectorConveniences(body, new Set(Object.entries(defines).filter(([, value]) => Number.isInteger(value)).map(([name]) => name)));
   body = rewriteDesktopFunctionArgumentCoercions(body);
