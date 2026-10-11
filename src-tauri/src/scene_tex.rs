@@ -15,7 +15,7 @@ const MAX_TEXTURE_ANIMATION_DURATION: f32 = 3_600.0;
 // Alpha-grid inference is part of the manifest contract. Bump this whenever
 // its acceptance rules change so existing scene manifests are rebuilt instead
 // of retaining stale "single sprite" descriptors.
-pub const DECODER_SCHEMA_VERSION: u32 = 8;
+pub const DECODER_SCHEMA_VERSION: u32 = 9;
 
 #[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -71,6 +71,8 @@ pub struct TextureDescriptor {
     pub color_space: String,
     pub alpha_mode: String,
     pub origin: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub embedded_mime: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub animation: Option<TextureAnimationDescriptor>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -429,6 +431,7 @@ fn parse_tex(bytes: &[u8]) -> Result<(TextureDescriptor, usize), String> {
             color_space,
             alpha_mode,
             origin: "top-left".to_string(),
+            embedded_mime: None,
             animation,
             animation_diagnostic,
             alpha_grid: None,
@@ -448,9 +451,46 @@ fn embedded_mime(bytes: &[u8]) -> Option<&'static str> {
         Some("image/jpeg")
     } else if bytes.starts_with(b"GIF87a") || bytes.starts_with(b"GIF89a") {
         Some("image/gif")
+    } else if is_embedded_mp4(bytes) {
+        Some("video/mp4")
     } else {
         None
     }
+}
+
+// Validate top-level ISO BMFF box boundaries, not a coincidental `ftyp`
+// substring in a raw pixel payload. Preserve the complete movie losslessly.
+fn is_embedded_mp4(bytes: &[u8]) -> bool {
+    let mut offset = 0usize;
+    let mut movie = false;
+    let mut media = false;
+    while offset < bytes.len() {
+        let Some(header) = bytes.get(offset..offset.saturating_add(8)) else {
+            return false;
+        };
+        let size = u32::from_be_bytes(header[..4].try_into().unwrap());
+        let kind = &header[4..8];
+        let (length, header_size) = if size == 1 {
+            let Some(extended) = bytes.get(offset + 8..offset + 16) else {
+                return false;
+            };
+            (u64::from_be_bytes(extended.try_into().unwrap()), 16u64)
+        } else if size == 0 {
+            ((bytes.len() - offset) as u64, 8)
+        } else {
+            (size as u64, 8)
+        };
+        if length < header_size || length > (bytes.len() - offset) as u64 {
+            return false;
+        }
+        if offset == 0 && (kind != b"ftyp" || length < 16) {
+            return false;
+        }
+        movie |= kind == b"moov";
+        media |= kind == b"mdat";
+        offset += length as usize;
+    }
+    movie && media
 }
 
 fn rgb565(value: u16) -> [u8; 3] {
@@ -816,6 +856,11 @@ pub fn decode_tex(bytes: &[u8]) -> Result<(TextureDescriptor, DecodedTexture), S
     match descriptor.format {
         TextureFormat::EmbeddedImage => {
             if let Some(mime) = embedded_mime(&payload) {
+                descriptor.embedded_mime = Some(mime.to_string());
+                if mime == "video/mp4" {
+                    descriptor.color_space = "srgb".to_string();
+                    descriptor.alpha_mode = "opaque".to_string();
+                }
                 if mime == "image/png" {
                     descriptor.alpha_grid = infer_embedded_alpha_grid(&descriptor, &payload);
                 }
@@ -1198,6 +1243,22 @@ mod tests {
     }
 
     #[test]
+    fn preserves_a_complete_mp4_and_rejects_truncated_or_false_signatures() {
+        let payload =
+            b"\x00\x00\x00\x10ftypisom\x00\x00\x00\x00\x00\x00\x00\x08moov\x00\x00\x00\x0cmdatdata";
+        let (descriptor, decoded) = decode_tex(&tex_bytes(0, b"TEXB0003", 2, 2, payload)).unwrap();
+        assert_eq!(descriptor.embedded_mime.as_deref(), Some("video/mp4"));
+        assert_eq!(descriptor.alpha_mode, "opaque");
+        let DecodedTexture::Embedded { bytes, mime } = decoded else {
+            panic!("expected movie");
+        };
+        assert_eq!(bytes, payload);
+        assert_eq!(mime, "video/mp4");
+        assert!(!is_embedded_mp4(&payload[..payload.len() - 1]));
+        assert!(!is_embedded_mp4(b"xxxxftypisomxxxxxxxxxxxxxxxx"));
+    }
+
+    #[test]
     fn detects_a_padded_transparent_particle_grid_without_filename_hints() {
         let (width, height) = (800u32, 300u32);
         let mut pixels = vec![0u8; width as usize * height as usize * 4];
@@ -1243,6 +1304,7 @@ mod tests {
             color_space: "unknown".to_string(),
             alpha_mode: "embedded".to_string(),
             origin: "top-left".to_string(),
+            embedded_mime: None,
             animation: None,
             animation_diagnostic: None,
             alpha_grid: None,
@@ -1310,6 +1372,7 @@ mod tests {
             color_space: "unknown".to_string(),
             alpha_mode: "embedded".to_string(),
             origin: "top-left".to_string(),
+            embedded_mime: None,
             animation: None,
             animation_diagnostic: None,
             alpha_grid: None,

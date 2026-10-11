@@ -2374,7 +2374,7 @@ function directRasterFailure(
   // until the Rust decoder writes a verified RGBA display preview. That preview
   // is safe only for the already-proven single base sampler; it does not relax
   // the multi-sampler/mask/custom-shader gate above.
-  if (channelLayout === "encoded" && hasDecodedDisplay) return undefined;
+  if (channelLayout === "encoded" && (hasDecodedDisplay || texture.embeddedMime === "video/mp4")) return undefined;
   if (channelLayout !== "rgba") return `基础纹理为 ${channelLayout.toUpperCase()} 数据纹理，不能作为可见颜色层`;
   return undefined;
 }

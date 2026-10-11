@@ -304,7 +304,9 @@ export default function StaticSceneCanvas({ scene, analysisRef, playing, audioIn
       // as an opaque colour sprite creates visible square matrices.  Keep
       // this metadata-driven so every scene follows the same contract.
       const channelFallback = asset.texture.channelLayout === "r" || (!display && rawR !== undefined);
-      const preview = channelFallback ? (rawR ?? display) : (display ?? rawR);
+      const video = asset.texture.embeddedMime === "video/mp4"
+        ? asset.debugPreviews.find((path) => /embedded\.mp4$/i.test(path)) : undefined;
+      const preview = video ?? (channelFallback ? (rawR ?? display) : (display ?? rawR));
       if (!preview) continue;
       const url = sceneCacheFileUrl(scene.rootDir, preview);
       const channelUrl = rawR ? sceneCacheFileUrl(scene.rootDir, rawR) : undefined;
@@ -315,6 +317,7 @@ export default function StaticSceneCanvas({ scene, analysisRef, playing, audioIn
         channelUrl,
         channelGUrl,
         channelLayout: asset.texture.channelLayout,
+        mediaKind: video ? "video" : undefined,
         channelFallback,
         colorSpace: asset.texture.colorSpace,
       });

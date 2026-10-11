@@ -8,6 +8,8 @@ import { wpeAutosizeUvWindow } from "./sceneTextureUv.ts";
 export type RenderColorSpace = "srgb" | "linear" | "data";
 export type RenderResourceIR = {
   id: string;
+  mediaKind?: "video";
+  historyInitial?: "transparent" | "effect-input";
   kind: "external-texture" | "external-light" | "target" | "temporary" | "scene-output";
   /** Authored framebuffer/special resource name before SSA versioning. */
   logicalName?: string;
@@ -21,9 +23,8 @@ export type RenderResourceIR = {
   clearPolicy?: "explicit" | "preserve" | "not-applicable";
   /**
    * Stable node/effect-local framebuffer identity retained across frames.
-   * Wallpaper Engine marks these targets `unique`; SSA versions within one
-   * frame share the persistent backing store while still keeping dependency
-   * ordering explicit.
+   * Declared read-before-write feedback and `unique` targets retain history.
+   * Each SSA write is distinct from the immutable previous-frame resource.
    */
   persistenceKey?: string;
   producerPassId?: string;
@@ -43,7 +44,7 @@ export type RenderSamplerIR = {
   /** Wallpaper Engine g_TextureNResolution.zw / .xy. */
   uvScale?: [number, number];
 };
-export type RenderPassKind = "base-texture" | "puppet-raster" | "solid-color" | "scene-capture" | "particle-sprite" | "particle-refract" | "copy" | "tint" | "opacity" | "opacity-effect" | "lut-color-grade" | "procedural-worley" | "scroll" | "shake" | "pulse" | "spin" | "fisheye" | "iris" | "uv-displacement" | "water-ripple" | "multi-stage-wave" | "water-flow" | "perspective" | "refraction" | "effect-compose" | "blur-precise" | "swing" | "god-rays" | "color-blend" | "final-composite" | "wpe-shader" | "color-convert" | "unsupported";
+export type RenderPassKind = "base-texture" | "video-texture" | "puppet-raster" | "solid-color" | "scene-capture" | "particle-sprite" | "particle-refract" | "copy" | "tint" | "opacity" | "opacity-effect" | "lut-color-grade" | "procedural-worley" | "scroll" | "shake" | "pulse" | "spin" | "fisheye" | "iris" | "uv-displacement" | "water-ripple" | "multi-stage-wave" | "water-flow" | "perspective" | "refraction" | "effect-compose" | "blur-precise" | "swing" | "god-rays" | "color-blend" | "final-composite" | "wpe-shader" | "color-convert" | "unsupported";
 export type RenderPassIR = {
   id: string;
   nodeId?: string;
@@ -235,6 +236,15 @@ const scalarScale = (value: unknown) => {
   }
   return 1;
 };
+
+/** Authored fit bounds the longest axis while retaining the layer aspect. */
+export function effectFramebufferDimensions(width: number, height: number, scale: number, fit?: unknown): [number, number] {
+  const bound = typeof fit === "number" || typeof fit === "string" ? Number(fit) : NaN;
+  const fitted = Number.isFinite(bound) && bound > 0;
+  const ratio = fitted ? bound / Math.max(1, width, height) : 1 / scale;
+  const round = fitted ? Math.round : Math.ceil;
+  return [Math.max(1, round(width * ratio)), Math.max(1, round(height * ratio))];
+}
 
 const visibilityIsOff = (value: unknown) => value === false
   || (typeof value === "number" && value === 0)
@@ -760,9 +770,9 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest): Re
       // The image file may be sRGB-encoded, but sampling an sRGB GPU texture
       // produces linear values. The resource therefore advertises the sampled
       // contract while its sampler keeps the authored storage declaration.
-      addResource({ id: input, kind: "external-texture", width: texture?.width ?? width, height: texture?.height ?? height, colorSpace: workingColorSpace, alphaMode: texture?.alphaMode ?? "straight" });
+      addResource({ id: input, kind: "external-texture", ...(texture?.embeddedMime === "video/mp4" ? { mediaKind: "video" as const } : {}), width: texture?.width ?? width, height: texture?.height ?? height, colorSpace: workingColorSpace, alphaMode: texture?.alphaMode ?? "straight" });
       addPass({
-        id: `pass:${node.id}:base`, nodeId: node.id, kind: baseShaderPaths ? "wpe-shader" : "base-texture", inputs: [input], output: baseOutput,
+        id: `pass:${node.id}:base`, nodeId: node.id, kind: baseShaderPaths ? "wpe-shader" : texture?.embeddedMime === "video/mp4" ? "video-texture" : "base-texture", inputs: [input], output: baseOutput,
         samplers: baseSamplers,
         combos: sourcePass?.combos ?? [], constants: sourcePass?.constants ?? {}, blend: sourcePass?.blendMode ?? node.blendMode,
         clear: sourcePass?.clear ?? false, target: sourcePass?.target, input: sourcePass?.input, sourceMaterialPath: material?.path, sourceShader: sourcePass?.shader,
@@ -897,6 +907,16 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest): Re
       const versions = new Map<string, number>();
       const currentTargets = new Map<string, string>();
       const framebuffer = new Map(effect.framebuffers.map((target) => [target.name, target]));
+      const activePasses = effect.passes.filter((pass) => !visibilityIsOff(passOverride(effectInstance, pass.index)?.visible));
+      const writtenTargets = new Set(activePasses.map((pass) => pass.target).filter(Boolean));
+      const feedbackTargets = new Set<string>();
+      const seenWrites = new Set<string>();
+      for (const pass of activePasses) {
+        for (const name of [...pass.binds.map((bind) => bind.name), ...(pass.source ? [pass.source] : [])]) {
+          if (framebuffer.has(name) && writtenTargets.has(name) && !seenWrites.has(name)) feedbackTargets.add(name);
+        }
+        if (pass.target) seenWrites.add(pass.target);
+      }
       const targetResource = (name: string, write: boolean) => {
         const nextVersion = write ? (versions.get(name) ?? 0) + 1 : versions.get(name) ?? 0;
         if (write) versions.set(name, nextVersion);
@@ -904,27 +924,26 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest): Re
         if (!write && existing) return existing;
         const fbo = framebuffer.get(name);
         const scale = scalarScale(fbo?.scale);
-        const persistenceKey = fbo?.unique === true
+        const persistenceKey = fbo?.unique === true || feedbackTargets.has(name)
           ? `${node.id}:${effectInstance.index}:${name}`
           : undefined;
+        const dimensions = effectFramebufferDimensions(width, height, scale, fbo?.fit);
         const id = resourceId(node.id, `effect:${effectInstance.index}:target:${name}:v${nextVersion}`);
         if (!resources.has(id)) addResource({
           id,
-          // A unique framebuffer read before its first current-frame write is
-          // the retained result from the previous frame, not an uninitialised
-          // pooled target. Later SSA writes use the same persistent backing
-          // target through persistenceKey.
+          // A declared feedback read starts from immutable previous-frame
+          // storage. Every SSA write has a separate backing target.
           kind: persistenceKey && !write ? "external-texture" : "target",
           logicalName: name,
           version: nextVersion,
-          width: Math.max(1, Math.ceil(width / scale)),
-          height: Math.max(1, Math.ceil(height / scale)),
+          width: dimensions[0],
+          height: dimensions[1],
           format: fbo?.format ?? "rgba8888",
           scale,
           colorSpace: "linear",
           alphaMode: "straight",
           clearPolicy: "preserve",
-          ...(persistenceKey ? { persistenceKey } : {}),
+          ...(persistenceKey ? { persistenceKey, historyInitial: fbo?.unique === true ? "effect-input" as const : "transparent" as const } : {}),
         });
         currentTargets.set(name, id);
         return id;
@@ -949,7 +968,7 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest): Re
         if (name.toLowerCase() === "previous") return originalEffectInput;
         if (currentTargets.has(name)) return currentTargets.get(name)!;
         const unresolved = targetResource(name, false);
-        if (framebuffer.get(name)?.unique !== true) {
+        if (!resources.get(unresolved)?.persistenceKey) {
           unsafeTargetRead = true;
           diagnostics.push({
             code: "RenderGraphEffectTargetReadBeforeWrite",
@@ -1143,6 +1162,23 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest): Re
         });
       }
       if (effectProgramSupported) {
+        // Keep the final named-target identity (including authored swap) live
+        // until an explicit commit copy. The backend promotes this immutable
+        // snapshot only when the evaluated Scene clock enters another frame.
+        for (const [name, fbo] of framebuffer) {
+          if (fbo.unique !== true && !feedbackTargets.has(name)) continue;
+          const input = currentTargets.get(name);
+          if (!input || resources.get(input)?.kind === "external-texture") continue;
+          const source = resources.get(input)!;
+          const output = resourceId(node.id, `effect:${effectInstance.index}:history-write:${name}`);
+          addResource({ ...source, id: output, kind: "target", logicalName: `${name}:history-write`, version: undefined,
+            persistenceKey: `${node.id}:${effectInstance.index}:${name}`, historyInitial: fbo.unique === true ? "effect-input" : "transparent" });
+          addPass({ id: `pass:${node.id}:effect:${effectInstance.index}:history-write:${name}`, nodeId: node.id,
+            kind: "copy", inputs: [input], output, samplers: [], combos: [], constants: {}, blend: "disabled", clear: false,
+            sourceEffectPath: effect.path, effectInstanceIndex: effectInstance.index, command: "copy",
+            executionMode: "command", colorSpace: source.colorSpace, alphaMode: source.alphaMode,
+            supported: true, blocksNode: false, ...(visibility !== undefined ? { visibility } : {}), diagnosticIds: [] });
+        }
         if (visibility !== undefined) {
           // A gated executable chain ends in a select pass: enabled copies the
           // chain output forward, disabled aliases the original effect input.

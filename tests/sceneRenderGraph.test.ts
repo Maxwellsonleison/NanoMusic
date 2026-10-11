@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { parseSceneIr } from "../src/lib/scene/sceneIr.ts";
-import { compileRenderGraph, samplerIndex } from "../src/lib/scene/sceneRenderGraph.ts";
+import { compileRenderGraph, effectFramebufferDimensions, samplerIndex } from "../src/lib/scene/sceneRenderGraph.ts";
 import { baseTextureNeedsNodeLocalRaster, builtinWpeSamplerDefault, genericImage4DirectLights, genericImageLightingProfile, isEmbeddedAudioMutedScript, shouldBootstrapPersistentEffectRead, wpeAuxiliarySamplerRepeats, wpeEffectQuadPointToThreeUv, wpeSamplerDefaultTexturePath, wpeTexelSize, wpeTextureResolution } from "../src/lib/scene/sceneGraphBackend.ts";
 import { resolveWpeBaseTextureUvWindow, wpeAutosizeUvWindow } from "../src/lib/scene/sceneTextureUv.ts";
 
@@ -1057,7 +1057,7 @@ test("maps an authored unique framebuffer read-before-write to persistent SSA re
   assert.equal(graph.diagnostics.some((diagnostic) => diagnostic.code === "RenderGraphEffectTargetReadBeforeWrite"), false);
 });
 
-test("isolates an entire effect that reads an uninitialized transient target while preserving the original layer", () => {
+test("isolates an entire effect that reads a declared target which is never written while preserving the original layer", () => {
   const materials = ["feedback", "combine"].map((name) => ({
     path: `materials/effects/${name}.json`, blendMode: "normal", textures: [],
     shaders: [
@@ -1343,4 +1343,50 @@ test("executes canonical compose plus refraction against the graph-owned SceneCo
   assert.equal(topEffectPasses[0]?.inputs[1], baseFinal?.output);
   assert.equal(topEffectPasses[1]?.inputs[0], topEffectPasses[0]?.output);
   assert.equal(graph.passes.find((pass) => pass.id === "pass:top:final")?.inputs[0], topEffectPasses[1]?.output);
+});
+
+
+test("fits authored feedback targets independently of the viewport scale", () => {
+  assert.deepEqual(effectFramebufferDimensions(4000, 2267, 1, 256), [256, 145]);
+  assert.deepEqual(effectFramebufferDimensions(320, 180, 2), [160, 90]);
+  assert.deepEqual(effectFramebufferDimensions(320, 180, 2, "invalid"), [160, 90]);
+  assert.equal(shouldBootstrapPersistentEffectRead("feedback", false, true, "transparent"), false);
+});
+
+test("declared feedback without unique has transparent history and immutable SSA writes", () => {
+  const m = { ...manifest, dependencies: { ...manifest.dependencies, effects: [{
+    path: "effects/ripple/effect.json",
+    framebuffers: [{ name: "a", fit: 256 }, { name: "b", fit: 256 }],
+    passes: [
+      { index: 0, command: "copy", source: "b", target: "a", compose: false, binds: [] },
+      { index: 1, command: "copy", source: "a", target: "b", compose: false, binds: [] },
+      { index: 2, command: "copy", source: "b", compose: false, binds: [] },
+    ], dependencies: [],
+  }], nodes: [{ ...manifest.dependencies.nodes[0], effects: [{ index: 0, file: "effects/ripple/effect.json", passes: [] }] }] } } as never;
+  const ir = parseSceneIr({ general: { orthogonalprojection: { width: 320, height: 180 } }, objects: [{ id: "base", image: "models/base.json", size: "320 180" }] }, m);
+  const graph = compileRenderGraph(ir, m);
+  const history = graph.resources.filter((r) => r.logicalName === "b");
+  assert.deepEqual(history.map((r) => r.kind), ["external-texture", "target"]);
+  assert.ok(history.every((r) => r.persistenceKey === "base:0:b" && r.historyInitial === "transparent" && !r.allocation));
+  assert.ok(history.every((r) => r.width === 256 && r.height === 144));
+  assert.ok(graph.resources.filter((r) => r.logicalName === "a").every((r) => !r.persistenceKey), "ordinary intermediates retain pooling");
+  assert.ok(graph.passes.filter((p) => p.sourceEffectPath).every((p) => p.supported));
+  const effect = (m as typeof manifest & { dependencies: { effects: { passes: unknown[] }[] } }).dependencies.effects[0];
+  effect.passes.splice(2, 0, { index: 99, command: "swap", source: "a", target: "b", compose: false, binds: [] });
+  const swapped = compileRenderGraph(ir, m);
+  const commit = swapped.passes.find((p) => p.id.endsWith("history-write:b"));
+  assert.deepEqual(commit?.inputs, ["node:base:effect:0:target:a:v1"], "history commit retains the final named identity after swap");
+  const disabled = structuredClone(m) as unknown as { dependencies: { nodes: { effects: { passes: unknown[] }[] }[] } };
+  disabled.dependencies.nodes[0].effects[0].passes = [{ index: 1, visible: false, combos: {}, constants: {}, textures: [] }];
+  const withoutWriter = compileRenderGraph(ir, disabled as never);
+  assert.ok(withoutWriter.diagnostics.some((d) => d.code === "RenderGraphEffectTargetReadUnsupported"), "a statically disabled writer cannot establish feedback");
+});
+
+test("embedded MP4 becomes an explicit video surface and graph base pass", () => {
+  const m = { ...manifest, assets: [{ path: "materials/base.tex", debugPreviews: ["converted/movie/embedded.mp4"], texture: { width: 320, height: 180, channelLayout: "encoded", colorSpace: "srgb", alphaMode: "opaque", embeddedMime: "video/mp4" } }] } as never;
+  const ir = parseSceneIr({ general: { orthogonalprojection: { width: 320, height: 180 } }, objects: [{ id: "base", image: "models/base.json", size: "320 180" }] }, m);
+  assert.ok(ir.nodes.some((n) => n.id === "base" && n.kind === "image"));
+  const graph = compileRenderGraph(ir, m);
+  assert.ok(graph.resources.some((r) => r.mediaKind === "video" && r.kind === "external-texture"));
+  assert.ok(graph.passes.some((p) => p.kind === "video-texture" && p.supported));
 });

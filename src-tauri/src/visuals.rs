@@ -51,7 +51,7 @@ const MANIFEST_LIMIT: u64 = 1024 * 1024;
 // v24 corrects the OpenType Version16Dot16 marker for vhea 1.1. The standard
 // value is 0x00011000 (not the integer-looking 0x00010001); stale v23 caches
 // incorrectly reject valid packaged fonts such as MiSans Heavy.
-const SCENE_MANIFEST_VERSION: u32 = 24;
+const SCENE_MANIFEST_VERSION: u32 = 25;
 
 /// Scene preparation is normally invoked from a React effect. Development
 /// StrictMode may invoke that effect twice, so two blocking tasks can prepare
@@ -271,6 +271,8 @@ struct EffectFramebufferDependency {
     format: Option<String>,
     #[serde(default)]
     scale: Option<Value>,
+    #[serde(default)]
+    fit: Option<Value>,
     #[serde(default)]
     unique: Option<bool>,
 }
@@ -1895,6 +1897,7 @@ fn cache_external_tex(
             let extension = match mime.as_str() {
                 "image/png" => "png",
                 "image/jpeg" => "jpg",
+                "video/mp4" => "mp4",
                 _ => "gif",
             };
             let output = cache_dir.join(format!("embedded.{extension}"));
@@ -2528,6 +2531,7 @@ fn analyze_dependencies(
                         .and_then(Value::as_str)
                         .map(str::to_owned),
                     scale: framebuffer.get("scale").cloned(),
+                    fit: framebuffer.get("fit").cloned(),
                     unique: framebuffer.get("unique").and_then(Value::as_bool),
                 })
             })
@@ -2950,6 +2954,8 @@ fn build_scene_manifest(
                                         "png"
                                     } else if mime == "image/jpeg" {
                                         "jpg"
+                                    } else if mime == "video/mp4" {
+                                        "mp4"
                                     } else {
                                         "gif"
                                     };
@@ -3772,6 +3778,7 @@ mod tests {
             color_space: "unknown".to_string(),
             alpha_mode: "embedded".to_string(),
             origin: "top-left".to_string(),
+            embedded_mime: None,
             animation: None,
             animation_diagnostic: None,
             alpha_grid: None,
@@ -4426,7 +4433,7 @@ mod tests {
             root.join("effects/localcontrast/effect.json"),
             r#"{
               "replacementkey":"localcontrast",
-              "fbos":[{"name":"_rt_q1","scale":4,"format":"rgba8888"}],
+              "fbos":[{"name":"_rt_q1","scale":4,"fit":256,"format":"rgba8888"}],
               "passes":[
                 {"material":"materials/effects/down.json","target":"_rt_q1","bind":[{"index":0,"name":"previous"}]},
                 {"material":"materials/effects/combine.json","bind":[{"index":0,"name":"_rt_q1"},{"index":2,"name":"previous"}]}
@@ -4481,6 +4488,7 @@ mod tests {
             dependencies.effects[0].framebuffers[0].scale,
             Some(serde_json::json!(4))
         );
+        assert_eq!(dependencies.effects[0].framebuffers[0].fit, Some(serde_json::json!(256)));
         assert_eq!(dependencies.effects[0].passes[0].binds[0].name, "previous");
         assert_eq!(dependencies.effects[0].passes[1].binds[1].index, 2);
         assert_eq!(dependencies.nodes[0].effects.len(), 1);

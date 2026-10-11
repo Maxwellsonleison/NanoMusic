@@ -2,6 +2,8 @@
 
 日期：2026-10-11。本轮建立 macOS 真实 Scene 回归基线，修复资源访问和可明确纠正的 GLSL ES 类型转换缺陷，并用用户提供的原生录像定位后续渲染差异。**完成采集不等于完整兼容，以下录像诊断也不是正式 Native 还原度验收。**
 
+首轮结果保留用于前后比较。视频主图和反馈缓冲已在后续阶段实现，最新结论见文末“后续阶段：视频主图与反馈缓冲”。
+
 ## 代码与素材边界
 
 此前 Mac 界面、媒体控制、窗口和播放回归改动已独立提交为 `41b1a95`。Scene 工作位于 `codex/macos-scene-regression`，沉浸式播放页、BrowseViews、公共 CSS、音乐播放逻辑及 Windows 窗口配置没有改动。Windows 的路径拼接结果保持原样；新增通用 Shader 修正属于 Scene 编译器，不改变 Windows 界面。
@@ -104,3 +106,37 @@ node scripts/verify-macos-bundle.mjs src-tauri/target/universal-apple-darwin/rel
 ```
 
 采集 CLI 在全部产物落盘后遇到任何非 `pass` 状态会返回非零；这表示兼容性门槛未通过，不表示截图没有生成。正式 Native 的 `scene:native:check` 本轮没有伪造通过。Intel、旧 macOS 及 Windows 实机运行仍需对应设备验收。
+
+## 后续阶段：视频主图与反馈缓冲
+
+本阶段以首轮提交 `e8809b5` 为基线，实现上表中的两个渲染 P0。沉浸式播放页、BrowseViews、公共／Mac CSS、窗口、菜单和音乐引擎没有修改。共享 Scene 资源链路新增媒体支持和反馈资源契约；未为某个 Workshop ID 添加渲染特例，也没有改写用户的原始 Scene、音乐或录像。
+
+### TEX 中的 MP4 主图
+
+Rust 解码器验证完整 ISO BMFF 顶层 box 边界及 `ftyp / moov / mdat`，将 MP4 原样保存到转换缓存，通过 `embeddedMime: video/mp4` 明确声明媒体类型，不搜索任意位置的字符串、不把首帧当图片。Decoder schema 8→9、manifest 24→25，使旧的失败缓存重新生成。PNG、JPEG、GIF、BC 与 R/RG 通道路径保留。
+
+媒体资源使用独立的静音 HTMLVideoElement／VideoTexture，IR 标记媒体资源并生成 `video-texture` Pass。Scene 帧求值提供逻辑时间，实时解码按 Scene 时钟校正；固定采集串行等待 `seeked` 后才提交纹理。暂停音乐时冻结 Scene 和视频，切 Scene／销毁时停止解码、撤销源 URL 并释放 GPU 资源。媒体自身音轨不进入音乐输出或分析器。Three.js 的 VideoTexture 使用 RGBA8，不提供普通图片的硬件 sRGB 解码，因此视频 Pass 显式执行 EOTF，后续效果读取已解码的线性颜色，修复首次实测发现的偏亮问题。
+
+真实样本 2870486914：3840×2160，9.017 秒；从 TEX 偏移 87 提取的 47,397,049 字节 MP4 与缓存视频 SHA-256 完全相同。0／1／5／10 秒均显示动态主图，10 秒正确映射到 0.983 秒；每个采样时点的媒体均静音、暂停、解码就绪且不处于 seek。t=0 重复抓帧像素精确一致。兼容状态从 `unsupported` 恢复为 `bounded-degradation`，保留缺失 halo／Sakura 资源和 turbulence 近似诊断。
+
+用 AVFoundation 对同一内封 MP4 在实际 PTS 解码，对照 Graph 的视频基础 Pass：参考 sRGB 转线性、按调试读回尺寸双线性缩小后，0／1／5 秒的诊断 fidelity 分别为 96.46%、99.07%、99.10%。比较对象是**视频资源本身**，未将其冒充包含 Pulse／粒子的 Wallpaper Engine 原生场景录像。t=0 原视频首个 PTS 为 0.05 秒，报告保留实际时间。
+
+### 反馈缓冲
+
+保留并解析 authored FBO 的 `fit`。最长边约束为 256、短边按图层纵横比四舍五入，2976564375 的 4000×2267 输入得到独立的 256×145 缓冲；这些资源不随最终窗口分辨率缩放，也不进入瞬时 target 复用池。当前 `fit` 的整数取整契约仍需相同 Native FBO dump 校准。
+
+只有声明的 FBO 在当前帧首次写入前被读取、且后续确实有写入，才获得隐式反馈契约；不存在或从不写入的 Target 仍隔离。implicit feedback 首帧透明全零，与实际波纹 Shader 的正负方向力通道一致；已有 `unique` 首帧 effect-input bootstrap 保留。上一帧读取、每个 SSA 写入和显式 history commit 使用独立目标；commit 保留 authored swap 后的最终命名身份，只有 Scene 时钟进入下一帧才提升为读取历史。`previousframe` 也分离读／写缓冲。多 Pass 使用同一帧的指针快照和 `g_Frametime`，重复同一时刻不交换历史。
+
+真实 GPU 探针以 60 FPS 移动指针 24 帧，然后停止移动 96 帧。2976564375 的缓冲首帧非零字节数 0，移动后 4,299、通道总和 67,187，停止移动后归零；重复同一帧 changedPixels=0，缩放再恢复窗口时反馈内容和 256×145 尺寸均保持。原本隔离的三个波纹 Shader Pass 现在实际执行，效果失败为 0。其余缺失粒子与 FoliageSway 资源继续明确报告。
+
+### 回归与验证边界
+
+同一最终代码完整采集 **70/70 Scene：3 个 pass、62 个 bounded-degradation、5 个 unsupported**。全部 t=0 重复定位像素精确一致，没有新增状态退化或效果执行错误；70 个输入缓存身份保持一致。其余五个 unsupported 场景仍是首轮记录的能力缺口，未用预览图假装恢复。2805836733／3003318777 的原有 Shader 类型缺陷尚未解决。
+
+用户提供的 10 份可映射原生录像共 39 个采样时点重新对照，候选 PNG 的 SHA-256 与首轮 **39/39 完全一致**，逐帧及序列指标没有退化。这些录像不包含 2870486914／2976564375，且录制环境、属性、指针和时间原点不完整；因此此次功能实测通过仍不代表这两个场景的完整 Native 还原度认证。下一阶段需要相同输入下的 Native 波纹录像／FBO，以及视频场景的完整原生录像，再校准取整、波纹传播和整体效果强度。
+
+497 项 Scene、23 项 Mac、49 项 Rust 测试通过；2 项 Rust 素材测试仍默认忽略，真实导出测试已另行显式执行并通过，重新生成 9 个 Scene／178 个 Shader 后再次通过全部 Scene 测试。Windows 24 组页面 SSR 与基线逐字一致。锁定依赖的离线 universal release 构建成功，arm64／x86_64 与严格签名完整性检查通过，已同步到 `src-tauri/target/release/bundle/macos/NanoMusic.app`。最终审查的静态禁用 writer 过滤规则与采集时的编译器在 70 个真实 Scene 上生成完全一致的 Graph，497 项测试再次通过，已重新构建并验证通用包。
+
+新版已实机播放《老人と海》，显示 04:15、80 行歌词、423 首资料库及原有 4 首队列。切换 Luna 视频场景前 Mac 进入锁屏，最终包的重新启动、视频实机演示与窗口恢复检查等待解锁；视频的真实 WKWebView GPU 抓帧和反馈探针已完成。
+
+完整证据见 [scene-video-feedback-2026-10-11.json](scene-video-feedback-2026-10-11.json)。本机产物目录为 `/private/tmp/nanomusic-scene-media-corpus-final-03`、`/private/tmp/nanomusic-scene-media-color-02`、`/private/tmp/nanomusic-embedded-mp4-probe-absolute-02`、`/private/tmp/nanomusic-video-surface-validation-03` 和 `/private/tmp/nanomusic-scene-native-media-diagnostic-03`。原始素材未加入 Git。录像工具新增可选 absolute-times CSV，用于直接核对容器时间；原有相对首个 PTS 的调用方式保持不变。

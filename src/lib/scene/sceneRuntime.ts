@@ -1,3 +1,4 @@
+import { SceneVideoSurface } from "./sceneVideoSurface.ts";
 import * as THREE from "three";
 import { getMacVisualPolicy, startVisualAnimation, visualPixelRatio, observeVisualPixelRatio } from "../macVisualPolicy.ts";
 import type { AudioNodeIR, BuiltinEffectIR, GroupNodeIR, ImageNodeIR, LightNodeIR, ParticleNodeIR, ParticlePresetIR, PuppetAnimationLayerIR, RuntimeProperty, SceneCameraParallaxIR, SceneCameraShakeIR, SceneCompositeNodeIR, SceneIR, SceneDiagnostic, SceneParticleEnvironmentIR, SolidLayerNodeIR } from "./sceneIr.ts";
@@ -86,6 +87,7 @@ export type TextureArtifact = {
   channelUrl?: string;
   channelGUrl?: string;
   channelLayout?: string;
+  mediaKind?: "video";
   /** `url` is an extracted single-channel preview rather than an RGBA display
    * preview.  It is safe as a particle alpha mask, never as a generic image. */
   channelFallback?: boolean;
@@ -977,6 +979,9 @@ export class SceneRuntime {
    */
   private initialCompositeReady = false;
   private dynamicContent = false;
+  private readonly videoSurfaces = new Map<string, SceneVideoSurface>();
+  private frameDeltaSeconds = 0;
+  private evaluatedFrameTime: number | undefined;
   private suppressImageLayers = false;
   private audioProvider: SceneAudioProvider | undefined;
   private audioIntensity = 1;
@@ -1010,6 +1015,9 @@ export class SceneRuntime {
   private readonly pointerScreen = new THREE.Vector2();
   private readonly pointerScreenPrevious = new THREE.Vector2();
   private pointerActive = false;
+  private pointerFrameTime: number | undefined;
+  private readonly pointerFrameCurrent = new THREE.Vector2();
+  private readonly pointerFramePrevious = new THREE.Vector2();
   private pointerInsideCanvas = false;
   /** Parsed scene-wide camera-parallax controls.  They are intentionally
    * retained before projection is enabled so native matrix evidence can set
@@ -1813,7 +1821,13 @@ export class SceneRuntime {
         texture = loadedByUrl.get(artifact.url);
         if (!texture) {
           try {
-            texture = await awaitLoad(loader.loadAsync(artifact.url));
+            if (artifact.mediaKind === "video") {
+              const surface = new SceneVideoSurface(artifact.url);
+              this.videoSurfaces.set(artifact.url, surface);
+              await awaitLoad(surface.ready);
+              texture = surface.texture;
+              this.recordLifecycle("video-ready", node.id, JSON.stringify(surface.evidence()));
+            } else texture = await awaitLoad(loader.loadAsync(artifact.url));
             this.recordLifecycle("texture-ready", node.id, `${node.textureId}; ${((texture.image as { width?: number }).width ?? 0)}x${((texture.image as { height?: number }).height ?? 0)}`);
             texture.colorSpace = artifact.colorSpace === "linear" ? THREE.LinearSRGBColorSpace : THREE.SRGBColorSpace;
             texture.minFilter = THREE.LinearFilter;
@@ -1822,6 +1836,10 @@ export class SceneRuntime {
             loadedByUrl.set(artifact.url, texture);
             this.textures.add(texture);
           } catch (error) {
+            if (artifact.mediaKind === "video") {
+              this.videoSurfaces.get(artifact.url)?.dispose();
+              this.videoSurfaces.delete(artifact.url);
+            }
             const primary = node.id === ir.primaryLayerId;
             diagnostics.push({
               code: primary ? "PrimaryTextureLoadFailed" : "TextureLoadFailed",
@@ -2553,7 +2571,7 @@ export class SceneRuntime {
         animationMaterials,
         waterFlowMaterial,
         colorPasses,
-        animatedImage: artifact ? /embedded\.gif(?:$|[?#])/i.test(artifact.url) : false,
+        animatedImage: artifact ? artifact.mediaKind === "video" || /embedded\.gif(?:$|[?#])/i.test(artifact.url) : false,
         audioPrimary: false,
         dynamicText: node.rasterText?.dynamicBinding && initialDynamicTextValue !== undefined
           ? { lastValue: initialDynamicTextValue, nextCheckAt: 0 }
@@ -2799,7 +2817,7 @@ export class SceneRuntime {
           this.designSize[0] > 0 ? point.x / this.designSize[0] : 0.5,
           this.designSize[1] > 0 ? point.y / this.designSize[1] : 0.5,
         ];
-        return { current: normalize(this.pointerScreen), previous: normalize(this.pointerScreenPrevious) };
+        return { current: normalize(this.pointerFrameCurrent), previous: normalize(this.pointerFramePrevious) };
       },
       nodeTexture: (nodeId) => this.nodes.get(nodeId)?.texture,
       nodeMesh: (nodeId) => this.nodes.get(nodeId)?.mesh ?? this.generatedNodes.get(nodeId)?.mesh,
@@ -2809,8 +2827,10 @@ export class SceneRuntime {
       userPropertyValues: () => this.userPropertyValues,
       updateTransforms: () => { this.scene.updateMatrixWorld(true); },
       sceneTimeSeconds: () => this.elapsedSeconds,
+      sceneFrameDeltaSeconds: () => this.frameDeltaSeconds,
       sceneAudioFrame: () => this.frameSnapshot.audio as SceneAudioFrame,
       artifactUrl: (path) => artifactForPath(path)?.url,
+      artifactTexture: (path) => { const url = artifactForPath(path)?.url; return url ? this.videoSurfaces.get(url)?.texture : undefined; },
       artifact: artifactForPath,
       registerTexture: (texture) => { this.textures.add(texture); },
       sceneLights: () => this.lightInputSnapshot,
@@ -2863,6 +2883,7 @@ export class SceneRuntime {
   setPlaying(playing: boolean) {
     if (this.playing === playing) return;
     this.playing = playing;
+    for (const surface of this.videoSurfaces.values()) surface.setPlaying(playing, this.elapsedSeconds);
     if (playing) {
       this.pausedCompositeCaptured = false;
       this.recordLifecycle("play-resumed");
@@ -3165,6 +3186,7 @@ export class SceneRuntime {
       // trace inspector as an integration-test artifact.
       schemaVersion: 2,
       elapsedSeconds: roundTrace(this.elapsedSeconds),
+      videos: this.getVideoSurfaceEvidence(),
       frameCount: this.renderer.info.render.frame,
       lifecycle: this.lifecycle,
       designSize: this.designSize,
@@ -3632,9 +3654,16 @@ export class SceneRuntime {
         0,
       );
     }
+    this.pointerFrameTime = undefined;
     this.applyFrame();
     this.render(true);
     return this.getTraceSnapshot().cameraParallax;
+  }
+
+  /** Acceptance-only input injection; evaluated once with the next frame. */
+  setPointerMotionForTest(normalizedX: number, normalizedY: number) {
+    this.pointerActive = true;
+    this.pointerScreen.set(THREE.MathUtils.clamp(normalizedX, 0, 1) * this.designSize[0], THREE.MathUtils.clamp(normalizedY, 0, 1) * this.designSize[1]);
   }
 
   /** Graph-backend acceptance data: execution events and unimplemented kinds. */
@@ -3798,6 +3827,15 @@ export class SceneRuntime {
     this.render(true);
   }
 
+  async renderAtTimeAsync(seconds: number) {
+    await Promise.all([...this.videoSurfaces.values()].map((surface) => surface.seek(seconds)));
+    this.renderAtTime(seconds);
+  }
+
+  getVideoSurfaceEvidence() {
+    return [...this.videoSurfaces.values()].map((surface) => surface.evidence());
+  }
+
   /**
    * Rewinds simulation to a deterministic t=0 (acceptance capture only):
    * resets the scene clock, previous-frame history and particle pools so a
@@ -3806,6 +3844,8 @@ export class SceneRuntime {
   resetSimulationState() {
     this.elapsedSeconds = 0;
     this.particleSimulationRemainderSeconds = 0;
+    this.pointerFrameTime = undefined;
+    this.evaluatedFrameTime = undefined;
     this.scriptCore.restoreDeterministicBaseline();
     this.graphBackend?.resetHistory();
     for (const node of this.nodes.values()) {
@@ -4308,6 +4348,11 @@ export class SceneRuntime {
     // exhausted GPU/driver resources during broad Workshop corpus runs.
     this.graphBackend?.dispose();
     this.graphBackend = undefined;
+    for (const surface of this.videoSurfaces.values()) {
+      this.textures.delete(surface.texture);
+      surface.dispose();
+    }
+    this.videoSurfaces.clear();
     for (const node of this.nodes.values()) {
       node.mesh.geometry.dispose();
       node.mesh.material.dispose();
@@ -4481,6 +4526,16 @@ export class SceneRuntime {
   };
 
   private applyFrame(deltaSeconds = 0) {
+    if (this.evaluatedFrameTime !== this.elapsedSeconds) {
+      this.frameDeltaSeconds = Math.max(0, deltaSeconds);
+      this.evaluatedFrameTime = this.elapsedSeconds;
+    }
+    if (this.pointerFrameTime !== this.elapsedSeconds) {
+      this.pointerFramePrevious.copy(this.pointerFrameTime === undefined ? this.pointerScreen : this.pointerFrameCurrent);
+      this.pointerFrameTime = this.elapsedSeconds;
+    }
+    this.pointerFrameCurrent.copy(this.pointerScreen);
+    for (const surface of this.videoSurfaces.values()) surface.setPlaying(this.playing, this.elapsedSeconds);
     this.frameSnapshot = createSceneFrameSnapshot({
       runtimeSeconds: this.elapsedSeconds,
       deltaSeconds,

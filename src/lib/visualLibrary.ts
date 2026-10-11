@@ -90,6 +90,7 @@ export type SceneTextureDescriptor = {
   colorSpace: string;
   alphaMode: string;
   origin: string;
+  embeddedMime?: string;
   animation?: {
     version: string;
     frameWidth: number;
@@ -153,6 +154,7 @@ export type SceneEffectDependency = {
     name: string;
     format?: string;
     scale?: unknown;
+    fit?: unknown;
     unique?: boolean;
   }[];
   passes: {

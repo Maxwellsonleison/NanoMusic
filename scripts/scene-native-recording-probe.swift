@@ -1,6 +1,6 @@
 // macOS diagnostic extraction for supplied recordings. This does not create
 // or certify a controlled Wallpaper Engine Native baseline.
-// Usage: xcrun swift scene-native-recording-probe.swift <video> <new-output-dir>
+// Usage: xcrun swift scene-native-recording-probe.swift <video> <new-output-dir> [absolute-times-csv]
 import Foundation
 import AVFoundation
 import CryptoKit
@@ -9,7 +9,10 @@ import UniformTypeIdentifiers
 
 enum ProbeError: Error { case invalidArguments, outputExists, missingVideo, readFailed, emptyVideo, pngFailed }
 let args = CommandLine.arguments
-guard args.count == 3 else { throw ProbeError.invalidArguments }
+guard args.count == 3 || args.count == 4 else { throw ProbeError.invalidArguments }
+let absoluteTimes = args.count == 4
+let times = absoluteTimes ? args[3].split(separator: ",").compactMap { Double($0) } : [0.0, 1.0, 5.0, 10.0]
+guard !times.isEmpty, times.allSatisfy({ $0.isFinite && $0 >= 0 }) else { throw ProbeError.invalidArguments }
 let input = URL(fileURLWithPath: args[1])
 let output = URL(fileURLWithPath: args[2], isDirectory: true)
 guard !FileManager.default.fileExists(atPath: output.path) else { throw ProbeError.outputExists }
@@ -36,8 +39,8 @@ generator.requestedTimeToleranceAfter = .zero
 try FileManager.default.createDirectory(at: output, withIntermediateDirectories: true)
 var frames: [[String: Any]] = []
 var skipped: [Double] = []
-for (index, offset) in [0.0, 1.0, 5.0, 10.0].enumerated() {
-    let target = first + offset
+for (index, offset) in times.enumerated() {
+    let target = absoluteTimes ? offset : first + offset
     guard target <= last else { skipped.append(offset); continue }
     let nearest = stamps.min(by: { abs($0 - target) < abs($1 - target) })!
     let generated = try await generator.image(at: CMTime(seconds: nearest, preferredTimescale: 1_000_000))
@@ -64,6 +67,7 @@ let report: [String: Any] = [
     "duration": duration.seconds, "videoResolution": [size.width, size.height],
     "nominalFrameRate": nominalFPS, "sampleCount": stamps.count,
     "firstPTS": first, "lastPTS": last, "frames": frames,
+    "timeMode": absoluteTimes ? "absolute-container-time" : "relative-to-first-video-PTS",
     "skippedSceneSeconds": skipped,
     "evidenceStatus": "diagnostic-recording; source package hash, recorder environment and simulation epoch not supplied",
 ]

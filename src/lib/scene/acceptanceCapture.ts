@@ -1,3 +1,4 @@
+import type { RenderGraphIR } from "./sceneRenderGraph.ts";
 import { invoke } from "@tauri-apps/api/core";
 
 import { listExternalVisualResources, prepareSceneWallpaper, sceneCacheFileUrl } from "../visualLibrary.ts";
@@ -206,7 +207,9 @@ function buildArtifacts(prepared: PreparedSceneWallpaper): Map<string, TextureAr
     // manifest declares it.  This is intentionally driven by texture
     // metadata, never by an individual preset or scene name.
     const channelFallback = asset.texture.channelLayout === "r" || (!display && rawR !== undefined);
-    const preview = channelFallback ? (rawR ?? display) : (display ?? rawR);
+    const video = asset.texture.embeddedMime === "video/mp4"
+      ? asset.debugPreviews.find((path) => /embedded\.mp4$/i.test(path)) : undefined;
+    const preview = video ?? (channelFallback ? (rawR ?? display) : (display ?? rawR));
     if (!preview) continue;
     const url = sceneCacheFileUrl(prepared.rootDir, preview);
     const channelUrl = rawR ? sceneCacheFileUrl(prepared.rootDir, rawR) : undefined;
@@ -217,6 +220,7 @@ function buildArtifacts(prepared: PreparedSceneWallpaper): Map<string, TextureAr
       channelUrl,
       channelGUrl,
       channelLayout: asset.texture.channelLayout,
+      mediaKind: video ? "video" : undefined,
       channelFallback,
       colorSpace: asset.texture.colorSpace,
     });
@@ -376,8 +380,55 @@ export function deterministicHistoryFrameTimes(
   return Array.from({ length: count }, (_, index) => start + ((target - start) * (index + 1)) / count);
 }
 
-function renderAtTimeWithHistory(runtime: SceneRuntime, targetSeconds: number, historyFrames: number) {
-  for (const time of deterministicHistoryFrameTimes(targetSeconds, historyFrames)) runtime.renderAtTime(time);
+async function renderAtTimeWithHistory(runtime: SceneRuntime, targetSeconds: number, historyFrames: number) {
+  for (const time of deterministicHistoryFrameTimes(targetSeconds, historyFrames)) await runtime.renderAtTimeAsync(time);
+}
+
+/** Exercise actual GPU feedback with a reproducible moving-pointer input. */
+async function captureFeedbackProbe(runtime: SceneRuntime, canvas: HTMLCanvasElement, graph: RenderGraphIR, sceneId: string, files: string[]) {
+  const resources = graph.resources.filter((resource) => resource.persistenceKey && resource.historyInitial === "transparent");
+  if (!resources.length) return undefined;
+  const prefixes = [...new Set(resources.map((resource) => resource.id.replace(/:v\d+$/, ":v")))];
+  runtime.setPlaying(false);
+  runtime.setRenderBackend("resource-graph");
+  runtime.resetSimulationState();
+  runtime.setPointerMotionForTest(0.35, 0.5);
+  runtime.setGraphPassDumpRecording(true, prefixes);
+  await runtime.renderAtTimeAsync(0);
+  const readState = () => runtime.dumpGraphPassTargets().filter((dump) => prefixes.some((prefix) => dump.resourceId.startsWith(prefix)))
+    .map((dump) => ({ resourceId: dump.resourceId, width: dump.width, height: dump.height,
+      nonzeroBytes: dump.pixels.reduce((count, value) => count + Number(value !== 0), 0),
+      sum: dump.pixels.reduce((sum, value) => sum + value, 0) }));
+  const neutral = readState();
+  for (let frame = 1; frame <= 24; frame++) {
+    runtime.setPointerMotionForTest(0.35 + frame / 80, 0.5 + 0.05 * Math.sin(frame / 6));
+    await runtime.renderAtTimeAsync(frame / 60);
+  }
+  const forced = readState();
+  const first = runtime.dumpFinalCompositeTarget();
+  const image = dataUrlToBytes(canvas.toDataURL("image/png"));
+  files.push(await saveArtifact(sceneId, "feedback_pointer-movement_graph.png", image));
+  await runtime.renderAtTimeAsync(24 / 60);
+  const repeated = await compareRepeatability(image, dataUrlToBytes(canvas.toDataURL("image/png")), first, runtime.dumpFinalCompositeTarget());
+  runtime.resize(CAPTURE_WIDTH + 32, CAPTURE_HEIGHT + 18);
+  await runtime.renderAtTimeAsync(24 / 60);
+  const resized = readState();
+  const resizePreservedHistory = JSON.stringify(forced) === JSON.stringify(resized);
+  runtime.resize(CAPTURE_WIDTH, CAPTURE_HEIGHT);
+  for (let frame = 25; frame <= 120; frame++) await runtime.renderAtTimeAsync(frame / 60);
+  const settled = readState();
+  const result = {
+    input: { fps: 60, movingFrames: 24, restingFrames: 96 },
+    targets: resources.map(({ id, width, height, persistenceKey }) => ({ id, width, height, persistenceKey })),
+    neutral, forced, settled, repeated, resizePreservedHistory,
+    pass: neutral.length > 0 && neutral.every(({ nonzeroBytes }) => nonzeroBytes === 0)
+      && forced.some(({ nonzeroBytes }) => nonzeroBytes > 0) && repeated.pass === true && resizePreservedHistory,
+  };
+  files.push(await saveArtifact(sceneId, "feedback_probe.json", new TextEncoder().encode(JSON.stringify(result, null, 2))));
+  runtime.setGraphPassDumpRecording(false);
+  runtime.setPointerForTest();
+  runtime.resetSimulationState();
+  return result;
 }
 
 function applyAcceptanceAudioFixture(runtime: SceneRuntime, fixture: AcceptanceOptions["audioFixture"]) {
@@ -818,7 +869,7 @@ async function captureTimeSeries(
     // a backend-order test rather than a backend-equivalence test.
       runtime.setRenderBackend("legacy-node-pipeline");
       runtime.resetSimulationState();
-      renderAtTimeWithHistory(runtime, warmupSeconds + t, historyFrames);
+      await renderAtTimeWithHistory(runtime, warmupSeconds + t, historyFrames);
       const legacyVisualHealth = analyzeSceneVisualHealth(runtime.dumpPresentedCanvasPixels());
       files.push(await saveArtifact(sceneId, `${prefix}_t${t}_legacy.png`, dataUrlToBytes(canvas.toDataURL("image/png"))));
       if (dumpPasses && dumpTimes.has(t)) {
@@ -843,7 +894,7 @@ async function captureTimeSeries(
       // Backend switches may present one immediate frame. Reset after the
       // switch so persistent effect FBOs cannot inherit that hidden frame.
       runtime.resetSimulationState();
-      renderAtTimeWithHistory(runtime, warmupSeconds + t, historyFrames);
+      await renderAtTimeWithHistory(runtime, warmupSeconds + t, historyFrames);
       const graphVisualHealth = analyzeSceneVisualHealth(runtime.dumpPresentedCanvasPixels());
       const graphBytes = dataUrlToBytes(canvas.toDataURL("image/png"));
       const graphComposite = runtime.dumpFinalCompositeTarget();
@@ -880,6 +931,7 @@ async function captureTimeSeries(
       const probe = status?.passStates?.find((state) => state.passId === "<present-probe>");
       series.push({
         t,
+        videos: runtime.getVideoSurfaceEvidence(),
         wallClock: captureWallClockDate(wallClockEpochMs, t).toISOString(),
         legacyVisualHealth,
         graphVisualHealth,
@@ -917,7 +969,7 @@ async function captureTimeSeries(
     // Repeatability baseline: rewind to t=0 and capture again — the repeat
     // compares the actual final composite pixels, not merely encoder bytes.
     runtime.resetSimulationState();
-    renderAtTimeWithHistory(runtime, warmupSeconds, historyFrames);
+    await renderAtTimeWithHistory(runtime, warmupSeconds, historyFrames);
     const repeatBytes = dataUrlToBytes(canvas.toDataURL("image/png"));
     const repeatComposite = runtime.dumpFinalCompositeTarget();
     files.push(await saveArtifact(sceneId, `${prefix}_t0-repeat_graph.png`, repeatBytes));
@@ -1042,11 +1094,11 @@ async function renderVariant(
     runtime.setCaptureWallClockEpoch(wallClockEpochMs, warmupSeconds);
     runtime.setRenderBackend("legacy-node-pipeline");
     runtime.resetSimulationState();
-    renderAtTimeWithHistory(runtime, warmupSeconds, historyFrames);
+    await renderAtTimeWithHistory(runtime, warmupSeconds, historyFrames);
     files.push(await saveArtifact(sceneId, `${prefix}_legacy.png`, dataUrlToBytes(canvas.toDataURL("image/png"))));
     const backendAccepted = runtime.setRenderBackend("resource-graph");
     runtime.resetSimulationState();
-    renderAtTimeWithHistory(runtime, warmupSeconds, historyFrames);
+    await renderAtTimeWithHistory(runtime, warmupSeconds, historyFrames);
     files.push(await saveArtifact(sceneId, `${prefix}_graph.png`, dataUrlToBytes(canvas.toDataURL("image/png"))));
     const timeSeries = await captureTimeSeries(
       runtime,
@@ -1149,7 +1201,7 @@ async function captureScene(
     runtime.setCaptureWallClockEpoch(wallClockEpochMs, warmupSeconds);
     runtime.setRenderBackend("legacy-node-pipeline");
     runtime.resetSimulationState();
-    renderAtTimeWithHistory(runtime, warmupSeconds, historyFrames);
+    await renderAtTimeWithHistory(runtime, warmupSeconds, historyFrames);
     const legacyBytes = dataUrlToBytes(canvas.toDataURL("image/png"));
     files.push(await saveArtifact(sceneId, "batch1_legacy.png", legacyBytes));
     onProgress(`${sceneId}: legacy 已捕获`);
@@ -1165,7 +1217,7 @@ async function captureScene(
       graphDumpPrefixes(options?.dumpNodeIds, options?.dumpResourcePrefixes),
       options?.dumpNodeIds,
     );
-    renderAtTimeWithHistory(runtime, warmupSeconds, historyFrames);
+    await renderAtTimeWithHistory(runtime, warmupSeconds, historyFrames);
     const graphBytes = dataUrlToBytes(canvas.toDataURL("image/png"));
     files.push(await saveArtifact(sceneId, "batch1_graph.png", graphBytes));
     const status = runtime.graphBackendStatus();
@@ -1185,6 +1237,7 @@ async function captureScene(
       warmupSeconds,
       historyFrames,
     );
+    const feedbackProbe = await captureFeedbackProbe(runtime, canvas, graph, sceneId, files);
     const visualGate = summarizeVisualGate(timeSeries);
     const availabilityFailures = resourceAvailabilityFailures(status?.events);
     const unresolvedDiagnostics = unresolvedCompatibilityDiagnostics(loadResult.diagnostics);
@@ -1202,6 +1255,10 @@ async function captureScene(
         ? status.criticalOutputCoverage.coverage
         : undefined,
     });
+    if (feedbackProbe && !feedbackProbe.pass) {
+      compatibility.status = "bounded-degradation";
+      compatibility.reasons.push("feedback-probe-failed");
+    }
     const variantSummaries: Record<string, unknown>[] = [];
     for (const variant of options?.variants ?? []) {
       try {
@@ -1306,6 +1363,7 @@ async function captureScene(
         diagnostics: loadResult.diagnostics,
       },
       graph: summarizeGraph(graph),
+      feedbackProbe,
       userPropertyDefaults: properties,
       assetResolution: prepared.manifest.assetResolutions ?? [],
       assetRoots: prepared.assetRoots ?? [],

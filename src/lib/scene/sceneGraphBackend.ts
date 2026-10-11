@@ -80,8 +80,9 @@ export function shouldBootstrapPersistentEffectRead(
   persistenceKey: string | undefined,
   initialized: boolean,
   hasCurrentEffectInput: boolean,
+  initial: "effect-input" | "transparent" = "effect-input",
 ): boolean {
-  return Boolean(persistenceKey) && !initialized && hasCurrentEffectInput;
+  return initial === "effect-input" && Boolean(persistenceKey) && !initialized && hasCurrentEffectInput;
 }
 
 /** Coverage excludes passes deliberately disabled by the evaluated property snapshot. */
@@ -105,7 +106,7 @@ export function criticalPassCoverage(
  * reported through `unimplementedKinds` — the backend never falls back to the
  * legacy effect-name pipeline.
  */
-export const GRAPH_BACKEND_PASS_KINDS = new Set(["copy", "base-texture", "puppet-raster", "tint", "opacity", "solid-color", "final-composite", "color-blend", "particle-sprite", "particle-refract", "lut-color-grade", "scene-capture", "wpe-shader", "refraction", "water-flow", "perspective", "procedural-worley", "multi-stage-wave", "iris", "opacity-effect", "pulse", "spin", "fisheye", "uv-displacement", "water-ripple", "scroll", "shake", "swing", "effect-compose", "color-convert"]);
+export const GRAPH_BACKEND_PASS_KINDS = new Set(["copy", "base-texture", "video-texture", "puppet-raster", "tint", "opacity", "solid-color", "final-composite", "color-blend", "particle-sprite", "particle-refract", "lut-color-grade", "scene-capture", "wpe-shader", "refraction", "water-flow", "perspective", "procedural-worley", "multi-stage-wave", "iris", "opacity-effect", "pulse", "spin", "fisheye", "uv-displacement", "water-ripple", "scroll", "shake", "swing", "effect-compose", "color-convert"]);
 
 /**
  * Native WPE LUTs are sampled as ordinary RGBA8_UNORM lookup tables, rather
@@ -298,6 +299,7 @@ export type ResourceGraphBackendHost = {
   };
   /** Absolute scene clock for engine uniforms (g_Time). */
   sceneTimeSeconds(): number;
+  sceneFrameDeltaSeconds?(): number;
   /** Player-owned analyser frame, adapted once by SceneAudioBridge. */
   sceneAudioFrame?(): SceneAudioFrame;
   nodeTexture(nodeId: string): THREE.Texture | undefined;
@@ -315,6 +317,8 @@ export type ResourceGraphBackendHost = {
   updateTransforms(): void;
   /** Converted-asset URL for a package path (materials/lut.tex etc.). */
   artifactUrl(path: string): string | undefined;
+  /** Live media surfaces already decoded by the runtime resource owner. */
+  artifactTexture?(path: string): THREE.Texture | undefined;
   /** Numeric TEX channel files retained by the converter.  RG88 textures
    * cannot use display.png as shader data because that preview stores the
    * original G channel in alpha for visual inspection. */
@@ -935,17 +939,29 @@ export class ResourceGraphBackend {
   private readonly persistentEffectTargetSet = new Set<THREE.WebGLRenderTarget>();
   private readonly persistentEffectKeyByResource = new Map<string, string>();
   private readonly initializedPersistentEffectKeys = new Set<string>();
+  private readonly persistentInitialByResource = new Map<string, "effect-input" | "transparent">();
+  private readonly pendingHistoryWrites = new Map<string, { resource: RenderResourceIR; target: THREE.WebGLRenderTarget }>();
+  private lastHistorySceneTime: number | undefined;
   private readonly targetsByResource = new Map<string, THREE.WebGLRenderTarget>();
   private readonly chainByResource = new Map<string, ChainState>();
   private readonly externalTextureByResource = new Map<string, THREE.Texture>();
   private readonly blitMaterial = new THREE.ShaderMaterial({
     uniforms: {
       uMap: { value: null },
+      uDecodeVideo: { value: false },
       uUvScale: { value: new THREE.Vector2(1, 1) },
       uUvOffset: { value: new THREE.Vector2(0, 0) },
     },
     vertexShader: "varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position, 1.0); }",
-    fragmentShader: "varying vec2 vUv; uniform sampler2D uMap; uniform vec2 uUvScale; uniform vec2 uUvOffset; void main() { gl_FragColor = texture2D(uMap, vUv * uUvScale + uUvOffset); }",
+    fragmentShader: `varying vec2 vUv; uniform sampler2D uMap; uniform vec2 uUvScale; uniform vec2 uUvOffset;
+      uniform bool uDecodeVideo;
+      void main() {
+        vec4 source = texture2D(uMap, vUv * uUvScale + uUvOffset);
+        // VideoTexture uses RGBA8 rather than SRGB8_ALPHA8 in Three.js.
+        // Match its built-in map_fragment video EOTF at this resource boundary.
+        if (uDecodeVideo) source.rgb = mix(pow(source.rgb * 0.9478672986 + vec3(0.0521327014), vec3(2.4)), source.rgb * 0.0773993808, step(source.rgb, vec3(0.04045)));
+        gl_FragColor = source;
+      }`,
     blending: THREE.NoBlending,
     depthTest: false,
     depthWrite: false,
@@ -1461,7 +1477,10 @@ export class ResourceGraphBackend {
     this.finalSceneResourceId = undefined;
     this.resourceKindById.clear();
     this.persistentEffectKeyByResource.clear();
+    this.persistentInitialByResource.clear();
     this.initializedPersistentEffectKeys.clear();
+    this.pendingHistoryWrites.clear();
+    this.lastHistorySceneTime = undefined;
     this.passByOutput.clear();
     this.passById.clear();
     this.passOrderById.clear();
@@ -1476,6 +1495,8 @@ export class ResourceGraphBackend {
     this.clearGpuFrameQueries();
     this.wpePreflightFailures.clear();
     this.wpeFramebufferSamplerPasses.clear();
+    this.historyPendingTarget?.dispose();
+    this.historyPendingTarget = undefined;
     this.historyTarget?.dispose();
     this.historyTarget = undefined;
     this.historyTargetUsed = false;
@@ -1488,7 +1509,10 @@ export class ResourceGraphBackend {
     this.effectFailuresByKey.clear();
     for (const resource of graph.resources) {
       this.resourceKindById.set(resource.id, resource.kind);
-      if (resource.persistenceKey) this.persistentEffectKeyByResource.set(resource.id, resource.persistenceKey);
+      if (resource.persistenceKey) {
+        this.persistentEffectKeyByResource.set(resource.id, resource.persistenceKey);
+        this.persistentInitialByResource.set(resource.id, resource.historyInitial ?? "effect-input");
+      }
     }
     {
       const sceneSlots = new Set<number>();
@@ -1507,13 +1531,16 @@ export class ResourceGraphBackend {
       this.passById.set(pass.id, pass);
       this.passOrderById.set(pass.id, passOrder);
       if (pass.output) this.passByOutput.set(pass.output, pass);
-      if (pass.kind === "base-texture" && pass.nodeId) {
+      if ((pass.kind === "base-texture" || pass.kind === "video-texture") && pass.nodeId) {
         this.lightingProfileByNode.set(pass.nodeId, genericImageLightingProfile(pass));
         if (pass.output) this.baseOutputByNode.set(pass.nodeId, pass.output);
       }
     }
     for (const [nodeId, baseOutput] of this.baseOutputByNode) {
       if (baseTextureNeedsNodeLocalRaster(graph, baseOutput, nodeId)) this.nodeLocalBaseOutputs.add(baseOutput);
+    }
+    for (const pass of graph.passes) {
+      if (pass.kind === "video-texture" && pass.output) this.nodeLocalBaseOutputs.add(pass.output);
     }
     for (const pass of graph.passes) {
       if (pass.kind !== "procedural-worley" || !pass.output) continue;
@@ -1542,7 +1569,7 @@ export class ResourceGraphBackend {
       // resource-kind guard.
       if (
         pass.nodeId
-        && (pass.kind === "base-texture" || pass.kind === "wpe-shader")
+        && (pass.kind === "base-texture" || pass.kind === "video-texture" || pass.kind === "wpe-shader")
         && pass.geometry === "layer"
         && this.resourceKindById.get(pass.inputs[0] ?? "") === "external-texture"
       ) {
@@ -1592,6 +1619,11 @@ export class ResourceGraphBackend {
     { flipY, lutTable, repeat }: { flipY: boolean; lutTable: boolean; repeat: boolean },
   ): Promise<void> {
     if (this.samplerTextures.has(path.toLowerCase())) return;
+    const mediaTexture = this.host.artifactTexture?.(path);
+    if (mediaTexture) {
+      this.samplerTextures.set(path.toLowerCase(), mediaTexture);
+      return;
+    }
     const artifact = this.host.artifact?.(path);
     const url = artifact?.url ?? this.host.artifactUrl(path);
     if (!url) return;
@@ -2242,6 +2274,7 @@ export class ResourceGraphBackend {
    */
   private historyTarget?: THREE.WebGLRenderTarget;
   private historyTargetUsed = false;
+  private historyPendingTarget?: THREE.WebGLRenderTarget;
   private historyFrameTarget(): THREE.WebGLRenderTarget {
     const [designWidth, designHeight] = this.host.designSize();
     // History stores the presented scene accumulator, so it deliberately
@@ -2266,7 +2299,8 @@ export class ResourceGraphBackend {
   }
 
   private persistentEffectTarget(resource: RenderResourceIR): THREE.WebGLRenderTarget {
-    const persistenceKey = resource.persistenceKey;
+    const persistenceKey = resource.persistenceKey
+      ? `${resource.persistenceKey}:${resource.kind === "external-texture" ? "history" : resource.id}` : undefined;
     if (!persistenceKey) return this.acquireTarget(resource);
     const [width, height] = this.targetDimensions(resource);
     let target = this.persistentEffectTargets.get(persistenceKey);
@@ -2290,6 +2324,8 @@ export class ResourceGraphBackend {
 
   /** Drops the previous-frame history (deterministic seek/replay). */
   resetHistory() {
+    this.historyPendingTarget?.dispose();
+    this.historyPendingTarget = undefined;
     this.historyTarget?.dispose();
     this.historyTarget = undefined;
     this.historyTargetUsed = false;
@@ -2297,6 +2333,8 @@ export class ResourceGraphBackend {
     this.persistentEffectTargets.clear();
     this.persistentEffectTargetSet.clear();
     this.initializedPersistentEffectKeys.clear();
+    this.pendingHistoryWrites.clear();
+    this.lastHistorySceneTime = undefined;
     this.wpeAudioConstantStates.clear();
   }
 
@@ -2407,7 +2445,7 @@ export class ResourceGraphBackend {
         this.executePass(pass, inputs.map((input) => input.handle), output?.handle);
         const persistenceKey = output?.resource.persistenceKey;
         if (persistenceKey && pass.output && this.drawnResources.has(pass.output)) {
-          this.initializedPersistentEffectKeys.add(persistenceKey);
+          this.pendingHistoryWrites.set(persistenceKey, { resource: output!.resource, target: output!.handle.kind === "target" ? output!.handle.target : this.persistentEffectTarget(output!.resource) });
         }
       } finally {
         this.activePassOrder = Number.POSITIVE_INFINITY;
@@ -2643,6 +2681,10 @@ export class ResourceGraphBackend {
   }
 
   private drawFullscreen(material: THREE.ShaderMaterial, target: THREE.WebGLRenderTarget, clear: unknown) {
+    if (material.uniforms.uDecodeVideo) {
+      const source = material.uniforms.uMap?.value as THREE.Texture | undefined;
+      material.uniforms.uDecodeVideo.value = source instanceof THREE.VideoTexture && source.colorSpace === THREE.SRGBColorSpace;
+    }
     const renderer = this.host.renderer;
     const quad = this.fullscreenScene.children[0] as THREE.Mesh;
     quad.material = material;
@@ -2776,6 +2818,7 @@ export class ResourceGraphBackend {
         persistenceKey,
         persistenceKey ? this.initializedPersistentEffectKeys.has(persistenceKey) : false,
         Boolean(inputChain?.texture),
+        this.persistentInitialByResource.get(boundResource),
       )) {
         return { texture: inputChain!.texture, origin: `bootstrap:${boundResource}` };
       }
@@ -3038,6 +3081,11 @@ export class ResourceGraphBackend {
         bindings.uniforms[`${uniform.name}Trace`] = matrixTrace(value);
         continue;
       }
+      if (uniform.name === "g_Frametime") {
+        destination.value = this.host.sceneFrameDeltaSeconds?.() ?? 1 / 60;
+        bindings.uniforms[uniform.name] = destination.value;
+        continue;
+      }
       if (uniform.name === "g_Time") {
         // The scene clock, not a constant: time-driven effects (waterflow,
         // waves, pulse) must advance with renderAtTime / the rAF loop.
@@ -3166,6 +3214,7 @@ export class ResourceGraphBackend {
       ...extra,
     });
     switch (pass.kind) {
+      case "video-texture":
       case "base-texture": {
         const texture = handleTexture(inputs[0]);
         if (!texture || !pass.output) {
@@ -4123,6 +4172,25 @@ export class ResourceGraphBackend {
   /** Executes the graph into the shared final composite target. */
   renderFrame(finalCompositeTarget: THREE.WebGLRenderTarget) {
     if (!this.executor) return;
+    const time = this.host.sceneTimeSeconds();
+    if (this.lastHistorySceneTime !== undefined && time < this.lastHistorySceneTime) this.resetHistory();
+    if (this.lastHistorySceneTime !== undefined && time !== this.lastHistorySceneTime) {
+      for (const [key, { resource, target }] of this.pendingHistoryWrites) {
+        const history = this.persistentEffectTarget({ ...resource, kind: "external-texture" });
+        this.blitMaterial.uniforms.uMap.value = target.texture;
+        (this.blitMaterial.uniforms.uUvScale.value as THREE.Vector2).set(1, 1);
+        (this.blitMaterial.uniforms.uUvOffset.value as THREE.Vector2).set(0, 0);
+        this.drawFullscreen(this.blitMaterial, history, false);
+        this.initializedPersistentEffectKeys.add(key);
+      }
+      if (this.historyPendingTarget && this.historyTarget) {
+        const previous = this.historyTarget;
+        this.historyTarget = this.historyPendingTarget;
+        this.historyPendingTarget = previous;
+      }
+      this.pendingHistoryWrites.clear();
+    }
+    this.lastHistorySceneTime = time;
     const startedAt = performance.now();
     const gpuQuery = this.beginGpuFrameTimer();
     const [designWidth, designHeight] = this.host.designSize();
@@ -4181,7 +4249,15 @@ export class ResourceGraphBackend {
       this.blitMaterial.uniforms.uMap.value = sceneTarget.texture;
       (this.blitMaterial.uniforms.uUvScale.value as THREE.Vector2).set(1, 1);
       (this.blitMaterial.uniforms.uUvOffset.value as THREE.Vector2).set(0, 0);
-      this.drawFullscreen(this.blitMaterial, this.historyTarget, false);
+      if (this.historyPendingTarget && (this.historyPendingTarget.width !== sceneTarget.width || this.historyPendingTarget.height !== sceneTarget.height)) {
+        this.historyPendingTarget.dispose();
+        this.historyPendingTarget = undefined;
+      }
+      if (!this.historyPendingTarget) {
+        this.historyPendingTarget = createGraphRenderTarget(sceneTarget.width, sceneTarget.height);
+        this.host.registerTarget(this.historyPendingTarget);
+      }
+      this.drawFullscreen(this.blitMaterial, this.historyPendingTarget, false);
       this.historyTargetUsed = false;
     }
     if (sceneTarget) {
@@ -4279,6 +4355,8 @@ export class ResourceGraphBackend {
     this.clearGpuFrameQueries();
     this.passProbeTarget?.dispose();
     this.passProbeTarget = undefined;
+    this.historyPendingTarget?.dispose();
+    this.historyPendingTarget = undefined;
     this.historyTarget?.dispose();
     this.historyTarget = undefined;
     for (const target of this.persistentEffectTargets.values()) target.dispose();
