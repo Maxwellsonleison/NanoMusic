@@ -61,6 +61,16 @@ test("rejects untrusted or inactive audio sources", () => {
   source.sourceActive = false;
   assert.equal(bridge.update(source, 1 / 60, true).energy, 0);
 });
+test("a running visual clock cannot consume stale audio while music is paused", () => {
+  const bridge = new SceneAudioBridge();
+  const stale = analysis(frequency => frequency.fill(255));
+  assert.ok(bridge.update(stale, 1 / 60, true).energy > 0);
+  bridge.reset();
+  for (let index = 0; index < 30; index++) {
+    assert.equal(bridge.update(stale, 1 / 15, false).energy, 0);
+  }
+  assert.ok(bridge.update(stale, 1 / 60, true).energy > 0);
+});
 
 test("adapts player bands to the WPE 16/32/64 spectrum ABI", () => {
   const frame = silentSceneAudioFrame();

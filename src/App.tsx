@@ -1473,7 +1473,7 @@ export default function App() {
   const effectiveTheme = reduceMotion ? "wave" : theme;
   const showTheme = () => {
     if (isMac && macPerformance.policy?.reducedMotion) return <MacReducedMotionTheme text={currentLyric} title={track.title} />;
-    if (!reduceMotion && activeExternalVisual) return <ExternalVisualTheme resource={activeExternalVisual} analysisRef={analysisRef} text={currentLyric} playing={playing} sceneAudioIntensity={sceneAudioIntensity} track={track} position={position} duration={duration} lyrics={lyrics} coverUrl={library.find((item) => item.id === activeTrackId)?.coverUrl} />;
+    if (!reduceMotion && activeExternalVisual) return <ExternalVisualTheme resource={activeExternalVisual} macVideoPlayback={desktopPlatform?.platform === "macos"} analysisRef={analysisRef} text={currentLyric} playing={playing} sceneAudioIntensity={sceneAudioIntensity} track={track} position={position} duration={duration} lyrics={lyrics} coverUrl={library.find((item) => item.id === activeTrackId)?.coverUrl} />;
     if (effectiveTheme === "spatial") return <SpatialLyricsTheme analysisRef={analysisRef} lyrics={lyrics} lyricIndex={lyricIndex} />;
     if (effectiveTheme === "ocean") return <OceanGridTheme analysisRef={analysisRef} playing={playing} />;
     if (effectiveTheme === "wave") return <WaveTheme analysisRef={analysisRef} playing={playing} />;

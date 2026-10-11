@@ -4,7 +4,7 @@ import { evaluateProperty } from "./sceneIr.ts";
 import type { RuntimeProperty } from "./sceneIr";
 import type { RenderExecutionEvent, RenderPassAdapter, SceneRenderExecutor } from "./sceneRenderExecutor.ts";
 import type { RenderGraphIR, RenderPassIR, RenderResourceIR } from "./sceneRenderGraph.ts";
-import { createGraphRenderTarget, wpeDisplayColorToLinear } from "./sceneColorBoundary.ts";
+import { createGraphRenderTarget, graphColorTargetType, graphTargetBytes, readGraphTargetRgba8, supportsGraphHalfFloat, wpeDisplayColorToLinear } from "./sceneColorBoundary.ts";
 import { harvestWpeCombos, processWpeShader, reconcileWpeVaryingAbi, resolveWpeComboRequirements, wpeActiveCodeReferencesIdentifier, WPE_SCENE_IMAGE_BLEND_FRAGMENT_SHADER } from "./sceneShaderProcess.ts";
 import type { WpeUniformBinding } from "./sceneShaderProcess.ts";
 import { evaluateWpeAudioConstant, silentSceneAudioFrame, wpeAudioSpectrum } from "./sceneAudioBridge.ts";
@@ -599,6 +599,24 @@ export function regionCaptureUv(bounds: THREE.Box3, designSize: [number, number]
   return [offsetX, offsetY, scaleX, scaleY];
 }
 
+/** Exact local-UV to SceneColor projection. Clamping an AABB before
+ * capture stretches offscreen pixels and loses mirrored/rotated transforms.
+ * Match the same model/view projection used to draw this layer. */
+export function regionCaptureMatrix(mesh: THREE.Mesh, camera: THREE.Camera): THREE.Matrix4 | undefined {
+  mesh.geometry.computeBoundingBox();
+  const bounds = mesh.geometry.boundingBox;
+  if (!bounds || bounds.isEmpty()) return undefined;
+  const size = bounds.getSize(new THREE.Vector3());
+  if (!(size.x > 0 && size.y > 0)) return undefined;
+  mesh.updateWorldMatrix(true, false);
+  camera.updateWorldMatrix(true, false);
+  const uvToLocal = new THREE.Matrix4().makeScale(size.x, size.y, 1);
+  uvToLocal.setPosition(bounds.min.x, bounds.min.y, 0);
+  const ndcToUv = new THREE.Matrix4().makeScale(0.5, 0.5, 1);
+  ndcToUv.setPosition(0.5, 0.5, 0);
+  return ndcToUv.multiply(camera.projectionMatrix).multiply(camera.matrixWorldInverse).multiply(mesh.matrixWorld).multiply(uvToLocal);
+}
+
 export type RgbaSpatialProbe = {
   min: [number, number, number, number];
   max: [number, number, number, number];
@@ -966,6 +984,18 @@ export class ResourceGraphBackend {
     depthTest: false,
     depthWrite: false,
     toneMapped: false,
+  });
+  private readonly regionCaptureMaterial = new THREE.ShaderMaterial({
+    uniforms: { uMap: { value: null }, uCapture: { value: new THREE.Matrix4() } },
+    vertexShader: "varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position, 1.0); }",
+    fragmentShader: `varying vec2 vUv; uniform sampler2D uMap; uniform mat4 uCapture;
+      void main() {
+        vec4 projected = uCapture * vec4(vUv, 0.0, 1.0);
+        vec2 sceneUv = projected.xy / projected.w;
+        if (projected.w <= 0.0 || any(lessThan(sceneUv, vec2(0.0))) || any(greaterThan(sceneUv, vec2(1.0)))) gl_FragColor = vec4(0.0);
+        else gl_FragColor = texture2D(uMap, sceneUv);
+      }`,
+    blending: THREE.NoBlending, depthTest: false, depthWrite: false, toneMapped: false,
   });
   /** Same blit as `blitMaterial` but with source-over blending for compose passes. */
   private readonly compositeMaterial = new THREE.ShaderMaterial({
@@ -1521,7 +1551,7 @@ export class ResourceGraphBackend {
         if (resource.kind !== "scene-output") continue;
         if (resource.allocation && !sceneSlots.has(resource.allocation.slot)) {
           sceneSlots.add(resource.allocation.slot);
-          sceneBytes += resource.width * resource.height * 4;
+          sceneBytes += resource.width * resource.height * (this.targetType(resource) === THREE.HalfFloatType ? 8 : 4);
         }
       }
       this.sceneOutputSlots = sceneSlots.size;
@@ -2073,12 +2103,12 @@ export class ResourceGraphBackend {
   }
 
   private releaseTarget(target: THREE.WebGLRenderTarget) {
-    const bytes = target.width * target.height * 4;
+    const bytes = graphTargetBytes(target);
     if (this.pooledBytes + bytes > ResourceGraphBackend.MAX_POOLED_BYTES) {
       target.dispose();
       return;
     }
-    const key = `${target.width}x${target.height}`;
+    const key = `${target.width}x${target.height}:${target.texture.type}`;
     const pool = this.targetPool.get(key) ?? [];
     pool.push(target);
     this.targetPool.set(key, pool);
@@ -2289,7 +2319,7 @@ export class ResourceGraphBackend {
       this.historyTarget = undefined;
     }
     if (!this.historyTarget) {
-      this.historyTarget = createGraphRenderTarget(width, height);
+      this.historyTarget = createGraphRenderTarget(width, height, this.targetType({ colorSpace: "linear" }));
       this.host.registerTarget(this.historyTarget);
       this.host.renderer.setRenderTarget(this.historyTarget);
       this.host.renderer.clear(true, false, false);
@@ -2310,7 +2340,7 @@ export class ResourceGraphBackend {
       target = undefined;
     }
     if (!target) {
-      target = createGraphRenderTarget(width, height);
+      target = createGraphRenderTarget(width, height, this.targetType(resource));
       target.texture.name = `graph-persistent-${persistenceKey}`;
       this.host.registerTarget(target);
       this.host.renderer.setRenderTarget(target);
@@ -2355,8 +2385,7 @@ export class ResourceGraphBackend {
         this.host.renderer.readRenderTargetPixels(scratch, 0, 0, width, height, pixels);
         scratch.dispose();
       } else {
-        pixels = new Uint8Array(width * height * 4);
-        this.host.renderer.readRenderTargetPixels(target, 0, 0, width, height, pixels);
+        pixels = readGraphTargetRgba8(this.host.renderer, target);
       }
       const sums = [0, 0, 0, 0];
       for (let index = 0; index < pixels.length; index += 1) sums[index % 4] += pixels[index];
@@ -2410,19 +2439,24 @@ export class ResourceGraphBackend {
     return [Math.max(1, Math.round(resource.width * scale)), Math.max(1, Math.round(resource.height * scale))];
   }
 
+  private targetType(resource: { colorSpace?: "linear" | "srgb" | "data"; format?: string }) {
+    return graphColorTargetType(resource, supportsGraphHalfFloat(this.host.renderer));
+  }
+
   private acquireTarget(resource: RenderResourceIR): THREE.WebGLRenderTarget {
     // These targets are sized from an already-physical render target to break
     // feedback / perform a one-frame composite. Never apply the graph scale a
     // second time to them.
     const physical = /^(?:scratch:|color-blend-layer:|particle-refract:)/.test(resource.id);
     const [width, height] = this.targetDimensions(resource, physical);
-    const key = `${width}x${height}`;
+    const type = this.targetType(resource);
+    const key = `${width}x${height}:${type}`;
     const pooled = this.targetPool.get(key)?.pop();
     if (pooled) {
-      this.pooledBytes -= pooled.width * pooled.height * 4;
+      this.pooledBytes -= graphTargetBytes(pooled);
       return pooled;
     }
-    const target = createGraphRenderTarget(width, height);
+    const target = createGraphRenderTarget(width, height, this.targetType(resource));
     target.texture.name = `graph-${resource.id}`;
     this.host.registerTarget(target);
     return target;
@@ -2478,20 +2512,7 @@ export class ResourceGraphBackend {
         this.pinnedSceneTarget = handle.target;
         return;
       }
-      // Pool reuse is capped: past the budget, targets are disposed instead
-      // of pooling so capture runs over large scenes stay inside the WebGL
-      // context's memory envelope.
-      const bytes = handle.target.width * handle.target.height * 4;
-      if (this.pooledBytes + bytes > ResourceGraphBackend.MAX_POOLED_BYTES) {
-        handle.target.dispose();
-        return;
-      }
-      const key = `${handle.target.width}x${handle.target.height}`;
-      const pool = this.targetPool.get(key) ?? [];
-      pool.push(handle.target);
-      this.targetPool.set(key, pool);
-      this.pooledBytes += bytes;
-      this.peakPooledBytes = Math.max(this.peakPooledBytes, this.pooledBytes);
+      this.releaseTarget(handle.target);
     },
   };
 
@@ -2503,7 +2524,7 @@ export class ResourceGraphBackend {
    */
   private feedbackSafeSource(texture: THREE.Texture, target: THREE.WebGLRenderTarget, passId: string): THREE.Texture {
     if (texture !== target.texture) return texture;
-    const scratch = this.acquireTarget({ id: `scratch:${passId}`, width: target.width, height: target.height } as RenderResourceIR);
+    const scratch = this.acquireTarget({ id: `scratch:${passId}`, width: target.width, height: target.height, colorSpace: "linear", format: target.texture.type === THREE.HalfFloatType ? "rgba16f" : "rgba8888" } as RenderResourceIR);
     try {
       this.blitMaterial.uniforms.uMap.value = texture;
       (this.blitMaterial.uniforms.uUvScale.value as THREE.Vector2).set(1, 1);
@@ -3448,21 +3469,22 @@ export class ResourceGraphBackend {
         let uvOffset: [number, number] = [0, 0];
         if (captureKind !== "project" && !isFullscreen) {
           const sourceMesh = pass.nodeId ? this.host.nodeMesh(pass.nodeId) : undefined;
-          const region = sourceMesh ? regionCaptureUv(new THREE.Box3().setFromObject(sourceMesh), this.host.designSize()) : undefined;
-          if (!region) {
-            // Honest isolation: a region capture without a computable quad
-            // rect must never fall back to sampling the whole scene.
+          const captureMatrix = sourceMesh ? regionCaptureMatrix(sourceMesh, this.designCamera) : undefined;
+          if (!captureMatrix) {
             record({ error: "region-capture-unbounded", capture: captureKind, meshFound: Boolean(sourceMesh) });
             this.skippedKinds.add("scene-capture-region");
             return;
           }
-          uvScale = [region[2], region[3]];
-          uvOffset = [region[0], region[1]];
+          this.regionCaptureMaterial.uniforms.uMap.value = this.feedbackSafeSource(sceneTexture, target, pass.id);
+          (this.regionCaptureMaterial.uniforms.uCapture.value as THREE.Matrix4).copy(captureMatrix);
+          this.drawFullscreen(this.regionCaptureMaterial, target, pass.clear);
+          record({ captureMatrix: captureMatrix.toArray(), outsideRegion: "transparent" });
+        } else {
+          this.blitMaterial.uniforms.uMap.value = this.feedbackSafeSource(sceneTexture, target, pass.id);
+          (this.blitMaterial.uniforms.uUvScale.value as THREE.Vector2).set(uvScale[0], uvScale[1]);
+          (this.blitMaterial.uniforms.uUvOffset.value as THREE.Vector2).set(uvOffset[0], uvOffset[1]);
+          this.drawFullscreen(this.blitMaterial, target, pass.clear);
         }
-        this.blitMaterial.uniforms.uMap.value = this.feedbackSafeSource(sceneTexture, target, pass.id);
-        (this.blitMaterial.uniforms.uUvScale.value as THREE.Vector2).set(uvScale[0], uvScale[1]);
-        (this.blitMaterial.uniforms.uUvOffset.value as THREE.Vector2).set(uvOffset[0], uvOffset[1]);
-        this.drawFullscreen(this.blitMaterial, target, pass.clear);
         if (pass.output) this.chainByResource.set(pass.output, { texture: target.texture, color: [1, 1, 1], alpha: 1 });
         if (pass.output) this.drawnResources.add(pass.output);
         record({ capture: captureKind, copyBackground: true, uvOffset, uvScale, inputTexture: this.textureInfo(sceneTexture) });
@@ -3615,6 +3637,7 @@ export class ResourceGraphBackend {
         }
         const layerTarget = this.acquireTarget({
           id: `color-blend-layer:${pass.id}`,
+          colorSpace: "linear",
           width: target.width,
           height: target.height,
         } as RenderResourceIR);
@@ -3865,7 +3888,7 @@ export class ResourceGraphBackend {
         if (pass.kind === "particle-refract") {
           // The particle shader samples SceneColor. It must read a snapshot,
           // never the output framebuffer currently being written.
-          const scratch = this.acquireTarget({ id: `particle-refract:${pass.id}`, width: target.width, height: target.height } as RenderResourceIR);
+          const scratch = this.acquireTarget({ id: `particle-refract:${pass.id}`, width: target.width, height: target.height, colorSpace: "linear" } as RenderResourceIR);
           this.blitMaterial.uniforms.uMap.value = target.texture;
           (this.blitMaterial.uniforms.uUvScale.value as THREE.Vector2).set(1, 1);
           (this.blitMaterial.uniforms.uUvOffset.value as THREE.Vector2).set(0, 0);
@@ -4254,7 +4277,7 @@ export class ResourceGraphBackend {
         this.historyPendingTarget = undefined;
       }
       if (!this.historyPendingTarget) {
-        this.historyPendingTarget = createGraphRenderTarget(sceneTarget.width, sceneTarget.height);
+        this.historyPendingTarget = createGraphRenderTarget(sceneTarget.width, sceneTarget.height, sceneTarget.texture.type);
         this.host.registerTarget(this.historyPendingTarget);
       }
       this.drawFullscreen(this.blitMaterial, this.historyPendingTarget, false);
@@ -4287,13 +4310,8 @@ export class ResourceGraphBackend {
     // retain the diagnostic there and keep the interactive graph path fully
     // asynchronous.
     if (this.recordPassProbes || this.recordPassDumps) {
-      const probe = new Uint8Array(4);
-      this.host.renderer.readRenderTargetPixels(
-        finalCompositeTarget,
-        Math.floor(finalCompositeTarget.width / 2),
-        Math.floor(finalCompositeTarget.height / 2),
-        1, 1, probe,
-      );
+      const probe = readGraphTargetRgba8(this.host.renderer, finalCompositeTarget,
+        Math.floor(finalCompositeTarget.width / 2), Math.floor(finalCompositeTarget.height / 2), 1, 1);
       this.debugStates.push({ passId: "<present-probe>", centerPixel: [...probe] });
     }
     this.host.renderer.setRenderTarget(null);
@@ -4342,8 +4360,7 @@ export class ResourceGraphBackend {
           results.push({ resourceId, target, pixels: scratchPixels });
           continue;
         }
-        const pixels = new Uint8Array(source.width * source.height * 4);
-        this.host.renderer.readRenderTargetPixels(source, 0, 0, source.width, source.height, pixels);
+        const pixels = readGraphTargetRgba8(this.host.renderer, source);
         results.push({ resourceId, target: source, pixels });
       } catch { /* a single unreadable target must not abort the dump */ }
     }
@@ -4364,6 +4381,7 @@ export class ResourceGraphBackend {
     this.persistentEffectTargetSet.clear();
     this.layerMaterial.dispose();
     this.blitMaterial.dispose();
+    this.regionCaptureMaterial.dispose();
     this.compositeMaterial.dispose();
     this.colorBlendMaterial.dispose();
     this.solidMaterial.dispose();

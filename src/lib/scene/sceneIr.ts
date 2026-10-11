@@ -173,7 +173,7 @@ export type PuppetAnimationLayerIR = {
   startOnAnimationEvent?: { name: string; once: boolean };
 };
 export type ParticlePresetIR = {
-  renderer: { kind: "sprite" } | { kind: "sprite-trail"; length: number; minLength: number; maxLength: number };
+  renderer: { kind: "sprite" } | { kind: "sprite-trail" | "rope-trail"; length: number; minLength: number; maxLength: number };
   /** `renderer` is optional in WE presets; its engine default is a sprite.
    * An explicitly empty renderer plus children is a transform/lifecycle
    * controller and must not draw the parent material. */
@@ -1830,9 +1830,8 @@ function particlePreset(source: unknown): ParticlePresetIR | undefined {
   const spriteRenderer = namedRecord(source.renderer, "sprite");
   const ropeRenderer = namedRecord(source.renderer, "rope");
   const ropeTrailRenderer = namedRecord(source.renderer, "ropetrail");
-  // RopeTrail is a connected ribbon in the native renderer.  A velocity-
-  // stretched SpriteTrail preserves its authored direction, lifetime and
-  // approximate footprint without pretending to support ribbon topology.
+  // RopeTrail owns a connected trajectory ribbon, distinct from the
+  // velocity-stretched SpriteTrail. Static rope remains a bounded adapter.
   const trailRenderer = namedRecord(source.renderer, "spritetrail") ?? ropeTrailRenderer ?? ropeRenderer;
   const renderer = spriteRenderer ?? trailRenderer;
   const sphereEmitter = namedRecord(source.emitter, "sphererandom");
@@ -1906,7 +1905,7 @@ function particlePreset(source: unknown): ParticlePresetIR | undefined {
   ];
   const approximatedOperators = [
     ...(ropeRenderer ? ["renderer:rope"] : []),
-    ...(ropeTrailRenderer ? ["renderer:ropetrail"] : []),
+    ...(ropeTrailRenderer ? ["renderer:ropetrail-tessellation"] : []),
     ...(remappedVelocity ? ["remapvalue:velocity"] : []),
     ...(velocityTurbulence ? ["turbulence"] : []),
     ...(vortex ? ["vortex"] : []),
@@ -1930,7 +1929,7 @@ function particlePreset(source: unknown): ParticlePresetIR | undefined {
   const trailMaximum = Math.min(64, Math.max(trailMinimum, finite(trailRenderer?.maxlength, 10)));
   return {
     renderer: trailRenderer ? {
-      kind: "sprite-trail",
+      kind: ropeTrailRenderer ? "rope-trail" : "sprite-trail",
       length: Math.min(10, Math.max(0.0001, finite(trailRenderer.length, 0.05))),
       minLength: trailMinimum,
       maxLength: trailMaximum,
@@ -2093,7 +2092,7 @@ function particlePreset(source: unknown): ParticlePresetIR | undefined {
 }
 
 function particleFallbackShape(textureId: string | undefined, preset: ParticlePresetIR): ParticleNodeIR["fallbackShape"] {
-  if (preset.renderer.kind === "sprite-trail") return "soft-trail";
+  if (preset.renderer.kind !== "sprite") return "soft-trail";
   const normalized = textureId?.toLowerCase() ?? "";
   // `materials/util/white.tex` is an engine-owned 1x1 particle primitive and
   // is intentionally absent from workshop packages.  Retain a bounded soft
@@ -2558,10 +2557,10 @@ export function parseSceneIr(
         return { kind: "unsupported", id, name, sourceType, reason: "Particle preset is unavailable or unsupported." };
       }
       diagnostics.push({
-        code: preset.renderer.kind === "sprite-trail" ? "ParticleSpriteTrailMapped" : "ParticlePresetMapped",
+        code: preset.renderer.kind === "rope-trail" ? "ParticleRopeTrailMapped" : preset.renderer.kind === "sprite-trail" ? "ParticleSpriteTrailMapped" : "ParticlePresetMapped",
         severity: "warning",
         nodeId: id,
-        message: `粒子节点 ${name ?? id} 已映射为受限 ${preset.renderer.kind === "sprite-trail" ? "SpriteTrail" : "Sprite"} 粒子。`,
+        message: `粒子节点 ${name ?? id} 已映射为受限 ${preset.renderer.kind === "rope-trail" ? "RopeTrail" : preset.renderer.kind === "sprite-trail" ? "SpriteTrail" : "Sprite"} 粒子。`,
       });
       if (preset.rendererSource === "engine-default") {
         diagnostics.push({ code: "ParticleDefaultSpriteRendererMapped", severity: "warning", nodeId: id, message: `粒子节点 ${name ?? id} 未声明 renderer，已按 Wallpaper Engine 默认 Sprite 语义映射。` });
@@ -2575,7 +2574,7 @@ export function parseSceneIr(
         diagnostics.push({ code: "ParticleModuleUnsupported", severity: "warning", nodeId: id, message: `粒子节点 ${name ?? id} 保留基础系统，但未执行模块：${preset.capability.unsupportedModules.join(", ")}。` });
       }
       const presetRecord = isRecord(presetSource) ? presetSource : {};
-      if (preset.renderer.kind === "sprite-trail" && namedRecords(presetRecord.operator, "remapvalue").some((item) => String(item.output ?? "").toLowerCase() === "velocity")) {
+      if (preset.renderer.kind !== "sprite" && namedRecords(presetRecord.operator, "remapvalue").some((item) => String(item.output ?? "").toLowerCase() === "velocity")) {
         diagnostics.push({ code: "ParticleVelocityRemapApproximated", severity: "warning", nodeId: id, message: `粒子节点 ${name ?? id} 的显式速度 Remap 已按有界随机初速度近似。` });
       }
       const materialPath = typeof presetRecord.material === "string" ? presetRecord.material.replaceAll("\\", "/").replace(/^\/+/, "") : undefined;

@@ -22,16 +22,19 @@ type Props = {
   scene: PreparedSceneWallpaper;
   analysisRef: RefObject<AnalysisFrame>;
   playing: boolean;
+  continueWhenPaused?: boolean;
   audioIntensity: SceneAudioIntensity;
   media: SceneScriptMediaSnapshot;
   onReady: (renderedNodes: number) => void;
   onFailure: (message: string) => void;
 };
 
-export default function StaticSceneCanvas({ scene, analysisRef, playing, audioIntensity, media, onReady, onFailure }: Props) {
+export default function StaticSceneCanvas({ scene, analysisRef, playing, continueWhenPaused = false, audioIntensity, media, onReady, onFailure }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const runtimeRef = useRef<SceneRuntime | null>(null);
   const audioBridgeRef = useRef<SceneAudioBridge | null>(null);
+  const musicPlayingRef = useRef(playing);
+  musicPlayingRef.current = playing;
   const [debug, setDebug] = useState(false);
   const [showPropertyControls, setShowPropertyControls] = useState(false);
   const [summary, setSummary] = useState("");
@@ -272,9 +275,9 @@ export default function StaticSceneCanvas({ scene, analysisRef, playing, audioIn
     const audioBridge = new SceneAudioBridge();
     audioBridgeRef.current = audioBridge;
     runtime.setAudioIntensity(SCENE_AUDIO_INTENSITY_SCALE[audioIntensity]);
-    runtime.setAudioProvider((deltaSeconds) => audioBridge.update(analysisRef.current, deltaSeconds, true));
+    runtime.setAudioProvider((deltaSeconds) => audioBridge.update(analysisRef.current, deltaSeconds, !continueWhenPaused || musicPlayingRef.current));
     runtime.setMediaSnapshot(media);
-    runtime.setPlaying(playing);
+    runtime.setPlaying(playing || continueWhenPaused);
     runtimeRef.current = runtime;
     // The SceneRuntime starts with a 1×1 backing store.  ResizeObserver is
     // asynchronous and a texture-heavy Scene can finish its first frame before
@@ -447,13 +450,15 @@ export default function StaticSceneCanvas({ scene, analysisRef, playing, audioIn
       runtimeRef.current = null;
       audioBridgeRef.current = null;
     };
-  }, [analysisRef, ir, onFailure, onReady, renderGraph, scene]);
+  }, [analysisRef, continueWhenPaused, ir, onFailure, onReady, renderGraph, scene]);
 
   useEffect(() => runtimeRef.current?.setDebug(debug), [debug]);
   useEffect(() => {
     if (!playing) audioBridgeRef.current?.reset();
-    runtimeRef.current?.setPlaying(playing);
-  }, [playing]);
+    // The Mac player owns the music clock; a wallpaper has an independent
+    // visual clock. Script media state still receives the real music state.
+    runtimeRef.current?.setPlaying(playing || continueWhenPaused);
+  }, [playing, continueWhenPaused]);
   useEffect(() => {
     if (audioIntensity === "off") audioBridgeRef.current?.reset();
     runtimeRef.current?.setAudioIntensity(SCENE_AUDIO_INTENSITY_SCALE[audioIntensity]);

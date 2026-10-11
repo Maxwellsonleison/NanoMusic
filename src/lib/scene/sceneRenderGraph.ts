@@ -1027,7 +1027,7 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest): Re
             version: targetName ? versions.get(targetName) : undefined,
             width: targetName ? resources.get(output)?.width ?? width : width,
             height: targetName ? resources.get(output)?.height ?? height : height,
-            format: targetName ? framebuffer.get(targetName)?.format ?? "rgba8888" : "rgba8888",
+            format: targetName ? framebuffer.get(targetName)?.format ?? "rgba8888" : undefined,
             scale: targetName ? scalarScale(framebuffer.get(targetName)?.scale) : 1,
             colorSpace: sceneWorkingColorSpace(colorSpace(materialPass?.colorSpace, texture?.channelLayout)),
             alphaMode: texture?.alphaMode ?? "straight",

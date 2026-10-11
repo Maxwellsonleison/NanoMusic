@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import * as THREE from "three";
 
-import { createGraphRenderTarget, FINAL_COMPOSITE_DECODE_CACHE_KEY, injectFinalCompositeSrgbDecode, requiresSceneColorConversion, sceneColorConversionConstants, wpeDisplayColorToLinear } from "../src/lib/scene/sceneColorBoundary.ts";
-import { baseTextureNeedsNodeLocalRaster, configureWpeLutTexture, evaluatedLayerTintOpacity, graphResourceRenderScale, graphTargetRenderScale, GRAPH_BACKEND_PASS_KINDS, inferWpeNodeCount, normalizeWpePercentRange, normalizeWpeScalarValue, regionCaptureUv, summarizeRgbaSpatialProbe, wpeEffectTextureProjectionMatrix, wpeLayerMvpAtPresent, wpeLayerProjectionTrace, unimplementedPassFallback, wpeEngineUniformFallback, wpeEngineUniformNeedsLiveHost, wpeFailureFallback, wpeFailureFallbackForPass, wpeScalarValueEncoding } from "../src/lib/scene/sceneGraphBackend.ts";
+import { createGraphRenderTarget, graphColorTargetType, graphTargetBytes, FINAL_COMPOSITE_DECODE_CACHE_KEY, injectFinalCompositeSrgbDecode, requiresSceneColorConversion, sceneColorConversionConstants, wpeDisplayColorToLinear } from "../src/lib/scene/sceneColorBoundary.ts";
+import { baseTextureNeedsNodeLocalRaster, configureWpeLutTexture, evaluatedLayerTintOpacity, graphResourceRenderScale, graphTargetRenderScale, GRAPH_BACKEND_PASS_KINDS, inferWpeNodeCount, normalizeWpePercentRange, normalizeWpeScalarValue, regionCaptureMatrix, regionCaptureUv, summarizeRgbaSpatialProbe, wpeEffectTextureProjectionMatrix, wpeLayerMvpAtPresent, wpeLayerProjectionTrace, unimplementedPassFallback, wpeEngineUniformFallback, wpeEngineUniformNeedsLiveHost, wpeFailureFallback, wpeFailureFallbackForPass, wpeScalarValueEncoding } from "../src/lib/scene/sceneGraphBackend.ts";
 
 test("presentation decode is injected exactly once with an explicit toggle", () => {
   const shader = {
@@ -46,6 +46,39 @@ test("graph render targets stay RGBA8 with no implicit colorSpace assignment", (
   assert.equal(target.texture.type, THREE.UnsignedByteType);
   assert.notEqual(target.texture.colorSpace, THREE.SRGBColorSpace, "implicit FBO colorSpace is the forbidden alternative to explicit decode");
   target.dispose();
+});
+
+test("linear intermediates retain shadow precision without changing authored byte/data FBOs", () => {
+  assert.equal(graphColorTargetType({ colorSpace: "linear" }, true), THREE.HalfFloatType);
+  assert.equal(graphColorTargetType({ colorSpace: "linear", format: "rgba8888" }, true), THREE.UnsignedByteType);
+  assert.equal(graphColorTargetType({ colorSpace: "data" }, true), THREE.UnsignedByteType);
+  assert.equal(graphColorTargetType({ colorSpace: "srgb" }, true), THREE.UnsignedByteType);
+  assert.equal(graphColorTargetType({ colorSpace: "linear" }, false), THREE.UnsignedByteType);
+  const target = createGraphRenderTarget(320, 180, THREE.HalfFloatType);
+  assert.equal(graphTargetBytes(target), 320 * 180 * 8);
+  assert.equal(target.texture.colorSpace, THREE.NoColorSpace);
+  const darkLevels = [1, 2, 3, 4, 5, 6].map(v => wpeDisplayColorToLinear([v / 255, 0, 0])[0]);
+  assert.equal(new Set(darkLevels.map(v => Math.round(v * 255))).size, 1, "RGBA8 linear storage loses these distinct source levels");
+  assert.equal(new Set(darkLevels.map(v => THREE.DataUtils.toHalfFloat(v))).size, 6);
+  target.dispose();
+});
+
+test("region capture projects local UV through rotation, mirror and offscreen geometry", () => {
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(400, 200));
+  mesh.position.set(30, -20, 0);
+  mesh.scale.set(1.2, -1.5, 1);
+  mesh.rotation.z = Math.PI / 5;
+  const camera = new THREE.OrthographicCamera(0, 1000, 500, 0, -1, 1);
+  camera.updateProjectionMatrix();
+  const capture = regionCaptureMatrix(mesh, camera)!;
+  for (const [u, v] of [[0, 0], [1, 1], [0.2, 0.8]]) {
+    const expected = new THREE.Vector3((u - 0.5) * 400, (v - 0.5) * 200, 0).applyMatrix4(mesh.matrixWorld).project(camera);
+    const actual = new THREE.Vector3(u, v, 0).applyMatrix4(capture);
+    assert.ok(Math.abs(actual.x - (expected.x * 0.5 + 0.5)) < 1e-9);
+    assert.ok(Math.abs(actual.y - (expected.y * 0.5 + 0.5)) < 1e-9);
+  }
+  assert.ok(new THREE.Vector3(0, 0, 0).applyMatrix4(capture).x < 0, "offscreen UV must not be clamped and stretched onto the layer");
+  mesh.geometry.dispose();
 });
 
 test("WPE LUT tables retain native UNORM data-space sampling semantics", () => {

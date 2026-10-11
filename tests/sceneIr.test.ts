@@ -2091,7 +2091,7 @@ test("preserves an audio-driven particle instance rate for the bounded Script Co
   assert.equal(node.instanceOverride.rateProperty?.kind === "script" ? node.instanceOverride.rateProperty.defaultValue : undefined, 1);
 });
 
-test("maps RopeTrail to an explicit bounded SpriteTrail approximation", () => {
+test("retains RopeTrail as a trajectory ribbon with explicit tessellation debt", () => {
   const path = "particles/presets/shootingstar.json";
   const ir = parseSceneIr({ objects: [{ id: 457, particle: path }] }, manifest, {
     [path]: {
@@ -2105,8 +2105,8 @@ test("maps RopeTrail to an explicit bounded SpriteTrail approximation", () => {
   const node = ir.nodes[0];
   assert.equal(node.kind, "particle");
   if (node.kind !== "particle") return;
-  assert.deepEqual(node.preset.renderer, { kind: "sprite-trail", length: 0.2, minLength: 1, maxLength: 6 });
-  assert.ok(node.preset.capability.approximatedOperators.includes("renderer:ropetrail"));
+  assert.deepEqual(node.preset.renderer, { kind: "rope-trail", length: 0.2, minLength: 1, maxLength: 6 });
+  assert.ok(node.preset.capability.approximatedOperators.includes("renderer:ropetrail-tessellation"));
   assert.equal(node.fallbackShape, "soft-trail");
 });
 

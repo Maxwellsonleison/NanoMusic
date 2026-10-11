@@ -1,3 +1,4 @@
+import { appendParticleTrail, PARTICLE_TRAIL_SEGMENTS, writeParticleTrailRow, type ParticleTrailSample } from "./sceneParticleTrail.ts";
 import { SceneVideoSurface } from "./sceneVideoSurface.ts";
 import * as THREE from "three";
 import { getMacVisualPolicy, startVisualAnimation, visualPixelRatio, observeVisualPixelRatio } from "../macVisualPolicy.ts";
@@ -23,7 +24,7 @@ import type { SceneLightInput } from "./sceneGraphBackend.ts";
 import { mayExecuteLightingV1Candidate, packLightingV1Uniforms } from "./sceneLightingV1.ts";
 import { hasNativeGenericImageLightingWitness } from "./sceneNativeMaterialWitness.ts";
 import type { NativeMaterialShaderWitness } from "./sceneNativeMaterialWitness.ts";
-import { FINAL_COMPOSITE_DECODE_CACHE_KEY, injectFinalCompositeSrgbDecode } from "./sceneColorBoundary.ts";
+import { FINAL_COMPOSITE_DECODE_CACHE_KEY, injectFinalCompositeSrgbDecode, readGraphTargetRgba8, supportsGraphHalfFloat } from "./sceneColorBoundary.ts";
 import type { SceneRenderBackendId } from "./sceneGraphBackend.ts";
 import { wpeAutosizeUvWindow } from "./sceneTextureUv.ts";
 import { sceneImageBlendKind } from "./sceneImageBlend.ts";
@@ -421,6 +422,7 @@ function puppetAtlasController(
 }
 
 type RuntimeParticleNode = {
+  trail?: { samples: ParticleTrailSample[][]; pixels: Float32Array<ArrayBuffer>; texture: THREE.DataTexture };
   source: ParticleNodeIR;
   /** An instanced quad mesh. `points` is retained as the runtime field name
    * for the graph/legacy composition interface, not as a PointSprite claim. */
@@ -936,7 +938,9 @@ export class SceneRuntime {
   private readonly pausedCompositeMaterial = new THREE.ShaderMaterial({
     uniforms: { uMap: { value: null } },
     vertexShader: "varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position, 1.0); }",
-    fragmentShader: "varying vec2 vUv; uniform sampler2D uMap; void main() { gl_FragColor = vec4(texture2D(uMap, vUv).rgb, 1.0); }",
+    // Keep the copy linear inside its target, and apply the renderer's display
+    // transfer when presenting to the canvas, just like the live composite.
+    fragmentShader: "varying vec2 vUv; uniform sampler2D uMap; void main() { gl_FragColor = vec4(texture2D(uMap, vUv).rgb, 1.0);\n#include <colorspace_fragment>\n}",
     depthTest: false,
     depthWrite: false,
     transparent: false,
@@ -3899,8 +3903,7 @@ export class SceneRuntime {
   dumpFinalCompositeTarget(): { width: number; height: number; pixels: Uint8Array } | undefined {
     const target = this.finalCompositeTarget;
     if (!target || !this.hasUsableContext()) return undefined;
-    const pixels = new Uint8Array(target.width * target.height * 4);
-    this.renderer.readRenderTargetPixels(target, 0, 0, target.width, target.height, pixels);
+    const pixels = readGraphTargetRgba8(this.renderer, target);
     return { width: target.width, height: target.height, pixels };
   }
 
@@ -3985,11 +3988,8 @@ export class SceneRuntime {
     // retains its default framebuffer after an rAF stops.
     const finalCompositeTarget = this.ensureFinalCompositeTarget();
     if (useGraphBackend) {
-      // Both backends keep display-referred RGBA8 bytes in the final target.
-      // The MeshBasic presentation draw already receives the same renderer
-      // output transform as legacy; decoding here would cancel that transform
-      // and make graph visibly darker.  This is verified by the acceptance
-      // final-composite snapshots, not inferred from texture metadata.
+      // The graph retains linear working precision through presentation.
+      // MeshBasic applies the renderer output transfer exactly once.
       this.setFinalCompositeDecodeSrgb(false);
       this.graphBackend!.renderFrame(finalCompositeTarget);
     } else {
@@ -4203,10 +4203,14 @@ export class SceneRuntime {
   private capturePausedComposite() {
     const source = this.finalCompositeTarget;
     if (!source || !this.hasUsableContext()) return;
+    if (this.pausedCompositeTarget && this.pausedCompositeTarget.texture.type !== source.texture.type) {
+      this.pausedCompositeTarget.dispose();
+      this.pausedCompositeTarget = undefined;
+    }
     if (!this.pausedCompositeTarget) {
       this.pausedCompositeTarget = new THREE.WebGLRenderTarget(source.width, source.height, {
         format: THREE.RGBAFormat,
-        type: THREE.UnsignedByteType,
+        type: source.texture.type,
         depthBuffer: false,
         stencilBuffer: false,
         minFilter: THREE.LinearFilter,
@@ -4288,10 +4292,15 @@ export class SceneRuntime {
     const drawingBufferSize = this.renderer.getDrawingBufferSize(new THREE.Vector2());
     const width = Math.max(1, Math.round(drawingBufferSize.x));
     const height = Math.max(1, Math.round(drawingBufferSize.y));
+    const type = this.renderBackendId === "resource-graph" && supportsGraphHalfFloat(this.renderer) ? THREE.HalfFloatType : THREE.UnsignedByteType;
+    if (this.finalCompositeTarget && this.finalCompositeTarget.texture.type !== type) {
+      this.finalCompositeTarget.dispose();
+      this.finalCompositeTarget = undefined;
+    }
     if (!this.finalCompositeTarget) {
       this.finalCompositeTarget = new THREE.WebGLRenderTarget(width, height, {
         format: THREE.RGBAFormat,
-        type: THREE.UnsignedByteType,
+        type,
         depthBuffer: true,
         stencilBuffer: false,
         minFilter: THREE.LinearFilter,
@@ -5116,6 +5125,30 @@ export class SceneRuntime {
       0, 0, 1, 0, 1, 1, 0, 1,
     ], 2));
     geometry.setIndex([0, 1, 2, 0, 2, 3]);
+    let trail: RuntimeParticleNode["trail"];
+    if (source.preset.renderer.kind === "rope-trail") {
+      const ribbonPositions: number[] = [], ribbonUvs: number[] = [], ribbonIndices: number[] = [];
+      for (let segment = 0; segment <= PARTICLE_TRAIL_SEGMENTS; segment++) {
+        const t = segment / PARTICLE_TRAIL_SEGMENTS;
+        ribbonPositions.push(t, -0.5, 0, t, 0.5, 0);
+        ribbonUvs.push(t, 0, t, 1);
+        if (segment < PARTICLE_TRAIL_SEGMENTS) {
+          const first = segment * 2;
+          ribbonIndices.push(first, first + 2, first + 1, first + 1, first + 2, first + 3);
+        }
+      }
+      geometry.setAttribute("position", new THREE.Float32BufferAttribute(ribbonPositions, 3));
+      geometry.setAttribute("uv", new THREE.Float32BufferAttribute(ribbonUvs, 2));
+      geometry.setIndex(ribbonIndices);
+      const pixels = new Float32Array(count * (PARTICLE_TRAIL_SEGMENTS + 1) * 4);
+      const texture = new THREE.DataTexture(pixels, PARTICLE_TRAIL_SEGMENTS + 1, count, THREE.RGBAFormat, THREE.FloatType);
+      texture.minFilter = texture.magFilter = THREE.NearestFilter;
+      texture.generateMipmaps = false;
+      texture.needsUpdate = true;
+      this.textures.add(texture);
+      trail = { samples: Array.from({ length: count }, () => []), pixels, texture };
+    }
+    geometry.setAttribute("particleIndex", new THREE.InstancedBufferAttribute(Float32Array.from({ length: count }, (_, index) => index), 1));
     geometry.setAttribute("particlePosition", new THREE.InstancedBufferAttribute(positions, 3));
     geometry.setAttribute("particleColor", new THREE.InstancedBufferAttribute(colors, 3));
     geometry.setAttribute("particleSize", new THREE.InstancedBufferAttribute(sizes, 1));
@@ -5145,9 +5178,13 @@ export class SceneRuntime {
         // A missing, recognised global lightning mask is represented by the
         // same bounded primitive as a SpriteTrail.  This remains a visible
         // semantic fallback, not a claim that the absent artwork was loaded.
-        uTrailMode: { value: source.preset.renderer.kind === "sprite-trail" || source.fallbackShape === "soft-trail" ? 1 : 0 },
+        uTrailMode: { value: source.preset.renderer.kind !== "sprite" || source.fallbackShape === "soft-trail" ? 1 : 0 },
+        uRopeMode: { value: trail ? 1 : 0 },
+        uTrailHistory: { value: trail?.texture ?? null },
+        uTrailHistorySize: { value: new THREE.Vector2(PARTICLE_TRAIL_SEGMENTS + 1, count) },
       },
       vertexShader: `
+        attribute float particleIndex;
         attribute vec3 particlePosition;
         attribute vec3 particleColor;
         attribute float particleSize;
@@ -5164,6 +5201,13 @@ export class SceneRuntime {
         varying vec2 vSpriteUv;
         uniform float uViewportScale;
         uniform float uTrailMode;
+        uniform float uRopeMode;
+        uniform sampler2D uTrailHistory;
+        uniform vec2 uTrailHistorySize;
+        vec3 trailPoint(float index) {
+          vec2 lookup = vec2(clamp(index, 0.0, uTrailHistorySize.x - 1.0) + 0.5, particleIndex + 0.5) / uTrailHistorySize;
+          return texture2D(uTrailHistory, lookup).xyz;
+        }
         void main() {
           vColor = particleColor;
           vAlpha = particleAlpha;
@@ -5177,6 +5221,14 @@ export class SceneRuntime {
           float sine = sin(particleRotation);
           local = mat2(cosine, -sine, sine, cosine) * local;
           vec3 world = particlePosition + vec3(local * particleSize, 0.0);
+          if (uRopeMode > 0.5) {
+            float sampleIndex = uv.x * (uTrailHistorySize.x - 1.0);
+            vec3 centre = trailPoint(sampleIndex);
+            vec2 tangent = trailPoint(sampleIndex + 1.0).xy - trailPoint(sampleIndex - 1.0).xy;
+            float distance = length(tangent);
+            vec2 normal = distance > 0.00001 ? vec2(-tangent.y, tangent.x) / distance : vec2(0.0, 1.0);
+            world = centre + vec3(normal * position.y * particleSize, 0.0);
+          }
           gl_Position = projectionMatrix * modelViewMatrix * vec4(world, 1.0);
           vFootprintPixels = particleSize * trailStretch * uViewportScale;
           vSpriteUv = uv;
@@ -5268,6 +5320,7 @@ export class SceneRuntime {
     points.renderOrder = source.zIndex;
     points.frustumCulled = false;
     const runtime: RuntimeParticleNode = {
+      trail,
       source,
       points,
       positions,
@@ -5321,6 +5374,11 @@ export class SceneRuntime {
     node.frameDirty = true;
     node.stretchDirty = true;
     node.points.geometry.instanceCount = 0;
+    if (node.trail) {
+      for (const samples of node.trail.samples) samples.length = 0;
+      node.trail.pixels.fill(0);
+      node.trail.texture.needsUpdate = true;
+    }
     node.followParentIndices.fill(-1);
     node.followParentPositions.fill(0);
     // Prewarm must use exactly the same spawn, integration, fade and recycle
@@ -5423,6 +5481,7 @@ export class SceneRuntime {
     const { preset } = node.source;
     const random = () => nextParticleRandom(node);
     const offset = index * 3;
+    if (node.trail) node.trail.samples[index]!.length = 0;
     const shapeOffset = preset.emitterShape === "sphere"
       ? sampleSphereRandomOffset(preset.emitterDistance, preset.emitterDirections, random)
       : [
@@ -5527,6 +5586,9 @@ export class SceneRuntime {
       const baseColor = presetColor * node.source.instanceOverride.color[axis];
       node.baseColors[offset + axis] = baseColor;
       colorAttribute.array[offset + axis] = baseColor;
+    }
+    if (node.trail && preset.renderer.kind === "rope-trail") {
+      appendParticleTrail(node.trail.samples[index]!, age, node.positions.subarray(offset, offset + 3), preset.renderer.length);
     }
     const sizeAttribute = node.points.geometry.getAttribute("particleSize") as THREE.BufferAttribute;
     const alphaAttribute = node.points.geometry.getAttribute("particleAlpha") as THREE.BufferAttribute;
@@ -5669,6 +5731,11 @@ export class SceneRuntime {
             : 0;
           node.positions[offset + axis] = node.basePositions[offset + axis] + oscillation + turbulence;
         }
+        if (node.trail && preset.renderer.kind === "rope-trail") {
+          const samples = node.trail.samples[index]!;
+          appendParticleTrail(samples, age, node.positions.subarray(offset, offset + 3), preset.renderer.length);
+          writeParticleTrailRow(node.trail.pixels, index, samples, age, preset.renderer.length);
+        }
         const alphaFade = particleAlphaFadeMultiplier(preset.fadeInTime, preset.fadeOutTime, age, lifetime);
         const alphaOscillation = preset.alphaOscillation
           ? randomWave(age, node.alphaFrequencies[index], node.alphaPhases[index], preset.alphaOscillation.scale)
@@ -5734,6 +5801,7 @@ export class SceneRuntime {
         stretchAttribute.needsUpdate = true;
         node.stretchDirty = false;
       }
+      if (node.trail) node.trail.texture.needsUpdate = true;
       alphaAttribute.needsUpdate = true;
     }
   }

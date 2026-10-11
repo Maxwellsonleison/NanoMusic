@@ -42,9 +42,9 @@ export function wpeDisplayColorToLinear(color: readonly [number, number, number]
 
 /**
  * Color boundary between the render graph's framebuffer resources and the
- * canvas (see doc/WallpaperEngine_Scene_Shader_Pipeline.md §7).
+ * canvas (see docs/WallpaperEngine_Scene_Rendering_ADR.md).
  *
- * Graph FBOs carry RGBA8 bytes plus an explicit SceneColorContract. They are
+ * Graph FBOs carry an explicit SceneColorContract and storage precision. They are
  * never given an implicit `texture.colorSpace`: assigning colorSpace after
  * allocation does not change the WebGL internal format or sampling semantics,
  * it only smuggles a conversion into an arbitrary later draw. The compiler
@@ -82,14 +82,41 @@ export function injectFinalCompositeSrgbDecode(shader: FinalCompositeShaderLike,
 }
 
 /**
- * Creates a render target for graph resources: RGBA8, display-referred, no
- * implicit colorSpace assignment (see module doc). Locked by
- * tests/sceneColorBoundary.test.ts.
+ * Preserve authored byte/data targets. Engine-owned linear intermediates need
+ * half floats: quantizing linear shadows to RGBA8 before the display transfer
+ * discards most of the original dark sRGB levels, even in an SDR scene.
  */
-export function createGraphRenderTarget(width: number, height: number): THREE.WebGLRenderTarget {
+export function graphColorTargetType(resource: { colorSpace?: SceneColorSpace; format?: string }, halfFloatSupported: boolean): THREE.TextureDataType {
+  return halfFloatSupported && resource.colorSpace === "linear" && (!resource.format || resource.format === "rgba16f")
+    ? THREE.HalfFloatType : THREE.UnsignedByteType;
+}
+
+export function supportsGraphHalfFloat(renderer: THREE.WebGLRenderer): boolean {
+  return renderer.extensions.has("EXT_color_buffer_float") || renderer.extensions.has("EXT_color_buffer_half_float");
+}
+
+export function graphTargetBytes(target: THREE.WebGLRenderTarget): number {
+  return target.width * target.height * (target.texture.type === THREE.HalfFloatType ? 8 : 4);
+}
+
+/** Diagnostic quantization only; presentation continues sampling the full precision texture. */
+export function readGraphTargetRgba8(renderer: THREE.WebGLRenderer, target: THREE.WebGLRenderTarget, x = 0, y = 0, width = target.width, height = target.height): Uint8Array {
+  const pixels = new Uint8Array(width * height * 4);
+  if (target.texture.type !== THREE.HalfFloatType) {
+    renderer.readRenderTargetPixels(target, x, y, width, height, pixels);
+    return pixels;
+  }
+  const values = new Uint16Array(pixels.length);
+  renderer.readRenderTargetPixels(target, x, y, width, height, values);
+  for (let i = 0; i < pixels.length; i++) pixels[i] = Math.round(Math.max(0, Math.min(1, THREE.DataUtils.fromHalfFloat(values[i]))) * 255);
+  return pixels;
+}
+
+/** No implicit colorSpace assignment: graph conversion passes own that boundary. */
+export function createGraphRenderTarget(width: number, height: number, type: THREE.TextureDataType = THREE.UnsignedByteType): THREE.WebGLRenderTarget {
   return new THREE.WebGLRenderTarget(width, height, {
     format: THREE.RGBAFormat,
-    type: THREE.UnsignedByteType,
+    type,
     depthBuffer: false,
     stencilBuffer: false,
     minFilter: THREE.LinearFilter,

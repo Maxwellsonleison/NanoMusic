@@ -140,3 +140,60 @@ Rust 解码器验证完整 ISO BMFF 顶层 box 边界及 `ftyp / moov / mdat`，
 解锁后已启动最终通用包并完成实机验收：播放《老人と海》，显示 04:15、80 行歌词、423 首资料库及原有 4 首队列。通过现有特效切换器的 T／方向键切换到 Luna PGR Refresh（2870486914），确认视频主图持续更新。暂停后进度保持 01:37，间隔观察的主图画面保持不变；恢复播放后音乐与视频继续更新。原生全屏进入／退出、最小化后 ⌘0 恢复均正常，恢复后仍保留 Luna 场景、歌曲和队列，歌词及视频继续更新。最终版已保持前台运行于沉浸式 Luna 播放页，供用户查看。视频的真实 WKWebView GPU 抓帧和反馈探针也已完成。
 
 完整证据见 [scene-video-feedback-2026-10-11.json](scene-video-feedback-2026-10-11.json)。本机产物目录为 `/private/tmp/nanomusic-scene-media-corpus-final-03`、`/private/tmp/nanomusic-scene-media-color-02`、`/private/tmp/nanomusic-embedded-mp4-probe-absolute-02`、`/private/tmp/nanomusic-video-surface-validation-03` 和 `/private/tmp/nanomusic-scene-native-media-diagnostic-03`。原始素材未加入 Git。录像工具新增可选 absolute-times CSV，用于直接核对容器时间；原有相对首个 PTS 的调用方式保持不变。
+
+## 后续阶段：确定性视觉修复与 Shader 兼容（10 月 11–12 日）
+
+本阶段以 `b5c7a1f` 为基线，追查用户三张截图中的实际渲染缺陷。原始音乐、Workshop 包及录像保持只读；没有按 Workshop ID 增加渲染分支。沉浸式播放页保留，Windows 视频原始 URL、页面和平台功能分支保留。共享 Scene 渲染器修复有明确语义依据的错误，Mac 的视频兼容处理和暂停策略单独启用。
+
+### 三张截图的原因与修复
+
+| 素材 | 原因 | 修复及验证 |
+| --- | --- | --- |
+| 3001191986 · Namakxin / Art Girl A2 4K | Region Capture 将裁剪后的世界轴对齐矩形拉伸到整个图层，丢失负缩放、旋转及画外坐标；RGBA8 线性中间缓冲反复量化使暗部源色阶丢失 | 使用 local UV→模型→设计相机→SceneColor 的实际投影矩阵，画外区域透明；引擎自有线性缓冲在支持时使用 RGBA16F。实机确认楼梯背景不再出现锐利矩形接缝，暗部连续色阶改善 |
+| 2969457497 · NIKKE Dorothy | 这是 Video 资源，MP4 的 AVC sample entry 写着 2560×1440，而 H.264 SPS 实际为 1920×1080；AVFoundation 按不一致的尺寸输出大块绿色区域，独立软件解码正常 | Mac 对应用缓存副本修正四个尺寸字节，保留原文件、压缩样本、时间信息和 track 显示变换。原生解码及 WKWebView 实测全画面正常，裙摆动画持续更新 |
+| 3484360173 · Nissan Silvia | RopeTrail 被当作速度拉伸 SpriteTrail，曲线轨迹变为直线弦 | IR 区分 RopeTrail；求值阶段记录粒子轨迹，16 段连接带绘制曲线。实机轮胎粒子恢复环形轨迹，仍保留细分及 vortex 近似诊断 |
+
+RGBA16F 的内存计数按每像素八字节，复用池按尺寸及数据类型区分，池预算仍为 256 MiB。Authored RGBA8888／数据／sRGB FBO 保留原精度；不支持浮点颜色目标时使用原 RGBA8 路径。历史、scratch、最终及暂停副本保持对应精度。GPU 诊断半浮点读回显式量化成 RGBA8，仅用于报告，画面仍采样完整精度。颜色缓冲能力依据 [Khronos EXT_color_buffer_float](https://registry.khronos.org/webgl/extensions/EXT_color_buffer_float/)；兼容性缺口不会因显示了一张图片而被清除。
+
+Dorothy 生产缓存逐字节核对：245,233,037 字节中仅偏移 244121786–244121789 改变，`0A 00 05 A0`→`07 80 04 38`。原视频 SHA-256 为 `1a529cf3a8924e475cf9a8f21b3e3ce599deeb428885dcd11ddbff760cfd1190`，缓存为 `2bd131823ec03213e7185b737ca829fa5331b771c952bda487639e76ae6027c4`。原生 0／1／5 秒解码及生产缓存验证通过。解析限制 moov≤16 MiB、Box 深度和数量；仅校正能证明 SPS 一致的 avc1，不猜测加密、动态参数集或未知格式。软件解码只用于本机诊断，没有给应用增加 FFmpeg 运行依赖。
+
+### Shader 转换与剩余渲染差距
+
+Desktop／HLSL 写法的标量广播、已知 vec→float 前缀截断、动态 const、保留标识符、float uniform 循环边界、pow 参数及 packed UV varying 现在按可证明类型降低到 GLSL ES。单签名 helper 才允许已知向量参数缩窄；有重载、数组、未知 helper 或不明语义时继续隔离。转换规则保护 `.x` 等成员赋值，完整回归过程中发现的 Fog 转换误判已修复。有关引擎使用的 Shader 方言差别参见 [Wallpaper Engine mobile shaders](https://docs.wallpaperengine.io/en/scene/shader/mobile.html)。
+
+2805836733 的两个字幕 Shader、3003318777 的 sine_wave／water_caustics 以及 3766310551 的一个 Shader 恢复执行；前三项中的前两个场景效果失败降为零。整个样本集效果执行失败由 **31 降为 26**，剩余为缺失 sampler 资源，保留具体来源和诊断。没有删掉失败测试、猜配其他图像或改用 Legacy 掩盖问题。
+
+仍有明显差距，原因分为：缺少公共／包内资源导致效果无法执行；粒子算子、轨迹细分和图集等有界实现不同于原引擎；字体、动态图层及脚本覆盖不足；3D／PBR 能力尚未实现。后续优先补齐有真实来源的 sampler／粒子纹理，再用同输入录像校准粒子、混合、文字度量及脚本，最后推进独立 3D 能力。不能仅按全帧分数调亮画面或对某个素材写位置特例。
+
+### 原生录像诊断
+
+同样的 10 份录像、39 个采样点，以完整 1280×720 RGBA 帧对照，未做位置对齐、裁剪或动画相位拟合。保留源 hash 与实际 PTS。平均诊断 fidelity 如下：
+
+| Scene | 视频／反馈阶段 | 本阶段 |
+| --- | ---: | ---: |
+| 2645592994 | 91.61% | 92.72% |
+| 2835498461 | 74.71% | 74.71% |
+| 2910422008 | 84.75% | 84.78% |
+| 3014351069 | 90.79% | 91.33% |
+| 3351179520 | 71.74% | 71.88% |
+| 3403771915 | 89.78% | 89.91% |
+| 3463692991 | 64.29% | 64.29% |
+| 3566880847 | 89.63% | 90.45% |
+| 3610728777 | 88.51% | 88.55% |
+| 3761159935 | 85.48% | 85.60% |
+
+这些是诊断指标，不是正式 Native 等价认证。录像没有覆盖此次三张截图及 Shader 修复场景，且输入／录制原点不完整；Dorothy 的对照是相同视频资源的解码验证。未知差距仍需受控原引擎录像和相同属性／音频／指针输入来区分。
+
+### 回归、暂停策略与交付
+
+完整采集 **70/70 Scene：3 pass、62 bounded-degradation、5 unsupported**，没有新增状态退化；70/70 重复 t=0 抓帧像素精确一致、缓存身份不变，没有 WebGL context loss。完整批次为 `/private/tmp/nanomusic-scene-visual-corpus-final-12`；录像诊断为 `/private/tmp/nanomusic-scene-native-visual-diagnostic-12`。
+
+实机暂停检查发现冻结副本显示时遗漏输出颜色转换，导致画面变暗，已补齐 Three.js 的 canvas 颜色转换，复制到线性 FBO 时仍保持线性。随后根据用户 10 月 12 日的反馈，Mac 播放页将音乐时钟与壁纸时钟分离：暂停仅停止音乐，Scene／内封视频／外部视频仍继续渲染；脚本的 media.playing 仍为真实暂停状态，音频桥拒绝暂停后的旧频谱。窗口隐藏／最小化、Reduce Motion 继续遵循原节能策略，暂停音乐时 Scene 仍按现有 Mac 15 FPS 上限运行。Windows 默认继续保留原来的暂停冻结策略。
+
+70 包矩阵和录像指标完成于批次 12；其后只修改暂停副本的输出转换及 Mac 播放策略，不改正常播放的 Graph Pass、Shader 或资源转换。最终策略另行通过自动测试、Windows 对比和真实界面验收，未把批次 12 冒充最终暂停策略的采集结果。
+
+最终 **510 项 Scene、24 项 Mac、53 项 Rust 测试通过**，Rust 默认忽略三项素材测试；新加入的真实视频复制测试另行显式执行并通过，两个既有素材测试保持前阶段的显式验证记录。Windows 24 组页面 SSR 与 `41b1a95`、6 组 Video／Web／Scene 播放／暂停 SSR 与 `b5c7a1f` 一致。Mac 离线锁定依赖 universal release 已构建，arm64／x86_64 及严格签名完整性检查通过。Intel、旧 macOS 及 Windows GPU 真机仍未实测。
+
+最终实机验收：三张截图对应素材均正常显示；播放真实音乐并自动切换歌曲，保留 423 首资料库和原有四首队列。最终版暂停《来自尘埃的光》后音乐进度稳定在 45.29692 秒，间隔观察 Nissan 雨和轮胎粒子继续运动、Dorothy 切换裙装而进度不变。暂停状态切换到 Namakxin，完成已加载场景的原生全屏进入／退出、最小化及 ⌘0 恢复，场景和暂停状态均保留，画面继续渲染。新版保持前台运行，供用户查看。
+
+完整逐场景状态、重复抓帧、内存、源／缓存 hash、逐帧录像指标、测试及交付记录见 [scene-visual-repair-2026-10-11.json](scene-visual-repair-2026-10-11.json)。本机临时产物可能被系统清理，原始资源可用于重现；资源包、录像及截图不加入 Git。

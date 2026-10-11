@@ -57,6 +57,82 @@ function unresolvedCalls(source: string): string[] {
 
 const fixtureShaders = collectFixtureShaders();
 
+test("desktop scalar broadcast and scalar helper arguments lower with their declared types", () => {
+  const p = processWpeShader(`
+    uniform float u_Opacity;
+    varying vec2 v_Uv;
+    vec3 Apply(vec3 color, float alpha) { return color * alpha; }
+    void main() {
+      vec2 waveCoord;
+      waveCoord = pow(saturate(v_Uv.x + v_Uv.y), 2.0);
+      gl_FragColor = vec4(Apply(vec3(1.0), u_Opacity * waveCoord), 1.0);
+    }`, { stage: "fragment" }).source;
+  assert.match(p, /waveCoord = vec2\(pow\(saturate\(v_Uv.x \+ v_Uv.y\), 2.0\)\);/);
+  assert.match(p, /Apply\(vec3\(1.0\),\(u_Opacity \* waveCoord\)\.x\)/);
+});
+
+test("scalar coercion preserves vector overloads and scalar-returning builtin arguments", () => {
+  const p = processWpeShader(`
+    float blend(float a, float b) { return a * b; }
+    vec3 blend(vec3 a, vec3 b) { return a * b; }
+    float alpha(float a) { return a; }
+    void main() { vec3 color = vec3(0.5); gl_FragColor = vec4(blend(color, color), alpha(length(color))); }
+  `, { stage: "fragment" }).source;
+  assert.match(p, /blend\(color, color\)/);
+  assert.match(p, /alpha\(length\(color\)\)/);
+});
+
+test("packed varying ABI preserves separate image and mask UV pairs", () => {
+  const vertex = "out vec4 v_Uv;\nvoid main() { v_Uv.xy = vec2(0.1); v_Uv.zw = vec2(0.2); }";
+  const fragment = "in vec2 v_Uv;\nvoid main() { vec4 image = texSample2D(g_Texture0, v_Uv); float mask = texSample2D(g_Texture1, v_Uv.zw).r; }";
+  const p = reconcileWpeVaryingAbi(vertex, fragment);
+  assert.match(p.fragmentSource, /in vec4 v_Uv;/);
+  assert.match(p.fragmentSource, /texSample2D\(g_Texture0, v_Uv.xy\)/);
+  assert.match(p.fragmentSource, /texSample2D\(g_Texture1, v_Uv.zw\)/);
+  assert.equal(p.mismatches[0].resolution, "fragment-widened");
+  const ambiguous = reconcileWpeVaryingAbi(vertex, "in vec2 v_Uv;\nvoid main() { custom(v_Uv); }");
+  assert.equal(ambiguous.mismatches[0].resolution, "semantic-conflict");
+});
+
+test("float loop bounds and vector exponents keep desktop numeric promotion semantics", () => {
+  const p = processWpeShader(`uniform float u_Count;
+    uniform vec3 u_Color;
+    uniform float u_Brightness;
+    void main() {
+      float c = 0.5;
+      for (int n = 0; n < u_Count; n++) { c += 0.1; }
+      for (int j = 0; j < 5; j++) { c += 0.1; }
+      vec3 color = pow(abs(c), u_Color * u_Brightness);
+      gl_FragColor = vec4(color, 1.0);
+    }`, { stage: "fragment" }).source;
+  assert.match(p, /float\(n\) < u_Count/);
+  assert.match(p, /j < 5/);
+  assert.match(p, /pow\(vec3\(abs\(c\)\),\s*u_Color \* u_Brightness\)/);
+});
+
+test("scalar vector components are never mistaken for same-named vector locals", () => {
+  const p = processWpeShader(`vec3 other() { vec3 x; x = 0.5; return x; }
+    void main() { vec3 g = vec3(0.0); g.x = 0.25; gl_FragColor = vec4(g, 1.0); }`, { stage: "fragment" }).source;
+  assert.match(p, /x = vec3\(0.5\)/);
+  assert.match(p, /g.x = 0.25;/);
+  assert.doesNotMatch(p, /g.x = vec3/);
+});
+
+test("runtime const and reserved local identifiers lower without reserved rename collisions", () => {
+  const p = processWpeShader(`
+    void main() {
+      vec4 albedo = vec4(0.5);
+      float r = step(1.0, albedo);
+      const vec4 __vec4 = vec4(albedo.rgb, 0.0);
+      float wpe_reserved_vec4 = 1.0;
+      gl_FragColor = __vec4 * wpe_reserved_vec4;
+    }`, { stage: "fragment" }).source;
+  assert.match(p, /float r = \(step\(1.0, albedo\)\)\.x;/);
+  assert.match(p, /vec4 wpe_reserved_vec4_local = vec4\(albedo.rgb, 0.0\);/);
+  assert.doesNotMatch(p, /\bconst vec4 wpe_reserved/);
+  assert.doesNotMatch(p, /\b\w*__\w*\b/);
+});
+
 test("fixture inventory covers all nine packages", () => {
   assert.equal(fixtureShaders.length, 178, `expected 178 fixture shaders, found ${fixtureShaders.length}`);
   assert.equal(new Set(fixtureShaders.map((shader) => shader.fixture)).size, 9);

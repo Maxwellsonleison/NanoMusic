@@ -1,3 +1,4 @@
+import { invoke } from "@tauri-apps/api/core";
 import { startVisualAnimation } from "../lib/macVisualPolicy";
 import { Component, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ErrorInfo, ReactNode, RefObject } from "react";
@@ -12,6 +13,7 @@ import { useVisualActive } from "./useVisualActive";
 
 type Props = {
   resource: ExternalVisualResource;
+  macVideoPlayback?: boolean;
   analysisRef: RefObject<AnalysisFrame>;
   text: string;
   playing: boolean;
@@ -59,7 +61,7 @@ function stereoSpectrum(frame: AnalysisFrame) {
   return result;
 }
 
-export default function ExternalVisualTheme({ resource, analysisRef, text, playing, sceneAudioIntensity, track, position, duration, lyrics, coverUrl }: Props) {
+export default function ExternalVisualTheme({ resource, macVideoPlayback = false, analysisRef, text, playing, sceneAudioIntensity, track, position, duration, lyrics, coverUrl }: Props) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const active = useVisualActive();
   const iframeRef = useRef<HTMLIFrameElement>(null);
@@ -67,7 +69,22 @@ export default function ExternalVisualTheme({ resource, analysisRef, text, playi
   const [sceneError, setSceneError] = useState<string>();
   const [sceneRuntimeNodes, setSceneRuntimeNodes] = useState(0);
   const [sceneRuntimeError, setSceneRuntimeError] = useState<string>();
-  const mediaUrl = useMemo(() => resource.kind === "video" ? visualFileUrl(resource.entryPath) : undefined, [resource.entryPath, resource.kind]);
+  const [macVideo, setMacVideo] = useState<{ resourceId: string; sourcePath: string; path: string }>();
+  const originalMediaUrl = useMemo(() => resource.kind === "video" ? visualFileUrl(resource.entryPath) : undefined, [resource.entryPath, resource.kind]);
+  const mediaUrl = macVideoPlayback && resource.kind === "video"
+    ? macVideo?.resourceId === resource.id && macVideo.sourcePath === resource.entryPath ? visualFileUrl(macVideo.path) : undefined
+    : originalMediaUrl;
+  useEffect(() => {
+    if (!macVideoPlayback || resource.kind !== "video") return;
+    let cancelled = false;
+    void invoke<string>("prepare_macos_visual_video", { resourceId: resource.id }).then(path => {
+      if (!cancelled) setMacVideo({ resourceId: resource.id, sourcePath: resource.entryPath, path });
+    }).catch(error => {
+      console.warn("[NanoMusic Mac video]", error);
+      if (!cancelled) setMacVideo({ resourceId: resource.id, sourcePath: resource.entryPath, path: resource.entryPath });
+    });
+    return () => { cancelled = true; };
+  }, [macVideoPlayback, resource.id, resource.entryPath, resource.kind]);
   const scenePreviewUrl = useMemo(() => visualFileUrl(preparedScene?.previewPath), [preparedScene?.previewPath]);
   const scenePreparationFailure = useMemo(() => {
     if (sceneError) return sceneError;
@@ -116,9 +133,9 @@ export default function ExternalVisualTheme({ resource, analysisRef, text, playi
     video.defaultMuted = true;
     video.muted = true;
     video.volume = 0;
-    if (playing && active) void video.play().catch(() => undefined);
+    if ((playing || macVideoPlayback) && active) void video.play().catch(() => undefined);
     else video.pause();
-  }, [playing, mediaUrl, active]);
+  }, [playing, macVideoPlayback, mediaUrl, active]);
 
   useEffect(() => {
     if (resource.kind !== "web") return;
@@ -160,7 +177,7 @@ export default function ExternalVisualTheme({ resource, analysisRef, text, playi
               : "正在解析 Scene 资源…"}</div>}
           {preparedScene?.compatibility.level === "partial" && <div className={`static-scene-host ${sceneRuntimeNodes > 0 ? "is-ready" : ""}${SCENE_DIAGNOSTICS_ENABLED ? " scene-dev-interactive" : ""}`}>
             <SceneRuntimeBoundary cacheKey={preparedScene.cacheKey}>
-              <StaticSceneCanvas scene={preparedScene} analysisRef={analysisRef} playing={playing} audioIntensity={sceneAudioIntensity} media={sceneMedia} onReady={handleSceneReady} onFailure={handleSceneFailure} />
+              <StaticSceneCanvas scene={preparedScene} analysisRef={analysisRef} playing={playing} continueWhenPaused={macVideoPlayback} audioIntensity={sceneAudioIntensity} media={sceneMedia} onReady={handleSceneReady} onFailure={handleSceneFailure} />
             </SceneRuntimeBoundary>
           </div>}
         </>}

@@ -6,6 +6,8 @@ mod macos_settings;
 mod macos_visual;
 #[cfg(target_os = "macos")]
 mod macos_audio;
+#[cfg(target_os = "macos")]
+mod macos_video;
 mod bilibili;
 mod desktop;
 mod library;
@@ -57,6 +59,8 @@ pub fn run() {
             macos_media::update_macos_now_playing,
             #[cfg(target_os = "macos")]
             macos_visual::macos_visual_system_state,
+            #[cfg(target_os = "macos")]
+            macos_video::prepare_macos_visual_video,
             #[cfg(target_os = "macos")]
             macos_audio::prepare_macos_ogg_playback,
             #[cfg(target_os = "macos")]

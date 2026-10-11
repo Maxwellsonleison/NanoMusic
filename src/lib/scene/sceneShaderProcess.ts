@@ -812,6 +812,15 @@ function rewriteStrictEsExpressions(source: string, injectedDefines: Readonly<Re
       return `for (int ${index} = ${lower}; ${index} ${operator} ${upper};`;
     },
   );
+  // Literal-start loops can compare an int counter with a float uniform too.
+  // Promote the counter at comparison, retaining fractional-bound semantics.
+  const comparisonFloatNames = new Set([...result.matchAll(/\bfloat\s+(\w+)\b/g)].map(item => item[1]));
+  result = result.replace(/(?<![\w.])([A-Za-z_]\w*)\s*([<>]=?)\s*([A-Za-z_]\w*)\b/g,
+    (whole, left: string, operator: string, right: string) => {
+      if (integerNames.has(left) && comparisonFloatNames.has(right) && !integerNames.has(right)) return `float(${left}) ${operator} ${right}`;
+      if (comparisonFloatNames.has(left) && integerNames.has(right) && !integerNames.has(left)) return `${left} ${operator} float(${right})`;
+      return whole;
+    });
   // Combo values are injected as integer preprocessor defines. They are
   // frequently used as a float scale (for example an audio spectrum's
   // RESOLUTION), while still being required as integers for array sizes and
@@ -1423,6 +1432,31 @@ function rewriteDesktopVectorConveniences(source: string, injectedIntegerMacros:
     if (actualWidth <= width || width < 2) return undefined;
     return `${direct[1]}.${width === 2 ? "xy" : width === 3 ? "rgb" : "xyzw"}`;
   };
+  // HLSL broadcasts scalar assignment results and truncates a wider RHS to
+  // the destination prefix. Restrict lowering to expressions whose type is
+  // established by declarations/builtin signatures; unknown helpers remain
+  // the compiler's responsibility.
+  const scalarExpression = (expression: string, widths: Map<string, number>): boolean => {
+    const scalarBuiltins = new Set(["abs", "sin", "cos", "tan", "pow", "sqrt", "saturate", "clamp", "min", "max", "fmod", "mod", "float", "fract", "floor", "ceil", "exp", "log"]);
+    const floats = new Set([...result.matchAll(/\bfloat\s+([A-Za-z_]\w*)\b/g)].map((item) => item[1]));
+    for (const token of expression.matchAll(/\b([A-Za-z_]\w*)(?:\.([xyzwrgba]{1,4}))?/g)) {
+      if (token[2]) { if (token[2].length !== 1 || !widths.has(token[1])) return false; }
+      else if (widths.has(token[1]) || (!floats.has(token[1]) && !scalarBuiltins.has(token[1]) && !/^M_PI/.test(token[1]))) return false;
+    }
+    return !/[\[\]?:]/.test(expression);
+  };
+  result = result.replace(/(?<![\w.])\b([A-Za-z_]\w*)\s*=\s*([^;{}]+);/g,
+    (whole, target: string, expression: string, position: number) => {
+      const widths = vectorWidthsAt(result, position);
+      const width = widths.get(target);
+      return width && scalarExpression(expression, widths) && !/^vec[234]\s*\(/.test(expression.trim())
+        ? `${target} = vec${width}(${expression.trim()});` : whole;
+    });
+  // step returns the width of its second argument. Desktop conversion of
+  // that result to float selects component zero, independent of mask role.
+  result = result.replace(/\bfloat\s+([A-Za-z_]\w*)\s*=\s*(step\s*\(\s*[^,()]+,\s*([A-Za-z_]\w*)\s*\))\s*;/g,
+    (whole, target: string, expression: string, value: string, position: number) => vectorWidthsAt(result, position).has(value)
+      ? `float ${target} = (${expression}).x;` : whole);
   const rewriteVectorPowCalls = (input: string): string => {
     let output = "";
     let cursor = 0;
@@ -1442,6 +1476,15 @@ function rewriteDesktopVectorConveniences(source: string, injectedIntegerMacros:
       if (width > 1 && exponent !== "" && vectorWidthOfExpression(exponent) !== width && !containsVectorExpression(exponent)) {
         output += input.slice(cursor, open + 1) + `${arguments_[0]}, vec${width}(${arguments_[1]})` + ")";
         cursor = close + 1;
+      } else if (arguments_.length === 2 && scalarExpression(arguments_[0], vectorWidthsAt(input, match.index))
+        && /^[\w.\s+*/-]+$/.test(exponent)) {
+        const scopedWidths = vectorWidthsAt(input, match.index);
+        const exponentWidths = [...exponent.matchAll(/\b([A-Za-z_]\w*)(?:\.([xyzwrgba]{1,4}))?/g)]
+          .map(token => token[2]?.length ?? scopedWidths.get(token[1]) ?? 0).filter(w => w > 1);
+        if (exponentWidths.length && new Set(exponentWidths).size === 1) {
+          output += input.slice(cursor, open + 1) + `vec${exponentWidths[0]}(${arguments_[0]}), ${arguments_[1]})`;
+          cursor = close + 1;
+        }
       }
       call.lastIndex = close + 1;
     }
@@ -1542,6 +1585,41 @@ function rewriteDesktopVectorConveniences(source: string, injectedIntegerMacros:
     return output === "" ? input : `${output}${input.slice(cursor)}`;
   };
   result = rewriteFunctionReturnVectorNarrowing(result);
+  const floatParameters = new Map<string, number[]>();
+  const overloadCounts = new Map<string, number>();
+  for (const definition of result.matchAll(/\b(?:void|float|vec[234])\s+(\w+)\s*\(([^)]*)\)\s*\{/g)) {
+    overloadCounts.set(definition[1], (overloadCounts.get(definition[1]) ?? 0) + 1);
+    const indexes = splitTopLevelArguments(definition[2]).flatMap((parameter, index) => /^\s*(?:in\s+)?float\s+/.test(parameter) ? [index] : []);
+    if (indexes.length) floatParameters.set(definition[1], indexes);
+  }
+  // Calls are balanced rather than matched by a fixed nesting-depth regexp.
+  for (const [helper, indexes] of floatParameters) {
+    // A vector overload already accepts these arguments. Choosing the scalar
+    // overload by textual order would corrupt common blend helpers.
+    if (overloadCounts.get(helper) !== 1) continue;
+    const call = new RegExp(`\\b${helper}\\s*\\(`, "g");
+    let output = "", cursor = 0;
+    for (let match = call.exec(result); match; match = call.exec(result)) {
+      const open = match.index + match[0].length - 1;
+      let depth = 1, close = open + 1;
+      while (close < result.length && depth) { if (result[close] === "(") depth++; else if (result[close] === ")") depth--; close++; }
+      if (depth) break;
+      if (/^\s*\{/.test(result.slice(close))) { call.lastIndex = close; continue; }
+      const args = splitTopLevelArguments(result.slice(open + 1, close - 1));
+      const widths = vectorWidthsAt(result, match.index);
+      let changed = false;
+      for (const index of indexes) {
+        const argument = args[index];
+        if (!argument) continue;
+        const wider = [...argument.matchAll(/\b([A-Za-z_]\w*)(?:\.([xyzwrgba]{1,4}))?/g)].some((token) => (token[2]?.length ?? widths.get(token[1]) ?? 0) > 1);
+        if (wider && !/[()?\[\]]/.test(argument)) { args[index] = `(${argument.trim()}).x`; changed = true; }
+      }
+      if (changed) { output += result.slice(cursor, open + 1) + args.join(",") + ")"; cursor = close; }
+      call.lastIndex = close;
+    }
+    if (output) result = output + result.slice(cursor);
+  }
+
   // Desktop shaders occasionally declare a value `const` even though it
   // depends on uniforms or a runtime builtin. GLSL ES rejects that while the
   // mutable local has identical runtime semantics. Keep true literal
@@ -1549,6 +1627,8 @@ function rewriteDesktopVectorConveniences(source: string, injectedIntegerMacros:
   result = result.replace(
     /\bconst\s+(float|vec[234]|mat[234])\s+([A-Za-z_]\w*)\s*=\s*([^;]+)(;)/g,
     (whole, type: string, name: string, expression: string, tail: string) => /\b(?:[gu]_\w+|sin|cos|tan|radians|degrees|pow|texture|texSample2D)\b/.test(expression)
+      || [...expression.matchAll(/\b([A-Za-z_]\w*)\b/g)].some((token) =>
+        new RegExp(`(?<!const\\s)\\b(?:float|vec[234]|mat[234])\\s+${token[1]}\\b`).test(result))
       ? `${type} ${name} = ${expression}${tail}`
       : whole,
   );
@@ -1785,6 +1865,14 @@ export function processWpeShader(source: string, options: ProcessWpeShaderOption
   // `sample` is legal in the legacy desktop dialect but reserved in GLSL ES
   // 3.00. Rename the bare identifier before handing the program to WebGL2.
   body = body.replace(/\bsample\b/g, "wpe_sample");
+  // Double underscores are reserved in GLSL ES, but legal in Workshop's
+  // desktop dialect. Rename consistently and avoid authored-name collisions.
+  const reservedNames = new Set([...body.matchAll(/\b[A-Za-z_]\w*\b/g)].map((item) => item[0]).filter((name) => name.includes("__") && !uniforms.some((uniform) => uniform.name === name)));
+  for (const name of reservedNames) {
+    let replacement = `wpe_reserved_${name.replace(/_+/g, "_").replace(/^_|_$/g, "")}`;
+    while (new RegExp(`\\b${replacement}\\b`).test(body)) replacement += "_local";
+    body = body.replace(new RegExp(`\\b${name}\\b`, "g"), replacement);
+  }
   // Build combo defines before coercion lowering: a combo such as RESOLUTION
   // is emitted in the generated header, yet is already an integer operand in
   // the authored body and must be cast at mixed float arithmetic sites.
@@ -2018,6 +2106,20 @@ export function reconcileWpeVaryingAbi(vertexSource: string, fragmentSource: str
       fragment = fragment.replace(input.declaration, input.declaration.replace(input.type, output.type));
       mismatches.push({ name: input.name, vertexType: output.type, fragmentType: input.type, resolution: "fragment-widened" });
       continue;
+    }
+    // A packed two-UV vertex can also have a stale vec2 consumer declaration
+    // that explicitly reads .zw for its mask. Widen only when every use has
+    // a proved width. A bare 2D texture coordinate stays .xy; unknown helper
+    // arguments remain a semantic conflict rather than changing their ABI.
+    if (outputWidth === 4 && inputWidth === 2 && !output.suffix && !input.suffix) {
+      const escaped = input.name.replace(/[$()*+.?[\]^{|}]/g, "\\$&");
+      const sampling = new RegExp(`\\b((?:texture|texture2D|texSample2D)\\s*\\(\\s*[A-Za-z_]\\w*\\s*,\\s*)${escaped}\\s*(?=[,)])`, "g");
+      const narrowedSampling = fragment.replace(sampling, `$1${input.name}.xy`);
+      if (varyingOnlyUsesPrefix(narrowedSampling, input, outputWidth)) {
+        fragment = narrowedSampling.replace(input.declaration, input.declaration.replace(input.type, output.type));
+        mismatches.push({ name: input.name, vertexType: output.type, fragmentType: input.type, resolution: "fragment-widened" });
+        continue;
+      }
     }
     mismatches.push({ name: output.name, vertexType: output.type + output.suffix, fragmentType: input.type + input.suffix, resolution: "semantic-conflict" });
   }

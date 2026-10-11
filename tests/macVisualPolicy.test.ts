@@ -73,6 +73,15 @@ test("background audio position timer works without browser animation frames", (
   let count=0; const stop=startVisualAnimation(()=>count++,"analysis",fake.clock);
   fake.run(3000); assert.equal(count,4);stop(); assert.equal(fake.pending(),0);
 });
+test("paused music keeps visible Mac wallpaper rendering within 15fps and stops it when hidden", () => {
+  setMacVisualPolicy(resolveMacVisualPolicy(system,{...options,playing:false}));
+  const fake=fakeClock(); let count=0;
+  const stop=startVisualAnimation(()=>count++,"visual",fake.clock);
+  fake.run(2000); assert.ok(count>=20 && count<=30, String(count));
+  setMacVisualPolicy(resolveMacVisualPolicy({...system,visible:false},{...options,playing:false}));
+  const retained=count; fake.run(2000); assert.equal(count,retained); assert.equal(fake.pending(),0);
+  stop();
+});
 
 test("high refresh displays stay within the Mac 60fps budget", () => {
   setMacVisualPolicy(resolveMacVisualPolicy(system,options));

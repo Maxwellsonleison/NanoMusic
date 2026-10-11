@@ -1,0 +1,3557 @@
+{
+  "phase": "deterministic shader, capture, color precision, RopeTrail, Mac AVC sample-entry repair and independent Mac visual clock",
+  "date": "2026-10-11",
+  "baselineCommit": "b5c7a1f",
+  "sceneCorpus": {
+    "count": 70,
+    "statuses": {
+      "bounded-degradation": 62,
+      "pass": 3,
+      "unsupported": 5
+    },
+    "effectFailuresBefore": 31,
+    "effectFailuresAfter": 26,
+    "allRepeatSeeksExact": true,
+    "noContextLoss": true,
+    "allCacheIdentitiesUnchanged": true,
+    "matrix": [
+      {
+        "sceneId": "1173201544",
+        "status": "bounded-degradation",
+        "reasons": [
+          "unsupported-passes:1",
+          "unresolved-diagnostics:8"
+        ],
+        "effectFailuresBefore": 0,
+        "effectFailuresAfter": 0,
+        "remainingEffectFailures": [],
+        "repeat": {
+          "repeatability": "exact-match",
+          "pass": true,
+          "comparison": "final-composite-pixels",
+          "changedPixels": 0,
+          "meanChannelDelta": 0,
+          "maxChannelDelta": 0,
+          "pngHash": "exact-match"
+        },
+        "gpuMemory": {
+          "sceneOutputSlots": 3,
+          "sceneOutputEstimatedMiB": 24.7,
+          "graphRenderScale": 0.6,
+          "pooledMiB": 54,
+          "peakPooledMiB": 76.9,
+          "poolBudgetMiB": 256,
+          "contextLost": false
+        },
+        "cacheKey": "c6b46ca66644c94c8461f40f6b5ef4ca6ab0018b1826f4690bed01490217db22",
+        "cacheIdentityUnchanged": true,
+        "report": "/private/tmp/nanomusic-scene-visual-corpus-final-12/1173201544/batch1_report.json"
+      },
+      {
+        "sceneId": "1338606106",
+        "status": "bounded-degradation",
+        "reasons": [
+          "unresolved-diagnostics:2"
+        ],
+        "effectFailuresBefore": 0,
+        "effectFailuresAfter": 0,
+        "remainingEffectFailures": [],
+        "repeat": {
+          "repeatability": "exact-match",
+          "pass": true,
+          "comparison": "final-composite-pixels",
+          "changedPixels": 0,
+          "meanChannelDelta": 0,
+          "maxChannelDelta": 0,
+          "pngHash": "exact-match"
+        },
+        "gpuMemory": {
+          "sceneOutputSlots": 2,
+          "sceneOutputEstimatedMiB": 14.1,
+          "graphRenderScale": 0.667,
+          "pooledMiB": 42.6,
+          "peakPooledMiB": 58.4,
+          "poolBudgetMiB": 256,
+          "contextLost": false
+        },
+        "cacheKey": "cd7fdc5153d2ced45f2030d686303a930fe584d7b57aaf1256e8aa559498edf2",
+        "cacheIdentityUnchanged": true,
+        "report": "/private/tmp/nanomusic-scene-visual-corpus-final-12/1338606106/batch1_report.json"
+      },
+      {
+        "sceneId": "1375031246",
+        "status": "bounded-degradation",
+        "reasons": [
+          "unresolved-diagnostics:28"
+        ],
+        "effectFailuresBefore": 0,
+        "effectFailuresAfter": 0,
+        "remainingEffectFailures": [],
+        "repeat": {
+          "repeatability": "exact-match",
+          "pass": true,
+          "comparison": "final-composite-pixels",
+          "changedPixels": 0,
+          "meanChannelDelta": 0,
+          "maxChannelDelta": 0,
+          "pngHash": "exact-match"
+        },
+        "gpuMemory": {
+          "sceneOutputSlots": 2,
+          "sceneOutputEstimatedMiB": 14.3,
+          "graphRenderScale": 0.2,
+          "pooledMiB": 179.3,
+          "peakPooledMiB": 186.5,
+          "poolBudgetMiB": 256,
+          "contextLost": false
+        },
+        "cacheKey": "4e0431dc4a8d54f9302d96640ed62246cbda205084817bafa18fbe437b096723",
+        "cacheIdentityUnchanged": true,
+        "report": "/private/tmp/nanomusic-scene-visual-corpus-final-12/1375031246/batch1_report.json"
+      },
+      {
+        "sceneId": "1583040279",
+        "status": "bounded-degradation",
+        "reasons": [
+          "unresolved-diagnostics:2"
+        ],
+        "effectFailuresBefore": 0,
+        "effectFailuresAfter": 0,
+        "remainingEffectFailures": [],
+        "repeat": {
+          "repeatability": "exact-match",
+          "pass": true,
+          "comparison": "final-composite-pixels",
+          "changedPixels": 0,
+          "meanChannelDelta": 0,
+          "maxChannelDelta": 0,
+          "pngHash": "exact-match"
+        },
+        "gpuMemory": {
+          "sceneOutputSlots": 2,
+          "sceneOutputEstimatedMiB": 14.1,
+          "graphRenderScale": 0.502,
+          "pooledMiB": 84,
+          "peakPooledMiB": 91.1,
+          "poolBudgetMiB": 256,
+          "contextLost": false
+        },
+        "cacheKey": "fa92bb7fc0dbaa71c3f457bf6f5a9e23c94147e2cbffa2e255c4a59a66ecfcb6",
+        "cacheIdentityUnchanged": true,
+        "report": "/private/tmp/nanomusic-scene-visual-corpus-final-12/1583040279/batch1_report.json"
+      },
+      {
+        "sceneId": "1590442625",
+        "status": "bounded-degradation",
+        "reasons": [
+          "unresolved-diagnostics:2"
+        ],
+        "effectFailuresBefore": 0,
+        "effectFailuresAfter": 0,
+        "remainingEffectFailures": [],
+        "repeat": {
+          "repeatability": "exact-match",
+          "pass": true,
+          "comparison": "final-composite-pixels",
+          "changedPixels": 0,
+          "meanChannelDelta": 0,
+          "maxChannelDelta": 0,
+          "pngHash": "exact-match"
+        },
+        "gpuMemory": {
+          "sceneOutputSlots": 2,
+          "sceneOutputEstimatedMiB": 14.1,
+          "graphRenderScale": 0.333,
+          "pooledMiB": 189.8,
+          "peakPooledMiB": 196.9,
+          "poolBudgetMiB": 256,
+          "contextLost": false
+        },
+        "cacheKey": "4a2f38e7737418e01afd9f1b35017ebf3a289c4635f4a027415ff5ea4f72e756",
+        "cacheIdentityUnchanged": true,
+        "report": "/private/tmp/nanomusic-scene-visual-corpus-final-12/1590442625/batch1_report.json"
+      },
+      {
+        "sceneId": "1633032662",
+        "status": "bounded-degradation",
+        "reasons": [
+          "unresolved-diagnostics:8"
+        ],
+        "effectFailuresBefore": 0,
+        "effectFailuresAfter": 0,
+        "remainingEffectFailures": [],
+        "repeat": {
+          "repeatability": "exact-match",
+          "pass": true,
+          "comparison": "final-composite-pixels",
+          "changedPixels": 0,
+          "meanChannelDelta": 0,
+          "maxChannelDelta": 0,
+          "pngHash": "exact-match"
+        },
+        "gpuMemory": {
+          "sceneOutputSlots": 2,
+          "sceneOutputEstimatedMiB": 14.1,
+          "graphRenderScale": 0.333,
+          "pooledMiB": 216.7,
+          "peakPooledMiB": 216.7,
+          "poolBudgetMiB": 256,
+          "contextLost": false
+        },
+        "cacheKey": "a758e05bd894c36c5a3f67cf06c428ce823000e61d8e2008cdb48cd9bc6ea254",
+        "cacheIdentityUnchanged": true,
+        "report": "/private/tmp/nanomusic-scene-visual-corpus-final-12/1633032662/batch1_report.json"
+      },
+      {
+        "sceneId": "1731565403",
+        "status": "bounded-degradation",
+        "reasons": [
+          "unresolved-diagnostics:2"
+        ],
+        "effectFailuresBefore": 0,
+        "effectFailuresAfter": 0,
+        "remainingEffectFailures": [],
+        "repeat": {
+          "repeatability": "exact-match",
+          "pass": true,
+          "comparison": "final-composite-pixels",
+          "changedPixels": 0,
+          "meanChannelDelta": 0,
+          "maxChannelDelta": 0,
+          "pngHash": "exact-match"
+        },
+        "gpuMemory": {
+          "sceneOutputSlots": 3,
+          "sceneOutputEstimatedMiB": 22.3,
+          "graphRenderScale": 0.305,
+          "pooledMiB": 167.7,
+          "peakPooledMiB": 247.8,
+          "poolBudgetMiB": 256,
+          "contextLost": false
+        },
+        "cacheKey": "ebce61b270058e4af9dfafbf682fb1b87d4df1b3c18a3d61a6eb7220684d9b39",
+        "cacheIdentityUnchanged": true,
+        "report": "/private/tmp/nanomusic-scene-visual-corpus-final-12/1731565403/batch1_report.json"
+      },
+      {
+        "sceneId": "1983692999",
+        "status": "bounded-degradation",
+        "reasons": [
+          "unresolved-diagnostics:2"
+        ],
+        "effectFailuresBefore": 0,
+        "effectFailuresAfter": 0,
+        "remainingEffectFailures": [],
+        "repeat": {
+          "repeatability": "exact-match",
+          "pass": true,
+          "comparison": "final-composite-pixels",
+          "changedPixels": 0,
+          "meanChannelDelta": 0,
+          "maxChannelDelta": 0,
+          "pngHash": "exact-match"
+        },
+        "gpuMemory": {
+          "sceneOutputSlots": 2,
+          "sceneOutputEstimatedMiB": 14.1,
+          "graphRenderScale": 0.514,
+          "pooledMiB": 93.4,
+          "peakPooledMiB": 120,
+          "poolBudgetMiB": 256,
+          "contextLost": false
+        },
+        "cacheKey": "f5c30ebaf60b19de4d8fb209ce899e7cfde1af6b4b84fc57b557ae4d4fa0628d",
+        "cacheIdentityUnchanged": true,
+        "report": "/private/tmp/nanomusic-scene-visual-corpus-final-12/1983692999/batch1_report.json"
+      },
+      {
+        "sceneId": "2216268590",
+        "status": "bounded-degradation",
+        "reasons": [
+          "unresolved-diagnostics:4"
+        ],
+        "effectFailuresBefore": 0,
+        "effectFailuresAfter": 0,
+        "remainingEffectFailures": [],
+        "repeat": {
+          "repeatability": "exact-match",
+          "pass": true,
+          "comparison": "final-composite-pixels",
+          "changedPixels": 0,
+          "meanChannelDelta": 0,
+          "maxChannelDelta": 0,
+          "pngHash": "exact-match"
+        },
+        "gpuMemory": {
+          "sceneOutputSlots": 3,
+          "sceneOutputEstimatedMiB": 24.3,
+          "graphRenderScale": 0.64,
+          "pooledMiB": 47.7,
+          "peakPooledMiB": 67.5,
+          "poolBudgetMiB": 256,
+          "contextLost": false
+        },
+        "cacheKey": "8c597e0e427366689e1b4e0423d154e6567352cab3480459c931212e4642d325",
+        "cacheIdentityUnchanged": true,
+        "report": "/private/tmp/nanomusic-scene-visual-corpus-final-12/2216268590/batch1_report.json"
+      },
+      {
+        "sceneId": "2256909779",
+        "status": "bounded-degradation",
+        "reasons": [
+          "unresolved-diagnostics:1"
+        ],
+        "effectFailuresBefore": 0,
+        "effectFailuresAfter": 0,
+        "remainingEffectFailures": [],
+        "repeat": {
+          "repeatability": "exact-match",
+          "pass": true,
+          "comparison": "final-composite-pixels",
+          "changedPixels": 0,
+          "meanChannelDelta": 0,
+          "maxChannelDelta": 0,
+          "pngHash": "exact-match"
+        },
+        "gpuMemory": {
+          "sceneOutputSlots": 3,
+          "sceneOutputEstimatedMiB": 21.1,
+          "graphRenderScale": 0.333,
+          "pooledMiB": 255.4,
+          "peakPooledMiB": 255.4,
+          "poolBudgetMiB": 256,
+          "contextLost": false
+        },
+        "cacheKey": "73d6818a89469b2dd3d8dcb7d6954247916ceb2958f4c810cfb7249d89a7ed48",
+        "cacheIdentityUnchanged": true,
+        "report": "/private/tmp/nanomusic-scene-visual-corpus-final-12/2256909779/batch1_report.json"
+      },
+      {
+        "sceneId": "2273190282",
+        "status": "bounded-degradation",
+        "reasons": [
+          "unresolved-diagnostics:1"
+        ],
+        "effectFailuresBefore": 0,
+        "effectFailuresAfter": 0,
+        "remainingEffectFailures": [],
+        "repeat": {
+          "repeatability": "exact-match",
+          "pass": true,
+          "comparison": "final-composite-pixels",
+          "changedPixels": 0,
+          "meanChannelDelta": 0,
+          "maxChannelDelta": 0,
+          "pngHash": "exact-match"
+        },
+        "gpuMemory": {
+          "sceneOutputSlots": 3,
+          "sceneOutputEstimatedMiB": 21.1,
+          "graphRenderScale": 0.333,
+          "pooledMiB": 235.3,
+          "peakPooledMiB": 235.3,
+          "poolBudgetMiB": 256,
+          "contextLost": false
+        },
+        "cacheKey": "e1150b25b41fb3493b305844085477ccd42bdb12f3e44f1d4f21db14896c015f",
+        "cacheIdentityUnchanged": true,
+        "report": "/private/tmp/nanomusic-scene-visual-corpus-final-12/2273190282/batch1_report.json"
+      },
+      {
+        "sceneId": "2398915163",
+        "status": "bounded-degradation",
+        "reasons": [
+          "unresolved-diagnostics:3"
+        ],
+        "effectFailuresBefore": 0,
+        "effectFailuresAfter": 0,
+        "remainingEffectFailures": [],
+        "repeat": {
+          "repeatability": "exact-match",
+          "pass": true,
+          "comparison": "final-composite-pixels",
+          "changedPixels": 0,
+          "meanChannelDelta": 0,
+          "maxChannelDelta": 0,
+          "pngHash": "exact-match"
+        },
+        "gpuMemory": {
+          "sceneOutputSlots": 2,
+          "sceneOutputEstimatedMiB": 14.1,
+          "graphRenderScale": 0.333,
+          "pooledMiB": 212.7,
+          "peakPooledMiB": 219.7,
+          "poolBudgetMiB": 256,
+          "contextLost": false
+        },
+        "cacheKey": "afeda924b4469bf31748e4f58f8cd4905e89f7b6980607c35e28fa055a481c11",
+        "cacheIdentityUnchanged": true,
+        "report": "/private/tmp/nanomusic-scene-visual-corpus-final-12/2398915163/batch1_report.json"
+      },
+      {
+        "sceneId": "2645592994",
+        "status": "bounded-degradation",
+        "reasons": [
+          "unresolved-diagnostics:11"
+        ],
+        "effectFailuresBefore": 0,
+        "effectFailuresAfter": 0,
+        "remainingEffectFailures": [],
+        "repeat": {
+          "repeatability": "exact-match",
+          "pass": true,
+          "comparison": "final-composite-pixels",
+          "changedPixels": 0,
+          "meanChannelDelta": 0,
+          "maxChannelDelta": 0,
+          "pngHash": "exact-match"
+        },
+        "gpuMemory": {
+          "sceneOutputSlots": 3,
+          "sceneOutputEstimatedMiB": 21.1,
+          "graphRenderScale": 0.333,
+          "pooledMiB": 255.5,
+          "peakPooledMiB": 255.5,
+          "poolBudgetMiB": 256,
+          "contextLost": false
+        },
+        "cacheKey": "d73c64f301ee644e57c6290a6c1ce4d0b6d7bd15a8a5d212307d1decb3dd6442",
+        "cacheIdentityUnchanged": true,
+        "report": "/private/tmp/nanomusic-scene-visual-corpus-final-12/2645592994/batch1_report.json"
+      },
+      {
+        "sceneId": "2704773569",
+        "status": "bounded-degradation",
+        "reasons": [
+          "unresolved-diagnostics:6"
+        ],
+        "effectFailuresBefore": 0,
+        "effectFailuresAfter": 0,
+        "remainingEffectFailures": [],
+        "repeat": {
+          "repeatability": "exact-match",
+          "pass": true,
+          "comparison": "final-composite-pixels",
+          "changedPixels": 0,
+          "meanChannelDelta": 0,
+          "maxChannelDelta": 0,
+          "pngHash": "exact-match"
+        },
+        "gpuMemory": {
+          "sceneOutputSlots": 3,
+          "sceneOutputEstimatedMiB": 21.1,
+          "graphRenderScale": 0.333,
+          "pooledMiB": 256,
+          "peakPooledMiB": 256,
+          "poolBudgetMiB": 256,
+          "contextLost": false
+        },
+        "cacheKey": "12b1ade91cd8abd6eaa3fd576326ae6baefb0746da2776ad70aaa2fe6823856d",
+        "cacheIdentityUnchanged": true,
+        "report": "/private/tmp/nanomusic-scene-visual-corpus-final-12/2704773569/batch1_report.json"
+      },
+      {
+        "sceneId": "2780710296",
+        "status": "bounded-degradation",
+        "reasons": [
+          "unresolved-diagnostics:4"
+        ],
+        "effectFailuresBefore": 0,
+        "effectFailuresAfter": 0,
+        "remainingEffectFailures": [],
+        "repeat": {
+          "repeatability": "exact-match",
+          "pass": true,
+          "comparison": "final-composite-pixels",
+          "changedPixels": 0,
+          "meanChannelDelta": 0,
+          "maxChannelDelta": 0,
+          "pngHash": "exact-match"
+        },
+        "gpuMemory": {
+          "sceneOutputSlots": 2,
+          "sceneOutputEstimatedMiB": 14.1,
+          "graphRenderScale": 0.5,
+          "pooledMiB": 224.9,
+          "peakPooledMiB": 231.9,
+          "poolBudgetMiB": 256,
+          "contextLost": false
+        },
+        "cacheKey": "2e9adf2ff120f4189add8184a15dde5e83d7b6de10f1b5b965d054703a6a473d",
+        "cacheIdentityUnchanged": true,
+        "report": "/private/tmp/nanomusic-scene-visual-corpus-final-12/2780710296/batch1_report.json"
+      },
+      {
+        "sceneId": "2800248288",
+        "status": "bounded-degradation",
+        "reasons": [
+          "unresolved-diagnostics:2"
+        ],
+        "effectFailuresBefore": 0,
+        "effectFailuresAfter": 0,
+        "remainingEffectFailures": [],
+        "repeat": {
+          "repeatability": "exact-match",
+          "pass": true,
+          "comparison": "final-composite-pixels",
+          "changedPixels": 0,
+          "meanChannelDelta": 0,
+          "maxChannelDelta": 0,
+          "pngHash": "exact-match"
+        },
+        "gpuMemory": {
+          "sceneOutputSlots": 3,
+          "sceneOutputEstimatedMiB": 21.2,
+          "graphRenderScale": 0.304,
+          "pooledMiB": 160.3,
+          "peakPooledMiB": 237,
+          "poolBudgetMiB": 256,
+          "contextLost": false
+        },
+        "cacheKey": "1d459639bbb142ecf8948ef182032b015f42018b8d262faa444e598a4070435c",
+        "cacheIdentityUnchanged": true,
+        "report": "/private/tmp/nanomusic-scene-visual-corpus-final-12/2800248288/batch1_report.json"
+      },
+      {
+        "sceneId": "2804817823",
+        "status": "bounded-degradation",
+        "reasons": [
+          "unresolved-diagnostics:4"
+        ],
+        "effectFailuresBefore": 0,
+        "effectFailuresAfter": 0,
+        "remainingEffectFailures": [],
+        "repeat": {
+          "repeatability": "exact-match",
+          "pass": true,
+          "comparison": "final-composite-pixels",
+          "changedPixels": 0,
+          "meanChannelDelta": 0,
+          "maxChannelDelta": 0,
+          "pngHash": "exact-match"
+        },
+        "gpuMemory": {
+          "sceneOutputSlots": 2,
+          "sceneOutputEstimatedMiB": 14.1,
+          "graphRenderScale": 0.333,
+          "pooledMiB": 254.7,
+          "peakPooledMiB": 254.7,
+          "poolBudgetMiB": 256,
+          "contextLost": false
+        },
+        "cacheKey": "6daef805e476ff8e3454b96c2466932f54d11e8c5b92b798cce3572ff453a7fa",
+        "cacheIdentityUnchanged": true,
+        "report": "/private/tmp/nanomusic-scene-visual-corpus-final-12/2804817823/batch1_report.json"
+      },
+      {
+        "sceneId": "2805836733",
+        "status": "bounded-degradation",
+        "reasons": [
+          "unresolved-diagnostics:4"
+        ],
+        "effectFailuresBefore": 2,
+        "effectFailuresAfter": 0,
+        "remainingEffectFailures": [],
+        "repeat": {
+          "repeatability": "exact-match",
+          "pass": true,
+          "comparison": "final-composite-pixels",
+          "changedPixels": 0,
+          "meanChannelDelta": 0,
+          "maxChannelDelta": 0,
+          "pngHash": "exact-match"
+        },
+        "gpuMemory": {
+          "sceneOutputSlots": 3,
+          "sceneOutputEstimatedMiB": 21.1,
+          "graphRenderScale": 0.333,
+          "pooledMiB": 237.6,
+          "peakPooledMiB": 244.6,
+          "poolBudgetMiB": 256,
+          "contextLost": false
+        },
+        "cacheKey": "7fdba3e577a45e216fb1f14837ca19d1ff73e5320d6040d94740a5b33fe39d80",
+        "cacheIdentityUnchanged": true,
+        "report": "/private/tmp/nanomusic-scene-visual-corpus-final-12/2805836733/batch1_report.json"
+      },
+      {
+        "sceneId": "2807856301",
+        "status": "bounded-degradation",
+        "reasons": [
+          "unresolved-diagnostics:1"
+        ],
+        "effectFailuresBefore": 0,
+        "effectFailuresAfter": 0,
+        "remainingEffectFailures": [],
+        "repeat": {
+          "repeatability": "exact-match",
+          "pass": true,
+          "comparison": "final-composite-pixels",
+          "changedPixels": 0,
+          "meanChannelDelta": 0,
+          "maxChannelDelta": 0,
+          "pngHash": "exact-match"
+        },
+        "gpuMemory": {
+          "sceneOutputSlots": 2,
+          "sceneOutputEstimatedMiB": 14.1,
+          "graphRenderScale": 0.333,
+          "pooledMiB": 235.6,
+          "peakPooledMiB": 235.6,
+          "poolBudgetMiB": 256,
+          "contextLost": false
+        },
+        "cacheKey": "9a1714faab94e30ca9e4460de9849fa09accec85891f63b4da1884a2a05588a5",
+        "cacheIdentityUnchanged": true,
+        "report": "/private/tmp/nanomusic-scene-visual-corpus-final-12/2807856301/batch1_report.json"
+      },
+      {
+        "sceneId": "2816220722",
+        "status": "bounded-degradation",
+        "reasons": [
+          "unresolved-diagnostics:8"
+        ],
+        "effectFailuresBefore": 0,
+        "effectFailuresAfter": 0,
+        "remainingEffectFailures": [],
+        "repeat": {
+          "repeatability": "exact-match",
+          "pass": true,
+          "comparison": "final-composite-pixels",
+          "changedPixels": 0,
+          "meanChannelDelta": 0,
+          "maxChannelDelta": 0,
+          "pngHash": "exact-match"
+        },
+        "gpuMemory": {
+          "sceneOutputSlots": 2,
+          "sceneOutputEstimatedMiB": 14.1,
+          "graphRenderScale": 0.333,
+          "pooledMiB": 256,
+          "peakPooledMiB": 256,
+          "poolBudgetMiB": 256,
+          "contextLost": false
+        },
+        "cacheKey": "c3e7565d8a7ec6244be9ae8471985b2902c43a57161f5ed540d33854d83ff8d6",
+        "cacheIdentityUnchanged": true,
+        "report": "/private/tmp/nanomusic-scene-visual-corpus-final-12/2816220722/batch1_report.json"
+      },
+      {
+        "sceneId": "2834973884",
+        "status": "bounded-degradation",
+        "reasons": [
+          "unsupported-passes:2",
+          "unresolved-diagnostics:3"
+        ],
+        "effectFailuresBefore": 0,
+        "effectFailuresAfter": 0,
+        "remainingEffectFailures": [],
+        "repeat": {
+          "repeatability": "exact-match",
+          "pass": true,
+          "comparison": "final-composite-pixels",
+          "changedPixels": 0,
+          "meanChannelDelta": 0,
+          "maxChannelDelta": 0,
+          "pngHash": "exact-match"
+        },
+        "gpuMemory": {
+          "sceneOutputSlots": 2,
+          "sceneOutputEstimatedMiB": 14.1,
+          "graphRenderScale": 0.333,
+          "pooledMiB": 255.2,
+          "peakPooledMiB": 255.2,
+          "poolBudgetMiB": 256,
+          "contextLost": false
+        },
+        "cacheKey": "6d48457afc3cbf759d9a6fa24f916995e7f17c363e77207e22ceec525cb95fe8",
+        "cacheIdentityUnchanged": true,
+        "report": "/private/tmp/nanomusic-scene-visual-corpus-final-12/2834973884/batch1_report.json"
+      },
+      {
+        "sceneId": "2835012244",
+        "status": "bounded-degradation",
+        "reasons": [
+          "resource-failures:2",
+          "unsupported-passes:2",
+          "unresolved-diagnostics:5",
+          "critical-coverage:0.952"
+        ],
+        "effectFailuresBefore": 0,
+        "effectFailuresAfter": 0,
+        "remainingEffectFailures": [],
+        "repeat": {
+          "repeatability": "exact-match",
+          "pass": true,
+          "comparison": "final-composite-pixels",
+          "changedPixels": 0,
+          "meanChannelDelta": 0,
+          "maxChannelDelta": 0,
+          "pngHash": "exact-match"
+        },
+        "gpuMemory": {
+          "sceneOutputSlots": 3,
+          "sceneOutputEstimatedMiB": 27.9,
+          "graphRenderScale": 0.441,
+          "pooledMiB": 247,
+          "peakPooledMiB": 247,
+          "poolBudgetMiB": 256,
+          "contextLost": false
+        },
+        "cacheKey": "95a613ddcaee4a5582fc66415a95bdf97395cd66544ed61ee9fb667c7f11eaba",
+        "cacheIdentityUnchanged": true,
+        "report": "/private/tmp/nanomusic-scene-visual-corpus-final-12/2835012244/batch1_report.json"
+      },
+      {
+        "sceneId": "2835498461",
+        "status": "bounded-degradation",
+        "reasons": [
+          "effect-failures:1",
+          "unimplemented-kinds:1",
+          "unresolved-diagnostics:1",
+          "critical-coverage:0.955"
+        ],
+        "effectFailuresBefore": 1,
+        "effectFailuresAfter": 1,
+        "remainingEffectFailures": [
+          {
+            "effectKey": "13:0",
+            "passId": "pass:13:effect:0:0:0",
+            "kind": "wpe-shader",
+            "error": "sampler-missing:g_Texture2",
+            "sampler": "g_Texture2",
+            "effect": "effects/xray/effect.json",
+            "shaderPaths": {
+              "vertex": "shaders/effects/xray.vert",
+              "fragment": "shaders/effects/xray.frag"
+            },
+            "fallback": "passthrough"
+          }
+        ],
+        "repeat": {
+          "repeatability": "exact-match",
+          "pass": true,
+          "comparison": "final-composite-pixels",
+          "changedPixels": 0,
+          "meanChannelDelta": 0,
+          "maxChannelDelta": 0,
+          "pngHash": "exact-match"
+        },
+        "gpuMemory": {
+          "sceneOutputSlots": 2,
+          "sceneOutputEstimatedMiB": 14.5,
+          "graphRenderScale": 0.2,
+          "pooledMiB": 233,
+          "peakPooledMiB": 240.2,
+          "poolBudgetMiB": 256,
+          "contextLost": false
+        },
+        "cacheKey": "12f2031c0c983c97314c193a749ef5c05d96848d7ccaea2331dc9e60d65cceb1",
+        "cacheIdentityUnchanged": true,
+        "report": "/private/tmp/nanomusic-scene-visual-corpus-final-12/2835498461/batch1_report.json"
+      },
+      {
+        "sceneId": "2851150377",
+        "status": "bounded-degradation",
+        "reasons": [
+          "unresolved-diagnostics:7"
+        ],
+        "effectFailuresBefore": 0,
+        "effectFailuresAfter": 0,
+        "remainingEffectFailures": [],
+        "repeat": {
+          "repeatability": "exact-match",
+          "pass": true,
+          "comparison": "final-composite-pixels",
+          "changedPixels": 0,
+          "meanChannelDelta": 0,
+          "maxChannelDelta": 0,
+          "pngHash": "exact-match"
+        },
+        "gpuMemory": {
+          "sceneOutputSlots": 2,
+          "sceneOutputEstimatedMiB": 14.1,
+          "graphRenderScale": 0.333,
+          "pooledMiB": 203.6,
+          "peakPooledMiB": 203.6,
+          "poolBudgetMiB": 256,
+          "contextLost": false
+        },
+        "cacheKey": "067f531bcd57bedcd266871d46c5d87e00685e19d8d8b42685fb9785f5fe3b61",
+        "cacheIdentityUnchanged": true,
+        "report": "/private/tmp/nanomusic-scene-visual-corpus-final-12/2851150377/batch1_report.json"
+      },
+      {
+        "sceneId": "2865822120",
+        "status": "bounded-degradation",
+        "reasons": [
+          "unresolved-diagnostics:6"
+        ],
+        "effectFailuresBefore": 0,
+        "effectFailuresAfter": 0,
+        "remainingEffectFailures": [],
+        "repeat": {
+          "repeatability": "exact-match",
+          "pass": true,
+          "comparison": "final-composite-pixels",
+          "changedPixels": 0,
+          "meanChannelDelta": 0,
+          "maxChannelDelta": 0,
+          "pngHash": "exact-match"
+        },
+        "gpuMemory": {
+          "sceneOutputSlots": 3,
+          "sceneOutputEstimatedMiB": 21.1,
+          "graphRenderScale": 0.333,
+          "pooledMiB": 239.2,
+          "peakPooledMiB": 239.2,
+          "poolBudgetMiB": 256,
+          "contextLost": false
+        },
+        "cacheKey": "45bf281d47b6ba250e6e354952320e22ba37f1cba8d201be19ea52905403aca9",
+        "cacheIdentityUnchanged": true,
+        "report": "/private/tmp/nanomusic-scene-visual-corpus-final-12/2865822120/batch1_report.json"
+      },
+      {
+        "sceneId": "2869409186",
+        "status": "pass",
+        "reasons": [],
+        "effectFailuresBefore": 0,
+        "effectFailuresAfter": 0,
+        "remainingEffectFailures": [],
+        "repeat": {
+          "repeatability": "exact-match",
+          "pass": true,
+          "comparison": "final-composite-pixels",
+          "changedPixels": 0,
+          "meanChannelDelta": 0,
+          "maxChannelDelta": 0,
+          "pngHash": "exact-match"
+        },
+        "gpuMemory": {
+          "sceneOutputSlots": 2,
+          "sceneOutputEstimatedMiB": 14.1,
+          "graphRenderScale": 0.333,
+          "pooledMiB": 223.9,
+          "peakPooledMiB": 230.9,
+          "poolBudgetMiB": 256,
+          "contextLost": false
+        },
+        "cacheKey": "9b383f048b0f12a7f43116c54289fdda39be3993a288d17554d53a2aaf6a6799",
+        "cacheIdentityUnchanged": true,
+        "report": "/private/tmp/nanomusic-scene-visual-corpus-final-12/2869409186/batch1_report.json"
+      },
+      {
+        "sceneId": "2870486914",
+        "status": "bounded-degradation",
+        "reasons": [
+          "unresolved-diagnostics:4"
+        ],
+        "effectFailuresBefore": 0,
+        "effectFailuresAfter": 0,
+        "remainingEffectFailures": [],
+        "repeat": {
+          "repeatability": "exact-match",
+          "pass": true,
+          "comparison": "final-composite-pixels",
+          "changedPixels": 0,
+          "meanChannelDelta": 0,
+          "maxChannelDelta": 0,
+          "pngHash": "exact-match"
+        },
+        "gpuMemory": {
+          "sceneOutputSlots": 2,
+          "sceneOutputEstimatedMiB": 14.1,
+          "graphRenderScale": 0.333,
+          "pooledMiB": 133.6,
+          "peakPooledMiB": 196.9,
+          "poolBudgetMiB": 256,
+          "contextLost": false
+        },
+        "cacheKey": "801e20206258e7befda716845f5ab0f1dcc564ced57d85181732c40f7f07e72b",
+        "cacheIdentityUnchanged": true,
+        "report": "/private/tmp/nanomusic-scene-visual-corpus-final-12/2870486914/batch1_report.json"
+      },
+      {
+        "sceneId": "2902406982",
+        "status": "bounded-degradation",
+        "reasons": [
+          "unresolved-diagnostics:23"
+        ],
+        "effectFailuresBefore": 0,
+        "effectFailuresAfter": 0,
+        "remainingEffectFailures": [],
+        "repeat": {
+          "repeatability": "exact-match",
+          "pass": true,
+          "comparison": "final-composite-pixels",
+          "changedPixels": 0,
+          "meanChannelDelta": 0,
+          "maxChannelDelta": 0,
+          "pngHash": "exact-match"
+        },
+        "gpuMemory": {
+          "sceneOutputSlots": 3,
+          "sceneOutputEstimatedMiB": 21.1,
+          "graphRenderScale": 0.333,
+          "pooledMiB": 256,
+          "peakPooledMiB": 256,
+          "poolBudgetMiB": 256,
+          "contextLost": false
+        },
+        "cacheKey": "6c554cd952a6144b33cc221ea0cbf85aa0d4a7bce1e2f65e8b61028635f159aa",
+        "cacheIdentityUnchanged": true,
+        "report": "/private/tmp/nanomusic-scene-visual-corpus-final-12/2902406982/batch1_report.json"
+      },
+      {
+        "sceneId": "2910422008",
+        "status": "bounded-degradation",
+        "reasons": [
+          "unresolved-diagnostics:5"
+        ],
+        "effectFailuresBefore": 0,
+        "effectFailuresAfter": 0,
+        "remainingEffectFailures": [],
+        "repeat": {
+          "repeatability": "exact-match",
+          "pass": true,
+          "comparison": "final-composite-pixels",
+          "changedPixels": 0,
+          "meanChannelDelta": 0,
+          "maxChannelDelta": 0,
+          "pngHash": "exact-match"
+        },
+        "gpuMemory": {
+          "sceneOutputSlots": 2,
+          "sceneOutputEstimatedMiB": 14.1,
+          "graphRenderScale": 0.667,
+          "pooledMiB": 173.9,
+          "peakPooledMiB": 180.9,
+          "poolBudgetMiB": 256,
+          "contextLost": false
+        },
+        "cacheKey": "07d4d8171aca7ce94132ad6e54f90053955ba7a6510f29156a87d21bcb8cb6e9",
+        "cacheIdentityUnchanged": true,
+        "report": "/private/tmp/nanomusic-scene-visual-corpus-final-12/2910422008/batch1_report.json"
+      },
+      {
+        "sceneId": "2938612768",
+        "status": "bounded-degradation",
+        "reasons": [
+          "unresolved-diagnostics:159",
+          "critical-coverage:0.841"
+        ],
+        "effectFailuresBefore": 0,
+        "effectFailuresAfter": 0,
+        "remainingEffectFailures": [],
+        "repeat": {
+          "repeatability": "exact-match",
+          "pass": true,
+          "comparison": "final-composite-pixels",
+          "changedPixels": 0,
+          "meanChannelDelta": 0,
+          "maxChannelDelta": 0,
+          "pngHash": "exact-match"
+        },
+        "gpuMemory": {
+          "sceneOutputSlots": 4,
+          "sceneOutputEstimatedMiB": 28.1,
+          "graphRenderScale": 0.333,
+          "pooledMiB": 255.8,
+          "peakPooledMiB": 255.8,
+          "poolBudgetMiB": 256,
+          "contextLost": false
+        },
+        "cacheKey": "bfc6e75d5241f87ec3f8ef68fda92d44f154d1427f9b11580830534c7196c4e2",
+        "cacheIdentityUnchanged": true,
+        "report": "/private/tmp/nanomusic-scene-visual-corpus-final-12/2938612768/batch1_report.json"
+      },
+      {
+        "sceneId": "2951738789",
+        "status": "bounded-degradation",
+        "reasons": [
+          "unsupported-passes:16",
+          "unresolved-diagnostics:132"
+        ],
+        "effectFailuresBefore": 0,
+        "effectFailuresAfter": 0,
+        "remainingEffectFailures": [],
+        "repeat": {
+          "repeatability": "exact-match",
+          "pass": true,
+          "comparison": "final-composite-pixels",
+          "changedPixels": 0,
+          "meanChannelDelta": 0,
+          "maxChannelDelta": 0,
+          "pngHash": "exact-match"
+        },
+        "gpuMemory": {
+          "sceneOutputSlots": 3,
+          "sceneOutputEstimatedMiB": 21.1,
+          "graphRenderScale": 0.333,
+          "pooledMiB": 256,
+          "peakPooledMiB": 256,
+          "poolBudgetMiB": 256,
+          "contextLost": false
+        },
+        "cacheKey": "805fbe73b0079e462bee1011f1727e89c76cf3f3b302df000338b8e7f260da34",
+        "cacheIdentityUnchanged": true,
+        "report": "/private/tmp/nanomusic-scene-visual-corpus-final-12/2951738789/batch1_report.json"
+      },
+      {
+        "sceneId": "2976564375",
+        "status": "bounded-degradation",
+        "reasons": [
+          "unresolved-diagnostics:7"
+        ],
+        "effectFailuresBefore": 0,
+        "effectFailuresAfter": 0,
+        "remainingEffectFailures": [],
+        "repeat": {
+          "repeatability": "exact-match",
+          "pass": true,
+          "comparison": "final-composite-pixels",
+          "changedPixels": 0,
+          "meanChannelDelta": 0,
+          "maxChannelDelta": 0,
+          "pngHash": "exact-match"
+        },
+        "gpuMemory": {
+          "sceneOutputSlots": 4,
+          "sceneOutputEstimatedMiB": 28.3,
+          "graphRenderScale": 0.32,
+          "pooledMiB": 254.9,
+          "peakPooledMiB": 254.9,
+          "poolBudgetMiB": 256,
+          "contextLost": false
+        },
+        "cacheKey": "c2806e98e151e4a19dba4edbfd031802bbd9d649bf32cb6c1d898c918d28d866",
+        "cacheIdentityUnchanged": true,
+        "report": "/private/tmp/nanomusic-scene-visual-corpus-final-12/2976564375/batch1_report.json"
+      },
+      {
+        "sceneId": "3001191986",
+        "status": "bounded-degradation",
+        "reasons": [
+          "unresolved-diagnostics:10"
+        ],
+        "effectFailuresBefore": 0,
+        "effectFailuresAfter": 0,
+        "remainingEffectFailures": [],
+        "repeat": {
+          "repeatability": "exact-match",
+          "pass": true,
+          "comparison": "final-composite-pixels",
+          "changedPixels": 0,
+          "meanChannelDelta": 0,
+          "maxChannelDelta": 0,
+          "pngHash": "exact-match"
+        },
+        "gpuMemory": {
+          "sceneOutputSlots": 3,
+          "sceneOutputEstimatedMiB": 21.1,
+          "graphRenderScale": 0.333,
+          "pooledMiB": 238.8,
+          "peakPooledMiB": 245.9,
+          "poolBudgetMiB": 256,
+          "contextLost": false
+        },
+        "cacheKey": "ff2c08182cb3b60b6b4c0b56570b4106d6fcf3e1a307c4b219feb31bbce76b3d",
+        "cacheIdentityUnchanged": true,
+        "report": "/private/tmp/nanomusic-scene-visual-corpus-final-12/3001191986/batch1_report.json"
+      },
+      {
+        "sceneId": "3003318777",
+        "status": "bounded-degradation",
+        "reasons": [
+          "unresolved-diagnostics:9"
+        ],
+        "effectFailuresBefore": 2,
+        "effectFailuresAfter": 0,
+        "remainingEffectFailures": [],
+        "repeat": {
+          "repeatability": "exact-match",
+          "pass": true,
+          "comparison": "final-composite-pixels",
+          "changedPixels": 0,
+          "meanChannelDelta": 0,
+          "maxChannelDelta": 0,
+          "pngHash": "exact-match"
+        },
+        "gpuMemory": {
+          "sceneOutputSlots": 3,
+          "sceneOutputEstimatedMiB": 21.1,
+          "graphRenderScale": 0.333,
+          "pooledMiB": 229.8,
+          "peakPooledMiB": 236.8,
+          "poolBudgetMiB": 256,
+          "contextLost": false
+        },
+        "cacheKey": "20ec157839a8696aa1b6a724d80c7c068533ad67fc5bb7489a0a4931cfd45e04",
+        "cacheIdentityUnchanged": true,
+        "report": "/private/tmp/nanomusic-scene-visual-corpus-final-12/3003318777/batch1_report.json"
+      },
+      {
+        "sceneId": "3014351069",
+        "status": "bounded-degradation",
+        "reasons": [
+          "resource-failures:2",
+          "unresolved-diagnostics:13",
+          "critical-coverage:0.981"
+        ],
+        "effectFailuresBefore": 0,
+        "effectFailuresAfter": 0,
+        "remainingEffectFailures": [],
+        "repeat": {
+          "repeatability": "exact-match",
+          "pass": true,
+          "comparison": "final-composite-pixels",
+          "changedPixels": 0,
+          "meanChannelDelta": 0,
+          "maxChannelDelta": 0,
+          "pngHash": "exact-match"
+        },
+        "gpuMemory": {
+          "sceneOutputSlots": 2,
+          "sceneOutputEstimatedMiB": 18.5,
+          "graphRenderScale": 0.312,
+          "pooledMiB": 242.3,
+          "peakPooledMiB": 251.5,
+          "poolBudgetMiB": 256,
+          "contextLost": false
+        },
+        "cacheKey": "4b9f431c03a10a353c89919b000b98befef04a81a1247a3064ccc760d38cad2a",
+        "cacheIdentityUnchanged": true,
+        "report": "/private/tmp/nanomusic-scene-visual-corpus-final-12/3014351069/batch1_report.json"
+      },
+      {
+        "sceneId": "3113287126",
+        "status": "unsupported",
+        "reasons": [
+          "visual-health:flat-color",
+          "unsupported-passes:58",
+          "unresolved-diagnostics:28"
+        ],
+        "effectFailuresBefore": 0,
+        "effectFailuresAfter": 0,
+        "remainingEffectFailures": [],
+        "repeat": {
+          "repeatability": "exact-match",
+          "pass": true,
+          "comparison": "final-composite-pixels",
+          "changedPixels": 0,
+          "meanChannelDelta": 0,
+          "maxChannelDelta": 0,
+          "pngHash": "exact-match"
+        },
+        "gpuMemory": {
+          "sceneOutputSlots": 2,
+          "sceneOutputEstimatedMiB": 14.1,
+          "graphRenderScale": 0.333,
+          "pooledMiB": 255.6,
+          "peakPooledMiB": 255.6,
+          "poolBudgetMiB": 256,
+          "contextLost": false
+        },
+        "cacheKey": "817997284dd72157c1874b58491b80a81fddc264fd33e27df3a0e24a880fe6db",
+        "cacheIdentityUnchanged": true,
+        "report": "/private/tmp/nanomusic-scene-visual-corpus-final-12/3113287126/batch1_report.json"
+      },
+      {
+        "sceneId": "3240433477",
+        "status": "bounded-degradation",
+        "reasons": [
+          "resource-failures:3",
+          "unresolved-diagnostics:10",
+          "critical-coverage:0.985"
+        ],
+        "effectFailuresBefore": 0,
+        "effectFailuresAfter": 0,
+        "remainingEffectFailures": [],
+        "repeat": {
+          "repeatability": "exact-match",
+          "pass": true,
+          "comparison": "final-composite-pixels",
+          "changedPixels": 0,
+          "meanChannelDelta": 0,
+          "maxChannelDelta": 0,
+          "pngHash": "exact-match"
+        },
+        "gpuMemory": {
+          "sceneOutputSlots": 6,
+          "sceneOutputEstimatedMiB": 42.2,
+          "graphRenderScale": 0.333,
+          "pooledMiB": 255.7,
+          "peakPooledMiB": 255.7,
+          "poolBudgetMiB": 256,
+          "contextLost": false
+        },
+        "cacheKey": "c64a0a6fc8439bd83d3d08f742feb1a110a07b8e86ce603d160ecc09dc28e616",
+        "cacheIdentityUnchanged": true,
+        "report": "/private/tmp/nanomusic-scene-visual-corpus-final-12/3240433477/batch1_report.json"
+      },
+      {
+        "sceneId": "3258032485",
+        "status": "bounded-degradation",
+        "reasons": [
+          "unresolved-diagnostics:1"
+        ],
+        "effectFailuresBefore": 0,
+        "effectFailuresAfter": 0,
+        "remainingEffectFailures": [],
+        "repeat": {
+          "repeatability": "exact-match",
+          "pass": true,
+          "comparison": "final-composite-pixels",
+          "changedPixels": 0,
+          "meanChannelDelta": 0,
+          "maxChannelDelta": 0,
+          "pngHash": "exact-match"
+        },
+        "gpuMemory": {
+          "sceneOutputSlots": 2,
+          "sceneOutputEstimatedMiB": 14.1,
+          "graphRenderScale": 0.333,
+          "pooledMiB": 196.9,
+          "peakPooledMiB": 196.9,
+          "poolBudgetMiB": 256,
+          "contextLost": false
+        },
+        "cacheKey": "4d38e31ec1bbade7d6eff5bed2e844e978c52de156d2f4c93bb48e1ed7d30af5",
+        "cacheIdentityUnchanged": true,
+        "report": "/private/tmp/nanomusic-scene-visual-corpus-final-12/3258032485/batch1_report.json"
+      },
+      {
+        "sceneId": "3279031088",
+        "status": "bounded-degradation",
+        "reasons": [
+          "effect-failures:1",
+          "unimplemented-kinds:1",
+          "unresolved-diagnostics:6",
+          "critical-coverage:0.988"
+        ],
+        "effectFailuresBefore": 1,
+        "effectFailuresAfter": 1,
+        "remainingEffectFailures": [
+          {
+            "effectKey": "43:0",
+            "passId": "pass:43:effect:0:0:0",
+            "kind": "wpe-shader",
+            "error": "sampler-missing:g_Texture1",
+            "sampler": "g_Texture1",
+            "effect": "effects/depthparallax/effect.json",
+            "shaderPaths": {
+              "vertex": "shaders/effects/depthparallax.vert",
+              "fragment": "shaders/effects/depthparallax.frag"
+            },
+            "fallback": "passthrough"
+          }
+        ],
+        "repeat": {
+          "repeatability": "exact-match",
+          "pass": true,
+          "comparison": "final-composite-pixels",
+          "changedPixels": 0,
+          "meanChannelDelta": 0,
+          "maxChannelDelta": 0,
+          "pngHash": "exact-match"
+        },
+        "gpuMemory": {
+          "sceneOutputSlots": 2,
+          "sceneOutputEstimatedMiB": 15.2,
+          "graphRenderScale": 0.321,
+          "pooledMiB": 255.2,
+          "peakPooledMiB": 255.2,
+          "poolBudgetMiB": 256,
+          "contextLost": false
+        },
+        "cacheKey": "5d966cb6f17752f93a63a4fce2807d9b850f3633f863307dd88cbb03c603aaee",
+        "cacheIdentityUnchanged": true,
+        "report": "/private/tmp/nanomusic-scene-visual-corpus-final-12/3279031088/batch1_report.json"
+      },
+      {
+        "sceneId": "3287715210",
+        "status": "bounded-degradation",
+        "reasons": [
+          "unresolved-diagnostics:3"
+        ],
+        "effectFailuresBefore": 0,
+        "effectFailuresAfter": 0,
+        "remainingEffectFailures": [],
+        "repeat": {
+          "repeatability": "exact-match",
+          "pass": true,
+          "comparison": "final-composite-pixels",
+          "changedPixels": 0,
+          "meanChannelDelta": 0,
+          "maxChannelDelta": 0,
+          "pngHash": "exact-match"
+        },
+        "gpuMemory": {
+          "sceneOutputSlots": 3,
+          "sceneOutputEstimatedMiB": 21.1,
+          "graphRenderScale": 0.333,
+          "pooledMiB": 248.2,
+          "peakPooledMiB": 255.3,
+          "poolBudgetMiB": 256,
+          "contextLost": false
+        },
+        "cacheKey": "033541e554ba5a6db19300dc8dca212ba578604b6fbbc03530b56e3b6c1499fe",
+        "cacheIdentityUnchanged": true,
+        "report": "/private/tmp/nanomusic-scene-visual-corpus-final-12/3287715210/batch1_report.json"
+      },
+      {
+        "sceneId": "3288381550",
+        "status": "unsupported",
+        "reasons": [
+          "visual-health:flat-color",
+          "unresolved-diagnostics:11"
+        ],
+        "effectFailuresBefore": 0,
+        "effectFailuresAfter": 0,
+        "remainingEffectFailures": [],
+        "repeat": {
+          "repeatability": "exact-match",
+          "pass": true,
+          "comparison": "final-composite-pixels",
+          "changedPixels": 0,
+          "meanChannelDelta": 0,
+          "maxChannelDelta": 0,
+          "pngHash": "exact-match"
+        },
+        "gpuMemory": {
+          "sceneOutputSlots": 2,
+          "sceneOutputEstimatedMiB": 14.1,
+          "graphRenderScale": 0.221,
+          "pooledMiB": 222.4,
+          "peakPooledMiB": 229.4,
+          "poolBudgetMiB": 256,
+          "contextLost": false
+        },
+        "cacheKey": "78d7ac0516ba783b3f0ead6efbbba7f25fe11c23d64a216446cf41435ad8cd68",
+        "cacheIdentityUnchanged": true,
+        "report": "/private/tmp/nanomusic-scene-visual-corpus-final-12/3288381550/batch1_report.json"
+      },
+      {
+        "sceneId": "3304643740",
+        "status": "bounded-degradation",
+        "reasons": [
+          "unresolved-diagnostics:14"
+        ],
+        "effectFailuresBefore": 0,
+        "effectFailuresAfter": 0,
+        "remainingEffectFailures": [],
+        "repeat": {
+          "repeatability": "exact-match",
+          "pass": true,
+          "comparison": "final-composite-pixels",
+          "changedPixels": 0,
+          "meanChannelDelta": 0,
+          "maxChannelDelta": 0,
+          "pngHash": "exact-match"
+        },
+        "gpuMemory": {
+          "sceneOutputSlots": 3,
+          "sceneOutputEstimatedMiB": 21.1,
+          "graphRenderScale": 0.333,
+          "pooledMiB": 196.9,
+          "peakPooledMiB": 196.9,
+          "poolBudgetMiB": 256,
+          "contextLost": false
+        },
+        "cacheKey": "e8558d864193ce326867ae687f18de46c2429d8cbcaeecf473e93c932337fc9c",
+        "cacheIdentityUnchanged": true,
+        "report": "/private/tmp/nanomusic-scene-visual-corpus-final-12/3304643740/batch1_report.json"
+      },
+      {
+        "sceneId": "3310545673",
+        "status": "pass",
+        "reasons": [],
+        "effectFailuresBefore": 0,
+        "effectFailuresAfter": 0,
+        "remainingEffectFailures": [],
+        "repeat": {
+          "repeatability": "exact-match",
+          "pass": true,
+          "comparison": "final-composite-pixels",
+          "changedPixels": 0,
+          "meanChannelDelta": 0,
+          "maxChannelDelta": 0,
+          "pngHash": "exact-match"
+        },
+        "gpuMemory": {
+          "sceneOutputSlots": 2,
+          "sceneOutputEstimatedMiB": 15.8,
+          "graphRenderScale": 0.294,
+          "pooledMiB": 190.3,
+          "peakPooledMiB": 190.3,
+          "poolBudgetMiB": 256,
+          "contextLost": false
+        },
+        "cacheKey": "019db06a54f50c18a009796e1b476c1baa3e1a809735792299a06949179432c2",
+        "cacheIdentityUnchanged": true,
+        "report": "/private/tmp/nanomusic-scene-visual-corpus-final-12/3310545673/batch1_report.json"
+      },
+      {
+        "sceneId": "3340707146",
+        "status": "bounded-degradation",
+        "reasons": [
+          "unresolved-diagnostics:30"
+        ],
+        "effectFailuresBefore": 0,
+        "effectFailuresAfter": 0,
+        "remainingEffectFailures": [],
+        "repeat": {
+          "repeatability": "exact-match",
+          "pass": true,
+          "comparison": "final-composite-pixels",
+          "changedPixels": 0,
+          "meanChannelDelta": 0,
+          "maxChannelDelta": 0,
+          "pngHash": "exact-match"
+        },
+        "gpuMemory": {
+          "sceneOutputSlots": 2,
+          "sceneOutputEstimatedMiB": 14.1,
+          "graphRenderScale": 0.333,
+          "pooledMiB": 256,
+          "peakPooledMiB": 256,
+          "poolBudgetMiB": 256,
+          "contextLost": false
+        },
+        "cacheKey": "762a3d494d010f6c205a2224dc06270a964461b413882a592d27bf1cdabccd12",
+        "cacheIdentityUnchanged": true,
+        "report": "/private/tmp/nanomusic-scene-visual-corpus-final-12/3340707146/batch1_report.json"
+      },
+      {
+        "sceneId": "3351179520",
+        "status": "bounded-degradation",
+        "reasons": [
+          "unsupported-passes:1",
+          "unresolved-diagnostics:24"
+        ],
+        "effectFailuresBefore": 0,
+        "effectFailuresAfter": 0,
+        "remainingEffectFailures": [],
+        "repeat": {
+          "repeatability": "exact-match",
+          "pass": true,
+          "comparison": "final-composite-pixels",
+          "changedPixels": 0,
+          "meanChannelDelta": 0,
+          "maxChannelDelta": 0,
+          "pngHash": "exact-match"
+        },
+        "gpuMemory": {
+          "sceneOutputSlots": 3,
+          "sceneOutputEstimatedMiB": 42.2,
+          "graphRenderScale": 0.5,
+          "pooledMiB": 255.7,
+          "peakPooledMiB": 255.7,
+          "poolBudgetMiB": 256,
+          "contextLost": false
+        },
+        "cacheKey": "8ab48b8d2504d4c9e6d9eda943dc45f1838a71db908fadc176cd7727ce1b6937",
+        "cacheIdentityUnchanged": true,
+        "report": "/private/tmp/nanomusic-scene-visual-corpus-final-12/3351179520/batch1_report.json"
+      },
+      {
+        "sceneId": "3359032591",
+        "status": "bounded-degradation",
+        "reasons": [
+          "effect-failures:1",
+          "resource-failures:1",
+          "unimplemented-kinds:1",
+          "unresolved-diagnostics:24",
+          "critical-coverage:0.989"
+        ],
+        "effectFailuresBefore": 1,
+        "effectFailuresAfter": 1,
+        "remainingEffectFailures": [
+          {
+            "effectKey": "456:0",
+            "passId": "pass:456:effect:0:0:0",
+            "kind": "wpe-shader",
+            "error": "sampler-missing:g_Texture1",
+            "sampler": "g_Texture1",
+            "effect": "effects/workshop/3219510589/blendgradient/effect.json",
+            "shaderPaths": {
+              "vertex": "shaders/workshop/3219510589/effects/blendgradient.vert",
+              "fragment": "shaders/workshop/3219510589/effects/blendgradient.frag"
+            },
+            "fallback": "passthrough"
+          }
+        ],
+        "repeat": {
+          "repeatability": "exact-match",
+          "pass": true,
+          "comparison": "final-composite-pixels",
+          "changedPixels": 0,
+          "meanChannelDelta": 0,
+          "maxChannelDelta": 0,
+          "pngHash": "exact-match"
+        },
+        "gpuMemory": {
+          "sceneOutputSlots": 3,
+          "sceneOutputEstimatedMiB": 21.1,
+          "graphRenderScale": 0.333,
+          "pooledMiB": 242.3,
+          "peakPooledMiB": 242.3,
+          "poolBudgetMiB": 256,
+          "contextLost": false
+        },
+        "cacheKey": "e21b9c23ca62ffcdc44974f5b7b636a80bda3d7a39786d7a04b41469ae69903a",
+        "cacheIdentityUnchanged": true,
+        "report": "/private/tmp/nanomusic-scene-visual-corpus-final-12/3359032591/batch1_report.json"
+      },
+      {
+        "sceneId": "3403771915",
+        "status": "bounded-degradation",
+        "reasons": [
+          "unresolved-diagnostics:3"
+        ],
+        "effectFailuresBefore": 0,
+        "effectFailuresAfter": 0,
+        "remainingEffectFailures": [],
+        "repeat": {
+          "repeatability": "exact-match",
+          "pass": true,
+          "comparison": "final-composite-pixels",
+          "changedPixels": 0,
+          "meanChannelDelta": 0,
+          "maxChannelDelta": 0,
+          "pngHash": "exact-match"
+        },
+        "gpuMemory": {
+          "sceneOutputSlots": 3,
+          "sceneOutputEstimatedMiB": 23.7,
+          "graphRenderScale": 0.176,
+          "pooledMiB": 256,
+          "peakPooledMiB": 256,
+          "poolBudgetMiB": 256,
+          "contextLost": false
+        },
+        "cacheKey": "5509c1b02fd83f90b8864a3becffe7396ef1bfff074b878433e304f301920717",
+        "cacheIdentityUnchanged": true,
+        "report": "/private/tmp/nanomusic-scene-visual-corpus-final-12/3403771915/batch1_report.json"
+      },
+      {
+        "sceneId": "3437487219",
+        "status": "unsupported",
+        "reasons": [
+          "visual-health:flat-color",
+          "unsupported-passes:3",
+          "unresolved-diagnostics:12"
+        ],
+        "effectFailuresBefore": 0,
+        "effectFailuresAfter": 0,
+        "remainingEffectFailures": [],
+        "repeat": {
+          "repeatability": "exact-match",
+          "pass": true,
+          "comparison": "final-composite-pixels",
+          "changedPixels": 0,
+          "meanChannelDelta": 0,
+          "maxChannelDelta": 0,
+          "pngHash": "exact-match"
+        },
+        "gpuMemory": {
+          "sceneOutputSlots": 3,
+          "sceneOutputEstimatedMiB": 21.1,
+          "graphRenderScale": 0.167,
+          "pooledMiB": 255.6,
+          "peakPooledMiB": 255.6,
+          "poolBudgetMiB": 256,
+          "contextLost": false
+        },
+        "cacheKey": "ff66eb39618d3b2117f3bb2868b33e20499f07e5789f3e8776cc3a01780a2047",
+        "cacheIdentityUnchanged": true,
+        "report": "/private/tmp/nanomusic-scene-visual-corpus-final-12/3437487219/batch1_report.json"
+      },
+      {
+        "sceneId": "3440777586",
+        "status": "bounded-degradation",
+        "reasons": [
+          "effect-failures:1",
+          "unimplemented-kinds:1",
+          "unresolved-diagnostics:10",
+          "critical-coverage:0.986"
+        ],
+        "effectFailuresBefore": 1,
+        "effectFailuresAfter": 1,
+        "remainingEffectFailures": [
+          {
+            "effectKey": "26:9",
+            "passId": "pass:26:effect:9:0:0",
+            "kind": "wpe-shader",
+            "error": "sampler-missing:g_Texture3",
+            "sampler": "g_Texture3",
+            "effect": "effects/shimmer/effect.json",
+            "shaderPaths": {
+              "vertex": "shaders/effects/shimmer.vert",
+              "fragment": "shaders/effects/shimmer.frag"
+            },
+            "fallback": "passthrough"
+          }
+        ],
+        "repeat": {
+          "repeatability": "exact-match",
+          "pass": true,
+          "comparison": "final-composite-pixels",
+          "changedPixels": 0,
+          "meanChannelDelta": 0,
+          "maxChannelDelta": 0,
+          "pngHash": "exact-match"
+        },
+        "gpuMemory": {
+          "sceneOutputSlots": 2,
+          "sceneOutputEstimatedMiB": 14.1,
+          "graphRenderScale": 0.333,
+          "pooledMiB": 249.4,
+          "peakPooledMiB": 249.4,
+          "poolBudgetMiB": 256,
+          "contextLost": false
+        },
+        "cacheKey": "7132797d0a478a1768c6045bb7864d7bf5333281be56432afb1dcf163ac435f3",
+        "cacheIdentityUnchanged": true,
+        "report": "/private/tmp/nanomusic-scene-visual-corpus-final-12/3440777586/batch1_report.json"
+      },
+      {
+        "sceneId": "3457659064",
+        "status": "bounded-degradation",
+        "reasons": [
+          "effect-failures:3",
+          "unimplemented-kinds:1",
+          "unresolved-diagnostics:46",
+          "critical-coverage:0.989"
+        ],
+        "effectFailuresBefore": 3,
+        "effectFailuresAfter": 3,
+        "remainingEffectFailures": [
+          {
+            "effectKey": "16895:0",
+            "passId": "pass:16895:effect:0:0:0",
+            "kind": "wpe-shader",
+            "error": "sampler-missing:g_Texture1",
+            "sampler": "g_Texture1",
+            "effect": "effects/workshop/3219510589/blendgradient/effect.json",
+            "shaderPaths": {
+              "vertex": "shaders/workshop/3219510589/effects/blendgradient.vert",
+              "fragment": "shaders/workshop/3219510589/effects/blendgradient.frag"
+            },
+            "fallback": "passthrough"
+          },
+          {
+            "effectKey": "505:1",
+            "passId": "pass:505:effect:1:0:0",
+            "kind": "wpe-shader",
+            "error": "sampler-missing:g_Texture3",
+            "sampler": "g_Texture3",
+            "effect": "effects/shimmer/effect.json",
+            "shaderPaths": {
+              "vertex": "shaders/effects/shimmer.vert",
+              "fragment": "shaders/effects/shimmer.frag"
+            },
+            "fallback": "passthrough"
+          },
+          {
+            "effectKey": "24:8",
+            "passId": "pass:24:effect:8:0:0",
+            "kind": "wpe-shader",
+            "error": "sampler-missing:g_Texture3",
+            "sampler": "g_Texture3",
+            "effect": "effects/shimmer/effect.json",
+            "shaderPaths": {
+              "vertex": "shaders/effects/shimmer.vert",
+              "fragment": "shaders/effects/shimmer.frag"
+            },
+            "fallback": "passthrough"
+          }
+        ],
+        "repeat": {
+          "repeatability": "exact-match",
+          "pass": true,
+          "comparison": "final-composite-pixels",
+          "changedPixels": 0,
+          "meanChannelDelta": 0,
+          "maxChannelDelta": 0,
+          "pngHash": "exact-match"
+        },
+        "gpuMemory": {
+          "sceneOutputSlots": 3,
+          "sceneOutputEstimatedMiB": 21.1,
+          "graphRenderScale": 0.333,
+          "pooledMiB": 254.8,
+          "peakPooledMiB": 254.8,
+          "poolBudgetMiB": 256,
+          "contextLost": false
+        },
+        "cacheKey": "efc5e30a1438bab9ed9b113645da0567639b483d1620bf794c5931aeb4430ec5",
+        "cacheIdentityUnchanged": true,
+        "report": "/private/tmp/nanomusic-scene-visual-corpus-final-12/3457659064/batch1_report.json"
+      },
+      {
+        "sceneId": "3457847349",
+        "status": "bounded-degradation",
+        "reasons": [
+          "effect-failures:1",
+          "unsupported-passes:7",
+          "unimplemented-kinds:1",
+          "unresolved-diagnostics:63",
+          "critical-coverage:0.996"
+        ],
+        "effectFailuresBefore": 1,
+        "effectFailuresAfter": 1,
+        "remainingEffectFailures": [
+          {
+            "effectKey": "451:0",
+            "passId": "pass:451:effect:0:0:0",
+            "kind": "wpe-shader",
+            "error": "sampler-missing:g_Texture1",
+            "sampler": "g_Texture1",
+            "effect": "effects/workshop/3219510589/blendgradient/effect.json",
+            "shaderPaths": {
+              "vertex": "shaders/workshop/3219510589/effects/blendgradient.vert",
+              "fragment": "shaders/workshop/3219510589/effects/blendgradient.frag"
+            },
+            "fallback": "passthrough"
+          }
+        ],
+        "repeat": {
+          "repeatability": "exact-match",
+          "pass": true,
+          "comparison": "final-composite-pixels",
+          "changedPixels": 0,
+          "meanChannelDelta": 0,
+          "maxChannelDelta": 0,
+          "pngHash": "exact-match"
+        },
+        "gpuMemory": {
+          "sceneOutputSlots": 2,
+          "sceneOutputEstimatedMiB": 14.1,
+          "graphRenderScale": 0.333,
+          "pooledMiB": 256,
+          "peakPooledMiB": 256,
+          "poolBudgetMiB": 256,
+          "contextLost": false
+        },
+        "cacheKey": "cb770d39914984e560a503bbe891b5cc9cfb7cd3c505ad44308d7bf09a0864b2",
+        "cacheIdentityUnchanged": true,
+        "report": "/private/tmp/nanomusic-scene-visual-corpus-final-12/3457847349/batch1_report.json"
+      },
+      {
+        "sceneId": "3463692991",
+        "status": "bounded-degradation",
+        "reasons": [
+          "unresolved-diagnostics:5"
+        ],
+        "effectFailuresBefore": 0,
+        "effectFailuresAfter": 0,
+        "remainingEffectFailures": [],
+        "repeat": {
+          "repeatability": "exact-match",
+          "pass": true,
+          "comparison": "final-composite-pixels",
+          "changedPixels": 0,
+          "meanChannelDelta": 0,
+          "maxChannelDelta": 0,
+          "pngHash": "exact-match"
+        },
+        "gpuMemory": {
+          "sceneOutputSlots": 3,
+          "sceneOutputEstimatedMiB": 42.2,
+          "graphRenderScale": 0.5,
+          "pooledMiB": 255.9,
+          "peakPooledMiB": 255.9,
+          "poolBudgetMiB": 256,
+          "contextLost": false
+        },
+        "cacheKey": "6441c7876bb9719d505392f118461a469e372ddc676311011008f1375aa17be7",
+        "cacheIdentityUnchanged": true,
+        "report": "/private/tmp/nanomusic-scene-visual-corpus-final-12/3463692991/batch1_report.json"
+      },
+      {
+        "sceneId": "3471294034",
+        "status": "unsupported",
+        "reasons": [
+          "visual-health:empty-black",
+          "unresolved-diagnostics:92",
+          "critical-coverage:0.814"
+        ],
+        "effectFailuresBefore": 0,
+        "effectFailuresAfter": 0,
+        "remainingEffectFailures": [],
+        "repeat": {
+          "repeatability": "exact-match",
+          "pass": true,
+          "comparison": "final-composite-pixels",
+          "changedPixels": 0,
+          "meanChannelDelta": 0,
+          "maxChannelDelta": 0,
+          "pngHash": "exact-match"
+        },
+        "gpuMemory": {
+          "sceneOutputSlots": 2,
+          "sceneOutputEstimatedMiB": 14.1,
+          "graphRenderScale": 0.5,
+          "pooledMiB": 256,
+          "peakPooledMiB": 256,
+          "poolBudgetMiB": 256,
+          "contextLost": false
+        },
+        "cacheKey": "c6e7e717a109f72bfcd4dd25578d043a208d23b47d9ec7b6f31e395dea54f32d",
+        "cacheIdentityUnchanged": true,
+        "report": "/private/tmp/nanomusic-scene-visual-corpus-final-12/3471294034/batch1_report.json"
+      },
+      {
+        "sceneId": "3476707151",
+        "status": "bounded-degradation",
+        "reasons": [
+          "unresolved-diagnostics:34"
+        ],
+        "effectFailuresBefore": 0,
+        "effectFailuresAfter": 0,
+        "remainingEffectFailures": [],
+        "repeat": {
+          "repeatability": "exact-match",
+          "pass": true,
+          "comparison": "final-composite-pixels",
+          "changedPixels": 0,
+          "meanChannelDelta": 0,
+          "maxChannelDelta": 0,
+          "pngHash": "exact-match"
+        },
+        "gpuMemory": {
+          "sceneOutputSlots": 2,
+          "sceneOutputEstimatedMiB": 14.1,
+          "graphRenderScale": 0.333,
+          "pooledMiB": 253.1,
+          "peakPooledMiB": 253.1,
+          "poolBudgetMiB": 256,
+          "contextLost": false
+        },
+        "cacheKey": "a6020a8307d0a0d44c5da03d0c0f016a3642c6d3beeffb05a471b77953eeb9f4",
+        "cacheIdentityUnchanged": true,
+        "report": "/private/tmp/nanomusic-scene-visual-corpus-final-12/3476707151/batch1_report.json"
+      },
+      {
+        "sceneId": "3476868923",
+        "status": "bounded-degradation",
+        "reasons": [
+          "effect-failures:7",
+          "unimplemented-kinds:1",
+          "unresolved-diagnostics:11",
+          "critical-coverage:0.985"
+        ],
+        "effectFailuresBefore": 7,
+        "effectFailuresAfter": 7,
+        "remainingEffectFailures": [
+          {
+            "effectKey": "2829:0",
+            "passId": "pass:2829:effect:0:0:0",
+            "kind": "wpe-shader",
+            "error": "sampler-missing:g_Texture3",
+            "sampler": "g_Texture3",
+            "effect": "effects/shimmer/effect.json",
+            "shaderPaths": {
+              "vertex": "shaders/effects/shimmer.vert",
+              "fragment": "shaders/effects/shimmer.frag"
+            },
+            "fallback": "passthrough"
+          },
+          {
+            "effectKey": "349:0",
+            "passId": "pass:349:effect:0:0:0",
+            "kind": "wpe-shader",
+            "error": "sampler-missing:g_Texture3",
+            "sampler": "g_Texture3",
+            "effect": "effects/shimmer/effect.json",
+            "shaderPaths": {
+              "vertex": "shaders/effects/shimmer.vert",
+              "fragment": "shaders/effects/shimmer.frag"
+            },
+            "fallback": "passthrough"
+          },
+          {
+            "effectKey": "418:0",
+            "passId": "pass:418:effect:0:0:0",
+            "kind": "wpe-shader",
+            "error": "sampler-missing:g_Texture3",
+            "sampler": "g_Texture3",
+            "effect": "effects/shimmer/effect.json",
+            "shaderPaths": {
+              "vertex": "shaders/effects/shimmer.vert",
+              "fragment": "shaders/effects/shimmer.frag"
+            },
+            "fallback": "passthrough"
+          },
+          {
+            "effectKey": "434:0",
+            "passId": "pass:434:effect:0:0:0",
+            "kind": "wpe-shader",
+            "error": "sampler-missing:g_Texture3",
+            "sampler": "g_Texture3",
+            "effect": "effects/shimmer/effect.json",
+            "shaderPaths": {
+              "vertex": "shaders/effects/shimmer.vert",
+              "fragment": "shaders/effects/shimmer.frag"
+            },
+            "fallback": "passthrough"
+          },
+          {
+            "effectKey": "105:4",
+            "passId": "pass:105:effect:4:0:0",
+            "kind": "wpe-shader",
+            "error": "sampler-missing:g_Texture3",
+            "sampler": "g_Texture3",
+            "effect": "effects/shimmer/effect.json",
+            "shaderPaths": {
+              "vertex": "shaders/effects/shimmer.vert",
+              "fragment": "shaders/effects/shimmer.frag"
+            },
+            "fallback": "passthrough"
+          },
+          {
+            "effectKey": "457:4",
+            "passId": "pass:457:effect:4:0:0",
+            "kind": "wpe-shader",
+            "error": "sampler-missing:g_Texture3",
+            "sampler": "g_Texture3",
+            "effect": "effects/shimmer/effect.json",
+            "shaderPaths": {
+              "vertex": "shaders/effects/shimmer.vert",
+              "fragment": "shaders/effects/shimmer.frag"
+            },
+            "fallback": "passthrough"
+          },
+          {
+            "effectKey": "720:1",
+            "passId": "pass:720:effect:1:0:0",
+            "kind": "wpe-shader",
+            "error": "sampler-missing:g_Texture3",
+            "sampler": "g_Texture3",
+            "property": "backgroundTexture",
+            "effect": "effects/workshop/2800594362/clipping_mask/effect.json",
+            "shaderPaths": {
+              "vertex": "shaders/workshop/2800594362/effects/clipping_mask.vert",
+              "fragment": "shaders/workshop/2800594362/effects/clipping_mask.frag"
+            },
+            "fallback": "passthrough"
+          }
+        ],
+        "repeat": {
+          "repeatability": "exact-match",
+          "pass": true,
+          "comparison": "final-composite-pixels",
+          "changedPixels": 0,
+          "meanChannelDelta": 0,
+          "maxChannelDelta": 0,
+          "pngHash": "exact-match"
+        },
+        "gpuMemory": {
+          "sceneOutputSlots": 4,
+          "sceneOutputEstimatedMiB": 28.1,
+          "graphRenderScale": 0.5,
+          "pooledMiB": 256,
+          "peakPooledMiB": 256,
+          "poolBudgetMiB": 256,
+          "contextLost": false
+        },
+        "cacheKey": "21363ef9b96ff144e31a3292e46fcd776acc60f10c831f0e9b6ddb7e37ac90de",
+        "cacheIdentityUnchanged": true,
+        "report": "/private/tmp/nanomusic-scene-visual-corpus-final-12/3476868923/batch1_report.json"
+      },
+      {
+        "sceneId": "3480280808",
+        "status": "pass",
+        "reasons": [],
+        "effectFailuresBefore": 0,
+        "effectFailuresAfter": 0,
+        "remainingEffectFailures": [],
+        "repeat": {
+          "repeatability": "exact-match",
+          "pass": true,
+          "comparison": "final-composite-pixels",
+          "changedPixels": 0,
+          "meanChannelDelta": 0,
+          "maxChannelDelta": 0,
+          "pngHash": "exact-match"
+        },
+        "gpuMemory": {
+          "sceneOutputSlots": 2,
+          "sceneOutputEstimatedMiB": 14.1,
+          "graphRenderScale": 0.333,
+          "pooledMiB": 253.1,
+          "peakPooledMiB": 253.1,
+          "poolBudgetMiB": 256,
+          "contextLost": false
+        },
+        "cacheKey": "90ea76ad8c4c7c1756ca5235fdc7f4a179e78f56b690597100262ad7e438ffc5",
+        "cacheIdentityUnchanged": true,
+        "report": "/private/tmp/nanomusic-scene-visual-corpus-final-12/3480280808/batch1_report.json"
+      },
+      {
+        "sceneId": "3480481965",
+        "status": "bounded-degradation",
+        "reasons": [
+          "unresolved-diagnostics:8"
+        ],
+        "effectFailuresBefore": 0,
+        "effectFailuresAfter": 0,
+        "remainingEffectFailures": [],
+        "repeat": {
+          "repeatability": "exact-match",
+          "pass": true,
+          "comparison": "final-composite-pixels",
+          "changedPixels": 0,
+          "meanChannelDelta": 0,
+          "maxChannelDelta": 0,
+          "pngHash": "exact-match"
+        },
+        "gpuMemory": {
+          "sceneOutputSlots": 2,
+          "sceneOutputEstimatedMiB": 18.8,
+          "graphRenderScale": 0.333,
+          "pooledMiB": 229.1,
+          "peakPooledMiB": 238.5,
+          "poolBudgetMiB": 256,
+          "contextLost": false
+        },
+        "cacheKey": "452a45164ffc3c3c52581367f678a5a9ff87726035a2ddf86861b3062346afcb",
+        "cacheIdentityUnchanged": true,
+        "report": "/private/tmp/nanomusic-scene-visual-corpus-final-12/3480481965/batch1_report.json"
+      },
+      {
+        "sceneId": "3482520234",
+        "status": "bounded-degradation",
+        "reasons": [
+          "effect-failures:2",
+          "unsupported-passes:4",
+          "unimplemented-kinds:1",
+          "unresolved-diagnostics:13",
+          "critical-coverage:0.986"
+        ],
+        "effectFailuresBefore": 2,
+        "effectFailuresAfter": 2,
+        "remainingEffectFailures": [
+          {
+            "effectKey": "16:1",
+            "passId": "pass:16:effect:1:0:0",
+            "kind": "water-flow",
+            "error": "sampler-missing:g_Texture2",
+            "sampler": "g_Texture2",
+            "effect": "effects/waterflow/effect.json",
+            "shaderPaths": {
+              "vertex": "shaders/effects/waterflow.vert",
+              "fragment": "shaders/effects/waterflow.frag"
+            },
+            "fallback": "passthrough"
+          },
+          {
+            "effectKey": "32:1",
+            "passId": "pass:32:effect:1:0:0",
+            "kind": "water-flow",
+            "error": "sampler-missing:g_Texture2",
+            "sampler": "g_Texture2",
+            "effect": "effects/waterflow/effect.json",
+            "shaderPaths": {
+              "vertex": "shaders/effects/waterflow.vert",
+              "fragment": "shaders/effects/waterflow.frag"
+            },
+            "fallback": "passthrough"
+          }
+        ],
+        "repeat": {
+          "repeatability": "exact-match",
+          "pass": true,
+          "comparison": "final-composite-pixels",
+          "changedPixels": 0,
+          "meanChannelDelta": 0,
+          "maxChannelDelta": 0,
+          "pngHash": "exact-match"
+        },
+        "gpuMemory": {
+          "sceneOutputSlots": 2,
+          "sceneOutputEstimatedMiB": 14.1,
+          "graphRenderScale": 0.333,
+          "pooledMiB": 255.4,
+          "peakPooledMiB": 255.4,
+          "poolBudgetMiB": 256,
+          "contextLost": false
+        },
+        "cacheKey": "b4d5f0f2c3a68b455a9395dfeb32b9046ba371ea18528f7e9c49c9be12134cd6",
+        "cacheIdentityUnchanged": true,
+        "report": "/private/tmp/nanomusic-scene-visual-corpus-final-12/3482520234/batch1_report.json"
+      },
+      {
+        "sceneId": "3484360173",
+        "status": "bounded-degradation",
+        "reasons": [
+          "unsupported-passes:1",
+          "unresolved-diagnostics:14"
+        ],
+        "effectFailuresBefore": 0,
+        "effectFailuresAfter": 0,
+        "remainingEffectFailures": [],
+        "repeat": {
+          "repeatability": "exact-match",
+          "pass": true,
+          "comparison": "final-composite-pixels",
+          "changedPixels": 0,
+          "meanChannelDelta": 0,
+          "maxChannelDelta": 0,
+          "pngHash": "exact-match"
+        },
+        "gpuMemory": {
+          "sceneOutputSlots": 3,
+          "sceneOutputEstimatedMiB": 21.1,
+          "graphRenderScale": 0.333,
+          "pooledMiB": 254.3,
+          "peakPooledMiB": 254.3,
+          "poolBudgetMiB": 256,
+          "contextLost": false
+        },
+        "cacheKey": "12a8d6e872e100c0ca7896d8d3cff9bf7e55b845a7e7d97ed1a7799dffbcf057",
+        "cacheIdentityUnchanged": true,
+        "report": "/private/tmp/nanomusic-scene-visual-corpus-final-12/3484360173/batch1_report.json"
+      },
+      {
+        "sceneId": "3493992395",
+        "status": "bounded-degradation",
+        "reasons": [
+          "unresolved-diagnostics:13"
+        ],
+        "effectFailuresBefore": 0,
+        "effectFailuresAfter": 0,
+        "remainingEffectFailures": [],
+        "repeat": {
+          "repeatability": "exact-match",
+          "pass": true,
+          "comparison": "final-composite-pixels",
+          "changedPixels": 0,
+          "meanChannelDelta": 0,
+          "maxChannelDelta": 0,
+          "pngHash": "exact-match"
+        },
+        "gpuMemory": {
+          "sceneOutputSlots": 3,
+          "sceneOutputEstimatedMiB": 21.1,
+          "graphRenderScale": 0.5,
+          "pooledMiB": 255.6,
+          "peakPooledMiB": 255.6,
+          "poolBudgetMiB": 256,
+          "contextLost": false
+        },
+        "cacheKey": "3567fd497fd1dda307114ca03d5795faf9f2d573e558b0880c9999c0224d7217",
+        "cacheIdentityUnchanged": true,
+        "report": "/private/tmp/nanomusic-scene-visual-corpus-final-12/3493992395/batch1_report.json"
+      },
+      {
+        "sceneId": "3509243656",
+        "status": "unsupported",
+        "reasons": [
+          "visual-health:empty-black",
+          "unsupported-passes:1",
+          "unresolved-diagnostics:61"
+        ],
+        "effectFailuresBefore": 0,
+        "effectFailuresAfter": 0,
+        "remainingEffectFailures": [],
+        "repeat": {
+          "repeatability": "exact-match",
+          "pass": true,
+          "comparison": "final-composite-pixels",
+          "changedPixels": 0,
+          "meanChannelDelta": 0,
+          "maxChannelDelta": 0,
+          "pngHash": "exact-match"
+        },
+        "gpuMemory": {
+          "sceneOutputSlots": 3,
+          "sceneOutputEstimatedMiB": 21.1,
+          "graphRenderScale": 0.667,
+          "pooledMiB": 152.8,
+          "peakPooledMiB": 159.8,
+          "poolBudgetMiB": 256,
+          "contextLost": false
+        },
+        "cacheKey": "5a721ed56e90681e22fb1a82eb9688d8cb45a0ff6656aa228d75b6b263a8c568",
+        "cacheIdentityUnchanged": true,
+        "report": "/private/tmp/nanomusic-scene-visual-corpus-final-12/3509243656/batch1_report.json"
+      },
+      {
+        "sceneId": "3509806978",
+        "status": "bounded-degradation",
+        "reasons": [
+          "effect-failures:1",
+          "unimplemented-kinds:1",
+          "unresolved-diagnostics:33",
+          "critical-coverage:0.995"
+        ],
+        "effectFailuresBefore": 1,
+        "effectFailuresAfter": 1,
+        "remainingEffectFailures": [
+          {
+            "effectKey": "122:1",
+            "passId": "pass:122:effect:1:0:0",
+            "kind": "wpe-shader",
+            "error": "sampler-missing:g_Texture1",
+            "sampler": "g_Texture1",
+            "effect": "effects/depthparallax/effect.json",
+            "shaderPaths": {
+              "vertex": "shaders/effects/depthparallax.vert",
+              "fragment": "shaders/effects/depthparallax.frag"
+            },
+            "fallback": "passthrough"
+          }
+        ],
+        "repeat": {
+          "repeatability": "exact-match",
+          "pass": true,
+          "comparison": "final-composite-pixels",
+          "changedPixels": 0,
+          "meanChannelDelta": 0,
+          "maxChannelDelta": 0,
+          "pngHash": "exact-match"
+        },
+        "gpuMemory": {
+          "sceneOutputSlots": 2,
+          "sceneOutputEstimatedMiB": 28.1,
+          "graphRenderScale": 0.333,
+          "pooledMiB": 256,
+          "peakPooledMiB": 256,
+          "poolBudgetMiB": 256,
+          "contextLost": false
+        },
+        "cacheKey": "8c0fbb420633ea1b6994f62c48be7a1a6bd00fba01bfd5686f435346b06c5449",
+        "cacheIdentityUnchanged": true,
+        "report": "/private/tmp/nanomusic-scene-visual-corpus-final-12/3509806978/batch1_report.json"
+      },
+      {
+        "sceneId": "3566880847",
+        "status": "bounded-degradation",
+        "reasons": [
+          "unresolved-diagnostics:7"
+        ],
+        "effectFailuresBefore": 0,
+        "effectFailuresAfter": 0,
+        "remainingEffectFailures": [],
+        "repeat": {
+          "repeatability": "exact-match",
+          "pass": true,
+          "comparison": "final-composite-pixels",
+          "changedPixels": 0,
+          "meanChannelDelta": 0,
+          "maxChannelDelta": 0,
+          "pngHash": "exact-match"
+        },
+        "gpuMemory": {
+          "sceneOutputSlots": 3,
+          "sceneOutputEstimatedMiB": 21.1,
+          "graphRenderScale": 0.333,
+          "pooledMiB": 205.7,
+          "peakPooledMiB": 212.7,
+          "poolBudgetMiB": 256,
+          "contextLost": false
+        },
+        "cacheKey": "b26fa41a40797c9ea967766781a9127db3e4bfb57d15a9cf626aeb81063ff27b",
+        "cacheIdentityUnchanged": true,
+        "report": "/private/tmp/nanomusic-scene-visual-corpus-final-12/3566880847/batch1_report.json"
+      },
+      {
+        "sceneId": "3581882134",
+        "status": "bounded-degradation",
+        "reasons": [
+          "unresolved-diagnostics:28"
+        ],
+        "effectFailuresBefore": 0,
+        "effectFailuresAfter": 0,
+        "remainingEffectFailures": [],
+        "repeat": {
+          "repeatability": "exact-match",
+          "pass": true,
+          "comparison": "final-composite-pixels",
+          "changedPixels": 0,
+          "meanChannelDelta": 0,
+          "maxChannelDelta": 0,
+          "pngHash": "exact-match"
+        },
+        "gpuMemory": {
+          "sceneOutputSlots": 2,
+          "sceneOutputEstimatedMiB": 14.1,
+          "graphRenderScale": 0.333,
+          "pooledMiB": 255.3,
+          "peakPooledMiB": 255.3,
+          "poolBudgetMiB": 256,
+          "contextLost": false
+        },
+        "cacheKey": "da7ff8772216f470ecaf243985eed66edd8535fe0d46aba74dd0942fa6f6df1d",
+        "cacheIdentityUnchanged": true,
+        "report": "/private/tmp/nanomusic-scene-visual-corpus-final-12/3581882134/batch1_report.json"
+      },
+      {
+        "sceneId": "3602673806",
+        "status": "bounded-degradation",
+        "reasons": [
+          "unresolved-diagnostics:4"
+        ],
+        "effectFailuresBefore": 0,
+        "effectFailuresAfter": 0,
+        "remainingEffectFailures": [],
+        "repeat": {
+          "repeatability": "exact-match",
+          "pass": true,
+          "comparison": "final-composite-pixels",
+          "changedPixels": 0,
+          "meanChannelDelta": 0,
+          "maxChannelDelta": 0,
+          "pngHash": "exact-match"
+        },
+        "gpuMemory": {
+          "sceneOutputSlots": 2,
+          "sceneOutputEstimatedMiB": 14.5,
+          "graphRenderScale": 0.328,
+          "pooledMiB": 256,
+          "peakPooledMiB": 256,
+          "poolBudgetMiB": 256,
+          "contextLost": false
+        },
+        "cacheKey": "5bd7e1549fb7c2632aa0b7c8138fc28e82bde8979a67baa25cd67c9c71318901",
+        "cacheIdentityUnchanged": true,
+        "report": "/private/tmp/nanomusic-scene-visual-corpus-final-12/3602673806/batch1_report.json"
+      },
+      {
+        "sceneId": "3610728777",
+        "status": "bounded-degradation",
+        "reasons": [
+          "effect-failures:1",
+          "unimplemented-kinds:1",
+          "unresolved-diagnostics:9",
+          "critical-coverage:0.995"
+        ],
+        "effectFailuresBefore": 1,
+        "effectFailuresAfter": 1,
+        "remainingEffectFailures": [
+          {
+            "effectKey": "698:1",
+            "passId": "pass:698:effect:1:0:0",
+            "kind": "wpe-shader",
+            "error": "sampler-missing:g_Texture3",
+            "sampler": "g_Texture3",
+            "effect": "effects/shimmer/effect.json",
+            "shaderPaths": {
+              "vertex": "shaders/effects/shimmer.vert",
+              "fragment": "shaders/effects/shimmer.frag"
+            },
+            "fallback": "passthrough"
+          }
+        ],
+        "repeat": {
+          "repeatability": "exact-match",
+          "pass": true,
+          "comparison": "final-composite-pixels",
+          "changedPixels": 0,
+          "meanChannelDelta": 0,
+          "maxChannelDelta": 0,
+          "pngHash": "exact-match"
+        },
+        "gpuMemory": {
+          "sceneOutputSlots": 3,
+          "sceneOutputEstimatedMiB": 21.1,
+          "graphRenderScale": 0.333,
+          "pooledMiB": 256,
+          "peakPooledMiB": 256,
+          "poolBudgetMiB": 256,
+          "contextLost": false
+        },
+        "cacheKey": "0579a1ca4a048cdb6fd773a8e8e8d347e49fb121f50c4593c7a202e336953a2a",
+        "cacheIdentityUnchanged": true,
+        "report": "/private/tmp/nanomusic-scene-visual-corpus-final-12/3610728777/batch1_report.json"
+      },
+      {
+        "sceneId": "3615984066",
+        "status": "bounded-degradation",
+        "reasons": [
+          "effect-failures:4",
+          "unsupported-passes:1",
+          "unimplemented-kinds:1",
+          "unresolved-diagnostics:11",
+          "critical-coverage:0.953"
+        ],
+        "effectFailuresBefore": 4,
+        "effectFailuresAfter": 4,
+        "remainingEffectFailures": [
+          {
+            "effectKey": "161:0",
+            "passId": "pass:161:effect:0:0:0",
+            "kind": "wpe-shader",
+            "error": "sampler-missing:g_Texture2",
+            "sampler": "g_Texture2",
+            "effect": "effects/workshop/3468454002/watercaustics/effect.json",
+            "shaderPaths": {
+              "vertex": "shaders/workshop/3468454002/effects/caustics.vert",
+              "fragment": "shaders/workshop/3468454002/effects/caustics.frag"
+            },
+            "fallback": "passthrough"
+          },
+          {
+            "effectKey": "170:0",
+            "passId": "pass:170:effect:0:0:0",
+            "kind": "wpe-shader",
+            "error": "sampler-missing:g_Texture2",
+            "sampler": "g_Texture2",
+            "effect": "effects/workshop/3468454002/watercaustics/effect.json",
+            "shaderPaths": {
+              "vertex": "shaders/workshop/3468454002/effects/caustics.vert",
+              "fragment": "shaders/workshop/3468454002/effects/caustics.frag"
+            },
+            "fallback": "passthrough"
+          },
+          {
+            "effectKey": "161:1",
+            "passId": "pass:161:effect:1:0:0",
+            "kind": "wpe-shader",
+            "error": "sampler-missing:g_Texture3",
+            "sampler": "g_Texture3",
+            "effect": "effects/workshop/3468454002/shimmer/effect.json",
+            "shaderPaths": {
+              "vertex": "shaders/workshop/3468454002/effects/shimmer.vert",
+              "fragment": "shaders/workshop/3468454002/effects/shimmer.frag"
+            },
+            "fallback": "passthrough"
+          },
+          {
+            "effectKey": "170:1",
+            "passId": "pass:170:effect:1:0:0",
+            "kind": "wpe-shader",
+            "error": "sampler-missing:g_Texture3",
+            "sampler": "g_Texture3",
+            "effect": "effects/workshop/3468454002/shimmer/effect.json",
+            "shaderPaths": {
+              "vertex": "shaders/workshop/3468454002/effects/shimmer.vert",
+              "fragment": "shaders/workshop/3468454002/effects/shimmer.frag"
+            },
+            "fallback": "passthrough"
+          }
+        ],
+        "repeat": {
+          "repeatability": "exact-match",
+          "pass": true,
+          "comparison": "final-composite-pixels",
+          "changedPixels": 0,
+          "meanChannelDelta": 0,
+          "maxChannelDelta": 0,
+          "pngHash": "exact-match"
+        },
+        "gpuMemory": {
+          "sceneOutputSlots": 3,
+          "sceneOutputEstimatedMiB": 21.1,
+          "graphRenderScale": 0.333,
+          "pooledMiB": 255.5,
+          "peakPooledMiB": 255.5,
+          "poolBudgetMiB": 256,
+          "contextLost": false
+        },
+        "cacheKey": "d5253edef67686ec108d1c3b9586a79fecebe43c1062c5fb9a25aba26b9071eb",
+        "cacheIdentityUnchanged": true,
+        "report": "/private/tmp/nanomusic-scene-visual-corpus-final-12/3615984066/batch1_report.json"
+      },
+      {
+        "sceneId": "3618509271",
+        "status": "bounded-degradation",
+        "reasons": [
+          "unresolved-diagnostics:7"
+        ],
+        "effectFailuresBefore": 0,
+        "effectFailuresAfter": 0,
+        "remainingEffectFailures": [],
+        "repeat": {
+          "repeatability": "exact-match",
+          "pass": true,
+          "comparison": "final-composite-pixels",
+          "changedPixels": 0,
+          "meanChannelDelta": 0,
+          "maxChannelDelta": 0,
+          "pngHash": "exact-match"
+        },
+        "gpuMemory": {
+          "sceneOutputSlots": 3,
+          "sceneOutputEstimatedMiB": 21.1,
+          "graphRenderScale": 0.333,
+          "pooledMiB": 255.9,
+          "peakPooledMiB": 255.9,
+          "poolBudgetMiB": 256,
+          "contextLost": false
+        },
+        "cacheKey": "a0e63d408406b0be1c67216762bff888be31cad0d76109c903735c5ddce1fb1d",
+        "cacheIdentityUnchanged": true,
+        "report": "/private/tmp/nanomusic-scene-visual-corpus-final-12/3618509271/batch1_report.json"
+      },
+      {
+        "sceneId": "3761159935",
+        "status": "bounded-degradation",
+        "reasons": [
+          "unresolved-diagnostics:23"
+        ],
+        "effectFailuresBefore": 0,
+        "effectFailuresAfter": 0,
+        "remainingEffectFailures": [],
+        "repeat": {
+          "repeatability": "exact-match",
+          "pass": true,
+          "comparison": "final-composite-pixels",
+          "changedPixels": 0,
+          "meanChannelDelta": 0,
+          "maxChannelDelta": 0,
+          "pngHash": "exact-match"
+        },
+        "gpuMemory": {
+          "sceneOutputSlots": 3,
+          "sceneOutputEstimatedMiB": 21.1,
+          "graphRenderScale": 0.333,
+          "pooledMiB": 254.6,
+          "peakPooledMiB": 254.6,
+          "poolBudgetMiB": 256,
+          "contextLost": false
+        },
+        "cacheKey": "ee79fdfb09d3cc4ba174196287860323f3bd4d92f0234e538510fa6bf3d97f3a",
+        "cacheIdentityUnchanged": true,
+        "report": "/private/tmp/nanomusic-scene-visual-corpus-final-12/3761159935/batch1_report.json"
+      },
+      {
+        "sceneId": "3766310551",
+        "status": "bounded-degradation",
+        "reasons": [
+          "effect-failures:3",
+          "unimplemented-kinds:1",
+          "unresolved-diagnostics:19",
+          "critical-coverage:0.964"
+        ],
+        "effectFailuresBefore": 4,
+        "effectFailuresAfter": 3,
+        "remainingEffectFailures": [
+          {
+            "effectKey": "17:6",
+            "passId": "pass:17:effect:6:0:0",
+            "kind": "wpe-shader",
+            "error": "sampler-missing:g_Texture2",
+            "sampler": "g_Texture2",
+            "effect": "effects/watercaustics/effect.json",
+            "shaderPaths": {
+              "vertex": "shaders/effects/caustics.vert",
+              "fragment": "shaders/effects/caustics.frag"
+            },
+            "fallback": "passthrough"
+          },
+          {
+            "effectKey": "74:4",
+            "passId": "pass:74:effect:4:0:0",
+            "kind": "wpe-shader",
+            "error": "sampler-missing:g_Texture3",
+            "sampler": "g_Texture3",
+            "effect": "effects/shimmer/effect.json",
+            "shaderPaths": {
+              "vertex": "shaders/effects/shimmer.vert",
+              "fragment": "shaders/effects/shimmer.frag"
+            },
+            "fallback": "passthrough"
+          },
+          {
+            "effectKey": "74:5",
+            "passId": "pass:74:effect:5:0:0",
+            "kind": "wpe-shader",
+            "error": "sampler-missing:g_Texture3",
+            "sampler": "g_Texture3",
+            "effect": "effects/shimmer/effect.json",
+            "shaderPaths": {
+              "vertex": "shaders/effects/shimmer.vert",
+              "fragment": "shaders/effects/shimmer.frag"
+            },
+            "fallback": "passthrough"
+          }
+        ],
+        "repeat": {
+          "repeatability": "exact-match",
+          "pass": true,
+          "comparison": "final-composite-pixels",
+          "changedPixels": 0,
+          "meanChannelDelta": 0,
+          "maxChannelDelta": 0,
+          "pngHash": "exact-match"
+        },
+        "gpuMemory": {
+          "sceneOutputSlots": 3,
+          "sceneOutputEstimatedMiB": 21.1,
+          "graphRenderScale": 0.333,
+          "pooledMiB": 255.9,
+          "peakPooledMiB": 255.9,
+          "poolBudgetMiB": 256,
+          "contextLost": false
+        },
+        "cacheKey": "e14e6c98f9a2e3b8c30d881861f6a3dbf31e03281617fae7792eb8d9c24847dc",
+        "cacheIdentityUnchanged": true,
+        "report": "/private/tmp/nanomusic-scene-visual-corpus-final-12/3766310551/batch1_report.json"
+      }
+    ],
+    "codeScope": "Batch 12 complete normal-playback graph; follow-up changes only pause-copy display transfer and Mac music/visual clock separation. Follow-up validated separately by tests, SSR and live UI."
+  },
+  "nativeDiagnostic": {
+    "evidenceStatus": "diagnostic-only; not a controlled Native acceptance",
+    "limitations": [
+      "recorded source package hashes absent",
+      "recorder environment metadata absent",
+      "simulation start and warmup unknown",
+      "pointer/audio/property settings not verified",
+      "current candidate fixed clock differs from recording clock"
+    ],
+    "comparison": "unaltered full 1280x720 RGBA; frame PTS recorded; no resize, crop, phase search or alignment",
+    "results": [
+      {
+        "sceneId": "2645592994",
+        "nativeVideo": "/Users/cevil/output/nanomusic-native-2645592994-controlled-run-01.mp4",
+        "nativeVideoSHA256": "acecf5aa7236c505d765d2cb4b71eca8dc28d27e4b0e901bcfc09a139181344e",
+        "frames": [
+          {
+            "requestedSeconds": 0,
+            "nativePTS": 0.06666666666666667,
+            "nativeSHA256": "bf59c3123c551337d2ad6e66aa4df0cc7ddc09cd4ce4a07b350d62ad235da5bb",
+            "candidateSHA256": "65a6524d280c732137a0101987d62f34e4661949b33cb29be3dc87a4be80b0ee",
+            "metrics": {
+              "alphaAwareMae": 0.024809,
+              "ssim": 0.836857,
+              "edgeSimilarity": 0.989416,
+              "luminanceSimilarity": 0.968271,
+              "alphaCoverageDifference": 2.2e-05,
+              "fidelityScore": 0.921664,
+              "anomalies": [],
+              "regions": []
+            }
+          },
+          {
+            "requestedSeconds": 1,
+            "nativePTS": 1,
+            "nativeSHA256": "991688b50860b983967852c06ecd93f9054f46263d5e6c5d74ee86070b88a953",
+            "candidateSHA256": "f4d5e842f00b4e799e66e1ef4dd8b610ecceff002c4e7aaa554bb4ed774b492d",
+            "metrics": {
+              "alphaAwareMae": 0.021314,
+              "ssim": 0.857442,
+              "edgeSimilarity": 0.989902,
+              "luminanceSimilarity": 0.972836,
+              "alphaCoverageDifference": 2.8e-05,
+              "fidelityScore": 0.931554,
+              "anomalies": [],
+              "regions": []
+            }
+          },
+          {
+            "requestedSeconds": 5,
+            "nativePTS": 5,
+            "nativeSHA256": "955a03ef10163b98f9e32702039884f3452ab981bf634b38e93bd4e851c124a4",
+            "candidateSHA256": "a37105566f0d5313abda842bfb124acdf5111b19bfc4048b8305ecfe73caacaf",
+            "metrics": {
+              "alphaAwareMae": 0.019007,
+              "ssim": 0.872129,
+              "edgeSimilarity": 0.990252,
+              "luminanceSimilarity": 0.975899,
+              "alphaCoverageDifference": 7.8e-05,
+              "fidelityScore": 0.938535,
+              "anomalies": [],
+              "regions": []
+            }
+          },
+          {
+            "requestedSeconds": 10,
+            "nativePTS": 10,
+            "nativeSHA256": "8939ad9a3c624701baa4478aa4aac811762b777c2a186f9510b9d7efdc0aa0a1",
+            "candidateSHA256": "e46e80b9e4574731c4c9637625d6ce85af7ab03e1d4af90611beb9c7256e5f22",
+            "metrics": {
+              "alphaAwareMae": 0.02747,
+              "ssim": 0.828728,
+              "edgeSimilarity": 0.989061,
+              "luminanceSimilarity": 0.964965,
+              "alphaCoverageDifference": 4.4e-05,
+              "fidelityScore": 0.917181,
+              "anomalies": [],
+              "regions": []
+            }
+          }
+        ],
+        "averageFidelity": 0.9272335,
+        "temporal": {
+          "nativeMotionMean": 0.017828,
+          "candidateMotionMean": 0.015583,
+          "temporalSimilarity": 0.87411,
+          "anomalies": []
+        },
+        "nativeDuration": 13.233,
+        "beforeAverageFidelity": 0.9161425
+      },
+      {
+        "sceneId": "2835498461",
+        "nativeVideo": "/Users/cevil/output/nanomusic-native-2835498461-controlled-run-01.mp4",
+        "nativeVideoSHA256": "5626afd894e011ea8c5ea8b564150926b4c5c5e77add6f62b11c5484161622e7",
+        "frames": [
+          {
+            "requestedSeconds": 0,
+            "nativePTS": 0.1,
+            "nativeSHA256": "b2dad3761fad35eca159c7c271ed6d51dc35a9ab9395b2dd0e9c7b0cc2d156ed",
+            "candidateSHA256": "3d3e44b5944ee27108bfc3d53bff11f6358b2a0008509925f1496da4ff630a99",
+            "metrics": {
+              "alphaAwareMae": 0.073728,
+              "ssim": 0.470205,
+              "edgeSimilarity": 0.960549,
+              "luminanceSimilarity": 0.921114,
+              "alphaCoverageDifference": 0,
+              "fidelityScore": 0.749927,
+              "anomalies": [
+                "global-fidelity-below-threshold",
+                "structural-divergence"
+              ],
+              "regions": []
+            }
+          },
+          {
+            "requestedSeconds": 1,
+            "nativePTS": 1,
+            "nativeSHA256": "0b7a9fb5828d3fbfb62f18ba21ccf2199ab854b8b6d6a79c56b36eecbee18fd6",
+            "candidateSHA256": "084a2a1dbbf09f6c77dc3d010eed8ce799c56963e9cd85af9f3ef470db479e06",
+            "metrics": {
+              "alphaAwareMae": 0.072082,
+              "ssim": 0.47389,
+              "edgeSimilarity": 0.96071,
+              "luminanceSimilarity": 0.922821,
+              "alphaCoverageDifference": 0,
+              "fidelityScore": 0.7521,
+              "anomalies": [
+                "global-fidelity-below-threshold",
+                "structural-divergence"
+              ],
+              "regions": []
+            }
+          },
+          {
+            "requestedSeconds": 5,
+            "nativePTS": 5,
+            "nativeSHA256": "bee865df00de0bff241f343ff7d80262b60d8b75587d151b9329340c3d022e34",
+            "candidateSHA256": "c18d7c7e4be892ba33afb45a4506d2207ce69508e0b71fab4e45b53485a87956",
+            "metrics": {
+              "alphaAwareMae": 0.072578,
+              "ssim": 0.459966,
+              "edgeSimilarity": 0.959772,
+              "luminanceSimilarity": 0.921842,
+              "alphaCoverageDifference": 0,
+              "fidelityScore": 0.746073,
+              "anomalies": [
+                "global-fidelity-below-threshold",
+                "structural-divergence"
+              ],
+              "regions": []
+            }
+          },
+          {
+            "requestedSeconds": 10,
+            "nativePTS": 9.95,
+            "nativeSHA256": "423cf58cd65f4a0edea3ee768c92e17720566a4099779f7c25f9787d2af2582a",
+            "candidateSHA256": "c13c436b3871adb967b132944d0565c8ebf51858167d79f904fcd77c7b446ee0",
+            "metrics": {
+              "alphaAwareMae": 0.076051,
+              "ssim": 0.448498,
+              "edgeSimilarity": 0.959448,
+              "luminanceSimilarity": 0.921198,
+              "alphaCoverageDifference": 0,
+              "fidelityScore": 0.740455,
+              "anomalies": [
+                "global-fidelity-below-threshold",
+                "structural-divergence"
+              ],
+              "regions": []
+            }
+          }
+        ],
+        "averageFidelity": 0.74713875,
+        "temporal": {
+          "nativeMotionMean": 0.058637,
+          "candidateMotionMean": 0.028577,
+          "temporalSimilarity": 0.487346,
+          "anomalies": [
+            "temporal-motion-envelope-mismatch"
+          ]
+        },
+        "nativeDuration": 13.25,
+        "beforeAverageFidelity": 0.7471365
+      },
+      {
+        "sceneId": "2910422008",
+        "nativeVideo": "/Users/cevil/output/nanomusic-native-2910422008-controlled-run-01.mp4",
+        "nativeVideoSHA256": "a1162ebf29490c4a8ba22f148a66ac48ad9e0e37e1d84f0f9c76bdf2c90f941d",
+        "frames": [
+          {
+            "requestedSeconds": 0,
+            "nativePTS": 0.06666666666666667,
+            "nativeSHA256": "780d19958fe1f604210f4eb64e14b1803a39f75c8502b0265a1d652fe46d44e6",
+            "candidateSHA256": "7f1117c2c3eaff56cce2de1efe654cbc77dbf79b8cb1729a4cb0375418a02490",
+            "metrics": {
+              "alphaAwareMae": 0.110244,
+              "ssim": 0.734713,
+              "edgeSimilarity": 0.978614,
+              "luminanceSimilarity": 0.849337,
+              "alphaCoverageDifference": 0,
+              "fidelityScore": 0.839447,
+              "anomalies": [
+                "global-fidelity-below-threshold"
+              ],
+              "regions": []
+            }
+          },
+          {
+            "requestedSeconds": 1,
+            "nativePTS": 1,
+            "nativeSHA256": "964ee084e25bda57d149b8cb396a69c904f7ba2cee61ff66be03403cc18dd45f",
+            "candidateSHA256": "fe4199a1984307742b03e43283e1eab9fba15a8b4ab785f15312ffeada48ecda",
+            "metrics": {
+              "alphaAwareMae": 0.111097,
+              "ssim": 0.710697,
+              "edgeSimilarity": 0.977954,
+              "luminanceSimilarity": 0.848251,
+              "alphaCoverageDifference": 0,
+              "fidelityScore": 0.829333,
+              "anomalies": [
+                "global-fidelity-below-threshold"
+              ],
+              "regions": []
+            }
+          },
+          {
+            "requestedSeconds": 5,
+            "nativePTS": 5,
+            "nativeSHA256": "418cc4fd743f10550f8e516d85ab9d89059554dca1d260d948e61097817bf886",
+            "candidateSHA256": "47a257e98f53a34bab03887ccfade0e994601e161b9da3ed40b72c91e91fff3f",
+            "metrics": {
+              "alphaAwareMae": 0.065591,
+              "ssim": 0.73755,
+              "edgeSimilarity": 0.979318,
+              "luminanceSimilarity": 0.913376,
+              "alphaCoverageDifference": 0,
+              "fidelityScore": 0.861492,
+              "anomalies": [],
+              "regions": []
+            }
+          },
+          {
+            "requestedSeconds": 10,
+            "nativePTS": 10,
+            "nativeSHA256": "45c6b2b263de42fb116e8e9979576254fb4f591e7a1b7d9c42b5fadc39621e8c",
+            "candidateSHA256": "a73d20a21aa286a8e832573c97d1028a7fe2cee695acf62630161901b9570e89",
+            "metrics": {
+              "alphaAwareMae": 0.065587,
+              "ssim": 0.736032,
+              "edgeSimilarity": 0.97917,
+              "luminanceSimilarity": 0.913326,
+              "alphaCoverageDifference": 0,
+              "fidelityScore": 0.860849,
+              "anomalies": [],
+              "regions": []
+            }
+          }
+        ],
+        "averageFidelity": 0.84778025,
+        "temporal": {
+          "nativeMotionMean": 0.010732,
+          "candidateMotionMean": 0.033269,
+          "temporalSimilarity": 0.322576,
+          "anomalies": [
+            "temporal-motion-envelope-mismatch"
+          ]
+        },
+        "nativeDuration": 13.316,
+        "beforeAverageFidelity": 0.84746775
+      },
+      {
+        "sceneId": "3014351069",
+        "nativeVideo": "/Users/cevil/output/nanomusic-native-3014351069-controlled-run-01.mp4",
+        "nativeVideoSHA256": "d0bc6ddf03c99ff3521f847c6d65db2f03069960e4a35043d1af9590ef8e8fb6",
+        "frames": [
+          {
+            "requestedSeconds": 0,
+            "nativePTS": 0.06666666666666667,
+            "nativeSHA256": "58565bc3a107813460771251b9a093ffcf04a09432226e57d1ceb8cfdb308751",
+            "candidateSHA256": "88bfcf4807aa11b78ae9ccb022b34cbd4c60c5705f8fa3cb94e9c599072a4b0e",
+            "metrics": {
+              "alphaAwareMae": 0.02416,
+              "ssim": 0.816159,
+              "edgeSimilarity": 0.990043,
+              "luminanceSimilarity": 0.966597,
+              "alphaCoverageDifference": 0,
+              "fidelityScore": 0.913422,
+              "anomalies": [],
+              "regions": []
+            }
+          },
+          {
+            "requestedSeconds": 1,
+            "nativePTS": 1,
+            "nativeSHA256": "e61dfd1f7b19fd36987ce12d970b1e750a3bc790a80b30877725a85041bf840b",
+            "candidateSHA256": "f8f9ee7093ce4eabdc2b39341a18247e2c5d0078818401fddd4cde3b689d78fe",
+            "metrics": {
+              "alphaAwareMae": 0.022883,
+              "ssim": 0.818689,
+              "edgeSimilarity": 0.990153,
+              "luminanceSimilarity": 0.968651,
+              "alphaCoverageDifference": 0,
+              "fidelityScore": 0.915083,
+              "anomalies": [],
+              "regions": []
+            }
+          },
+          {
+            "requestedSeconds": 5,
+            "nativePTS": 5,
+            "nativeSHA256": "b076fc13003bf743ae02fe38f33e18baae55ce7f53edf961dd1891f920025091",
+            "candidateSHA256": "933d81a5af0ba9ba02e8d52ee3b899e350808ac140d86644ef605ae8cafdaec5",
+            "metrics": {
+              "alphaAwareMae": 0.026265,
+              "ssim": 0.806446,
+              "edgeSimilarity": 0.989822,
+              "luminanceSimilarity": 0.963674,
+              "alphaCoverageDifference": 0,
+              "fidelityScore": 0.908528,
+              "anomalies": [],
+              "regions": []
+            }
+          },
+          {
+            "requestedSeconds": 10,
+            "nativePTS": 10,
+            "nativeSHA256": "4f3cf330d0a4abf984896b59a288b308d1fbb33052bf3b3634441929a85700d5",
+            "candidateSHA256": "0350d74cedf67da870c051b77b8b3f110760489b116ad5e7c282c55c774837de",
+            "metrics": {
+              "alphaAwareMae": 0.022653,
+              "ssim": 0.820869,
+              "edgeSimilarity": 0.989936,
+              "luminanceSimilarity": 0.968956,
+              "alphaCoverageDifference": 0,
+              "fidelityScore": 0.916015,
+              "anomalies": [],
+              "regions": []
+            }
+          }
+        ],
+        "averageFidelity": 0.913262,
+        "temporal": {
+          "nativeMotionMean": 0.014789,
+          "candidateMotionMean": 0.010438,
+          "temporalSimilarity": 0.705756,
+          "anomalies": []
+        },
+        "nativeDuration": 13.3,
+        "beforeAverageFidelity": 0.90791925
+      },
+      {
+        "sceneId": "3351179520",
+        "nativeVideo": "/Users/cevil/output/nanomusic-native-3351179520-controlled-run-01.mp4",
+        "nativeVideoSHA256": "85a2c0cf8620d62eff36cf874f8d00a36cc9265762919dc19d199a919a00c698",
+        "frames": [
+          {
+            "requestedSeconds": 0,
+            "nativePTS": 0.06666666666666667,
+            "nativeSHA256": "3a85b56c7c2c3fecb5c6938bcc834bb041b49636e9f153b640e97afff77fc9c0",
+            "candidateSHA256": "e8a4291f5d56f46ea8dbc9403fefbd67367569ac5f9de579dd0317e128c111b6",
+            "metrics": {
+              "alphaAwareMae": 0.090132,
+              "ssim": 0.484955,
+              "edgeSimilarity": 0.975928,
+              "luminanceSimilarity": 0.883649,
+              "alphaCoverageDifference": 0,
+              "fidelityScore": 0.749182,
+              "anomalies": [
+                "global-fidelity-below-threshold",
+                "structural-divergence"
+              ],
+              "regions": []
+            }
+          },
+          {
+            "requestedSeconds": 1,
+            "nativePTS": 1,
+            "nativeSHA256": "5cba17be8d7fa9da41c2acbb5b61c755a27066af20e68866399f25c26ed37d8d",
+            "candidateSHA256": "3686a26b6ed842a0b4558040f5f7d2915ebf0773cfc1ef4c7b38a040b388d2b3",
+            "metrics": {
+              "alphaAwareMae": 0.096021,
+              "ssim": 0.435257,
+              "edgeSimilarity": 0.971336,
+              "luminanceSimilarity": 0.874867,
+              "alphaCoverageDifference": 0,
+              "fidelityScore": 0.725595,
+              "anomalies": [
+                "global-fidelity-below-threshold",
+                "structural-divergence"
+              ],
+              "regions": []
+            }
+          },
+          {
+            "requestedSeconds": 5,
+            "nativePTS": 5,
+            "nativeSHA256": "fe6ccdeab520690c39be756eef0453fe44f33beb50f29dc24d50c31e98c44385",
+            "candidateSHA256": "41d31e74b600df14d3baffba6319acfce03571ab9852ca365734c17e4cd8d655",
+            "metrics": {
+              "alphaAwareMae": 0.1032,
+              "ssim": 0.414537,
+              "edgeSimilarity": 0.967962,
+              "luminanceSimilarity": 0.86893,
+              "alphaCoverageDifference": 0.006577,
+              "fidelityScore": 0.713947,
+              "anomalies": [
+                "global-fidelity-below-threshold",
+                "structural-divergence"
+              ],
+              "regions": []
+            }
+          },
+          {
+            "requestedSeconds": 10,
+            "nativePTS": 10,
+            "nativeSHA256": "89194d7b7f06e7e7b20142a20058b70f351a9b98d017152e36858ca965dfff5d",
+            "candidateSHA256": "a8466bb077261fcca326a4bd6924724ebb38a688293c25d66faf2cb7ac036f02",
+            "metrics": {
+              "alphaAwareMae": 0.12957,
+              "ssim": 0.375917,
+              "edgeSimilarity": 0.967606,
+              "luminanceSimilarity": 0.834146,
+              "alphaCoverageDifference": 0.013308,
+              "fidelityScore": 0.686617,
+              "anomalies": [
+                "global-fidelity-below-threshold",
+                "structural-divergence"
+              ],
+              "regions": []
+            }
+          }
+        ],
+        "averageFidelity": 0.71883525,
+        "temporal": {
+          "nativeMotionMean": 0.045642,
+          "candidateMotionMean": 0.065281,
+          "temporalSimilarity": 0.699153,
+          "anomalies": []
+        },
+        "nativeDuration": 13.283,
+        "beforeAverageFidelity": 0.7173652500000001
+      },
+      {
+        "sceneId": "3403771915",
+        "nativeVideo": "/Users/cevil/output/nanomusic-native-3403771915-controlled-run-01.mp4",
+        "nativeVideoSHA256": "9188abf2ad8762732c84aeb060d86af600a3f0cc4f328d27c1ba9805b8071cf9",
+        "frames": [
+          {
+            "requestedSeconds": 0,
+            "nativePTS": 0.016666666666666666,
+            "nativeSHA256": "c74c298f07b4b70f462a8f14dbd51fd587937f6a55374e06dd8f1dbea18cc680",
+            "candidateSHA256": "70ab4871edf4be63b640757aebb520e8d82422b25eba6d9babb69d24fa6d9ea3",
+            "metrics": {
+              "alphaAwareMae": 0.017663,
+              "ssim": 0.77686,
+              "edgeSimilarity": 0.978076,
+              "luminanceSimilarity": 0.976981,
+              "alphaCoverageDifference": 0,
+              "fidelityScore": 0.898491,
+              "anomalies": [],
+              "regions": []
+            }
+          },
+          {
+            "requestedSeconds": 1,
+            "nativePTS": 1,
+            "nativeSHA256": "3ce75c487f90f9ad3052b9015c1f3a33a27994618dbe5cac23bbc82c7df50db9",
+            "candidateSHA256": "8c36e0cad3f55ff8f59458abe40f443151f1c5f194c9fbe2014e83fd64658f40",
+            "metrics": {
+              "alphaAwareMae": 0.017678,
+              "ssim": 0.775597,
+              "edgeSimilarity": 0.977961,
+              "luminanceSimilarity": 0.976899,
+              "alphaCoverageDifference": 0,
+              "fidelityScore": 0.897947,
+              "anomalies": [],
+              "regions": []
+            }
+          },
+          {
+            "requestedSeconds": 5,
+            "nativePTS": 5,
+            "nativeSHA256": "83af1f6593c669c89458341ee48fa6c06abb63a9bd623804b701678fd3388cbd",
+            "candidateSHA256": "94a6be2ff3ea779861b14b721f61bd7e152a42fd4540d394d0e16f5ba6332bb7",
+            "metrics": {
+              "alphaAwareMae": 0.017461,
+              "ssim": 0.779003,
+              "edgeSimilarity": 0.978234,
+              "luminanceSimilarity": 0.977164,
+              "alphaCoverageDifference": 0,
+              "fidelityScore": 0.899457,
+              "anomalies": [],
+              "regions": []
+            }
+          },
+          {
+            "requestedSeconds": 10,
+            "nativePTS": 10,
+            "nativeSHA256": "5f3fe99ad22644b8b1ae08714cced2d482a54b1beb74b8a0f7bafe6a54a3b687",
+            "candidateSHA256": "10149acb015d298352b067fffdf1c499032d2471e4936ff04fbb5b2d920d366f",
+            "metrics": {
+              "alphaAwareMae": 0.017386,
+              "ssim": 0.781045,
+              "edgeSimilarity": 0.978412,
+              "luminanceSimilarity": 0.977297,
+              "alphaCoverageDifference": 0,
+              "fidelityScore": 0.900348,
+              "anomalies": [],
+              "regions": []
+            }
+          }
+        ],
+        "averageFidelity": 0.8990607500000001,
+        "temporal": {
+          "nativeMotionMean": 0.001906,
+          "candidateMotionMean": 0.003207,
+          "temporalSimilarity": 0.739667,
+          "anomalies": []
+        },
+        "nativeDuration": 13.3,
+        "beforeAverageFidelity": 0.89778075
+      },
+      {
+        "sceneId": "3463692991",
+        "nativeVideo": "/Users/cevil/output/nanomusic-native-3463692991-controlled-run-01.mp4",
+        "nativeVideoSHA256": "7a5cbcdda0a280bc733a22f722caf49c2e11ce59a2e2b87147aa2e2979fe2619",
+        "frames": [
+          {
+            "requestedSeconds": 0,
+            "nativePTS": 0.1,
+            "nativeSHA256": "433924ba852d1ac4afc82768a266b52846d50d16b4e7782bcc37737624472138",
+            "candidateSHA256": "34e1f29702636e2f826e192d0c3cb1b35432767ff663ee87acc49a9eb82db0d0",
+            "metrics": {
+              "alphaAwareMae": 0.083721,
+              "ssim": 0.219601,
+              "edgeSimilarity": 0.946034,
+              "luminanceSimilarity": 0.884892,
+              "alphaCoverageDifference": 0,
+              "fidelityScore": 0.638851,
+              "anomalies": [
+                "global-fidelity-below-threshold",
+                "structural-divergence"
+              ],
+              "regions": []
+            }
+          },
+          {
+            "requestedSeconds": 1,
+            "nativePTS": 0.9833333333333333,
+            "nativeSHA256": "9b26a5e4e649f8a9f3c9365e2510aab1ff6b9ec04675556400fbc47ee8c58351",
+            "candidateSHA256": "6feaca4343cba1c1ab74dd37a0354052fc274589f17c86b4056b2ee658055521",
+            "metrics": {
+              "alphaAwareMae": 0.087245,
+              "ssim": 0.212227,
+              "edgeSimilarity": 0.944857,
+              "luminanceSimilarity": 0.880451,
+              "alphaCoverageDifference": 0,
+              "fidelityScore": 0.634118,
+              "anomalies": [
+                "global-fidelity-below-threshold",
+                "structural-divergence"
+              ],
+              "regions": []
+            }
+          },
+          {
+            "requestedSeconds": 5,
+            "nativePTS": 5,
+            "nativeSHA256": "417554bc9dfd205f9295bc66f32a7402491efab256dd00dfde43c8023831177f",
+            "candidateSHA256": "e7bece5983f2f619dca54fe63f62366038286a3de590548589718e8aa6e698bf",
+            "metrics": {
+              "alphaAwareMae": 0.083668,
+              "ssim": 0.258439,
+              "edgeSimilarity": 0.951653,
+              "luminanceSimilarity": 0.886769,
+              "alphaCoverageDifference": 0,
+              "fidelityScore": 0.655805,
+              "anomalies": [
+                "global-fidelity-below-threshold",
+                "structural-divergence"
+              ],
+              "regions": []
+            }
+          }
+        ],
+        "averageFidelity": 0.6429246666666666,
+        "temporal": {
+          "nativeMotionMean": 0.06023,
+          "candidateMotionMean": 0.056069,
+          "temporalSimilarity": 0.930923,
+          "anomalies": []
+        },
+        "nativeDuration": 9.533,
+        "beforeAverageFidelity": 0.642909
+      },
+      {
+        "sceneId": "3566880847",
+        "nativeVideo": "/Users/cevil/output/nanomusic-native-3566880847-controlled-run-01.mp4",
+        "nativeVideoSHA256": "24bf9b7f7aeac877bf0a62e69dbb6b40f172668201b76e10a1888f720b2cabce",
+        "frames": [
+          {
+            "requestedSeconds": 0,
+            "nativePTS": 0.08333333333333333,
+            "nativeSHA256": "0f13d1e1fc4491a31ff9d399b8c6b93c84c4708b64332572ff64c957af1cdf41",
+            "candidateSHA256": "7cd06dae338d5aae45b975ff82f614d3b69630165c8c28c32341a6cdb4966e37",
+            "metrics": {
+              "alphaAwareMae": 0.0221,
+              "ssim": 0.779911,
+              "edgeSimilarity": 0.9887,
+              "luminanceSimilarity": 0.971647,
+              "alphaCoverageDifference": 0,
+              "fidelityScore": 0.899926,
+              "anomalies": [],
+              "regions": []
+            }
+          },
+          {
+            "requestedSeconds": 1,
+            "nativePTS": 0.9833333333333333,
+            "nativeSHA256": "6375b610be84fff86af6e064b9440034cd7a64a837f9c59f0e00c41f2575adc1",
+            "candidateSHA256": "b6d28f6c5cfd5ed33efafb01754329def3435ac5aef1921ad3871761ff998db6",
+            "metrics": {
+              "alphaAwareMae": 0.021561,
+              "ssim": 0.811637,
+              "edgeSimilarity": 0.989701,
+              "luminanceSimilarity": 0.972391,
+              "alphaCoverageDifference": 0,
+              "fidelityScore": 0.913063,
+              "anomalies": [],
+              "regions": []
+            }
+          },
+          {
+            "requestedSeconds": 5,
+            "nativePTS": 4.966666666666667,
+            "nativeSHA256": "a74550ff6245f8dbb44f7a97752575c65f25285e2cc5075e95cf7f904a0ad683",
+            "candidateSHA256": "d13aecfc85dd2408d694a2098af0414a9d87e2763ab1e41da9566152040acf55",
+            "metrics": {
+              "alphaAwareMae": 0.023766,
+              "ssim": 0.756565,
+              "edgeSimilarity": 0.988285,
+              "luminanceSimilarity": 0.96922,
+              "alphaCoverageDifference": 0,
+              "fidelityScore": 0.889724,
+              "anomalies": [],
+              "regions": []
+            }
+          },
+          {
+            "requestedSeconds": 10,
+            "nativePTS": 10,
+            "nativeSHA256": "086d822102c9fe9f8cb165111fef32fbedcbc4291cc1a332645dac54c061f9fc",
+            "candidateSHA256": "cf6ff85358d0ab4d4d11f07b944c3be4d44b785ca4bb603d3bd7e2ba27b9d977",
+            "metrics": {
+              "alphaAwareMae": 0.021612,
+              "ssim": 0.816893,
+              "edgeSimilarity": 0.99033,
+              "luminanceSimilarity": 0.972288,
+              "alphaCoverageDifference": 0,
+              "fidelityScore": 0.915263,
+              "anomalies": [],
+              "regions": []
+            }
+          }
+        ],
+        "averageFidelity": 0.904494,
+        "temporal": {
+          "nativeMotionMean": 0.017886,
+          "candidateMotionMean": 0.013071,
+          "temporalSimilarity": 0.730827,
+          "anomalies": []
+        },
+        "nativeDuration": 13.266,
+        "beforeAverageFidelity": 0.896269
+      },
+      {
+        "sceneId": "3610728777",
+        "nativeVideo": "/Users/cevil/output/nanomusic-native-3610728777-controlled-run-01.mp4",
+        "nativeVideoSHA256": "59a62fb1abd801e273a7c5fb8eb5fc84d80aa4b675ba7c5526b85f2a0a7fb8a0",
+        "frames": [
+          {
+            "requestedSeconds": 0,
+            "nativePTS": 0.06666666666666667,
+            "nativeSHA256": "c3296ee4674026ddafbe46e76c3930d3ca8021901ad267b9cbdbf6c8c49ae9dc",
+            "candidateSHA256": "80ddda8ac6c26063f70390c3d6ba9a97d44e9ac0fdbcb7c6a03ccac4b6e0d6b8",
+            "metrics": {
+              "alphaAwareMae": 0.048996,
+              "ssim": 0.782778,
+              "edgeSimilarity": 0.979348,
+              "luminanceSimilarity": 0.936662,
+              "alphaCoverageDifference": 0,
+              "fidelityScore": 0.887231,
+              "anomalies": [],
+              "regions": []
+            }
+          },
+          {
+            "requestedSeconds": 1,
+            "nativePTS": 1,
+            "nativeSHA256": "9bf863a7038356fa8d602eb0eace7d5cb064ae92924b9b2a8fc2e131d318cf6a",
+            "candidateSHA256": "5ab766554e73fb50c3d5ddddc32df2fecadbbacb5d5c23678a087990946b88bc",
+            "metrics": {
+              "alphaAwareMae": 0.047287,
+              "ssim": 0.786117,
+              "edgeSimilarity": 0.97925,
+              "luminanceSimilarity": 0.939557,
+              "alphaCoverageDifference": 9e-05,
+              "fidelityScore": 0.889408,
+              "anomalies": [],
+              "regions": []
+            }
+          },
+          {
+            "requestedSeconds": 5,
+            "nativePTS": 5,
+            "nativeSHA256": "cfccacc1f06c72aa0f85ff5bae3cd2b076f3628f3f39587ef8abd7dfdf7ab382",
+            "candidateSHA256": "e7304a76c035c4b93768200a309b5be26b1b26e65f06387baf2a56f92d4c9d9b",
+            "metrics": {
+              "alphaAwareMae": 0.053987,
+              "ssim": 0.778082,
+              "edgeSimilarity": 0.979148,
+              "luminanceSimilarity": 0.929255,
+              "alphaCoverageDifference": 0.000729,
+              "fidelityScore": 0.882954,
+              "anomalies": [],
+              "regions": []
+            }
+          },
+          {
+            "requestedSeconds": 10,
+            "nativePTS": 10,
+            "nativeSHA256": "9c2ca7e0e0a5d7b9ea77fd930a93361d1c96305493091c9550bf210615ef08fb",
+            "candidateSHA256": "13fa090b1cc1cf58cc7d8989f24e819d9bc5e52fd435cd445b750c7638a1ad73",
+            "metrics": {
+              "alphaAwareMae": 0.055892,
+              "ssim": 0.778931,
+              "edgeSimilarity": 0.979264,
+              "luminanceSimilarity": 0.927483,
+              "alphaCoverageDifference": 0.0006,
+              "fidelityScore": 0.882574,
+              "anomalies": [],
+              "regions": []
+            }
+          }
+        ],
+        "averageFidelity": 0.88554175,
+        "temporal": {
+          "nativeMotionMean": 0.018743,
+          "candidateMotionMean": 0.014913,
+          "temporalSimilarity": 0.795671,
+          "anomalies": []
+        },
+        "nativeDuration": 13.25,
+        "beforeAverageFidelity": 0.8850605
+      },
+      {
+        "sceneId": "3761159935",
+        "nativeVideo": "/Users/cevil/output/nanomusic-native-3761159935-controlled-run-01.mp4",
+        "nativeVideoSHA256": "ddb0a780c3017411d0f06441170ecd9c4e11c6a2442cd179c600e0c58669a2f8",
+        "frames": [
+          {
+            "requestedSeconds": 0,
+            "nativePTS": 0.08333333333333333,
+            "nativeSHA256": "52727db70880941ecb71d52d31ee1be06bfaec4ee7987324f6d587d8f2f5379f",
+            "candidateSHA256": "a3e63290a7c7b95bef52190d6c0ab6a196606786ffc1b653610688cfdd9a36bf",
+            "metrics": {
+              "alphaAwareMae": 0.042763,
+              "ssim": 0.681457,
+              "edgeSimilarity": 0.976229,
+              "luminanceSimilarity": 0.943322,
+              "alphaCoverageDifference": 0,
+              "fidelityScore": 0.848636,
+              "anomalies": [
+                "global-fidelity-below-threshold",
+                "structural-divergence"
+              ],
+              "regions": []
+            }
+          },
+          {
+            "requestedSeconds": 1,
+            "nativePTS": 0.95,
+            "nativeSHA256": "b4041486f4a4d899d6f6f23335f53684c1513f032424c96f52c0c6bef0ab64f7",
+            "candidateSHA256": "14cd8c6c98b11b37584ebebd878cee84261d3e54da70f3875c373a23a5acf81d",
+            "metrics": {
+              "alphaAwareMae": 0.036187,
+              "ssim": 0.725341,
+              "edgeSimilarity": 0.978446,
+              "luminanceSimilarity": 0.952124,
+              "alphaCoverageDifference": 0,
+              "fidelityScore": 0.869597,
+              "anomalies": [],
+              "regions": []
+            }
+          },
+          {
+            "requestedSeconds": 5,
+            "nativePTS": 4.966666666666667,
+            "nativeSHA256": "48e215b440867038b14d86b815688422fe09872d757a0bda4cab3ac3a2e281bf",
+            "candidateSHA256": "57dd9410524e3486e57a74058000598b1b4df41198639b5a34ee032c5ace07b1",
+            "metrics": {
+              "alphaAwareMae": 0.037812,
+              "ssim": 0.718402,
+              "edgeSimilarity": 0.978456,
+              "luminanceSimilarity": 0.950405,
+              "alphaCoverageDifference": 0,
+              "fidelityScore": 0.86616,
+              "anomalies": [],
+              "regions": []
+            }
+          },
+          {
+            "requestedSeconds": 10,
+            "nativePTS": 10,
+            "nativeSHA256": "65e825f138e2b5b35b2c42514f52c526841c22fec42df890f203e7eca082dd75",
+            "candidateSHA256": "7df9463436dcfede9ba6a85c1a9df4d1cb18cf734749e0bbb02768da83f51ff3",
+            "metrics": {
+              "alphaAwareMae": 0.047743,
+              "ssim": 0.664434,
+              "edgeSimilarity": 0.97585,
+              "luminanceSimilarity": 0.936831,
+              "alphaCoverageDifference": 0,
+              "fidelityScore": 0.839532,
+              "anomalies": [
+                "global-fidelity-below-threshold",
+                "structural-divergence"
+              ],
+              "regions": []
+            }
+          }
+        ],
+        "averageFidelity": 0.8559812499999999,
+        "temporal": {
+          "nativeMotionMean": 0.03358,
+          "candidateMotionMean": 0.028621,
+          "temporalSimilarity": 0.852314,
+          "anomalies": []
+        },
+        "nativeDuration": 13.2,
+        "beforeAverageFidelity": 0.85484625
+      }
+    ]
+  },
+  "dorothyVideo": {
+    "source": "/Users/cevil/wallpaper scene/431960/2969457497/NIKKE Dorothy.mp4",
+    "sourceSHA256": "1a529cf3a8924e475cf9a8f21b3e3ce599deeb428885dcd11ddbff760cfd1190",
+    "normalized": "/private/tmp/nanomusic-dorothy-production-cache-12/avc-size-v1-5f9d067a8808906449c3417adc4e6220ffb949a2d1a2e18972f307fc5fb7dd3d.mp4",
+    "normalizedSHA256": "2bd131823ec03213e7185b737ca829fa5331b771c952bda487639e76ae6027c4",
+    "length": 245233037,
+    "changedBytes": [
+      {
+        "offset": 244121786,
+        "from": 10,
+        "to": 7
+      },
+      {
+        "offset": 244121787,
+        "from": 0,
+        "to": 128
+      },
+      {
+        "offset": 244121788,
+        "from": 5,
+        "to": 4
+      },
+      {
+        "offset": 244121789,
+        "from": 160,
+        "to": 56
+      }
+    ],
+    "allOtherBytesIdentical": true,
+    "scope": "Mac AVC stsd dimensions only; original file, mdat, timing and track transform preserved",
+    "nativeOriginalProbe": "/private/tmp/nanomusic-dorothy-source-probe-04/probe.json",
+    "softwareReferenceProbe": "/private/tmp/nanomusic-dorothy-software-probe-09/probe.json",
+    "nativeNormalizedProbe": "/private/tmp/nanomusic-dorothy-production-native-probe-12/probe.json",
+    "declaredDimensions": [
+      2560,
+      1440
+    ],
+    "spsDimensions": [
+      1920,
+      1080
+    ]
+  },
+  "tests": {
+    "scene": 510,
+    "mac": 24,
+    "rust": 53,
+    "ignoredRust": 3,
+    "explicitRealVideoTest": 1,
+    "windowsPageSsrIdentical": 24,
+    "windowsVisualSsrIdentical": 6,
+    "logs": {
+      "scene": "/private/tmp/nanomusic-visual-scene-tests-final-14.log",
+      "mac": "/private/tmp/nanomusic-visual-mac-tests-final-14.log",
+      "rust": "/private/tmp/nanomusic-visual-rust-tests-final-12.log",
+      "explicitRealVideo": "/private/tmp/nanomusic-dorothy-production-copy-test-12.log",
+      "windowsPages": "/private/tmp/nanomusic-visual-windows-ssr-final-14.log",
+      "windowsVisuals": "/private/tmp/nanomusic-windows-visual-ssr-14.log"
+    }
+  },
+  "bundle": {
+    "app": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app",
+    "architectures": [
+      "x86_64",
+      "arm64"
+    ],
+    "executables": [
+      "nanomusic"
+    ],
+    "version": "0.1.0",
+    "minimumSystemVersion": "11.0",
+    "signature": "verified",
+    "buildLog": "/private/tmp/nanomusic-visual-universal-build-14.log"
+  },
+  "limitations": [
+    "The native recordings do not include the three user screenshots or the newly repaired shader scenes.",
+    "Sparse uncontrolled native video comparison is diagnostic, not formal Native equivalence acceptance.",
+    "3 pass, 62 bounded-degradation and 5 unsupported remain; missing assets, 3D/PBR and unimplemented scripts are not hidden.",
+    "RopeTrail is a bounded 16-segment ribbon with approximated vortex; it is not a complete native particle implementation.",
+    "Windows SSR and shared tests passed; Windows, Intel and older macOS GPU playback were not tested on corresponding hardware."
+  ],
+  "completedDate": "2026-10-12",
+  "liveUiVerification": {
+    "platform": "macOS arm64 WKWebView, final universal release 14",
+    "libraryTracks": 423,
+    "retainedQueueTracks": 4,
+    "realMusic": [
+      "尽头 / 赵方婧",
+      "精忠报国 / 屠洪刚",
+      "来自尘埃的光 / 蔡维泽"
+    ],
+    "automaticQueueAdvance": true,
+    "namakxin": "No sharp region-capture rectangle; smooth shadow gradients, particles animate. Final paused-music fullscreen, exit, minimize and restoration verified.",
+    "dorothy": "Full normal decoded video; no green region. Distinct costume frames observed with music paused at the same position.",
+    "nissan": "Curved wheel trails and rain animate while music stays paused at 45.29692 seconds; color remains normal.",
+    "musicPausePositionSeconds": 45.29692,
+    "musicPauseVisualPolicy": "Mac wallpaper keeps rendering; real media.playing remains false; stale audio analysis is gated; default Windows pause contract retained.",
+    "fullscreenEnterExit": true,
+    "minimizeRestore": true,
+    "currentScene": "Namakxin / Art Girl A2 4K",
+    "musicState": "paused, wallpaper animated"
+  },
+  "finalSourceSHA256": {
+    "src-tauri/src/macos_video.rs": "f7bf5aa24a1d55e40587b26893bbf01654bafb0f8098d98b79b0639274522b12",
+    "src-tauri/src/lib.rs": "89d53e28200f7b10cbae6fe6ada385d2416482df318d67395f9bbc228af55d7d",
+    "src/App.tsx": "7c0cc7bda5a6c3b0e6b9f635219dd8b26aac55a5c78b97f61616740d9263b28d",
+    "src/themes/ExternalVisualTheme.tsx": "45b92a6ce5cc1f481ae8d241f61193864fc6666fbd72e5707369242ea88b7a35",
+    "src/themes/StaticSceneCanvas.tsx": "23ab37e6a0df853698de7e4a419df19db6501bfb354d6c7b3f901f96b60971ad",
+    "src/lib/scene/sceneRuntime.ts": "9f68841f026bd50b857a75a3f5bfb9774c525822a84cf70e4a9cd12b4da2df17",
+    "src/lib/scene/sceneGraphBackend.ts": "20c4c25368ac43c8e28f3ad4d69141d276492fe0e80627679ff809ec6c3b6567",
+    "src/lib/scene/sceneShaderProcess.ts": "17048415d1c0fee26266ffdf1c277b03ecf712431ce8bc6ae22d112f3bad4fcb",
+    "src/lib/scene/sceneColorBoundary.ts": "b1ebf165ec08db57146b24d64f2eef3572074c7651879ce3abf7b3c5215edb5d",
+    "src/lib/scene/sceneParticleTrail.ts": "d5cb3dabb3bdcdd41a1e97509fc3d1d4bca948b89476ec18836c54ec75b952ea",
+    "src/lib/scene/sceneIr.ts": "51b5f435a2b87cdf3a0fe98ef05d983e9c7637262b159c8c685e92d2c2a49494",
+    "src/lib/scene/sceneRenderGraph.ts": "dcbe95dc340142c38ea00f6834b39a5b8dfa70203ce29caf775d08f59b43ce1d"
+  }
+}

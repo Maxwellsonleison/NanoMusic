@@ -1,0 +1,510 @@
+//! Lossless WKWebView compatibility for AVC sample entries with stale dimensions.
+//! Only app-owned copies are patched; compressed samples, timing and transforms stay intact.
+use std::{
+    fs::{self, File},
+    io::{Read, Seek, SeekFrom, Write},
+    path::{Path, PathBuf},
+    sync::Mutex,
+};
+use tauri::{AppHandle, Manager};
+static PREPARATION: Mutex<()> = Mutex::new(());
+const MAX_MOOV: u64 = 16 * 1024 * 1024;
+
+struct Bits {
+    bytes: Vec<u8>,
+    bit: usize,
+}
+impl Bits {
+    fn read(&mut self, count: usize) -> Option<u32> {
+        if count > 32 || self.bit.checked_add(count)? > self.bytes.len() * 8 {
+            return None;
+        }
+        let mut value = 0;
+        for _ in 0..count {
+            value = (value << 1) | ((self.bytes[self.bit / 8] >> (7 - self.bit % 8)) & 1) as u32;
+            self.bit += 1;
+        }
+        Some(value)
+    }
+    fn ue(&mut self) -> Option<u32> {
+        let mut zeros = 0;
+        while self.read(1)? == 0 {
+            zeros += 1;
+            if zeros > 30 {
+                return None;
+            }
+        }
+        Some((1 << zeros) - 1 + self.read(zeros)?)
+    }
+    fn se(&mut self) -> Option<i32> {
+        let n = self.ue()?;
+        Some(if n & 1 == 1 {
+            ((n + 1) / 2) as i32
+        } else {
+            -(n as i32 / 2)
+        })
+    }
+}
+fn sps_dimensions(nal: &[u8]) -> Option<(u16, u16)> {
+    if nal.first()? & 31 != 7 {
+        return None;
+    }
+    let mut rbsp = Vec::new();
+    let mut zeros = 0;
+    for &byte in &nal[1..] {
+        if zeros == 2 && byte == 3 {
+            zeros = 0;
+            continue;
+        }
+        rbsp.push(byte);
+        zeros = if byte == 0 { zeros + 1 } else { 0 };
+    }
+    let mut b = Bits {
+        bytes: rbsp,
+        bit: 0,
+    };
+    let profile = b.read(8)?;
+    b.read(16)?;
+    b.ue()?;
+    let mut chroma = 1;
+    let mut separate_plane = false;
+    if [
+        100, 110, 122, 244, 44, 83, 86, 118, 128, 138, 139, 134, 135, 144,
+    ]
+    .contains(&profile)
+    {
+        chroma = b.ue()?;
+        if chroma > 3 {
+            return None;
+        }
+        if chroma == 3 {
+            separate_plane = b.read(1)? == 1;
+        }
+        if b.ue()? > 6 || b.ue()? > 6 {
+            return None;
+        }
+        b.read(1)?;
+        if b.read(1)? == 1 {
+            for i in 0..if chroma == 3 { 12 } else { 8 } {
+                if b.read(1)? == 1 {
+                    let (mut last, mut next) = (8, 8);
+                    for _ in 0..if i < 6 { 16 } else { 64 } {
+                        if next != 0 {
+                            next = (last + b.se()?).rem_euclid(256);
+                        }
+                        if next != 0 {
+                            last = next;
+                        }
+                    }
+                }
+            }
+        }
+    }
+    if b.ue()? > 12 {
+        return None;
+    }
+    match b.ue()? {
+        0 => {
+            if b.ue()? > 12 {
+                return None;
+            }
+        }
+        1 => {
+            b.read(1)?;
+            b.se()?;
+            b.se()?;
+            let count = b.ue()?;
+            if count > 256 {
+                return None;
+            }
+            for _ in 0..count {
+                b.se()?;
+            }
+        }
+        2 => {}
+        _ => return None,
+    }
+    b.ue()?;
+    b.read(1)?;
+    let columns = b.ue()?.checked_add(1)?;
+    let rows = b.ue()?.checked_add(1)?;
+    if columns > 1024 || rows > 1024 {
+        return None;
+    }
+    let frame_only = b.read(1)?;
+    if frame_only == 0 {
+        b.read(1)?;
+    }
+    b.read(1)?;
+    let mut crop = [0u32; 4];
+    if b.read(1)? == 1 {
+        for value in &mut crop {
+            *value = b.ue()?;
+        }
+    }
+    if separate_plane {
+        chroma = 0;
+    }
+    let crop_x = if chroma == 1 || chroma == 2 { 2 } else { 1 };
+    let crop_y = (if chroma == 1 { 2 } else { 1 }) * (2 - frame_only);
+    let width = (columns * 16).checked_sub(crop[0].checked_add(crop[1])?.checked_mul(crop_x)?)?;
+    let height = (rows * 16 * (2 - frame_only))
+        .checked_sub(crop[2].checked_add(crop[3])?.checked_mul(crop_y)?)?;
+    if width == 0 || height == 0 {
+        return None;
+    }
+    Some((u16::try_from(width).ok()?, u16::try_from(height).ok()?))
+}
+fn avcc_dimensions(bytes: &[u8]) -> Option<(u16, u16)> {
+    if bytes.len() < 7 || bytes[0] != 1 {
+        return None;
+    }
+    let count = bytes[5] & 31;
+    if count == 0 {
+        return None;
+    }
+    let mut cursor = 6;
+    let mut dimensions = None;
+    for _ in 0..count {
+        let length = u16::from_be_bytes(bytes.get(cursor..cursor + 2)?.try_into().ok()?) as usize;
+        cursor += 2;
+        let current = sps_dimensions(bytes.get(cursor..cursor.checked_add(length)?)?)?;
+        cursor += length;
+        if dimensions.is_some_and(|previous| previous != current) {
+            return None;
+        }
+        dimensions = Some(current);
+    }
+    dimensions
+}
+fn box_at(bytes: &[u8], start: usize, end: usize) -> Option<(usize, usize, [u8; 4])> {
+    let size = u32::from_be_bytes(bytes.get(start..start + 4)?.try_into().ok()?);
+    let kind = bytes.get(start + 4..start + 8)?.try_into().ok()?;
+    let header = if size == 1 { 16 } else { 8 };
+    let length = if size == 1 {
+        usize::try_from(u64::from_be_bytes(
+            bytes.get(start + 8..start + 16)?.try_into().ok()?,
+        ))
+        .ok()?
+    } else if size == 0 {
+        end.checked_sub(start)?
+    } else {
+        size as usize
+    };
+    if length < header || start.checked_add(length)? > end {
+        return None;
+    }
+    Some((start + length, header, kind))
+}
+#[derive(Debug, PartialEq)]
+struct Patch {
+    offset: u64,
+    size: (u16, u16),
+}
+fn sample_entry_patches(
+    bytes: &[u8],
+    start: usize,
+    end: usize,
+    base: u64,
+    depth: usize,
+    patches: &mut Vec<Patch>,
+) -> Option<()> {
+    if depth > 8 {
+        return None;
+    }
+    let mut cursor = start;
+    while cursor < end {
+        let (next, header, kind) = box_at(bytes, cursor, end)?;
+        match &kind {
+            b"moov" | b"trak" | b"mdia" | b"minf" | b"stbl" => {
+                sample_entry_patches(bytes, cursor + header, next, base, depth + 1, patches)?
+            }
+            b"stsd" => {
+                let mut entry = cursor + header + 8;
+                let count =
+                    u32::from_be_bytes(bytes.get(cursor + header + 4..entry)?.try_into().ok()?);
+                if count > 256 {
+                    return None;
+                }
+                for _ in 0..count {
+                    let (entry_end, entry_header, entry_kind) = box_at(bytes, entry, next)?;
+                    if &entry_kind == b"avc1" && entry_header == 8 && entry_end >= entry + 86 {
+                        let declared = (
+                            u16::from_be_bytes(bytes[entry + 32..entry + 34].try_into().ok()?),
+                            u16::from_be_bytes(bytes[entry + 34..entry + 36].try_into().ok()?),
+                        );
+                        let mut child = entry + 86;
+                        while child < entry_end {
+                            let (child_end, child_header, child_kind) =
+                                box_at(bytes, child, entry_end)?;
+                            if &child_kind == b"avcC" {
+                                if let Some(size) =
+                                    avcc_dimensions(&bytes[child + child_header..child_end])
+                                {
+                                    if size != declared {
+                                        patches.push(Patch {
+                                            offset: base + entry as u64 + 32,
+                                            size,
+                                        });
+                                    }
+                                }
+                            }
+                            child = child_end;
+                        }
+                    }
+                    entry = entry_end;
+                }
+                if entry != next {
+                    return None;
+                }
+            }
+            _ => {}
+        }
+        cursor = next;
+    }
+    Some(())
+}
+fn inspect_patches(source: &Path) -> std::io::Result<Vec<Patch>> {
+    let mut file = File::open(source)?;
+    let length = file.metadata()?.len();
+    let mut cursor = 0;
+    let mut patches = Vec::new();
+    let mut boxes = 0;
+    while cursor + 8 <= length {
+        boxes += 1;
+        if boxes > 10000 {
+            return Ok(Vec::new());
+        }
+        file.seek(SeekFrom::Start(cursor))?;
+        let mut header = [0u8; 8];
+        file.read_exact(&mut header)?;
+        let n = u32::from_be_bytes(header[..4].try_into().unwrap());
+        if cursor == 0 && &header[4..] != b"ftyp" {
+            return Ok(Vec::new());
+        }
+        let header_size = if n == 1 { 16 } else { 8 };
+        let size = if n == 1 {
+            let mut wide = [0; 8];
+            file.read_exact(&mut wide)?;
+            u64::from_be_bytes(wide)
+        } else if n == 0 {
+            length - cursor
+        } else {
+            n as u64
+        };
+        if size < header_size || size > length - cursor {
+            return Ok(Vec::new());
+        }
+        if &header[4..] == b"moov" {
+            if size > MAX_MOOV {
+                return Ok(Vec::new());
+            }
+            let mut bytes = vec![0; size as usize];
+            file.seek(SeekFrom::Start(cursor))?;
+            file.read_exact(&mut bytes)?;
+            if sample_entry_patches(
+                &bytes,
+                header_size as usize,
+                bytes.len(),
+                cursor,
+                0,
+                &mut patches,
+            )
+            .is_none()
+            {
+                return Ok(Vec::new());
+            }
+        }
+        cursor += size;
+    }
+    if cursor != length {
+        return Ok(Vec::new());
+    }
+    Ok(patches)
+}
+fn hash_file(path: &Path) -> std::io::Result<blake3::Hash> {
+    let mut file = File::open(path)?;
+    let mut hash = blake3::Hasher::new();
+    let mut buf = [0u8; 65536];
+    loop {
+        let count = file.read(&mut buf)?;
+        if count == 0 {
+            break;
+        }
+        hash.update(&buf[..count]);
+    }
+    Ok(hash.finalize())
+}
+fn prepare_copy(source: &Path, cache: &Path) -> Result<PathBuf, String> {
+    let patches = inspect_patches(source).map_err(|e| e.to_string())?;
+    if patches.is_empty() {
+        return Ok(source.into());
+    }
+    let _guard = PREPARATION.lock().map_err(|e| e.to_string())?;
+    let fingerprint = hash_file(source).map_err(|e| e.to_string())?;
+    fs::create_dir_all(cache).map_err(|e| e.to_string())?;
+    let destination = cache.join(format!("avc-size-v1-{}.mp4", fingerprint.to_hex()));
+    if destination.is_file()
+        && fs::metadata(&destination).map_err(|e| e.to_string())?.len()
+            == fs::metadata(source).map_err(|e| e.to_string())?.len()
+        && inspect_patches(&destination)
+            .map_err(|e| e.to_string())?
+            .is_empty()
+    {
+        return Ok(destination);
+    }
+    let temporary = destination.with_extension("part.mp4");
+    let result = (|| {
+        fs::copy(source, &temporary).map_err(|e| e.to_string())?;
+        if hash_file(&temporary).map_err(|e| e.to_string())? != fingerprint {
+            return Err("Video changed during preparation".into());
+        }
+        let mut file = fs::OpenOptions::new()
+            .write(true)
+            .open(&temporary)
+            .map_err(|e| e.to_string())?;
+        for patch in patches {
+            file.seek(SeekFrom::Start(patch.offset))
+                .map_err(|e| e.to_string())?;
+            file.write_all(&patch.size.0.to_be_bytes())
+                .map_err(|e| e.to_string())?;
+            file.write_all(&patch.size.1.to_be_bytes())
+                .map_err(|e| e.to_string())?;
+        }
+        file.sync_all().map_err(|e| e.to_string())?;
+        fs::rename(&temporary, &destination).map_err(|e| e.to_string())?;
+        Ok(destination)
+    })();
+    if result.is_err() {
+        let _ = fs::remove_file(temporary);
+    }
+    result
+}
+#[tauri::command]
+pub async fn prepare_macos_visual_video(
+    app: AppHandle,
+    resource_id: String,
+) -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let connection = crate::library::database(&app)?;
+        let (project, entry): (String,String) = connection.query_row("SELECT project_directory,entry_file FROM visual_resources WHERE id=?1 AND kind='video'", rusqlite::params![resource_id], |row| Ok((row.get(0)?,row.get(1)?))).map_err(|e| e.to_string())?;
+        let project = fs::canonicalize(project).map_err(|e| e.to_string())?;
+        let source = project.join(entry).canonicalize().map_err(|e| e.to_string())?;
+        if !source.starts_with(&project) || !source.is_file() { return Err("Video outside its project".into()); }
+        let destination = if source.extension().is_some_and(|ext| ext.eq_ignore_ascii_case("mp4") || ext.eq_ignore_ascii_case("m4v")) {
+            let cache = app.path().app_cache_dir().map_err(|e| e.to_string())?.join("wallpaper-video"); prepare_copy(&source,&cache)?
+        } else { source };
+        app.asset_protocol_scope().allow_file(&destination).map_err(|e| e.to_string())?;
+        Ok(destination.to_string_lossy().into_owned())
+    }).await.map_err(|e| e.to_string())?
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    // Main-profile 1920x1080 SPS: 68 macroblock rows with eight cropped lines.
+    const SPS: &[u8] = &[
+        0x67, 0x4d, 0x40, 0x29, 0x95, 0xa0, 0x1e, 0x00, 0x89, 0xf9, 0x70, 0x11, 0x00, 0x00, 0x03,
+        0x03, 0xe9, 0x00, 0x00, 0xea, 0x60, 0x0f, 0x1c, 0x2a, 0xa0,
+    ];
+    fn atom(kind: &[u8; 4], body: &[u8]) -> Vec<u8> {
+        let mut b = ((body.len() + 8) as u32).to_be_bytes().to_vec();
+        b.extend(kind);
+        b.extend(body);
+        b
+    }
+    fn movie(size: (u16, u16)) -> Vec<u8> {
+        let mut config = vec![1, 0x4d, 0x40, 0x29, 0xff, 0xe1];
+        config.extend((SPS.len() as u16).to_be_bytes());
+        config.extend(SPS);
+        config.push(0);
+        let mut entry = vec![0u8; 78];
+        entry[24..26].copy_from_slice(&size.0.to_be_bytes());
+        entry[26..28].copy_from_slice(&size.1.to_be_bytes());
+        entry.extend(atom(b"avcC", &config));
+        let mut stsd = vec![0, 0, 0, 0, 0, 0, 0, 1];
+        stsd.extend(atom(b"avc1", &entry));
+        let mut b = atom(b"ftyp", b"isom\0\0\0\0");
+        b.extend(atom(b"mdat", b"unchanged compressed samples"));
+        b.extend(atom(
+            b"moov",
+            &atom(
+                b"trak",
+                &atom(
+                    b"mdia",
+                    &atom(b"minf", &atom(b"stbl", &atom(b"stsd", &stsd))),
+                ),
+            ),
+        ));
+        b
+    }
+    #[test]
+    fn sps_uses_crop_and_rejects_truncation() {
+        assert_eq!(sps_dimensions(SPS), Some((1920, 1080)));
+        for i in 0..8 {
+            assert_eq!(sps_dimensions(&SPS[..i]), None);
+        }
+        assert_eq!(avcc_dimensions(&[1, 0, 0, 0, 0, 0xe1, 0xff, 0xff]), None);
+    }
+    #[test]
+    fn sample_entries_patch_only_mismatched_avc_dimensions() {
+        for (size, count) in [((2560, 1440), 1), ((1920, 1080), 0)] {
+            let b = movie(size);
+            let mut patches = Vec::new();
+            assert_eq!(
+                sample_entry_patches(&b, 0, b.len(), 0, 0, &mut patches),
+                Some(())
+            );
+            assert_eq!(patches.len(), count);
+            if count == 1 {
+                assert_eq!(patches[0].size, (1920, 1080));
+                assert_eq!(
+                    &b[patches[0].offset as usize..patches[0].offset as usize + 4],
+                    &[10, 0, 5, 160]
+                );
+            }
+        }
+    }
+    #[test]
+    fn cache_copy_is_lossless_except_for_four_header_bytes_and_source_stays_immutable() {
+        let root = std::env::temp_dir().join(format!("nanomusic-avc-test-{}", std::process::id()));
+        fs::create_dir_all(&root).unwrap();
+        let source = root.join("source.mp4");
+        let bytes = movie((2560, 1440));
+        fs::write(&source, &bytes).unwrap();
+        let result = prepare_copy(&source, &root.join("cache")).unwrap();
+        assert_ne!(result, source);
+        assert_eq!(fs::read(&source).unwrap(), bytes);
+        let repaired = fs::read(&result).unwrap();
+        assert_eq!(
+            bytes.iter().zip(&repaired).filter(|(a, b)| a != b).count(),
+            4
+        );
+        assert!(inspect_patches(&result).unwrap().is_empty());
+        assert_eq!(prepare_copy(&source, &root.join("cache")).unwrap(), result);
+        fs::remove_dir_all(root).unwrap();
+    }
+    #[test]
+    fn non_mp4_and_truncated_boxes_are_not_rewritten() {
+        for b in [b"not a movie".as_slice(), &movie((2560, 1440))[..50]] {
+            let mut patches = Vec::new();
+            assert!(sample_entry_patches(b, 0, b.len(), 0, 0, &mut patches).is_none());
+        }
+    }
+    #[test]
+    #[ignore = "requires the user's read-only video corpus"]
+    fn real_movie_copy() {
+        let source =
+            PathBuf::from(std::env::var_os("NANOMUSIC_VIDEO_FIXTURE").expect("fixture path"));
+        let cache =
+            PathBuf::from(std::env::var_os("NANOMUSIC_VIDEO_TEST_CACHE").expect("test cache"));
+        let before = hash_file(&source).unwrap();
+        let patches = inspect_patches(&source).unwrap();
+        assert_eq!(patches.len(), 1);
+        assert_eq!(patches[0].size, (1920, 1080));
+        let result = prepare_copy(&source, &cache).unwrap();
+        assert_eq!(hash_file(&source).unwrap(), before);
+        assert!(inspect_patches(&result).unwrap().is_empty());
+        println!("Normalized video: {}", result.display());
+    }
+}
