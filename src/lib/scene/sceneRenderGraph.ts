@@ -891,6 +891,8 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest): Re
       const originalEffectInput = previous;
       let effectTopologyCurrent = originalEffectInput;
       let effectProgramSupported = true;
+      const effectPassStart = passes.length;
+      let unsafeTargetRead = false;
       const mappedEffects = node.effects.filter((candidate) => candidate.sourceEffectIndex === effectInstance.index);
       const versions = new Map<string, number>();
       const currentTargets = new Map<string, string>();
@@ -948,6 +950,7 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest): Re
         if (currentTargets.has(name)) return currentTargets.get(name)!;
         const unresolved = targetResource(name, false);
         if (framebuffer.get(name)?.unique !== true) {
+          unsafeTargetRead = true;
           diagnostics.push({
             code: "RenderGraphEffectTargetReadBeforeWrite",
             severity: "error",
@@ -1119,6 +1122,25 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest): Re
             message: `Effect ${effect.path}#${authoredPass.index} 的 ${materialPass?.shader ?? authoredPass.command ?? "unknown"} Pass 已完整保留路由，但尚无执行 adapter。`,
           });
         }
+      }
+      // A transient target has no defined previous-frame contents. Merely
+      // reporting a v0 read while executing the shader samples whatever an
+      // unrelated pooled target last contained. Isolate the whole authored
+      // effect and retain its original input; never guess a history contract.
+      if (unsafeTargetRead) {
+        effectProgramSupported = false;
+        for (const pass of passes.slice(effectPassStart)) {
+          pass.kind = "unsupported";
+          pass.supported = false;
+          pass.executionMode = "isolated";
+          pass.diagnosticIds.push("RenderGraphEffectTargetReadUnsupported");
+        }
+        diagnostics.push({
+          code: "RenderGraphEffectTargetReadUnsupported",
+          severity: "warning",
+          nodeId: node.id,
+          message: `Effect ${effect.path} 读取了未写入且无持久化契约的 Target；整条效果链已隔离，保留原始输入。`,
+        });
       }
       if (effectProgramSupported) {
         if (visibility !== undefined) {

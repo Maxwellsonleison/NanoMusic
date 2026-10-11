@@ -1,5 +1,6 @@
 import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { open } from "@tauri-apps/plugin-dialog";
+import { sceneCacheAssetPath } from "./scene/sceneAssetPath.ts";
 
 export type ExternalVisualKind = "video" | "web" | "scene";
 
@@ -305,6 +306,5 @@ export function visualFileUrl(path?: string) {
 }
 
 export function sceneCacheFileUrl(rootDir: string, path: string) {
-  if (/^(?:[a-zA-Z]:[\\/]|\\\\)/.test(path)) return visualFileUrl(path);
-  return visualFileUrl(`${rootDir}\\${path.replaceAll("/", "\\")}`);
+  return visualFileUrl(sceneCacheAssetPath(rootDir, path));
 }

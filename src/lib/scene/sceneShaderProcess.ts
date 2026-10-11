@@ -830,6 +830,27 @@ function rewriteStrictEsExpressions(source: string, injectedDefines: Readonly<Re
   for (const [name, value] of Object.entries(injectedDefines)) {
     if (Number.isInteger(value)) integerMacroNames.add(name);
   }
+  // Desktop combo switches may be used directly as ternary conditions.
+  // ES requires bool. Only convert a bare, known integer condition after an
+  // expression boundary; do not alter comparisons, boolean switches or #if.
+  result = result.replace(
+    /(^|[=(,:;{}?])([ \t]*)([A-Za-z_]\w*)([ \t]*\?)/gm,
+    (whole, prefix: string, spacing: string, name: string, suffix: string, offset: number) => {
+      const lineStart = result.lastIndexOf("\n", offset - 1) + 1;
+      if (result.slice(lineStart, offset).trimStart().startsWith("#")) return whole;
+      return integerMacroNames.has(name) || integerNames.has(name)
+        ? `${prefix}${spacing}(${name} != 0)${suffix}`
+        : whole;
+    },
+  );
+  // Float/vector compound assignments also need explicit float literals.
+  // Type the destination through its declaration, keeping integer counters,
+  // integer-vector components and array subscripts unchanged.
+  result = result.replace(
+    /\b([A-Za-z_]\w*)(\.[xyzwrgba]{1,4})?\s*([+\-*/]=)\s*(-?\d+)(\s*;)/g,
+    (whole, name: string, swizzle: string | undefined, operator: string, literal: string, tail: string) =>
+      numericNames.has(name) ? `${name}${swizzle ?? ""} ${operator} ${literal}.0${tail}` : whole,
+  );
   // A combo define has to stay integral at preprocessor and array-size sites,
   // but desktop GLSL freely promotes it when a decimal operand establishes a
   // float expression. WebGL2 does not: `(QUALITY + 1.0) * 0.6` is rejected
@@ -897,7 +918,7 @@ function rewriteStrictEsExpressions(source: string, injectedDefines: Readonly<Re
   // Float builtin results are another common chain head.  `frac(x) * 2 - 1`
   // must first become `frac(x) * 2.0`, after which the chain rule below turns
   // the trailing `- 1` into `- 1.0`.
-  result = result.replace(/\b(?:frac|floor|ceil|abs|sin|cos|sqrt|length)\([^()]*\)\s*([+\-*/])\s*((?<![\w.])-?\d+)(?![\w.])/g,
+  result = result.replace(/\b(?:float|frac|floor|ceil|abs|sin|cos|sqrt|length)\([^()]*\)\s*([+\-*/])\s*((?<![\w.])-?\d+)(?![\w.])/g,
     (_whole, operator: string, literal: string) => _whole.slice(0, _whole.lastIndexOf(literal)) + `${literal}.0`);
   // Continue a numeric vector/scalar chain after its first literal has been
   // normalised: `pointer * 2 - 1` and `frac(x) * 2 - 1` both need the final
@@ -906,7 +927,7 @@ function rewriteStrictEsExpressions(source: string, injectedDefines: Readonly<Re
     (whole, first: string, operator: string, literal: string) => numericNames.has(first.split(".")[0]!)
       ? whole.slice(0, whole.lastIndexOf(literal)) + `${literal}.0`
       : whole);
-  result = result.replace(/\b(?:frac|floor|ceil|abs|sin|cos|sqrt|length)\([^()]*\)\s*[+\-*/]\s*-?\d+\.\d+\s*([+\-*/])\s*((?<![\w.])-?\d+)(?![\w.])/g,
+  result = result.replace(/\b(?:float|frac|floor|ceil|abs|sin|cos|sqrt|length)\([^()]*\)\s*[+\-*/]\s*-?\d+\.\d+\s*([+\-*/])\s*((?<![\w.])-?\d+)(?![\w.])/g,
     (whole, _operator: string, literal: string) => whole.slice(0, whole.lastIndexOf(literal)) + `${literal}.0`);
   // The same chained form often has a parenthesised vector head, e.g.
   // `(uv / 1) - 1`.  The first pass above types the divisor; this pass types

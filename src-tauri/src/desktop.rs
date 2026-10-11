@@ -414,6 +414,12 @@ pub fn setup_macos_desktop(app: &tauri::App, window: &tauri::WebviewWindow) -> t
     let window_to_hide = window.clone();
     window.on_window_event(move |event| {
         if let WindowEvent::CloseRequested { api, .. } = event {
+            // An explicitly launched GPU capture owns this debug window and
+            // closes it after its index is flushed. Normal Mac closes hide
+            // the player; hiding this one would orphan the unattended run.
+            if cfg!(debug_assertions) && std::env::var_os("NANOMUSIC_SCENE_ACCEPTANCE_OUTPUT").is_some() {
+                return;
+            }
             api.prevent_close();
             let _ = window_to_hide.hide();
         }

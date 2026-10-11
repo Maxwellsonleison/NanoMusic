@@ -33,7 +33,6 @@ if (outputRoot === protectedRoot || outputRoot.startsWith(`${protectedRoot}${pat
   throw new Error("Automated Graph capture must not write tests/.scene-acceptance; choose an external output directory");
 }
 
-const corpus = JSON.parse(await readFile(path.join(projectRoot, "tests", "scene-native-baselines", "corpus.json"), "utf8")) as NativeCorpus;
 const requestedScenes = new Set(values("--scene"));
 const requestedDirectoryArgs = values("--directory");
 for (const directory of requestedDirectoryArgs) {
@@ -41,6 +40,11 @@ for (const directory of requestedDirectoryArgs) {
 }
 const requestedDirectories = requestedDirectoryArgs.map((directory) => path.resolve(directory));
 if (requestedDirectories.length > 0 && requestedScenes.size > 0) throw new Error("--scene and --directory are mutually exclusive");
+// Explicit local packages are diagnostic inputs, not Native baseline entries.
+// They must remain runnable on a new host without the Windows Native corpus.
+const corpus: NativeCorpus = requestedDirectories.length > 0
+  ? { profiles: [{ timepoints: [0, 1, 5, 10], warmupFrames: 0, continuousCapture: { fps: 60 } }], scenes: [] }
+  : JSON.parse(await readFile(path.join(projectRoot, "tests", "scene-native-baselines", "corpus.json"), "utf8")) as NativeCorpus;
 const scenes: CaptureScene[] = requestedDirectories.length > 0
   ? await Promise.all(requestedDirectories.map(async (directory) => {
       const project = JSON.parse(await readFile(path.join(directory, "project.json"), "utf8")) as { type?: unknown; workshopid?: unknown };
@@ -177,6 +181,9 @@ const commandArgs = process.platform === "win32"
   : ["run", "tauri", "--", "dev"];
 const child = spawn(command, commandArgs, {
   cwd: projectRoot,
+  // Own one isolated process group on POSIX so cleanup includes Cargo, the
+  // dedicated WebView and Vite, never a user's separately running release.
+  detached: process.platform !== "win32",
   env: {
     ...process.env,
     NANOMUSIC_SCENE_ACCEPTANCE_OUTPUT: outputRoot,
@@ -187,24 +194,29 @@ const child = spawn(command, commandArgs, {
 
 let finished = false;
 let timedOut = false;
+const captureRunning = () => child.exitCode === null && child.signalCode === null;
 const startedAt = Date.now();
 while (Date.now() - startedAt < timeoutMs) {
   if (existsSync(indexFile)) {
     finished = true;
     break;
   }
-  if (child.exitCode !== null) break;
+  if (!captureRunning()) break;
   await new Promise((resolve) => setTimeout(resolve, 500));
 }
-if (!finished && child.exitCode === null) timedOut = true;
+if (!finished && captureRunning()) timedOut = true;
 
-if (child.exitCode === null) {
+if (captureRunning()) {
   const gracefulDeadline = Date.now() + 10_000;
-  while (child.exitCode === null && Date.now() < gracefulDeadline) {
+  while (captureRunning() && Date.now() < gracefulDeadline) {
     await new Promise((resolve) => setTimeout(resolve, 250));
   }
 }
-if (child.exitCode === null) {
+if (process.platform !== "win32" && child.pid) {
+  try { process.kill(-child.pid, "SIGTERM"); }
+  catch (error) { if ((error as NodeJS.ErrnoException).code !== "ESRCH") throw error; }
+}
+if (captureRunning()) {
   child.kill();
   if (process.platform === "win32" && child.pid) {
     await new Promise<void>((resolve) => {

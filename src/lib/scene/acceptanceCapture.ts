@@ -41,6 +41,7 @@ export type SceneCompatibilityStatus = "pass" | "bounded-degradation" | "unsuppo
 
 export function classifySceneCompatibility(input: {
   backendAccepted: boolean;
+  primaryLayerUnavailable?: boolean;
   visual: { pass: boolean; classifications: SceneVisualHealth["classification"][] };
   effectFailureCount?: number;
   resourceFailureCount?: number;
@@ -51,6 +52,7 @@ export function classifySceneCompatibility(input: {
 }): { status: Exclude<SceneCompatibilityStatus, "capture-failed">; reasons: string[] } {
   const reasons: string[] = [];
   if (!input.backendAccepted) reasons.push("backend-rejected");
+  if (input.primaryLayerUnavailable) reasons.push("primary-layer-unavailable");
   if (!input.visual.pass) reasons.push(...input.visual.classifications.map((classification) => `visual-health:${classification}`));
   if ((input.effectFailureCount ?? 0) > 0) reasons.push(`effect-failures:${input.effectFailureCount}`);
   if ((input.resourceFailureCount ?? 0) > 0) reasons.push(`resource-failures:${input.resourceFailureCount}`);
@@ -58,7 +60,7 @@ export function classifySceneCompatibility(input: {
   if ((input.unimplementedKindCount ?? 0) > 0) reasons.push(`unimplemented-kinds:${input.unimplementedKindCount}`);
   if ((input.unresolvedDiagnosticCount ?? 0) > 0) reasons.push(`unresolved-diagnostics:${input.unresolvedDiagnosticCount}`);
   if (typeof input.criticalCoverage === "number" && input.criticalCoverage < 1) reasons.push(`critical-coverage:${input.criticalCoverage}`);
-  if (!input.backendAccepted || !input.visual.pass) return { status: "unsupported", reasons };
+  if (!input.backendAccepted || !input.visual.pass || input.primaryLayerUnavailable) return { status: "unsupported", reasons };
   return { status: reasons.length > 0 ? "bounded-degradation" : "pass", reasons };
 }
 
@@ -78,7 +80,7 @@ export function unresolvedCompatibilityDiagnostics(diagnostics: readonly Compati
     // validated by alpha-grid evidence; its historical name contains
     // "Fallback" even though no authored capability is discarded.
     if (code === "ParticleTextureChannelFallback") return false;
-    return /(?:Failed|Unsupported|Limit|Fallback|Isolated|Degraded)$/.test(code);
+    return /(?:Failed|Unsupported|Limit|Fallback|Isolated|Degraded|Missing|Approximated|Deferred|Rejected)$/.test(code);
   });
 }
 
@@ -1188,6 +1190,8 @@ async function captureScene(
     const unresolvedDiagnostics = unresolvedCompatibilityDiagnostics(loadResult.diagnostics);
     const compatibility = classifySceneCompatibility({
       backendAccepted,
+      primaryLayerUnavailable: !loadResult.hasPrimaryLayer && loadResult.diagnostics.some(({ code }) =>
+        code === "PrimaryVisualLayerMissing" || code === "PrimaryTextureArtifactMissing" || code === "PrimaryTextureLoadFailed"),
       visual: visualGate,
       effectFailureCount: status?.effectFailures?.length ?? 0,
       resourceFailureCount: availabilityFailures.length,
@@ -1236,6 +1240,25 @@ async function captureScene(
       directory,
       capturedAt: new Date().toISOString(),
       captureSize: [CAPTURE_WIDTH, CAPTURE_HEIGHT],
+      candidateResources: {
+        cacheKey: effectivePrepared.cacheKey,
+        manifestVersion: effectivePrepared.manifest.manifestVersion,
+        decoderSchemaVersion: effectivePrepared.manifest.decoderSchemaVersion,
+        conversionProfile: effectivePrepared.manifest.conversionProfile,
+      },
+      // Host facts describe this candidate capture, never the supplied Native
+      // recording. Keep them separate from any verified baseline metadata.
+      candidateEnvironment: (() => {
+        const gl = canvas.getContext("webgl2");
+        return {
+          platform: navigator.platform,
+          userAgent: navigator.userAgent,
+          webglVersion: gl?.getParameter(gl.VERSION),
+          shadingLanguageVersion: gl?.getParameter(gl.SHADING_LANGUAGE_VERSION),
+          renderer: gl?.getParameter(gl.RENDERER),
+          vendor: gl?.getParameter(gl.VENDOR),
+        };
+      })(),
       // Absolute scene time and civil time are separate inputs. The latter is
       // pinned only for t=0/1/5/10 acceptance seeks, so clock widgets cannot
       // make a repeated t=0 differ merely because the real second advanced.
@@ -1272,6 +1295,7 @@ async function captureScene(
       requestedUserPropertyOverrides: options?.userPropertyOverrides ?? {},
       lightInputs: runtime.lightInputSnapshot,
       load: {
+        hasPrimaryLayer: loadResult.hasPrimaryLayer,
         renderedNodes: loadResult.renderedNodes,
         renderedImageNodes: loadResult.renderedImageNodes,
         renderedParticleNodes: loadResult.renderedParticleNodes,

@@ -81,3 +81,24 @@ test("known fallback and isolation diagnostics require Native verification", () 
     "SceneScriptRuntimeDegraded",
   ]);
 });
+
+test("a visible particle overlay cannot pass when the required primary layer is unavailable", () => {
+  assert.deepEqual(classifySceneCompatibility({
+    backendAccepted: true,
+    primaryLayerUnavailable: true,
+    visual: { pass: true, classifications: ["healthy"] },
+  }), { status: "unsupported", reasons: ["primary-layer-unavailable"] });
+});
+
+test("missing resources and approximated operators remain compatibility debt", () => {
+  assert.deepEqual(unresolvedCompatibilityDiagnostics([
+    { code: "ParticleTextureArtifactMissing", severity: "warning" },
+    { code: "ParticleOperatorApproximated", severity: "warning" },
+    { code: "SceneScriptDeferred", severity: "warning" },
+    { code: "MaterialRejected", severity: "warning" },
+    { code: "OptionalAssetMissing", severity: "info" },
+    { code: "ParticleTextureChannelFallback", severity: "warning" },
+  ]).map(({ code }) => code), [
+    "ParticleTextureArtifactMissing", "ParticleOperatorApproximated", "SceneScriptDeferred", "MaterialRejected",
+  ]);
+});

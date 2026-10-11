@@ -1057,6 +1057,48 @@ test("maps an authored unique framebuffer read-before-write to persistent SSA re
   assert.equal(graph.diagnostics.some((diagnostic) => diagnostic.code === "RenderGraphEffectTargetReadBeforeWrite"), false);
 });
 
+test("isolates an entire effect that reads an uninitialized transient target while preserving the original layer", () => {
+  const materials = ["feedback", "combine"].map((name) => ({
+    path: `materials/effects/${name}.json`, blendMode: "normal", textures: [],
+    shaders: [
+      { path: `shaders/effects/${name}.vert`, source: "package", role: "ignorable-effect" },
+      { path: `shaders/effects/${name}.frag`, source: "package", role: "ignorable-effect" },
+    ],
+    passes: [{ index: 0, shader: `effects/${name}`, blendMode: "normal", textures: [], combos: {}, constants: {} }],
+    referencedByNodes: ["base"],
+  }));
+  const feedbackManifest = {
+    ...manifest,
+    dependencies: {
+      ...manifest.dependencies,
+      materials: [...manifest.dependencies.materials, ...materials],
+      effects: [{
+        path: "effects/feedback/effect.json",
+        framebuffers: [{ name: "history", format: "rgba8888" }, { name: "current", format: "rgba8888" }],
+        passes: [
+          { index: 0, material: materials[0].path, target: "current", compose: false, binds: [{ index: 0, name: "history" }] },
+          { index: 1, material: materials[1].path, compose: false, binds: [{ index: 0, name: "current" }, { index: 1, name: "previous" }] },
+        ], dependencies: [],
+      }],
+      nodes: [{ ...manifest.dependencies.nodes[0], materials: ["materials/base.json", ...materials.map(({ path }) => path)], effects: [{ index: 0, file: "effects/feedback/effect.json", passes: [] }] }],
+    },
+  } as never;
+  const scene = parseSceneIr({
+    general: { orthogonalprojection: { width: 320, height: 180 } },
+    objects: [{ id: "base", image: "models/base.json", size: "320 180" }],
+  }, feedbackManifest);
+  const graph = compileRenderGraph(scene, feedbackManifest);
+  const chain = graph.passes.filter(({ sourceEffectPath }) => sourceEffectPath === "effects/feedback/effect.json");
+  assert.equal(chain.length, 2);
+  assert.ok(chain.every(({ kind, supported, executionMode, blocksNode }) =>
+    kind === "unsupported" && !supported && executionMode === "isolated" && blocksNode === false));
+  assert.ok(graph.diagnostics.some(({ code }) => code === "RenderGraphEffectTargetReadUnsupported"));
+  const outputs = new Set(chain.map(({ output }) => output));
+  assert.ok(graph.passes.filter(({ kind }) => kind === "layer-composite" || kind === "final-composite")
+    .every(({ inputs }) => inputs.every((input) => !outputs.has(input))), "isolated effect output must not feed final composition");
+  assert.ok(graph.passes.some(({ kind, supported }) => kind === "base-texture" && supported));
+});
+
 test("admits exactly resolved engine-owned shader stages through the generic WPE path", () => {
   const engineEffectManifest = {
     ...manifest,

@@ -1,6 +1,6 @@
 # ADR-0001: Wallpaper Engine Native truth and one Resource Graph backend
 
-- Status: accepted for migration; default-backend switch is gated
+- Status: accepted for migration; visual equivalence and Legacy deletion remain gated
 - Date: 2026-08-28
 - Scope: Wallpaper Engine Scene rendering only
 
@@ -25,12 +25,14 @@ Only the Frame Evaluator may consume scene time, delta, civil clock, cursor, aud
 
 The dual backend was introduced as the B3a controlled migration path. It is still selected in four places:
 
-1. `SceneRuntime` initializes `renderBackendId` to `legacy-node-pipeline` and exposes `setRenderBackend()`.
+1. `SceneRuntime` initializes `renderBackendId` to `resource-graph` and exposes `setRenderBackend()`.
 2. `SceneRuntime.render()` chooses either legacy node color passes/composition or `ResourceGraphBackend.renderFrame()`.
-3. `StaticSceneCanvas` defaults to legacy unless a local-storage diagnostic flag requests Graph.
+3. `StaticSceneCanvas` defaults to Graph; an explicit stored legacy diagnostic override remains available.
 4. `acceptanceCapture` deliberately renders legacy and Graph pairs. Those pairs diagnose migration; they are not Native truth.
 
 The old acceptance directory contains NanoMusic-only images and reports. It has no Wallpaper Engine version, source hash, reproducible Native input profile, or Native frame provenance, so `backendAccepted=true` cannot establish visual correctness.
+
+The 2026-10-11 macOS audit found that the implemented Graph default had already advanced beyond this ADR's original switch policy. This audit preserves the existing production selection; it does not certify that the original gates passed. Remaining ownership and Native evidence requirements below still block claims of complete compatibility and Legacy deletion. See `docs/WallpaperEngine_Scene_Mac_Compatibility_2026-10-11.md` for actual host results.
 
 ## Current Graph reads from legacy-owned runtime state
 

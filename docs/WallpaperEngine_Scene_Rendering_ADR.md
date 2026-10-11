@@ -32,7 +32,7 @@ The controlled 2026-08-29 recapture provides 9/9 current baselines (6252 frames)
 
 ## Default-switch and Legacy-deletion gates
 
-Graph does not become the default until all of the following hold:
+The original migration policy required all of the following before making Graph the default. The 2026-10-11 audit found that `SceneRuntime` and `StaticSceneCanvas` already select Graph by default in the implementation. The Mac compatibility work preserves that selection; it does not claim that the gates below have passed. They remain requirements for complete compatibility and Legacy deletion.
 
 1. Every corpus scene has current formal Native evidence and passes the configured aggregate whole-Scene threshold. Per-frame, region and temporal thresholds remain strict diagnostics; stochastic/event-driven phase differences do not require every sparse frame to independently exceed the aggregate threshold.
 2. Every final `scene:color` dependency cone has no active unimplemented pass, missing required sampler, effect-atomic failure or particle adapter failure.
@@ -61,4 +61,4 @@ After those gates pass, `StaticSceneCanvas` may default to `resource-graph`, wit
 - One custom particle material profile (`halo_1`) in scene 376 remains unsupported. It is isolated rather than executed, so it cannot introduce an opaque or corrupted fallback layer.
 - The remaining runtime mesh/material/particle reads described above prevent Graph from satisfying the independent Frame State ownership gate.
 
-Therefore the default backend remains Legacy. `accepted=true` means only that the Graph request was selected; it is not a claim of Native visual equivalence.
+The implementation now defaults to Graph, with Legacy retained for explicit diagnostics. The earlier statement that Legacy remained the default was stale and was corrected by the 2026-10-11 code audit. `accepted=true` means only that the Graph request was selected; it is not a claim of Native visual equivalence.
