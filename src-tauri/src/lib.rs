@@ -1,4 +1,5 @@
 mod bilibili;
+mod desktop;
 mod library;
 mod scene_pkg;
 mod scene_tex;
@@ -24,14 +25,17 @@ pub fn run() {
                         .inner_size(1280.0, 820.0)
                         .min_inner_size(960.0, 640.0)
                         .resizable(true)
+                        .decorations(false)
                         .build()?
                 }
             };
+            desktop::setup_windows_desktop(app, &window)?;
             window.show()?;
             window.set_focus()?;
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            desktop::desktop_platform,
             library::list_library,
             library::list_media_directories,
             library::scan_media_directory,

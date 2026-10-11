@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ChangeEvent, MouseEvent } from "react";
+import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import SpatialLyricsTheme from "./themes/SpatialLyricsTheme";
 import OceanGridTheme from "./themes/OceanGridTheme";
 import ParticlesTheme from "./themes/ParticlesTheme";
@@ -50,6 +53,33 @@ type LoopMode = "order" | "all" | "single" | "shuffle";
 type ExternalVisualMode = `external:${string}`;
 type VisualMode = ThemeId | "auto" | ExternalVisualMode;
 type VisualChoice = { id: ThemeId | ExternalVisualMode; label: string; detail: string; previewUrl?: string };
+type DesktopPlatform = {
+  platform: string;
+  version: string;
+  major: number;
+  minor: number;
+  build: number;
+  revision: number;
+  isWindows: boolean;
+  traySupported: boolean;
+};
+
+const interactiveWindowTargets = "button, a, input, select, textarea, label, [role='button'], [role='slider'], [contenteditable='true'], [data-no-window-drag]";
+
+function detectDesktopPlatform(): DesktopPlatform | undefined {
+  if (!isTauriRuntime()) return undefined;
+  const isWindows = /Windows/i.test(navigator.userAgent);
+  return {
+    platform: isWindows ? "windows" : "desktop",
+    version: isWindows ? "Windows" : "Desktop",
+    major: 0,
+    minor: 0,
+    build: 0,
+    revision: 0,
+    isWindows,
+    traySupported: isWindows,
+  };
+}
 
 function readableTime(value: number) {
   if (!Number.isFinite(value)) return "00:00";
@@ -109,8 +139,10 @@ export default function App() {
   const analysisRef = useRef<AnalysisFrame>(createFrame());
   const audioInputRef = useRef<HTMLInputElement>(null);
   const hideTimerRef = useRef<number | null>(null);
+  const cursorHideTimerRef = useRef<number | null>(null);
   const overlayHoverRef = useRef(false);
-  const moveTrackRef = useRef<(direction: -1 | 1, naturalEnd?: boolean) => void>(() => undefined);
+  const moveTrackRef = useRef<(direction: -1 | 1, naturalEnd?: boolean, openPlayer?: boolean) => void>(() => undefined);
+  const togglePlayRef = useRef<() => void>(() => undefined);
   const lyricRequestRef = useRef(0);
   const playbackRequestRef = useRef(0);
   const metadataEnrichmentTimerRef = useRef<number | null>(null);
@@ -143,6 +175,9 @@ export default function App() {
   const [controlsVisible, setControlsVisible] = useState(true);
   const [notice, setNotice] = useState(t("player.noAudioNotice"));
   const [page, setPage] = useState<AppPage>("home");
+  const [desktopPlatform, setDesktopPlatform] = useState<DesktopPlatform | undefined>(detectDesktopPlatform);
+  const [fullscreenActive, setFullscreenActive] = useState(false);
+  const [cursorHidden, setCursorHidden] = useState(false);
   const [playerTransition, setPlayerTransition] = useState<"idle" | "minimizing" | "restoring">("idle");
   const [visualViewportVersion, setVisualViewportVersion] = useState(0);
   const [library, setLibrary] = useState<LocalTrack[]>([]);
@@ -179,6 +214,11 @@ export default function App() {
   const [loopMode, setLoopMode] = useState<LoopMode>("all");
   const [volume, setVolume] = useState(0.72);
   const [muted, setMuted] = useState(false);
+
+  useEffect(() => {
+    if (!isTauriRuntime()) return;
+    void invoke<DesktopPlatform>("desktop_platform").then(setDesktopPlatform).catch(() => undefined);
+  }, []);
 
   const tracksById = useMemo(() => new Map(library.map((item) => [item.id, item])), [library]);
   const activePlaylistTracks = useMemo(() => activePlaylistTrackIds.flatMap((id) => {
@@ -259,6 +299,35 @@ export default function App() {
       }, hideDelay);
     }
   }, [hideDelay, playing]);
+
+  const restartFullscreenCursorTimer = useCallback(() => {
+    setCursorHidden(false);
+    if (cursorHideTimerRef.current) window.clearTimeout(cursorHideTimerRef.current);
+    if (!fullscreenActive || page !== "player") return;
+    cursorHideTimerRef.current = window.setTimeout(() => {
+      setCursorHidden(true);
+      cursorHideTimerRef.current = null;
+    }, 3000);
+  }, [fullscreenActive, page]);
+
+  useEffect(() => {
+    const syncFullscreenState = () => setFullscreenActive(Boolean(document.fullscreenElement) && page === "player");
+    syncFullscreenState();
+    document.addEventListener("fullscreenchange", syncFullscreenState);
+    return () => document.removeEventListener("fullscreenchange", syncFullscreenState);
+  }, [page]);
+
+  useEffect(() => {
+    restartFullscreenCursorTimer();
+    return () => {
+      if (cursorHideTimerRef.current) window.clearTimeout(cursorHideTimerRef.current);
+    };
+  }, [restartFullscreenCursorTimer]);
+
+  const revealPointerActivity = useCallback(() => {
+    revealControls();
+    restartFullscreenCursorTimer();
+  }, [restartFullscreenCursorTimer, revealControls]);
 
   useEffect(() => {
     const audio = new Audio();
@@ -1009,6 +1078,7 @@ export default function App() {
       audio.pause();
     }
   };
+  togglePlayRef.current = () => { void togglePlay(); };
 
   const seek = (event: MouseEvent<HTMLDivElement>) => {
     const audio = activeMediaElement();
@@ -1164,6 +1234,24 @@ export default function App() {
   };
 
   useEffect(() => { moveTrackRef.current = moveTrack; });
+
+  useEffect(() => {
+    if (!isTauriRuntime()) return;
+    let disposed = false;
+    let stopListening: (() => void) | undefined;
+    void listen<string>("nanomusic://tray-control", ({ payload }) => {
+      if (payload === "toggle-play") togglePlayRef.current();
+      if (payload === "previous") moveTrackRef.current(-1, false, false);
+      if (payload === "next") moveTrackRef.current(1, false, false);
+    }).then((unlisten) => {
+      if (disposed) unlisten();
+      else stopListening = unlisten;
+    }).catch(() => undefined);
+    return () => {
+      disposed = true;
+      stopListening?.();
+    };
+  }, []);
 
   // WebView2 exposes this session to Windows' system media controls, so media
   // keys continue to reach the player while the app is in the background.
@@ -1335,8 +1423,25 @@ export default function App() {
     if (visualRefreshTimerRef.current) window.clearTimeout(visualRefreshTimerRef.current);
   }, []);
 
+  const handleWindowDragStart = (event: MouseEvent<HTMLElement>) => {
+    if (!desktopPlatform?.isWindows || event.button !== 0 || fullscreenActive) return;
+    const target = event.target as HTMLElement | null;
+    if (!target || target.closest(interactiveWindowTargets)) return;
+    if (window.getSelection()?.toString()) return;
+    void getCurrentWindow().startDragging().catch(() => undefined);
+  };
+
+  const shellClassName = [
+    "player-shell",
+    desktopPlatform?.isWindows ? "is-windows" : "",
+    desktopPlatform?.isWindows && desktopPlatform.build >= 22_000 ? "is-windows-11" : "",
+    page === "player" || playerTransition === "minimizing" ? "is-player-page" : "is-browse-page",
+    fullscreenActive && cursorHidden ? "is-cursor-hidden" : "",
+  ].filter(Boolean).join(" ");
+
   return (
-    <main className="player-shell" onContextMenu={(event) => event.preventDefault()} onPointerMove={revealControls} onPointerDown={revealControls}>
+    <main className={shellClassName} data-platform={desktopPlatform?.platform} data-windows-version={desktopPlatform?.version} onContextMenu={(event) => event.preventDefault()} onMouseDown={handleWindowDragStart} onPointerMove={revealPointerActivity} onPointerDown={revealPointerActivity}>
+      {desktopPlatform?.isWindows && <WindowControls platform={desktopPlatform} language={language} />}
       <video ref={videoRef} className={(page === "player" || playerTransition === "minimizing") && activeIsVideo ? `video-player ${playerTransition === "idle" ? "" : `is-${playerTransition}`}` : "video-player is-hidden"} preload="metadata" playsInline onPlay={onVideoPlay} onPause={onVideoPause} onError={() => { if (videoRef.current) mediaErrorHandlerRef.current(videoRef.current); }} onLoadedMetadata={onVideoMetadata} onEnded={onVideoEnded} onSeeking={onVideoSeeking} onSeeked={onVideoSeeking} />
       {(page === "player" || playerTransition === "minimizing") && <section className={`player-page-layer ${playerTransition === "idle" ? "" : `is-${playerTransition}`}`}>
         {!activeIsVideo && <><div className="ambient ambient-one" /><div className="ambient ambient-two" /><section className="visual-layer" key={activeExternalVisual ? "external" : `builtin-${visualViewportVersion}`}>{showTheme()}</section>{!activeExternalVisual && effectiveTheme !== "spatial" && effectiveTheme !== "spectrum" && effectiveTheme !== "earth" && effectiveTheme !== "rain" && <LyricGather key={currentLyric} text={currentLyric} />}</>}
@@ -1403,6 +1508,37 @@ export default function App() {
       <input ref={audioInputRef} className="file-input" type="file" accept="audio/*" onChange={loadAudio} />
     </main>
   );
+}
+
+function WindowControls({ platform, language }: { platform: DesktopPlatform; language: SupportedLanguage }) {
+  const [maximized, setMaximized] = useState(false);
+  const windowLabel = language === "zh-CN" ? "窗口控制" : "Window controls";
+  const appWindow = useMemo(() => getCurrentWindow(), []);
+
+  useEffect(() => {
+    let disposed = false;
+    let stopResize: (() => void) | undefined;
+    const syncMaximized = () => {
+      void appWindow.isMaximized().then((value) => { if (!disposed) setMaximized(value); }).catch(() => undefined);
+    };
+    syncMaximized();
+    void appWindow.onResized(syncMaximized).then((unlisten) => {
+      if (disposed) unlisten();
+      else stopResize = unlisten;
+    }).catch(() => undefined);
+    return () => { disposed = true; stopResize?.(); };
+  }, [appWindow]);
+
+  const toggleMaximize = async () => {
+    await appWindow.toggleMaximize();
+    setMaximized(await appWindow.isMaximized());
+  };
+
+  return <aside className="window-chrome" data-no-window-drag aria-label={`${windowLabel} · ${platform.version}`} title={platform.version}>
+    <button type="button" className="window-control" aria-label={language === "zh-CN" ? "最小化到托盘" : "Minimize to tray"} title={language === "zh-CN" ? "最小化到托盘" : "Minimize to tray"} onClick={() => { void appWindow.hide(); }}><span className="window-icon minimize" aria-hidden="true" /></button>
+    <button type="button" className="window-control" aria-label={maximized ? (language === "zh-CN" ? "还原窗口" : "Restore window") : (language === "zh-CN" ? "最大化" : "Maximize")} title={maximized ? (language === "zh-CN" ? "还原窗口" : "Restore window") : (language === "zh-CN" ? "最大化" : "Maximize")} onClick={() => { void toggleMaximize(); }}><span className={`window-icon ${maximized ? "restore" : "maximize"}`} aria-hidden="true" /></button>
+    <button type="button" className="window-control close" aria-label={language === "zh-CN" ? "关闭到托盘" : "Close to tray"} title={language === "zh-CN" ? "关闭到托盘" : "Close to tray"} onClick={() => { void appWindow.hide(); }}><span className="window-icon close-icon" aria-hidden="true" /></button>
+  </aside>;
 }
 
 function CoverDot({ coverUrl }: { coverUrl?: string }) { return <span className="mini-cover">{coverUrl ? <img src={coverUrl} alt="" /> : "♫"}</span>; }
