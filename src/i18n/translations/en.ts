@@ -2,6 +2,8 @@ export default {
   // App / meta
   "app.title": "NanoMusic Desktop",
   "app.tagline": "Local media library, synced lyrics, and real-time visuals",
+  "notice.macOggPreparing": "Preparing Ogg playback…",
+  "notice.macOggPrepareFailed": "Could not prepare Ogg playback: {error}",
 
   // Navigation
   "nav.home": "Home",
@@ -313,7 +315,7 @@ export default {
   "settings.visualNote": "Manually select a Wallpaper Engine project folder or its parent. Video, Web, and Scene projects are supported; Scene can play supported image layers, timelines, and music response, while complex materials safely fall back to the preview.",
   "settings.visualAccessible": "Accessible · {{count}} supported effects",
   "settings.visualInaccessible": "Folder is inaccessible, indexed effects will not run",
-  "settings.noVisualDirs": "Both Windows and Android require manually adding the folder; NanoMusic will not read the Steam library automatically.",
+  "settings.noVisualDirs": "macOS, Windows and Android require manually adding the folder; NanoMusic will not read the Steam library automatically.",
   "settings.sceneAssetRoots": "Wallpaper Engine Asset Roots",
   "settings.addSceneAssetRoot": "Add Asset Root",
   "settings.sceneAssetRootsNote": "Scene packages take priority. NanoMusic then reads locally installed Wallpaper Engine assets and folders added here, read-only. It never downloads, copies, or uploads official assets.",
@@ -341,6 +343,7 @@ export default {
   "settings.hideControlsDesc": "Hide overlay controls during playback when inactive",
   "settings.reduceMotion": "Reduce motion",
   "settings.reduceMotionDesc": "Lock to minimal wave and disable high-cost animations",
+  "settings.macReduceMotionDesc": "Use static lyrics and disable visual motion; always follow system Reduce Motion",
   "settings.network": "Network & Metadata",
   "settings.onlineArtistImages": "Fetch artist images online",
   "settings.onlineArtistImagesDesc": "Background fetch and cache a small number of artist images for the home page; empty avatars remain when no reliable result is found",

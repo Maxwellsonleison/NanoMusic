@@ -1,3 +1,5 @@
+import { startVisualAnimation, visualPixelRatio, observeVisualPixelRatio, applyMacVisualPixelRatio, getMacVisualPolicy } from "../lib/macVisualPolicy";
+import { spatialLyricsUpdate } from "../lib/macLyrics";
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
 import type { RefObject } from "react";
@@ -41,7 +43,7 @@ export default function SpatialLyricsTheme({ analysisRef, lyrics, lyricIndex }: 
   useEffect(() => {
     const host = hostRef.current; if (!host) return;
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2)); renderer.outputColorSpace = THREE.SRGBColorSpace; host.appendChild(renderer.domElement);
+    renderer.setPixelRatio(visualPixelRatio(Math.min(window.devicePixelRatio, 2))); renderer.outputColorSpace = THREE.SRGBColorSpace; host.appendChild(renderer.domElement);
     const scene = new THREE.Scene(); scene.fog = new THREE.Fog(0x07070b, 34, 80);
     const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 200); camera.position.set(0, 0, 30);
     const world = new THREE.Group(); scene.add(world);
@@ -73,7 +75,8 @@ export default function SpatialLyricsTheme({ analysisRef, lyrics, lyricIndex }: 
       tweens.forEach((item) => { item.t += delta; if (item.t < 0) return; const progress = Math.min(item.t / item.duration, 1); item.update(item.ease ? item.ease(progress) : progress); if (progress >= 1) { item.dead = true; item.complete?.(); } });
       for (let index = tweens.length - 1; index >= 0; index -= 1) if (tweens[index].dead) tweens.splice(index, 1);
     };
-    let currentIndex = 0; let presetIndex = 0;
+    let currentLyrics = lyricsRef.current;
+    let currentIndex = getMacVisualPolicy() ? indexRef.current : 0; let presetIndex = 0;
     const assignLine = (barIndex: number) => lyricsRef.current[currentIndex + offsets[barIndex]]?.text ?? "";
     const applyLayout = (preset: number, transition: boolean) => bars.forEach((bar, index) => {
       const target = presets[preset][index]; const direction = index % 2 ? 1 : -1; const group = bar.group;
@@ -82,24 +85,29 @@ export default function SpatialLyricsTheme({ analysisRef, lyrics, lyricIndex }: 
       tween({ duration: 0.4, delay: index * 0.07, ease: (value) => value * value * value, update: (value) => { bar.mesh.position.x = direction * 42 * value; setOpacity(bar, 1 - value); }, complete: () => { settle(); tween({ duration: 0.55, delay: 0, ease: (value) => 1 - Math.pow(1 - value, 3), update: (value) => { bar.mesh.position.x = -direction * 42 * (1 - value); setOpacity(bar, value); } }); } });
     });
     applyLayout(0, false);
-    const resize = () => { const bounds = host.getBoundingClientRect(); camera.aspect = Math.max(bounds.width / Math.max(1, bounds.height), 0.1); camera.updateProjectionMatrix(); renderer.setSize(bounds.width, bounds.height, false); };
-    const observer = new ResizeObserver(resize); observer.observe(host); resize();
+    const resize = () => { const bounds = host.getBoundingClientRect(); applyMacVisualPixelRatio(renderer, Math.min(window.devicePixelRatio, 2)); camera.aspect = Math.max(bounds.width / Math.max(1, bounds.height), 0.1); camera.updateProjectionMatrix(); renderer.setSize(bounds.width, bounds.height, false); };
+    const observer = new ResizeObserver(resize); observer.observe(host); resize(); const stopRatio = observeVisualPixelRatio(resize);
     let pointerX = 0; let pointerY = 0; let smoothX = 0; let smoothY = 0;
     const onMove = (event: PointerEvent) => { const bounds = host.getBoundingClientRect(); pointerX = ((event.clientX - bounds.left) / bounds.width - 0.5) * 2; pointerY = ((event.clientY - bounds.top) / bounds.height - 0.5) * 2; };
     host.addEventListener("pointermove", onMove);
-    let last = performance.now(); let clock = 0; let animation = 0;
+    let last = performance.now(); let clock = 0; 
     const render = (now: number) => {
       const delta = Math.min((now - last) / 1000, 0.05); last = now; clock += delta;
-      if (indexRef.current !== currentIndex) { currentIndex = indexRef.current; presetIndex = (presetIndex + 1) % presets.length; applyLayout(presetIndex, true); }
+      const update = spatialLyricsUpdate(Boolean(getMacVisualPolicy()), currentLyrics, currentIndex, lyricsRef.current, indexRef.current);
+      if (update === "replace") {
+        currentLyrics = lyricsRef.current; currentIndex = indexRef.current;
+        tweens.length = 0;
+        applyLayout(presetIndex, false);
+      } else if (update === "advance") { currentIndex = indexRef.current; presetIndex = (presetIndex + 1) % presets.length; applyLayout(presetIndex, true); }
       const energy = analysisRef.current?.energy ?? 0;
       smoothX += (pointerX - smoothX) * 0.04; smoothY += (pointerY - smoothY) * 0.04;
       camera.position.x = smoothX * 2.4; camera.position.y = -smoothY * 1.5; camera.position.z = 30 - energy * 2.2; camera.lookAt(0, 0, 0);
       world.rotation.y = Math.sin(clock * 0.1) * 0.05 + smoothX * 0.08; world.rotation.x = Math.sin(clock * 0.13) * 0.03 - smoothY * 0.05; world.scale.setScalar(1 + energy * 0.05);
       bars.forEach((bar, index) => { bar.mesh.position.y = Math.sin(clock * 0.7 + index * 1.31) * 0.22; bar.mesh.position.z = Math.cos(clock * 0.5 + index * 1.97) * 0.15; bar.mesh.rotation.x = Math.sin(clock * 0.4 + index) * 0.03; });
-      stepTweens(delta); renderer.render(scene, camera); animation = requestAnimationFrame(render);
+      stepTweens(delta); renderer.render(scene, camera); 
     };
-    animation = requestAnimationFrame(render);
-    return () => { cancelAnimationFrame(animation); observer.disconnect(); host.removeEventListener("pointermove", onMove); bars.forEach((bar) => { (bar.mesh.material as THREE.MeshBasicMaterial[]).forEach((material) => { material.map?.dispose(); material.dispose(); }); }); geometry.dispose(); renderer.dispose(); renderer.domElement.remove(); };
+    const stopAnimation = startVisualAnimation(render);
+    return () => { stopAnimation(); observer.disconnect(); stopRatio(); host.removeEventListener("pointermove", onMove); bars.forEach((bar) => { (bar.mesh.material as THREE.MeshBasicMaterial[]).forEach((material) => { material.map?.dispose(); material.dispose(); }); }); geometry.dispose(); renderer.dispose(); renderer.domElement.remove(); };
   }, [analysisRef]);
   return <div ref={hostRef} className="visual-stage" aria-label="空间歌词特效" />;
 }

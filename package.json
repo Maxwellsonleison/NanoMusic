@@ -6,6 +6,9 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "build:mac": "tauri build -- --locked --no-default-features",
+    "build:mac:universal": "tauri build --target universal-apple-darwin -- --locked --no-default-features",
+    "test:mac": "node --experimental-strip-types --test tests/mac*.test.ts",
     "test:scene": "node --experimental-strip-types --test tests/scene*.test.ts",
     "test:scene:conformance": "node --experimental-strip-types scripts/scene-conformance.ts",
     "scene:native:sync": "node --experimental-strip-types scripts/scene-native-baselines.ts sync",
@@ -30,9 +33,10 @@
     "vite": "latest"
   },
   "devDependencies": {
+    "@tauri-apps/cli": "latest",
+    "@types/node": "^24",
     "@types/react": "latest",
     "@types/react-dom": "latest",
-    "@types/three": "latest",
-    "@tauri-apps/cli": "latest"
+    "@types/three": "latest"
   }
 }

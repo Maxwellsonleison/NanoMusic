@@ -2071,6 +2071,7 @@ name = "nanomusic"
 version = "0.1.0"
 dependencies = [
  "blake3",
+ "cc",
  "dirs 5.0.1",
  "encoding_rs",
  "futures-util",

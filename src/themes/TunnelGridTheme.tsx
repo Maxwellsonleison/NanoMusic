@@ -1,3 +1,4 @@
+import { startVisualAnimation, visualPixelRatio, observeVisualPixelRatio } from "../lib/macVisualPolicy";
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
 import type { CanvasThemeProps } from "./canvas";
@@ -79,7 +80,7 @@ export default function TunnelGridTheme({ analysisRef, playing = false }: Canvas
 
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance" });
     renderer.setClearColor(0x000000, 0);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(visualPixelRatio(Math.min(window.devicePixelRatio || 1, 2)));
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(74, 1, 0.1, 600);
     camera.position.z = 0.01;
@@ -133,7 +134,7 @@ export default function TunnelGridTheme({ analysisRef, playing = false }: Canvas
     const color = new THREE.Color();
     const pulses: Pulse[] = [];
     const timeouts = new Set<number>();
-    let animation = 0;
+    
     let previous = performance.now();
     let elapsed = 0;
     let travel = 0;
@@ -205,13 +206,14 @@ export default function TunnelGridTheme({ analysisRef, playing = false }: Canvas
       const bounds = host.getBoundingClientRect();
       const width = Math.max(1, Math.floor(bounds.width));
       const height = Math.max(1, Math.floor(bounds.height));
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setPixelRatio(visualPixelRatio(Math.min(window.devicePixelRatio || 1, 2)));
       renderer.setSize(width, height, false);
       camera.aspect = width / height;
       camera.updateProjectionMatrix();
     };
     const resizeObserver = new ResizeObserver(resize);
     resizeObserver.observe(host);
+    const stopRatio = observeVisualPixelRatio(resize);
     resize();
 
     const draw = (now: number) => {
@@ -302,13 +304,14 @@ export default function TunnelGridTheme({ analysisRef, playing = false }: Canvas
       ringTimer -= delta;
       if (ringTimer <= 0) { spawnRing(0.4 + energy * 0.6); ringTimer = 2.2 + Math.random() * 2; }
       renderer.render(scene, camera);
-      animation = requestAnimationFrame(draw);
+      
     };
-    animation = requestAnimationFrame(draw);
+    const stopAnimation = startVisualAnimation(draw);
 
     return () => {
-      cancelAnimationFrame(animation);
+      stopAnimation();
       resizeObserver.disconnect();
+      stopRatio();
       host.removeEventListener("pointermove", onPointerMove);
       timeouts.forEach((timeout) => window.clearTimeout(timeout));
       canvas.style.transform = "";

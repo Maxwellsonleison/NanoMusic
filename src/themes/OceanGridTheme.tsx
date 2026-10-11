@@ -1,3 +1,4 @@
+import { startVisualAnimation, visualPixelRatio, observeVisualPixelRatio, applyMacVisualPixelRatio } from "../lib/macVisualPolicy";
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
 import type { CanvasThemeProps } from "./canvas";
@@ -205,7 +206,7 @@ export default function OceanGridTheme({ analysisRef }: CanvasThemeProps) {
       return;
     }
 
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.35));
+    renderer.setPixelRatio(visualPixelRatio(Math.min(window.devicePixelRatio || 1, 1.35)));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.setClearColor(0x010108, 1);
 
@@ -320,10 +321,12 @@ export default function OceanGridTheme({ analysisRef }: CanvasThemeProps) {
       const height = Math.max(1, Math.floor(bounds.height));
       camera.aspect = width / height;
       camera.updateProjectionMatrix();
+      applyMacVisualPixelRatio(renderer, Math.min(window.devicePixelRatio || 1, 1.35));
       renderer.setSize(width, height, false);
     };
     const resizeObserver = new ResizeObserver(resize);
     resizeObserver.observe(canvas);
+    const stopRatio = observeVisualPixelRatio(resize);
     resize();
 
     let pointerX = 0;
@@ -339,7 +342,7 @@ export default function OceanGridTheme({ analysisRef }: CanvasThemeProps) {
     const motion: AudioMotion = { bass: 0, mid: 0, high: 0, beat: 0 };
     let previousTime = performance.now();
     let elapsed = 0;
-    let animationFrame = 0;
+    
     const animate = (now: number) => {
       const delta = Math.min((now - previousTime) / 1000, 0.05);
       previousTime = now;
@@ -365,14 +368,15 @@ export default function OceanGridTheme({ analysisRef }: CanvasThemeProps) {
       world.scale.set(scale, 1 + motion.beat * 0.08 + motion.bass * 0.05, scale);
 
       renderer.render(scene, camera);
-      animationFrame = requestAnimationFrame(animate);
+      
     };
-    animationFrame = requestAnimationFrame(animate);
+    const stopAnimation = startVisualAnimation(animate);
 
     return () => {
-      cancelAnimationFrame(animationFrame);
+      stopAnimation();
       window.removeEventListener("pointermove", onPointerMove);
       resizeObserver.disconnect();
+      stopRatio();
       geometries.forEach((geometry) => geometry.dispose());
       materials.forEach((material) => material.dispose());
       renderer.dispose();

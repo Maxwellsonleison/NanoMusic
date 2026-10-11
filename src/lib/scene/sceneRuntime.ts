@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { getMacVisualPolicy, startVisualAnimation, visualPixelRatio, observeVisualPixelRatio } from "../macVisualPolicy.ts";
 import type { AudioNodeIR, BuiltinEffectIR, GroupNodeIR, ImageNodeIR, LightNodeIR, ParticleNodeIR, ParticlePresetIR, PuppetAnimationLayerIR, RuntimeProperty, SceneCameraParallaxIR, SceneCameraShakeIR, SceneCompositeNodeIR, SceneIR, SceneDiagnostic, SceneParticleEnvironmentIR, SolidLayerNodeIR } from "./sceneIr.ts";
 import { evaluateIrisOffset, evaluateProperty, evaluateSceneCameraShake, evaluateSceneParticleEnvironment, evaluateScrollUv, evaluateSpriteSequenceFrame, isBuiltinEffectEnabled, partitionLocalShakeEffects, segmentOrderedLayerEffects, wallpaperLayerHitOrder, wallpaperLayerPaintOrder } from "./sceneIr.ts";
 import { evaluateDynamicText } from "./sceneDynamicText.ts";
@@ -1109,6 +1110,9 @@ export class SceneRuntime {
     else this.startLoop();
   };
 
+  private stopMacAnimation?: () => void;
+  private stopMacRatioObserver?: () => void;
+
   constructor(canvas: HTMLCanvasElement, options: SceneRuntimeOptions = {}) {
     this.enableParticles = options.enableParticles !== false;
     this.renderBackendId = options.renderBackend ?? "resource-graph";
@@ -1121,7 +1125,11 @@ export class SceneRuntime {
     this.renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, preserveDrawingBuffer: import.meta.env.DEV, powerPreference: "high-performance" });
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.NoToneMapping;
-    this.renderer.setPixelRatio(normalizeScenePixelRatio(options.pixelRatio, window.devicePixelRatio || 1));
+    this.renderer.setPixelRatio(visualPixelRatio(normalizeScenePixelRatio(options.pixelRatio, window.devicePixelRatio || 1)));
+    this.stopMacRatioObserver = observeVisualPixelRatio(() => {
+      this.renderer.setPixelRatio(visualPixelRatio(normalizeScenePixelRatio(options.pixelRatio, window.devicePixelRatio || 1)));
+      this.resize(this.width, this.height);
+    });
     this.camera.position.set(0, 0, 10_000);
     this.camera.lookAt(0, 0, 0);
     this.scene.add(this.debugRoot);
@@ -4204,6 +4212,7 @@ export class SceneRuntime {
     this.disposed = true;
     this.loadGeneration += 1;
     this.stopLoop();
+    this.stopMacRatioObserver?.();
     document.removeEventListener("visibilitychange", this.visibilityHandler);
     window.removeEventListener("pointermove", this.pointerMoveHandler);
     this.renderer.domElement.removeEventListener("pointerdown", this.pointerDownHandler);
@@ -4412,9 +4421,10 @@ export class SceneRuntime {
   }
 
   private startLoop() {
-    if (!this.playing || !this.dynamicContent || document.hidden || this.frameHandle !== undefined) return;
+    if (!this.playing || !this.dynamicContent || document.hidden || this.frameHandle !== undefined || this.stopMacAnimation) return;
     this.lastFrameTime = undefined;
-    this.frameHandle = requestAnimationFrame(this.tick);
+    if (getMacVisualPolicy()) this.stopMacAnimation = startVisualAnimation(this.tick);
+    else this.frameHandle = requestAnimationFrame(this.tick);
   }
 
   /**
@@ -4435,6 +4445,8 @@ export class SceneRuntime {
   }
 
   private stopLoop() {
+    this.stopMacAnimation?.();
+    this.stopMacAnimation = undefined;
     if (this.frameHandle !== undefined) cancelAnimationFrame(this.frameHandle);
     this.frameHandle = undefined;
     this.lastFrameTime = undefined;
@@ -4465,7 +4477,7 @@ export class SceneRuntime {
     this.lastFrameTime = now;
     this.applyFrame(delta);
     this.render();
-    this.frameHandle = requestAnimationFrame(this.tick);
+    if (!this.stopMacAnimation) this.frameHandle = requestAnimationFrame(this.tick);
   };
 
   private applyFrame(deltaSeconds = 0) {

@@ -1,0 +1,91 @@
+import { afterEach, test } from "node:test";
+import assert from "node:assert/strict";
+import { resolveMacVisualPolicy, setMacVisualPolicy, startVisualAnimation, visualPixelRatio, applyMacVisualPixelRatio, type AnimationClock } from "../src/lib/macVisualPolicy.ts";
+
+const system = { visible: true, reduceMotion: false, lowPower: false, scaleFactor: 2 };
+const options = { mode: "auto" as const, player: true, playing: true, reduceMotion: false, documentVisible: true };
+afterEach(() => setMacVisualPolicy(undefined));
+
+function fakeClock() {
+  let time = 0, id = 0;
+  const jobs = new Map<number, { due: number; run: () => void }>();
+  const add = (run: () => void, delay: number) => { jobs.set(++id, { due: time + delay, run }); return id; };
+  const clock: AnimationClock = { request: callback => add(() => callback(time), 1000/60), cancel: handle => { jobs.delete(handle); }, later: add, clear: handle => { jobs.delete(handle); }, now: () => time };
+  return { clock, pending: () => jobs.size, run(milliseconds: number) {
+    const end = time + milliseconds;
+    for (;;) {
+      const next = [...jobs].sort((a,b) => a[1].due - b[1].due)[0];
+      if (!next || next[1].due > end) break;
+      time = next[1].due; jobs.delete(next[0]); next[1].run();
+    }
+    time = end;
+  } };
+}
+
+test("auto respects Retina and system Low Power Mode, quality is explicit", () => {
+  assert.equal(resolveMacVisualPolicy(system, options).pixelRatio, 1.5);
+  const low = resolveMacVisualPolicy({ ...system, lowPower:true }, options);
+  assert.equal(low.fps,30); assert.equal(low.pixelRatio,1);
+  assert.equal(resolveMacVisualPolicy({ ...system, lowPower:true }, { ...options, mode:"quality" }).pixelRatio,2);
+});
+test("system Reduce Motion takes precedence and does not rewrite the user's choice", () => {
+  const policy = resolveMacVisualPolicy({ ...system, reduceMotion:true }, { ...options, mode:"quality" });
+  assert.equal(policy.reducedMotion,true); assert.equal(policy.active,false);
+  assert.equal(resolveMacVisualPolicy(system, { ...options, reduceMotion:true }).active,false);
+  assert.equal(resolveMacVisualPolicy(system, options).active,true);
+});
+test("hidden, minimized/document hidden, and browse pages stop visuals but retain the audio clock budget", () => {
+  for (const policy of [resolveMacVisualPolicy({...system, visible:false},options), resolveMacVisualPolicy(system,{...options,documentVisible:false}), resolveMacVisualPolicy(system,{...options,player:false})]) {
+    assert.equal(policy.active,false); assert.equal(policy.analysisFps,1);
+  }
+  assert.equal(resolveMacVisualPolicy(system,{...options,playing:false}).fps,15);
+});
+test("invalid display scale is bounded", () => {
+  assert.equal(resolveMacVisualPolicy({...system,scaleFactor:NaN},options).pixelRatio,1);
+  assert.equal(resolveMacVisualPolicy({...system,scaleFactor:10},{...options,mode:"quality"}).pixelRatio,2);
+});
+test("non-Mac scheduling and pixel ratio retain original behavior", () => {
+  const fake=fakeClock(); let count=0;
+  const stop=startVisualAnimation(()=>count++,"visual",fake.clock);
+  fake.run(1000); assert.ok(count>=59 && count<=60); assert.equal(visualPixelRatio(1.35),1.35);
+  stop(); assert.equal(fake.pending(),0);
+});
+test("hidden visuals have zero wakeups and resume without duplicate loops", () => {
+  const fake=fakeClock(); let count=0;
+  const visible=resolveMacVisualPolicy(system,options);
+  setMacVisualPolicy(visible);
+  const stop=startVisualAnimation(()=>count++,"visual",fake.clock);
+  fake.run(200); assert.ok(count>0);
+  setMacVisualPolicy({...visible,active:false}); const saved=count;
+  assert.equal(fake.pending(),0); fake.run(10000); assert.equal(count,saved);
+  setMacVisualPolicy(visible); assert.equal(fake.pending(),1); fake.run(200); assert.ok(count>saved);
+  stop(); assert.equal(fake.pending(),0);
+});
+test("energy mode sleeps between frames and stays below 30fps", () => {
+  setMacVisualPolicy(resolveMacVisualPolicy(system,{...options,mode:"energy"}));
+  const fake=fakeClock();let count=0;
+  const stop=startVisualAnimation(()=>count++,"visual",fake.clock);
+  fake.run(1000); assert.ok(count>=20 && count<=30, String(count)); stop();
+});
+test("background audio position timer works without browser animation frames", () => {
+  setMacVisualPolicy(resolveMacVisualPolicy({...system,visible:false},options));
+  const fake=fakeClock(); fake.clock.request=()=>{throw Error("background must not request an animation frame");};
+  let count=0; const stop=startVisualAnimation(()=>count++,"analysis",fake.clock);
+  fake.run(3000); assert.equal(count,4);stop(); assert.equal(fake.pending(),0);
+});
+
+test("high refresh displays stay within the Mac 60fps budget", () => {
+  setMacVisualPolicy(resolveMacVisualPolicy(system,options));
+  let time=0, next:FrameRequestCallback|undefined, count=0;
+  const clock:AnimationClock={request:callback=>{next=callback;return 1;},cancel:()=>{next=undefined;},later:()=>{throw Error("60fps should not add timer wakeups");},clear:()=>undefined,now:()=>time};
+  const stop=startVisualAnimation(()=>count++,"visual",clock);
+  for(let i=0;i<120;i++){time+=1000/120;const callback=next;next=undefined;callback?.(time);}
+  assert.equal(count,60);stop();
+});
+
+test("Mac-only resize updates leave Windows renderer resolution untouched", () => {
+  const ratios:number[]=[]; const renderer={setPixelRatio:(value:number)=>ratios.push(value)};
+  applyMacVisualPixelRatio(renderer,1.35); assert.deepEqual(ratios,[]);
+  setMacVisualPolicy(resolveMacVisualPolicy(system,options));
+  applyMacVisualPixelRatio(renderer,1.35); assert.deepEqual(ratios,[1.5]);
+});

@@ -1,3 +1,11 @@
+#[cfg(target_os = "macos")]
+mod macos_media;
+#[cfg(target_os = "macos")]
+mod macos_settings;
+#[cfg(target_os = "macos")]
+mod macos_visual;
+#[cfg(target_os = "macos")]
+mod macos_audio;
 mod bilibili;
 mod desktop;
 mod library;
@@ -25,17 +33,36 @@ pub fn run() {
                         .inner_size(1280.0, 820.0)
                         .min_inner_size(960.0, 640.0)
                         .resizable(true)
-                        .decorations(false)
+                        .decorations(cfg!(target_os = "macos"))
                         .build()?
                 }
             };
             desktop::setup_windows_desktop(app, &window)?;
+            #[cfg(target_os = "macos")]
+            {
+                app.manage(macos_settings::SettingsLanguage(std::sync::Mutex::new("zh-CN".into())));
+                desktop::setup_macos_desktop(app, &window)?;
+                macos_media::setup(app.handle());
+                macos_visual::setup(app.handle())?;
+            }
             window.show()?;
             window.set_focus()?;
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
             desktop::desktop_platform,
+            #[cfg(target_os = "macos")]
+            macos_settings::open_macos_settings,
+            #[cfg(target_os = "macos")]
+            macos_media::update_macos_now_playing,
+            #[cfg(target_os = "macos")]
+            macos_visual::macos_visual_system_state,
+            #[cfg(target_os = "macos")]
+            macos_audio::prepare_macos_ogg_playback,
+            #[cfg(target_os = "macos")]
+            library::macos_import::import_macos_media_paths,
+            #[cfg(target_os = "macos")]
+            library::macos_import::sync_macos_media_library,
             library::list_library,
             library::list_media_directories,
             library::scan_media_directory,
@@ -82,6 +109,14 @@ pub fn run() {
             bilibili::list_bilibili_downloads,
             bilibili::reveal_bilibili_download,
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running NanoMusic");
+        .build(tauri::generate_context!())
+        .expect("error while building NanoMusic")
+        .run(|app, event| {
+            #[cfg(target_os = "macos")]
+            if let tauri::RunEvent::Reopen { .. } = event {
+                desktop::show_macos_main_window(app);
+            }
+            #[cfg(not(target_os = "macos"))]
+            let _ = (app, event);
+        });
 }

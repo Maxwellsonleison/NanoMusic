@@ -1,0 +1,221 @@
+/* Keep the Mac document and shell anchored to the viewport while switching
+   between the library and immersive player. */
+html:has(.player-shell.is-macos), body:has(.player-shell.is-macos) {
+  height: 100%;
+  overflow: hidden;
+}
+
+/* Loaded with the shared stylesheet; all rules are scoped to the native Mac shell. */
+.player-shell.is-macos {
+  position: fixed;
+  inset: 0;
+  height: 100%;
+  min-height: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.player-shell.is-macos .mac-icon { display: block; flex: 0 0 auto; width: 18px; height: 18px; }
+.player-shell.is-macos .mac-browse-shell { position: absolute; inset: 0; background: #101018; color: #eeedf4; }
+.player-shell.is-macos .mac-toolbar { position: absolute; z-index: 12; inset: 0 0 auto; display: flex; align-items: center; gap: 16px; height: 64px; padding: 0 24px 0 104px; border-bottom: 1px solid #ffffff0d; background: #191922; }
+.player-shell.is-macos .mac-toolbar-brand { width: 108px; flex: 0 0 108px; color: #d0cedb; font-size: 12px; font-weight: 650; letter-spacing: .01em; }
+.player-shell.is-macos .mac-toolbar-title { flex: 1; min-width: 80px; }
+.player-shell.is-macos .mac-toolbar-title strong, .player-shell.is-macos .mac-toolbar-title small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.player-shell.is-macos .mac-toolbar-title strong { font-size: 14px; font-weight: 650; }
+.player-shell.is-macos .mac-toolbar-title small { margin-top: 3px; color: #9692a4; font-size: 11px; }
+.player-shell.is-macos .mac-toolbar-search { display: flex; align-items: center; gap: 8px; width: clamp(220px, 24vw, 330px); height: 32px; padding: 0 10px; border: 1px solid #ffffff12; border-radius: 8px; background: #ffffff05; color: #9591a2; }
+.player-shell.is-macos .mac-toolbar-search:focus-within { border-color: #a48ae9; box-shadow: 0 0 0 2px #9f7ce322; }
+.player-shell.is-macos .mac-toolbar-search .mac-icon { width: 15px; height: 15px; }
+.player-shell.is-macos .mac-toolbar-search input { width: 100%; min-width: 0; border: 0; outline: 0; background: transparent; color: #eeedf4; font-size: 12px; }
+.player-shell.is-macos .mac-toolbar-search input:focus-visible { outline: 0; }
+.player-shell.is-macos .mac-toolbar-search input::placeholder { color: #9591a2; }
+.player-shell.is-macos .mac-toolbar-search kbd { flex: 0 0 auto; color: #898597; font: 11px -apple-system, sans-serif; }
+.player-shell.is-macos .mac-toolbar-search button { border: 0; background: transparent; color: #d0c8e3; cursor: pointer; font-size: 18px; }
+.player-shell.is-macos .mac-toolbar-add { display: grid; width: 30px; height: 30px; padding: 0; place-items: center; border: 0; border-radius: 7px; background: transparent; color: #bbb5cb; cursor: pointer; }
+.player-shell.is-macos .mac-toolbar-add:hover { background: #ffffff0c; color: #fff; }
+.player-shell.is-macos .mac-sidebar { position: absolute; z-index: 7; inset: 64px auto 0 0; display: flex; flex-direction: column; gap: 25px; width: 212px; padding: 23px 12px 16px; overflow-y: auto; border-right: 1px solid #ffffff0c; background: #15151f; }
+.player-shell.is-macos .mac-sidebar-group > p { margin: 0 12px 9px; color: #858192; font-size: 10px; font-weight: 650; letter-spacing: .07em; }
+.player-shell.is-macos .mac-sidebar-group > button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 35px; margin-bottom: 3px; padding: 7px 11px; border: 0; border-radius: 7px; background: transparent; color: #b6b0c4; cursor: pointer; text-align: left; font-size: 12px; }
+.player-shell.is-macos .mac-sidebar-group > button > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.player-shell.is-macos .mac-sidebar-group > button > small { color: #9790a9; font-size: 10px; font-variant-numeric: tabular-nums; }
+.player-shell.is-macos .mac-sidebar-group > button:hover { background: #ffffff07; color: #f5f0ff; }
+.player-shell.is-macos .mac-sidebar-group > button.active { background: #a27aeb26; color: #ded0ff; }
+.player-shell.is-macos .mac-sidebar-group > button.active .mac-icon { color: #bc9aff; }
+.player-shell.is-macos .mac-sidebar-empty { padding: 4px 12px 1px; color: #736e82; font-size: 11px; line-height: 1.7; }
+.player-shell.is-macos .mac-sidebar-footer { display: flex; align-items: center; gap: 7px; margin-top: auto; padding: 14px 9px 0; border-top: 1px solid #ffffff08; color: #797386; font-size: 10px; }
+.player-shell.is-macos .mac-sidebar-footer > .mac-icon { width: 13px; height: 13px; }
+.player-shell.is-macos .mac-sidebar-footer > span { flex: 1; }
+.player-shell.is-macos .mac-sidebar-footer > button { padding: 3px; border: 0; background: transparent; color: #9790aa; cursor: pointer; }
+.player-shell.is-macos .mac-browse-shell > .browse-shell { position: absolute; inset: 64px 0 0 212px; height: auto; background: #101018; animation: none; }
+.player-shell.is-macos .mac-browse-shell .browse-content { inset: 0; padding: 26px 32px 104px; scrollbar-color: #54485f transparent; }
+.player-shell.is-macos .mac-browse-shell .browse-content::-webkit-scrollbar-thumb { background: #54485f; box-shadow: none; }
+.player-shell.is-macos .mac-home { max-width: 1160px; margin: 0 auto; }
+.player-shell.is-macos .mac-welcome { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 24px; min-height: 196px; padding: 26px 30px; overflow: hidden; border: 1px solid #b9a0f422; border-radius: 14px; background: radial-gradient(ellipse at 84% 10%, #9a69e827, transparent 60%), linear-gradient(120deg, #252032, #1b1927); }
+.player-shell.is-macos .mac-welcome.has-library { min-height: 172px; }
+.player-shell.is-macos .mac-welcome-copy { z-index: 1; max-width: 70%; }
+.player-shell.is-macos .mac-eyebrow { margin: 0 0 9px; color: #b6a6d7; font-size: 10px; font-weight: 550; letter-spacing: .12em; }
+.player-shell.is-macos .mac-welcome h1 { margin: 0; color: #f7f4ff; font-size: clamp(22px, 2.3vw, 30px); font-weight: 650; line-height: 1.4; letter-spacing: -.03em; }
+.player-shell.is-macos .mac-welcome-copy > p:not(.mac-eyebrow) { margin: 9px 0 0; color: #aba3bc; font-size: 12px; line-height: 1.75; }
+.player-shell.is-macos .mac-welcome-actions { display: flex; align-items: center; gap: 13px; margin-top: 19px; }
+.player-shell.is-macos .mac-primary, .player-shell.is-macos .mac-secondary { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 32px; padding: 7px 12px; border: 1px solid transparent; border-radius: 7px; cursor: pointer; font-size: 11px; font-weight: 550; white-space: nowrap; }
+.player-shell.is-macos .mac-primary { border-color: #af8bf566; background: #9768df; color: #fff; box-shadow: 0 2px 6px #09061444; }
+.player-shell.is-macos .mac-primary:hover { background: #a67aea; }
+.player-shell.is-macos .mac-secondary { border-color: #ffffff12; background: #ffffff08; color: #cfcbda; }
+.player-shell.is-macos .mac-secondary:hover { background: #ffffff10; }
+.player-shell.is-macos .mac-primary .mac-icon, .player-shell.is-macos .mac-secondary .mac-icon { width: 14px; height: 14px; }
+.player-shell.is-macos .mac-key-hint { color: #8d829f; font-size: 12px; }
+.player-shell.is-macos .mac-welcome-art { display: grid; flex: 0 0 152px; place-items: center; gap: 13px; }
+.player-shell.is-macos .mac-record { position: relative; display: grid; width: 124px; height: 124px; place-items: center; border: 1px solid #ffffff10; border-radius: 50%; background: repeating-radial-gradient(circle, #17131f 0 2px, #292132 3px 4px); box-shadow: 12px 10px 28px #07051166; transform: rotate(-15deg); }
+.player-shell.is-macos .mac-record > span { position: absolute; width: 50px; height: 50px; border: 1px solid #cfadff44; border-radius: 50%; background: linear-gradient(145deg, #8860b8, #48305c); }
+.player-shell.is-macos .mac-record > .mac-icon { z-index: 1; width: 22px; height: 22px; color: #e8d5ff; }
+.player-shell.is-macos .mac-record-caption { color: #87758f; font-size: 7px; letter-spacing: .14em; }
+.player-shell.is-macos .mac-shortcuts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 16px; }
+.player-shell.is-macos .mac-shortcuts:has(> :nth-child(4)) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.player-shell.is-macos .mac-shortcuts > button { display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 76px; padding: 14px; border: 1px solid #ffffff0b; border-radius: 10px; background: #191923; color: inherit; cursor: pointer; text-align: left; }
+.player-shell.is-macos .mac-shortcuts > button:hover { border-color: #ba9bec33; background: #201c2c; }
+.player-shell.is-macos .mac-shortcuts > button > span:nth-child(2) { flex: 1; min-width: 0; }
+.player-shell.is-macos .mac-shortcuts strong { display: block; color: #ddd8e9; font-size: 12px; font-weight: 550; }
+.player-shell.is-macos .mac-shortcuts small { display: block; margin-top: 5px; overflow: hidden; color: #888194; font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+.player-shell.is-macos .mac-shortcuts > button > .mac-icon { width: 13px; height: 13px; color: #70677c; }
+.player-shell.is-macos .mac-shortcut-icon { display: grid; flex: 0 0 32px; width: 32px; height: 32px; place-items: center; border-radius: 9px; background: #aa81ee18; color: #b797e1; }
+.player-shell.is-macos .mac-shortcut-icon.heart { background: #dd759115; color: #d49aaa; }
+.player-shell.is-macos .mac-shortcut-icon.clock { background: #759fe315; color: #9eaedd; }
+.player-shell.is-macos .mac-section { margin-top: 27px; }
+.player-shell.is-macos .mac-section > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.player-shell.is-macos .mac-section h2 { margin: 0; color: #dbd7e6; font-size: 14px; font-weight: 600; }
+.player-shell.is-macos .mac-section > header > button { display: flex; align-items: center; gap: 5px; padding: 2px 0; border: 0; background: transparent; color: #a293bf; font-size: 10px; cursor: pointer; }
+.player-shell.is-macos .mac-section > header > button .mac-icon { width: 12px; height: 12px; }
+.player-shell.is-macos .mac-library-empty { display: flex; align-items: center; gap: 15px; min-height: 92px; padding: 20px; border: 1px dashed #ffffff13; border-radius: 10px; background: #ffffff02; }
+.player-shell.is-macos .mac-library-empty > div { flex: 1; min-width: 0; }
+.player-shell.is-macos .mac-library-empty strong { font-size: 12px; font-weight: 550; }
+.player-shell.is-macos .mac-library-empty p { margin: 5px 0 0; color: #888194; font-size: 10px; line-height: 1.6; }
+.player-shell.is-macos .mac-empty-icon { display: grid; flex: 0 0 34px; width: 34px; height: 34px; place-items: center; border: 1px solid #ffffff0b; border-radius: 10px; background: #ffffff04; color: #978aa9; }
+.player-shell.is-macos .mac-playlist-empty { display: flex; align-items: center; gap: 14px; width: 100%; padding: 15px 17px; border: 1px solid #ffffff0b; border-radius: 10px; background: #17171f; color: #c7c0d7; cursor: pointer; text-align: left; }
+.player-shell.is-macos .mac-playlist-empty > span:nth-child(2) { flex: 1; }
+.player-shell.is-macos .mac-playlist-empty strong { display: block; font-size: 12px; font-weight: 550; }
+.player-shell.is-macos .mac-playlist-empty small { display: block; margin-top: 4px; color: #888194; font-size: 10px; }
+.player-shell.is-macos .mac-playlist-empty > .mac-icon { width: 14px; height: 14px; color: #70677c; }
+.player-shell.is-macos .mac-track-list { padding: 0 13px; border: 1px solid #ffffff0b; border-radius: 10px; background: #17171f; }
+.player-shell.is-macos .mac-home-track { display: flex; align-items: center; gap: 16px; min-height: 58px; border-bottom: 1px solid #ffffff08; }
+.player-shell.is-macos .mac-home-track:last-child { border-bottom: 0; }
+.player-shell.is-macos .mac-home-track > button:first-child { display: flex; flex: 1; align-items: center; gap: 12px; min-width: 0; padding: 7px 0; border: 0; background: transparent; color: inherit; cursor: pointer; text-align: left; }
+.player-shell.is-macos .mac-artwork { display: grid; flex: 0 0 40px; width: 40px; height: 40px; place-items: center; overflow: hidden; border: 1px solid #ffffff0b; border-radius: 7px; background: #282231; color: #b199d0; }
+.player-shell.is-macos .mac-artwork img, .player-shell.is-macos .mac-artist-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.player-shell.is-macos .mac-home-track > button > span:last-child { min-width: 0; }
+.player-shell.is-macos .mac-home-track strong, .player-shell.is-macos .mac-recent-card strong, .player-shell.is-macos .mac-playlist-grid strong, .player-shell.is-macos .mac-artist-grid strong { display: block; overflow: hidden; color: #d5d0df; font-size: 12px; font-weight: 550; text-overflow: ellipsis; white-space: nowrap; }
+.player-shell.is-macos .mac-home-track small, .player-shell.is-macos .mac-recent-card small, .player-shell.is-macos .mac-playlist-grid small, .player-shell.is-macos .mac-artist-grid small { display: block; margin-top: 4px; overflow: hidden; color: #898196; font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+.player-shell.is-macos .mac-track-time { color: #8d869c; font-size: 10px; font-variant-numeric: tabular-nums; }
+.player-shell.is-macos .mac-favorite { display: grid; width: 28px; height: 28px; place-items: center; padding: 0; border: 0; background: transparent; color: #756c84; cursor: pointer; }
+.player-shell.is-macos .mac-favorite .mac-icon { width: 15px; height: 15px; }
+.player-shell.is-macos .mac-favorite.active { color: #d695ad; }
+.player-shell.is-macos .mac-favorite.active .mac-icon { fill: #d695ad22; }
+.player-shell.is-macos .mac-recent-grid, .player-shell.is-macos .mac-playlist-grid, .player-shell.is-macos .mac-artist-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.player-shell.is-macos .mac-recent-card, .player-shell.is-macos .mac-playlist-grid > button, .player-shell.is-macos .mac-artist-grid > button { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 12px; border: 1px solid #ffffff0c; border-radius: 10px; background: #191923; color: #b8a5d3; cursor: pointer; text-align: left; }
+.player-shell.is-macos .mac-recent-card > span:nth-child(2), .player-shell.is-macos .mac-playlist-grid > button > span:nth-child(2), .player-shell.is-macos .mac-artist-grid > button > span:nth-child(2) { flex: 1; min-width: 0; }
+.player-shell.is-macos .mac-recent-card > .mac-icon, .player-shell.is-macos .mac-playlist-grid > button > .mac-icon { width: 13px; height: 13px; }
+.player-shell.is-macos .mac-artist-avatar { display: grid; flex: 0 0 36px; width: 36px; height: 36px; place-items: center; overflow: hidden; border-radius: 50%; background: #2b233a; }
+
+/* Mac browse layouts only; shared styles and immersive visuals stay intact. */
+.player-shell.is-macos .mac-browse-shell .list-hero { gap: 19px; margin-bottom: 21px; }
+.player-shell.is-macos .mac-browse-shell .list-hero > .cover { width: 100px; min-width: 100px; height: 100px; flex-basis: 100px; border-radius: 13px; }
+.player-shell.is-macos .mac-browse-shell .list-page h1, .player-shell.is-macos .mac-browse-shell .settings-page h1 { font-size: 28px; letter-spacing: -.025em; }
+.player-shell.is-macos .mac-browse-shell .section-kicker { font-size: 10px; }
+.player-shell.is-macos .mac-browse-shell .list-actions { gap: 9px; }
+.player-shell.is-macos .mac-browse-shell .list-actions button { border-radius: 7px; font-size: 11px; }
+.player-shell.is-macos .mac-browse-shell .library-search { display: none; }
+.player-shell.is-macos .mac-browse-shell .track-header { font-size: 10px; }
+.player-shell.is-macos .mac-browse-shell .track-row { min-height: 58px; }
+.player-shell.is-macos .mac-browse-shell .settings-page { max-width: 920px; margin: 0 auto; }
+.player-shell.is-macos .mac-browse-shell .settings-page > header { margin-bottom: 24px; }
+.player-shell.is-macos .mac-browse-shell .settings-group { border-color: #ffffff0c; border-radius: 11px; background: #191923; }
+.player-shell.is-macos .mac-browse-shell .settings-group h2 { font-size: 13px; font-weight: 600; }
+.player-shell.is-macos .mac-browse-shell .setting-row { padding-block: 13px; }
+.player-shell.is-macos .mac-browse-shell .setting-row strong { font-size: 12px; }
+.player-shell.is-macos .mac-browse-shell .setting-row small { color: #9690a3; font-size: 10px; }
+.player-shell.is-macos .mac-browse-shell .settings-note, .player-shell.is-macos .mac-browse-shell .settings-empty { color: #9690a3; font-size: 11px; }
+.player-shell.is-macos .mini-player { right: 24px; bottom: 16px; left: 236px; width: auto; border-color: #ffffff13; border-radius: 10px; background: #20202bef; box-shadow: 0 8px 25px #0005; }
+.player-shell.is-macos.is-player-page:not(.is-native-fullscreen) .topbar { top: 52px; }
+@media (max-width: 1050px) {
+  .player-shell.is-macos .mac-browse-shell .browse-content { padding-inline: 24px; }
+  .player-shell.is-macos .mac-toolbar { gap: 12px; padding-right: 20px; }
+  .player-shell.is-macos .mac-welcome { padding: 23px; }
+  .player-shell.is-macos .mac-welcome-art { flex-basis: 116px; }
+  .player-shell.is-macos .mac-record { width: 102px; height: 102px; }
+  .player-shell.is-macos .mac-shortcuts { gap: 8px; }
+  .player-shell.is-macos .mac-shortcuts > button { gap: 8px; padding: 11px; }
+  .player-shell.is-macos .mac-shortcuts > button > .mac-icon { display: none; }
+}
+
+.player-shell.is-macos button:focus-visible,
+.player-shell.is-macos a:focus-visible,
+.player-shell.is-macos input:focus-visible,
+.player-shell.is-macos select:focus-visible,
+.player-shell.is-macos textarea:focus-visible {
+  outline: 3px solid #b79aff;
+  outline-offset: 2px;
+}
+
+/* macOS phase 2: Finder-style selectable rows. */
+.player-shell.is-macos .mac-track-tools { display:flex; align-items:center; gap:14px; margin:14px 2px 10px; color:#bdc2cf; font-size:12px; }
+.player-shell.is-macos .mac-track-tools small { margin-left:auto; color:#828a9c; font-size:11px; }
+.player-shell.is-macos .mac-track-table { overflow:visible; }
+.player-shell.is-macos .mac-track-head, .player-shell.is-macos .mac-track-row { display:grid; grid-template-columns:34px minmax(180px,1fr) minmax(120px,.65fr) 32px 32px 52px; gap:12px; align-items:center; padding:10px 12px; }
+.player-shell.is-macos .mac-track-head { color:#8e97aa; font-size:11px; border-bottom:1px solid #ffffff12; }
+.player-shell.is-macos .mac-track-row { position:relative; min-height:62px; cursor:default; user-select:none; border-radius:7px; outline:none; }
+.player-shell.is-macos .mac-track-row.selected { background:#6588e929; }
+.player-shell.is-macos .mac-track-row:focus-visible { box-shadow:inset 0 0 0 2px #8ba8ff; }
+.player-shell.is-macos .mac-track-row.selected:hover { background:#6588e937; }
+.player-shell.is-macos .mac-track-number { color:#8e97aa; font-size:12px; text-align:center; }
+.player-shell.is-macos .mac-track-song { display:flex; gap:12px; align-items:center; min-width:0; }
+.player-shell.is-macos .mac-track-song > span { min-width:0; }
+.player-shell.is-macos .mac-track-song strong { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:13px; font-weight:550; }
+.player-shell.is-macos .mac-track-song small { display:block; margin-top:4px; color:#8793ac; font-size:10px; }
+.player-shell.is-macos .mac-track-cover { width:40px; height:40px; display:grid; place-items:center; flex-shrink:0; background:#ffffff0b; border-radius:6px; color:#8793ac; overflow:hidden; }
+.player-shell.is-macos .mac-track-cover img { width:100%; height:100%; object-fit:cover; }
+.player-shell.is-macos .mac-track-more { background:transparent; border:0; color:#a9b1c3; font-size:18px; width:30px; height:30px; border-radius:5px; }
+.player-shell.is-macos .mac-track-more:hover { background:#ffffff13; }
+.player-shell.is-macos .mac-track-error { color:#ffb6b6; font-size:12px; }
+.player-shell.is-macos .mac-track-error button { float:right; }
+.player-shell.is-macos .mac-drop-overlay { position:fixed; inset:8px; z-index:1500; display:grid; place-content:center; gap:14px; text-align:center; background:#151c30ed; border:2px dashed #8ba8ff; border-radius:15px; pointer-events:none; color:#e8edff; }
+.player-shell.is-macos .mac-drop-overlay strong { font-size:24px; }
+.player-shell.is-macos .mac-drop-overlay span { color:#acb8d4; font-size:14px; }
+.player-shell.is-macos .mac-import-progress { position:fixed; top:72px; right:24px; z-index:1400; padding:12px 18px; border-radius:9px; background:#242e48; color:#dce5ff; font-size:13px; box-shadow:0 8px 30px #0005; }
+@media(max-width:1050px) { .player-shell.is-macos .mac-track-tools small { display:none; } .player-shell.is-macos .mac-track-row,.player-shell.is-macos .mac-track-head { gap:8px; grid-template-columns:26px minmax(150px,1fr) minmax(100px,.6fr) 28px 28px 42px; padding:8px; } }
+.player-shell.is-macos .mac-import-result { position:fixed; top:72px; right:24px; z-index:1400; display:flex; align-items:center; gap:16px; max-width:min(430px,calc(100vw - 48px)); padding:12px 16px; border:1px solid #ffffff18; border-radius:9px; background:#242e48; color:#dce5ff; font-size:13px; box-shadow:0 8px 30px #0005; }
+.player-shell.is-macos .mac-import-result button { flex-shrink:0; border:0; background:transparent; color:#bac8e9; font-size:18px; }
+
+/* Independent native settings window; the main player keeps its own state. */
+.player-shell.is-macos.mac-settings-window { display:flex; height:100vh; padding:0; overflow:hidden; background:#100f19; }
+.player-shell.is-macos .mac-settings-sidebar { flex:0 0 176px; display:flex; flex-direction:column; gap:6px; padding:24px 12px; border-right:1px solid #ffffff10; background:#171620; }
+.player-shell.is-macos .mac-settings-sidebar > strong { padding:0 10px 18px; font-size:16px; }
+.player-shell.is-macos .mac-settings-sidebar button { display:flex; align-items:center; gap:10px; padding:10px; text-align:left; border:0; border-radius:7px; background:transparent; color:#b8b4c8; font-size:13px; }
+.player-shell.is-macos .mac-settings-sidebar button.active { background:#8b6fca27; color:#e4d9ff; }
+.player-shell.is-macos .mac-settings-sidebar small { margin-top:auto; padding:12px 10px 0; font-size:11px; color:#8c879e; line-height:1.6; }
+.player-shell.is-macos .mac-settings-content { flex:1; min-width:0; overflow:auto; padding:28px 28px 40px; }
+.player-shell.is-macos .mac-settings-content > header h1 { font-size:24px; margin:0 0 8px; }
+.player-shell.is-macos .mac-settings-content > header p { color:#9290a7; font-size:12px; margin:0 0 22px; }
+.player-shell.is-macos .mac-settings-content .settings-page > header { display:none; }
+.player-shell.is-macos .mac-settings-content .settings-group { display:none; margin:0 0 18px; }
+.player-shell.is-macos.mac-settings-window[data-section="general"] .settings-group:nth-of-type(4), .player-shell.is-macos.mac-settings-window[data-section="general"] .settings-group:nth-of-type(6),
+.player-shell.is-macos.mac-settings-window[data-section="library"] .settings-group:nth-of-type(1),
+.player-shell.is-macos.mac-settings-window[data-section="visual"] .settings-group:nth-of-type(2), .player-shell.is-macos.mac-settings-window[data-section="visual"] .settings-group:nth-of-type(3),
+.player-shell.is-macos.mac-settings-window[data-section="network"] .settings-group:nth-of-type(5),
+.player-shell.is-macos.mac-settings-window[data-section="about"] .settings-group:nth-of-type(7) { display:block; }
+.player-shell.is-macos .mac-settings-error { font-size:12px; color:#ffb8bb; overflow-wrap:anywhere; }
+.player-shell.is-macos .mac-settings-content .setting-row { gap:18px; }
+
+.player-shell.is-macos .mac-performance-settings { margin:0 0 18px; border:1px solid #ffffff18; border-radius:18px; background:#1b1b24; overflow:hidden; }
+.player-shell.is-macos .mac-performance-settings h2 { margin:0; padding:18px 20px; border-bottom:1px solid #ffffff12; font-size:15px; }
+.player-shell.is-macos .mac-performance-settings .setting-row { margin:0; padding:18px 20px; }
+.player-shell.is-macos .mac-performance-status { padding:0 20px 18px; color:#b7b6c5; font-size:12px; line-height:1.6; }
+.player-shell.is-macos .mac-performance-status p { margin:0 0 4px; }
+.player-shell.is-macos .mac-performance-status small { color:#9593a7; }
+.player-shell.is-macos .mac-reduced-motion-theme { position:absolute; inset:0; display:grid; place-items:center; padding:10%; background:radial-gradient(ellipse at 50% 45%, #242037 0%, #0b0a12 70%); }
+.player-shell.is-macos .mac-reduced-motion-theme p { position:relative; margin:0; max-width:900px; text-align:center; color:#f4f1ff; font-size:clamp(24px, 4vw, 52px); font-weight:600; line-height:1.6; }
+.player-shell.is-macos .mac-reduced-motion-art { position:absolute; width:46%; height:1px; background:linear-gradient(90deg, transparent, #ad96db55, transparent); transform:translateY(100px); }
+.player-shell.is-macos.mac-motion-reduced .ambient { display:none; }
+.player-shell.is-macos.mac-motion-reduced *, .player-shell.is-macos.mac-motion-reduced *::before, .player-shell.is-macos.mac-motion-reduced *::after { animation:none!important; transition:none!important; scroll-behavior:auto!important; }
+@media (prefers-reduced-motion: reduce) {
+  .player-shell.is-macos *, .player-shell.is-macos *::before, .player-shell.is-macos *::after { animation:none!important; transition:none!important; scroll-behavior:auto!important; }
+}
+.player-shell.is-macos.mac-visual-suspended .player-page-layer *, .player-shell.is-macos.mac-visual-suspended .player-page-layer *::before, .player-shell.is-macos.mac-visual-suspended .player-page-layer *::after { animation-play-state:paused!important; }

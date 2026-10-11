@@ -1,3 +1,4 @@
+import { startVisualAnimation, visualPixelRatio, observeVisualPixelRatio } from "../lib/macVisualPolicy";
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
 import type { AnalysisFrame, LyricLine } from "../types";
@@ -253,7 +254,7 @@ export default function MatrixEarthTheme({ analysisRef, lyrics, lyricIndex, play
     renderer.setClearColor(0x000000, 0);
     const initialBounds = host.getBoundingClientRect();
     const initialPixelRatio = matrixRenderPixelRatio(Math.max(1, initialBounds.width), Math.max(1, initialBounds.height));
-    renderer.setPixelRatio(initialPixelRatio);
+    renderer.setPixelRatio(visualPixelRatio(initialPixelRatio));
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(52.37, 1, 0.1, 80);
     camera.position.set(0, 0, 8.2);
@@ -367,7 +368,7 @@ export default function MatrixEarthTheme({ analysisRef, lyrics, lyricIndex, play
     const targetColour = new THREE.Color(PALETTE[0]);
     let paletteIndex = 0;
     let colourTimer = 4.8;
-    let animation = 0;
+    
     let previous = performance.now();
     let elapsed = 0;
     let smoothedEnergy = 0;
@@ -390,7 +391,7 @@ export default function MatrixEarthTheme({ analysisRef, lyrics, lyricIndex, play
       const bounds = host.getBoundingClientRect();
       const width = Math.max(1, Math.floor(bounds.width));
       const height = Math.max(1, Math.floor(bounds.height));
-      const pixelRatio = matrixRenderPixelRatio(width, height);
+      const pixelRatio = visualPixelRatio(matrixRenderPixelRatio(width, height));
       renderer.setPixelRatio(pixelRatio);
       renderer.setSize(width, height, false);
       camera.aspect = width / height;
@@ -413,6 +414,7 @@ export default function MatrixEarthTheme({ analysisRef, lyrics, lyricIndex, play
     };
     const resizeObserver = new ResizeObserver(resize);
     resizeObserver.observe(host);
+    const stopRatio = observeVisualPixelRatio(resize);
     resize();
 
     const draw = (now: number) => {
@@ -464,15 +466,16 @@ export default function MatrixEarthTheme({ analysisRef, lyrics, lyricIndex, play
         mid: smoothedMid, treble: smoothedTreble, beat: smoothedBeat, playing: playingRef.current,
       });
       renderer.render(scene, camera);
-      animation = requestAnimationFrame(draw);
+      
     };
-    animation = requestAnimationFrame(draw);
+    const stopAnimation = startVisualAnimation(draw);
 
     return () => {
-      cancelAnimationFrame(animation);
+      stopAnimation();
       landDisposed = true;
       landRequest.abort();
       resizeObserver.disconnect();
+      stopRatio();
       host.removeEventListener("pointermove", onPointerMove);
       ballisticSystem.dispose();
       landGeometry.dispose();

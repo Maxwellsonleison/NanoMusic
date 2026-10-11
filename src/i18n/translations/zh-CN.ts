@@ -2,6 +2,8 @@ export default {
   // App / meta
   "app.title": "NanoMusic Desktop",
   "app.tagline": "本地媒体库、歌词同步与实时视觉效果",
+  "notice.macOggPreparing": "正在准备 OGG 播放…",
+  "notice.macOggPrepareFailed": "无法准备 OGG 播放：{error}",
 
   // Navigation
   "nav.home": "主页",
@@ -313,7 +315,7 @@ export default {
   "settings.visualNote": "手动选择 Wallpaper Engine 项目目录或其上级目录。支持 Video、Web 与 Scene；Scene 可播放受支持的图片层、时间轴与音乐响应，复杂材质会安全回退到预览图。",
   "settings.visualAccessible": "可访问 · {{count}} 个受支持效果",
   "settings.visualInaccessible": "目录当前不可访问，已索引效果不会运行",
-  "settings.noVisualDirs": "Windows 和 Android 均需手动添加目录；NanoMusic 不会自动读取 Steam 资源库。",
+  "settings.noVisualDirs": "macOS、Windows 和 Android 均需手动添加目录；NanoMusic 不会自动读取 Steam 资源库。",
   "settings.sceneAssetRoots": "Wallpaper Engine 资源目录",
   "settings.addSceneAssetRoot": "添加资源目录",
   "settings.sceneAssetRootsNote": "优先使用场景包；随后只读查找本机已安装的 Wallpaper Engine assets 与这里手动添加的目录。不会下载、复制或上传官方资源。",
@@ -341,6 +343,7 @@ export default {
   "settings.hideControlsDesc": "播放中无操作时隐藏覆盖控件",
   "settings.reduceMotion": "减少动态效果",
   "settings.reduceMotionDesc": "锁定极简波形，关闭高成本动效",
+  "settings.macReduceMotionDesc": "使用静态歌词，关闭视觉动效；始终遵循系统减少动态效果设置",
   "settings.network": "联网与媒体资料",
   "settings.onlineArtistImages": "联网补全艺术家头像",
   "settings.onlineArtistImagesDesc": "仅为首页推荐的少量艺术家后台获取并缓存；无可靠结果时保留空头像",

@@ -1,3 +1,6 @@
+#[cfg(target_os = "macos")]
+pub mod macos_import;
+
 use std::{
     collections::{HashMap, HashSet},
     fs,

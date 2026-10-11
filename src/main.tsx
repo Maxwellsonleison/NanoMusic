@@ -1,7 +1,10 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App";
+import MacSettingsWindow from "./MacSettingsWindow";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import "./styles.css";
+import "./macos.css";
 
 // B3a acceptance capture entry: from the dev console, call
 // `__nanomusicRunAcceptance()` (all registered scenes) or
@@ -72,8 +75,9 @@ import("./lib/scene/sceneNativeMaterialWitness.ts").then(({
   };
 });
 
+const settingsWindow = "__TAURI_INTERNALS__" in window && getCurrentWindow().label === "mac-settings";
 createRoot(document.getElementById("root")!).render(
-  <StrictMode><App /></StrictMode>,
+  <StrictMode>{settingsWindow ? <MacSettingsWindow /> : <App />}</StrictMode>,
 );
 
 // Local GPU validation can opt into a fully unattended Tauri capture. The

@@ -4172,7 +4172,7 @@ mod tests {
         assert!(libraries.iter().any(|path| path == &steam));
         assert!(libraries
             .iter()
-            .any(|path| path == &PathBuf::from(r"D:\\SteamLibrary")));
+            .any(|path| path == &PathBuf::from(r"D:\SteamLibrary")));
         fs::remove_dir_all(steam).unwrap();
     }
 
@@ -4182,7 +4182,7 @@ mod tests {
             "HKEY_LOCAL_MACHINE\\SOFTWARE\\Valve\\Steam\n    InstallPath    REG_SZ    D:\\steam\n";
         assert_eq!(
             registry_query_path(output),
-            Some(PathBuf::from(r"D:\\steam"))
+            Some(PathBuf::from(r"D:\steam"))
         );
         assert_eq!(registry_query_path("no registry value"), None);
     }

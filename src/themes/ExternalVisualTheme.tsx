@@ -1,3 +1,4 @@
+import { startVisualAnimation } from "../lib/macVisualPolicy";
 import { Component, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ErrorInfo, ReactNode, RefObject } from "react";
 import type { ExternalVisualResource, PreparedSceneWallpaper } from "../lib/visualLibrary";
@@ -7,6 +8,7 @@ import { createSceneScriptMediaSnapshot } from "../lib/scene/sceneScriptCompatib
 import TextureInspector from "./TextureInspector";
 import StaticSceneCanvas from "./StaticSceneCanvas";
 import { SCENE_DIAGNOSTICS_ENABLED } from "../lib/scene/sceneDiagnostics";
+import { useVisualActive } from "./useVisualActive";
 
 type Props = {
   resource: ExternalVisualResource;
@@ -59,6 +61,7 @@ function stereoSpectrum(frame: AnalysisFrame) {
 
 export default function ExternalVisualTheme({ resource, analysisRef, text, playing, sceneAudioIntensity, track, position, duration, lyrics, coverUrl }: Props) {
   const videoRef = useRef<HTMLVideoElement>(null);
+  const active = useVisualActive();
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const [preparedScene, setPreparedScene] = useState<PreparedSceneWallpaper>();
   const [sceneError, setSceneError] = useState<string>();
@@ -113,23 +116,23 @@ export default function ExternalVisualTheme({ resource, analysisRef, text, playi
     video.defaultMuted = true;
     video.muted = true;
     video.volume = 0;
-    if (playing) void video.play().catch(() => undefined);
+    if (playing && active) void video.play().catch(() => undefined);
     else video.pause();
-  }, [playing, mediaUrl]);
+  }, [playing, mediaUrl, active]);
 
   useEffect(() => {
     if (resource.kind !== "web") return;
-    let frameId = 0;
+    
     let lastSent = 0;
     const send = (now: number) => {
       if (now - lastSent >= 33) {
         lastSent = now;
         iframeRef.current?.contentWindow?.postMessage({ __nanoVisual: true, type: "audio", value: stereoSpectrum(analysisRef.current) }, "*");
       }
-      frameId = requestAnimationFrame(send);
+      
     };
-    frameId = requestAnimationFrame(send);
-    return () => cancelAnimationFrame(frameId);
+    const stopAnimation = startVisualAnimation(send);
+    return () => stopAnimation();
   }, [analysisRef, resource.id, resource.kind]);
 
   useEffect(() => {
@@ -148,7 +151,7 @@ export default function ExternalVisualTheme({ resource, analysisRef, text, playi
     {resource.kind === "video"
       ? <video ref={videoRef} className="external-visual-media" src={mediaUrl} muted loop playsInline preload="auto" aria-hidden="true" />
       : resource.kind === "web"
-        ? <iframe ref={iframeRef} className="external-visual-media" src={resource.webUrl} sandbox="allow-scripts" referrerPolicy="no-referrer" title={resource.title} />
+        ? active && <iframe ref={iframeRef} className="external-visual-media" src={resource.webUrl} sandbox="allow-scripts" referrerPolicy="no-referrer" title={resource.title} />
         : <>
           {scenePreviewUrl
             ? <img className={`external-visual-media scene-visual-preview${sceneRuntimeNodes > 0 ? " is-runtime-covered" : ""}`} src={scenePreviewUrl} alt="" />

@@ -10,13 +10,21 @@ default-run = "nanomusic"
 name = "nanomusic_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
+[features]
+# Keep existing cargo run --bin developer commands working on Windows.
+# Mac product builds use --no-default-features to omit these tools.
+default = ["dev-tools"]
+dev-tools = []
+
 [[bin]]
 name = "test_bilibili"
 path = "src/test_bilibili.rs"
+required-features = ["dev-tools"]
 
 [[bin]]
 name = "download_test"
 path = "src/download_test.rs"
+required-features = ["dev-tools"]
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
@@ -44,3 +52,6 @@ dirs = "5"
 
 [target.'cfg(windows)'.dependencies]
 windows-version = "0.1"
+
+[target.'cfg(target_os = "macos")'.build-dependencies]
+cc = "1"

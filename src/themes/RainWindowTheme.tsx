@@ -1,10 +1,12 @@
 import { useEffect, useRef } from "react";
 import rainWindowUrl from "../assets/rainwindow.mp4";
+import { useVisualActive } from "./useVisualActive";
 
 type Props = { text: string; playing?: boolean };
 
 export default function RainWindowTheme({ text, playing = false }: Props) {
   const videoRef = useRef<HTMLVideoElement>(null);
+  const active = useVisualActive();
 
   useEffect(() => {
     const video = videoRef.current;
@@ -14,10 +16,10 @@ export default function RainWindowTheme({ text, playing = false }: Props) {
     video.defaultMuted = true;
     video.muted = true;
     video.volume = 0;
-    if (playing) void video.play().catch(() => undefined);
+    if (playing && active) void video.play().catch(() => undefined);
     else video.pause();
     return () => video.pause();
-  }, [playing]);
+  }, [playing, active]);
 
   const resumeIfPlaying = () => {
     const video = videoRef.current;
@@ -25,7 +27,7 @@ export default function RainWindowTheme({ text, playing = false }: Props) {
     video.defaultMuted = true;
     video.muted = true;
     video.volume = 0;
-    if (playing && video.paused) void video.play().catch(() => undefined);
+    if (playing && active && video.paused) void video.play().catch(() => undefined);
   };
 
   return <div className="rain-window-theme">

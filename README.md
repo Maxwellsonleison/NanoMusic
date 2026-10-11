@@ -1,6 +1,6 @@
 # NanoMusic
 
-NanoMusic 是一个基于 **Tauri 2 + React + TypeScript + Three.js** 的跨平台本地音乐播放器原型，面向 Windows 桌面端，并为后续 Android 端适配保留架构空间。
+NanoMusic 是一个基于 **Tauri 2 + React + TypeScript + Three.js** 的跨平台本地音乐播放器原型，支持 Windows 桌面端与 macOS 桌面端，并为后续 Android 端适配保留架构空间。
 
 项目重点是沉浸式音乐播放：本地歌曲库、同目录歌词自动匹配、专辑封面提取、播放队列与歌单，以及可随音频节拍变化的歌词视觉效果。
 
@@ -32,7 +32,7 @@ NanoMusic 是一个基于 **Tauri 2 + React + TypeScript + Three.js** 的跨平�
 安装依赖并启动开发模式：
 
 ```bash
-bun install
+bun install --frozen-lockfile
 bun run tauri dev
 ```
 
@@ -47,6 +47,36 @@ bun run dev
 ```bash
 bun run build
 ```
+
+### macOS 开发与构建
+
+安装 Xcode Command Line Tools（`xcode-select --install`）、Rust stable、Node.js 24 和 Bun。安装完整 Xcode 时，确认开发者工具路径指向已安装的 Xcode。
+
+```bash
+bun install --frozen-lockfile
+npm run tauri -- dev
+npm run build:mac
+open src-tauri/target/release/bundle/macos/NanoMusic.app
+```
+
+Tauri 自动合并 `src-tauri/tauri.macos.conf.json`，提供原生窗口按钮、系统菜单、Command 快捷键和 `.app` 打包。关闭窗口会保留播放，点击 Dock 图标可以恢复窗口；使用 `Cmd+Q` 退出应用。`Cmd+O` 选择音频，`Cmd+Shift+O` 添加音乐目录，`Cmd+,` 打开设置，`Cmd+F` 搜索音乐，`Cmd+Shift+P` 播放或暂停。
+
+Mac 使用专属的紧凑主页、分组侧栏和固定搜索工具栏，保留沉浸式播放页；原生菜单跟随应用语言，设置版本读取实际打包版本。
+
+默认构建当前主机架构。通用包已构建，包含 arm64 和 x86_64，已在 Apple Silicon 上启动验证；Intel 实机和旧版 macOS 仍需验收。当前包使用本地 ad hoc 签名，面向公开分发时仍需 Developer ID 签名和 Apple 公证。
+
+```bash
+rustup target add aarch64-apple-darwin x86_64-apple-darwin
+npm run build:mac:universal
+node scripts/verify-macos-bundle.mjs src-tauri/target/universal-apple-darwin/release/bundle/macos/NanoMusic.app --universal
+npm run test:mac
+```
+
+Mac 设置中的“性能与系统”提供自动、高画质和节能模式。隐藏、最小化或完全遮挡主窗口时停止视觉刷新，音频继续播放；系统开启“减少动态效果”时使用静态歌词。Mac 产品构建关闭 `dev-tools` 默认特性，包内只包含主程序；原有 `cargo run --bin test_bilibili` 和 `cargo run --bin download_test` 开发入口仍可直接使用。
+
+公开分发配置位于 `src-tauri/tauri.macos.distribution.conf.json`。准备好 Developer ID 和 Apple 公证凭据后，使用 `npx tauri build --target universal-apple-darwin --config src-tauri/tauri.macos.distribution.conf.json -- --locked --no-default-features` 构建签名包。凭据通过环境或受保护的钥匙串提供，仓库不保存证书及密码。
+
+macOS 适配验证记录和后续设计方案见 [Mac 适配与设计优化方案](docs/macOS_Adaptation_and_Design.md)。Windows 继续使用原来的公共配置和平台专属实现。
 
 ## 本地媒体约定
 

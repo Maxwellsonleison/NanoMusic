@@ -1,3 +1,4 @@
+import { startVisualAnimation, visualPixelRatio, observeVisualPixelRatio } from "../lib/macVisualPolicy";
 import { useEffect, useRef } from "react";
 import type { RefObject } from "react";
 import type { AnalysisFrame } from "../types";
@@ -20,11 +21,11 @@ export function useCanvasAnimation(
 
     let width = 1;
     let height = 1;
-    let animation = 0;
+    
     let previous = performance.now();
     const resize = () => {
       const bounds = canvas.getBoundingClientRect();
-      const pixelRatio = Math.min(window.devicePixelRatio || 1, 1.75);
+      const pixelRatio = visualPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
       width = Math.max(1, Math.floor(bounds.width));
       height = Math.max(1, Math.floor(bounds.height));
       canvas.width = Math.floor(width * pixelRatio);
@@ -33,18 +34,20 @@ export function useCanvasAnimation(
     };
     const observer = new ResizeObserver(resize);
     observer.observe(canvas);
+    const stopRatio = observeVisualPixelRatio(resize);
     resize();
 
     const frame = (now: number) => {
       const delta = Math.min((now - previous) / 1000, 0.05);
       previous = now;
       draw(context, width, height, now / 1000, delta);
-      animation = requestAnimationFrame(frame);
+      
     };
-    animation = requestAnimationFrame(frame);
+    const stopAnimation = startVisualAnimation(frame);
     return () => {
-      cancelAnimationFrame(animation);
+      stopAnimation();
       observer.disconnect();
+      stopRatio();
     };
   }, [draw]);
 

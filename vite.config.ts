@@ -7,7 +7,7 @@ export default defineConfig({
     host: "127.0.0.1",
     watch: {
       // Use polling instead of native file watching on Windows to avoid EBUSY errors
-      usePolling: true,
+      usePolling: process.platform === "win32",
       // Poll every 1 second (1000ms)
       interval: 1000,
       // Completely exclude src-tauri directory from watching
