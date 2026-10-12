@@ -1,6 +1,7 @@
 //! Mac-only WKWebView video compatibility.
 //! Stale AVC dimensions receive a lossless header repair. Verified high-resolution
-//! AMF streams use an AVFoundation HEVC cache copy; source files stay read-only.
+//! AMF, level-6 and verified unlabelled 4K High/5.2 streams use an AVFoundation
+//! HEVC cache copy; source files stay read-only.
 use std::{
     fs::{self, File},
     io::{Read, Seek, SeekFrom, Write},
@@ -207,6 +208,7 @@ struct Inspection {
     patches: Vec<Patch>,
     high_resolution_amf: bool,
     high_resolution_avc_level6: bool,
+    unlabelled_4k_avc_high52: bool,
     hevc: bool,
 }
 fn sample_entry_patches(
@@ -275,6 +277,17 @@ fn sample_entry_patches(
                                     inspection.high_resolution_avc_level6 |= size.0 > 1920
                                         && size.1 > 1080
                                         && config.get(3).is_some_and(|level| *level >= 60);
+                                    // A supplied unlabelled 4K/60 High/5.2 stream
+                                    // has correct SPS/container dimensions and clean
+                                    // AVFoundation frames, but WKWebView corrupts its
+                                    // bottom portion. The missing compressor label
+                                    // bypassed the AMF workaround. Normalize this
+                                    // verified profile in the Mac cache, not all AVC.
+                                    inspection.unlabelled_4k_avc_high52 |= size.0 >= 3840
+                                        && size.1 >= 2160
+                                        && encoder.is_empty()
+                                        && config.get(1) == Some(&100)
+                                        && config.get(3) == Some(&52);
                                     if size != declared {
                                         inspection.patches.push(Patch {
                                             offset: base + entry as u64 + 32,
@@ -426,7 +439,10 @@ fn prepare_copy(source: &Path, cache: &Path) -> Result<PathBuf, String> {
 }
 fn prepare_wkwebview_copy(source: &Path, cache: &Path) -> Result<PathBuf, String> {
     let inspection = inspect_media(source).map_err(|e| e.to_string())?;
-    if !inspection.high_resolution_amf && !inspection.high_resolution_avc_level6 {
+    if !inspection.high_resolution_amf
+        && !inspection.high_resolution_avc_level6
+        && !inspection.unlabelled_4k_avc_high52
+    {
         return prepare_copy(source, cache);
     }
     let _guard = PREPARATION.lock().map_err(|e| e.to_string())?;
@@ -629,6 +645,53 @@ mod tests {
             assert_eq!(inspection.high_resolution_avc_level6, expected);
             assert!(!inspection.high_resolution_amf);
         }
+    }
+    #[test]
+    fn unlabelled_4k_high52_workaround_requires_the_verified_profile() {
+        // SPS from the reported 3840x2160 asset; no source samples included.
+        let sps = [
+            0x67, 0x64, 0x00, 0x34, 0xac, 0x2b, 0x20, 0x07, 0x80, 0x08, 0x7d, 0x80, 0x88, 0x00,
+            0x00, 0x1f, 0x40, 0x00, 0x0e, 0xa6, 0x07, 0x00, 0x00, 0x03, 0x00, 0x0e, 0x4e, 0x1c,
+            0x00, 0x00, 0x03, 0x01, 0xc9, 0xc3, 0x81, 0x77, 0x97, 0x05,
+        ];
+        assert_eq!(sps_dimensions(&sps), Some((3840, 2160)));
+        for (nal, profile, level, encoder, expected) in [
+            (sps.as_slice(), 100, 52, b"".as_slice(), true),
+            (sps.as_slice(), 100, 51, b"".as_slice(), false),
+            (sps.as_slice(), 77, 52, b"".as_slice(), false),
+            (sps.as_slice(), 100, 52, b"Lavc libx264".as_slice(), false),
+            (SPS, 100, 52, b"".as_slice(), false),
+        ] {
+            let mut bytes = movie_with_sps((3840, 2160), nal);
+            let entry = bytes.windows(4).position(|b| b == b"avc1").unwrap() - 4;
+            bytes[entry + 50] = encoder.len() as u8;
+            bytes[entry + 51..entry + 51 + encoder.len()].copy_from_slice(encoder);
+            let config = bytes.windows(4).position(|b| b == b"avcC").unwrap() + 4;
+            bytes[config + 1] = profile;
+            bytes[config + 3] = level;
+            let mut inspection = Inspection::default();
+            sample_entry_patches(&bytes, 0, bytes.len(), 0, 0, &mut inspection).unwrap();
+            assert_eq!(inspection.unlabelled_4k_avc_high52, expected);
+        }
+    }
+    #[test]
+    #[ignore = "requires the user's read-only unlabelled 4K AVC video"]
+    fn real_unlabelled_4k_movie_copy() {
+        let source =
+            PathBuf::from(std::env::var_os("NANOMUSIC_VIDEO_FIXTURE").expect("fixture path"));
+        let cache =
+            PathBuf::from(std::env::var_os("NANOMUSIC_VIDEO_TEST_CACHE").expect("test cache"));
+        let before = hash_file(&source).unwrap();
+        let inspection = inspect_media(&source).unwrap();
+        assert!(inspection.unlabelled_4k_avc_high52);
+        assert!(inspection.patches.is_empty());
+        assert!(!inspection.high_resolution_amf && !inspection.high_resolution_avc_level6);
+        let result = prepare_wkwebview_copy(&source, &cache).unwrap();
+        assert_ne!(result, source);
+        assert!(inspect_media(&result).unwrap().hevc);
+        assert_eq!(hash_file(&source).unwrap(), before);
+        assert_eq!(prepare_wkwebview_copy(&source, &cache).unwrap(), result);
+        println!("Normalized unlabelled 4K video: {}", result.display());
     }
     #[test]
     fn quicktime_hevc_alignment_padding_is_valid_but_truncation_is_not() {

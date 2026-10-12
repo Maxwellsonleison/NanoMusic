@@ -480,3 +480,23 @@ Scene **538 项**、Mac **24 项**通过；Windows 24 组普通页面和 6 组�
 最终批次 **91** universal release 已编译，严格签名检查通过，包含 arm64／x86_64，交付于 `src-tauri/target/release/bundle/macos/NanoMusic.app`，二进制 SHA-256 为 `d5d2c91795cb52e24482767732c3cc1f2a2e50fcc684f55461ee065f567418b3`。通过真实音乐《尽头》进入播放器并暂停于 **35.94928 秒**，多次观察雨滴和背景继续运动；全屏进入／退出后位置保留。东京雨景与月半与鬼哭的实际运行画面已观察，多次左右切换共 6 次选择更新后，东京预览被真实雨景替换，未留下持续黑屏。本阶段未重测最小化。资料库 423 首，队列 4 首，HUD 关闭，最终程序留在暂停音乐的东京雨景沉浸式页面运行供查看。
 
 采集根目录为 `/private/tmp/nanomusic-perspective-corpus-89`、`/private/tmp/nanomusic-perspective-probes-90`、`/private/tmp/nanomusic-perspective-native-89`；透视包及检查器入口为 `scripts/scene-particle-perspective-fixtures.py`、`scripts/scene-particle-perspective-verify.py`。临时图像可能被系统清理，持久 JSON 保存来源、参数、hash、逐项检查和全部未解决诊断。
+
+## 2026-10-12：龙族 4K 视频下方绿色区块修复
+
+用户当前选择的 **3541952998 · 走了，李嘉图 —《龙族》诺诺/路明非【4K视频版】**已复现并修复。它是独立 video 项目，不走 Scene shader。实际应用播放时上方人物正常，下方出现大块深绿色和一行损坏像素；原 MP4 在软件解码和 AVFoundation 的 0／1／5／10 秒完整抽帧中均正常。H.264 SPS 与 AVC sample entry 均为 **3840×2160**，不存在此前 NIKKE Dorothy 的容器／SPS 尺寸不一致。
+
+该文件为 **H264 High／level 5.2、yuv420p、60fps**，compressor label 为空。现有 Mac 处理覆盖含 `h264_amf` 标签的高分辨率 AVC，以及 level 6 高分辨率 AVC，因此漏掉这份编码标签为空、等级为 5.2 的文件。更换为 HEVC 缓存后，同一应用实际播放的下方人物、裙摆和座椅均完整，绿色区块消失。这足以定位到这份 AVC 在 WKWebView 解码／呈现路径的兼容问题；没有证据进一步认定闭源解码器内部是 stride、显存、硬件 surface 还是特定编码器故障，也不能认定所有 High／5.2 文件都异常。
+
+修复仅在 `target_os=macos` 模块中增加窄条件：成功解析的 SPS 至少 3840×2160、compressor label 为空、avcC profile=100 且 level=52。满足时沿用已有 `avconvert PresetHEVCHighestQuality`、内容寻址缓存、临时输出验证及原子发布；再次选择复用缓存。没有按资源 ID 特判，没有修改原素材或 Windows 播放路径。提取的 TEX 视频如果满足同一条件，也会进入已有 Mac 视频兼容处理入口。
+
+这属于 **HEVC 有损重新编码**，不是无损修复。[Apple 的 preset 说明](https://developer.apple.com/documentation/avfoundation/avassetexportpresethevchighestquality)明确其使用 HEVC 压缩。该素材缓存保留 3840×2160、60fps、24.1 秒、首末容器 PTS **0／24.1 秒**及 **1448 个 AVAssetReader 压缩样本**；压缩样本数不等于独立显示帧数，PyAV 的 stream frame metadata 为 1446。完整 4K RGB 四时点对照的平均字节差为 **1.24～1.48**，PSNR **40.27～42.35dB**；这是缓存与源解码的差异诊断，不是 Wallpaper Engine 原生还原认证。缓存约 91MiB，真实冷转换及 hash／复用集成测试耗时 30.46 秒，首次准备会有等待和磁盘成本。
+
+只读检查 `/Users/cevil/wallpaper scene/431960` 顶层 **67 个明确声明 type=video 的项目**，新条件还匹配 Sanhua（3256609702）、潜龙升空之海（3326190952）、Muse Dash × Arknights（3415017806）、爱弥斯触碰（3631329165）。这四个仅完成编码特征核对，不能声称已完成它们的全程播放验收，也不将这一范围当成整个素材库视频总数。其他编码等级、HEVC／HDR 或另外类型的视频故障仍需分别诊断。
+
+本次 Rust lib **58 项通过、5 项默认忽略**；新增真实龙族素材转换、源 hash 不变及缓存复用测试另行显式执行 **1 项通过**。Mac **24 项**通过，Windows 24 组页面及 6 组外部视觉页面 SSR 对照一致；未进行 Windows 原生 GPU 验证。Scene shader／runtime、前端、Windows 功能与界面没有修改，因此没有重复全部 Scene GPU 采集。最初格式化命令带动的无关 Rust 排版变化已撤销，仅保留 Mac 视频模块的实质修改。
+
+最终批次 **95** universal release 已重新编译、通过严格签名检查并同步至 `src-tauri/target/release/bundle/macos/NanoMusic.app`，包含 arm64／x86_64；二进制 SHA-256 为 `5946a06b69be1ff1f9cf0d4d0e683802b482403718f1b1588192b3756cc22e0b`。实际应用多次观察同一龙族视频，无下方绿块，人物、发丝和粒子持续运动。通过原生“播放／暂停”菜单把《尽头》暂停于 **221.3636 秒**，后续观察进度不变而视频仍继续更新。沉浸式播放页保留，库 423 首、队列 4 首，程序留在该视频运行供查看。
+
+全屏进入／退出命令已执行，之后窗口视频恢复完整；转换期间采集过黑帧和白边，因此**不将本轮记录为全屏过渡完全无异常的验收**，本次确认的是视频下方绿块已消除。界面工具一次触发用户操作保护，已刷新当前状态后继续。闭源解码器内部原因、其他视频和窗口过渡问题分别保留边界，不混同为 Scene shader 问题。
+
+源文件 SHA-256 `471d164fe8bc27c8dc9b6c13bb4ccd484f6fedfc9f2cb30290bf8c356df0ce04` 前后不变。完整参数、逐帧 hash、编码特征清单、测试和最终构建见 [视频绿块验证证据](macos-video-green-block-2026-10-12.json)。
