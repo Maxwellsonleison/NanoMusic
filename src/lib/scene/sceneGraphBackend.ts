@@ -3906,6 +3906,12 @@ export class ResourceGraphBackend {
         const material = sourcePoints.material;
         material.uniforms.uViewportScale.value = target.height / Math.max(1, this.host.designSize()[1]);
         material.uniforms.uViewport.value.set(target.width, target.height);
+        // genericparticle samples _rt_FullFrameBuffer in normalized screen
+        // UVs. Our SceneColor target contains the full authored design before
+        // the present crop, so map a screen displacement into that UV domain.
+        // Without this conversion ultrawide scenes magnify horizontal glass
+        // refraction when cropped to a narrower window (and tall crops Y).
+        material.uniforms.uRefractionUvScale?.value.set(...this.presentUvScale);
         let refractionTexture: THREE.Texture | undefined;
         if (pass.kind === "particle-refract") {
           // The particle shader samples SceneColor. It must read a snapshot,
@@ -3942,6 +3948,7 @@ export class ResourceGraphBackend {
               : undefined,
           },
           refract: pass.kind === "particle-refract" || undefined,
+          refractionUvScale: pass.kind === "particle-refract" ? [...this.presentUvScale] : undefined,
           sceneTexture: this.textureInfo(sceneTexture),
           spriteTexture: this.textureInfo(material.uniforms.uMap.value as THREE.Texture | undefined),
           normalTexture: this.textureInfo(material.uniforms.uNormalMap.value as THREE.Texture | undefined),

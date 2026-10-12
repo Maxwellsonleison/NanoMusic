@@ -3754,6 +3754,19 @@ export class SceneRuntime {
     this.pointerScreen.set(THREE.MathUtils.clamp(normalizedX, 0, 1) * this.designSize[0], THREE.MathUtils.clamp(normalizedY, 0, 1) * this.designSize[1]);
   }
 
+  /** Per-system simulation evidence for deterministic capture, without
+   * reading back GPU buffers or exporting full particle arrays. */
+  particleSimulationStatus() {
+    return [...this.particleNodes.values()].map((node) => ({
+      nodeId: node.source.id, name: node.source.name, activeCount: node.activeCount,
+      capacity: node.source.preset.maxCount, births: node.spawnSequence,
+      spawnMode: node.source.spawnMode, visible: node.points.visible,
+      movementEnabled: node.source.preset.movementEnabled !== false,
+      refractAmount: node.points.material.uniforms.uUseRefraction.value > 0.5
+        ? node.points.material.uniforms.uRefractAmount.value as number : undefined,
+    }));
+  }
+
   /** Graph-backend acceptance data: execution events and unimplemented kinds. */
   graphBackendStatus() {
     return this.graphBackend
@@ -5290,6 +5303,9 @@ export class SceneRuntime {
         uSceneColor: { value: null },
         uViewport: { value: new THREE.Vector2(1, 1) },
         uRefractAmount: { value: THREE.MathUtils.clamp(Number(source.material?.constants.ui_editor_properties_refract_amount ?? 0.05), -4, 4) },
+        // Legacy draws directly into the viewport. The resource graph instead
+        // draws a full design canvas and converts screen UV offsets at draw.
+        uRefractionUvScale: { value: new THREE.Vector2(1, 1) },
         uAtlasGrid: { value: new THREE.Vector2(source.sequence?.columns ?? 1, source.sequence?.rows ?? 1) },
         uFrameCount: { value: source.sequence?.frameCount ?? 1 },
         uFrameBlend: { value: source.sequence?.mode === "sequence" && source.frameBlending !== false ? 1 : 0 },
@@ -5393,6 +5409,7 @@ export class SceneRuntime {
         uniform float uNormalFormat;
         uniform float uNormalXBias;
         uniform float uRefractAmount;
+        uniform vec2 uRefractionUvScale;
         uniform vec2 uViewport;
         uniform vec2 uAtlasGrid;
         uniform float uFrameCount;
@@ -5437,7 +5454,7 @@ export class SceneRuntime {
               }
               // common_particles.h projects normalized right/up tangents;
               // common_fragment.h preserves R as DXT5nm's displacement mask.
-              offset = (vRefractionTangents.xy * normal.x + vRefractionTangents.zw * normal.y) * vec2(1.0, -1.0) * uRefractAmount * normalMask * vAlpha;
+              offset = (vRefractionTangents.xy * normal.x + vRefractionTangents.zw * normal.y) * vec2(1.0, -1.0) * uRefractAmount * normalMask * vAlpha * uRefractionUvScale;
             }
             vec2 screenUv = gl_FragCoord.xy / max(uViewport, vec2(1.0));
             outputColor *= texture2D(uSceneColor, clamp(screenUv + offset, 0.0, 1.0)).rgb;
@@ -5807,6 +5824,9 @@ export class SceneRuntime {
         node.spawnAccumulator -= 1;
         node.points.geometry.instanceCount = node.activeCount;
       }
+      // A full emitter drops this frame's births. It must not bank an
+      // unbounded backlog and burst when a lifetime frees a slot.
+      if (node.spawnAccumulator >= 1) node.spawnAccumulator %= 1;
       const alphaAttribute = node.points.geometry.getAttribute("particleAlpha") as THREE.BufferAttribute;
       const sizeAttribute = node.points.geometry.getAttribute("particleSize") as THREE.BufferAttribute;
       const rotationAttribute = node.points.geometry.getAttribute("particleRotation") as THREE.BufferAttribute;
@@ -5839,8 +5859,9 @@ export class SceneRuntime {
         node.ages[index] += deltaSeconds * motionRate;
         if (node.ages[index] >= node.lifetimes[index]) {
           this.spawnParticleEventChildren(node, index, "death");
-          this.spawnParticle(node, index);
-          this.spawnParticleEventChildren(node, index, "spawn");
+          this.retireParticle(node, index);
+          index -= 1;
+          continue;
         }
         const age = node.ages[index];
         const lifetime = node.lifetimes[index];
@@ -5884,9 +5905,11 @@ export class SceneRuntime {
               forcePosition,
             );
           }
-          const acceleration = preset.gravity[axis] + environment.gravity[axis] + environment.wind[axis];
-          node.velocities[offset + axis] = (node.velocities[offset + axis] + acceleration * deltaSeconds) * dragFactor;
-          node.basePositions[offset + axis] += node.velocities[offset + axis] * deltaSeconds * motionRate;
+          if (preset.movementEnabled !== false) {
+            const acceleration = preset.gravity[axis] + environment.gravity[axis] + environment.wind[axis];
+            node.velocities[offset + axis] = (node.velocities[offset + axis] + acceleration * deltaSeconds) * dragFactor;
+            node.basePositions[offset + axis] += node.velocities[offset + axis] * deltaSeconds * motionRate;
+          }
           const oscillation = preset.oscillation
             ? Math.sin(age * node.frequencies[index] * Math.PI * 2 + node.phases[index]) * node.oscillationScales[index] * preset.oscillation.mask[axis]
             : 0;
@@ -5971,6 +5994,44 @@ export class SceneRuntime {
       if (node.trail) node.trail.texture.needsUpdate = true;
       alphaAttribute.needsUpdate = true;
     }
+  }
+
+  /** Death frees capacity; only an emitter or event is allowed to create a
+   * replacement. Compact every per-particle channel together so the GPU and
+   * EventFollow children retain the surviving particle's identity. */
+  private retireParticle(node: RuntimeParticleNode, index: number) {
+    const last = node.activeCount - 1;
+    const copy = (array: Float32Array | Int32Array, width = 1) => {
+      if (index !== last) array.copyWithin(index * width, last * width, (last + 1) * width);
+    };
+    for (const array of [node.positions, node.basePositions, node.velocities, node.baseColors, node.followParentPositions]) copy(array, 3);
+    for (const array of [node.tilts, node.tiltVelocities]) copy(array, 2);
+    for (const array of [node.ages, node.lifetimes, node.phases, node.frequencies, node.oscillationScales,
+      node.turbulenceSpeeds, node.operatorTurbulenceSpeeds, node.operatorTurbulencePhases, node.baseSizes,
+      node.rotations, node.angularVelocities, node.alphaFrequencies, node.alphaPhases, node.baseAlphas,
+      node.sizeFrequencies, node.sizePhases, node.frameSeeds, node.frames, node.stretches, node.followParentIndices]) copy(array);
+    for (const name of ["particleColor", "particleSize", "particleAlpha"]) {
+      const attribute = node.points.geometry.getAttribute(name) as THREE.BufferAttribute;
+      copy(attribute.array as Float32Array, attribute.itemSize);
+    }
+    if (node.trail) {
+      node.trail.samples[index] = node.trail.samples[last];
+      node.trail.samples[last] = [];
+      const width = (PARTICLE_TRAIL_SEGMENTS + 1) * 4;
+      copy(node.trail.pixels, width);
+      node.trail.pixels.fill(0, last * width, (last + 1) * width);
+    }
+    for (const child of this.particleNodes.values()) {
+      if (child.source.parentId !== node.source.id || child.source.spawnMode !== "event-follow") continue;
+      for (let slot = 0; slot < child.activeCount; slot++) {
+        const parent = child.followParentIndices[slot];
+        if (parent === index) child.followParentIndices[slot] = -1;
+        else if (parent === last) child.followParentIndices[slot] = index;
+      }
+    }
+    node.activeCount = last;
+    node.points.geometry.instanceCount = last;
+    node.colorDirty = node.frameDirty = node.stretchDirty = true;
   }
 
   private rebuildDebugOverlay() {

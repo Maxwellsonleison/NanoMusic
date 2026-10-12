@@ -939,6 +939,7 @@ async function captureTimeSeries(
       series.push({
         t,
         videos: runtime.getVideoSurfaceEvidence(),
+        particles: runtime.particleSimulationStatus(),
         wallClock: captureWallClockDate(wallClockEpochMs, t).toISOString(),
         legacyVisualHealth,
         graphVisualHealth,

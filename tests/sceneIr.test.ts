@@ -2570,3 +2570,16 @@ test("reports an authored perspective camera without flagging ordinary default 2
     assert.ok(!parseSceneIr({ camera: { eye: "0 0 10" }, general, objects: [] }).diagnostics.some((diagnostic) => diagnostic.code === "ScenePerspectiveCameraUnsupported"));
   }
 });
+
+test("unsupported particles explain resource and renderer limits while perspective remains explicitly bounded", () => {
+  const objects = [{ id: "missing", particle: "missing.json" }, { id: "mesh", particle: "cube.json" },
+    { id: "depth", particle: "depth.json" }];
+  const ir = parseSceneIr({ objects }, undefined, {
+    "cube.json": { renderer: [{ name: "cube" }], emitter: [{ name: "boxrandom" }] },
+    "depth.json": { flags: 4, renderer: [{ name: "sprite" }], emitter: [{ name: "boxrandom" }] },
+  });
+  assert.match(ir.diagnostics.find((d) => d.nodeId === "missing")?.message ?? "", /未找到或未解析/);
+  assert.match(ir.diagnostics.find((d) => d.nodeId === "mesh")?.message ?? "", /renderer=cube/);
+  assert.ok(ir.diagnostics.some((d) => d.nodeId === "depth" && d.code === "ParticlePerspectiveRenderingDeferred"));
+  assert.equal(ir.nodes.find((n) => n.id === "depth")?.kind, "particle");
+});

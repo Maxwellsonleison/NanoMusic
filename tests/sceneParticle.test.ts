@@ -3,6 +3,8 @@ import test from "node:test";
 import { Matrix4, Vector3 } from "three";
 
 import { particleSizeChangeMultiplier, particleRandomSize, particleOrientationBasis, integrateParticleAngularVelocity, particleAlphaChangeMultiplier, particleAlphaFadeMultiplier, particleColorChangeMultiplier, particleEventFollowDelta, particleMapSequenceAroundControlPoint, particleMapSequenceBetweenControlPoints, particleRandomTrace, particleSpriteFrame, particleTurbulentBirthVelocity, particleSeedForId, particleTurbulenceVelocityDelta, particleVortexVelocityDelta, sampleSphereRandomOffset } from "../src/lib/scene/sceneRuntime.ts";
+import { SceneRuntime } from "../src/lib/scene/sceneRuntime.ts";
+import { parseSceneIr } from "../src/lib/scene/sceneIr.ts";
 import { GRAPH_BACKEND_PASS_KINDS } from "../src/lib/scene/sceneGraphBackend.ts";
 
 test("particle sequence completes one cycle per lifetime regardless of TEX fps", () => {
@@ -178,4 +180,109 @@ test("two size windows grow petals after birth and shrink them before death", ()
   assert.equal(particleSizeChangeMultiplier(curves, 2, 10), 1);
   assert.equal(particleSizeChangeMultiplier(curves, 6, 10), 0.5);
   assert.equal(particleSizeChangeMultiplier(curves, 10, 10), 0);
+});
+
+// Exercise the actual CPU simulation and Three attributes without needing a
+// WebGL context. No alternate lifecycle implementation is used by this test.
+function particleSimulation(preset: Record<string, unknown>) {
+  const ir = parseSceneIr({ objects: [{ id: "probe", particle: "particles/probe.json" }] }, undefined, {
+    "particles/probe.json": {
+      emitter: [{ name: "boxrandom", rate: 2, min: "0 0 0", max: "0 0 0" }],
+      initializer: [{ name: "lifetimerandom", min: 0.4, max: 0.4 }],
+      renderer: [{ name: "sprite" }], operator: [{ name: "movement" }], maxcount: 30,
+      ...preset,
+    },
+  });
+  const source = ir.nodes[0];
+  assert.equal(source.kind, "particle");
+  const runtime = Object.create(SceneRuntime.prototype);
+  Object.assign(runtime, {
+    renderer: { getPixelRatio: () => 1 }, height: 180, designSize: [320, 180],
+    userPropertyValues: {}, elapsedSeconds: 0, particleNodes: new Map(),
+    particleEventSpawnChildren: new Map(), particleEventDeathChildren: new Map(), textures: new Set(),
+  });
+  const node = runtime.createParticleNode(source);
+  runtime.particleNodes.set(source.id, node);
+  const advance = (seconds: number) => {
+    for (let frame = 0; frame < Math.round(seconds * 60); frame++) {
+      runtime.elapsedSeconds += 1 / 60;
+      runtime.updateParticles(1 / 60);
+    }
+  };
+  return { runtime, node, advance };
+}
+
+test("a low-rate emitter stays at rate times lifetime instead of accumulating immortal respawns", () => {
+  const { node, advance } = particleSimulation({});
+  for (let second = 0; second < 20; second++) {
+    advance(1);
+    assert.ok(node.activeCount <= 1, `second ${second}: ${node.activeCount}`);
+    assert.equal(node.points.geometry.instanceCount, node.activeCount);
+  }
+});
+
+test("an instantaneous burst dies once and a saturated emitter does not bank future births", () => {
+  const burst = particleSimulation({ emitter: [{ name: "boxrandom", rate: 0, instantaneous: 3 }] });
+  burst.advance(0.1);
+  assert.equal(burst.node.activeCount, 3);
+  burst.advance(2);
+  assert.equal(burst.node.activeCount, 0);
+  assert.equal(burst.node.spawnSequence, 3);
+  const saturated = particleSimulation({ maxcount: 2, emitter: [{ name: "boxrandom", rate: 120 }] });
+  saturated.advance(2);
+  assert.ok(saturated.node.spawnAccumulator < 1);
+  saturated.node.source.instanceOverride.rate = 0;
+  saturated.advance(2);
+  assert.equal(saturated.node.activeCount, 0);
+});
+
+test("retiring a particle moves all GPU state and remaps EventFollow parent slots", () => {
+  const { runtime, node } = particleSimulation({ emitter: [{ name: "boxrandom", rate: 0, instantaneous: 3 }] });
+  runtime.updateParticles(1 / 60);
+  node.positions.set([1, 2, 3], 6);
+  node.tilts.set([0.7, 0.8], 4);
+  const colors = node.points.geometry.getAttribute("particleColor");
+  colors.array.set([0.1, 0.2, 0.3], 6);
+  const child = { source: { id: "child", parentId: "probe", spawnMode: "event-follow" },
+    activeCount: 3, followParentIndices: new Int32Array([0, 1, 2]) };
+  runtime.particleNodes.set("child", child);
+  runtime.retireParticle(node, 0);
+  assert.equal(node.activeCount, 2);
+  assert.deepEqual([...child.followParentIndices], [-1, 1, 0]);
+  for (const [actual, expected] of [[node.positions[0], 1], [node.tilts[0], 0.7], [colors.array[0], 0.1]]) {
+    assert.ok(Math.abs(actual - expected) < 1e-6);
+  }
+  assert.equal(node.colorDirty && node.frameDirty && node.stretchDirty, true);
+});
+
+test("velocity initializers remain stationary without Movement but still age and die", () => {
+  const initializer = [{ name: "lifetimerandom", min: 1, max: 1 },
+    { name: "velocityrandom", min: "100 0 0", max: "100 0 0" }];
+  const still = particleSimulation({ emitter: [{ name: "boxrandom", rate: 0, instantaneous: 1, min: "0 0 0", max: "0 0 0" }], initializer, operator: [] });
+  still.advance(0.5);
+  assert.equal(still.node.positions[0], 0);
+  assert.ok(still.node.ages[0] > 0);
+  const moving = particleSimulation({ emitter: [{ name: "boxrandom", rate: 0, instantaneous: 1, min: "0 0 0", max: "0 0 0" }], initializer });
+  moving.advance(0.5);
+  assert.ok(moving.node.positions[0] > 49);
+  still.advance(1);
+  assert.equal(still.node.activeCount, 0);
+});
+
+test("EventDeath creates one finite child burst instead of an autonomous repeating source", () => {
+  const parent = particleSimulation({ emitter: [{ name: "boxrandom", rate: 0, instantaneous: 1 }],
+    initializer: [{ name: "lifetimerandom", min: 0.2, max: 0.2 }] });
+  const child = particleSimulation({ emitter: [{ name: "boxrandom", rate: 0, instantaneous: 3 }],
+    initializer: [{ name: "lifetimerandom", min: 0.3, max: 0.3 }] }).node;
+  child.source.id = "child";
+  child.source.parentId = "probe";
+  child.source.spawnMode = "event-death";
+  parent.runtime.particleNodes.set("child", child);
+  parent.runtime.rebuildParticleEventSpawnChildren();
+  parent.advance(0.3);
+  assert.equal(parent.node.activeCount, 0);
+  assert.equal(child.activeCount, 3);
+  parent.advance(2);
+  assert.equal(child.activeCount, 0);
+  assert.equal(child.spawnSequence, 3);
 });

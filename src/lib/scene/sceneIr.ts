@@ -277,6 +277,8 @@ export type ParticlePresetIR = {
   fadeInTime: number;
   fadeOutTime: number;
   prewarmSeconds: number;
+  /** Velocity initializers do not integrate positions without Movement. */
+  movementEnabled?: boolean;
   capability: {
     initializers: string[];
     operators: string[];
@@ -2127,6 +2129,7 @@ function particlePreset(source: unknown): ParticlePresetIR | undefined {
     fadeInTime: Math.min(10, Math.max(0, finite(alphaFade?.fadeintime, alphaFade ? 0.5 : 0))),
     fadeOutTime: Math.min(10, Math.max(0, finite(alphaFade?.fadeouttime, alphaFade ? 0.5 : 1))),
     prewarmSeconds: Math.min(60, Math.max(0, finite(source.starttime, 0))),
+    movementEnabled: movement !== undefined,
     capability: {
       initializers: initializerNames.filter((name) => supportedInitializers.has(name)),
       operators: operatorNames.filter((name) => supportedOperators.has(name)),
@@ -2602,8 +2605,13 @@ export function parseSceneIr(
       const presetSource = particlePresetByPath.get(presetPath.toLowerCase());
       const preset = particlePreset(presetSource);
       if (!preset) {
-        diagnostics.push({ code: "ParticlePresetUnsupported", severity: "warning", nodeId: id, message: `粒子节点 ${name ?? id} 不属于受限 Sprite/SpriteTrail 粒子适配范围。` });
-        return { kind: "unsupported", id, name, sourceType, reason: "Particle preset is unavailable or unsupported." };
+        const record = isRecord(presetSource) ? presetSource : undefined;
+        const modules = (value: unknown) => (Array.isArray(value) ? value : []).filter(isRecord).map((item) => String(item.name ?? "unknown")).join(", ") || "none";
+        const reason = record
+          ? `renderer=${modules(record.renderer)}, emitter=${modules(record.emitter)}；当前只支持 Sprite／SpriteTrail／RopeTrail 和 SphereRandom／BoxRandom，尚无对应网格或发射器适配。`
+          : `未找到或未解析粒子描述 ${presetPath}；不是 GPU shader 编译失败。`;
+        diagnostics.push({ code: "ParticlePresetUnsupported", severity: "warning", nodeId: id, message: `粒子节点 ${name ?? id}：${reason}` });
+        return { kind: "unsupported", id, name, sourceType, reason };
       }
       diagnostics.push({
         code: preset.renderer.kind === "rope-trail" ? "ParticleRopeTrailMapped" : preset.renderer.kind === "sprite-trail" ? "ParticleSpriteTrailMapped" : "ParticlePresetMapped",
@@ -2623,6 +2631,10 @@ export function parseSceneIr(
         diagnostics.push({ code: "ParticleModuleUnsupported", severity: "warning", nodeId: id, message: `粒子节点 ${name ?? id} 保留基础系统，但未执行模块：${preset.capability.unsupportedModules.join(", ")}。` });
       }
       const presetRecord = isRecord(presetSource) ? presetSource : {};
+      if ((Math.floor(finite(presetRecord.flags, 0)) & 4) !== 0) {
+        diagnostics.push({ code: "ParticlePerspectiveRenderingDeferred", severity: "warning", nodeId: id,
+          message: `粒子节点 ${name ?? id} 请求透视深度；当前二维粒子使用正交相机，未还原随 Z 改变的投影尺寸和轨迹，仍可显示但不是原生透视效果。` });
+      }
       if (preset.renderer.kind !== "sprite" && namedRecords(presetRecord.operator, "remapvalue").some((item) => String(item.output ?? "").toLowerCase() === "velocity")) {
         diagnostics.push({ code: "ParticleVelocityRemapApproximated", severity: "warning", nodeId: id, message: `粒子节点 ${name ?? id} 的显式速度 Remap 已按有界随机初速度近似。` });
       }
