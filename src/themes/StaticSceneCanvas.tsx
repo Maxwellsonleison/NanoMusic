@@ -25,11 +25,12 @@ type Props = {
   continueWhenPaused?: boolean;
   audioIntensity: SceneAudioIntensity;
   media: SceneScriptMediaSnapshot;
+  mediaArtworkUrl?: string;
   onReady: (renderedNodes: number) => void;
   onFailure: (message: string) => void;
 };
 
-export default function StaticSceneCanvas({ scene, analysisRef, playing, continueWhenPaused = false, audioIntensity, media, onReady, onFailure }: Props) {
+export default function StaticSceneCanvas({ scene, analysisRef, playing, continueWhenPaused = false, audioIntensity, media, mediaArtworkUrl, onReady, onFailure }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const runtimeRef = useRef<SceneRuntime | null>(null);
   const audioBridgeRef = useRef<SceneAudioBridge | null>(null);
@@ -62,7 +63,7 @@ export default function StaticSceneCanvas({ scene, analysisRef, playing, continu
   const ir = useMemo(() => scene.scene ? parseSceneIr(
     scene.scene, scene.manifest, scene.particlePresets, effectiveProjectProperties,
   ) : undefined, [effectiveProjectProperties, scene.manifest, scene.particlePresets, scene.scene]);
-  const renderGraph = useMemo(() => ir ? compileRenderGraph(ir, scene.manifest) : undefined, [ir, scene.manifest]);
+  const renderGraph = useMemo(() => ir ? compileRenderGraph(ir, scene.manifest, { mediaTextures: continueWhenPaused }) : undefined, [ir, scene.manifest, continueWhenPaused]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -78,6 +79,7 @@ export default function StaticSceneCanvas({ scene, analysisRef, playing, continu
       globalThis.localStorage?.getItem("nanomusic.scene-render-backend"),
     );
     const runtime = new SceneRuntime(canvas, {
+      macMediaCompatibility: continueWhenPaused,
       enableParticles: true,
       renderBackend: preferredBackend,
       nativeMaterialShaderWitnesses: readNativeMaterialShaderWitnesses(),
@@ -277,6 +279,7 @@ export default function StaticSceneCanvas({ scene, analysisRef, playing, continu
     runtime.setAudioIntensity(SCENE_AUDIO_INTENSITY_SCALE[audioIntensity]);
     runtime.setAudioProvider((deltaSeconds) => audioBridge.update(analysisRef.current, deltaSeconds, !continueWhenPaused || musicPlayingRef.current));
     runtime.setMediaSnapshot(media);
+    runtime.setMediaArtwork(mediaArtworkUrl);
     runtime.setPlaying(playing || continueWhenPaused);
     runtimeRef.current = runtime;
     // The SceneRuntime starts with a 1×1 backing store.  ResizeObserver is
@@ -487,6 +490,7 @@ export default function StaticSceneCanvas({ scene, analysisRef, playing, continu
     runtimeRef.current?.setAudioIntensity(SCENE_AUDIO_INTENSITY_SCALE[audioIntensity]);
   }, [audioIntensity]);
   useEffect(() => runtimeRef.current?.setMediaSnapshot(media), [media]);
+  useEffect(() => runtimeRef.current?.setMediaArtwork(mediaArtworkUrl), [mediaArtworkUrl]);
   useEffect(() => runtimeRef.current?.setUserPropertyValues(effectiveUserPropertyValues), [effectiveUserPropertyValues]);
 
   return <div className="static-scene-runtime">

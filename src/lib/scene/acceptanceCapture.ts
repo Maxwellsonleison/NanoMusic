@@ -1,7 +1,7 @@
 import type { RenderGraphIR } from "./sceneRenderGraph.ts";
 import { invoke } from "@tauri-apps/api/core";
 
-import { listExternalVisualResources, prepareSceneWallpaper, sceneCacheFileUrl } from "../visualLibrary.ts";
+import { listExternalVisualResources, prepareSceneWallpaper, sceneCacheFileUrl, visualFileUrl } from "../visualLibrary.ts";
 import type { PreparedSceneWallpaper } from "../visualLibrary.ts";
 import { parseSceneIr, summarizeParticleCapabilities } from "./sceneIr.ts";
 import { compileRenderGraph } from "./sceneRenderGraph.ts";
@@ -300,6 +300,8 @@ export type AcceptanceVariant = {
   puppetPlaybackMode?: PuppetPlaybackMode;
 };
 export type AcceptanceOptions = {
+  /** Explicit player-owned artwork fixture; never a package script URL. */
+  mediaArtworkPath?: string;
   /** Exercise playback and ResizeObserver-like updates while assets prepare. */
   liveStartup?: boolean;
   dumpPasses?: boolean;
@@ -1076,12 +1078,13 @@ async function renderVariant(
 ): Promise<{ backendAccepted: boolean; status?: ReturnType<SceneRuntime["graphBackendStatus"]>; graph: ReturnType<typeof compileRenderGraph> }> {
   const projectProperties = withPropertyOverrides(prepared, overrides);
   const ir = parseSceneIr(prepared.scene, prepared.manifest, prepared.particlePresets, projectProperties);
-  const graph = compileRenderGraph(ir, prepared.manifest);
+  const macMediaCompatibility = /^Mac/i.test(navigator.platform);
+  const graph = compileRenderGraph(ir, prepared.manifest, { mediaTextures: macMediaCompatibility });
   const historyFrames = graph.resources.some((resource) => resource.persistenceKey) ? 30 : 0;
   const canvas = document.createElement("canvas");
   canvas.width = CAPTURE_WIDTH;
   canvas.height = CAPTURE_HEIGHT;
-  const runtime = new SceneRuntime(canvas, { enableParticles: true, renderBackend: "legacy-node-pipeline", pixelRatio: 1 });
+  const runtime = new SceneRuntime(canvas, { enableParticles: true, renderBackend: "legacy-node-pipeline", pixelRatio: 1, macMediaCompatibility });
   try {
     runtime.resize(CAPTURE_WIDTH, CAPTURE_HEIGHT);
     await runtime.load(ir, buildArtifacts(prepared), graph);
@@ -1185,14 +1188,15 @@ async function captureScene(
   const projectProperties = withPropertyOverrides(prepared, options?.userPropertyOverrides ?? {});
   const effectivePrepared = { ...prepared, projectProperties };
   const ir = parseSceneIr(prepared.scene, prepared.manifest, prepared.particlePresets, projectProperties);
-  const graph = compileRenderGraph(ir, prepared.manifest);
+  const macMediaCompatibility = /^Mac/i.test(navigator.platform);
+  const graph = compileRenderGraph(ir, prepared.manifest, { mediaTextures: macMediaCompatibility });
   const historyFrames = graph.resources.some((resource) => resource.persistenceKey) ? 30 : 0;
   const ownsCaptureRuntime = sharedCaptureRuntime === undefined;
   const canvas = sharedCaptureRuntime?.canvas ?? document.createElement("canvas");
   canvas.width = CAPTURE_WIDTH;
   canvas.height = CAPTURE_HEIGHT;
   const runtime = sharedCaptureRuntime?.runtime
-    ?? new SceneRuntime(canvas, { enableParticles: true, renderBackend: options?.liveStartup ? "resource-graph" : "legacy-node-pipeline", pixelRatio: 1 });
+    ?? new SceneRuntime(canvas, { enableParticles: true, renderBackend: options?.liveStartup ? "resource-graph" : "legacy-node-pipeline", pixelRatio: 1, macMediaCompatibility });
   try {
     runtime.resize(CAPTURE_WIDTH, CAPTURE_HEIGHT);
     let startup: Record<string, unknown> | undefined;
@@ -1205,6 +1209,8 @@ async function captureScene(
       : undefined;
     const loadResult = await runtime.load(ir, buildArtifacts(prepared), graph)
       .finally(() => { if (resizeDuringLoad !== undefined) window.clearInterval(resizeDuringLoad); });
+    runtime.setMediaArtwork(options?.mediaArtworkPath ? visualFileUrl(options.mediaArtworkPath) : undefined);
+    if (options?.mediaArtworkPath) await sleep(LEGACY_SETTLE_MS);
     if (options?.liveStartup) {
       const startupStatus = runtime.graphBackendStatus();
       startup = {
@@ -1354,6 +1360,7 @@ async function captureScene(
       temporalHistoryPrerollFrames: historyFrames,
       liveStartup: startup,
       audioFixture: appliedAudioFixture ?? "silent",
+      mediaArtworkFixture: options?.mediaArtworkPath,
       pointerFixture: options?.pointerFixture ?? "inactive",
       puppetPlaybackMode: runtime.puppetPlaybackModeSnapshot,
       backend: {
@@ -1461,7 +1468,7 @@ export async function runSceneAcceptanceCapture(
   const sharedCanvas = document.createElement("canvas");
   sharedCanvas.width = CAPTURE_WIDTH;
   sharedCanvas.height = CAPTURE_HEIGHT;
-  const sharedRuntime = new SceneRuntime(sharedCanvas, { enableParticles: true, renderBackend: options?.liveStartup ? "resource-graph" : "legacy-node-pipeline", pixelRatio: 1 });
+  const sharedRuntime = new SceneRuntime(sharedCanvas, { enableParticles: true, renderBackend: options?.liveStartup ? "resource-graph" : "legacy-node-pipeline", pixelRatio: 1, macMediaCompatibility: /^Mac/i.test(navigator.platform) });
   try {
     for (const directory of directories) {
       onProgress(`开始捕获 ${directory}`);

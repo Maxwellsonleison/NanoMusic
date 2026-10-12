@@ -52,7 +52,10 @@ const MANIFEST_LIMIT: u64 = 1024 * 1024;
 // value is 0x00011000 (not the integer-looking 0x00010001); stale v23 caches
 // incorrectly reject valid packaged fonts such as MiSans Heavy.
 // v27 resolves depth-tested solid models and Mac embedded AVC level-6 cache surfaces.
+#[cfg(not(target_os = "macos"))]
 const SCENE_MANIFEST_VERSION: u32 = 27;
+#[cfg(target_os = "macos")]
+const SCENE_MANIFEST_VERSION: u32 = 28;
 
 /// Scene preparation is normally invoked from a React effect. Development
 /// StrictMode may invoke that effect twice, so two blocking tasks can prepare
@@ -233,6 +236,8 @@ struct MaterialPassDependency {
     shader: Option<String>,
     blend_mode: String,
     textures: Vec<TextureReference>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    user_textures: Vec<TextureReference>,
     #[serde(default)]
     combos: serde_json::Map<String, Value>,
     #[serde(default)]
@@ -2016,7 +2021,7 @@ fn referenced_texture_paths(root: &Path, dependencies: &SceneDependencies) -> Ve
     let mut values: Vec<(String, Vec<String>)> = Vec::new();
     let mut push = |value: &str, role: &str| {
         let value = value.replace('\\', "/");
-        if is_runtime_texture_path(&value) {
+        if is_runtime_texture_path(&value) || value.starts_with('$') {
             return;
         }
         if let Some((_, roles)) = values
@@ -2278,6 +2283,15 @@ fn effect_texture_references(
         .flatten()
         .enumerate()
         .filter_map(|(slot_index, texture)| {
+            // System texture objects are host bindings, never filesystem
+            // paths. Preserve the two media samplers supported on Mac while
+            // retaining the existing Windows manifest and rendering contract.
+            #[cfg(target_os = "macos")]
+            if texture.get("type").and_then(Value::as_str) == Some("system") {
+                let name = texture.get("name").and_then(Value::as_str)?;
+                return matches!(name, "$mediaThumbnail" | "$mediaPreviousThumbnail")
+                    .then(|| TextureReference { path: name.to_owned(), slot: format!("{slot_prefix}[{slot_index}]") });
+            }
             let texture = texture.as_str()?;
             Some(TextureReference {
                 path: canonical_asset_path(asset_paths, texture, "materials/", ".tex"),
@@ -2405,6 +2419,9 @@ fn material_dependency_from_value(
             shader: shader_path.clone(),
             blend_mode: pass_blend_mode,
             textures: pass_textures,
+            user_textures: if cfg!(target_os = "macos") {
+                effect_texture_references(pass.get("usertextures").and_then(Value::as_array), asset_paths, &format!("pass{pass_index}:user"))
+            } else { Vec::new() },
             combos,
             constants,
             clear,
@@ -4188,6 +4205,23 @@ mod tests {
 
         fs::remove_dir_all(root).unwrap();
         fs::remove_dir_all(asset_root).unwrap();
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn retains_media_system_samplers_without_treating_them_as_files() {
+        let value = serde_json::json!({"passes":[{
+            "shader":"genericimage2", "textures":["cover"],
+            "usertextures":[{"name":"$mediaThumbnail","type":"system"}]
+        }]});
+        let material = material_dependency_from_value("materials/cover.json".into(), &value, &HashMap::new(), Path::new("/nonexistent"), &[]);
+        assert_eq!(material.passes[0].textures[0].path, "materials/cover.tex");
+        assert_eq!(material.passes[0].user_textures[0].path, "$mediaThumbnail");
+        let textures = serde_json::json!([null, {"name":"$mediaPreviousThumbnail","type":"system"}, {"name":"$unsupported","type":"system"}]);
+        let refs = effect_texture_references(textures.as_array(), &HashMap::new(), "effect0:pass0:user");
+        assert_eq!(refs.len(), 1);
+        assert_eq!(refs[0].path, "$mediaPreviousThumbnail");
+        assert_eq!(refs[0].slot, "effect0:pass0:user[1]");
     }
 
     #[test]

@@ -138,6 +138,8 @@ export type SceneMaterialDependency = {
     shader?: string;
     blendMode: string;
     textures: { path: string; slot: string }[];
+    /** Optional host/user overrides, retained on the Mac preparation path. */
+    userTextures?: { path: string; slot: string }[];
     /** Exact combo values; string arrays are accepted for older cache manifests. */
     combos: Record<string, unknown> | string[];
     constants?: Record<string, unknown>;

@@ -185,7 +185,7 @@ export default function ExternalVisualTheme({ resource, macVideoPlayback = false
               : "正在解析 Scene 资源…"}</div>}
           {preparedScene?.compatibility.level === "partial" && <div className={`static-scene-host ${sceneRuntimeNodes > 0 ? "is-ready" : ""}${SCENE_DIAGNOSTICS_ENABLED ? " scene-dev-interactive" : ""}`}>
             <SceneRuntimeBoundary cacheKey={preparedScene.cacheKey}>
-              <StaticSceneCanvas scene={preparedScene} analysisRef={analysisRef} playing={playing} continueWhenPaused={macVideoPlayback} audioIntensity={sceneAudioIntensity} media={sceneMedia} onReady={handleSceneReady} onFailure={handleSceneFailure} />
+              <StaticSceneCanvas scene={preparedScene} analysisRef={analysisRef} playing={playing} continueWhenPaused={macVideoPlayback} audioIntensity={sceneAudioIntensity} media={sceneMedia} mediaArtworkUrl={macVideoPlayback ? coverUrl : undefined} onReady={handleSceneReady} onFailure={handleSceneFailure} />
             </SceneRuntimeBoundary>
           </div>}
         </>}

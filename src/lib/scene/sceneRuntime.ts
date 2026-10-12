@@ -1,6 +1,7 @@
 import { particlePerspectiveViewProjection, type ParticlePerspectiveSettings } from "./sceneParticleProjection.ts";
 import { appendParticleTrail, PARTICLE_TRAIL_SEGMENTS, writeParticleTrailRow, type ParticleTrailSample } from "./sceneParticleTrail.ts";
 import { SceneVideoSurface } from "./sceneVideoSurface.ts";
+import { SceneMediaTextureOwner } from "./sceneMediaTextureOwner.ts";
 import * as THREE from "three";
 import { ImprovedNoise } from "three/examples/jsm/math/ImprovedNoise.js";
 import { getMacVisualPolicy, startVisualAnimation, visualPixelRatio, observeVisualPixelRatio } from "../macVisualPolicy.ts";
@@ -506,6 +507,8 @@ export function normalizeScenePixelRatio(requested: number | undefined, fallback
 }
 
 export type SceneRuntimeOptions = {
+  /** Opt-in Mac host media bindings and design-space layer projection. */
+  macMediaCompatibility?: boolean;
   enableParticles?: boolean;
   renderBackend?: SceneRenderBackendId;
   /** Override browser DPI for deterministic offscreen/native comparison. */
@@ -1162,8 +1165,14 @@ export class SceneRuntime {
 
   private stopMacAnimation?: () => void;
   private stopMacRatioObserver?: () => void;
+  private readonly macMediaCompatibility: boolean;
+  private readonly mediaTextures?: SceneMediaTextureOwner;
+  private mediaTexturesRequested = false;
+  private mediaArtworkUrl?: string;
 
   constructor(canvas: HTMLCanvasElement, options: SceneRuntimeOptions = {}) {
+    this.macMediaCompatibility = options.macMediaCompatibility === true;
+    this.mediaTextures = this.macMediaCompatibility ? new SceneMediaTextureOwner() : undefined;
     this.enableParticles = options.enableParticles !== false;
     this.renderBackendId = options.renderBackend ?? "resource-graph";
     this.experimentalGenericImageLightingPbr = options.experimentalGenericImageLightingPbr === true;
@@ -1229,6 +1238,8 @@ export class SceneRuntime {
       throw new Error("requiresRenderGraph 的节点不得进入 legacy runtime。");
     }
     this.clearScene();
+    this.mediaTexturesRequested = renderGraph?.passes.some(pass => pass.samplers.some(sampler => sampler.systemTexture)) === true;
+    this.mediaTextures?.setUrl(this.mediaTexturesRequested ? this.mediaArtworkUrl : undefined);
     this.stopLoop();
     this.initialCompositeReady = false;
     this.pausedCompositeCaptured = false;
@@ -2908,6 +2919,9 @@ export class SceneRuntime {
         return { current: normalize(this.pointerFrameCurrent), previous: normalize(this.pointerFramePrevious) };
       },
       nodeTexture: (nodeId) => this.nodes.get(nodeId)?.texture,
+      systemTexture: (name) => this.mediaTextures?.texture(name),
+      mediaThumbnailElapsedSeconds: () => this.mediaTextures?.elapsedSeconds(this.elapsedSeconds),
+      designSpaceLayerProjection: this.macMediaCompatibility,
       nodeMesh: (nodeId) => this.nodes.get(nodeId)?.mesh ?? this.generatedNodes.get(nodeId)?.mesh,
       nodeIsPuppet: (nodeId) => this.nodes.get(nodeId)?.puppet !== undefined,
       particlePoints: (nodeId) => this.particleNodes.get(nodeId)?.points,
@@ -3046,6 +3060,12 @@ export class SceneRuntime {
       this.applyFrame();
       this.render();
     }
+  }
+
+  /** Artwork stays an explicit graph sampler, outside package script fields. */
+  setMediaArtwork(url: string | undefined) {
+    this.mediaArtworkUrl = url;
+    if (this.mediaTexturesRequested) this.mediaTextures?.setUrl(url);
   }
 
   setUserPropertyValues(values: Readonly<Record<string, unknown>>) {
@@ -3930,6 +3950,10 @@ export class SceneRuntime {
     // matches the absolute time instead of freezing at load state.
     const delta = Math.max(0, target - this.elapsedSeconds);
     this.elapsedSeconds = target;
+    // Absolute capture evaluates a logical frame without an rAF tick. Sample
+    // its owned audio provider here too; otherwise audio fixtures are reported
+    // as enabled while material gates and spectra actually receive silence.
+    if (this.audioProvider && this.audioIntensity > 0) this.audioFrame = this.audioProvider(delta || 1 / 60);
     this.applyFrame(delta);
     this.render(true);
   }
@@ -3993,6 +4017,16 @@ export class SceneRuntime {
         const image = context.getImageData(0, 0, canvas.width, canvas.height);
         dumps.push({ resourceId: `node:${node.id}:virtual-text-source`, width: canvas.width, height: canvas.height, pixels: new Uint8Array(image.data) });
       } catch { /* a tainted canvas is diagnostic-only and must not abort capture */ }
+    }
+    for (const name of ["$mediaThumbnail", "$mediaPreviousThumbnail"] as const) {
+      const canvas = this.mediaTextures?.texture(name)?.image;
+      if (!(canvas instanceof HTMLCanvasElement)) continue;
+      const context = canvas.getContext("2d");
+      if (!context) continue;
+      try {
+        const image = context.getImageData(0, 0, canvas.width, canvas.height);
+        dumps.push({ resourceId: `system:${name}:source`, width: canvas.width, height: canvas.height, pixels: new Uint8Array(image.data) });
+      } catch { /* diagnostic readback must not abort a rendered frame */ }
     }
     return dumps;
   }
@@ -4366,6 +4400,7 @@ export class SceneRuntime {
 
   dispose() {
     this.disposed = true;
+    this.mediaTextures?.dispose();
     this.loadReady = false;
     this.loadGeneration += 1;
     this.graphBackend?.cancelPreparation();
@@ -4653,6 +4688,7 @@ export class SceneRuntime {
 
   private applyFrame(deltaSeconds = 0) {
     if (this.disposed || !this.loadReady) return;
+    this.mediaTextures?.commitFrame(this.elapsedSeconds);
     if (this.evaluatedFrameTime !== this.elapsedSeconds) {
       this.frameDeltaSeconds = Math.max(0, deltaSeconds);
       this.evaluatedFrameTime = this.elapsedSeconds;

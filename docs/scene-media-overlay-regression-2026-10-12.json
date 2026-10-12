@@ -1,0 +1,284 @@
+{
+  "date": "2026-10-12",
+  "sceneId": "3351179520",
+  "sourceDirectory": "/Users/cevil/wallpaper scene/431960/3351179520",
+  "nativeReference": "/Users/cevil/output/nanomusic-native-3351179520-controlled-run-01.mp4",
+  "rootCauses": [
+    "System usertextures objects were discarded; current/previous media covers were never available as graph samplers.",
+    "Terminal perspective used presentation crop while drawing into the full design accumulator; final presentation cropped again, doubling horizontal size for 5120x1440 at 1280x720.",
+    "Scalar c0 animation for the standard mediaThumbnailChanged callback was unparsed; the old-cover overlay remained at multiply=1.",
+    "Image-to-Canvas artwork required anonymous CORS for Tauri asset-origin WebGL uploads; final batch 114 has empty console log and nonzero base pixels.",
+    "Absolute capture did not sample its installed audio provider, so historical music-labelled captures were actually silent; batch 103 onward samples it."
+  ],
+  "fixScope": "Mac opt-in for media system samplers, thumbnail timeline and terminal projection; Windows manifest version 27 and default graph remain unchanged. Mac manifest version 28 rebuilds preparation cache.",
+  "audioSource": "NanoMusic current-media analyser only; no system audio capture. Authored audio-gate fade-out after silence is preserved while the scene continues rendering.",
+  "resourcePolicy": "Only scenes declaring media samplers request artwork. Current/previous GPU covers are each bounded to 1024px on their longest axis (maximum 4 MiB RGBA each). CPU Canvas and transient image decode also use memory. Superseded requests/textures are cancelled/disposed.",
+  "evidenceDirectory": "docs/scene-media-overlay-evidence-2026-10-12",
+  "captureBatches": {
+    "before": "/private/tmp/nanomusic-media-regression-audio-before-103",
+    "correctedProjection": "/private/tmp/nanomusic-media-after-105",
+    "verifiedArtwork": "/private/tmp/nanomusic-media-artwork-114",
+    "representativeScenes": "/private/tmp/nanomusic-media-smoke-109"
+  },
+  "validation": {
+    "sceneUnitTests": 545,
+    "macUnitTests": 29,
+    "rustUnitTests": 62,
+    "rustIgnored": 5,
+    "windowsMarkupIdentical": 30,
+    "targetedMediaTests": 7,
+    "representativeScenes": [
+      {
+        "sceneId": "3493992395",
+        "backendAccepted": true,
+        "visual": {
+          "pass": true,
+          "healthyFrames": 3,
+          "sampledFrames": 3,
+          "classifications": [
+            "healthy"
+          ],
+          "frames": [
+            {
+              "t": 0,
+              "pass": true,
+              "classification": "healthy",
+              "pixelCount": 921600,
+              "visibleCoverage": 1,
+              "activeColorCoverage": 0.97623046875,
+              "nearBlackCoverage": 0.008335503472222222,
+              "meanLuminance": 134.8890436753064,
+              "luminanceDeviation": 78.37203665726686,
+              "luminanceRange": [
+                0.4252,
+                253.35299999999998
+              ],
+              "luminanceCoreRange": [
+                7,
+                251
+              ]
+            },
+            {
+              "t": 1,
+              "pass": true,
+              "classification": "healthy",
+              "pixelCount": 921600,
+              "visibleCoverage": 1,
+              "activeColorCoverage": 0.9764496527777777,
+              "nearBlackCoverage": 0.008116319444444445,
+              "meanLuminance": 134.6576584168423,
+              "luminanceDeviation": 78.179251311186,
+              "luminanceRange": [
+                0.4252,
+                254.2848
+              ],
+              "luminanceCoreRange": [
+                7,
+                251
+              ]
+            },
+            {
+              "t": 5,
+              "pass": true,
+              "classification": "healthy",
+              "pixelCount": 921600,
+              "visibleCoverage": 1,
+              "activeColorCoverage": 0.9741623263888889,
+              "nearBlackCoverage": 0.008490668402777778,
+              "meanLuminance": 135.1379445700866,
+              "luminanceDeviation": 78.19909663388624,
+              "luminanceRange": [
+                0.4252,
+                254.21259999999998
+              ],
+              "luminanceCoreRange": [
+                7,
+                252
+              ]
+            }
+          ]
+        },
+        "compatibilityStatus": "bounded-degradation",
+        "compatibilityReasons": [
+          "unresolved-diagnostics:10"
+        ]
+      },
+      {
+        "sceneId": "3484360173",
+        "backendAccepted": true,
+        "visual": {
+          "pass": true,
+          "healthyFrames": 3,
+          "sampledFrames": 3,
+          "classifications": [
+            "healthy"
+          ],
+          "frames": [
+            {
+              "t": 0,
+              "pass": true,
+              "classification": "healthy",
+              "pixelCount": 921600,
+              "visibleCoverage": 1,
+              "activeColorCoverage": 0.9905588107638889,
+              "nearBlackCoverage": 7.595486111111111e-06,
+              "meanLuminance": 51.025442023377316,
+              "luminanceDeviation": 29.324307667788784,
+              "luminanceRange": [
+                5.1344,
+                249.49339999999998
+              ],
+              "luminanceCoreRange": [
+                12,
+                125
+              ]
+            },
+            {
+              "t": 1,
+              "pass": true,
+              "classification": "healthy",
+              "pixelCount": 921600,
+              "visibleCoverage": 1,
+              "activeColorCoverage": 0.9911328125,
+              "nearBlackCoverage": 7.595486111111111e-06,
+              "meanLuminance": 51.63629954768425,
+              "luminanceDeviation": 29.53215219449318,
+              "luminanceRange": [
+                5.1344,
+                249.49339999999998
+              ],
+              "luminanceCoreRange": [
+                12,
+                127
+              ]
+            },
+            {
+              "t": 5,
+              "pass": true,
+              "classification": "healthy",
+              "pixelCount": 921600,
+              "visibleCoverage": 1,
+              "activeColorCoverage": 0.9910633680555555,
+              "nearBlackCoverage": 7.595486111111111e-06,
+              "meanLuminance": 51.66821154790222,
+              "luminanceDeviation": 29.616964943674212,
+              "luminanceRange": [
+                5.1344,
+                254.99999999999997
+              ],
+              "luminanceCoreRange": [
+                12,
+                128
+              ]
+            }
+          ]
+        },
+        "compatibilityStatus": "bounded-degradation",
+        "compatibilityReasons": [
+          "unresolved-diagnostics:6"
+        ]
+      },
+      {
+        "sceneId": "3001191986",
+        "backendAccepted": true,
+        "visual": {
+          "pass": true,
+          "healthyFrames": 3,
+          "sampledFrames": 3,
+          "classifications": [
+            "healthy"
+          ],
+          "frames": [
+            {
+              "t": 0,
+              "pass": true,
+              "classification": "healthy",
+              "pixelCount": 921600,
+              "visibleCoverage": 1,
+              "activeColorCoverage": 0.4438248697916667,
+              "nearBlackCoverage": 0.49553602430555554,
+              "meanLuminance": 25.00270798070215,
+              "luminanceDeviation": 38.695271510073496,
+              "luminanceRange": [
+                0,
+                254.99999999999997
+              ],
+              "luminanceCoreRange": [
+                0,
+                177
+              ]
+            },
+            {
+              "t": 1,
+              "pass": true,
+              "classification": "healthy",
+              "pixelCount": 921600,
+              "visibleCoverage": 1,
+              "activeColorCoverage": 0.44791124131944443,
+              "nearBlackCoverage": 0.489404296875,
+              "meanLuminance": 25.151278501537345,
+              "luminanceDeviation": 38.63378111448291,
+              "luminanceRange": [
+                0,
+                254.99999999999997
+              ],
+              "luminanceCoreRange": [
+                0,
+                177
+              ]
+            },
+            {
+              "t": 5,
+              "pass": true,
+              "classification": "healthy",
+              "pixelCount": 921600,
+              "visibleCoverage": 1,
+              "activeColorCoverage": 0.48142035590277776,
+              "nearBlackCoverage": 0.45485460069444444,
+              "meanLuminance": 26.246603339655994,
+              "luminanceDeviation": 38.483290192983674,
+              "luminanceRange": [
+                0,
+                254.99999999999997
+              ],
+              "luminanceCoreRange": [
+                0,
+                176
+              ]
+            }
+          ]
+        },
+        "compatibilityStatus": "bounded-degradation",
+        "compatibilityReasons": [
+          "unresolved-diagnostics:10"
+        ]
+      }
+    ],
+    "finalArtworkConsole": "empty; no CORS upload error",
+    "artworkBaseAtT5": "1000x1000 RGBA, alpha 255 throughout; transformed current artwork remains visible after previous-cover fade"
+  },
+  "limitations": [
+    "Native and candidate use different audio/media phases; screenshots are diagnostic witnesses, not a matched-input similarity score.",
+    "Circle text rasterises the authored static text, but the 19KB obfuscated font-selection script remains isolated; text layout/size does not match Native.",
+    "Rain, bloom, Puppet phase and other script/particle approximations retain documented differences. Scene remains bounded-degradation with 19 unresolved diagnostics; capture command gate still exits 1 despite accepted backend/healthy frames.",
+    "Previous-cover crossfade adapter supports only the complete standard getAnimation stop/play thumbnail callback; arbitrary SceneScript is not newly executed."
+  ],
+  "release": {
+    "path": "src-tauri/target/release/bundle/macos/NanoMusic.app",
+    "architectures": [
+      "arm64",
+      "x86_64"
+    ],
+    "codesignStrictVerify": true,
+    "binarySha256": "bec25e185a5b8d1cc1513c40954f84e515040ff65b3f719502ee8254fe1cff67"
+  },
+  "liveAcceptance": {
+    "played": "精忠报国 / 屠洪刚",
+    "switchedTo": "尽头 / 赵方婧",
+    "artworkChanged": "red/brown album image replaced by blue album image under hand; scene remained active",
+    "pausedPositionSeconds": 77.60842,
+    "pausedSceneContinued": true,
+    "resumedPositionSeconds": 77.72994,
+    "finalState": "playing current scene"
+  }
+}

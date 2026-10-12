@@ -1,5 +1,7 @@
 import { particlePerspectiveViewProjection, type ParticlePerspectiveSettings } from "./sceneParticleProjection.ts";
 import * as THREE from "three";
+import { isMediaThumbnailAnimation } from "./sceneMediaTextures.ts";
+import type { SceneMediaTexture } from "./sceneMediaTextures.ts";
 
 import { evaluateProperty } from "./sceneIr.ts";
 import type { RuntimeProperty } from "./sceneIr";
@@ -304,6 +306,11 @@ export type ResourceGraphBackendHost = {
   /** Player-owned analyser frame, adapted once by SceneAudioBridge. */
   sceneAudioFrame?(): SceneAudioFrame;
   nodeTexture(nodeId: string): THREE.Texture | undefined;
+  systemTexture?(name: SceneMediaTexture): THREE.Texture | undefined;
+  mediaThumbnailElapsedSeconds?(): number | undefined;
+  /** Mac correction: this accumulator still represents the full design
+   * rectangle. Cover cropping belongs only in the final presentation blit. */
+  designSpaceLayerProjection?: boolean;
   nodeMesh(nodeId: string): THREE.Mesh | undefined;
   /** True only for an MDL Puppet mesh.  Its base texture is a sparse parts
    * atlas, so it must be rasterized through the mesh before image-space WPE
@@ -732,7 +739,7 @@ type EvaluatedWpePassConstant = {
   value: unknown;
   /** Value after the property/Script VM but before legacy compact-range ABI. */
   preNormalizationValue: unknown;
-  source: "runtime-property" | "legacy-audio-adapter" | "authored-constant";
+  source: "runtime-property" | "legacy-audio-adapter" | "authored-constant" | "media-thumbnail-timeline";
 };
 
 /**
@@ -812,6 +819,14 @@ export function wpeLayerMvpAtPresent(
   return new THREE.Matrix4()
     .makeScale(1 / Math.max(scaleX, Number.EPSILON), 1 / Math.max(scaleY, Number.EPSILON), 1)
     .multiply(designMvp);
+}
+
+export function wpeLayerMvpForAccumulator(
+  designMvp: THREE.Matrix4,
+  presentUvScale: readonly [number, number],
+  designSpace: boolean,
+): THREE.Matrix4 {
+  return designSpace ? designMvp : wpeLayerMvpAtPresent(designMvp, presentUvScale);
 }
 
 /**
@@ -2026,6 +2041,12 @@ export class ResourceGraphBackend {
    * never executed by the renderer.
    */
   private evaluateWpePassConstant(pass: RenderPassIR, uniform: WpeUniformBinding, name: string, value: unknown, fallback: unknown): EvaluatedWpePassConstant {
+    const property = value as RuntimeProperty<unknown> | undefined;
+    if (this.host.designSpaceLayerProjection && property?.kind === "script" && property.timeline && isMediaThumbnailAnimation(property.scriptRef)) {
+      const elapsed = this.host.mediaThumbnailElapsedSeconds?.();
+      const result = elapsed === undefined ? property.defaultValue : evaluateProperty({ kind: "timeline", ...property.timeline }, elapsed, this.host.userPropertyValues());
+      return { value: normalizeWpeScalarValue(result, uniform), preNormalizationValue: result, source: "media-thumbnail-timeline" };
+    }
     const key = `${pass.id}:${name}`;
     let state = this.wpeAudioConstantStates.get(key);
     if (!state) {
@@ -2874,6 +2895,8 @@ export class ResourceGraphBackend {
       return match !== null && Number(match[1]) === index;
     });
     if (byBracket) {
+      const system = byBracket.systemTexture && this.host.systemTexture?.(byBracket.systemTexture);
+      if (system) return { texture: system, origin: `system:${byBracket.systemTexture}`, uvScale: [1, 1] };
       if (byBracket.resourceId) {
         const texture = this.externalTextureByResource.get(byBracket.resourceId)
           ?? this.resolveChain(byBracket.resourceId)?.texture;
@@ -3075,12 +3098,12 @@ export class ResourceGraphBackend {
             .multiplyMatrices(this.designCamera.projectionMatrix, this.designCamera.matrixWorldInverse)
             .multiply(layerDraw.sourceMesh.matrixWorld);
           const presentMvp = wpeLayerMvpAtPresent(designMvp, this.presentUvScale);
-          // Terminal WPE layers own their object projection. They must use the
-          // same centred cover viewport as the final SceneColor presentation,
-          // not the wider design-space backing target.
-          destination.value = presentMvp;
-          bindings.uniforms[uniform.name] = "layer-mvp-present";
-          bindings.uniforms.g_ModelViewProjectionMatrixTrace = matrixTrace(presentMvp);
+          // Mac layers draw into a full design-space accumulator. Applying
+          // the present crop here doubles the horizontal scale of wide scenes.
+          // Preserve the original Windows path behind the host capability.
+          destination.value = wpeLayerMvpForAccumulator(designMvp, this.presentUvScale, this.host.designSpaceLayerProjection === true);
+          bindings.uniforms[uniform.name] = this.host.designSpaceLayerProjection ? "layer-mvp-design" : "layer-mvp-present";
+          bindings.uniforms.g_ModelViewProjectionMatrixTrace = matrixTrace(destination.value as THREE.Matrix4);
           bindings.uniforms.g_ModelViewProjectionMatrixDesignTrace = matrixTrace(designMvp);
           bindings.uniforms.g_ModelViewProjectionMatrixAtPresentTrace = matrixTrace(presentMvp);
           bindings.uniforms.g_ModelViewProjectionMatrixPresentUvScale = [...this.presentUvScale];
@@ -3260,7 +3283,8 @@ export class ResourceGraphBackend {
     switch (pass.kind) {
       case "video-texture":
       case "base-texture": {
-        const texture = handleTexture(inputs[0]);
+        const systemSampler = pass.samplers.find(sampler => wpeSamplerIndex(sampler.name) === 0)?.systemTexture;
+        const texture = (systemSampler && this.host.systemTexture?.(systemSampler)) || handleTexture(inputs[0]);
         if (!texture || !pass.output) {
           record({ error: "texture-missing", inputTexture: this.textureInfo(handleTexture(inputs[0])) });
           return;

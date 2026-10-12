@@ -4,6 +4,8 @@ import type { BuiltinEffectIR, ImageNodeIR, ParticleNodeIR, RuntimeProperty, Sce
 import { isSupportedSceneImageBlendMode } from "./sceneImageBlend.ts";
 import { requiresSceneColorConversion, sceneColorConversionConstants, wpeDisplayColorToLinear } from "./sceneColorBoundary.ts";
 import { wpeAutosizeUvWindow } from "./sceneTextureUv.ts";
+import { bindSceneMediaSamplers, normalizeMediaThumbnailAnimation } from "./sceneMediaTextures.ts";
+import type { SceneMediaTexture, SceneTextureReference } from "./sceneMediaTextures.ts";
 
 export type RenderColorSpace = "srgb" | "linear" | "data";
 export type RenderResourceIR = {
@@ -33,6 +35,7 @@ export type RenderResourceIR = {
 export type RenderSamplerIR = {
   name: string;
   textureId: string;
+  systemTexture?: SceneMediaTexture;
   /**
    * Optional graph-owned source for a sampler whose authored path is virtual
    * (for example `_rt_imageLayerComposite_<node>_a.tex`).  File-backed
@@ -332,8 +335,9 @@ function overriddenSamplers(
   instance: SceneEffectInstanceDependency,
   passIndex: number,
   userPropertyValues: Readonly<Record<string, unknown>>,
+  mediaTextures: boolean,
 ) {
-  const samplers = new Map<number, { path: string; slot: string }>();
+  const samplers = new Map<number, SceneTextureReference>();
   materialPass.textures.forEach((texture, index) => samplers.set(samplerIndex(texture.slot, index), texture));
   const override = passOverride(instance, passIndex);
   for (const texture of override?.textures ?? []) {
@@ -354,7 +358,10 @@ function overriddenSamplers(
     if (!/\.[a-z0-9]+$/i.test(resolvedPath)) resolvedPath += ".tex";
     samplers.set(samplerIndex(texture.slot, samplers.size), { ...texture, path: resolvedPath });
   }
-  return [...samplers.entries()].sort(([left], [right]) => left - right).map(([, texture]) => texture);
+  return bindSceneMediaSamplers(
+    [...samplers.entries()].sort(([left], [right]) => left - right).map(([, texture]) => texture),
+    [...(materialPass.userTextures ?? []), ...(override?.userTextures ?? [])], mediaTextures,
+  );
 }
 
 function effectKind(effect: BuiltinEffectIR): RenderPassKind | undefined {
@@ -575,7 +582,7 @@ function isBuiltinEffectComposeBackground(path: string | undefined) {
 }
 
 /** Compiles data only. The executor receives this graph and is the sole place that may issue draw calls. */
-export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest): RenderGraphIR {
+export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest, options: { mediaTextures?: boolean } = {}): RenderGraphIR {
   const resources = new Map<string, RenderResourceIR>();
   const passes: RenderPassIR[] = [];
   const diagnostics: SceneDiagnostic[] = [];
@@ -781,11 +788,12 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest): Re
       // the node's external image resource; auxiliary package textures are
       // resolved by their declared path at material preparation time.
       const baseSamplers = sourcePass?.textures.length
-        ? sourcePass.textures.map((sampler, samplerIndex) => {
+        ? bindSceneMediaSamplers(sourcePass.textures, sourcePass.userTextures, options.mediaTextures === true).map((sampler, samplerIndex) => {
           const samplerTexture = textureByPath.get(sampler.path.toLocaleLowerCase())?.texture;
           return {
             name: `g_Texture${samplerIndex}`,
             textureId: sampler.path,
+            ...(sampler.systemTexture ? { systemTexture: sampler.systemTexture } : {}),
             // Auxiliary slots in genericimage2/4 LIGHTING and REFLECTION are
             // data candidates.  A future native-witnessed executor determines
             // their exact semantic role; they must never be displayed as sRGB
@@ -1069,7 +1077,7 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest): Re
           const mergedCombos = { ...comboRecord(materialPass?.combos), ...(override?.combos ?? {}) };
           const overrideConstants = override?.constants ?? {};
           const materialScriptProperties = Object.fromEntries(Object.entries(overrideConstants).flatMap(([name, raw]) => {
-            const property = materialConstantRuntimeProperty(raw);
+            const property = materialConstantRuntimeProperty(options.mediaTextures ? normalizeMediaThumbnailAnimation(raw) : raw);
             return property ? [[name, property]] : [];
           }));
           const constantBindingPaths = Object.fromEntries(Object.keys(materialScriptProperties).map((name) => [
@@ -1086,12 +1094,13 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest): Re
             return [[name, { serializedValue: source.value, scriptProperties }]];
           }));
           const mergedConstants = { ...(materialPass?.constants ?? {}), ...overrideConstants, ...materialScriptProperties };
-          const samplerSources = materialPass ? overriddenSamplers(materialPass, effectInstance, authoredPass.index, scene.userPropertyValues) : [];
+          const samplerSources = materialPass ? overriddenSamplers(materialPass, effectInstance, authoredPass.index, scene.userPropertyValues, options.mediaTextures === true) : [];
           const samplers = samplerSources.map((sampler, index) => {
             const samplerTexture = textureByPath.get(sampler.path.toLowerCase())?.texture;
             return {
               name: sampler.slot || `g_Texture${index}`,
               textureId: sampler.path,
+              ...(sampler.systemTexture ? { systemTexture: sampler.systemTexture } : {}),
               resourceId: virtualTextResources.get(sampler.path.toLowerCase())
                 ?? virtualCompositeResources.get(sampler.path.toLowerCase())
                 ?? virtualSolidResources.get(sampler.path.toLowerCase()),
@@ -1488,7 +1497,7 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest): Re
             alphaMode: "straight",
             clearPolicy: sourcePass?.clear === undefined || sourcePass.clear === false ? "preserve" : "explicit",
           });
-          const samplerSources = sourcePass ? overriddenSamplers(sourcePass, effectInstance, authoredPass.index, scene.userPropertyValues) : [];
+          const samplerSources = sourcePass ? overriddenSamplers(sourcePass, effectInstance, authoredPass.index, scene.userPropertyValues, options.mediaTextures === true) : [];
           addPass({
             id: `pass:${node.id}:isolated-effect:${effectInstance.index}:${authoredPass.index}:${offset}`,
             nodeId: node.id,
