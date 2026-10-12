@@ -1,5 +1,5 @@
 {
-  "status": "final universal build and regression complete; locked Mac blocks final app-exit test and launch",
+  "status": "final universal build, regression, app-exit cancellation and launch complete; compatibility preference restored off",
   "baselineCommit": "2925cb7",
   "sourceSHA256": {
     "src/App.tsx": "fb489da301e0776ff6567910b0d8799a0812eb548b46a5301c5a4fef9087aea9",
@@ -2599,8 +2599,7 @@
     "Conversion uses temporary compute/memory/disk; sampled avconvert RSS excludes WebKit and system video-service helpers, not a total-memory limit.",
     "No new native playback backend or Scene video texture bridge added.",
     "No new disk budget/clear-cache UI this phase; existing completed copies remain on disk for reuse.",
-    "Known-risk gating cannot detect every future decoder/presentation fault.",
-    "Final app-exit cancellation and final startup pending Mac unlock; test-enabled preference must be restored off through the UI."
+    "Known-risk gating cannot detect every future decoder/presentation fault."
   ],
   "logs": {
     "mac": "/private/tmp/nanomusic-video-setting-mac-98.log",
@@ -2612,12 +2611,47 @@
   "appExitPolicy": {
     "implementation": "Mac RunEvent ExitRequested/Exit cancels preparation, prevents new converters, synchronously kills/reaps registered children and removes temporary output",
     "nativeUnitVerified": true,
-    "actualExitTest": "first attempt completed naturally before quit; not counted as cancelled; retry blocked by locked Mac",
+    "actualExitTest": "retry after unlock verified: converter PID 42005 active under app PID 41994 before Cmd-Q; app and converter gone after quit; temporary and unpublished final file absent",
     "cacheOnlyTest": "previous complete cache temporarily relocated; exact SHA256 copy restored; source assets never moved or edited",
-    "sourceCacheRestored": true
+    "sourceCacheRestored": true,
+    "actualExitEvidence": {
+      "at": 1791807847.7209332,
+      "appRunning": false,
+      "converterRunning": false,
+      "temporaryExists": false,
+      "publishedExists": false,
+      "activeBeforeQuit": {
+        "processes": [
+          "42005 41994 /usr/bin/avconvert --source /Users/cevil/wallpaper scene/431960/3415017806/Muse Dash × Arknights2 wisadel_2_prob4.mp4 --preset PresetHEVCHighestQuality --output /Users/cevil/Library/Caches/com.nanomusic.player/wallpaper-video/wk-hevc-v1-1834b5d4c8eb23f2979271417aa4cf95568799886c08b11c5412ffa1a226379d.part.mov --replace"
+        ],
+        "at": 1791807825.911308
+      },
+      "originalCacheRestored": true
+    }
   },
   "releaseUI100": {
-    "status": "pending unlock",
-    "running": false
+    "status": "verified after unlock",
+    "running": true,
+    "pid": 42026,
+    "compatibilityEnabled": false,
+    "blockedVideos": 11,
+    "warmReadyBeforeOff": 11,
+    "preparingBeforeOff": 0,
+    "failedBeforeOff": 0,
+    "activeVisual": "麻匪 東京喰种 高槻泉 媒体识别 Media Player 16:9 16:10 21:9 32:9 · Scene",
+    "realTrack": "尽头 / 赵方婧",
+    "librarySongs": 423,
+    "queueSongs": 4,
+    "musicPausedSeconds": 42.28885,
+    "pausedProgressStable": true,
+    "sceneRainContinuesWhilePaused": true,
+    "leftWindow": "immersive playback",
+    "processEvidence": {
+      "app": [
+        "42026     1 /Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+      ],
+      "converter": []
+    },
+    "scope": "live Tokyo Scene and setting/exit lifecycle; no repeated full corpus GPU or every-frame video certification"
   }
 }
