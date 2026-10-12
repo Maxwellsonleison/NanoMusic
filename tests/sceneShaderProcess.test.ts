@@ -972,3 +972,26 @@ out vec3 v_TexCoord;
     assert.equal(evaluateWpePreprocessorCondition("unexpected()", defines), false);
   } finally { globalThis.Function = original; }
 });
+
+
+test("packed audio channels and truncated floating sample indices survive ES lowering", () => {
+  const shader = processWpeShader(`varying vec4 v_TexCoord;
+    uniform sampler2D g_Texture1;
+    uniform float audioResolution;
+    void main() {
+      vec4 pastAlbedo = texSample2DLod(g_Texture1, v_TexCoord.xy, 0.0);
+      vec4 albedo;
+      vec2 audio = vec2(0.4);
+      vec2 rate = vec2(0.5);
+      int index = floor(v_TexCoord.x * 64);
+      albedo.xy = mix(pastAlbedo.xy, min(audio * 2, 1), rate);
+      albedo.zw = mix(pastAlbedo.zw, max(audio * 2 - 1, 0), rate);
+      float barFreq1 = float(index);
+      gl_FragColor = texSample2D(g_Texture1, vec2((int(barFreq1) + 0.5) / audioResolution, 0.5)) + albedo;
+    }`, { stage: "fragment" });
+  assert.match(shader.source, /int index = int\(floor\(/);
+  assert.match(shader.source, /mix\(pastAlbedo\.xy,/);
+  assert.match(shader.source, /mix\(pastAlbedo\.zw,/);
+  assert.doesNotMatch(shader.source, /pastAlbedo\.(?:xy|rgb)\./);
+  assert.match(shader.source, /float\(int\(barFreq1\)\) \+ 0\.5/);
+});

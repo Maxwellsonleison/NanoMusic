@@ -208,7 +208,7 @@ function buildArtifacts(prepared: PreparedSceneWallpaper): Map<string, TextureAr
     // metadata, never by an individual preset or scene name.
     const channelFallback = asset.texture.channelLayout === "r" || (!display && rawR !== undefined);
     const video = asset.texture.embeddedMime === "video/mp4"
-      ? asset.debugPreviews.find((path) => /embedded\.mp4$/i.test(path)) : undefined;
+      ? asset.debugPreviews.find((path) => /(?:embedded\.mp4|(?:wk-hevc-v1|avc-size-v1)-[a-f0-9]+\.(?:mov|mp4))$/i.test(path)) : undefined;
     const preview = video ?? (channelFallback ? (rawR ?? display) : (display ?? rawR));
     if (!preview) continue;
     const url = sceneCacheFileUrl(prepared.rootDir, preview);

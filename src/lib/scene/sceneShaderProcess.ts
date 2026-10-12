@@ -1016,6 +1016,15 @@ function rewriteStrictEsExpressions(source: string, injectedDefines: Readonly<Re
   // intact; only lower known float-producing builtins.
   result = result.replace(/\bint\s+([A-Za-z_]\w*)\s*=\s*((?:smooth)?step\s*\([^;]+\))\s*;/g,
     (_whole, name: string, expression: string) => `float ${name} = ${expression};`);
+  // Desktop shaders implicitly truncate float-built sample indices. Keep the
+  // integral destination/index ABI, making that truncation explicit in ES.
+  result = result.replace(/\b(int|uint)\s+([A-Za-z_]\w*)\s*=\s*((?:floor|ceil|clamp)\s*\([^;]+)\s*;/g,
+    (_whole, type: string, name: string, expression: string) => `${type} ${name} = ${type}(${expression.trim()});`);
+  // An explicit int() in a floating coordinate must retain its truncation,
+  // then promote back to float before arithmetic (int(freq) + 0.5).
+  result = result.replace(/\b(int|uint)\(([^()]*)\)\s*([+\-*/])\s*(-?(?:\d+\.\d*|\.\d+)(?:[eE][+\-]?\d+)?|[A-Za-z_]\w*)/g,
+    (whole, type: string, expression: string, operator: string, right: string) => /^-?(?:\d+\.|\.)/.test(right) || scalarFloatNames.has(right)
+      ? `float(${type}(${expression})) ${operator} ${right}` : whole);
   // Likewise, desktop WPE permits multiplying a numeric mask by a boolean.
   // GLSL ES requires an explicit numeric form.
   result = result.replace(/\b([A-Za-z_]\w*)\s*\*=\s*([A-Za-z_]\w*)\s*;/g,
@@ -1126,7 +1135,7 @@ function rewriteDesktopVectorConveniences(source: string, injectedIntegerMacros:
   // The swizzled-assignment form below handles `albedo.rgb = ...`; this form
   // covers ordinary `vec3 colour = mix(albedo, ...)` declarations.
   result = result.replace(
-    /\bvec([23])\s+([A-Za-z_]\w*)\s*=\s*mix\(\s*([A-Za-z_]\w*)\b/g,
+    /\bvec([23])\s+([A-Za-z_]\w*)\s*=\s*mix\(\s*([A-Za-z_]\w*)(?![\w.]|\s*\.)/g,
     (whole, width: string, _target: string, firstArgument: string) => (vectorWidths.get(firstArgument) ?? 0) > Number(width)
       ? whole.slice(0, whole.lastIndexOf(firstArgument)) + `${firstArgument}.${Number(width) === 2 ? "xy" : "rgb"}`
       : whole,
@@ -1151,7 +1160,7 @@ function rewriteDesktopVectorConveniences(source: string, injectedIntegerMacros:
   // make that target-width selection explicit. This handles every swizzled
   // vec2/vec3 target and is not tied to an effect name or uniform.
   result = result.replace(
-    /\b([A-Za-z_]\w*)\.([xyzwrgba]{2,3})\s*=\s*mix\(\s*([A-Za-z_]\w*)\b/g,
+    /\b([A-Za-z_]\w*)\.([xyzwrgba]{2,3})\s*=\s*mix\(\s*([A-Za-z_]\w*)(?![\w.]|\s*\.)/g,
     (whole, target: string, swizzle: string, firstArgument: string) => {
       const targetWidth = swizzle.length;
       return (vectorWidths.get(firstArgument) ?? 0) > targetWidth

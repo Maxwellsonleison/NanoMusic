@@ -206,6 +206,7 @@ struct Patch {
 struct Inspection {
     patches: Vec<Patch>,
     high_resolution_amf: bool,
+    high_resolution_avc_level6: bool,
     hevc: bool,
 }
 fn sample_entry_patches(
@@ -267,6 +268,13 @@ fn sample_entry_patches(
                                     inspection.high_resolution_amf |= size.0 > 1920
                                         && size.1 > 1080
                                         && encoder.windows(8).any(|name| name == b"h264_amf");
+                                    let config = &bytes[child + child_header..child_end];
+                                    // AVC level 6 4K exports can report HAVE_ENOUGH_DATA
+                                    // in WKWebView yet yield transparent frames (including
+                                    // canvas readback). AVFoundation decodes the same stream.
+                                    inspection.high_resolution_avc_level6 |= size.0 > 1920
+                                        && size.1 > 1080
+                                        && config.get(3).is_some_and(|level| *level >= 60);
                                     if size != declared {
                                         inspection.patches.push(Patch {
                                             offset: base + entry as u64 + 32,
@@ -417,10 +425,8 @@ fn prepare_copy(source: &Path, cache: &Path) -> Result<PathBuf, String> {
     result
 }
 fn prepare_wkwebview_copy(source: &Path, cache: &Path) -> Result<PathBuf, String> {
-    if !inspect_media(source)
-        .map_err(|e| e.to_string())?
-        .high_resolution_amf
-    {
+    let inspection = inspect_media(source).map_err(|e| e.to_string())?;
+    if !inspection.high_resolution_amf && !inspection.high_resolution_avc_level6 {
         return prepare_copy(source, cache);
     }
     let _guard = PREPARATION.lock().map_err(|e| e.to_string())?;
@@ -460,6 +466,11 @@ fn prepare_wkwebview_copy(source: &Path, cache: &Path) -> Result<PathBuf, String
     }
     result
 }
+/// App-owned extracted TEX videos share the verified WKWebView profiles.
+pub(crate) fn prepare_embedded_scene_video(source: &Path, cache: &Path) -> Result<PathBuf, String> {
+    prepare_wkwebview_copy(source, cache)
+}
+
 #[tauri::command]
 pub async fn prepare_macos_visual_video(
     app: AppHandle,
@@ -596,6 +607,27 @@ mod tests {
             sample_entry_patches(&bytes, 0, bytes.len(), 0, 0, &mut inspection).unwrap();
             assert_eq!(inspection.high_resolution_amf, expected);
             assert!(!inspection.hevc);
+        }
+    }
+    #[test]
+    fn level6_workaround_uses_verified_sps_size_and_avcc_level() {
+        let sps = [
+            0x67, 0x64, 0x00, 0x34, 0xac, 0x2c, 0xa5, 0x00, 0xf0, 0x01, 0x0f, 0xb0, 0x16, 0xa0,
+            0x40, 0x40, 0x28, 0x00, 0x00, 0x1f, 0x40, 0x00, 0x0e, 0xa6, 0x07, 0x00, 0x00, 0x03,
+            0x00, 0x0e, 0x4e, 0x1c, 0x00, 0x00, 0x03, 0x01, 0xc9, 0xc3, 0x81, 0x77, 0x97, 0x05,
+        ];
+        for (nal, level, expected) in [
+            (sps.as_slice(), 60, true),
+            (sps.as_slice(), 59, false),
+            (SPS, 60, false),
+        ] {
+            let mut bytes = movie_with_sps((3840, 2160), nal);
+            let config = bytes.windows(4).position(|b| b == b"avcC").unwrap() + 4;
+            bytes[config + 3] = level;
+            let mut inspection = Inspection::default();
+            sample_entry_patches(&bytes, 0, bytes.len(), 0, 0, &mut inspection).unwrap();
+            assert_eq!(inspection.high_resolution_avc_level6, expected);
+            assert!(!inspection.high_resolution_amf);
         }
     }
     #[test]

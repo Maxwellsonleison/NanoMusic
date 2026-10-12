@@ -154,6 +154,10 @@ test("composes visible raster text through the resource graph without applying b
   assert.deepEqual(tint?.constants.color, [1, 1, 1]);
   assert.equal(opacity?.constants.opacity, 1);
   assert.equal(composite?.supported, true);
+  const display = graph.passes.find((candidate) => candidate.nodeId === "text" && candidate.id === "pass:text:text-display");
+  assert.deepEqual(display?.constants, { from: ["srgb", "straight"], to: ["linear", "straight"] });
+  assert.equal(composite?.inputs[0], display?.output);
+  assert.equal(graph.resources.find((resource) => resource.id === "node:text:virtual-text")?.kind, "external-texture");
 });
 
 test("reports virtual text logical dimensions independently from supersampled backing pixels", () => {
@@ -1399,4 +1403,41 @@ test("embedded MP4 becomes an explicit video surface and graph base pass", () =>
   const graph = compileRenderGraph(ir, m);
   assert.ok(graph.resources.some((r) => r.mediaKind === "video" && r.kind === "external-texture"));
   assert.ok(graph.passes.some((p) => p.kind === "video-texture" && p.supported));
+});
+
+
+test("hidden solid sampler producers keep their effect output without entering SceneColor", () => {
+  const m = {
+    assets: [], dependencies: {
+      nodes: [
+        { id: "buffer", model: { kind: "solid-layer", source: "builtin" }, materials: ["materials/buffer.json"], effects: [{ index: 0, file: "effects/buffer.json", passes: [] }] },
+        { id: "screen", model: { kind: "scene-composite", source: "builtin" }, materials: ["materials/bars.json"], effects: [{ index: 0, file: "effects/bars.json", passes: [] }] },
+        { id: "unused", model: { kind: "solid-layer", source: "builtin" }, materials: [], effects: [] },
+      ],
+      materials: [
+        { path: "materials/buffer.json", textures: [], shaders: [{ path: "shaders/buffer.vert", source: "package" }, { path: "shaders/buffer.frag", source: "package" }], passes: [{ index: 0, shader: "buffer", textures: [], combos: {}, constants: {}, blendMode: "disabled" }] },
+        { path: "materials/bars.json", textures: [{ path: "materials/_rt_imageLayerComposite_buffer_a.tex", slot: "g_Texture1" }], shaders: [{ path: "shaders/bars.vert", source: "package" }, { path: "shaders/bars.frag", source: "package" }], passes: [{ index: 0, shader: "bars", textures: [{ path: "materials/_rt_imageLayerComposite_buffer_a.tex", slot: "g_Texture1" }], combos: {}, constants: {}, blendMode: "disabled" }] },
+      ],
+      effects: [
+        { path: "effects/buffer.json", framebuffers: [], passes: [{ index: 0, material: "materials/buffer.json", binds: [], compose: false }] },
+        { path: "effects/bars.json", framebuffers: [], passes: [{ index: 0, material: "materials/bars.json", binds: [], compose: false }] },
+      ],
+    },
+  } as never;
+  const scene = parseSceneIr({ general: { orthogonalprojection: { width: 320, height: 180 } }, objects: [
+    { id: "buffer", image: "models/util/solidlayer.json", visible: false, alpha: 0, scale: "0 0 0", size: "64 0" },
+    { id: "screen", image: "models/util/composelayer.json", size: "320 180" },
+    { id: "unused", image: "models/util/solidlayer.json", visible: false },
+  ] }, m);
+  const graph = compileRenderGraph(scene, m);
+  const output = graph.passes.find((p) => p.id === "pass:buffer:layer-output");
+  const consumer = graph.passes.find((p) => p.nodeId === "screen" && p.sourceShader === "bars");
+  assert.ok(output);
+  assert.equal(graph.passes.some((p) => p.nodeId === "buffer" && p.kind === "final-composite"), false);
+  assert.equal(graph.passes.some((p) => p.nodeId === "unused"), false);
+  assert.equal(consumer?.samplers[0]?.resourceId, "node:buffer:layer-output");
+  assert.ok(consumer?.inputs.includes("node:buffer:layer-output"));
+  assert.ok(output.inputs[0]?.includes("effect:0"));
+  assert.ok(graph.passes.indexOf(output) < graph.passes.indexOf(consumer!));
+  assert.equal(graph.diagnostics.some((d) => d.code === "RenderGraphInputMissing" || d.code === "RenderGraphCycle"), false);
 });

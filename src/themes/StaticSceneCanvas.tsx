@@ -308,7 +308,7 @@ export default function StaticSceneCanvas({ scene, analysisRef, playing, continu
       // this metadata-driven so every scene follows the same contract.
       const channelFallback = asset.texture.channelLayout === "r" || (!display && rawR !== undefined);
       const video = asset.texture.embeddedMime === "video/mp4"
-        ? asset.debugPreviews.find((path) => /embedded\.mp4$/i.test(path)) : undefined;
+        ? asset.debugPreviews.find((path) => /(?:embedded\.mp4|(?:wk-hevc-v1|avc-size-v1)-[a-f0-9]+\.(?:mov|mp4))$/i.test(path)) : undefined;
       const preview = video ?? (channelFallback ? (rawR ?? display) : (display ?? rawR));
       if (!preview) continue;
       const url = sceneCacheFileUrl(scene.rootDir, preview);
@@ -383,6 +383,20 @@ export default function StaticSceneCanvas({ scene, analysisRef, playing, continu
         graphMemory: runtime.graphBackendStatus()?.gpuMemory,
         graphPasses: runtime.graphBackendStatus()?.passStates,
         domComposite: {
+          viewport: { width: window.innerWidth, height: window.innerHeight, devicePixelRatio: window.devicePixelRatio },
+          bounds: { x: rect.x, y: rect.y, width: rect.width, height: rect.height },
+          ancestors: (() => {
+            const ancestors = [];
+            let element: Element | null = canvas;
+            while (element && ancestors.length < 8) {
+              const computed = getComputedStyle(element);
+              const bounds = element.getBoundingClientRect();
+              ancestors.push({ tag: element.tagName, classes: element.className, width: bounds.width, height: bounds.height,
+                cssHeight: computed.height, transform: computed.transform, position: computed.position });
+              element = element.parentElement;
+            }
+            return ancestors;
+          })(),
           canvas: { opacity: style.opacity, zIndex: style.zIndex, visibility: style.visibility, display: style.display },
           host: hostStyle ? { opacity: hostStyle.opacity, zIndex: hostStyle.zIndex, visibility: hostStyle.visibility, display: hostStyle.display } : undefined,
           stack,

@@ -51,7 +51,8 @@ const MANIFEST_LIMIT: u64 = 1024 * 1024;
 // v24 corrects the OpenType Version16Dot16 marker for vhea 1.1. The standard
 // value is 0x00011000 (not the integer-looking 0x00010001); stale v23 caches
 // incorrectly reject valid packaged fonts such as MiSans Heavy.
-const SCENE_MANIFEST_VERSION: u32 = 26;
+// v27 resolves depth-tested solid models and Mac embedded AVC level-6 cache surfaces.
+const SCENE_MANIFEST_VERSION: u32 = 27;
 
 /// Scene preparation is normally invoked from a React effect. Development
 /// StrictMode may invoke that effect twice, so two blocking tasks can prepare
@@ -2162,7 +2163,9 @@ fn model_dependency(
         // from Workshop `scene.pkg` archives. Resolve them once at the asset
         // boundary so no parser/compiler/executor branch depends on a scene,
         // node name, or Workshop id.
-        "models/util/solidlayer.json" => Some(("solid-layer", true, false, false, false, false)),
+        "models/util/solidlayer.json" | "models/util/solidlayer_depthtest.json" => {
+            Some(("solid-layer", true, false, false, false, false))
+        }
         "models/util/composelayer.json" => {
             Some(("scene-composite", false, false, true, false, false))
         }
@@ -2971,6 +2974,20 @@ fn build_scene_manifest(
                                                     entry.path
                                                 ),
                                             });
+                                        }
+                                    }
+                                    #[cfg(target_os = "macos")]
+                                    if mime == "video/mp4" && output.is_file() {
+                                        match crate::macos_video::prepare_embedded_scene_video(&output, &cache_dir) {
+                                            Ok(compatible) if compatible != output => debug_previews.push(
+                                                compatible.strip_prefix(root).map(normalized_path)
+                                                    .unwrap_or_else(|_| normalized_path(&compatible))),
+                                            Ok(_) => {},
+                                            Err(error) => diagnostics.push(SceneDiagnostic {
+                                                code: "EmbeddedVideoMacPreparationFailed".to_string(),
+                                                severity: "warning".to_string(),
+                                                message: format!("{}：{error}", entry.path),
+                                            }),
                                         }
                                     }
                                     debug_previews.push(
@@ -4403,7 +4420,8 @@ mod tests {
             {"id":1,"name":"Solid","image":"models/util/solidlayer.json"},
             {"id":2,"name":"Local","image":"models/util/composelayer.json"},
             {"id":3,"name":"Project","image":"models/util/projectlayer.json"},
-            {"id":4,"name":"Fullscreen effects","image":"models/util/fullscreenlayer.json"}
+            {"id":4,"name":"Fullscreen effects","image":"models/util/fullscreenlayer.json"},
+            {"id":5,"name":"Depth-tested solid","image":"models/util/solidlayer_depthtest.json"}
         ]});
         let dependencies = analyze_dependencies(&root, &root, &package, Some(&scene), &[]);
         assert_eq!(
@@ -4411,6 +4429,8 @@ mod tests {
             "solid-layer"
         );
         assert!(dependencies.nodes[0].model.as_ref().unwrap().solid_layer);
+        assert_eq!(dependencies.nodes[4].model.as_ref().unwrap().kind, "solid-layer");
+        assert!(dependencies.nodes[4].model.as_ref().unwrap().solid_layer);
         assert_eq!(
             dependencies.nodes[1].model.as_ref().unwrap().kind,
             "scene-composite"

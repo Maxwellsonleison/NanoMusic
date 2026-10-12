@@ -2563,3 +2563,10 @@ test("an empty AlphaFade module uses a lifetime envelope while an absent module 
   assert.deepEqual([opaque.preset.fadeInTime, opaque.preset.fadeOutTime], [0, 1]);
   assert.ok(fade.preset.capability.approximatedOperators.includes("alphafade-default-window"));
 });
+test("reports an authored perspective camera without flagging ordinary default 2D scenes", () => {
+  const perspective = parseSceneIr({ camera: { eye: "0 0 10", center: "0 0 0" }, general: { orthogonalprojection: null, fov: 50 }, objects: [] });
+  assert.ok(perspective.diagnostics.some((diagnostic) => diagnostic.code === "ScenePerspectiveCameraUnsupported"));
+  for (const general of [{}, { orthogonalprojection: { width: 320, height: 180 }, fov: 50 }]) {
+    assert.ok(!parseSceneIr({ camera: { eye: "0 0 10" }, general, objects: [] }).diagnostics.some((diagnostic) => diagnostic.code === "ScenePerspectiveCameraUnsupported"));
+  }
+});

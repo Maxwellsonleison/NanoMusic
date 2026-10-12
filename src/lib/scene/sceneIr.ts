@@ -2525,6 +2525,10 @@ export function parseSceneIr(
     diagnostics.push({ code: "SceneScriptInventoryTruncated", severity: "warning", message: "SceneScript 清点达到数量或源码总量上限，超出部分已忽略。" });
   }
   const general = isRecord(source.general) ? source.general : {};
+  if (general.orthogonalprojection === null && isRecord(source.camera) && finite(general.fov, 0) > 0) {
+    diagnostics.push({ code: "ScenePerspectiveCameraUnsupported", severity: "warning",
+      message: "场景使用世界坐标及透视相机；当前二维资源图未实现该相机、3D 网格／深度和物理脚本，不能以默认正交画幅还原。" });
+  }
   const projection = isRecord(general.orthogonalprojection) ? general.orthogonalprojection : {};
   const designSize: [number, number] = [
     Math.max(1, finite(projection.width, 1920)),

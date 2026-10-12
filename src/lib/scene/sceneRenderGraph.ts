@@ -652,9 +652,32 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest): Re
   // not let that implementation detail change painter's order: a child keeps
   // the fractional zIndex assigned next to its parent and must composite at
   // that point, rather than above every authored layer.
-  const visible = scene.nodes.filter((node): node is GraphVisualNode => (
-    node.kind === "image" || node.kind === "solid-layer" || node.kind === "scene-composite" || node.kind === "particle"
-  ) && evaluateProperty(node.visible, 0, scene.userPropertyValues)).sort(wallpaperLayerPaintOrder);
+  const drawable = scene.nodes.filter((node): node is GraphVisualNode =>
+    node.kind === "image" || node.kind === "solid-layer" || node.kind === "scene-composite" || node.kind === "particle");
+  const visibleIds = new Set(drawable.filter((node) => evaluateProperty(node.visible, 0, scene.userPropertyValues)).map((node) => node.id));
+  const requiredIds = new Set(visibleIds);
+  // Hidden solid layers can be authored render-to-texture producers (zero
+  // scale/alpha excludes only their screen draw). Follow exact sampler edges
+  // from active consumers; never make every invisible layer drawable.
+  let addedProducer = true;
+  while (addedProducer) {
+    addedProducer = false;
+    for (const node of drawable) {
+      if (!requiredIds.has(node.id)) continue;
+      const dependency = manifest?.dependencies.nodes.find((candidate) => candidate.id === node.id);
+      const paths = dependency?.materials.flatMap((path) => materialByPath(path, manifest)?.textures.map((texture) => texture.path) ?? []) ?? [];
+      for (const effect of dependency?.effects ?? []) for (const pass of effect.passes) paths.push(...pass.textures.map((texture) => texture.path));
+      for (const path of paths) {
+        const resource = virtualSolidResources.get(path.toLowerCase());
+        const producer = drawable.find((candidate) => candidate.kind === "solid-layer" && resourceId(candidate.id, "base") === resource);
+        if (!producer || requiredIds.has(producer.id)) continue;
+        requiredIds.add(producer.id); addedProducer = true;
+      }
+    }
+  }
+  const dependencyOnlyIds = new Set([...requiredIds].filter((id) => !visibleIds.has(id)));
+  for (const id of dependencyOnlyIds) virtualSolidResources.set(`materials/_rt_imageLayerComposite_${id}_a.tex`.toLowerCase(), resourceId(id, "layer-output"));
+  const visible = drawable.filter((node) => requiredIds.has(node.id)).sort(wallpaperLayerPaintOrder);
   let graphArea = 0;
   const bypassedOptionalEffects = 0;
   // A scene colour is an accumulator, not a single mutable render target.
@@ -1312,6 +1335,28 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest): Re
       }
       return undefined;
     };
+    if (dependencyOnlyIds.has(node.id)) {
+      const output = resourceId(node.id, "layer-output");
+      addResource({ id: output, kind: "temporary", width, height, colorSpace: workingColorSpace, alphaMode: "straight" });
+      addPass({ id: `pass:${node.id}:layer-output`, nodeId: node.id, kind: "copy", inputs: [previous], output,
+        samplers: [], combos: [], constants: {}, blend: "disabled", clear: false,
+        colorSpace: workingColorSpace, alphaMode: "straight", supported: true, diagnosticIds: [] });
+      graphArea += width * height;
+      continue;
+    }
+    // Canvas text buffers expose authored display bytes to WPE samplers (for
+    // example circular_text). Keep that raw ABI, but decode the visible text
+    // layer once when it enters the linear scene framebuffer. Assigning sRGB
+    // to the shared CanvasTexture would instead change every shader consumer.
+    if (node.kind === "image" && node.rasterText) {
+      const output = resourceId(node.id, "text-display");
+      addResource({ id: output, kind: "temporary", width, height, colorSpace: "linear", alphaMode: "straight" });
+      addPass({ id: `pass:${node.id}:text-display`, nodeId: node.id, kind: "color-convert", inputs: [previous], output,
+        samplers: [], combos: [], constants: sceneColorConversionConstants(
+          { colorSpace: "srgb", alphaMode: "straight" }, { colorSpace: "linear", alphaMode: "straight" }),
+        blend: "disabled", clear: false, colorSpace: "linear", alphaMode: "straight", supported: true, diagnosticIds: [] });
+      previous = output;
+    }
     const terminalInput = terminalLayerInput(previous);
     // A deferred image-domain effect on a Puppet is not safe to draw over its
     // sparse source atlas. The final mesh draw therefore retains that atlas as
