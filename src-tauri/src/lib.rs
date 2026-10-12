@@ -62,6 +62,12 @@ pub fn run() {
             #[cfg(target_os = "macos")]
             macos_video::prepare_macos_visual_video,
             #[cfg(target_os = "macos")]
+            macos_video::inspect_macos_visual_videos,
+            #[cfg(target_os = "macos")]
+            macos_video::configure_macos_video_compatibility,
+            #[cfg(target_os = "macos")]
+            macos_video::cancel_macos_video_compatibility,
+            #[cfg(target_os = "macos")]
             macos_audio::prepare_macos_ogg_playback,
             #[cfg(target_os = "macos")]
             library::macos_import::import_macos_media_paths,
@@ -117,8 +123,10 @@ pub fn run() {
         .expect("error while building NanoMusic")
         .run(|app, event| {
             #[cfg(target_os = "macos")]
-            if let tauri::RunEvent::Reopen { .. } = event {
-                desktop::show_macos_main_window(app);
+            match event {
+                tauri::RunEvent::Reopen { .. } => desktop::show_macos_main_window(app),
+                tauri::RunEvent::ExitRequested { .. } | tauri::RunEvent::Exit => macos_video::shutdown_video_preparation(),
+                _ => {},
             }
             #[cfg(not(target_os = "macos"))]
             let _ = (app, event);

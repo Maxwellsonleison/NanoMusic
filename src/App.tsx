@@ -1,3 +1,4 @@
+import { useMacVideoCompatibility } from "./lib/useMacVideoCompatibility";
 import type { MacSettingsCommand, MacSettingsSnapshot } from "./lib/macSettingsProtocol";
 import { useMacVisualPerformance } from "./lib/useMacVisualPerformance";
 import { startVisualAnimation, type MacRenderMode } from "./lib/macVisualPolicy";
@@ -244,6 +245,8 @@ export default function App() {
   const [muted, setMuted] = useState(false);
   const [macRenderMode, setMacRenderMode] = useState<MacRenderMode>("auto");
   const [macRenderPreferenceReady, setMacRenderPreferenceReady] = useState(false);
+  const [macVideoCompatibilityEnabled, setMacVideoCompatibilityEnabled] = useState(false);
+  const [macVideoPreferenceReady, setMacVideoPreferenceReady] = useState(false);
   const isMac = desktopPlatform?.platform === "macos";
   macAudioDurationRef.current = isMac;
   const macPerformance = useMacVisualPerformance(isMac, page === "player" || playerTransition === "minimizing", playing, reduceMotion, macRenderMode);
@@ -258,6 +261,18 @@ export default function App() {
   useEffect(() => {
     if (isMac && macRenderPreferenceReady) void writePreference("macRenderMode", macRenderMode);
   }, [isMac, macRenderPreferenceReady, macRenderMode]);
+
+  useEffect(() => {
+    if (!isMac) return;
+    let disposed = false;
+    void readPreference<boolean>("macVideoCompatibilityEnabled").then(saved => {
+      if (!disposed) setMacVideoCompatibilityEnabled(saved === true);
+    }).catch(() => undefined).finally(() => { if (!disposed) setMacVideoPreferenceReady(true); });
+    return () => { disposed = true; };
+  }, [isMac]);
+  useEffect(() => {
+    if (isMac && macVideoPreferenceReady) void writePreference("macVideoCompatibilityEnabled", macVideoCompatibilityEnabled);
+  }, [isMac, macVideoPreferenceReady, macVideoCompatibilityEnabled]);
 
   useEffect(() => {
     if (!isTauriRuntime()) return;
@@ -290,10 +305,12 @@ export default function App() {
   const activeSmartCollectionView = activeSmartCollection ? { ...activeSmartCollection, tracks: activeSmartCollectionTracks } : undefined;
   const [sleepTimerMinutes, setSleepTimerMinutes] = useState(0);
 
-  const externalVisuals = useMemo(() => {
+  const filteredExternalVisuals = useMemo(() => {
     const allowed = new Set(externalVisualKinds);
     return indexedExternalVisuals.filter((resource) => allowed.has(resource.kind));
   }, [externalVisualKinds, indexedExternalVisuals]);
+  const macVideoCompatibility = useMacVideoCompatibility(filteredExternalVisuals, isMac, macVideoCompatibilityEnabled, macVideoPreferenceReady);
+  const externalVisuals = macVideoCompatibility.visuals;
   const visualChoices = useMemo<VisualChoice[]>(() => [
     ...themes.map((theme) => ({ id: theme.id, label: t(`theme.${theme.id}`), detail: theme.detail })),
     ...externalVisuals.map((resource) => ({
@@ -705,12 +722,12 @@ export default function App() {
     if (!visualMode.startsWith("external:")) return;
     const resourceId = visualMode.slice(9);
     if (externalVisuals.some((resource) => resource.id === resourceId)) setActiveExternalVisualId(resourceId);
-    else if (preferencesReady && visualResourcesReady) {
+    else if (preferencesReady && visualResourcesReady && macVideoCompatibility.inspectionReady) {
       setActiveExternalVisualId(undefined);
       setTheme("spatial");
       setVisualMode("spatial");
     }
-  }, [externalVisuals, preferencesReady, visualMode, visualResourcesReady]);
+  }, [externalVisuals, preferencesReady, visualMode, visualResourcesReady, macVideoCompatibility.inspectionReady]);
 
   useEffect(() => {
     if (!preferencesReady) return;
@@ -1618,7 +1635,7 @@ export default function App() {
     void emit("nanomusic://playback-state", { hasAudio, canPrevious: macCanPrevious, canNext: macCanNext }).catch(() => undefined);
   }, [desktopPlatform?.platform, hasAudio, macCanPrevious, macCanNext]);
 
-  const macSettingsSnapshot: MacSettingsSnapshot = { visualMode, reduceMotion, sceneAudioIntensity, artistImageOnline, lastFmApiKey, fanartApiKey, hideDelay, sleepTimerMinutes, language, libraryFolders, libraryStatus: macImporting ? t("library.scanning") : libraryStatus, visualLibraries, externalVisuals, externalVisualKinds, visualLibraryStatus, externalDisclaimerAccepted, macRenderMode, macVisualSystem: macPerformance.system, macVisualPolicy: macPerformance.policy };
+  const macSettingsSnapshot: MacSettingsSnapshot = { visualMode, reduceMotion, sceneAudioIntensity, artistImageOnline, lastFmApiKey, fanartApiKey, hideDelay, sleepTimerMinutes, language, libraryFolders, libraryStatus: macImporting ? t("library.scanning") : libraryStatus, visualLibraries, externalVisuals, externalVisualKinds, visualLibraryStatus, externalDisclaimerAccepted, macRenderMode, macVideoCompatibilityEnabled, macVideoCompatibilitySummary: macVideoCompatibility.summary, macVisualSystem: macPerformance.system, macVisualPolicy: macPerformance.policy };
   useEffect(() => {
     macSettingsSnapshotRef.current = preferencesReady ? macSettingsSnapshot : undefined;
     macSettingsHandlerRef.current = async command => {
@@ -1627,6 +1644,7 @@ export default function App() {
         switch (command.key) {
           case "visualMode": if (typeof value === "string") switchVisualMode(value as VisualMode); break;
           case "reduceMotion": if (typeof value === "boolean") setReduceMotion(value); break;
+          case "macVideoCompatibilityEnabled": if (typeof value === "boolean") setMacVideoCompatibilityEnabled(value); break;
           case "macRenderMode": if (value === "auto" || value === "quality" || value === "energy") setMacRenderMode(value); break;
           case "sceneAudioIntensity": if (["off", "subtle", "balanced", "strong"].includes(String(value))) setSceneAudioIntensity(value as SceneAudioIntensity); break;
           case "artistImageOnline": if (typeof value === "boolean") setArtistImageOnline(value); break;
@@ -1675,7 +1693,7 @@ export default function App() {
   }, [desktopPlatform?.platform]);
   useEffect(() => {
     if (desktopPlatform?.platform === "macos" && preferencesReady) void emitTo("mac-settings","nanomusic://settings-state",macSettingsSnapshot).catch(() => undefined);
-  }, [desktopPlatform?.platform, preferencesReady, visualMode, reduceMotion, sceneAudioIntensity, artistImageOnline, lastFmApiKey, fanartApiKey, hideDelay, sleepTimerMinutes, language, libraryFolders, libraryStatus, macImporting, visualLibraries, externalVisuals, externalVisualKinds, visualLibraryStatus, externalDisclaimerAccepted, macRenderMode, macPerformance.system.visible, macPerformance.system.reduceMotion, macPerformance.system.lowPower, macPerformance.system.scaleFactor, macPerformance.policy?.active, macPerformance.policy?.fps, macPerformance.policy?.pixelRatio, macPerformance.policy?.reducedMotion]);
+  }, [desktopPlatform?.platform, preferencesReady, visualMode, reduceMotion, sceneAudioIntensity, artistImageOnline, lastFmApiKey, fanartApiKey, hideDelay, sleepTimerMinutes, language, libraryFolders, libraryStatus, macImporting, visualLibraries, externalVisuals, externalVisualKinds, visualLibraryStatus, externalDisclaimerAccepted, macRenderMode, macVideoCompatibilityEnabled, macVideoCompatibility.summary, macPerformance.system.visible, macPerformance.system.reduceMotion, macPerformance.system.lowPower, macPerformance.system.scaleFactor, macPerformance.policy?.active, macPerformance.policy?.fps, macPerformance.policy?.pixelRatio, macPerformance.policy?.reducedMotion]);
   const macMediaSecond = Math.floor(position);
   useEffect(() => {
     if (desktopPlatform?.platform !== "macos") return;

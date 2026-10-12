@@ -6,11 +6,62 @@ use std::{
     fs::{self, File},
     io::{Read, Seek, SeekFrom, Write},
     path::{Path, PathBuf},
-    sync::Mutex,
+    process::{Child, Stdio},
+    sync::{
+        atomic::{AtomicBool, Ordering},
+        Arc, Mutex, Weak,
+    },
+    time::Duration,
 };
 use tauri::{AppHandle, Manager};
 static PREPARATION: Mutex<()> = Mutex::new(());
 const MAX_MOOV: u64 = 16 * 1024 * 1024;
+#[derive(Default)]
+struct CompatibilityPolicy {
+    generation: u64,
+    enabled: bool,
+}
+impl CompatibilityPolicy {
+    fn configure(&mut self, enabled: bool) -> u64 {
+        self.generation += 1;
+        self.enabled = enabled;
+        self.generation
+    }
+    fn cancel(&mut self, generation: u64) {
+        if self.generation == generation {
+            self.configure(false);
+        }
+    }
+    fn allows(&self, generation: u64) -> bool {
+        self.enabled && self.generation == generation
+    }
+}
+static COMPATIBILITY_POLICY: Mutex<CompatibilityPolicy> = Mutex::new(CompatibilityPolicy {
+    generation: 0,
+    enabled: false,
+});
+
+#[tauri::command]
+pub fn configure_macos_video_compatibility(enabled: bool) -> Result<u64, String> {
+    Ok(COMPATIBILITY_POLICY
+        .lock()
+        .map_err(|e| e.to_string())?
+        .configure(enabled))
+}
+#[tauri::command]
+pub fn cancel_macos_video_compatibility(generation: u64) -> Result<(), String> {
+    COMPATIBILITY_POLICY
+        .lock()
+        .map_err(|e| e.to_string())?
+        .cancel(generation);
+    Ok(())
+}
+fn compatibility_cancelled(generation: u64) -> bool {
+    !COMPATIBILITY_POLICY
+        .lock()
+        .map(|policy| policy.allows(generation))
+        .unwrap_or(false)
+}
 
 struct Bits {
     bytes: Vec<u8>,
@@ -210,6 +261,14 @@ struct Inspection {
     high_resolution_avc_level6: bool,
     unlabelled_4k_avc_high52: bool,
     hevc: bool,
+}
+impl Inspection {
+    fn requires_compatibility(&self) -> bool {
+        !self.patches.is_empty()
+            || self.high_resolution_amf
+            || self.high_resolution_avc_level6
+            || self.unlabelled_4k_avc_high52
+    }
 }
 fn sample_entry_patches(
     bytes: &[u8],
@@ -437,7 +496,102 @@ fn prepare_copy(source: &Path, cache: &Path) -> Result<PathBuf, String> {
     }
     result
 }
+struct ActiveConverter {
+    child: Weak<Mutex<Child>>,
+    temporary: Option<PathBuf>,
+}
+static ACTIVE_CONVERTERS: Mutex<Vec<ActiveConverter>> = Mutex::new(Vec::new());
+static PREPARATION_SHUTDOWN: AtomicBool = AtomicBool::new(false);
+fn stop_converters(registry: &Mutex<Vec<ActiveConverter>>) {
+    let active = registry
+        .lock()
+        .map(|entries| {
+            entries
+                .iter()
+                .filter_map(|entry| {
+                    entry
+                        .child
+                        .upgrade()
+                        .map(|child| (child, entry.temporary.clone()))
+                })
+                .collect::<Vec<_>>()
+        })
+        .unwrap_or_default();
+    for (child, temporary) in active {
+        if let Ok(mut child) = child.lock() {
+            let _ = child.kill();
+            let _ = child.wait();
+        }
+        if let Some(path) = temporary {
+            let _ = fs::remove_file(path);
+        }
+    }
+}
+pub(crate) fn shutdown_video_preparation() {
+    PREPARATION_SHUTDOWN.store(true, Ordering::SeqCst);
+    if let Ok(mut policy) = COMPATIBILITY_POLICY.lock() {
+        policy.configure(false);
+    }
+    stop_converters(&ACTIVE_CONVERTERS);
+}
+fn wait_for_registered_conversion(
+    child: Arc<Mutex<Child>>,
+    cancelled: &dyn Fn() -> bool,
+) -> Result<(), String> {
+    loop {
+        let mut child_guard = child.lock().map_err(|e| e.to_string())?;
+        if cancelled() || PREPARATION_SHUTDOWN.load(Ordering::SeqCst) {
+            let _ = child_guard.kill();
+            let _ = child_guard.wait();
+            return Err("Video preparation cancelled".into());
+        }
+        match child_guard.try_wait() {
+            Ok(Some(status)) => {
+                return if status.success() {
+                    Ok(())
+                } else {
+                    Err(format!("macOS video conversion failed ({status})"))
+                }
+            }
+            Ok(None) => {
+                drop(child_guard);
+                std::thread::sleep(Duration::from_millis(50));
+            }
+            Err(error) => {
+                let _ = child_guard.kill();
+                let _ = child_guard.wait();
+                return Err(error.to_string());
+            }
+        }
+    }
+}
+#[cfg(test)]
+fn wait_for_video_conversion(
+    child: Child,
+    cancelled: &dyn Fn() -> bool,
+    temporary: Option<&Path>,
+) -> Result<(), String> {
+    let child = Arc::new(Mutex::new(child));
+    if let Ok(mut entries) = ACTIVE_CONVERTERS.lock() {
+        entries.push(ActiveConverter {
+            child: Arc::downgrade(&child),
+            temporary: temporary.map(Path::to_path_buf),
+        });
+    }
+    wait_for_registered_conversion(child, cancelled)
+}
 fn prepare_wkwebview_copy(source: &Path, cache: &Path) -> Result<PathBuf, String> {
+    prepare_wkwebview_copy_cancellable(source, cache, &|| false)
+}
+fn prepare_wkwebview_copy_cancellable(
+    source: &Path,
+    cache: &Path,
+    cancelled: &dyn Fn() -> bool,
+) -> Result<PathBuf, String> {
+    if cancelled() {
+        return Err("Video preparation cancelled".into());
+    }
+
     let inspection = inspect_media(source).map_err(|e| e.to_string())?;
     if !inspection.high_resolution_amf
         && !inspection.high_resolution_avc_level6
@@ -445,8 +599,22 @@ fn prepare_wkwebview_copy(source: &Path, cache: &Path) -> Result<PathBuf, String
     {
         return prepare_copy(source, cache);
     }
-    let _guard = PREPARATION.lock().map_err(|e| e.to_string())?;
+    let _guard = loop {
+        if cancelled() {
+            return Err("Video preparation cancelled".into());
+        }
+        match PREPARATION.try_lock() {
+            Ok(guard) => break guard,
+            Err(std::sync::TryLockError::WouldBlock) => {
+                std::thread::sleep(Duration::from_millis(50))
+            }
+            Err(error) => return Err(error.to_string()),
+        }
+    };
     let fingerprint = hash_file(source).map_err(|e| e.to_string())?;
+    if cancelled() {
+        return Err("Video preparation cancelled".into());
+    }
     fs::create_dir_all(cache).map_err(|e| e.to_string())?;
     let destination = cache.join(format!("wk-hevc-v1-{}.mov", fingerprint.to_hex()));
     if destination.is_file() && inspect_media(&destination).map_err(|e| e.to_string())?.hevc {
@@ -454,25 +622,42 @@ fn prepare_wkwebview_copy(source: &Path, cache: &Path) -> Result<PathBuf, String
     }
     let temporary = destination.with_extension("part.mov");
     let result = (|| {
-        let output = std::process::Command::new("/usr/bin/avconvert")
-            .args(["--source"])
-            .arg(source)
-            .args(["--preset", "PresetHEVCHighestQuality", "--output"])
-            .arg(&temporary)
-            .arg("--replace")
-            .output()
-            .map_err(|e| e.to_string())?;
-        if !output.status.success() {
-            return Err(format!(
-                "macOS video conversion failed: {}",
-                String::from_utf8_lossy(&output.stderr)
-            ));
+        // Register creation under the same lock used by shutdown, so an exit
+        // cannot pass between spawning the converter and tracking its process.
+        let mut entries = ACTIVE_CONVERTERS.lock().map_err(|e| e.to_string())?;
+        if cancelled() || PREPARATION_SHUTDOWN.load(Ordering::SeqCst) {
+            return Err("Video preparation cancelled".into());
+        }
+        let child = Arc::new(Mutex::new(
+            std::process::Command::new("/usr/bin/avconvert")
+                .args(["--source"])
+                .arg(source)
+                .args(["--preset", "PresetHEVCHighestQuality", "--output"])
+                .arg(&temporary)
+                .arg("--replace")
+                .stdout(Stdio::null())
+                .stderr(Stdio::inherit())
+                .spawn()
+                .map_err(|e| e.to_string())?,
+        ));
+        entries.retain(|entry| entry.child.strong_count() > 0);
+        entries.push(ActiveConverter {
+            child: Arc::downgrade(&child),
+            temporary: Some(temporary.clone()),
+        });
+        drop(entries);
+        wait_for_registered_conversion(child.clone(), cancelled)?;
+        if cancelled() {
+            return Err("Video preparation cancelled".into());
         }
         if hash_file(source).map_err(|e| e.to_string())? != fingerprint {
             return Err("Video changed during preparation".into());
         }
         if !inspect_media(&temporary).map_err(|e| e.to_string())?.hevc {
             return Err("macOS video conversion produced an incomplete HEVC container".into());
+        }
+        if cancelled() || PREPARATION_SHUTDOWN.load(Ordering::SeqCst) {
+            return Err("Video preparation cancelled".into());
         }
         fs::rename(&temporary, &destination).map_err(|e| e.to_string())?;
         Ok(destination)
@@ -482,6 +667,72 @@ fn prepare_wkwebview_copy(source: &Path, cache: &Path) -> Result<PathBuf, String
     }
     result
 }
+fn visual_video_source(connection: &rusqlite::Connection, id: &str) -> Result<PathBuf, String> {
+    let (project, entry): (String, String) = connection.query_row(
+        "SELECT project_directory,entry_file FROM visual_resources WHERE id=?1 AND kind='video'",
+        rusqlite::params![id], |row| Ok((row.get(0)?, row.get(1)?))).map_err(|e| e.to_string())?;
+    let project = fs::canonicalize(project).map_err(|e| e.to_string())?;
+    let source = project
+        .join(entry)
+        .canonicalize()
+        .map_err(|e| e.to_string())?;
+    if !source.starts_with(&project) || !source.is_file() {
+        return Err("Video outside its project".into());
+    }
+    Ok(source)
+}
+fn is_avc_container(source: &Path) -> bool {
+    source
+        .extension()
+        .is_some_and(|ext| ext.eq_ignore_ascii_case("mp4") || ext.eq_ignore_ascii_case("m4v"))
+}
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct VideoInspection {
+    id: String,
+    status: String,
+    error: Option<String>,
+}
+#[tauri::command]
+pub async fn inspect_macos_visual_videos(
+    app: AppHandle,
+    resource_ids: Vec<String>,
+) -> Result<Vec<VideoInspection>, String> {
+    if resource_ids.len() > 4096 {
+        return Err("Too many video resources".into());
+    }
+    tauri::async_runtime::spawn_blocking(move || {
+        let connection = crate::library::database(&app)?;
+        Ok(resource_ids
+            .into_iter()
+            .map(|id| {
+                let result = visual_video_source(&connection, &id).and_then(|source| {
+                    if !is_avc_container(&source) {
+                        return Ok(false);
+                    }
+                    inspect_media(&source)
+                        .map(|i| i.requires_compatibility())
+                        .map_err(|e| e.to_string())
+                });
+                match result {
+                    Ok(risk) => VideoInspection {
+                        id,
+                        status: if risk { "compatibility" } else { "direct" }.into(),
+                        error: None,
+                    },
+                    Err(error) => VideoInspection {
+                        id,
+                        status: "failed".into(),
+                        error: Some(error),
+                    },
+                }
+            })
+            .collect())
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
 /// App-owned extracted TEX videos share the verified WKWebView profiles.
 pub(crate) fn prepare_embedded_scene_video(source: &Path, cache: &Path) -> Result<PathBuf, String> {
     prepare_wkwebview_copy(source, cache)
@@ -491,19 +742,45 @@ pub(crate) fn prepare_embedded_scene_video(source: &Path, cache: &Path) -> Resul
 pub async fn prepare_macos_visual_video(
     app: AppHandle,
     resource_id: String,
+    compatibility_generation: Option<u64>,
 ) -> Result<String, String> {
     tauri::async_runtime::spawn_blocking(move || {
         let connection = crate::library::database(&app)?;
-        let (project, entry): (String,String) = connection.query_row("SELECT project_directory,entry_file FROM visual_resources WHERE id=?1 AND kind='video'", rusqlite::params![resource_id], |row| Ok((row.get(0)?,row.get(1)?))).map_err(|e| e.to_string())?;
-        let project = fs::canonicalize(project).map_err(|e| e.to_string())?;
-        let source = project.join(entry).canonicalize().map_err(|e| e.to_string())?;
-        if !source.starts_with(&project) || !source.is_file() { return Err("Video outside its project".into()); }
-        let destination = if source.extension().is_some_and(|ext| ext.eq_ignore_ascii_case("mp4") || ext.eq_ignore_ascii_case("m4v")) {
-            let cache = app.path().app_cache_dir().map_err(|e| e.to_string())?.join("wallpaper-video"); prepare_wkwebview_copy(&source,&cache)?
-        } else { source };
-        app.asset_protocol_scope().allow_file(&destination).map_err(|e| e.to_string())?;
+        let source = visual_video_source(&connection, &resource_id)?;
+        let destination = if is_avc_container(&source) {
+            let inspection = inspect_media(&source).map_err(|e| e.to_string())?;
+            if inspection.requires_compatibility() {
+                let generation = compatibility_generation.ok_or(
+                    "Mac video compatibility is disabled or preparation was not requested",
+                )?;
+                if compatibility_cancelled(generation) {
+                    return Err("Video preparation cancelled or disabled".into());
+                }
+                let cache = app
+                    .path()
+                    .app_cache_dir()
+                    .map_err(|e| e.to_string())?
+                    .join("wallpaper-video");
+                let path = prepare_wkwebview_copy_cancellable(&source, &cache, &|| {
+                    compatibility_cancelled(generation)
+                })?;
+                if compatibility_cancelled(generation) {
+                    return Err("Video preparation cancelled or disabled".into());
+                }
+                path
+            } else {
+                source
+            }
+        } else {
+            source
+        };
+        app.asset_protocol_scope()
+            .allow_file(&destination)
+            .map_err(|e| e.to_string())?;
         Ok(destination.to_string_lossy().into_owned())
-    }).await.map_err(|e| e.to_string())?
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
 #[cfg(test)]
@@ -547,6 +824,61 @@ mod tests {
             ),
         ));
         b
+    }
+    #[test]
+    fn compatibility_policy_defaults_off_and_stale_cancel_cannot_disable_a_new_queue() {
+        let mut policy = CompatibilityPolicy::default();
+        assert!(!policy.allows(0));
+        let first = policy.configure(true);
+        assert!(policy.allows(first));
+        let next = policy.configure(true);
+        policy.cancel(first);
+        assert!(policy.allows(next));
+        assert!(!policy.allows(first));
+        policy.cancel(next);
+        assert!(!policy.allows(next));
+        let off = policy.configure(false);
+        assert!(!policy.allows(off));
+    }
+    #[test]
+    fn cancellation_terminates_and_reaps_the_converter_process() {
+        use std::{cell::Cell, time::Instant};
+        let child = std::process::Command::new("/bin/sleep")
+            .arg("30")
+            .spawn()
+            .unwrap();
+        let calls = Cell::new(0);
+        let start = Instant::now();
+        let error = wait_for_video_conversion(
+            child,
+            &|| {
+                calls.set(calls.get() + 1);
+                calls.get() > 2
+            },
+            None,
+        )
+        .unwrap_err();
+        assert!(error.contains("cancelled"));
+        assert!(start.elapsed() < Duration::from_secs(5));
+    }
+    #[test]
+    fn shutdown_reaps_registered_children_and_removes_unpublished_output() {
+        let child = Arc::new(Mutex::new(
+            std::process::Command::new("/bin/sleep")
+                .arg("30")
+                .spawn()
+                .unwrap(),
+        ));
+        let path =
+            std::env::temp_dir().join(format!("nanomusic-exit-{}.part.mov", std::process::id()));
+        fs::write(&path, b"unfinished video").unwrap();
+        let registry = Mutex::new(vec![ActiveConverter {
+            child: Arc::downgrade(&child),
+            temporary: Some(path.clone()),
+        }]);
+        stop_converters(&registry);
+        assert!(child.lock().unwrap().try_wait().unwrap().is_some());
+        assert!(!path.exists());
     }
     #[test]
     fn sps_uses_crop_and_rejects_truncation() {

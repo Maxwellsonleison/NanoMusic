@@ -1,0 +1,2623 @@
+{
+  "status": "final universal build and regression complete; locked Mac blocks final app-exit test and launch",
+  "baselineCommit": "2925cb7",
+  "sourceSHA256": {
+    "src/App.tsx": "fb489da301e0776ff6567910b0d8799a0812eb548b46a5301c5a4fef9087aea9",
+    "src/MacSettingsWindow.tsx": "4ee6406470c185e1166731db30b78dbf0747b3137d260f26c055096105708930",
+    "src/lib/macSettingsProtocol.ts": "3ae56f1f7b893fc7a4a50a5992eec7c492439bf90b500d76fddc43ca6b15f82d",
+    "src/lib/visualLibrary.ts": "11288d650e8fdca8c8d9f6933c7240773183bd37191cda73d3c65d49a7787340",
+    "src/lib/macVideoCompatibility.ts": "6539517d6ce7d1c8142c5059c24a66e564a44dcfa2e0126f984ef6a211eb6413",
+    "src/lib/useMacVideoCompatibility.ts": "0f6a0a2112bde0fae4191def28b27150b06a026e4219e6a7162366e3d59062e9",
+    "src/themes/ExternalVisualTheme.tsx": "c166626b8009236c613796f00f31781fa0ad77dc1a5c1e38068420bb4f001891",
+    "src-tauri/src/lib.rs": "c79be113e16ac9c80d82f95af393283a1de3d991fc99e6f96cf27e57057ae15c",
+    "src-tauri/src/macos_video.rs": "43d7edc57bba387ee455df88c6d0d120c728d23d7a82530985746bf2d83f4a92",
+    "tests/macVideoCompatibility.test.ts": "7003d1878e02a386d4ffe741575f106d015c8f4de7fffcf414f4e20e147bc5a9"
+  },
+  "scope": "Mac standalone visual-library Video resources only; existing Scene TEX video path, music playback, audio analysis and Windows renderer/UI retained",
+  "setting": {
+    "name": "允许后台准备兼容视频",
+    "location": "Mac 设置 -> 视觉资源 -> 视频兼容处理",
+    "key": "macVideoCompatibilityEnabled",
+    "default": false,
+    "storage": "existing main-window IndexedDB preferences",
+    "restartOffStateObserved": true,
+    "offHidesExistingCaches": true,
+    "classification": "AVC dimensions mismatch and previously verified AMF / level6 / unlabelled 4K High52 compatibility profiles; unidentified codec faults are not all detected"
+  },
+  "workflow": {
+    "beforeInspection": "Mac video withheld until inspection; Scene and Web retain their entries",
+    "off": "headers inspected on a blocking worker; risky resources omitted from active and selectable lists; no conversion requested",
+    "on": "headers inspected, sequential prepare calls; pending/preparing/failed resources excluded; only a successful validated output path published",
+    "cacheReuse": "existing content-addressed copies and source hash checks; already completed copies need no re-encode",
+    "cancel": "generation-specific native cancellation; stale callbacks ignored; active avconvert killed/reaped and temporary output removed",
+    "decoderRelease": "Mac Video unmount or transition to Scene pauses and removes source then calls load; Windows effect body stays inactive",
+    "failed": "no fallthrough to corrupted original; hidden with failure count; retry by toggling or refreshing"
+  },
+  "resourceCosts": {
+    "headerMoovMaxBytes": 16777216,
+    "hashStreamBufferBytes": 65536,
+    "allVideosReadIntoMemory": false,
+    "wholeCacheKeptInJavaScriptMemory": false,
+    "twoVideoDecodersForSourceAndCopy": false,
+    "conversionTemporaryMemoryAndCpu": true,
+    "backgroundDoesNotMeanZeroContention": true,
+    "nativeConverterConcurrencyObserved": 1,
+    "converterMaxSampledRSSMiB": 50.46875,
+    "measurementScope": "sampled native main app and avconvert RSS only; excludes WebKit and VideoToolbox XPC helper processes, not total memory or a guaranteed bound",
+    "measurementSHA256": "748428a2c2d525971f7cec9a9cbed7628f7fc37d768733edec99f1167992a07c",
+    "samples": [
+      {
+        "at": 1791796830.377922,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 125856,
+            "cpuPercent": 1.2,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          }
+        ]
+      },
+      {
+        "at": 1791796830.933402,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 125856,
+            "cpuPercent": 1.9,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          }
+        ]
+      },
+      {
+        "at": 1791796831.4874592,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 125856,
+            "cpuPercent": 1.5,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          }
+        ]
+      },
+      {
+        "at": 1791796832.042176,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 125856,
+            "cpuPercent": 1.4,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          }
+        ]
+      },
+      {
+        "at": 1791796832.594603,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 125856,
+            "cpuPercent": 2.7,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          }
+        ]
+      },
+      {
+        "at": 1791796833.148161,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 125856,
+            "cpuPercent": 2.2,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          }
+        ]
+      },
+      {
+        "at": 1791796833.703615,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 125856,
+            "cpuPercent": 1.2,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          }
+        ]
+      },
+      {
+        "at": 1791796834.255632,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 125856,
+            "cpuPercent": 0.8,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          }
+        ]
+      },
+      {
+        "at": 1791796834.808351,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 125856,
+            "cpuPercent": 2.0,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          }
+        ]
+      },
+      {
+        "at": 1791796835.358496,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 125856,
+            "cpuPercent": 2.0,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          }
+        ]
+      },
+      {
+        "at": 1791796835.912569,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 125856,
+            "cpuPercent": 2.3,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          }
+        ]
+      },
+      {
+        "at": 1791796836.466451,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 125856,
+            "cpuPercent": 1.4,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          }
+        ]
+      },
+      {
+        "at": 1791796837.020019,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 125856,
+            "cpuPercent": 1.3,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          }
+        ]
+      },
+      {
+        "at": 1791796837.575904,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 125856,
+            "cpuPercent": 1.5,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          }
+        ]
+      },
+      {
+        "at": 1791796838.128756,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 125856,
+            "cpuPercent": 1.9,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          }
+        ]
+      },
+      {
+        "at": 1791796838.680541,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 125856,
+            "cpuPercent": 1.4,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          }
+        ]
+      },
+      {
+        "at": 1791796839.2342231,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 125856,
+            "cpuPercent": 2.2,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          }
+        ]
+      },
+      {
+        "at": 1791796839.79139,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 125856,
+            "cpuPercent": 2.3,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          }
+        ]
+      },
+      {
+        "at": 1791796840.343761,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 125856,
+            "cpuPercent": 1.1,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          }
+        ]
+      },
+      {
+        "at": 1791796840.8951428,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 125856,
+            "cpuPercent": 1.1,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          }
+        ]
+      },
+      {
+        "at": 1791796841.448458,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 125856,
+            "cpuPercent": 1.9,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          }
+        ]
+      },
+      {
+        "at": 1791796841.983773,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128432,
+            "cpuPercent": 4.8,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          },
+          {
+            "pid": 36831,
+            "ppid": 36790,
+            "rssKiB": 22496,
+            "cpuPercent": 4.8,
+            "command": "/usr/bin/avconvert --source /Users/cevil/wallpaper scene/431960/3325897038/jinxi2.mp4 --preset PresetHEVCHighestQuality --output /Users/cevil/Library/Caches/com.nanomusic.player/wallpaper-video/wk-hevc-v1-670c386aeff38a8940a276aa4da2d89fd2a63060e28964be5f23f9bdc3149686.part.mov --replace"
+          }
+        ]
+      },
+      {
+        "at": 1791796842.538008,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128448,
+            "cpuPercent": 7.2,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          },
+          {
+            "pid": 36831,
+            "ppid": 36790,
+            "rssKiB": 24768,
+            "cpuPercent": 9.3,
+            "command": "/usr/bin/avconvert --source /Users/cevil/wallpaper scene/431960/3325897038/jinxi2.mp4 --preset PresetHEVCHighestQuality --output /Users/cevil/Library/Caches/com.nanomusic.player/wallpaper-video/wk-hevc-v1-670c386aeff38a8940a276aa4da2d89fd2a63060e28964be5f23f9bdc3149686.part.mov --replace"
+          }
+        ]
+      },
+      {
+        "at": 1791796843.070818,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128480,
+            "cpuPercent": 1.7,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          },
+          {
+            "pid": 36831,
+            "ppid": 36790,
+            "rssKiB": 23680,
+            "cpuPercent": 11.1,
+            "command": "/usr/bin/avconvert --source /Users/cevil/wallpaper scene/431960/3325897038/jinxi2.mp4 --preset PresetHEVCHighestQuality --output /Users/cevil/Library/Caches/com.nanomusic.player/wallpaper-video/wk-hevc-v1-670c386aeff38a8940a276aa4da2d89fd2a63060e28964be5f23f9bdc3149686.part.mov --replace"
+          }
+        ]
+      },
+      {
+        "at": 1791796843.6249979,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128480,
+            "cpuPercent": 1.6,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          },
+          {
+            "pid": 36831,
+            "ppid": 36790,
+            "rssKiB": 23696,
+            "cpuPercent": 11.1,
+            "command": "/usr/bin/avconvert --source /Users/cevil/wallpaper scene/431960/3325897038/jinxi2.mp4 --preset PresetHEVCHighestQuality --output /Users/cevil/Library/Caches/com.nanomusic.player/wallpaper-video/wk-hevc-v1-670c386aeff38a8940a276aa4da2d89fd2a63060e28964be5f23f9bdc3149686.part.mov --replace"
+          }
+        ]
+      },
+      {
+        "at": 1791796844.172132,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128480,
+            "cpuPercent": 1.1,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          },
+          {
+            "pid": 36831,
+            "ppid": 36790,
+            "rssKiB": 24608,
+            "cpuPercent": 10.5,
+            "command": "/usr/bin/avconvert --source /Users/cevil/wallpaper scene/431960/3325897038/jinxi2.mp4 --preset PresetHEVCHighestQuality --output /Users/cevil/Library/Caches/com.nanomusic.player/wallpaper-video/wk-hevc-v1-670c386aeff38a8940a276aa4da2d89fd2a63060e28964be5f23f9bdc3149686.part.mov --replace"
+          }
+        ]
+      },
+      {
+        "at": 1791796844.7284029,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128480,
+            "cpuPercent": 2.1,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          },
+          {
+            "pid": 36831,
+            "ppid": 36790,
+            "rssKiB": 22240,
+            "cpuPercent": 11.5,
+            "command": "/usr/bin/avconvert --source /Users/cevil/wallpaper scene/431960/3325897038/jinxi2.mp4 --preset PresetHEVCHighestQuality --output /Users/cevil/Library/Caches/com.nanomusic.player/wallpaper-video/wk-hevc-v1-670c386aeff38a8940a276aa4da2d89fd2a63060e28964be5f23f9bdc3149686.part.mov --replace"
+          }
+        ]
+      },
+      {
+        "at": 1791796845.281503,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128480,
+            "cpuPercent": 1.2,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          },
+          {
+            "pid": 36831,
+            "ppid": 36790,
+            "rssKiB": 22384,
+            "cpuPercent": 10.9,
+            "command": "/usr/bin/avconvert --source /Users/cevil/wallpaper scene/431960/3325897038/jinxi2.mp4 --preset PresetHEVCHighestQuality --output /Users/cevil/Library/Caches/com.nanomusic.player/wallpaper-video/wk-hevc-v1-670c386aeff38a8940a276aa4da2d89fd2a63060e28964be5f23f9bdc3149686.part.mov --replace"
+          }
+        ]
+      },
+      {
+        "at": 1791796845.837496,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128480,
+            "cpuPercent": 0.4,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          },
+          {
+            "pid": 36831,
+            "ppid": 36790,
+            "rssKiB": 24352,
+            "cpuPercent": 10.3,
+            "command": "/usr/bin/avconvert --source /Users/cevil/wallpaper scene/431960/3325897038/jinxi2.mp4 --preset PresetHEVCHighestQuality --output /Users/cevil/Library/Caches/com.nanomusic.player/wallpaper-video/wk-hevc-v1-670c386aeff38a8940a276aa4da2d89fd2a63060e28964be5f23f9bdc3149686.part.mov --replace"
+          }
+        ]
+      },
+      {
+        "at": 1791796846.39287,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128480,
+            "cpuPercent": 0.0,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          },
+          {
+            "pid": 36831,
+            "ppid": 36790,
+            "rssKiB": 24448,
+            "cpuPercent": 11.1,
+            "command": "/usr/bin/avconvert --source /Users/cevil/wallpaper scene/431960/3325897038/jinxi2.mp4 --preset PresetHEVCHighestQuality --output /Users/cevil/Library/Caches/com.nanomusic.player/wallpaper-video/wk-hevc-v1-670c386aeff38a8940a276aa4da2d89fd2a63060e28964be5f23f9bdc3149686.part.mov --replace"
+          }
+        ]
+      },
+      {
+        "at": 1791796846.9470358,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128480,
+            "cpuPercent": 0.0,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          },
+          {
+            "pid": 36831,
+            "ppid": 36790,
+            "rssKiB": 24256,
+            "cpuPercent": 10.7,
+            "command": "/usr/bin/avconvert --source /Users/cevil/wallpaper scene/431960/3325897038/jinxi2.mp4 --preset PresetHEVCHighestQuality --output /Users/cevil/Library/Caches/com.nanomusic.player/wallpaper-video/wk-hevc-v1-670c386aeff38a8940a276aa4da2d89fd2a63060e28964be5f23f9bdc3149686.part.mov --replace"
+          }
+        ]
+      },
+      {
+        "at": 1791796847.499134,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128496,
+            "cpuPercent": 0.0,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          },
+          {
+            "pid": 36831,
+            "ppid": 36790,
+            "rssKiB": 22336,
+            "cpuPercent": 10.3,
+            "command": "/usr/bin/avconvert --source /Users/cevil/wallpaper scene/431960/3325897038/jinxi2.mp4 --preset PresetHEVCHighestQuality --output /Users/cevil/Library/Caches/com.nanomusic.player/wallpaper-video/wk-hevc-v1-670c386aeff38a8940a276aa4da2d89fd2a63060e28964be5f23f9bdc3149686.part.mov --replace"
+          }
+        ]
+      },
+      {
+        "at": 1791796848.053013,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128400,
+            "cpuPercent": 0.0,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          },
+          {
+            "pid": 36831,
+            "ppid": 36790,
+            "rssKiB": 24288,
+            "cpuPercent": 9.2,
+            "command": "/usr/bin/avconvert --source /Users/cevil/wallpaper scene/431960/3325897038/jinxi2.mp4 --preset PresetHEVCHighestQuality --output /Users/cevil/Library/Caches/com.nanomusic.player/wallpaper-video/wk-hevc-v1-670c386aeff38a8940a276aa4da2d89fd2a63060e28964be5f23f9bdc3149686.part.mov --replace"
+          }
+        ]
+      },
+      {
+        "at": 1791796848.607933,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128400,
+            "cpuPercent": 0.1,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          },
+          {
+            "pid": 36831,
+            "ppid": 36790,
+            "rssKiB": 24752,
+            "cpuPercent": 10.3,
+            "command": "/usr/bin/avconvert --source /Users/cevil/wallpaper scene/431960/3325897038/jinxi2.mp4 --preset PresetHEVCHighestQuality --output /Users/cevil/Library/Caches/com.nanomusic.player/wallpaper-video/wk-hevc-v1-670c386aeff38a8940a276aa4da2d89fd2a63060e28964be5f23f9bdc3149686.part.mov --replace"
+          }
+        ]
+      },
+      {
+        "at": 1791796849.1639302,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128400,
+            "cpuPercent": 0.0,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          },
+          {
+            "pid": 36831,
+            "ppid": 36790,
+            "rssKiB": 22352,
+            "cpuPercent": 10.0,
+            "command": "/usr/bin/avconvert --source /Users/cevil/wallpaper scene/431960/3325897038/jinxi2.mp4 --preset PresetHEVCHighestQuality --output /Users/cevil/Library/Caches/com.nanomusic.player/wallpaper-video/wk-hevc-v1-670c386aeff38a8940a276aa4da2d89fd2a63060e28964be5f23f9bdc3149686.part.mov --replace"
+          }
+        ]
+      },
+      {
+        "at": 1791796849.715599,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128400,
+            "cpuPercent": 0.1,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          },
+          {
+            "pid": 36831,
+            "ppid": 36790,
+            "rssKiB": 22384,
+            "cpuPercent": 10.9,
+            "command": "/usr/bin/avconvert --source /Users/cevil/wallpaper scene/431960/3325897038/jinxi2.mp4 --preset PresetHEVCHighestQuality --output /Users/cevil/Library/Caches/com.nanomusic.player/wallpaper-video/wk-hevc-v1-670c386aeff38a8940a276aa4da2d89fd2a63060e28964be5f23f9bdc3149686.part.mov --replace"
+          }
+        ]
+      },
+      {
+        "at": 1791796850.270772,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128400,
+            "cpuPercent": 0.0,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          },
+          {
+            "pid": 36831,
+            "ppid": 36790,
+            "rssKiB": 22928,
+            "cpuPercent": 10.5,
+            "command": "/usr/bin/avconvert --source /Users/cevil/wallpaper scene/431960/3325897038/jinxi2.mp4 --preset PresetHEVCHighestQuality --output /Users/cevil/Library/Caches/com.nanomusic.player/wallpaper-video/wk-hevc-v1-670c386aeff38a8940a276aa4da2d89fd2a63060e28964be5f23f9bdc3149686.part.mov --replace"
+          }
+        ]
+      },
+      {
+        "at": 1791796850.825311,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128400,
+            "cpuPercent": 0.0,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          },
+          {
+            "pid": 36831,
+            "ppid": 36790,
+            "rssKiB": 24880,
+            "cpuPercent": 10.5,
+            "command": "/usr/bin/avconvert --source /Users/cevil/wallpaper scene/431960/3325897038/jinxi2.mp4 --preset PresetHEVCHighestQuality --output /Users/cevil/Library/Caches/com.nanomusic.player/wallpaper-video/wk-hevc-v1-670c386aeff38a8940a276aa4da2d89fd2a63060e28964be5f23f9bdc3149686.part.mov --replace"
+          }
+        ]
+      },
+      {
+        "at": 1791796851.378978,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128400,
+            "cpuPercent": 0.0,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          },
+          {
+            "pid": 36831,
+            "ppid": 36790,
+            "rssKiB": 22960,
+            "cpuPercent": 11.2,
+            "command": "/usr/bin/avconvert --source /Users/cevil/wallpaper scene/431960/3325897038/jinxi2.mp4 --preset PresetHEVCHighestQuality --output /Users/cevil/Library/Caches/com.nanomusic.player/wallpaper-video/wk-hevc-v1-670c386aeff38a8940a276aa4da2d89fd2a63060e28964be5f23f9bdc3149686.part.mov --replace"
+          }
+        ]
+      },
+      {
+        "at": 1791796851.927613,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128400,
+            "cpuPercent": 0.0,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          },
+          {
+            "pid": 36831,
+            "ppid": 36790,
+            "rssKiB": 22640,
+            "cpuPercent": 9.5,
+            "command": "/usr/bin/avconvert --source /Users/cevil/wallpaper scene/431960/3325897038/jinxi2.mp4 --preset PresetHEVCHighestQuality --output /Users/cevil/Library/Caches/com.nanomusic.player/wallpaper-video/wk-hevc-v1-670c386aeff38a8940a276aa4da2d89fd2a63060e28964be5f23f9bdc3149686.part.mov --replace"
+          }
+        ]
+      },
+      {
+        "at": 1791796852.4831219,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128400,
+            "cpuPercent": 0.0,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          },
+          {
+            "pid": 36831,
+            "ppid": 36790,
+            "rssKiB": 22896,
+            "cpuPercent": 10.2,
+            "command": "/usr/bin/avconvert --source /Users/cevil/wallpaper scene/431960/3325897038/jinxi2.mp4 --preset PresetHEVCHighestQuality --output /Users/cevil/Library/Caches/com.nanomusic.player/wallpaper-video/wk-hevc-v1-670c386aeff38a8940a276aa4da2d89fd2a63060e28964be5f23f9bdc3149686.part.mov --replace"
+          }
+        ]
+      },
+      {
+        "at": 1791796853.035583,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128400,
+            "cpuPercent": 0.0,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          },
+          {
+            "pid": 36831,
+            "ppid": 36790,
+            "rssKiB": 24720,
+            "cpuPercent": 9.6,
+            "command": "/usr/bin/avconvert --source /Users/cevil/wallpaper scene/431960/3325897038/jinxi2.mp4 --preset PresetHEVCHighestQuality --output /Users/cevil/Library/Caches/com.nanomusic.player/wallpaper-video/wk-hevc-v1-670c386aeff38a8940a276aa4da2d89fd2a63060e28964be5f23f9bdc3149686.part.mov --replace"
+          }
+        ]
+      },
+      {
+        "at": 1791796853.591358,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128400,
+            "cpuPercent": 0.2,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          },
+          {
+            "pid": 36831,
+            "ppid": 36790,
+            "rssKiB": 24944,
+            "cpuPercent": 9.6,
+            "command": "/usr/bin/avconvert --source /Users/cevil/wallpaper scene/431960/3325897038/jinxi2.mp4 --preset PresetHEVCHighestQuality --output /Users/cevil/Library/Caches/com.nanomusic.player/wallpaper-video/wk-hevc-v1-670c386aeff38a8940a276aa4da2d89fd2a63060e28964be5f23f9bdc3149686.part.mov --replace"
+          }
+        ]
+      },
+      {
+        "at": 1791796854.148057,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128400,
+            "cpuPercent": 0.0,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          },
+          {
+            "pid": 36831,
+            "ppid": 36790,
+            "rssKiB": 23232,
+            "cpuPercent": 9.4,
+            "command": "/usr/bin/avconvert --source /Users/cevil/wallpaper scene/431960/3325897038/jinxi2.mp4 --preset PresetHEVCHighestQuality --output /Users/cevil/Library/Caches/com.nanomusic.player/wallpaper-video/wk-hevc-v1-670c386aeff38a8940a276aa4da2d89fd2a63060e28964be5f23f9bdc3149686.part.mov --replace"
+          }
+        ]
+      },
+      {
+        "at": 1791796854.699924,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128400,
+            "cpuPercent": 0.1,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          },
+          {
+            "pid": 36831,
+            "ppid": 36790,
+            "rssKiB": 20992,
+            "cpuPercent": 9.3,
+            "command": "/usr/bin/avconvert --source /Users/cevil/wallpaper scene/431960/3325897038/jinxi2.mp4 --preset PresetHEVCHighestQuality --output /Users/cevil/Library/Caches/com.nanomusic.player/wallpaper-video/wk-hevc-v1-670c386aeff38a8940a276aa4da2d89fd2a63060e28964be5f23f9bdc3149686.part.mov --replace"
+          }
+        ]
+      },
+      {
+        "at": 1791796855.251403,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128400,
+            "cpuPercent": 0.0,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          },
+          {
+            "pid": 36831,
+            "ppid": 36790,
+            "rssKiB": 18896,
+            "cpuPercent": 2.8,
+            "command": "/usr/bin/avconvert --source /Users/cevil/wallpaper scene/431960/3325897038/jinxi2.mp4 --preset PresetHEVCHighestQuality --output /Users/cevil/Library/Caches/com.nanomusic.player/wallpaper-video/wk-hevc-v1-670c386aeff38a8940a276aa4da2d89fd2a63060e28964be5f23f9bdc3149686.part.mov --replace"
+          }
+        ]
+      },
+      {
+        "at": 1791796855.8015292,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128400,
+            "cpuPercent": 0.1,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          },
+          {
+            "pid": 36831,
+            "ppid": 36790,
+            "rssKiB": 18896,
+            "cpuPercent": 0.3,
+            "command": "/usr/bin/avconvert --source /Users/cevil/wallpaper scene/431960/3325897038/jinxi2.mp4 --preset PresetHEVCHighestQuality --output /Users/cevil/Library/Caches/com.nanomusic.player/wallpaper-video/wk-hevc-v1-670c386aeff38a8940a276aa4da2d89fd2a63060e28964be5f23f9bdc3149686.part.mov --replace"
+          }
+        ]
+      },
+      {
+        "at": 1791796856.35174,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128400,
+            "cpuPercent": 0.0,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          },
+          {
+            "pid": 36831,
+            "ppid": 36790,
+            "rssKiB": 18896,
+            "cpuPercent": 0.0,
+            "command": "/usr/bin/avconvert --source /Users/cevil/wallpaper scene/431960/3325897038/jinxi2.mp4 --preset PresetHEVCHighestQuality --output /Users/cevil/Library/Caches/com.nanomusic.player/wallpaper-video/wk-hevc-v1-670c386aeff38a8940a276aa4da2d89fd2a63060e28964be5f23f9bdc3149686.part.mov --replace"
+          }
+        ]
+      },
+      {
+        "at": 1791796856.9090261,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128416,
+            "cpuPercent": 37.6,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          },
+          {
+            "pid": 36861,
+            "ppid": 36790,
+            "rssKiB": 19824,
+            "cpuPercent": 6.1,
+            "command": "/usr/bin/avconvert --source /Users/cevil/wallpaper scene/431960/3415017806/Muse Dash × Arknights2 wisadel_2_prob4.mp4 --preset PresetHEVCHighestQuality --output /Users/cevil/Library/Caches/com.nanomusic.player/wallpaper-video/wk-hevc-v1-1834b5d4c8eb23f2979271417aa4cf95568799886c08b11c5412ffa1a226379d.part.mov --replace"
+          }
+        ]
+      },
+      {
+        "at": 1791796857.466688,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128480,
+            "cpuPercent": 3.7,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          },
+          {
+            "pid": 36861,
+            "ppid": 36790,
+            "rssKiB": 51680,
+            "cpuPercent": 11.5,
+            "command": "/usr/bin/avconvert --source /Users/cevil/wallpaper scene/431960/3415017806/Muse Dash × Arknights2 wisadel_2_prob4.mp4 --preset PresetHEVCHighestQuality --output /Users/cevil/Library/Caches/com.nanomusic.player/wallpaper-video/wk-hevc-v1-1834b5d4c8eb23f2979271417aa4cf95568799886c08b11c5412ffa1a226379d.part.mov --replace"
+          }
+        ]
+      },
+      {
+        "at": 1791796858.0023758,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128480,
+            "cpuPercent": 0.5,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          },
+          {
+            "pid": 36861,
+            "ppid": 36790,
+            "rssKiB": 46144,
+            "cpuPercent": 14.2,
+            "command": "/usr/bin/avconvert --source /Users/cevil/wallpaper scene/431960/3415017806/Muse Dash × Arknights2 wisadel_2_prob4.mp4 --preset PresetHEVCHighestQuality --output /Users/cevil/Library/Caches/com.nanomusic.player/wallpaper-video/wk-hevc-v1-1834b5d4c8eb23f2979271417aa4cf95568799886c08b11c5412ffa1a226379d.part.mov --replace"
+          }
+        ]
+      },
+      {
+        "at": 1791796858.558815,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128480,
+            "cpuPercent": 0.1,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          },
+          {
+            "pid": 36861,
+            "ppid": 36790,
+            "rssKiB": 44976,
+            "cpuPercent": 11.9,
+            "command": "/usr/bin/avconvert --source /Users/cevil/wallpaper scene/431960/3415017806/Muse Dash × Arknights2 wisadel_2_prob4.mp4 --preset PresetHEVCHighestQuality --output /Users/cevil/Library/Caches/com.nanomusic.player/wallpaper-video/wk-hevc-v1-1834b5d4c8eb23f2979271417aa4cf95568799886c08b11c5412ffa1a226379d.part.mov --replace"
+          }
+        ]
+      },
+      {
+        "at": 1791796859.109968,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128480,
+            "cpuPercent": 0.0,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          },
+          {
+            "pid": 36861,
+            "ppid": 36790,
+            "rssKiB": 44640,
+            "cpuPercent": 13.5,
+            "command": "/usr/bin/avconvert --source /Users/cevil/wallpaper scene/431960/3415017806/Muse Dash × Arknights2 wisadel_2_prob4.mp4 --preset PresetHEVCHighestQuality --output /Users/cevil/Library/Caches/com.nanomusic.player/wallpaper-video/wk-hevc-v1-1834b5d4c8eb23f2979271417aa4cf95568799886c08b11c5412ffa1a226379d.part.mov --replace"
+          }
+        ]
+      },
+      {
+        "at": 1791796859.665631,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128480,
+            "cpuPercent": 0.2,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          },
+          {
+            "pid": 36861,
+            "ppid": 36790,
+            "rssKiB": 42784,
+            "cpuPercent": 15.2,
+            "command": "/usr/bin/avconvert --source /Users/cevil/wallpaper scene/431960/3415017806/Muse Dash × Arknights2 wisadel_2_prob4.mp4 --preset PresetHEVCHighestQuality --output /Users/cevil/Library/Caches/com.nanomusic.player/wallpaper-video/wk-hevc-v1-1834b5d4c8eb23f2979271417aa4cf95568799886c08b11c5412ffa1a226379d.part.mov --replace"
+          }
+        ]
+      },
+      {
+        "at": 1791796860.219699,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128480,
+            "cpuPercent": 0.0,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          },
+          {
+            "pid": 36861,
+            "ppid": 36790,
+            "rssKiB": 45344,
+            "cpuPercent": 10.7,
+            "command": "/usr/bin/avconvert --source /Users/cevil/wallpaper scene/431960/3415017806/Muse Dash × Arknights2 wisadel_2_prob4.mp4 --preset PresetHEVCHighestQuality --output /Users/cevil/Library/Caches/com.nanomusic.player/wallpaper-video/wk-hevc-v1-1834b5d4c8eb23f2979271417aa4cf95568799886c08b11c5412ffa1a226379d.part.mov --replace"
+          }
+        ]
+      },
+      {
+        "at": 1791796860.773084,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128480,
+            "cpuPercent": 0.1,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          },
+          {
+            "pid": 36861,
+            "ppid": 36790,
+            "rssKiB": 44544,
+            "cpuPercent": 10.7,
+            "command": "/usr/bin/avconvert --source /Users/cevil/wallpaper scene/431960/3415017806/Muse Dash × Arknights2 wisadel_2_prob4.mp4 --preset PresetHEVCHighestQuality --output /Users/cevil/Library/Caches/com.nanomusic.player/wallpaper-video/wk-hevc-v1-1834b5d4c8eb23f2979271417aa4cf95568799886c08b11c5412ffa1a226379d.part.mov --replace"
+          }
+        ]
+      },
+      {
+        "at": 1791796861.328806,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128480,
+            "cpuPercent": 0.0,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          },
+          {
+            "pid": 36861,
+            "ppid": 36790,
+            "rssKiB": 44224,
+            "cpuPercent": 12.1,
+            "command": "/usr/bin/avconvert --source /Users/cevil/wallpaper scene/431960/3415017806/Muse Dash × Arknights2 wisadel_2_prob4.mp4 --preset PresetHEVCHighestQuality --output /Users/cevil/Library/Caches/com.nanomusic.player/wallpaper-video/wk-hevc-v1-1834b5d4c8eb23f2979271417aa4cf95568799886c08b11c5412ffa1a226379d.part.mov --replace"
+          }
+        ]
+      },
+      {
+        "at": 1791796861.882748,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128480,
+            "cpuPercent": 0.0,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          },
+          {
+            "pid": 36861,
+            "ppid": 36790,
+            "rssKiB": 43472,
+            "cpuPercent": 11.0,
+            "command": "/usr/bin/avconvert --source /Users/cevil/wallpaper scene/431960/3415017806/Muse Dash × Arknights2 wisadel_2_prob4.mp4 --preset PresetHEVCHighestQuality --output /Users/cevil/Library/Caches/com.nanomusic.player/wallpaper-video/wk-hevc-v1-1834b5d4c8eb23f2979271417aa4cf95568799886c08b11c5412ffa1a226379d.part.mov --replace"
+          }
+        ]
+      },
+      {
+        "at": 1791796862.438611,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128480,
+            "cpuPercent": 0.0,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          },
+          {
+            "pid": 36861,
+            "ppid": 36790,
+            "rssKiB": 45280,
+            "cpuPercent": 12.5,
+            "command": "/usr/bin/avconvert --source /Users/cevil/wallpaper scene/431960/3415017806/Muse Dash × Arknights2 wisadel_2_prob4.mp4 --preset PresetHEVCHighestQuality --output /Users/cevil/Library/Caches/com.nanomusic.player/wallpaper-video/wk-hevc-v1-1834b5d4c8eb23f2979271417aa4cf95568799886c08b11c5412ffa1a226379d.part.mov --replace"
+          }
+        ]
+      },
+      {
+        "at": 1791796862.996201,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128432,
+            "cpuPercent": 0.0,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          },
+          {
+            "pid": 36861,
+            "ppid": 36790,
+            "rssKiB": 46400,
+            "cpuPercent": 16.4,
+            "command": "/usr/bin/avconvert --source /Users/cevil/wallpaper scene/431960/3415017806/Muse Dash × Arknights2 wisadel_2_prob4.mp4 --preset PresetHEVCHighestQuality --output /Users/cevil/Library/Caches/com.nanomusic.player/wallpaper-video/wk-hevc-v1-1834b5d4c8eb23f2979271417aa4cf95568799886c08b11c5412ffa1a226379d.part.mov --replace"
+          }
+        ]
+      },
+      {
+        "at": 1791796863.553022,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128432,
+            "cpuPercent": 0.0,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          },
+          {
+            "pid": 36861,
+            "ppid": 36790,
+            "rssKiB": 44544,
+            "cpuPercent": 11.0,
+            "command": "/usr/bin/avconvert --source /Users/cevil/wallpaper scene/431960/3415017806/Muse Dash × Arknights2 wisadel_2_prob4.mp4 --preset PresetHEVCHighestQuality --output /Users/cevil/Library/Caches/com.nanomusic.player/wallpaper-video/wk-hevc-v1-1834b5d4c8eb23f2979271417aa4cf95568799886c08b11c5412ffa1a226379d.part.mov --replace"
+          }
+        ]
+      },
+      {
+        "at": 1791796864.108078,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128432,
+            "cpuPercent": 0.0,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          },
+          {
+            "pid": 36861,
+            "ppid": 36790,
+            "rssKiB": 45984,
+            "cpuPercent": 14.6,
+            "command": "/usr/bin/avconvert --source /Users/cevil/wallpaper scene/431960/3415017806/Muse Dash × Arknights2 wisadel_2_prob4.mp4 --preset PresetHEVCHighestQuality --output /Users/cevil/Library/Caches/com.nanomusic.player/wallpaper-video/wk-hevc-v1-1834b5d4c8eb23f2979271417aa4cf95568799886c08b11c5412ffa1a226379d.part.mov --replace"
+          }
+        ]
+      },
+      {
+        "at": 1791796864.6624389,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128432,
+            "cpuPercent": 0.1,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          },
+          {
+            "pid": 36861,
+            "ppid": 36790,
+            "rssKiB": 43392,
+            "cpuPercent": 12.7,
+            "command": "/usr/bin/avconvert --source /Users/cevil/wallpaper scene/431960/3415017806/Muse Dash × Arknights2 wisadel_2_prob4.mp4 --preset PresetHEVCHighestQuality --output /Users/cevil/Library/Caches/com.nanomusic.player/wallpaper-video/wk-hevc-v1-1834b5d4c8eb23f2979271417aa4cf95568799886c08b11c5412ffa1a226379d.part.mov --replace"
+          }
+        ]
+      },
+      {
+        "at": 1791796865.217411,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128432,
+            "cpuPercent": 0.0,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          },
+          {
+            "pid": 36861,
+            "ppid": 36790,
+            "rssKiB": 43120,
+            "cpuPercent": 13.6,
+            "command": "/usr/bin/avconvert --source /Users/cevil/wallpaper scene/431960/3415017806/Muse Dash × Arknights2 wisadel_2_prob4.mp4 --preset PresetHEVCHighestQuality --output /Users/cevil/Library/Caches/com.nanomusic.player/wallpaper-video/wk-hevc-v1-1834b5d4c8eb23f2979271417aa4cf95568799886c08b11c5412ffa1a226379d.part.mov --replace"
+          }
+        ]
+      },
+      {
+        "at": 1791796865.7709591,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128432,
+            "cpuPercent": 0.1,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          },
+          {
+            "pid": 36861,
+            "ppid": 36790,
+            "rssKiB": 45776,
+            "cpuPercent": 10.4,
+            "command": "/usr/bin/avconvert --source /Users/cevil/wallpaper scene/431960/3415017806/Muse Dash × Arknights2 wisadel_2_prob4.mp4 --preset PresetHEVCHighestQuality --output /Users/cevil/Library/Caches/com.nanomusic.player/wallpaper-video/wk-hevc-v1-1834b5d4c8eb23f2979271417aa4cf95568799886c08b11c5412ffa1a226379d.part.mov --replace"
+          }
+        ]
+      },
+      {
+        "at": 1791796866.317688,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128432,
+            "cpuPercent": 0.0,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          },
+          {
+            "pid": 36861,
+            "ppid": 36790,
+            "rssKiB": 47696,
+            "cpuPercent": 13.5,
+            "command": "/usr/bin/avconvert --source /Users/cevil/wallpaper scene/431960/3415017806/Muse Dash × Arknights2 wisadel_2_prob4.mp4 --preset PresetHEVCHighestQuality --output /Users/cevil/Library/Caches/com.nanomusic.player/wallpaper-video/wk-hevc-v1-1834b5d4c8eb23f2979271417aa4cf95568799886c08b11c5412ffa1a226379d.part.mov --replace"
+          }
+        ]
+      },
+      {
+        "at": 1791796866.872747,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128432,
+            "cpuPercent": 0.0,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          },
+          {
+            "pid": 36861,
+            "ppid": 36790,
+            "rssKiB": 44240,
+            "cpuPercent": 11.8,
+            "command": "/usr/bin/avconvert --source /Users/cevil/wallpaper scene/431960/3415017806/Muse Dash × Arknights2 wisadel_2_prob4.mp4 --preset PresetHEVCHighestQuality --output /Users/cevil/Library/Caches/com.nanomusic.player/wallpaper-video/wk-hevc-v1-1834b5d4c8eb23f2979271417aa4cf95568799886c08b11c5412ffa1a226379d.part.mov --replace"
+          }
+        ]
+      },
+      {
+        "at": 1791796867.427011,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128432,
+            "cpuPercent": 0.0,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          },
+          {
+            "pid": 36861,
+            "ppid": 36790,
+            "rssKiB": 44384,
+            "cpuPercent": 10.8,
+            "command": "/usr/bin/avconvert --source /Users/cevil/wallpaper scene/431960/3415017806/Muse Dash × Arknights2 wisadel_2_prob4.mp4 --preset PresetHEVCHighestQuality --output /Users/cevil/Library/Caches/com.nanomusic.player/wallpaper-video/wk-hevc-v1-1834b5d4c8eb23f2979271417aa4cf95568799886c08b11c5412ffa1a226379d.part.mov --replace"
+          }
+        ]
+      },
+      {
+        "at": 1791796867.977283,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128432,
+            "cpuPercent": 0.0,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          },
+          {
+            "pid": 36861,
+            "ppid": 36790,
+            "rssKiB": 43680,
+            "cpuPercent": 11.1,
+            "command": "/usr/bin/avconvert --source /Users/cevil/wallpaper scene/431960/3415017806/Muse Dash × Arknights2 wisadel_2_prob4.mp4 --preset PresetHEVCHighestQuality --output /Users/cevil/Library/Caches/com.nanomusic.player/wallpaper-video/wk-hevc-v1-1834b5d4c8eb23f2979271417aa4cf95568799886c08b11c5412ffa1a226379d.part.mov --replace"
+          }
+        ]
+      },
+      {
+        "at": 1791796868.533011,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128432,
+            "cpuPercent": 0.0,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          },
+          {
+            "pid": 36861,
+            "ppid": 36790,
+            "rssKiB": 45712,
+            "cpuPercent": 12.2,
+            "command": "/usr/bin/avconvert --source /Users/cevil/wallpaper scene/431960/3415017806/Muse Dash × Arknights2 wisadel_2_prob4.mp4 --preset PresetHEVCHighestQuality --output /Users/cevil/Library/Caches/com.nanomusic.player/wallpaper-video/wk-hevc-v1-1834b5d4c8eb23f2979271417aa4cf95568799886c08b11c5412ffa1a226379d.part.mov --replace"
+          }
+        ]
+      },
+      {
+        "at": 1791796869.0703628,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128432,
+            "cpuPercent": 0.0,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          },
+          {
+            "pid": 36861,
+            "ppid": 36790,
+            "rssKiB": 43488,
+            "cpuPercent": 21.3,
+            "command": "/usr/bin/avconvert --source /Users/cevil/wallpaper scene/431960/3415017806/Muse Dash × Arknights2 wisadel_2_prob4.mp4 --preset PresetHEVCHighestQuality --output /Users/cevil/Library/Caches/com.nanomusic.player/wallpaper-video/wk-hevc-v1-1834b5d4c8eb23f2979271417aa4cf95568799886c08b11c5412ffa1a226379d.part.mov --replace"
+          }
+        ]
+      },
+      {
+        "at": 1791796869.6202629,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128432,
+            "cpuPercent": 0.2,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          },
+          {
+            "pid": 36861,
+            "ppid": 36790,
+            "rssKiB": 45472,
+            "cpuPercent": 12.1,
+            "command": "/usr/bin/avconvert --source /Users/cevil/wallpaper scene/431960/3415017806/Muse Dash × Arknights2 wisadel_2_prob4.mp4 --preset PresetHEVCHighestQuality --output /Users/cevil/Library/Caches/com.nanomusic.player/wallpaper-video/wk-hevc-v1-1834b5d4c8eb23f2979271417aa4cf95568799886c08b11c5412ffa1a226379d.part.mov --replace"
+          }
+        ]
+      },
+      {
+        "at": 1791796870.160108,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128432,
+            "cpuPercent": 0.0,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          },
+          {
+            "pid": 36861,
+            "ppid": 36790,
+            "rssKiB": 42448,
+            "cpuPercent": 14.8,
+            "command": "/usr/bin/avconvert --source /Users/cevil/wallpaper scene/431960/3415017806/Muse Dash × Arknights2 wisadel_2_prob4.mp4 --preset PresetHEVCHighestQuality --output /Users/cevil/Library/Caches/com.nanomusic.player/wallpaper-video/wk-hevc-v1-1834b5d4c8eb23f2979271417aa4cf95568799886c08b11c5412ffa1a226379d.part.mov --replace"
+          }
+        ]
+      },
+      {
+        "at": 1791796870.700898,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128432,
+            "cpuPercent": 0.1,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          },
+          {
+            "pid": 36861,
+            "ppid": 36790,
+            "rssKiB": 44448,
+            "cpuPercent": 12.8,
+            "command": "/usr/bin/avconvert --source /Users/cevil/wallpaper scene/431960/3415017806/Muse Dash × Arknights2 wisadel_2_prob4.mp4 --preset PresetHEVCHighestQuality --output /Users/cevil/Library/Caches/com.nanomusic.player/wallpaper-video/wk-hevc-v1-1834b5d4c8eb23f2979271417aa4cf95568799886c08b11c5412ffa1a226379d.part.mov --replace"
+          }
+        ]
+      },
+      {
+        "at": 1791796871.240628,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128432,
+            "cpuPercent": 0.0,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          },
+          {
+            "pid": 36861,
+            "ppid": 36790,
+            "rssKiB": 48464,
+            "cpuPercent": 20.3,
+            "command": "/usr/bin/avconvert --source /Users/cevil/wallpaper scene/431960/3415017806/Muse Dash × Arknights2 wisadel_2_prob4.mp4 --preset PresetHEVCHighestQuality --output /Users/cevil/Library/Caches/com.nanomusic.player/wallpaper-video/wk-hevc-v1-1834b5d4c8eb23f2979271417aa4cf95568799886c08b11c5412ffa1a226379d.part.mov --replace"
+          }
+        ]
+      },
+      {
+        "at": 1791796871.790765,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128432,
+            "cpuPercent": 0.2,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          },
+          {
+            "pid": 36861,
+            "ppid": 36790,
+            "rssKiB": 44048,
+            "cpuPercent": 12.8,
+            "command": "/usr/bin/avconvert --source /Users/cevil/wallpaper scene/431960/3415017806/Muse Dash × Arknights2 wisadel_2_prob4.mp4 --preset PresetHEVCHighestQuality --output /Users/cevil/Library/Caches/com.nanomusic.player/wallpaper-video/wk-hevc-v1-1834b5d4c8eb23f2979271417aa4cf95568799886c08b11c5412ffa1a226379d.part.mov --replace"
+          }
+        ]
+      },
+      {
+        "at": 1791796872.348165,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128432,
+            "cpuPercent": 0.0,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          },
+          {
+            "pid": 36861,
+            "ppid": 36790,
+            "rssKiB": 47792,
+            "cpuPercent": 12.4,
+            "command": "/usr/bin/avconvert --source /Users/cevil/wallpaper scene/431960/3415017806/Muse Dash × Arknights2 wisadel_2_prob4.mp4 --preset PresetHEVCHighestQuality --output /Users/cevil/Library/Caches/com.nanomusic.player/wallpaper-video/wk-hevc-v1-1834b5d4c8eb23f2979271417aa4cf95568799886c08b11c5412ffa1a226379d.part.mov --replace"
+          }
+        ]
+      },
+      {
+        "at": 1791796872.8999538,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128432,
+            "cpuPercent": 0.1,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          },
+          {
+            "pid": 36861,
+            "ppid": 36790,
+            "rssKiB": 44944,
+            "cpuPercent": 10.9,
+            "command": "/usr/bin/avconvert --source /Users/cevil/wallpaper scene/431960/3415017806/Muse Dash × Arknights2 wisadel_2_prob4.mp4 --preset PresetHEVCHighestQuality --output /Users/cevil/Library/Caches/com.nanomusic.player/wallpaper-video/wk-hevc-v1-1834b5d4c8eb23f2979271417aa4cf95568799886c08b11c5412ffa1a226379d.part.mov --replace"
+          }
+        ]
+      },
+      {
+        "at": 1791796873.4515,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128432,
+            "cpuPercent": 0.1,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          },
+          {
+            "pid": 36861,
+            "ppid": 36790,
+            "rssKiB": 44656,
+            "cpuPercent": 12.8,
+            "command": "/usr/bin/avconvert --source /Users/cevil/wallpaper scene/431960/3415017806/Muse Dash × Arknights2 wisadel_2_prob4.mp4 --preset PresetHEVCHighestQuality --output /Users/cevil/Library/Caches/com.nanomusic.player/wallpaper-video/wk-hevc-v1-1834b5d4c8eb23f2979271417aa4cf95568799886c08b11c5412ffa1a226379d.part.mov --replace"
+          }
+        ]
+      },
+      {
+        "at": 1791796874.007093,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128432,
+            "cpuPercent": 0.0,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          },
+          {
+            "pid": 36861,
+            "ppid": 36790,
+            "rssKiB": 44864,
+            "cpuPercent": 11.0,
+            "command": "/usr/bin/avconvert --source /Users/cevil/wallpaper scene/431960/3415017806/Muse Dash × Arknights2 wisadel_2_prob4.mp4 --preset PresetHEVCHighestQuality --output /Users/cevil/Library/Caches/com.nanomusic.player/wallpaper-video/wk-hevc-v1-1834b5d4c8eb23f2979271417aa4cf95568799886c08b11c5412ffa1a226379d.part.mov --replace"
+          }
+        ]
+      },
+      {
+        "at": 1791796874.563593,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128432,
+            "cpuPercent": 0.0,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          },
+          {
+            "pid": 36861,
+            "ppid": 36790,
+            "rssKiB": 45216,
+            "cpuPercent": 10.7,
+            "command": "/usr/bin/avconvert --source /Users/cevil/wallpaper scene/431960/3415017806/Muse Dash × Arknights2 wisadel_2_prob4.mp4 --preset PresetHEVCHighestQuality --output /Users/cevil/Library/Caches/com.nanomusic.player/wallpaper-video/wk-hevc-v1-1834b5d4c8eb23f2979271417aa4cf95568799886c08b11c5412ffa1a226379d.part.mov --replace"
+          }
+        ]
+      },
+      {
+        "at": 1791796875.1198,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128432,
+            "cpuPercent": 0.0,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          },
+          {
+            "pid": 36861,
+            "ppid": 36790,
+            "rssKiB": 42720,
+            "cpuPercent": 11.4,
+            "command": "/usr/bin/avconvert --source /Users/cevil/wallpaper scene/431960/3415017806/Muse Dash × Arknights2 wisadel_2_prob4.mp4 --preset PresetHEVCHighestQuality --output /Users/cevil/Library/Caches/com.nanomusic.player/wallpaper-video/wk-hevc-v1-1834b5d4c8eb23f2979271417aa4cf95568799886c08b11c5412ffa1a226379d.part.mov --replace"
+          }
+        ]
+      },
+      {
+        "at": 1791796875.6722088,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128432,
+            "cpuPercent": 0.0,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          },
+          {
+            "pid": 36861,
+            "ppid": 36790,
+            "rssKiB": 40688,
+            "cpuPercent": 10.3,
+            "command": "/usr/bin/avconvert --source /Users/cevil/wallpaper scene/431960/3415017806/Muse Dash × Arknights2 wisadel_2_prob4.mp4 --preset PresetHEVCHighestQuality --output /Users/cevil/Library/Caches/com.nanomusic.player/wallpaper-video/wk-hevc-v1-1834b5d4c8eb23f2979271417aa4cf95568799886c08b11c5412ffa1a226379d.part.mov --replace"
+          }
+        ]
+      },
+      {
+        "at": 1791796876.222605,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128432,
+            "cpuPercent": 0.0,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          },
+          {
+            "pid": 36861,
+            "ppid": 36790,
+            "rssKiB": 40864,
+            "cpuPercent": 10.4,
+            "command": "/usr/bin/avconvert --source /Users/cevil/wallpaper scene/431960/3415017806/Muse Dash × Arknights2 wisadel_2_prob4.mp4 --preset PresetHEVCHighestQuality --output /Users/cevil/Library/Caches/com.nanomusic.player/wallpaper-video/wk-hevc-v1-1834b5d4c8eb23f2979271417aa4cf95568799886c08b11c5412ffa1a226379d.part.mov --replace"
+          }
+        ]
+      },
+      {
+        "at": 1791796876.776743,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128464,
+            "cpuPercent": 0.7,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          },
+          {
+            "pid": 36861,
+            "ppid": 36790,
+            "rssKiB": 40736,
+            "cpuPercent": 9.4,
+            "command": "/usr/bin/avconvert --source /Users/cevil/wallpaper scene/431960/3415017806/Muse Dash × Arknights2 wisadel_2_prob4.mp4 --preset PresetHEVCHighestQuality --output /Users/cevil/Library/Caches/com.nanomusic.player/wallpaper-video/wk-hevc-v1-1834b5d4c8eb23f2979271417aa4cf95568799886c08b11c5412ffa1a226379d.part.mov --replace"
+          }
+        ]
+      },
+      {
+        "at": 1791796877.313747,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128464,
+            "cpuPercent": 0.1,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          },
+          {
+            "pid": 36861,
+            "ppid": 36790,
+            "rssKiB": 39040,
+            "cpuPercent": 8.3,
+            "command": "/usr/bin/avconvert --source /Users/cevil/wallpaper scene/431960/3415017806/Muse Dash × Arknights2 wisadel_2_prob4.mp4 --preset PresetHEVCHighestQuality --output /Users/cevil/Library/Caches/com.nanomusic.player/wallpaper-video/wk-hevc-v1-1834b5d4c8eb23f2979271417aa4cf95568799886c08b11c5412ffa1a226379d.part.mov --replace"
+          }
+        ]
+      },
+      {
+        "at": 1791796877.867506,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128464,
+            "cpuPercent": 0.0,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          },
+          {
+            "pid": 36861,
+            "ppid": 36790,
+            "rssKiB": 28496,
+            "cpuPercent": 3.0,
+            "command": "/usr/bin/avconvert --source /Users/cevil/wallpaper scene/431960/3415017806/Muse Dash × Arknights2 wisadel_2_prob4.mp4 --preset PresetHEVCHighestQuality --output /Users/cevil/Library/Caches/com.nanomusic.player/wallpaper-video/wk-hevc-v1-1834b5d4c8eb23f2979271417aa4cf95568799886c08b11c5412ffa1a226379d.part.mov --replace"
+          }
+        ]
+      },
+      {
+        "at": 1791796878.423226,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128544,
+            "cpuPercent": 0.0,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          },
+          {
+            "pid": 36861,
+            "ppid": 36790,
+            "rssKiB": 28496,
+            "cpuPercent": 0.4,
+            "command": "/usr/bin/avconvert --source /Users/cevil/wallpaper scene/431960/3415017806/Muse Dash × Arknights2 wisadel_2_prob4.mp4 --preset PresetHEVCHighestQuality --output /Users/cevil/Library/Caches/com.nanomusic.player/wallpaper-video/wk-hevc-v1-1834b5d4c8eb23f2979271417aa4cf95568799886c08b11c5412ffa1a226379d.part.mov --replace"
+          }
+        ]
+      },
+      {
+        "at": 1791796878.9596748,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128736,
+            "cpuPercent": 2.7,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          }
+        ]
+      },
+      {
+        "at": 1791796879.495446,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128784,
+            "cpuPercent": 3.9,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          }
+        ]
+      },
+      {
+        "at": 1791796880.050959,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128784,
+            "cpuPercent": 3.6,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          }
+        ]
+      },
+      {
+        "at": 1791796880.589576,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128784,
+            "cpuPercent": 0.2,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          }
+        ]
+      },
+      {
+        "at": 1791796881.142009,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128784,
+            "cpuPercent": 0.0,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          }
+        ]
+      },
+      {
+        "at": 1791796881.677061,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128784,
+            "cpuPercent": 0.0,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          }
+        ]
+      },
+      {
+        "at": 1791796882.22689,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128784,
+            "cpuPercent": 0.1,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          }
+        ]
+      },
+      {
+        "at": 1791796882.784595,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128784,
+            "cpuPercent": 0.3,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          }
+        ]
+      },
+      {
+        "at": 1791796883.3347762,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128784,
+            "cpuPercent": 0.0,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          }
+        ]
+      },
+      {
+        "at": 1791796883.884785,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128784,
+            "cpuPercent": 0.0,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          }
+        ]
+      },
+      {
+        "at": 1791796884.4398458,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128784,
+            "cpuPercent": 0.0,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          }
+        ]
+      },
+      {
+        "at": 1791796884.9961479,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128784,
+            "cpuPercent": 0.0,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          }
+        ]
+      },
+      {
+        "at": 1791796885.547704,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128784,
+            "cpuPercent": 0.0,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          }
+        ]
+      },
+      {
+        "at": 1791796886.101104,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128784,
+            "cpuPercent": 0.0,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          }
+        ]
+      },
+      {
+        "at": 1791796886.656539,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128784,
+            "cpuPercent": 0.0,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          }
+        ]
+      },
+      {
+        "at": 1791796887.206204,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128688,
+            "cpuPercent": 0.0,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          }
+        ]
+      },
+      {
+        "at": 1791796887.757476,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128688,
+            "cpuPercent": 0.1,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          }
+        ]
+      },
+      {
+        "at": 1791796888.311285,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128688,
+            "cpuPercent": 0.0,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          }
+        ]
+      },
+      {
+        "at": 1791796888.8618722,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128592,
+            "cpuPercent": 0.1,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          }
+        ]
+      },
+      {
+        "at": 1791796889.417433,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128592,
+            "cpuPercent": 0.0,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          }
+        ]
+      },
+      {
+        "at": 1791796889.971505,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128592,
+            "cpuPercent": 0.0,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          }
+        ]
+      },
+      {
+        "at": 1791796890.527332,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128592,
+            "cpuPercent": 0.0,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          }
+        ]
+      },
+      {
+        "at": 1791796891.0826979,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128592,
+            "cpuPercent": 0.0,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          }
+        ]
+      },
+      {
+        "at": 1791796891.635232,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128592,
+            "cpuPercent": 0.0,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          }
+        ]
+      },
+      {
+        "at": 1791796892.185098,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128592,
+            "cpuPercent": 0.0,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          }
+        ]
+      },
+      {
+        "at": 1791796892.740138,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128592,
+            "cpuPercent": 0.3,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          }
+        ]
+      },
+      {
+        "at": 1791796893.295996,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128592,
+            "cpuPercent": 0.0,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          }
+        ]
+      },
+      {
+        "at": 1791796893.8532329,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128592,
+            "cpuPercent": 0.0,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          }
+        ]
+      },
+      {
+        "at": 1791796894.409688,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128592,
+            "cpuPercent": 0.1,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          }
+        ]
+      },
+      {
+        "at": 1791796894.966499,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128640,
+            "cpuPercent": 0.2,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          }
+        ]
+      },
+      {
+        "at": 1791796895.518056,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128640,
+            "cpuPercent": 0.1,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          }
+        ]
+      },
+      {
+        "at": 1791796896.0698261,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128640,
+            "cpuPercent": 0.0,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          }
+        ]
+      },
+      {
+        "at": 1791796896.6252558,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128640,
+            "cpuPercent": 0.0,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          }
+        ]
+      },
+      {
+        "at": 1791796897.180052,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128640,
+            "cpuPercent": 0.0,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          }
+        ]
+      },
+      {
+        "at": 1791796897.7354429,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128640,
+            "cpuPercent": 0.1,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          }
+        ]
+      },
+      {
+        "at": 1791796898.284996,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128640,
+            "cpuPercent": 0.0,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          }
+        ]
+      },
+      {
+        "at": 1791796898.841652,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128640,
+            "cpuPercent": 0.1,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          }
+        ]
+      },
+      {
+        "at": 1791796899.376697,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128640,
+            "cpuPercent": 0.0,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          }
+        ]
+      },
+      {
+        "at": 1791796899.929559,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128592,
+            "cpuPercent": 0.0,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          }
+        ]
+      },
+      {
+        "at": 1791796900.483416,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128592,
+            "cpuPercent": 0.0,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          }
+        ]
+      },
+      {
+        "at": 1791796901.0403378,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128592,
+            "cpuPercent": 0.1,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          }
+        ]
+      },
+      {
+        "at": 1791796901.595856,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128592,
+            "cpuPercent": 0.1,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          }
+        ]
+      },
+      {
+        "at": 1791796902.151295,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128592,
+            "cpuPercent": 0.0,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          }
+        ]
+      },
+      {
+        "at": 1791796902.7018602,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128592,
+            "cpuPercent": 0.0,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          }
+        ]
+      },
+      {
+        "at": 1791796903.2577322,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128592,
+            "cpuPercent": 0.0,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          }
+        ]
+      },
+      {
+        "at": 1791796903.8097239,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128592,
+            "cpuPercent": 0.2,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          }
+        ]
+      },
+      {
+        "at": 1791796904.3672462,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128592,
+            "cpuPercent": 0.0,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          }
+        ]
+      },
+      {
+        "at": 1791796904.925164,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128592,
+            "cpuPercent": 0.1,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          }
+        ]
+      },
+      {
+        "at": 1791796905.48073,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128592,
+            "cpuPercent": 0.0,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          }
+        ]
+      },
+      {
+        "at": 1791796906.036475,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128592,
+            "cpuPercent": 0.0,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          }
+        ]
+      },
+      {
+        "at": 1791796906.5921762,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128592,
+            "cpuPercent": 0.1,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          }
+        ]
+      },
+      {
+        "at": 1791796907.1489978,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128592,
+            "cpuPercent": 0.0,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          }
+        ]
+      },
+      {
+        "at": 1791796907.7022662,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128592,
+            "cpuPercent": 0.0,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          }
+        ]
+      },
+      {
+        "at": 1791796908.259596,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128592,
+            "cpuPercent": 0.0,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          }
+        ]
+      },
+      {
+        "at": 1791796908.815729,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128592,
+            "cpuPercent": 0.0,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          }
+        ]
+      },
+      {
+        "at": 1791796909.370236,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128592,
+            "cpuPercent": 0.0,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          }
+        ]
+      },
+      {
+        "at": 1791796909.922844,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128592,
+            "cpuPercent": 0.1,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          }
+        ]
+      },
+      {
+        "at": 1791796910.4738932,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128592,
+            "cpuPercent": 0.0,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          }
+        ]
+      },
+      {
+        "at": 1791796911.007431,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128592,
+            "cpuPercent": 0.1,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          }
+        ]
+      },
+      {
+        "at": 1791796911.558936,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128592,
+            "cpuPercent": 0.0,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          }
+        ]
+      },
+      {
+        "at": 1791796912.116577,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128688,
+            "cpuPercent": 0.0,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          }
+        ]
+      },
+      {
+        "at": 1791796912.668653,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128688,
+            "cpuPercent": 0.0,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          }
+        ]
+      },
+      {
+        "at": 1791796913.222208,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128688,
+            "cpuPercent": 0.0,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          }
+        ]
+      },
+      {
+        "at": 1791796913.776293,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128688,
+            "cpuPercent": 0.0,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          }
+        ]
+      },
+      {
+        "at": 1791796914.3273358,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128688,
+            "cpuPercent": 0.0,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          }
+        ]
+      },
+      {
+        "at": 1791796914.8801641,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128688,
+            "cpuPercent": 0.2,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          }
+        ]
+      },
+      {
+        "at": 1791796915.433162,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128688,
+            "cpuPercent": 0.0,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          }
+        ]
+      },
+      {
+        "at": 1791796915.990056,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128688,
+            "cpuPercent": 0.1,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          }
+        ]
+      },
+      {
+        "at": 1791796916.547617,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128688,
+            "cpuPercent": 0.1,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          }
+        ]
+      },
+      {
+        "at": 1791796917.1044302,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128592,
+            "cpuPercent": 0.1,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          }
+        ]
+      },
+      {
+        "at": 1791796917.6612842,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128592,
+            "cpuPercent": 0.0,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          }
+        ]
+      },
+      {
+        "at": 1791796918.2199502,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128592,
+            "cpuPercent": 0.0,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          }
+        ]
+      },
+      {
+        "at": 1791796918.772264,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128592,
+            "cpuPercent": 0.0,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          }
+        ]
+      },
+      {
+        "at": 1791796919.328714,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128592,
+            "cpuPercent": 0.0,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          }
+        ]
+      },
+      {
+        "at": 1791796919.881918,
+        "processes": [
+          {
+            "pid": 36790,
+            "ppid": 1,
+            "rssKiB": 128592,
+            "cpuPercent": 0.2,
+            "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app/Contents/MacOS/nanomusic"
+          }
+        ]
+      }
+    ],
+    "cacheBudgetOrClearButtonAdded": false
+  },
+  "regression": {
+    "macTests": 29,
+    "rustLibPassed": 61,
+    "rustLibIgnored": 5,
+    "rustCancellationTest": "actual /bin/sleep child terminated and reaped within test bound; registered-child shutdown and unpublished-file cleanup test passed",
+    "frontend": "TypeScript/Vite and final universal build passed",
+    "windowsPagesIdentical": 24,
+    "windowsExternalVisualPagesIdentical": 6,
+    "windowsNativeGPU": "not available on this Mac",
+    "sceneFilesUnchanged": {
+      "src/lib/scene/sceneRuntime.ts": "3682734a1d6db1dc1f0443d666747fd2c6e602be0a64d164dc671ecf6cefed3d",
+      "src/lib/scene/sceneIr.ts": "369a7331f5108c6e4db502b79417901264d27e7ee5ab636281c1248cc519c8c1",
+      "src/lib/scene/sceneGraphBackend.ts": "f6f83e37cdddce5025953aceea5c2b51747863db53f176a57cd1cc49b0da76c5",
+      "src/lib/scene/sceneVideoSurface.ts": "dde0b05d1ea39aa4b80a014e4c65b36492275be604f105a85cb0926c802dc371",
+      "src/themes/StaticSceneCanvas.tsx": "28012cb21b24b569e4b5d736c49c1ffcfa8cd28f19b44ae19c6b9205b073c35d"
+    },
+    "sceneFullGpuRecapture": "not repeated: particle/effect/render paths byte-identical; live Tokyo scene observed"
+  },
+  "liveWorkflow97": {
+    "offBlockedCount": 11,
+    "onInitial": {
+      "ready": 0,
+      "preparing": 1,
+      "pending": 10,
+      "failed": 0
+    },
+    "settingsNavigationWhileConverting": "general/visual tabs and native visual-mode popup responded; pending Muse and Dragon entries absent",
+    "cancelledPid": 36861,
+    "cancelledSourceId": "3415017806",
+    "cancelledTemporaryRemoved": true,
+    "cancelledDestinationNotPublished": true,
+    "resumedCompletion": {
+      "ready": 11,
+      "preparing": 0,
+      "pending": 0,
+      "failed": 0
+    },
+    "afterCompletionVisibleNames": [
+      "Muse Dash",
+      "NIKKE Dorothy",
+      "Sanhua",
+      "吟霖",
+      "走了，李嘉图"
+    ],
+    "dragonCacheActualPlayback": "full lower picture observed without green block",
+    "offAfterComplete": "existing 11 caches hidden; currently selected Dragon switched to spatial theme; native popup lacks risk names and retains Miku/Tokyo scenes",
+    "scenePausedSeconds": 43.73834,
+    "sceneRuntimeObserved": "Tokyo rain actual runtime continues while music paused",
+    "wholeVideoPlaybackCertification": "not all 11 full videos played; completion verifies preparation/cache publication, not every frame",
+    "uiOnlySequenceNote": "First combined Scene selection + close did not apply; selection was retried and its updated native popup value verified before closing, then actual runtime observed."
+  },
+  "build": {
+    "app": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app",
+    "sourceApp": "/Users/cevil/develop/NanoMusic/src-tauri/target/universal-apple-darwin/release/bundle/macos/NanoMusic.app",
+    "log": "/private/tmp/nanomusic-video-setting-universal-100.log",
+    "architectures": [
+      "arm64",
+      "x86_64"
+    ],
+    "strictCodesign": "passed",
+    "binarySHA256": "e1eb57d7a0f6a7f7037e4f9a094e291edeb55b70f5e287816618319c5079f31d"
+  },
+  "releaseUI98": {
+    "restartState": "switch off and 11 risky videos hidden, persisted Tokyo Scene selection",
+    "music": "尽头 / 赵方婧",
+    "pauseSeconds": 59.78698,
+    "queue": 4,
+    "library": 423,
+    "continueRenderingWhilePaused": true,
+    "leftSwitchEnabled": false,
+    "leftRunning": true,
+    "pausedProgressPreserved": true,
+    "settingsWindowLeftOpen": "视觉资源 / 视频兼容处理",
+    "pid": 37772
+  },
+  "cacheFiles": [
+    {
+      "name": "avc-size-v1-5f9d067a8808906449c3417adc4e6220ffb949a2d1a2e18972f307fc5fb7dd3d.mp4",
+      "bytes": 245233037
+    },
+    {
+      "name": "wk-hevc-v1-1834b5d4c8eb23f2979271417aa4cf95568799886c08b11c5412ffa1a226379d.mov",
+      "bytes": 146015035
+    },
+    {
+      "name": "wk-hevc-v1-31e8b3e8bc053fb0cfac9e1f93d219b3800d639b7b1b305dbc05053c6dee665d.mov",
+      "bytes": 53551046
+    },
+    {
+      "name": "wk-hevc-v1-3b6348efae9ff131d8f61e02873d73c2d37438cbd566ce0efc214b896631548f.mov",
+      "bytes": 96003740
+    },
+    {
+      "name": "wk-hevc-v1-460e350634914883ad589b07deceeaaa651791434e28610bcb7e4d1764c81db2.mov",
+      "bytes": 68649596
+    },
+    {
+      "name": "wk-hevc-v1-670c386aeff38a8940a276aa4da2d89fd2a63060e28964be5f23f9bdc3149686.mov",
+      "bytes": 85787909
+    },
+    {
+      "name": "wk-hevc-v1-7af2a281e76033b2aeb3dbf4b0ad12022ffaba0d72be65cea76d0a13dac8812e.mov",
+      "bytes": 230485286
+    },
+    {
+      "name": "wk-hevc-v1-9a3aa86824f86a87158073b30d06ec88b41ef370a3043b4b2f93e4fdf53de0bf.mov",
+      "bytes": 119811613
+    },
+    {
+      "name": "wk-hevc-v1-b1136d97b1107bc9a9c9981b56eae5ef560a01822d4d3547a78da5a0555ce709.mov",
+      "bytes": 49746156
+    },
+    {
+      "name": "wk-hevc-v1-d6bd7aaa88ecd9559ba0b5461f980b59c3c3b0881eed08e01f76b8d032496ce4.mov",
+      "bytes": 95797963
+    },
+    {
+      "name": "wk-hevc-v1-ff28fe12dc9fd722a875d622133238fc8a88e81dab42e12604cc8884c213c846.mov",
+      "bytes": 157342665
+    }
+  ],
+  "remaining": [
+    "Conversion uses temporary compute/memory/disk; sampled avconvert RSS excludes WebKit and system video-service helpers, not a total-memory limit.",
+    "No new native playback backend or Scene video texture bridge added.",
+    "No new disk budget/clear-cache UI this phase; existing completed copies remain on disk for reuse.",
+    "Known-risk gating cannot detect every future decoder/presentation fault.",
+    "Final app-exit cancellation and final startup pending Mac unlock; test-enabled preference must be restored off through the UI."
+  ],
+  "logs": {
+    "mac": "/private/tmp/nanomusic-video-setting-mac-98.log",
+    "rust": "/private/tmp/nanomusic-video-setting-rust-100.log",
+    "windows": "/private/tmp/nanomusic-video-setting-windows-98.log",
+    "externalWindows": "/private/tmp/nanomusic-video-setting-windows-visual-98.log"
+  },
+  "immutableDragonSourceSHA256": "471d164fe8bc27c8dc9b6c13bb4ccd484f6fedfc9f2cb30290bf8c356df0ce04",
+  "appExitPolicy": {
+    "implementation": "Mac RunEvent ExitRequested/Exit cancels preparation, prevents new converters, synchronously kills/reaps registered children and removes temporary output",
+    "nativeUnitVerified": true,
+    "actualExitTest": "first attempt completed naturally before quit; not counted as cancelled; retry blocked by locked Mac",
+    "cacheOnlyTest": "previous complete cache temporarily relocated; exact SHA256 copy restored; source assets never moved or edited",
+    "sourceCacheRestored": true
+  },
+  "releaseUI100": {
+    "status": "pending unlock",
+    "running": false
+  }
+}

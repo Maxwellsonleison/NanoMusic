@@ -22,6 +22,8 @@ export type ExternalVisualResource = {
   title: string;
   entryPath: string;
   previewPath?: string;
+  /** Mac-only, verified compatibility cache supplied by the background queue. */
+  macCompatibleVideoPath?: string;
   supportsAudio: boolean;
   webUrl?: string;
 };

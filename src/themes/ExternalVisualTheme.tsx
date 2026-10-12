@@ -72,19 +72,19 @@ export default function ExternalVisualTheme({ resource, macVideoPlayback = false
   const [macVideo, setMacVideo] = useState<{ resourceId: string; sourcePath: string; path: string }>();
   const originalMediaUrl = useMemo(() => resource.kind === "video" ? visualFileUrl(resource.entryPath) : undefined, [resource.entryPath, resource.kind]);
   const mediaUrl = macVideoPlayback && resource.kind === "video"
-    ? macVideo?.resourceId === resource.id && macVideo.sourcePath === resource.entryPath ? visualFileUrl(macVideo.path) : undefined
+    ? resource.macCompatibleVideoPath ? visualFileUrl(resource.macCompatibleVideoPath) : macVideo?.resourceId === resource.id && macVideo.sourcePath === resource.entryPath ? visualFileUrl(macVideo.path) : undefined
     : originalMediaUrl;
   useEffect(() => {
-    if (!macVideoPlayback || resource.kind !== "video") return;
+    if (!macVideoPlayback || resource.kind !== "video" || resource.macCompatibleVideoPath) return;
     let cancelled = false;
     void invoke<string>("prepare_macos_visual_video", { resourceId: resource.id }).then(path => {
       if (!cancelled) setMacVideo({ resourceId: resource.id, sourcePath: resource.entryPath, path });
     }).catch(error => {
       console.warn("[NanoMusic Mac video]", error);
-      if (!cancelled) setMacVideo({ resourceId: resource.id, sourcePath: resource.entryPath, path: resource.entryPath });
+      if (!cancelled) setMacVideo(undefined);
     });
     return () => { cancelled = true; };
-  }, [macVideoPlayback, resource.id, resource.entryPath, resource.kind]);
+  }, [macVideoPlayback, resource.id, resource.entryPath, resource.kind, resource.macCompatibleVideoPath]);
   const scenePreviewUrl = useMemo(() => visualFileUrl(preparedScene?.previewPath), [preparedScene?.previewPath]);
   const scenePreparationFailure = useMemo(() => {
     if (sceneError) return sceneError;
@@ -126,6 +126,14 @@ export default function ExternalVisualTheme({ resource, macVideoPlayback = false
     setSceneRuntimeNodes(0);
     setSceneRuntimeError(message);
   }, []);
+
+  useEffect(() => {
+    if (!macVideoPlayback || resource.kind !== "video") return;
+    const video = videoRef.current;
+    // Removing a blocked video must stop its decoder immediately, rather than
+    // relying on eventual DOM/JavaScript collection after the resource changes.
+    return () => { if (video) { video.pause(); video.removeAttribute("src"); video.load(); } };
+  }, [macVideoPlayback, resource.kind]);
 
   useEffect(() => {
     const video = videoRef.current;
