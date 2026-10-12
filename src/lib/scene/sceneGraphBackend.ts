@@ -1,3 +1,4 @@
+import { particlePerspectiveViewProjection, type ParticlePerspectiveSettings } from "./sceneParticleProjection.ts";
 import * as THREE from "three";
 
 import { evaluateProperty } from "./sceneIr.ts";
@@ -3906,6 +3907,12 @@ export class ResourceGraphBackend {
         const material = sourcePoints.material;
         material.uniforms.uViewportScale.value = target.height / Math.max(1, this.host.designSize()[1]);
         material.uniforms.uViewport.value.set(target.width, target.height);
+        if (material.uniforms.uParticlePerspective?.value > 0.5) {
+          material.uniforms.uParticleViewProjection.value.copy(particlePerspectiveViewProjection(
+            this.host.designSize(), material.uniforms.uParticleProjectionSettings.value as ParticlePerspectiveSettings,
+          ));
+          material.uniforms.uParticleModelInverse.value.copy(sourcePoints.matrixWorld).invert();
+        }
         // genericparticle samples _rt_FullFrameBuffer in normalized screen
         // UVs. Our SceneColor target contains the full authored design before
         // the present crop, so map a screen displacement into that UV domain.
@@ -3933,6 +3940,8 @@ export class ResourceGraphBackend {
         renderer.autoClear = previousAutoClear;
         record({
           drewParticle: true,
+          perspectiveRendering: material.uniforms.uParticlePerspective?.value > 0.5,
+          perspectiveSettings: material.uniforms.uParticlePerspective?.value > 0.5 ? material.uniforms.uParticleProjectionSettings.value : undefined,
           primitive: "instanced-quad",
           activeInstances: sourcePoints.geometry.instanceCount,
           particleInitialization: {

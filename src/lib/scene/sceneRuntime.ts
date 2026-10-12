@@ -1,3 +1,4 @@
+import { particlePerspectiveViewProjection, type ParticlePerspectiveSettings } from "./sceneParticleProjection.ts";
 import { appendParticleTrail, PARTICLE_TRAIL_SEGMENTS, writeParticleTrailRow, type ParticleTrailSample } from "./sceneParticleTrail.ts";
 import { SceneVideoSurface } from "./sceneVideoSurface.ts";
 import * as THREE from "three";
@@ -982,6 +983,7 @@ export class SceneRuntime {
   private atlasPixels = 0;
   private colorPassPixels = 0;
   private designSize: [number, number] = [1920, 1080];
+  private particlePerspective: ParticlePerspectiveSettings = { fov: 50, near: 0.01, far: 10000, distance: 1000 };
   private ambientColor: [number, number, number] = [0, 0, 0];
   private particleEnvironment: SceneParticleEnvironmentIR | undefined;
   private width = 1;
@@ -1236,6 +1238,7 @@ export class SceneRuntime {
     this.lifecycleStartedAt = performance.now();
     this.recordLifecycle("load-start", undefined, `${ir.nodes.length} IR nodes`);
     this.designSize = ir.designSize;
+    this.particlePerspective = ir.particlePerspective ?? { fov: 50, near: 0.01, far: 10000, distance: 1000 };
     this.ambientColor = ir.ambientColor;
     this.particleEnvironment = ir.particleEnvironment;
     this.cameraParallax = ir.cameraParallax;
@@ -3110,6 +3113,8 @@ export class SceneRuntime {
     this.camera.bottom = projection.bottom;
     this.camera.top = projection.top;
     this.camera.updateProjectionMatrix();
+    const particleMatrix = particlePerspectiveViewProjection(this.designSize, this.particlePerspective, [projection.left, projection.right, projection.bottom, projection.top]);
+    for (const node of this.particleNodes.values()) node.points.material.uniforms.uParticleViewProjection.value.copy(particleMatrix);
   }
 
   resize(width: number, height: number) {
@@ -3762,6 +3767,7 @@ export class SceneRuntime {
       capacity: node.source.preset.maxCount, births: node.spawnSequence,
       spawnMode: node.source.spawnMode, visible: node.points.visible,
       movementEnabled: node.source.preset.movementEnabled !== false,
+      perspectiveRendering: node.source.preset.perspectiveRendering === true,
       refractAmount: node.points.material.uniforms.uUseRefraction.value > 0.5
         ? node.points.material.uniforms.uRefractAmount.value as number : undefined,
     }));
@@ -4073,6 +4079,14 @@ export class SceneRuntime {
       }
     };
     const useGraphBackend = this.renderBackendId === "resource-graph" && this.graphBackend !== undefined;
+    if (!useGraphBackend) {
+      this.updateSceneCameraProjection();
+      for (const node of this.particleNodes.values()) {
+        node.points.material.uniforms.uRefractionUvScale.value.set(1, 1);
+        node.points.updateWorldMatrix(true, false);
+        node.points.material.uniforms.uParticleModelInverse.value.copy(node.points.matrixWorld).invert();
+      }
+    }
     if (!useGraphBackend && this.renderExecutor.hasGraph) {
       this.renderExecutor.executeNodePipelines((nodeId) => {
         const node = this.nodes.get(nodeId);
@@ -5267,6 +5281,7 @@ export class SceneRuntime {
     }
     geometry.setAttribute("particleIndex", new THREE.InstancedBufferAttribute(Float32Array.from({ length: count }, (_, index) => index), 1));
     geometry.setAttribute("particlePosition", new THREE.InstancedBufferAttribute(positions, 3));
+    geometry.setAttribute("particleVelocity", new THREE.InstancedBufferAttribute(velocities, 3));
     geometry.setAttribute("particleColor", new THREE.InstancedBufferAttribute(colors, 3));
     geometry.setAttribute("particleSize", new THREE.InstancedBufferAttribute(sizes, 1));
     geometry.setAttribute("particleAlpha", new THREE.InstancedBufferAttribute(alphas, 1));
@@ -5283,6 +5298,11 @@ export class SceneRuntime {
     const material = new THREE.ShaderMaterial({
       uniforms: {
         uViewportScale: { value: this.height / this.designSize[1] * this.renderer.getPixelRatio() },
+        uParticlePerspective: { value: source.preset.perspectiveRendering ? 1 : 0 },
+        uParticleViewProjection: { value: particlePerspectiveViewProjection(this.designSize, this.particlePerspective ?? { fov: 50, near: 0.01, far: 10000, distance: 1000 }) },
+        uParticleProjectionSettings: { value: { ...(this.particlePerspective ?? { fov: 50, near: 0.01, far: 10000, distance: 1000 }) } },
+        uParticleEye: { value: new THREE.Vector3(this.designSize[0] / 2, this.designSize[1] / 2, 1000) },
+        uParticleModelInverse: { value: new THREE.Matrix4() },
         uBrightness: { value: materialOverbright },
         uMap: { value: spriteTexture ?? null },
         uMapG: { value: spriteGreenTexture ?? null },
@@ -5320,6 +5340,7 @@ export class SceneRuntime {
       vertexShader: `
         attribute float particleIndex;
         attribute vec3 particlePosition;
+        attribute vec3 particleVelocity;
         attribute vec3 particleColor;
         attribute float particleSize;
         attribute float particleAlpha;
@@ -5334,6 +5355,10 @@ export class SceneRuntime {
         varying float vStretch;
         varying vec4 vRefractionTangents;
         varying vec2 vSpriteUv;
+        uniform float uParticlePerspective;
+        uniform mat4 uParticleViewProjection;
+        uniform mat4 uParticleModelInverse;
+        uniform vec3 uParticleEye;
         uniform float uViewportScale;
         uniform float uTextureRatio;
         uniform vec3 uOrientationRight;
@@ -5370,6 +5395,16 @@ export class SceneRuntime {
             right = vec3(cosine, sine, 0.0);
             up = vec3(-sine, cosine, 0.0);
           }
+          if (uTrailMode > 0.5 && uRopeMode < 0.5 && uParticlePerspective > 0.5) {
+            vec3 eye = (uParticleModelInverse * vec4(uParticleEye, 1.0)).xyz;
+            vec3 velocity = particleVelocity;
+            float speed = length(velocity);
+            vec3 ribbonRight = cross(particlePosition - eye, velocity);
+            if (speed > 0.00001 && length(ribbonRight) > 0.00001) {
+              right = normalize(ribbonRight);
+              up = velocity / speed;
+            }
+          }
           vec3 world = particlePosition + (right * position.x + up * position.y * trailStretch * uTextureRatio) * particleSize;
           if (uRopeMode > 0.5) {
             float sampleIndex = uv.x * (uTrailHistorySize.x - 1.0);
@@ -5378,8 +5413,16 @@ export class SceneRuntime {
             float distance = length(tangent);
             vec2 normal = distance > 0.00001 ? vec2(-tangent.y, tangent.x) / distance : vec2(0.0, 1.0);
             world = centre + vec3(normal * position.y * particleSize, 0.0);
+            if (uParticlePerspective > 0.5) {
+              vec3 eye = (uParticleModelInverse * vec4(uParticleEye, 1.0)).xyz;
+              vec3 tangent3 = trailPoint(sampleIndex + 1.0) - trailPoint(sampleIndex - 1.0);
+              vec3 ribbonRight = cross(centre - eye, tangent3);
+              if (length(ribbonRight) > 0.00001) world = centre + normalize(ribbonRight) * position.y * particleSize;
+            }
           }
-          gl_Position = projectionMatrix * modelViewMatrix * vec4(world, 1.0);
+          gl_Position = uParticlePerspective > 0.5
+            ? uParticleViewProjection * modelMatrix * vec4(world, 1.0)
+            : projectionMatrix * modelViewMatrix * vec4(world, 1.0);
           vec3 screenRight = normalize((modelViewMatrix * vec4(right, 0.0)).xyz);
           vec3 screenUp = normalize((modelViewMatrix * vec4(up, 0.0)).xyz);
           vRefractionTangents = vec4(screenRight.x, screenUp.x, screenRight.y, screenUp.y);
@@ -5561,7 +5604,7 @@ export class SceneRuntime {
     // geometry has already been uploaded.  Without these flags Three keeps
     // the t=10 VBO contents for the repeated t=0 draw, making the graph
     // capture non-deterministic even though the PRNG state was rewound.
-    for (const name of ["particlePosition", "particleColor", "particleSize", "particleAlpha", "particleRotation", "particleTilt", "particleFrame", "particleStretch"]) {
+    for (const name of ["particlePosition", "particleVelocity", "particleColor", "particleSize", "particleAlpha", "particleRotation", "particleTilt", "particleFrame", "particleStretch"]) {
       const attribute = node.points.geometry.getAttribute(name) as THREE.BufferAttribute | undefined;
       if (attribute) attribute.needsUpdate = true;
     }
@@ -5789,6 +5832,8 @@ export class SceneRuntime {
     for (const node of nodes) {
       const { preset } = node.source;
       if (!node.points.visible) continue;
+      node.points.updateWorldMatrix(true, false);
+      node.points.material.uniforms.uParticleModelInverse.value.copy(node.points.matrixWorld).invert();
       const attractors = (preset.attractors ?? (preset.attractor ? [preset.attractor] : [])).map((source) => ({
         source, target: this.particleControlPointTarget(node, source.controlPoint, source.origin),
       }));
@@ -5891,20 +5936,13 @@ export class SceneRuntime {
           node.velocities[offset + 2] += velocityDelta[2];
         }
         const forcePosition: [number, number, number] = [node.basePositions[offset], node.basePositions[offset + 1], node.basePositions[offset + 2]];
+        const turbulenceDelta = preset.velocityTurbulence ? particleTurbulenceVelocityVector(
+          this.elapsedSeconds, node.operatorTurbulenceSpeeds[index] * node.source.instanceOverride.speed,
+          node.operatorTurbulencePhases[index], preset.velocityTurbulence.scale,
+          preset.velocityTurbulence.timeScale, preset.velocityTurbulence.mask, deltaSeconds, forcePosition,
+        ) : [0, 0, 0];
         for (let axis = 0; axis < 3; axis += 1) {
-          if (preset.velocityTurbulence) {
-            node.velocities[offset + axis] += particleTurbulenceVelocityDelta(
-              age,
-              node.operatorTurbulenceSpeeds[index],
-              node.operatorTurbulencePhases[index],
-              preset.velocityTurbulence.scale,
-              preset.velocityTurbulence.timeScale,
-              preset.velocityTurbulence.mask,
-              axis,
-              deltaSeconds,
-              forcePosition,
-            );
-          }
+          node.velocities[offset + axis] += turbulenceDelta[axis];
           if (preset.movementEnabled !== false) {
             const acceleration = preset.gravity[axis] + environment.gravity[axis] + environment.wind[axis];
             node.velocities[offset + axis] = (node.velocities[offset + axis] + acceleration * deltaSeconds) * dragFactor;
@@ -5975,6 +6013,7 @@ export class SceneRuntime {
       const materialOverbright = Number.isFinite(materialOverbrightValue) ? Math.max(0, materialOverbrightValue) : 1;
       node.points.material.uniforms.uBrightness.value = materialOverbright;
       (node.points.geometry.getAttribute("particlePosition") as THREE.BufferAttribute).needsUpdate = true;
+      (node.points.geometry.getAttribute("particleVelocity") as THREE.BufferAttribute).needsUpdate = true;
       (node.points.geometry.getAttribute("particleTilt") as THREE.BufferAttribute).needsUpdate = true;
       const colorAttribute = node.points.geometry.getAttribute("particleColor") as THREE.BufferAttribute;
       if (node.colorDirty) {
@@ -8626,24 +8665,46 @@ export function particleAudioEmissionMultiplier(
  * turbulence operator. It perturbs velocity rather than teleporting sprite
  * positions, so it composes with gravity/drag and remains frame-step safe.
  */
-export function particleTurbulenceVelocityDelta(
-  age: number,
-  speed: number,
-  phase: number,
-  scale: number,
-  timeScale: number,
-  mask: readonly [number, number, number],
-  axis: number,
-  deltaSeconds: number,
+/** Curl of a coherent vector potential. Differentiating the same potential
+ * across axes avoids unrelated scalar-noise pushes. This is a compatibility
+ * kernel; WE's closed CPU noise kernel and random sequence remain unverified. */
+export function particleCurlNoise(x: number, y: number, z: number): [number, number, number] {
+  const epsilon = 0.01;
+  const n = (component: number, a: number, b: number, c: number) => particleNoise.noise(
+    a + component * 31.7, b + component * 17.3, c + component * 11.9,
+  );
+  const derivative = (component: number, axis: number) => {
+    const p = [x, y, z], q = [x, y, z];
+    p[axis] += epsilon; q[axis] -= epsilon;
+    return (n(component, p[0], p[1], p[2]) - n(component, q[0], q[1], q[2])) / (2 * epsilon);
+  };
+  return [derivative(2, 1) - derivative(1, 2), derivative(0, 2) - derivative(2, 0), derivative(1, 0) - derivative(0, 1)];
+}
+
+export function particleTurbulenceVelocityVector(
+  time: number, speed: number, phase: number, scale: number, timeScale: number,
+  mask: readonly [number, number, number], deltaSeconds: number,
   position: readonly [number, number, number] = [0, 0, 0],
-) {
+): [number, number, number] {
   const dt = Math.min(0.25, Math.max(0, Number.isFinite(deltaSeconds) ? deltaSeconds : 0));
   const amplitude = Math.max(0, Number.isFinite(speed) ? speed : 0);
-  const spatialScale = Number.isFinite(scale) ? scale : 0;
-  const temporalScale = Number.isFinite(timeScale) ? timeScale : 1;
-  const component = Math.max(-1, Math.min(1, mask[axis] ?? 0));
-  if (component === 0 || dt === 0 || amplitude === 0) return 0;
-  return particleNoise.noise(position[0] * spatialScale + age * temporalScale + phase, position[1] * spatialScale + axis * 31.7, position[2] * spatialScale + axis * 17.3) * amplitude * component * dt;
+  if (dt === 0 || amplitude === 0) return [0, 0, 0];
+  const spatial = Number.isFinite(scale) ? scale : 0;
+  const temporal = (Number.isFinite(time) ? time : 0) * (Number.isFinite(timeScale) ? timeScale : 1);
+  const curl = particleCurlNoise(position[0] * spatial + temporal + phase, position[1] * spatial + phase * 0.7, position[2] * spatial + phase * 1.3);
+  const length = Math.hypot(...curl);
+  if (length < 1e-8) return [0, 0, 0];
+  return curl.map((value, axis) => value / length * amplitude * Math.max(-1, Math.min(1, mask[axis] ?? 0)) * dt) as [number, number, number];
+}
+
+/** Scalar compatibility interface; the runtime evaluates the field once per
+ * particle, using the scene clock rather than restarting noise at each birth. */
+export function particleTurbulenceVelocityDelta(
+  time: number, speed: number, phase: number, scale: number, timeScale: number,
+  mask: readonly [number, number, number], axis: number, deltaSeconds: number,
+  position: readonly [number, number, number] = [0, 0, 0],
+) {
+  return particleTurbulenceVelocityVector(time, speed, phase, scale, timeScale, mask, deltaSeconds, position)[axis] ?? 0;
 }
 
 function randomWave(age: number, frequency: number, phase: number, scale: [number, number]) {

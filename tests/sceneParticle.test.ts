@@ -3,6 +3,7 @@ import test from "node:test";
 import { Matrix4, Vector3 } from "three";
 
 import { particleSizeChangeMultiplier, particleRandomSize, particleOrientationBasis, integrateParticleAngularVelocity, particleAlphaChangeMultiplier, particleAlphaFadeMultiplier, particleColorChangeMultiplier, particleEventFollowDelta, particleMapSequenceAroundControlPoint, particleMapSequenceBetweenControlPoints, particleRandomTrace, particleSpriteFrame, particleTurbulentBirthVelocity, particleSeedForId, particleTurbulenceVelocityDelta, particleVortexVelocityDelta, sampleSphereRandomOffset } from "../src/lib/scene/sceneRuntime.ts";
+import { particleCurlNoise, particleTurbulenceVelocityVector } from "../src/lib/scene/sceneRuntime.ts";
 import { SceneRuntime } from "../src/lib/scene/sceneRuntime.ts";
 import { parseSceneIr } from "../src/lib/scene/sceneIr.ts";
 import { GRAPH_BACKEND_PASS_KINDS } from "../src/lib/scene/sceneGraphBackend.ts";
@@ -285,4 +286,37 @@ test("EventDeath creates one finite child burst instead of an autonomous repeati
   parent.advance(2);
   assert.equal(child.activeCount, 0);
   assert.equal(child.spawnSequence, 3);
+});
+
+
+test("coherent curl potential has negligible divergence and respects force speed/masks", () => {
+  const point = [0.27, 0.63, 0.41], h = 0.01;
+  let divergence = 0;
+  for (let axis = 0; axis < 3; axis++) {
+    const a = [...point], b = [...point]; a[axis] += h; b[axis] -= h;
+    divergence += (particleCurlNoise(a[0], a[1], a[2])[axis] - particleCurlNoise(b[0], b[1], b[2])[axis]) / (2 * h);
+  }
+  assert.ok(Math.abs(divergence) < 1e-8);
+  const force = particleTurbulenceVelocityVector(2, 100, 0.2, 0.005, 1, [1, 1, 1], 0.1, [5, 2, 3]);
+  assert.ok(Math.abs(Math.hypot(...force) - 10) < 1e-8);
+  const masked = particleTurbulenceVelocityVector(2, 100, 0.2, 0.005, 1, [1, 0, -1], 0.1, [5, 2, 3]);
+  assert.equal(masked[1], 0); assert.equal(masked[2], -force[2]);
+});
+
+test("turbulence uses the scene clock for different particle ages and respects speed override", () => {
+  const setup = (speed: number) => {
+    const result = particleSimulation({ emitter: [{ name: "boxrandom", rate: 0, instantaneous: 2, min: "0 0 0", max: "0 0 0" }],
+      initializer: [{ name: "lifetimerandom", min: 10, max: 10 }], operator: [{ name: "movement" },
+        { name: "turbulence", scale: 0.005, speedmin: 100, speedmax: 100, phasemin: 0, phasemax: 0 }] });
+    result.runtime.updateParticles(0);
+    result.node.ages[0] = 0.1; result.node.ages[1] = 2;
+    result.node.source.instanceOverride.speed = speed;
+    result.runtime.elapsedSeconds = 4;
+    result.runtime.updateParticles(0.01);
+    return result.node;
+  };
+  const node = setup(1);
+  assert.deepEqual([...node.velocities.slice(0, 3)], [...node.velocities.slice(3, 6)]);
+  assert.ok(Math.hypot(...node.velocities.slice(0, 3)) > 0);
+  assert.deepEqual([...setup(0).velocities.slice(0, 6)], [0, 0, 0, 0, 0, 0]);
 });

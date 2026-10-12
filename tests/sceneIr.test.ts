@@ -2444,7 +2444,7 @@ test("records explicit particle module support and bounded operator semantics", 
     audio: { mode: 3, bounds: [0.5, 1], frequency: [0, 1] },
   });
   assert.deepEqual(node.preset.alphaChange, { startTime: 0.2, endTime: 0.8, startValue: 1, endValue: 0 });
-  assert.deepEqual(node.preset.capability.approximatedOperators, ["turbulence", "vortex"]);
+  assert.deepEqual(node.preset.capability.approximatedOperators, ["turbulence:curl-noise-kernel", "vortex"]);
   assert.deepEqual(node.preset.capability.unsupportedModules, ["operator:futureoperator"]);
   assert.deepEqual(summarizeParticleCapabilities(ir)[0]?.unsupportedModules, ["operator:futureoperator"]);
 });
@@ -2580,6 +2580,6 @@ test("unsupported particles explain resource and renderer limits while perspecti
   });
   assert.match(ir.diagnostics.find((d) => d.nodeId === "missing")?.message ?? "", /未找到或未解析/);
   assert.match(ir.diagnostics.find((d) => d.nodeId === "mesh")?.message ?? "", /renderer=cube/);
-  assert.ok(ir.diagnostics.some((d) => d.nodeId === "depth" && d.code === "ParticlePerspectiveRenderingDeferred"));
+  assert.ok(ir.diagnostics.some((d) => d.nodeId === "depth" && d.code === "ParticlePerspectiveProjectionApproximated"));
   assert.equal(ir.nodes.find((n) => n.id === "depth")?.kind, "particle");
 });

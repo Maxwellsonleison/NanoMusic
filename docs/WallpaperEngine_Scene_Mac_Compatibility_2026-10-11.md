@@ -425,3 +425,58 @@ Scene **533 项**、Mac **24 项**测试通过；Windows 24 组页面和 6 组�
 最终批次 **85** universal release 已重新编译、严格签名检查并同步至 `src-tauri/target/release/bundle/macos/NanoMusic.app`，包含 arm64／x86_64，最低 macOS 11。交付二进制 SHA-256 为 `9a86060d2a3b5e538e5e4d482667ba69a79c22fdccc32f09e30611dc8ac1a6b9`。真实正式版雨滴持续变化，音乐《尽头》暂停于 **190.5458 秒**；全屏进入／退出后画面和暂停位置保留。Miku 与东京雨景往返共 10 次选择更新后恢复清晰实际渲染，未复现白色遮挡或持续黑屏。系统最小化命令已执行并再次观察到正常窗口，未独立确认隐藏状态，故本次不将最小化隐藏实测记为通过。队列 4 首、诊断 HUD 关闭，程序保留在东京雨景沉浸式播放页运行供查看。
 
 采集与检查根目录为 `/private/tmp/nanomusic-rain-corpus-81`、`/private/tmp/nanomusic-rain-refraction-final-85`、`/private/tmp/nanomusic-rain-native-85`；自制包生成入口为 `scripts/scene-particle-lifecycle-fixtures.py`。临时目录可能被系统清理，持久 JSON 保存来源、参数、hash 及逐项结果。
+
+## 2026-10-12：透视粒子接入与湍流场校准
+
+本阶段以 `b6a6165` 为基线，接入二维 Scene 的透视粒子，并校准湍流算子的空间连续性、时间和实例速度语义。完整采集现有 **70 包**，仍无新增启动／后续效果失败或 WebGL 上下文丢失，70 次重复 t=0 逐像素一致。分类更新为 **3 pass／65 bounded-degradation／2 unsupported**，68 个场景通过整帧画面健康检查。bounded 表示仍有明确能力缺口，不等于原生还原认证。完整逐节点证据见 [本阶段报告](scene-perspective-turbulence-2026-10-12.json)。
+
+### 透视投影与确定性验证
+
+旧版忽略粒子 preset 的 `flags & 4`，所有粒子均用平面正交相机，Z 不能改变投影位置、大小和远近层次。现在按标志启用独立透视矩阵，使用作者 `perspectiveoverridefov`／`fov`、near／far 及粒子节点的完整 model transform；普通图像层和非透视粒子保留原投影。SpriteTrail 使用眼睛方向与三维速度的叉积确定宽度，RopeTrail 使用眼睛方向与历史三维切线确定宽度，避免仅依据 XY 速度转向。依据为用户提供的 `common_particles.h`／`genericparticle.vert`，以及官方 [Perspective rendering 说明](https://docs.wallpaperengine.io/en/scene/particles/component/general.html)。
+
+资源图绘制完整作者画幅，最终呈现 pass 负责 cover；legacy 绘制直接使用窗口裁切投影。两条路径现在显式恢复各自的粒子矩阵和折射 UV 比例，避免后端切换时共用 uniform 残留。透视标志保留为实际运行状态；70 包共有 **83 个**请求透视的粒子节点诊断，包含隐藏节点。
+
+**相机距离 1000 是明确的兼容近似，尚无原生矩阵见证。** 独立开源渲染器采用这一参考，但不能据此证明 Wallpaper Engine 对所有包使用相同距离或相机位置。作者三维世界相机的 eye／center／up、透明粒子排序和场景几何深度交互尚未接入。诊断由 deferred 改为 `ParticlePerspectiveProjectionApproximated`，没有删除兼容性债务。
+
+自制原始 PKG 包在 graph／legacy 两个真实 GPU 路径验证近、中、远粒子的中心与尺寸：1280×720 下中心 X 分别为 **256／640／736**，宽度约 **51／26／13**；相机后方粒子被裁切。非透视对照保持同尺寸和原有位置。这些包的 **48 项检查全部通过**；既有寿命、稀疏发射、无 Movement、法线角色、正反面、BC3 和宽／竖图折射 **30 项检查继续通过**，共 78 项。探针不计入用户场景兼容率，也不充当 Native 视觉认证。复核检查器最初将绿色像素阈值 180 与上一阶段阈值 250 混用，确认新旧像素一致后恢复原阈值，未修改生产 shader 来迁就检查器。
+
+### 湍流变化与未还原部分
+
+原算子对每个轴独立取标量噪声，并使用每颗粒子的年龄推进时间；同一空间位置会因出生时间不同采样不同场，场景实例的 speed 也未参与该力。现在从同一三维向量势计算 curl 方向，每颗粒子一次求值，按作者 speed、mask、时间步长施加速度增量；使用场景时间，并乘实例 speed。实例 speed=0 时不再继续施加湍流力。原始 curl 的离散散度及真实 CPU 更新路径已回归验证；归一化后的力不保证无散度，不作“完全不可压缩流体”声明。
+
+**curl 核仍是近似**。官方 [Turbulence 算子](https://docs.wallpaperengine.io/en/scene/particles/component/operator.html) 和 [Turbulent velocity random 初始化](https://docs.wallpaperengine.io/en/scene/particles/component/initializer.html) 描述参数语义，但未公开原生 CPU 核、随机序列和完整默认值。出生速度初始化的随机核／默认速度／方向、部分音频相位绑定和积分相位仍未还原；本轮改进不意味着已经复现 Native 轨迹。没有引入按场景 ID 的密度、噪声或折射强度补偿。
+
+音频保持应用当前播放的 MediaElement → Analyser → SceneAudioBridge；未采集系统音频或麦克风。已有发射器／Vortex 音频输入保持；尚未支持的音频相位绑定单独作为缺口说明。音乐暂停后 Mac 渲染继续更新，沉浸式播放页和暂停策略没有修改。
+
+### 原生录像对照与视觉边界
+
+继续使用 10 份原生录像的 39 个完整 1280×720 RGBA 时点，保留原 PTS 与 hash，不裁切、重采样或搜索最佳相位。相对基线 **5 个提高、2 个相同、3 个小幅下降**，最大下降 **0.083 个百分点**：
+
+| Scene | 本阶段整帧 fidelity 诊断 | 变化百分点 |
+| --- | ---: | ---: |
+| 2645592994 | 92.126% | +0.071 |
+| 2835498461 | 73.940% | +0.000 |
+| 2910422008 | 85.923% | +0.000 |
+| 3014351069 | 92.009% | -0.075 |
+| 3351179520 | 74.420% | +0.265 |
+| 3403771915 | 91.460% | +0.478 |
+| 3463692991 | 64.261% | -0.010 |
+| 3566880847 | 90.934% | +0.432 |
+| 3610728777 | 88.273% | +0.024 |
+| 3761159935 | 85.319% | -0.083 |
+
+这些是整帧差距指标，不是“还原百分比”。录像的原始包版本、属性、音频、指针、预热和启动相位仍不确定，因此不能把小幅变化唯一归因于某个核函数，也不能声称已全面优于基线。雨景仍有背景材质、脚本文字、相机／人物运动和音频状态差距；透视与 coherent turbulence 修正仅覆盖其中一部分。
+
+新增明确 unsupported 为 **3437487219：3D Earth - Close Orbit [HDR10 Optimized]**。Earth／Cloud 主体 MDL 模型、光源／光束、Universe 多纹理材质及共享脚本模块原本就未映射。旧正交星点覆盖掩盖了主体缺失；启用透视后星点变稀且部分裁切，四时点均被整帧检查识别为 flat-color，不能继续记作健康场景。没有放宽门禁或用预览图、加密星点来冒充地球渲染。此包没有原生录像，相机假设也未获得 Native 认证。**3509243656 三体**继续 unsupported，原因仍为真实世界相机、MDLV16／23 网格、深度／材质及共享物理脚本未接入。
+
+其余 Cube／未知发射器、Composition／Puppet／MDL 变体、部分 SceneScript 查询和作者缺失资源／字体，逐节点保留原因。优先推进可呈现场景的明显差距；复杂三维主体不会因粒子透视接入而自动变为支持。
+
+### 完整回归与正式启动
+
+批次 **89** 覆盖全部 70 包，t=0／1／5／10 及重复 t=0，加载前启动更新、每 16ms 更新尺寸。实际绘制 **555 个粒子节点**；280 张普通时点 PNG 相对基线 **107 张相同、173 张改变**。兼容门禁因 bounded／unsupported 返回非零，采集完整完成与完全兼容分别记录。2,945 个公共 assets hash 和 70 个包 cacheKey 均未改变。
+
+Scene **538 项**、Mac **24 项**通过；Windows 24 组普通页面和 6 组外部视觉页面 SSR 对照保持一致。Windows 的界面、功能入口、暂停策略及 Rust 文件未修改；共享 Scene 修复同样适用于其渲染路径。本机未进行 Windows 原生构建或 GPU 验证，不能将 SSR 一致声称为原生显卡验收。
+
+最终批次 **91** universal release 已编译，严格签名检查通过，包含 arm64／x86_64，交付于 `src-tauri/target/release/bundle/macos/NanoMusic.app`，二进制 SHA-256 为 `d5d2c91795cb52e24482767732c3cc1f2a2e50fcc684f55461ee065f567418b3`。通过真实音乐《尽头》进入播放器并暂停于 **35.94928 秒**，多次观察雨滴和背景继续运动；全屏进入／退出后位置保留。东京雨景与月半与鬼哭的实际运行画面已观察，多次左右切换共 6 次选择更新后，东京预览被真实雨景替换，未留下持续黑屏。本阶段未重测最小化。资料库 423 首，队列 4 首，HUD 关闭，最终程序留在暂停音乐的东京雨景沉浸式页面运行供查看。
+
+采集根目录为 `/private/tmp/nanomusic-perspective-corpus-89`、`/private/tmp/nanomusic-perspective-probes-90`、`/private/tmp/nanomusic-perspective-native-89`；透视包及检查器入口为 `scripts/scene-particle-perspective-fixtures.py`、`scripts/scene-particle-perspective-verify.py`。临时图像可能被系统清理，持久 JSON 保存来源、参数、hash、逐项检查和全部未解决诊断。

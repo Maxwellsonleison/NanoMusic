@@ -279,6 +279,7 @@ export type ParticlePresetIR = {
   prewarmSeconds: number;
   /** Velocity initializers do not integrate positions without Movement. */
   movementEnabled?: boolean;
+  perspectiveRendering?: boolean;
   capability: {
     initializers: string[];
     operators: string[];
@@ -560,6 +561,7 @@ export type SceneNodeIR = ImageNodeIR | SolidLayerNodeIR | SceneCompositeNodeIR 
 export type SceneIR = {
   version?: number;
   designSize: [number, number];
+  particlePerspective?: { fov: number; near: number; far: number; distance: number };
   clearColor: [number, number, number, number];
   /** `general.ambientcolor`: a material-lighting input, not a clear colour. */
   ambientColor: [number, number, number];
@@ -1932,7 +1934,7 @@ function particlePreset(source: unknown): ParticlePresetIR | undefined {
     ...(ropeRenderer ? ["renderer:rope"] : []),
     ...(ropeTrailRenderer ? ["renderer:ropetrail-tessellation"] : []),
     ...(remappedVelocity ? ["remapvalue:velocity"] : []),
-    ...(velocityTurbulence ? ["turbulence"] : []),
+    ...(velocityTurbulence ? ["turbulence:curl-noise-kernel"] : []),
     ...(turbulence ? ["initializer:turbulentvelocityrandom-noise", ...(turbulence.speedmin === undefined || turbulence.speedmax === undefined ? ["initializer:turbulentvelocityrandom-default-speed"] : [])] : []),
     ...(alpha && alpha.min === undefined ? ["initializer:alpharandom-default-min"] : []),
     ...(alphaFade && (alphaFade.fadeintime === undefined || alphaFade.fadeouttime === undefined) ? ["alphafade-default-window"] : []),
@@ -2130,6 +2132,7 @@ function particlePreset(source: unknown): ParticlePresetIR | undefined {
     fadeOutTime: Math.min(10, Math.max(0, finite(alphaFade?.fadeouttime, alphaFade ? 0.5 : 1))),
     prewarmSeconds: Math.min(60, Math.max(0, finite(source.starttime, 0))),
     movementEnabled: movement !== undefined,
+    perspectiveRendering: (Math.floor(finite(source.flags, 0)) & 4) !== 0,
     capability: {
       initializers: initializerNames.filter((name) => supportedInitializers.has(name)),
       operators: operatorNames.filter((name) => supportedOperators.has(name)),
@@ -2537,6 +2540,11 @@ export function parseSceneIr(
     Math.max(1, finite(projection.width, 1920)),
     Math.max(1, finite(projection.height, 1080)),
   ];
+  const perspectiveNear = Math.max(0.001, finite(general.nearz, 0.01));
+  const particlePerspective = {
+    fov: Math.min(170, Math.max(5, finite(general.perspectiveoverridefov, finite(general.fov, 50)))),
+    near: perspectiveNear, far: Math.max(perspectiveNear + 1, finite(general.farz, 10000)), distance: 1000,
+  };
   const clear = evaluateProperty(runtimeProperty(general.clearcolor, [0, 0, 0], vec3), 0, userPropertyValues);
   const clearColor: [number, number, number, number] = [clear[0], clear[1], clear[2], general.clearenabled === false ? 0 : 1];
   // Wallpaper Engine's genericimage lighting shaders multiply this value into
@@ -2632,8 +2640,8 @@ export function parseSceneIr(
       }
       const presetRecord = isRecord(presetSource) ? presetSource : {};
       if ((Math.floor(finite(presetRecord.flags, 0)) & 4) !== 0) {
-        diagnostics.push({ code: "ParticlePerspectiveRenderingDeferred", severity: "warning", nodeId: id,
-          message: `粒子节点 ${name ?? id} 请求透视深度；当前二维粒子使用正交相机，未还原随 Z 改变的投影尺寸和轨迹，仍可显示但不是原生透视效果。` });
+        diagnostics.push({ code: "ParticlePerspectiveProjectionApproximated", severity: "warning", nodeId: id,
+          message: `粒子节点 ${name ?? id} 请求透视深度；已启用独立透视投影及 Z 深度；相机距离采用兼容参考 1000，尚无原生相机矩阵见证，粒子透明排序／场景深度交互仍未还原。` });
       }
       if (preset.renderer.kind !== "sprite" && namedRecords(presetRecord.operator, "remapvalue").some((item) => String(item.output ?? "").toLowerCase() === "velocity")) {
         diagnostics.push({ code: "ParticleVelocityRemapApproximated", severity: "warning", nodeId: id, message: `粒子节点 ${name ?? id} 的显式速度 Remap 已按有界随机初速度近似。` });
@@ -3342,7 +3350,7 @@ export function parseSceneIr(
     const area = Math.max(0, node.size[0]) * Math.max(0, node.size[1]);
     return !best || area > best.area ? { id: node.id, area } : best;
   }, undefined)?.id;
-  return { version: typeof source.version === "number" ? source.version : undefined, designSize, clearColor, ambientColor, particleEnvironment, cameraParallax, cameraShake, primaryLayerId, nodes: expandedNodes, lights, diagnostics, scriptInventory, userProperties, userPropertyValues };
+  return { version: typeof source.version === "number" ? source.version : undefined, designSize, particlePerspective, clearColor, ambientColor, particleEnvironment, cameraParallax, cameraShake, primaryLayerId, nodes: expandedNodes, lights, diagnostics, scriptInventory, userProperties, userPropertyValues };
 }
 
 export function isBuiltinEffectEnabled(effect: BuiltinEffectIR, userPropertyValues: Readonly<Record<string, unknown>>) {
