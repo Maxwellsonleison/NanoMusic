@@ -304,6 +304,8 @@ export type AcceptanceOptions = {
   mediaArtworkPath?: string;
   /** Exercise playback and ResizeObserver-like updates while assets prepare. */
   liveStartup?: boolean;
+  /** Diagnose whether GPU readbacks conceal an interactive draw-state bug. */
+  checkProbeIndependence?: boolean;
   dumpPasses?: boolean;
   dumpNodeIds?: string[];
   /**
@@ -1079,7 +1081,7 @@ async function renderVariant(
   const projectProperties = withPropertyOverrides(prepared, overrides);
   const ir = parseSceneIr(prepared.scene, prepared.manifest, prepared.particlePresets, projectProperties);
   const macMediaCompatibility = /^Mac/i.test(navigator.platform);
-  const graph = compileRenderGraph(ir, prepared.manifest, { mediaTextures: macMediaCompatibility });
+  const graph = compileRenderGraph(ir, prepared.manifest, { mediaTextures: macMediaCompatibility, hiddenCompositionProducers: macMediaCompatibility });
   const historyFrames = graph.resources.some((resource) => resource.persistenceKey) ? 30 : 0;
   const canvas = document.createElement("canvas");
   canvas.width = CAPTURE_WIDTH;
@@ -1189,7 +1191,7 @@ async function captureScene(
   const effectivePrepared = { ...prepared, projectProperties };
   const ir = parseSceneIr(prepared.scene, prepared.manifest, prepared.particlePresets, projectProperties);
   const macMediaCompatibility = /^Mac/i.test(navigator.platform);
-  const graph = compileRenderGraph(ir, prepared.manifest, { mediaTextures: macMediaCompatibility });
+  const graph = compileRenderGraph(ir, prepared.manifest, { mediaTextures: macMediaCompatibility, hiddenCompositionProducers: macMediaCompatibility });
   const historyFrames = graph.resources.some((resource) => resource.persistenceKey) ? 30 : 0;
   const ownsCaptureRuntime = sharedCaptureRuntime === undefined;
   const canvas = sharedCaptureRuntime?.canvas ?? document.createElement("canvas");
@@ -1272,6 +1274,22 @@ async function captureScene(
       warmupSeconds,
       historyFrames,
     );
+    let probeIndependence: unknown;
+    if (options?.checkProbeIndependence) {
+      runtime.setRenderBackend("resource-graph");
+      runtime.resetSimulationState();
+      const t = warmupSeconds + 5;
+      await runtime.renderAtTimeAsync(t);
+      const instrumented = runtime.dumpFinalCompositeTarget();
+      const instrumentedPng = dataUrlToBytes(canvas.toDataURL("image/png"));
+      runtime.setGraphPassProbeRecording(false);
+      runtime.setGraphPassDumpRecording(false);
+      for (let repeat = 0; repeat < 3; repeat++) await runtime.renderAtTimeAsync(t);
+      const direct = runtime.dumpFinalCompositeTarget();
+      const directPng = dataUrlToBytes(canvas.toDataURL("image/png"));
+      files.push(await saveArtifact(sceneId, "batch1_uninstrumented_graph.png", directPng));
+      probeIndependence = await compareRepeatability(instrumentedPng, directPng, instrumented, direct);
+    }
     const feedbackProbe = await captureFeedbackProbe(runtime, canvas, graph, sceneId, files);
     const visualGate = summarizeVisualGate(timeSeries);
     const availabilityFailures = resourceAvailabilityFailures(status?.events);
@@ -1359,6 +1377,7 @@ async function captureScene(
       simulationWarmupSeconds: warmupSeconds,
       temporalHistoryPrerollFrames: historyFrames,
       liveStartup: startup,
+      probeIndependence,
       audioFixture: appliedAudioFixture ?? "silent",
       mediaArtworkFixture: options?.mediaArtworkPath,
       pointerFixture: options?.pointerFixture ?? "inactive",

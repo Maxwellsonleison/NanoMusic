@@ -1,0 +1,90 @@
+{
+  "date": "2026-10-12",
+  "sceneId": "2938612768",
+  "title": "麻匪 音频识别 Media Player",
+  "sourceDirectory": "/Users/cevil/wallpaper scene/431960/2938612768",
+  "rootCauses": [
+    {
+      "cause": "Hidden scene-composite nodes 1340 and 141 were excluded even though active clipping-mask samplers referenced their render outputs.",
+      "impact": "Two missing producer inputs propagated unsupported capability through 108 following passes, hiding the disc, frame, artwork and text."
+    },
+    {
+      "cause": "An authored mediaPlaybackChanged fade subtracts each frame but clamps the wrong bound. The mapped blend-alpha script therefore becomes negative during real playback.",
+      "observedAlphaMultiply": -301.6386666666672,
+      "impact": "Negative blend weights extrapolated default artwork against the real cover, causing green/black colour patches. Fixed-time captures initially underestimated this because their media transport fixture was empty."
+    }
+  ],
+  "fixScope": "Mac opt-in hidden composition producers with dependency-only processed outputs; no screen draw for hidden masks. Mac-only script material alpha bounds [0,1]. Signed offsets, literal constants and Windows defaults retain their old contracts. No scene-ID branches or original-package edits.",
+  "evidence": "docs/scene-hidden-composition-evidence-2026-10-12",
+  "before": {
+    "passes": 351,
+    "unsupportedPasses": 110
+  },
+  "after": {
+    "passes": 366,
+    "unsupportedPasses": 0,
+    "gpuEffectFailures": 0,
+    "backendAccepted": true,
+    "visualHealth": true,
+    "probeIndependence": {
+      "repeatability": "exact-match",
+      "pass": true,
+      "comparison": "final-composite-pixels",
+      "changedPixels": 0,
+      "meanChannelDelta": 0,
+      "maxChannelDelta": 0,
+      "pngHash": "exact-match"
+    },
+    "compatibilityStatus": "bounded-degradation",
+    "unresolvedCodes": {
+      "WaterWaveMaskMissing": 1,
+      "NodeEffectFallback": 7,
+      "ParticleOperatorApproximated": 4,
+      "NodeCompositionBaseFallback": 10,
+      "ParticlePerspectiveProjectionApproximated": 2,
+      "ShakeModeUnsupported": 1,
+      "ParticleEventFollowApproximated": 63,
+      "ParticleGraphAdapterMissing": 1,
+      "SceneScriptCoreDeferred": 1,
+      "SceneScriptLayerQueryLimit": 1,
+      "TextFontFallback": 4,
+      "RenderGraphOptionalEffectIsolated": 1
+    }
+  },
+  "validation": {
+    "sceneTests": 549,
+    "macTests": 29,
+    "windowsMarkupComparisonsIdentical": 30,
+    "windowsNativeGPUExecuted": false,
+    "liveRelease": [
+      "Real 尽头 artwork restored to clean blue after the fix.",
+      "Switched from Media Player to Tokyo using the effect deck arrow keys, then returned; card and 1075 artwork appeared without a persistent black screen.",
+      "Final normal release restarted, played 1075, entered native full screen and returned; scene filled both viewports and current artwork remained clean. Playback position advanced from 21.198 to 31.63276 seconds."
+    ],
+    "pauseRelease": {
+      "track": "1075",
+      "positionSeconds": 151.1871,
+      "confirmed": true,
+      "evidence": "Two observations held the audio position at 151.1871 seconds while background and particle positions changed."
+    },
+    "previous335Regression": "Batches 119/120 are backend accepted / healthy with no effect failures and the same 19 outstanding diagnoses. The hidden-producer flag yields an identical graph for this package. Its capture transport is empty; do not count these as new audio-ring visibility certification.",
+    "uiObservation": "Earlier offscreen accessibility clicks were followed by a 205px content displacement. Restart cleared it; a clean full-screen round trip did not reproduce it. Root cause remains unconfirmed and it is not counted as a fixed render issue."
+  },
+  "remainingBoundaries": [
+    "No native 2938612768 recording exists in the supplied output directory. Package preview is a layout hint, not a matched-input Native oracle.",
+    "Media title/artist text, WEMath placement, alternate paused disc transitions, missing fonts and some particle operators remain bounded or deferred. Card layout and disc imagery are not claimed to match the preview.",
+    "Visible cover flashing setting is off. The negative-alpha fault is not attributed to local-contrast strength; live tracing identified the later alternate-cover blend.",
+    "The 96 remaining diagnoses include inactive Matrix child systems; this count is not a count of visible failed layers.",
+    "Backend/visual acceptance is not complete compatibility: capture exits 1 because bounded-degradation is retained."
+  ],
+  "build": {
+    "path": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app",
+    "architectures": [
+      "arm64",
+      "x86_64"
+    ],
+    "strictCodesignVerified": true,
+    "diagnosticUIEnabled": false,
+    "binarySha256": "20dec084a0bc7c9377cdb6f0bcf6796cca91bb6e0c73e08d406456f0a9baa5ab"
+  }
+}

@@ -41,6 +41,15 @@ test("WPE material scalar codec preserves unknown sliders and converts the witne
   assert.equal(normalizeWpeScalarValue(-12, { name: "u_Other", property: "distance" }), -12);
 });
 
+test("Mac script alpha bounds prevent runaway fades from extrapolating cover colours", () => {
+  const alpha = { name: "g_AlphaMultiply", property: "alpha" };
+  assert.equal(normalizeWpeScalarValue(-69, alpha, true), 0);
+  assert.equal(normalizeWpeScalarValue(25, alpha, true), 1);
+  assert.equal(normalizeWpeScalarValue(0.25, alpha, true), 0.25);
+  assert.equal(normalizeWpeScalarValue(-69, alpha), -69, "the default Windows/literal path keeps its existing contract");
+  assert.equal(normalizeWpeScalarValue(-12, { name: "u_Offset", property: "offset" }, true), -12);
+});
+
 test("graph render targets stay RGBA8 with no implicit colorSpace assignment", () => {
   const target = createGraphRenderTarget(320, 180);
   assert.equal(target.texture.format, THREE.RGBAFormat);

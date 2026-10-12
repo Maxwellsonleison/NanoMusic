@@ -1441,3 +1441,68 @@ test("hidden solid sampler producers keep their effect output without entering S
   assert.ok(graph.passes.indexOf(output) < graph.passes.indexOf(consumer!));
   assert.equal(graph.diagnostics.some((d) => d.code === "RenderGraphInputMissing" || d.code === "RenderGraphCycle"), false);
 });
+
+function hiddenCompositionFixture(consumerFirst = false, copyBackground = true) {
+  const virtualMask = "materials/_rt_imageLayerComposite_mask_a.tex";
+  const m = {
+    ...manifest,
+    dependencies: {
+      nodes: [
+        ...((manifest as any).dependencies.nodes),
+        { id: "mask", model: { kind: "scene-composite", source: "builtin" }, materials: [], effects: [] },
+        { id: "unused", model: { kind: "scene-composite", source: "builtin" }, materials: [], effects: [] },
+        { id: "screen", model: { kind: "solid-layer", source: "builtin" }, materials: [], effects: [{ index: 0, file: "effects/clip.json", passes: [{ index: 0, textures: [{ path: virtualMask, slot: "g_Texture1" }], combos: {}, constants: {} }] }] },
+      ],
+      materials: [
+        ...((manifest as any).dependencies.materials),
+        { path: "materials/clip.json", textures: [{ path: virtualMask, slot: "g_Texture1" }], shaders: [{ path: "shaders/clip.vert", source: "package" }, { path: "shaders/clip.frag", source: "package" }], passes: [{ index: 0, shader: "clip", textures: [{ path: virtualMask, slot: "g_Texture1" }], combos: {}, constants: {}, blendMode: "disabled" }] },
+      ],
+      effects: [{ path: "effects/clip.json", framebuffers: [], passes: [{ index: 0, material: "materials/clip.json", binds: [], compose: false }] }],
+    },
+  } as never;
+  const mask = { id: "mask", image: "models/util/composelayer.json", visible: false, size: "80 100", origin: "120 90 0", copybackground: copyBackground };
+  const screen = { id: "screen", image: "models/util/solidlayer.json", size: "320 180", effects: [{ file: "effects/clip.json", passes: [{ textures: [null, virtualMask] }] }] };
+  const scene = parseSceneIr({ general: { orthogonalprojection: { width: 320, height: 180 } }, objects: [
+    { id: "base", image: "models/base.json", size: "320 180" },
+    ...(consumerFirst ? [screen, mask] : [mask, screen]),
+    { id: "unused", image: "models/util/composelayer.json", visible: false },
+  ] }, m);
+  return { scene, m };
+}
+
+test("Mac hidden composition masks capture prior SceneColor and keep sampler output alive", () => {
+  const { scene, m } = hiddenCompositionFixture();
+  const graph = compileRenderGraph(scene, m, { hiddenCompositionProducers: true });
+  const capture = graph.passes.find(p => p.id === "pass:mask:capture")!;
+  const output = graph.passes.find(p => p.id === "pass:mask:layer-output")!;
+  const consumer = graph.passes.find(p => p.nodeId === "screen" && p.sourceShader === "clip")!;
+  const background = graph.passes.find(p => p.id === "pass:base:final")!;
+  assert.deepEqual(capture.inputs, [background.output]);
+  assert.equal(capture.constants.capture, "region");
+  assert.deepEqual(capture.constants.size, [80, 100]);
+  assert.equal(consumer.samplers[0]?.resourceId, output.output);
+  assert.ok(consumer.inputs.includes(output.output!));
+  assert.ok(graph.passes.indexOf(capture) < graph.passes.indexOf(output));
+  assert.ok(graph.passes.indexOf(output) < graph.passes.indexOf(consumer));
+  assert.equal(graph.passes.some(p => p.id === "pass:mask:final" || p.nodeId === "unused"), false);
+  assert.equal(graph.passes.some(p => !p.supported), false);
+  assert.equal(graph.diagnostics.some(d => d.code === "RenderGraphInputMissing" || d.code === "RenderGraphCycle"), false);
+});
+
+test("hidden composition compatibility is opt-in and respects transparent captures", () => {
+  const { scene, m } = hiddenCompositionFixture(false, false);
+  assert.deepEqual(compileRenderGraph(scene, m), compileRenderGraph(scene, m, { hiddenCompositionProducers: false }));
+  assert.equal(compileRenderGraph(scene, m).passes.some(p => p.nodeId === "mask"), false);
+  const graph = compileRenderGraph(scene, m, { hiddenCompositionProducers: true });
+  const capture = graph.passes.find(p => p.id === "pass:mask:capture")!;
+  assert.deepEqual(capture.inputs, []);
+  assert.deepEqual(capture.clear, [0, 0, 0, 0]);
+  assert.equal(capture.constants.copyBackground, false);
+});
+
+test("a hidden composition mask cannot capture its own consumer through SceneColor", () => {
+  const { scene, m } = hiddenCompositionFixture(true);
+  const graph = compileRenderGraph(scene, m, { hiddenCompositionProducers: true });
+  assert.ok(graph.diagnostics.some(d => d.code === "RenderGraphCycle"));
+  assert.equal(graph.passes.find(p => p.nodeId === "screen" && p.sourceShader === "clip")?.supported, false);
+});

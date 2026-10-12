@@ -18,6 +18,8 @@ import { readNativeMaterialShaderWitnesses } from "../lib/scene/sceneNativeMater
 import { isScenePackageFontPath } from "../lib/scene/sceneScriptCompatibility";
 import { SCENE_DIAGNOSTICS_ENABLED } from "../lib/scene/sceneDiagnostics";
 
+const traceNodeIds = new Set(String(import.meta.env.VITE_NANOMUSIC_SCENE_TRACE_NODES ?? "").split(",").filter(Boolean));
+
 type Props = {
   scene: PreparedSceneWallpaper;
   analysisRef: RefObject<AnalysisFrame>;
@@ -63,7 +65,7 @@ export default function StaticSceneCanvas({ scene, analysisRef, playing, continu
   const ir = useMemo(() => scene.scene ? parseSceneIr(
     scene.scene, scene.manifest, scene.particlePresets, effectiveProjectProperties,
   ) : undefined, [effectiveProjectProperties, scene.manifest, scene.particlePresets, scene.scene]);
-  const renderGraph = useMemo(() => ir ? compileRenderGraph(ir, scene.manifest, { mediaTextures: continueWhenPaused }) : undefined, [ir, scene.manifest, continueWhenPaused]);
+  const renderGraph = useMemo(() => ir ? compileRenderGraph(ir, scene.manifest, { mediaTextures: continueWhenPaused, hiddenCompositionProducers: continueWhenPaused }) : undefined, [ir, scene.manifest, continueWhenPaused]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -384,7 +386,8 @@ export default function StaticSceneCanvas({ scene, analysisRef, playing, continu
         graphFailure: runtime.graphBackendStatus()?.effectFailure,
         graphFailures: runtime.graphBackendStatus()?.effectFailures,
         graphMemory: runtime.graphBackendStatus()?.gpuMemory,
-        graphPasses: runtime.graphBackendStatus()?.passStates,
+        graphPasses: runtime.graphBackendStatus()?.passStates?.filter((pass) => !traceNodeIds.size
+          || [...traceNodeIds].some((id) => String(pass.passId).startsWith(`pass:${id}:`))),
         domComposite: {
           viewport: { width: window.innerWidth, height: window.innerHeight, devicePixelRatio: window.devicePixelRatio },
           bounds: { x: rect.x, y: rect.y, width: rect.width, height: rect.height },

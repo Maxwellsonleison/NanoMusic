@@ -582,7 +582,7 @@ function isBuiltinEffectComposeBackground(path: string | undefined) {
 }
 
 /** Compiles data only. The executor receives this graph and is the sole place that may issue draw calls. */
-export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest, options: { mediaTextures?: boolean } = {}): RenderGraphIR {
+export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest, options: { mediaTextures?: boolean; hiddenCompositionProducers?: boolean } = {}): RenderGraphIR {
   const resources = new Map<string, RenderResourceIR>();
   const passes: RenderPassIR[] = [];
   const diagnostics: SceneDiagnostic[] = [];
@@ -663,8 +663,9 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest, opt
     node.kind === "image" || node.kind === "solid-layer" || node.kind === "scene-composite" || node.kind === "particle");
   const visibleIds = new Set(drawable.filter((node) => evaluateProperty(node.visible, 0, scene.userPropertyValues)).map((node) => node.id));
   const requiredIds = new Set(visibleIds);
-  // Hidden solid layers can be authored render-to-texture producers (zero
-  // scale/alpha excludes only their screen draw). Follow exact sampler edges
+  // Hidden solid layers and Mac composition masks can be authored
+  // render-to-texture producers. Visibility excludes their screen draw,
+  // not a referenced texture output. Follow exact sampler edges
   // from active consumers; never make every invisible layer drawable.
   let addedProducer = true;
   while (addedProducer) {
@@ -675,15 +676,21 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest, opt
       const paths = dependency?.materials.flatMap((path) => materialByPath(path, manifest)?.textures.map((texture) => texture.path) ?? []) ?? [];
       for (const effect of dependency?.effects ?? []) for (const pass of effect.passes) paths.push(...pass.textures.map((texture) => texture.path));
       for (const path of paths) {
-        const resource = virtualSolidResources.get(path.toLowerCase());
-        const producer = drawable.find((candidate) => candidate.kind === "solid-layer" && resourceId(candidate.id, "base") === resource);
+        const resource = virtualSolidResources.get(path.toLowerCase())
+          ?? (options.hiddenCompositionProducers ? virtualCompositeResources.get(path.toLowerCase()) : undefined);
+        const producer = drawable.find((candidate) => (candidate.kind === "solid-layer"
+          || (options.hiddenCompositionProducers && candidate.kind === "scene-composite"))
+          && resourceId(candidate.id, "base") === resource);
         if (!producer || requiredIds.has(producer.id)) continue;
         requiredIds.add(producer.id); addedProducer = true;
       }
     }
   }
   const dependencyOnlyIds = new Set([...requiredIds].filter((id) => !visibleIds.has(id)));
-  for (const id of dependencyOnlyIds) virtualSolidResources.set(`materials/_rt_imageLayerComposite_${id}_a.tex`.toLowerCase(), resourceId(id, "layer-output"));
+  for (const id of dependencyOnlyIds) {
+    const map = drawable.find(node => node.id === id)?.kind === "scene-composite" ? virtualCompositeResources : virtualSolidResources;
+    map.set(`materials/_rt_imageLayerComposite_${id}_a.tex`.toLowerCase(), resourceId(id, "layer-output"));
+  }
   const visible = drawable.filter((node) => requiredIds.has(node.id)).sort(wallpaperLayerPaintOrder);
   let graphArea = 0;
   const bypassedOptionalEffects = 0;

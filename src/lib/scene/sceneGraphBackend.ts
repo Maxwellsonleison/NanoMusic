@@ -491,7 +491,14 @@ export function wpeScalarValueEncoding(uniform: Pick<WpeUniformBinding, "name" |
     : "literal";
 }
 
-export function normalizeWpeScalarValue(value: unknown, uniform: Pick<WpeUniformBinding, "name" | "property">): unknown {
+export function normalizeWpeScalarValue(value: unknown, uniform: Pick<WpeUniformBinding, "name" | "property">, boundScriptAlpha = false): unknown {
+  // Some authored fade scripts keep subtracting past zero. Alpha is a
+  // bounded blend weight, unlike signed offsets or HDR colour constants.
+  // The Mac host opts in only for script results; leave literal constants
+  // and the historical Windows shader contract unchanged.
+  if (boundScriptAlpha && uniform.property?.toLowerCase() === "alpha" && typeof value === "number" && Number.isFinite(value)) {
+    value = Math.min(1, Math.max(0, value));
+  }
   if (typeof value !== "number" || !Number.isFinite(value)) return value;
   return wpeScalarValueEncoding(uniform) === "legacy-center-distance" ? value / 6 : value;
 }
@@ -2063,7 +2070,8 @@ export class ResourceGraphBackend {
     );
     const preNormalizationValue = audioValue === undefined ? this.evaluateConstant<unknown>(value, fallback) : audioValue;
     return {
-      value: normalizeWpeScalarValue(preNormalizationValue, uniform),
+      value: normalizeWpeScalarValue(preNormalizationValue, uniform,
+        this.host.designSpaceLayerProjection === true && property?.kind === "script"),
       preNormalizationValue,
       source: value && typeof value === "object" && (value as { kind?: unknown }).kind === "script"
         ? "runtime-property"
