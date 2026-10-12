@@ -1,6 +1,7 @@
 import { appendParticleTrail, PARTICLE_TRAIL_SEGMENTS, writeParticleTrailRow, type ParticleTrailSample } from "./sceneParticleTrail.ts";
 import { SceneVideoSurface } from "./sceneVideoSurface.ts";
 import * as THREE from "three";
+import { ImprovedNoise } from "three/examples/jsm/math/ImprovedNoise.js";
 import { getMacVisualPolicy, startVisualAnimation, visualPixelRatio, observeVisualPixelRatio } from "../macVisualPolicy.ts";
 import type { AudioNodeIR, BuiltinEffectIR, GroupNodeIR, ImageNodeIR, LightNodeIR, ParticleNodeIR, ParticlePresetIR, PuppetAnimationLayerIR, RuntimeProperty, SceneCameraParallaxIR, SceneCameraShakeIR, SceneCompositeNodeIR, SceneIR, SceneDiagnostic, SceneParticleEnvironmentIR, SolidLayerNodeIR } from "./sceneIr.ts";
 import { evaluateIrisOffset, evaluateProperty, evaluateSceneCameraShake, evaluateSceneParticleEnvironment, evaluateScrollUv, evaluateSpriteSequenceFrame, isBuiltinEffectEnabled, partitionLocalShakeEffects, segmentOrderedLayerEffects, wallpaperLayerHitOrder, wallpaperLayerPaintOrder } from "./sceneIr.ts";
@@ -442,6 +443,8 @@ type RuntimeParticleNode = {
   operatorTurbulencePhases: Float32Array<ArrayBuffer>;
   baseSizes: Float32Array<ArrayBuffer>;
   rotations: Float32Array<ArrayBuffer>;
+  tilts: Float32Array<ArrayBuffer>;
+  tiltVelocities: Float32Array<ArrayBuffer>;
   angularVelocities: Float32Array<ArrayBuffer>;
   alphaFrequencies: Float32Array<ArrayBuffer>;
   alphaPhases: Float32Array<ArrayBuffer>;
@@ -528,7 +531,37 @@ export function particleSpriteFrame(sequence: NonNullable<ParticleNodeIR["sequen
 }
 
 /** Bounded turbulent birth direction; the native noise kernel remains unverified. */
-export function particleTurbulentBirthVelocity(config: NonNullable<ParticlePresetIR["turbulence"]>, speed: number, phase: number): [number, number, number] {
+const particleNoise = new ImprovedNoise();
+
+export function particleRandomSize(bounds: readonly [number, number], exponent: number, unitRandom: number) {
+  return bounds[0] + (bounds[1] - bounds[0]) * Math.pow(THREE.MathUtils.clamp(unitRandom, 0, 1), Math.max(0.01, exponent));
+}
+
+export function particleOrientationBasis(orientation?: ParticlePresetIR["orientation"], worldToLocal?: THREE.Matrix4) {
+  const axis = new THREE.Vector3(...(orientation?.axis ?? [0, 1, 0]));
+  if (axis.lengthSq() < 1e-9) axis.set(0, 1, 0);
+  axis.normalize();
+  let right = new THREE.Vector3(1, 0, 0), up = new THREE.Vector3(0, 1, 0), forward = new THREE.Vector3(0, 0, 1);
+  if (orientation?.mode === "upright") {
+    up = axis;
+    right.crossVectors(up, forward);
+    if (right.lengthSq() < 1e-9) right.set(1, 0, 0);
+    right.normalize();
+    forward.crossVectors(right, up).normalize();
+  } else if (orientation?.mode === "fixed") {
+    forward = axis;
+    right.crossVectors(Math.abs(axis.y) < 0.9 ? up : new THREE.Vector3(0, 0, 1), axis).normalize();
+    up.crossVectors(forward, right).normalize();
+  }
+  if (orientation?.worldSpace && worldToLocal) {
+    right.transformDirection(worldToLocal);
+    up.transformDirection(worldToLocal);
+    forward.transformDirection(worldToLocal);
+  }
+  return { right: right.toArray() as [number, number, number], up: up.toArray() as [number, number, number], forward: forward.toArray() as [number, number, number] };
+}
+
+export function particleTurbulentBirthVelocity(config: NonNullable<ParticlePresetIR["turbulence"]>, speed: number, phase: number, position: readonly [number, number, number] = [0, 0, 0], time = 0): [number, number, number] {
   const forward = new THREE.Vector3(...(config.forward ?? [0, 1, 0]));
   if (forward.lengthSq() < 1e-9) forward.set(0, 1, 0);
   forward.normalize();
@@ -536,8 +569,12 @@ export function particleTurbulentBirthVelocity(config: NonNullable<ParticlePrese
   const right = new THREE.Vector3().crossVectors(normal, forward);
   if (right.lengthSq() < 1e-9) right.crossVectors(Math.abs(forward.z) < 0.9 ? new THREE.Vector3(0, 0, 1) : new THREE.Vector3(1, 0, 0), forward);
   right.normalize();
-  const direction = forward.multiplyScalar(1 + config.offset + Math.cos(phase) * config.scale).addScaledVector(right, Math.sin(phase) * config.scale);
-  if (direction.lengthSq() < 1e-9) return [0, 0, 0];
+  const noise = particleNoise.noise(position[0] * 0.01 + phase, position[1] * 0.01 + time * (config.timeScale ?? 0.1), position[2] * 0.01 + phase * 0.7);
+  // Scale controls angular spread, not velocity amplitude; Offset rotates
+  // the stream around its normal. This preserves the documented scale=0
+  // straight stream and lets offset=3 turn falling petals downward.
+  const angle = noise * Math.PI * config.scale + config.offset;
+  const direction = forward.multiplyScalar(Math.cos(angle)).addScaledVector(right, Math.sin(angle));
   return direction.normalize().multiplyScalar(Math.max(0, Number.isFinite(speed) ? speed : 0)).toArray() as [number, number, number];
 }
 
@@ -1009,6 +1046,9 @@ export class SceneRuntime {
   private mediaSnapshot = createSceneScriptMediaSnapshot({});
   private readonly enableParticles: boolean;
   private disposed = false;
+  // A live host can enable playback before asynchronous shader preparation.
+  // Never execute a partial graph: its atomic failures would persist forever.
+  private loadReady = false;
   private loadGeneration = 0;
   private contextLost = false;
   private readonly pointerWorld = new THREE.Vector3();
@@ -1168,6 +1208,7 @@ export class SceneRuntime {
   async load(ir: SceneIR, artifacts: Map<string, TextureArtifact>, renderGraph?: RenderGraphIR): Promise<RuntimeLoadResult> {
     if (this.disposed) throw new DOMException("SceneRuntime has been disposed.", "AbortError");
     const loadGeneration = ++this.loadGeneration;
+    this.loadReady = false;
     const assertLoadActive = () => {
       if (this.disposed || loadGeneration !== this.loadGeneration) {
         throw new DOMException("SceneRuntime load was cancelled.", "AbortError");
@@ -1528,6 +1569,7 @@ export class SceneRuntime {
         this.textures.add(mask);
         return mask;
       } catch (error) {
+        assertLoadActive();
         diagnostics.push({ code: `${effectName}MaskLoadFailed`, severity: "warning", nodeId, message: `${effectName} 遮罩 ${maskTextureId} 加载失败：${String(error)}` });
         return undefined;
       }
@@ -1587,6 +1629,7 @@ export class SceneRuntime {
         this.textures.add(texture);
         return texture;
       } catch (error) {
+        assertLoadActive();
         diagnostics.push({ code: `${effectName}TextureLoadFailed`, severity: "warning", nodeId, message: `${effectName} 纹理 ${textureId} 加载失败：${String(error)}` });
         return undefined;
       }
@@ -1624,6 +1667,7 @@ export class SceneRuntime {
         this.textures.add(texture);
         return texture;
       } catch (error) {
+        assertLoadActive();
         diagnostics.push({ code: "GenericImageLightingSamplerLoadFailed", severity: "warning", nodeId, message: `${materialName} 数据纹理 ${textureId} 加载失败；保留无光照基础材质：${String(error)}` });
         return undefined;
       }
@@ -1651,6 +1695,7 @@ export class SceneRuntime {
         }
         return { normalMap, normalMapGreen };
       } catch (error) {
+        assertLoadActive();
         diagnostics.push({ code: "GenericImageLightingSamplerLoadFailed", severity: "warning", nodeId, message: `genericimage2 normal G 通道 ${textureId} 加载失败；保留无光照基础材质：${String(error)}` });
         return undefined;
       }
@@ -1814,6 +1859,7 @@ export class SceneRuntime {
             });
           }
         } catch (error) {
+          assertLoadActive();
           diagnostics.push({ code: "TextRasterFailed", severity: "warning", nodeId: node.id, message: `文本节点 ${node.name ?? node.id} 栅格化失败：${String(error)}` });
           continue;
         }
@@ -1836,6 +1882,7 @@ export class SceneRuntime {
             loadedByUrl.set(artifact.url, texture);
             this.textures.add(texture);
           } catch (error) {
+            assertLoadActive();
             if (artifact.mediaKind === "video") {
               this.videoSurfaces.get(artifact.url)?.dispose();
               this.videoSurfaces.delete(artifact.url);
@@ -1859,14 +1906,15 @@ export class SceneRuntime {
       }
       let nodeTexture = texture;
       const textureSequence = node.sequence ?? node.puppetSequence;
+      const sourceFrame = textureSequence ? evaluateSpriteSequenceFrame(textureSequence, 0).frame : undefined;
       const sourceImage = texture.image as { width?: number; height?: number } | undefined;
       const sourceWidth = Math.max(1, sourceImage?.width ?? node.size[0]);
       const sourceHeight = Math.max(1, sourceImage?.height ?? node.size[1]);
       const autosizeUv = wpeAutosizeUvWindow(
         node.size,
-        [sourceWidth, sourceHeight],
-        [sourceWidth, sourceHeight],
-        node.modelAutosize === true,
+        [sourceFrame?.width ?? sourceWidth, sourceFrame?.height ?? sourceHeight],
+        [sourceFrame?.width ?? sourceWidth, sourceFrame?.height ?? sourceHeight],
+        node.modelAutosize === true && (!node.puppetPath || Boolean(textureSequence)),
       );
       const hasAutosizeWindow = autosizeUv.scale[0] < 1 - 1e-8 || autosizeUv.scale[1] < 1 - 1e-8;
       if (textureSequence || scrollEffects.length > 0 || hasAutosizeWindow) {
@@ -1943,6 +1991,7 @@ export class SceneRuntime {
               if (node.puppetCropOffset && (Math.abs(node.puppetCropOffset[0]) > 1e-6 || Math.abs(node.puppetCropOffset[1]) > 1e-6)) diagnostics.push({ code: "PuppetCropMetadataPreserved", severity: "warning", nodeId: node.id, message: `节点 ${node.name ?? node.id} 的 cropoffset 已保留为资产诊断元数据；渲染按 MDLS/MDLA 网格空间执行，不把编辑器裁剪元数据重复施加到顶点。` });
             }
           } catch (error) {
+            assertLoadActive();
             puppet = undefined;
             skipPuppetNode = true;
             diagnostics.push({ code: "PuppetDecodeFailed", severity: "warning", nodeId: node.id, message: `节点 ${node.name ?? node.id} 的 Puppet 解码失败；为避免显示完整 atlas，已隔离该节点：${String(error)}` });
@@ -2021,6 +2070,7 @@ export class SceneRuntime {
             waterWaveTargets.push(this.createMaskAtlas(waterWaveBindings.slice(offset, offset + 4).map(({ mask }) => mask)));
           }
         } catch (error) {
+          assertLoadActive();
           for (const target of waterWaveTargets) {
             this.renderTargets.delete(target);
             this.atlasPixels -= target.width * target.height;
@@ -2471,6 +2521,7 @@ export class SceneRuntime {
           const auxiliaryTargetCount = auxiliaryTargets.filter(Boolean).length;
           diagnostics.push({ code: "OrderedLayerEffectPipelineMapped", severity: "warning", nodeId: node.id, message: `已按原始顺序映射 ${pipelineSegments.length} 个图层动画分段，使用 ${sourceWindowTargets.length} 张不可变输入目标、${pipelineTargets.length} 张全分辨率效果目标及 ${auxiliaryTargetCount} 张半/四分之一分辨率辅助目标。` });
         } catch (error) {
+          assertLoadActive();
           effectPipelineAllocationFailed = true;
           for (const pass of colorPasses.slice(persistentPassCount)) {
             pass.geometry.dispose();
@@ -2631,6 +2682,7 @@ export class SceneRuntime {
                 loadedByUrl.set(spriteUrl, spriteTexture);
                 this.textures.add(spriteTexture);
               } catch (error) {
+                assertLoadActive();
                 if (node.fallbackShape === "skip") {
                   diagnostics.push({ code: "ParticleTextureLoadFailed", severity: "warning", nodeId: node.id, message: `粒子 Sprite ${node.textureId} 加载失败且没有可靠替代，节点已跳过：${String(error)}` });
                   skipParticle = true;
@@ -2651,6 +2703,7 @@ export class SceneRuntime {
                   loadedByUrl.set(spriteGreenUrl, spriteGreenTexture);
                   this.textures.add(spriteGreenTexture);
                 } catch (error) {
+                  assertLoadActive();
                   diagnostics.push({ code: "ParticleTextureChannelLoadFailed", severity: "warning", nodeId: node.id, message: `粒子 Sprite ${node.textureId} 的 G 通道加载失败，节点已隔离：${String(error)}` });
                   skipParticle = true;
                 }
@@ -2683,7 +2736,10 @@ export class SceneRuntime {
               diagnostics.push({ code: "ParticleRefractNormalChannelsMissing", severity: "warning", nodeId: node.id, message: "折射粒子 normal 的数据通道不完整，节点已隔离。" });
               continue;
             }
-            normalTexture = loadedByUrl.get(normalUrl);
+            // The same asset may be bound as both albedo and normal (wet_snow).
+            // A URL alone cannot identify its GPU transfer function.
+            const normalCacheKey = `particle-normal:${normalUrl}`;
+            normalTexture = loadedByUrl.get(normalCacheKey);
             if (!normalTexture) {
               try {
                 normalTexture = await awaitLoad(loader.loadAsync(normalUrl));
@@ -2691,9 +2747,10 @@ export class SceneRuntime {
                 normalTexture.minFilter = THREE.LinearFilter;
                 normalTexture.magFilter = THREE.LinearFilter;
                 normalTexture.generateMipmaps = false;
-                loadedByUrl.set(normalUrl, normalTexture);
+                loadedByUrl.set(normalCacheKey, normalTexture);
                 this.textures.add(normalTexture);
               } catch (error) {
+                assertLoadActive();
                 diagnostics.push({ code: "ParticleRefractNormalLoadFailed", severity: "warning", nodeId: node.id, message: `折射粒子 normal sampler ${normalTextureId} 加载失败，节点已隔离：${String(error)}` });
                 skipParticle = true;
               }
@@ -2710,6 +2767,7 @@ export class SceneRuntime {
                   this.textures.add(normalGreenTexture);
                 }
               } catch (error) {
+                assertLoadActive();
                 diagnostics.push({ code: "ParticleRefractNormalLoadFailed", severity: "warning", nodeId: node.id, message: `折射粒子 normal 的 G 通道加载失败：${String(error)}` });
                 skipParticle = true;
               }
@@ -2719,6 +2777,7 @@ export class SceneRuntime {
         if (skipParticle) continue;
         this.particleNodes.set(node.id, this.createParticleNode(node, spriteTexture, normalTexture, spriteIsAlphaMask, spriteGreenTexture, spriteIsRg, particleRefract, normalGreenTexture, normalIsRg, normalIsCompressed));
       } catch (error) {
+        assertLoadActive();
         diagnostics.push({ code: "ParticleRuntimeFailed", severity: "warning", nodeId: node.id, message: `粒子节点 ${node.name ?? node.id} 创建失败：${String(error)}` });
       }
     }
@@ -2865,6 +2924,7 @@ export class SceneRuntime {
     if (renderGraph) {
       this.graphBackend?.prepare(this.renderExecutor, renderGraph);
       await this.graphBackend?.prepareSamplers(renderGraph);
+      assertLoadActive();
     }
     this.dynamicContent = this.cameraShakeMayAnimate() || this.scriptCore.animatedBindings > 0 || this.particleNodes.size > 0 || (this.audioProvider !== undefined && this.audioIntensity > 0) || [...this.nodes.values()].some(({ source, animatedImage, puppet }) => animatedImage
       || puppet !== undefined
@@ -2875,6 +2935,8 @@ export class SceneRuntime {
       || [...this.generatedNodes.values()].some(({ source }) => source.effects.length > 0
         || [source.visible, source.position, source.scale, source.rotation, source.opacity, source.color, source.brightness]
           .some((property) => property.kind === "timeline" || (property.kind === "script" && property.timeline !== undefined)));
+    assertLoadActive();
+    this.loadReady = true;
     this.applyFrame();
     this.resize(this.width, this.height);
     // Do not resolve load while the default framebuffer still contains an
@@ -3975,6 +4037,7 @@ export class SceneRuntime {
   }
 
   render(force = false) {
+    if (this.disposed || !this.loadReady) return;
     // `setPlaying(false)` is only meaningful if *all* later paths retain the
     // already-presented composite. ResizeObserver and DEV trace readback used
     // to bypass that promise and redraw a newly-mutated, paused graph.
@@ -4276,7 +4339,9 @@ export class SceneRuntime {
 
   dispose() {
     this.disposed = true;
+    this.loadReady = false;
     this.loadGeneration += 1;
+    this.graphBackend?.cancelPreparation();
     this.stopLoop();
     this.stopMacRatioObserver?.();
     document.removeEventListener("visibilitychange", this.visibilityHandler);
@@ -4307,6 +4372,9 @@ export class SceneRuntime {
       this.sceneTargetCopyMaterial.dispose();
       this.pausedCompositeMaterial.dispose();
       this.renderer.dispose();
+      // WKWebView retains contexts beyond JS renderer disposal. Scene switches
+      // must relinquish the old Mac context after detaching its listeners.
+      if (getMacVisualPolicy()) this.renderer.forceContextLoss();
     }
   }
 
@@ -4497,7 +4565,7 @@ export class SceneRuntime {
   }
 
   private startLoop() {
-    if (!this.playing || !this.dynamicContent || document.hidden || this.frameHandle !== undefined || this.stopMacAnimation) return;
+    if (this.disposed || !this.loadReady || !this.playing || !this.dynamicContent || document.hidden || this.frameHandle !== undefined || this.stopMacAnimation) return;
     this.lastFrameTime = undefined;
     if (getMacVisualPolicy()) this.stopMacAnimation = startVisualAnimation(this.tick);
     else this.frameHandle = requestAnimationFrame(this.tick);
@@ -4539,7 +4607,7 @@ export class SceneRuntime {
 
   private readonly tick = (now: number) => {
     this.frameHandle = undefined;
-    if (!this.playing || document.hidden) return;
+    if (this.disposed || !this.loadReady || !this.playing || document.hidden) return;
     let delta = 0;
     if (this.lastFrameTime !== undefined) {
       const intervalMs = Math.max(0, now - this.lastFrameTime);
@@ -4557,6 +4625,7 @@ export class SceneRuntime {
   };
 
   private applyFrame(deltaSeconds = 0) {
+    if (this.disposed || !this.loadReady) return;
     if (this.evaluatedFrameTime !== this.elapsedSeconds) {
       this.frameDeltaSeconds = Math.max(0, deltaSeconds);
       this.evaluatedFrameTime = this.elapsedSeconds;
@@ -4917,6 +4986,13 @@ export class SceneRuntime {
       runtimeParticle.points.position.set(position[0], position[1], position[2]);
       runtimeParticle.points.scale.set(scale[0], scale[1], scale[2]);
       runtimeParticle.points.rotation.set(...wallpaperSceneEulerRadians(rotation));
+      if (runtimeParticle.source.preset.orientation?.worldSpace) {
+        runtimeParticle.points.updateWorldMatrix(true, false);
+        const basis = particleOrientationBasis(runtimeParticle.source.preset.orientation, runtimeParticle.points.matrixWorld.clone().invert());
+        for (const [name, value] of [["uOrientationRight", basis.right], ["uOrientationUp", basis.up], ["uOrientationForward", basis.forward]] as const) {
+          runtimeParticle.points.material.uniforms[name]!.value.set(...value);
+        }
+      }
     }
     if (deltaSeconds > 0) this.advanceParticleSimulation(deltaSeconds);
   }
@@ -5126,6 +5202,8 @@ export class SceneRuntime {
     const operatorTurbulencePhases = new Float32Array(count);
     const baseSizes = new Float32Array(count);
     const rotations = new Float32Array(count);
+    const tilts = new Float32Array(count * 2);
+    const tiltVelocities = new Float32Array(count * 2);
     const angularVelocities = new Float32Array(count);
     const alphaFrequencies = new Float32Array(count);
     const alphaPhases = new Float32Array(count);
@@ -5180,6 +5258,7 @@ export class SceneRuntime {
     geometry.setAttribute("particleSize", new THREE.InstancedBufferAttribute(sizes, 1));
     geometry.setAttribute("particleAlpha", new THREE.InstancedBufferAttribute(alphas, 1));
     geometry.setAttribute("particleRotation", new THREE.InstancedBufferAttribute(rotations, 1));
+    geometry.setAttribute("particleTilt", new THREE.InstancedBufferAttribute(tilts, 2));
     geometry.setAttribute("particleFrame", new THREE.InstancedBufferAttribute(frames, 1));
     geometry.setAttribute("particleStretch", new THREE.InstancedBufferAttribute(stretches, 1));
     geometry.instanceCount = 0;
@@ -5187,6 +5266,7 @@ export class SceneRuntime {
     const materialOverbright = Number.isFinite(materialOverbrightValue) ? Math.max(0, materialOverbrightValue) : 1;
     const spriteImage = spriteTexture?.image as { width?: number; height?: number } | undefined;
     const textureRatio = (spriteImage?.height ?? 1) / (source.sequence?.rows ?? 1) / ((spriteImage?.width ?? 1) / (source.sequence?.columns ?? 1));
+    const basis = particleOrientationBasis(source.preset.orientation);
     const material = new THREE.ShaderMaterial({
       uniforms: {
         uViewportScale: { value: this.height / this.designSize[1] * this.renderer.getPixelRatio() },
@@ -5202,8 +5282,11 @@ export class SceneRuntime {
         uUseNormal: { value: normalTexture ? 1 : 0 },
         uNormalMapG: { value: normalGreenTexture ?? null },
         uNormalFormat: { value: normalIsRg ? 1 : 0 },
-        uNormalYBias: { value: normalIsCompressed ? 0.965 : 1 },
+        uNormalXBias: { value: normalIsCompressed ? 0.965 : 1 },
         uTextureRatio: { value: Number.isFinite(textureRatio) && textureRatio > 0 ? textureRatio : 1 },
+        uOrientationRight: { value: new THREE.Vector3(...basis.right) },
+        uOrientationUp: { value: new THREE.Vector3(...basis.up) },
+        uOrientationForward: { value: new THREE.Vector3(...basis.forward) },
         uSceneColor: { value: null },
         uViewport: { value: new THREE.Vector2(1, 1) },
         uRefractAmount: { value: THREE.MathUtils.clamp(Number(source.material?.constants.ui_editor_properties_refract_amount ?? 0.05), -4, 4) },
@@ -5225,6 +5308,7 @@ export class SceneRuntime {
         attribute float particleSize;
         attribute float particleAlpha;
         attribute float particleRotation;
+        attribute vec2 particleTilt;
         attribute float particleFrame;
         attribute float particleStretch;
         varying vec3 vColor;
@@ -5236,6 +5320,9 @@ export class SceneRuntime {
         varying vec2 vSpriteUv;
         uniform float uViewportScale;
         uniform float uTextureRatio;
+        uniform vec3 uOrientationRight;
+        uniform vec3 uOrientationUp;
+        uniform vec3 uOrientationForward;
         uniform float uTrailMode;
         uniform float uRopeMode;
         uniform sampler2D uTrailHistory;
@@ -5244,6 +5331,14 @@ export class SceneRuntime {
           vec2 lookup = vec2(clamp(index, 0.0, uTrailHistorySize.x - 1.0) + 0.5, particleIndex + 0.5) / uTrailHistorySize;
           return texture2D(uTrailHistory, lookup).xyz;
         }
+        vec3 particleTangent(vec3 v, float cosine, float sine) {
+          vec2 c = cos(particleTilt);
+          vec2 s = sin(particleTilt);
+          v = vec3(c.y * v.x + s.y * v.z, v.y, -s.y * v.x + c.y * v.z);
+          v = vec3(v.x, c.x * v.y - s.x * v.z, s.x * v.y + c.x * v.z);
+          v.xy = mat2(cosine, sine, -sine, cosine) * v.xy;
+          return uOrientationRight * v.x + uOrientationUp * v.y + uOrientationForward * v.z;
+        }
         void main() {
           vColor = particleColor;
           vAlpha = particleAlpha;
@@ -5251,12 +5346,15 @@ export class SceneRuntime {
           vFrame = particleFrame;
           vStretch = particleStretch;
           float trailStretch = mix(1.0, max(0.05, particleStretch), uTrailMode);
-          vec2 local = position.xy;
-          local.y *= trailStretch * uTextureRatio;
           float cosine = cos(particleRotation);
           float sine = sin(particleRotation);
-          local = mat2(cosine, sine, -sine, cosine) * local;
-          vec3 world = particlePosition + vec3(local * particleSize, 0.0);
+          vec3 right = particleTangent(vec3(1.0, 0.0, 0.0), cosine, sine);
+          vec3 up = particleTangent(vec3(0.0, 1.0, 0.0), cosine, sine);
+          if (uTrailMode > 0.5) {
+            right = vec3(cosine, sine, 0.0);
+            up = vec3(-sine, cosine, 0.0);
+          }
+          vec3 world = particlePosition + (right * position.x + up * position.y * trailStretch * uTextureRatio) * particleSize;
           if (uRopeMode > 0.5) {
             float sampleIndex = uv.x * (uTrailHistorySize.x - 1.0);
             vec3 centre = trailPoint(sampleIndex);
@@ -5266,8 +5364,8 @@ export class SceneRuntime {
             world = centre + vec3(normal * position.y * particleSize, 0.0);
           }
           gl_Position = projectionMatrix * modelViewMatrix * vec4(world, 1.0);
-          vec3 screenRight = normalize((modelViewMatrix * vec4(cosine, sine, 0.0, 0.0)).xyz);
-          vec3 screenUp = normalize((modelViewMatrix * vec4(-sine, cosine, 0.0, 0.0)).xyz);
+          vec3 screenRight = normalize((modelViewMatrix * vec4(right, 0.0)).xyz);
+          vec3 screenUp = normalize((modelViewMatrix * vec4(up, 0.0)).xyz);
           vRefractionTangents = vec4(screenRight.x, screenUp.x, screenRight.y, screenUp.y);
           vSpriteUv = uv;
         }
@@ -5293,7 +5391,7 @@ export class SceneRuntime {
         uniform float uUseNormal;
         uniform sampler2D uNormalMapG;
         uniform float uNormalFormat;
-        uniform float uNormalYBias;
+        uniform float uNormalXBias;
         uniform float uRefractAmount;
         uniform vec2 uViewport;
         uniform vec2 uAtlasGrid;
@@ -5331,7 +5429,7 @@ export class SceneRuntime {
             vec2 offset = vec2(0.0);
             if (uUseNormal > 0.5) {
               vec4 normalSample = texture2D(uNormalMap, atlasUv);
-              vec2 normal = normalSample.ag * 2.0 - vec2(1.0, uNormalYBias);
+              vec2 normal = normalSample.ag * 2.0 - vec2(uNormalXBias, 1.0);
               float normalMask = normalSample.r;
               if (uNormalFormat > 0.5) {
                 normal = vec2(texture2D(uNormalMapG, atlasUv).r, normalSample.r) * 2.0 - 1.0;
@@ -5348,6 +5446,8 @@ export class SceneRuntime {
         }
       `,
       transparent: true,
+      side: THREE.DoubleSide,
+      forceSinglePass: true,
       depthTest: false,
       depthWrite: false,
     });
@@ -5381,6 +5481,8 @@ export class SceneRuntime {
       operatorTurbulencePhases,
       baseSizes,
       rotations,
+      tilts,
+      tiltVelocities,
       angularVelocities,
       alphaFrequencies,
       alphaPhases,
@@ -5442,7 +5544,7 @@ export class SceneRuntime {
     // geometry has already been uploaded.  Without these flags Three keeps
     // the t=10 VBO contents for the repeated t=0 draw, making the graph
     // capture non-deterministic even though the PRNG state was rewound.
-    for (const name of ["particlePosition", "particleColor", "particleSize", "particleAlpha", "particleRotation", "particleFrame", "particleStretch"]) {
+    for (const name of ["particlePosition", "particleColor", "particleSize", "particleAlpha", "particleRotation", "particleTilt", "particleFrame", "particleStretch"]) {
       const attribute = node.points.geometry.getAttribute(name) as THREE.BufferAttribute | undefined;
       if (attribute) attribute.needsUpdate = true;
     }
@@ -5533,6 +5635,11 @@ export class SceneRuntime {
         randomBetween(preset.emitterBox[0][1], preset.emitterBox[1][1], random),
         randomBetween(preset.emitterBox[0][2], preset.emitterBox[1][2], random),
       ] as [number, number, number];
+    for (let axis = 0; axis < 3; axis += 1) {
+      if (preset.emitterShape === "box") shapeOffset[axis] *= preset.emitterDirections[axis];
+      const sign = preset.emitterSign?.[axis] ?? 0;
+      if (sign !== 0) shapeOffset[axis] = Math.abs(shapeOffset[axis]) * Math.sign(sign);
+    }
     const emitterControlPoint = preset.emitterControlPoint >= 0
       ? this.particleControlPointTarget(node, preset.emitterControlPoint)
       : new THREE.Vector3();
@@ -5567,6 +5674,12 @@ export class SceneRuntime {
       ? randomBetween(preset.velocityTurbulence.phase[0], preset.velocityTurbulence.phase[1], random)
       : 0;
     node.rotations[index] = randomBetween(preset.rotation[0], preset.rotation[1], random);
+    for (let axis = 0; axis < 2; axis += 1) {
+      const bounds = preset.rotation3D;
+      node.tilts[index * 2 + axis] = bounds ? bounds[0][axis] === bounds[1][axis] ? bounds[0][axis] : randomBetween(bounds[0][axis], bounds[1][axis], random) : 0;
+      const velocityBounds = preset.angularVelocity3D;
+      node.tiltVelocities[index * 2 + axis] = velocityBounds ? velocityBounds[0][axis] === velocityBounds[1][axis] ? velocityBounds[0][axis] : randomBetween(velocityBounds[0][axis], velocityBounds[1][axis], random) : 0;
+    }
     node.angularVelocities[index] = randomBetween(preset.angularVelocity[0], preset.angularVelocity[1], random);
     node.alphaFrequencies[index] = preset.alphaOscillation ? randomBetween(preset.alphaOscillation.frequency[0], preset.alphaOscillation.frequency[1], random) : 0;
     node.alphaPhases[index] = random() * Math.PI * 2;
@@ -5590,9 +5703,8 @@ export class SceneRuntime {
       + (radialLength > 1e-9 ? shapeOffset[axis] / radialLength * radialSpeed : 0)
     )) as [number, number, number];
     if (preset.turbulence) {
-      const phase = randomBetween(preset.turbulence.phase?.[0] ?? 0, preset.turbulence.phase?.[1] ?? Math.PI * 2, random)
-        + this.elapsedSeconds * (preset.turbulence.timeScale ?? 0.1);
-      const birthVelocity = particleTurbulentBirthVelocity(preset.turbulence, node.turbulenceSpeeds[index], phase);
+      const phase = randomBetween(preset.turbulence.phase?.[0] ?? 0, preset.turbulence.phase?.[1] ?? Math.PI * 2, random);
+      const birthVelocity = particleTurbulentBirthVelocity(preset.turbulence, node.turbulenceSpeeds[index], phase, [emitterX, emitterY, emitterZ], this.elapsedSeconds);
       spawnVelocity = spawnVelocity.map((value, axis) => value + birthVelocity[axis]) as [number, number, number];
     }
     let spawnPosition: [number, number, number] = [emitterX, emitterY, emitterZ];
@@ -5643,7 +5755,7 @@ export class SceneRuntime {
     const sizeAttribute = node.points.geometry.getAttribute("particleSize") as THREE.BufferAttribute;
     const alphaAttribute = node.points.geometry.getAttribute("particleAlpha") as THREE.BufferAttribute;
     const stretchAttribute = node.points.geometry.getAttribute("particleStretch") as THREE.BufferAttribute;
-    node.baseSizes[index] = randomBetween(preset.size[0], preset.size[1], random) * node.source.instanceOverride.size;
+    node.baseSizes[index] = particleRandomSize(preset.size, preset.sizeExponent ?? 1, random()) * node.source.instanceOverride.size;
     node.baseAlphas[index] = randomBetween(preset.alpha[0], preset.alpha[1], random) * node.source.instanceOverride.alpha;
     sizeAttribute.array[index] = node.baseSizes[index];
     alphaAttribute.array[index] = 0;
@@ -5660,10 +5772,9 @@ export class SceneRuntime {
     for (const node of nodes) {
       const { preset } = node.source;
       if (!node.points.visible) continue;
-      let attractorTarget: THREE.Vector3 | undefined;
-      if (preset.attractor) {
-        attractorTarget = this.particleControlPointTarget(node, preset.attractor.controlPoint, preset.attractor.origin);
-      }
+      const attractors = (preset.attractors ?? (preset.attractor ? [preset.attractor] : [])).map((source) => ({
+        source, target: this.particleControlPointTarget(node, source.controlPoint, source.origin),
+      }));
       const vortexTarget = preset.vortex
         ? this.particleControlPointTarget(node, preset.vortex.controlPoint, preset.vortex.offset)
         : undefined;
@@ -5734,12 +5845,12 @@ export class SceneRuntime {
         const age = node.ages[index];
         const lifetime = node.lifetimes[index];
         const dragFactor = Math.exp(-preset.drag * deltaSeconds);
-        if (attractorTarget && preset.attractor) {
+        for (const { source: attractor, target: attractorTarget } of attractors) {
           const velocityDelta = particleControlPointVelocityDelta(
             [node.basePositions[offset], node.basePositions[offset + 1], node.basePositions[offset + 2]],
             [attractorTarget.x, attractorTarget.y, attractorTarget.z],
-            preset.attractor.scale,
-            preset.attractor.threshold,
+            attractor.scale,
+            attractor.threshold,
             deltaSeconds,
           );
           node.velocities[offset] += velocityDelta[0];
@@ -5758,6 +5869,7 @@ export class SceneRuntime {
           node.velocities[offset + 1] += velocityDelta[1];
           node.velocities[offset + 2] += velocityDelta[2];
         }
+        const forcePosition: [number, number, number] = [node.basePositions[offset], node.basePositions[offset + 1], node.basePositions[offset + 2]];
         for (let axis = 0; axis < 3; axis += 1) {
           if (preset.velocityTurbulence) {
             node.velocities[offset + axis] += particleTurbulenceVelocityDelta(
@@ -5769,6 +5881,7 @@ export class SceneRuntime {
               preset.velocityTurbulence.mask,
               axis,
               deltaSeconds,
+              forcePosition,
             );
           }
           const acceleration = preset.gravity[axis] + environment.gravity[axis] + environment.wind[axis];
@@ -5793,7 +5906,9 @@ export class SceneRuntime {
         const sizeOscillation = preset.sizeOscillation
           ? randomWave(age, node.sizeFrequencies[index], node.sizePhases[index], preset.sizeOscillation.scale)
           : 1;
-        const sizeOverLife = preset.sizeOverLife ? Math.max(0, 1 - age / lifetime) : 1;
+        const sizeOverLife = preset.sizeChanges?.length
+          ? particleSizeChangeMultiplier(preset.sizeChanges, age, lifetime)
+          : preset.sizeChange ? particleAlphaChangeMultiplier(preset.sizeChange, age, lifetime) : preset.sizeOverLife ? Math.max(0, 1 - age / lifetime) : 1;
         sizeAttribute.array[index] = node.baseSizes[index] * sizeOscillation * sizeOverLife;
         if (preset.colorChange) {
           const multiplier = particleColorChangeMultiplier(preset.colorChange, age, lifetime);
@@ -5813,6 +5928,11 @@ export class SceneRuntime {
           // angularvelocityrandom only seeds state. It is the authored
           // angularmovement operator that permits the state to advance.
           if (preset.angularMotion) {
+            for (let axis = 0; axis < 2; axis += 1) {
+              const slot = index * 2 + axis;
+              node.tiltVelocities[slot] = integrateParticleAngularVelocity(node.tiltVelocities[slot], preset.angularMotion.force3D?.[axis] ?? 0, preset.angularMotion.drag, deltaSeconds * motionRate);
+              node.tilts[slot] += node.tiltVelocities[slot] * deltaSeconds * motionRate;
+            }
             node.angularVelocities[index] = integrateParticleAngularVelocity(
               node.angularVelocities[index],
               preset.angularMotion.force,
@@ -5832,6 +5952,7 @@ export class SceneRuntime {
       const materialOverbright = Number.isFinite(materialOverbrightValue) ? Math.max(0, materialOverbrightValue) : 1;
       node.points.material.uniforms.uBrightness.value = materialOverbright;
       (node.points.geometry.getAttribute("particlePosition") as THREE.BufferAttribute).needsUpdate = true;
+      (node.points.geometry.getAttribute("particleTilt") as THREE.BufferAttribute).needsUpdate = true;
       const colorAttribute = node.points.geometry.getAttribute("particleColor") as THREE.BufferAttribute;
       if (node.colorDirty) {
         colorAttribute.needsUpdate = true;
@@ -8355,6 +8476,10 @@ export function integrateParticleAngularVelocity(angularVelocity: number, force:
 }
 
 type ParticleAlphaChange = { startTime: number; endTime: number; startValue: number; endValue: number };
+/** Compose authored growth and shrink windows from the birth size each frame. */
+export function particleSizeChangeMultiplier(changes: readonly ParticleAlphaChange[], age: number, lifetime: number) {
+  return changes.reduce((value, change) => value * particleAlphaChangeMultiplier(change, age, lifetime), 1);
+}
 type ParticleColorChange = {
   startTime: number;
   endTime: number;
@@ -8449,14 +8574,15 @@ export function particleTurbulenceVelocityDelta(
   mask: readonly [number, number, number],
   axis: number,
   deltaSeconds: number,
+  position: readonly [number, number, number] = [0, 0, 0],
 ) {
   const dt = Math.min(0.25, Math.max(0, Number.isFinite(deltaSeconds) ? deltaSeconds : 0));
-  const frequency = Math.max(0, Number.isFinite(speed) ? speed : 0);
-  const amplitude = Math.min(200, Math.max(0, Number.isFinite(scale) ? scale * 2_000 : 0));
-  const temporalScale = Math.max(0, Number.isFinite(timeScale) ? timeScale : 1);
+  const amplitude = Math.max(0, Number.isFinite(speed) ? speed : 0);
+  const spatialScale = Number.isFinite(scale) ? scale : 0;
+  const temporalScale = Number.isFinite(timeScale) ? timeScale : 1;
   const component = Math.max(-1, Math.min(1, mask[axis] ?? 0));
   if (component === 0 || dt === 0 || amplitude === 0) return 0;
-  return Math.sin(age * frequency * temporalScale * 0.01 + phase + axis * 2.1) * amplitude * component * dt;
+  return particleNoise.noise(position[0] * spatialScale + age * temporalScale + phase, position[1] * spatialScale + axis * 31.7, position[2] * spatialScale + axis * 17.3) * amplitude * component * dt;
 }
 
 function randomWave(age: number, frequency: number, phase: number, scale: [number, number]) {

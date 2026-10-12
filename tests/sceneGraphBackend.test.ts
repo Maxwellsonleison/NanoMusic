@@ -3,7 +3,7 @@ import test from "node:test";
 
 import * as THREE from "three";
 
-import { canReadProducedResourceAtPassOrder, criticalPassCoverage, packWpeFlowSamplerPixels, packWpeRgSamplerPixels, texturesShareImageSource } from "../src/lib/scene/sceneGraphBackend.ts";
+import { ResourceGraphBackend, canReadProducedResourceAtPassOrder, criticalPassCoverage, packWpeFlowSamplerPixels, packWpeRgSamplerPixels, texturesShareImageSource } from "../src/lib/scene/sceneGraphBackend.ts";
 
 test("identity fallback never resolves a resource from the current or a future producer", () => {
   assert.equal(canReadProducedResourceAtPassOrder(3, 4), true);
@@ -77,4 +77,61 @@ test("changes an authored top-left flow vector into Three's bottom-left UV basis
     116, 0, 0, 255,   // +Y in top-left UV becomes -Y in bottom-left UV
     146, 254, 0, 255,
   ]);
+});
+
+
+test("a disposed graph cannot register a sampler whose decode finishes late", async () => {
+  const original = THREE.TextureLoader.prototype.loadAsync;
+  let finish!: (texture: THREE.Texture) => void;
+  const pending = new Promise<THREE.Texture>((resolve) => { finish = resolve; });
+  THREE.TextureLoader.prototype.loadAsync = () => pending;
+  let registered = 0;
+  const backend = new ResourceGraphBackend({
+    renderer: { getContext: () => ({ getExtension: () => null, isContextLost: () => false }) } as unknown as THREE.WebGLRenderer,
+    artifactUrl: () => "asset://late.png",
+    registerTexture: () => { registered += 1; },
+  } as ConstructorParameters<typeof ResourceGraphBackend>[0]);
+  const graph = { passes: [{ kind: "base-texture", samplers: [{ name: "g_Texture0", textureId: "late.tex" }] }] };
+  try {
+    const preparing = backend.prepareSamplers(graph as Parameters<typeof backend.prepareSamplers>[0]);
+    backend.dispose();
+    const texture = new THREE.Texture();
+    let deleted = 0;
+    texture.addEventListener("dispose", () => { deleted += 1; });
+    finish(texture);
+    await preparing;
+    assert.equal(registered, 0);
+    assert.equal(deleted, 1);
+  } finally {
+    THREE.TextureLoader.prototype.loadAsync = original;
+    backend.dispose();
+  }
+});
+
+test("a cancelled graph cannot register a sampler whose decode finishes late", async () => {
+  const original = THREE.TextureLoader.prototype.loadAsync;
+  let finish!: (texture: THREE.Texture) => void;
+  const pending = new Promise<THREE.Texture>((resolve) => { finish = resolve; });
+  THREE.TextureLoader.prototype.loadAsync = () => pending;
+  let registered = 0;
+  const backend = new ResourceGraphBackend({
+    renderer: { getContext: () => ({ getExtension: () => null, isContextLost: () => false }) } as unknown as THREE.WebGLRenderer,
+    artifactUrl: () => "asset://late.png",
+    registerTexture: () => { registered += 1; },
+  } as ConstructorParameters<typeof ResourceGraphBackend>[0]);
+  const graph = { passes: [{ kind: "base-texture", samplers: [{ name: "g_Texture0", textureId: "late.tex" }] }] };
+  try {
+    const preparing = backend.prepareSamplers(graph as Parameters<typeof backend.prepareSamplers>[0]);
+    backend.cancelPreparation();
+    const texture = new THREE.Texture();
+    let deleted = 0;
+    texture.addEventListener("dispose", () => { deleted += 1; });
+    finish(texture);
+    await preparing;
+    assert.equal(registered, 0);
+    assert.equal(deleted, 1);
+  } finally {
+    THREE.TextureLoader.prototype.loadAsync = original;
+    backend.dispose();
+  }
 });

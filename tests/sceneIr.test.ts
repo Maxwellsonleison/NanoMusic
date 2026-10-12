@@ -1628,7 +1628,7 @@ test("maps bounded advanced particle operators and a BoxRandom emitter", () => {
   assert.deepEqual(node.preset.sizeOscillation, { frequency: [10, 25], scale: [0.75, 1.25] });
   assert.deepEqual(node.preset.rotation, [-1, 1]);
   assert.deepEqual(node.preset.angularVelocity, [-2, 2]);
-  assert.deepEqual(node.preset.turbulence, { speed: [35, 100], scale: 0.5, offset: 3, phase: [0, Math.PI * 2], timeScale: 0.1, forward: [0, 1, 0], normal: [0, 0, 1] });
+  assert.deepEqual(node.preset.turbulence, { speed: [35, 100], scale: 0.5, offset: 3, phase: [0, 0.1], timeScale: 0.1, forward: [0, 1, 0], normal: [0, 0, 1] });
   assert.equal(node.preset.sizeOverLife, true);
   assert.equal(node.preset.fadeOutTime, 0.9);
   assert.deepEqual(node.preset.controlPoints, [
@@ -2379,6 +2379,31 @@ test("keeps an empty-renderer particle parent as a child-system controller", () 
   assert.ok(!ir.diagnostics.some((item) => item.nodeId === "454" && item.code === "ParticleDefaultSpriteRendererMapped"));
 });
 
+test("preserves rain splash orientation, 3D angular motion, emitter half-space and size curve", () => {
+  const path = "particles/presets/splash-contract.json";
+  const ir = parseSceneIr({ objects: [{ id: 12951, particle: path }] }, manifest, {
+    [path]: {
+      emitter: [{ name: "boxrandom", directions: "2 0.6 0", sign: "0 0 1" }],
+      initializer: [
+        { name: "rotationrandom", min: "1 0 0", max: "1 0 6.283" },
+        { name: "angularvelocityrandom", min: "2 3 4", max: "2 3 4" },
+        { name: "sizerandom", min: 10, max: 25, exponent: 2 },
+      ],
+      operator: [{ name: "sizechange", starttime: 0, endtime: 0.75, startvalue: 1, endvalue: 2 }],
+      renderer: [{ name: "sprite", orientation: "upright", axis: "0 0 1", flags: 1 }],
+    },
+  });
+  const node = ir.nodes[0];
+  assert.equal(node.kind, "particle");
+  if (node.kind !== "particle") return;
+  assert.deepEqual(node.preset.orientation, { mode: "upright", axis: [0, 0, 1], worldSpace: true });
+  assert.deepEqual(node.preset.rotation3D, [[1, 0, 0], [1, 0, 6.283]]);
+  assert.deepEqual(node.preset.angularVelocity3D, [[2, 3, 4], [2, 3, 4]]);
+  assert.deepEqual(node.preset.emitterSign, [0, 0, 1]);
+  assert.equal(node.preset.sizeExponent, 2);
+  assert.deepEqual(node.preset.sizeChange, { startTime: 0, endTime: 0.75, startValue: 1, endValue: 2 });
+});
+
 test("records explicit particle module support and bounded operator semantics", () => {
   const path = "particles/presets/operator-matrix.json";
   const ir = parseSceneIr({ objects: [{ id: 446, name: "operator matrix", particle: path }] }, manifest, {
@@ -2399,7 +2424,7 @@ test("records explicit particle module support and bounded operator semantics", 
   const node = ir.nodes[0];
   assert.equal(node?.kind, "particle");
   if (node?.kind !== "particle") return;
-  assert.deepEqual(node.preset.angularMotion, { force: -1, drag: 2 });
+  assert.deepEqual(node.preset.angularMotion, { force: -1, force3D: [0, 0, -1], drag: 2 });
   assert.deepEqual(node.preset.emitterDirections, [1, 0.4, 0]);
   assert.deepEqual(node.preset.velocityTurbulence?.mask, [1, 0, 0]);
   assert.deepEqual(node.preset.vortex, {
@@ -2499,4 +2524,42 @@ test("maps bounded Scene audio layers without treating them as music analysis in
   assert.equal(node.volume, 0.75);
   assert.equal(node.startSilent, true);
   assert.equal(node.loop, false);
+});
+
+
+test("keeps repeated authored particle operators and distinguishes absent alpha from default AlphaRandom", () => {
+  const path = "particles/presets/cherry-operator-chain.json";
+  const parse = (initializer: unknown[]) => parseSceneIr({ objects: [{ id: 321, particle: path }] }, manifest, {
+    [path]: {
+      emitter: [{ name: "sphererandom" }], renderer: [{ name: "sprite" }], initializer,
+      operator: [
+        { name: "sizechange", startvalue: 0, endvalue: 1, endtime: 0.05 },
+        { name: "sizechange", starttime: 0.2 },
+        { name: "controlpointattract", scale: -600, threshold: 50 },
+        { name: "controlpointattract", scale: 500, threshold: 5000 },
+      ],
+    },
+  }).nodes[0];
+  const node = parse([{ name: "alpharandom", max: 1 }]);
+  if (node.kind !== "particle") throw new Error("particle missing");
+  assert.deepEqual(node.preset.alpha, [0.05, 1]);
+  assert.equal(node.preset.sizeChanges?.length, 2);
+  assert.deepEqual(node.preset.attractors?.map(a => a.scale), [-600, 500]);
+  assert.ok(node.preset.capability.approximatedOperators.includes("initializer:alpharandom-default-min"));
+  const opaque = parse([]);
+  if (opaque.kind !== "particle") throw new Error("particle missing");
+  assert.deepEqual(opaque.preset.alpha, [1, 1]);
+});
+
+test("an empty AlphaFade module uses a lifetime envelope while an absent module stays opaque", () => {
+  const path = "particles/presets/fade-default.json";
+  const parse = (operator: unknown[]) => parseSceneIr({ objects: [{ id: 188, particle: path }] }, manifest, {
+    [path]: { emitter: [{ name: "sphererandom" }], renderer: [{ name: "sprite" }], operator },
+  }).nodes[0];
+  const fade = parse([{ name: "alphafade" }]);
+  const opaque = parse([]);
+  if (fade.kind !== "particle" || opaque.kind !== "particle") throw new Error("particle missing");
+  assert.deepEqual([fade.preset.fadeInTime, fade.preset.fadeOutTime], [0.5, 0.5]);
+  assert.deepEqual([opaque.preset.fadeInTime, opaque.preset.fadeOutTime], [0, 1]);
+  assert.ok(fade.preset.capability.approximatedOperators.includes("alphafade-default-window"));
 });

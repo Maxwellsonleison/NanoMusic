@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import test from "node:test";
 
-import { harvestWpeCombos, processWpeShader, reconcileWpeVaryingAbi, resolveWpeComboRequirements, rewriteWpeAudioBarShapeUv, stripGlslComments, WPE_ENGINE_HEADERS, wpeActiveCodeReferencesIdentifier, wpeSamplerBindings } from "../src/lib/scene/sceneShaderProcess.ts";
+import { evaluateWpePreprocessorCondition, harvestWpeCombos, processWpeShader, reconcileWpeVaryingAbi, resolveWpeComboRequirements, rewriteWpeAudioBarShapeUv, stripGlslComments, WPE_ENGINE_HEADERS, wpeActiveCodeReferencesIdentifier, wpeSamplerBindings } from "../src/lib/scene/sceneShaderProcess.ts";
 
 const FIXTURES_ROOT = path.resolve("tests/.scene-fixtures");
 const FIXTURE_INDEX = JSON.parse(fs.readFileSync(path.join(FIXTURES_ROOT, "index.json"), "utf8")) as {
@@ -940,4 +940,35 @@ test("mul shim follows Wallpaper Engine vector-matrix transform semantics", () =
   assert.match(shim, /vec3 mul\(vec3 v, mat3 m\) \{ return m \* v; \}/);
   assert.match(shim, /vec4 mul\(vec4 v, mat4 m\) \{ return m \* v; \}/);
   assert.doesNotMatch(shim, /#define mul\(/);
+});
+
+
+test("release CSP cannot disable active samplers or varying reconciliation", () => {
+  const original = globalThis.Function;
+  globalThis.Function = (() => { throw new EvalError("CSP: unsafe-eval is forbidden"); }) as unknown as FunctionConstructor;
+  try {
+    const fragment = processWpeShader(`
+      uniform sampler2D g_Texture1;
+      varying vec2 v_TexCoord;
+      #if VERTICAL
+      void main() { gl_FragColor = texSample2D(g_Texture1, v_TexCoord); }
+      #else
+      void main() { gl_FragColor = vec4(1.0); }
+      #endif
+    `, { stage: "fragment", combos: { VERTICAL: 1 } });
+    assert.equal(wpeActiveCodeReferencesIdentifier(fragment.source, "g_Texture1"), true);
+    const abi = reconcileWpeVaryingAbi(`#define VERTICAL 1
+#if VERTICAL
+out vec3 v_TexCoord;
+#endif`, fragment.source);
+    assert.equal(abi.mismatches[0]?.name, "v_TexCoord");
+    const defines = new Map([["VERTICAL", 1], ["MODE", 0], ["QUALITY", 2]]);
+    assert.equal(evaluateWpePreprocessorCondition("VERTICAL && (!MODE || QUALITY > 4)", defines), true);
+    assert.equal(evaluateWpePreprocessorCondition("defined(MODE) && defined VERTICAL && !defined(MISSING)", defines), true);
+    assert.equal(evaluateWpePreprocessorCondition("(QUALITY << 1) == 4 && (7 & 3) == 3", defines), true);
+    assert.equal(evaluateWpePreprocessorCondition("((VERTICAL))", defines), true);
+    assert.equal(evaluateWpePreprocessorCondition("(MODE)", defines), false);
+    assert.equal(evaluateWpePreprocessorCondition("VERTICAL = 0", defines), false);
+    assert.equal(evaluateWpePreprocessorCondition("unexpected()", defines), false);
+  } finally { globalThis.Function = original; }
 });

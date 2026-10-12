@@ -1,5 +1,6 @@
-//! Lossless WKWebView compatibility for AVC sample entries with stale dimensions.
-//! Only app-owned copies are patched; compressed samples, timing and transforms stay intact.
+//! Mac-only WKWebView video compatibility.
+//! Stale AVC dimensions receive a lossless header repair. Verified high-resolution
+//! AMF streams use an AVFoundation HEVC cache copy; source files stay read-only.
 use std::{
     fs::{self, File},
     io::{Read, Seek, SeekFrom, Write},
@@ -201,13 +202,19 @@ struct Patch {
     offset: u64,
     size: (u16, u16),
 }
+#[derive(Default)]
+struct Inspection {
+    patches: Vec<Patch>,
+    high_resolution_amf: bool,
+    hevc: bool,
+}
 fn sample_entry_patches(
     bytes: &[u8],
     start: usize,
     end: usize,
     base: u64,
     depth: usize,
-    patches: &mut Vec<Patch>,
+    inspection: &mut Inspection,
 ) -> Option<()> {
     if depth > 8 {
         return None;
@@ -217,7 +224,7 @@ fn sample_entry_patches(
         let (next, header, kind) = box_at(bytes, cursor, end)?;
         match &kind {
             b"moov" | b"trak" | b"mdia" | b"minf" | b"stbl" => {
-                sample_entry_patches(bytes, cursor + header, next, base, depth + 1, patches)?
+                sample_entry_patches(bytes, cursor + header, next, base, depth + 1, inspection)?
             }
             b"stsd" => {
                 let mut entry = cursor + header + 8;
@@ -228,26 +235,52 @@ fn sample_entry_patches(
                 }
                 for _ in 0..count {
                     let (entry_end, entry_header, entry_kind) = box_at(bytes, entry, next)?;
-                    if &entry_kind == b"avc1" && entry_header == 8 && entry_end >= entry + 86 {
+                    if matches!(&entry_kind, b"avc1" | b"hvc1" | b"hev1")
+                        && entry_header == 8
+                        && entry_end >= entry + 86
+                    {
                         let declared = (
                             u16::from_be_bytes(bytes[entry + 32..entry + 34].try_into().ok()?),
                             u16::from_be_bytes(bytes[entry + 34..entry + 36].try_into().ok()?),
                         );
                         let mut child = entry + 86;
                         while child < entry_end {
+                            // AVFoundation QuickTime visual entries can end
+                            // with a short zero alignment pad after `colr`.
+                            if entry_end - child < 8
+                                && bytes[child..entry_end].iter().all(|byte| *byte == 0)
+                            {
+                                break;
+                            }
                             let (child_end, child_header, child_kind) =
                                 box_at(bytes, child, entry_end)?;
-                            if &child_kind == b"avcC" {
+                            if &entry_kind == b"avc1" && &child_kind == b"avcC" {
                                 if let Some(size) =
                                     avcc_dimensions(&bytes[child + child_header..child_end])
                                 {
+                                    let name_length = usize::from(bytes[entry + 50]).min(31);
+                                    let encoder = &bytes[entry + 51..entry + 51 + name_length];
+                                    // A supplied 4K AMD AVC stream decodes intact in
+                                    // AVFoundation but corrupts its bottom half in
+                                    // WKWebView. Normalize
+                                    // this stream profile, never a scene identifier.
+                                    inspection.high_resolution_amf |= size.0 > 1920
+                                        && size.1 > 1080
+                                        && encoder.windows(8).any(|name| name == b"h264_amf");
                                     if size != declared {
-                                        patches.push(Patch {
+                                        inspection.patches.push(Patch {
                                             offset: base + entry as u64 + 32,
                                             size,
                                         });
                                     }
                                 }
+                            }
+                            if matches!(&entry_kind, b"hvc1" | b"hev1") && &child_kind == b"hvcC" {
+                                let config = &bytes[child + child_header..child_end];
+                                inspection.hevc |= config.len() >= 23
+                                    && config[0] == 1
+                                    && declared.0 > 0
+                                    && declared.1 > 0;
                             }
                             child = child_end;
                         }
@@ -264,23 +297,23 @@ fn sample_entry_patches(
     }
     Some(())
 }
-fn inspect_patches(source: &Path) -> std::io::Result<Vec<Patch>> {
+fn inspect_media(source: &Path) -> std::io::Result<Inspection> {
     let mut file = File::open(source)?;
     let length = file.metadata()?.len();
     let mut cursor = 0;
-    let mut patches = Vec::new();
+    let mut inspection = Inspection::default();
     let mut boxes = 0;
     while cursor + 8 <= length {
         boxes += 1;
         if boxes > 10000 {
-            return Ok(Vec::new());
+            return Ok(Inspection::default());
         }
         file.seek(SeekFrom::Start(cursor))?;
         let mut header = [0u8; 8];
         file.read_exact(&mut header)?;
         let n = u32::from_be_bytes(header[..4].try_into().unwrap());
         if cursor == 0 && &header[4..] != b"ftyp" {
-            return Ok(Vec::new());
+            return Ok(Inspection::default());
         }
         let header_size = if n == 1 { 16 } else { 8 };
         let size = if n == 1 {
@@ -293,11 +326,11 @@ fn inspect_patches(source: &Path) -> std::io::Result<Vec<Patch>> {
             n as u64
         };
         if size < header_size || size > length - cursor {
-            return Ok(Vec::new());
+            return Ok(Inspection::default());
         }
         if &header[4..] == b"moov" {
             if size > MAX_MOOV {
-                return Ok(Vec::new());
+                return Ok(Inspection::default());
             }
             let mut bytes = vec![0; size as usize];
             file.seek(SeekFrom::Start(cursor))?;
@@ -308,19 +341,22 @@ fn inspect_patches(source: &Path) -> std::io::Result<Vec<Patch>> {
                 bytes.len(),
                 cursor,
                 0,
-                &mut patches,
+                &mut inspection,
             )
             .is_none()
             {
-                return Ok(Vec::new());
+                return Ok(Inspection::default());
             }
         }
         cursor += size;
     }
     if cursor != length {
-        return Ok(Vec::new());
+        return Ok(Inspection::default());
     }
-    Ok(patches)
+    Ok(inspection)
+}
+fn inspect_patches(source: &Path) -> std::io::Result<Vec<Patch>> {
+    Ok(inspect_media(source)?.patches)
 }
 fn hash_file(path: &Path) -> std::io::Result<blake3::Hash> {
     let mut file = File::open(path)?;
@@ -380,6 +416,50 @@ fn prepare_copy(source: &Path, cache: &Path) -> Result<PathBuf, String> {
     }
     result
 }
+fn prepare_wkwebview_copy(source: &Path, cache: &Path) -> Result<PathBuf, String> {
+    if !inspect_media(source)
+        .map_err(|e| e.to_string())?
+        .high_resolution_amf
+    {
+        return prepare_copy(source, cache);
+    }
+    let _guard = PREPARATION.lock().map_err(|e| e.to_string())?;
+    let fingerprint = hash_file(source).map_err(|e| e.to_string())?;
+    fs::create_dir_all(cache).map_err(|e| e.to_string())?;
+    let destination = cache.join(format!("wk-hevc-v1-{}.mov", fingerprint.to_hex()));
+    if destination.is_file() && inspect_media(&destination).map_err(|e| e.to_string())?.hevc {
+        return Ok(destination);
+    }
+    let temporary = destination.with_extension("part.mov");
+    let result = (|| {
+        let output = std::process::Command::new("/usr/bin/avconvert")
+            .args(["--source"])
+            .arg(source)
+            .args(["--preset", "PresetHEVCHighestQuality", "--output"])
+            .arg(&temporary)
+            .arg("--replace")
+            .output()
+            .map_err(|e| e.to_string())?;
+        if !output.status.success() {
+            return Err(format!(
+                "macOS video conversion failed: {}",
+                String::from_utf8_lossy(&output.stderr)
+            ));
+        }
+        if hash_file(source).map_err(|e| e.to_string())? != fingerprint {
+            return Err("Video changed during preparation".into());
+        }
+        if !inspect_media(&temporary).map_err(|e| e.to_string())?.hevc {
+            return Err("macOS video conversion produced an incomplete HEVC container".into());
+        }
+        fs::rename(&temporary, &destination).map_err(|e| e.to_string())?;
+        Ok(destination)
+    })();
+    if result.is_err() {
+        let _ = fs::remove_file(temporary);
+    }
+    result
+}
 #[tauri::command]
 pub async fn prepare_macos_visual_video(
     app: AppHandle,
@@ -392,7 +472,7 @@ pub async fn prepare_macos_visual_video(
         let source = project.join(entry).canonicalize().map_err(|e| e.to_string())?;
         if !source.starts_with(&project) || !source.is_file() { return Err("Video outside its project".into()); }
         let destination = if source.extension().is_some_and(|ext| ext.eq_ignore_ascii_case("mp4") || ext.eq_ignore_ascii_case("m4v")) {
-            let cache = app.path().app_cache_dir().map_err(|e| e.to_string())?.join("wallpaper-video"); prepare_copy(&source,&cache)?
+            let cache = app.path().app_cache_dir().map_err(|e| e.to_string())?.join("wallpaper-video"); prepare_wkwebview_copy(&source,&cache)?
         } else { source };
         app.asset_protocol_scope().allow_file(&destination).map_err(|e| e.to_string())?;
         Ok(destination.to_string_lossy().into_owned())
@@ -414,9 +494,12 @@ mod tests {
         b
     }
     fn movie(size: (u16, u16)) -> Vec<u8> {
+        movie_with_sps(size, SPS)
+    }
+    fn movie_with_sps(size: (u16, u16), sps: &[u8]) -> Vec<u8> {
         let mut config = vec![1, 0x4d, 0x40, 0x29, 0xff, 0xe1];
-        config.extend((SPS.len() as u16).to_be_bytes());
-        config.extend(SPS);
+        config.extend((sps.len() as u16).to_be_bytes());
+        config.extend(sps);
         config.push(0);
         let mut entry = vec![0u8; 78];
         entry[24..26].copy_from_slice(&size.0.to_be_bytes());
@@ -450,11 +533,12 @@ mod tests {
     fn sample_entries_patch_only_mismatched_avc_dimensions() {
         for (size, count) in [((2560, 1440), 1), ((1920, 1080), 0)] {
             let b = movie(size);
-            let mut patches = Vec::new();
+            let mut inspection = Inspection::default();
             assert_eq!(
-                sample_entry_patches(&b, 0, b.len(), 0, 0, &mut patches),
+                sample_entry_patches(&b, 0, b.len(), 0, 0, &mut inspection),
                 Some(())
             );
+            let patches = inspection.patches;
             assert_eq!(patches.len(), count);
             if count == 1 {
                 assert_eq!(patches[0].size, (1920, 1080));
@@ -487,9 +571,78 @@ mod tests {
     #[test]
     fn non_mp4_and_truncated_boxes_are_not_rewritten() {
         for b in [b"not a movie".as_slice(), &movie((2560, 1440))[..50]] {
-            let mut patches = Vec::new();
-            assert!(sample_entry_patches(b, 0, b.len(), 0, 0, &mut patches).is_none());
+            let mut inspection = Inspection::default();
+            assert!(sample_entry_patches(b, 0, b.len(), 0, 0, &mut inspection).is_none());
         }
+    }
+    #[test]
+    fn amf_workaround_requires_verified_high_resolution_sps_and_encoder() {
+        let sps = [
+            0x67, 0x64, 0x00, 0x34, 0xac, 0x2c, 0xa5, 0x00, 0xf0, 0x01, 0x0f, 0xb0, 0x16, 0xa0,
+            0x40, 0x40, 0x28, 0x00, 0x00, 0x1f, 0x40, 0x00, 0x0e, 0xa6, 0x07, 0x00, 0x00, 0x03,
+            0x00, 0x0e, 0x4e, 0x1c, 0x00, 0x00, 0x03, 0x01, 0xc9, 0xc3, 0x81, 0x77, 0x97, 0x05,
+        ];
+        assert_eq!(sps_dimensions(&sps), Some((3840, 2160)));
+        for (nal, encoder, expected) in [
+            (sps.as_slice(), b"Lavc60.6.100 h264_amf".as_slice(), true),
+            (SPS, b"h264_amf".as_slice(), false),
+            (sps.as_slice(), b"other AVC encoder".as_slice(), false),
+        ] {
+            let mut bytes = movie_with_sps((3840, 2160), nal);
+            let start = bytes.windows(4).position(|b| b == b"avc1").unwrap() - 4;
+            bytes[start + 50] = encoder.len() as u8;
+            bytes[start + 51..start + 51 + encoder.len()].copy_from_slice(encoder);
+            let mut inspection = Inspection::default();
+            sample_entry_patches(&bytes, 0, bytes.len(), 0, 0, &mut inspection).unwrap();
+            assert_eq!(inspection.high_resolution_amf, expected);
+            assert!(!inspection.hevc);
+        }
+    }
+    #[test]
+    fn quicktime_hevc_alignment_padding_is_valid_but_truncation_is_not() {
+        let mut config = vec![0; 23];
+        config[0] = 1;
+        let mut entry = vec![0; 78];
+        entry[24..26].copy_from_slice(&3840u16.to_be_bytes());
+        entry[26..28].copy_from_slice(&2160u16.to_be_bytes());
+        entry.extend(atom(b"hvcC", &config));
+        entry.extend([0; 4]);
+        let mut stsd = vec![0, 0, 0, 0, 0, 0, 0, 1];
+        stsd.extend(atom(b"hvc1", &entry));
+        let good = atom(b"stsd", &stsd);
+        let mut inspection = Inspection::default();
+        sample_entry_patches(&good, 0, good.len(), 0, 0, &mut inspection).unwrap();
+        assert!(inspection.hevc);
+        let mut bad = good.clone();
+        *bad.last_mut().unwrap() = 1;
+        assert!(
+            sample_entry_patches(&bad, 0, bad.len(), 0, 0, &mut Inspection::default()).is_none()
+        );
+        assert!(sample_entry_patches(
+            &good[..good.len() - 1],
+            0,
+            good.len() - 1,
+            0,
+            0,
+            &mut Inspection::default()
+        )
+        .is_none());
+    }
+    #[test]
+    #[ignore = "requires the user's read-only high-resolution AMF video"]
+    fn real_amf_movie_copy() {
+        let source =
+            PathBuf::from(std::env::var_os("NANOMUSIC_VIDEO_FIXTURE").expect("fixture path"));
+        let cache =
+            PathBuf::from(std::env::var_os("NANOMUSIC_VIDEO_TEST_CACHE").expect("test cache"));
+        let before = hash_file(&source).unwrap();
+        assert!(inspect_media(&source).unwrap().high_resolution_amf);
+        let result = prepare_wkwebview_copy(&source, &cache).unwrap();
+        assert_ne!(result, source);
+        assert!(inspect_media(&result).unwrap().hevc);
+        assert_eq!(hash_file(&source).unwrap(), before);
+        assert_eq!(prepare_wkwebview_copy(&source, &cache).unwrap(), result);
+        println!("Normalized AMF video: {}", result.display());
     }
     #[test]
     #[ignore = "requires the user's read-only video corpus"]

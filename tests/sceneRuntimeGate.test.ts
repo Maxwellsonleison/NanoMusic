@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { allocateParticleInstanceCapacities, layerWaterWaveCapacity, legacyColorPassTargetSize, legacyEffectPipelineSurface, legacySceneCompositeLutVisible, legacyShakeFlowChannels, legacyWaterFlowVector, orderedShakePassBindings, particleAudioEmissionMultiplier, particleControlPointVelocityDelta, particleInstanceCapacity, pulseMaterialPassIsIsolated, resourceGraphOwnsAuthoredEffectChain, resourceGraphOwnsPuppetEffectChain, sceneCameraProjection, shouldApplyRootShake, wallpaperSceneEulerRadians, wallpaperShakeCyclePhase, wallpaperTextPointSizePixels, waterWaveShaderSlot } from "../src/lib/scene/sceneRuntime.ts";
+import { SceneRuntime, allocateParticleInstanceCapacities, layerWaterWaveCapacity, legacyColorPassTargetSize, legacyEffectPipelineSurface, legacySceneCompositeLutVisible, legacyShakeFlowChannels, legacyWaterFlowVector, orderedShakePassBindings, particleAudioEmissionMultiplier, particleControlPointVelocityDelta, particleInstanceCapacity, pulseMaterialPassIsIsolated, resourceGraphOwnsAuthoredEffectChain, resourceGraphOwnsPuppetEffectChain, sceneCameraProjection, shouldApplyRootShake, wallpaperSceneEulerRadians, wallpaperShakeCyclePhase, wallpaperTextPointSizePixels, waterWaveShaderSlot } from "../src/lib/scene/sceneRuntime.ts";
 import { constantSceneAudioFrame, silentSceneAudioFrame } from "../src/lib/scene/sceneAudioBridge.ts";
 
 test("Wallpaper Engine text point sizes retain the engine's four design-pixels-per-point contract", () => {
@@ -189,4 +189,14 @@ test("scene camera shake translates the whole projection without changing attach
   assert.ok(Math.abs((shakenEye[1] - shakenHead[1]) - (baseEye[1] - baseHead[1])) < 1e-12);
   assert.ok(Math.abs((shakenHead[0] - baseHead[0]) - (shakenEye[0] - baseEye[0])) < 1e-12);
   assert.ok(Math.abs((shakenHead[1] - baseHead[1]) - (shakenEye[1] - baseEye[1])) < 1e-12);
+});
+
+
+test("resize and frame submission cannot execute a loading or disposed scene graph", () => {
+  for (const state of [{ disposed: false, loadReady: false }, { disposed: true, loadReady: true }]) {
+    let checked = false;
+    const runtime = { ...state, hasUsableContext: () => { checked = true; throw new Error("partial graph was executed"); } };
+    SceneRuntime.prototype.render.call(runtime as unknown as SceneRuntime, true);
+    assert.equal(checked, false);
+  }
 });

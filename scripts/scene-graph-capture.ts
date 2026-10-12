@@ -25,7 +25,7 @@ const value = (name: string) => {
 const values = (name: string) => args.flatMap((entry, index) => entry === name && args[index + 1] ? [args[index + 1]!] : []);
 const projectRoot = path.resolve(import.meta.dirname, "..");
 const requestedOutput = value("--out");
-if (!requestedOutput) throw new Error("Usage: npm run scene:graph:capture -- --out <absolute-directory> [--scene <corpus-id> | --directory <absolute-scene-directory>] [--audio-level <0..1>] [--audio-profile <flat|music> | --audio-wav <absolute-pcm16-wav>] [--pointer <normalized-x,normalized-y>] [--puppet-mode <full|atlas-only|pose-only>] [--user-property <name=value>] [--wall-clock <ISO>] [--timepoint <seconds>] [--dump-node <id>] [--dump-time <seconds>] [--timeout-ms <ms>]");
+if (!requestedOutput) throw new Error("Usage: npm run scene:graph:capture -- --out <absolute-directory> [--scene <corpus-id> | --directory <absolute-scene-directory>] [--live-startup] [--audio-level <0..1>] [--audio-profile <flat|music> | --audio-wav <absolute-pcm16-wav>] [--pointer <normalized-x,normalized-y>] [--puppet-mode <full|atlas-only|pose-only>] [--user-property <name=value>] [--wall-clock <ISO>] [--timepoint <seconds>] [--dump-node <id>] [--dump-time <seconds>] [--timeout-ms <ms>]");
 const outputRoot = path.resolve(requestedOutput);
 if (!path.isAbsolute(requestedOutput)) throw new Error("--out must be an absolute directory");
 const protectedRoot = path.resolve(projectRoot, "tests", ".scene-acceptance");
@@ -129,6 +129,7 @@ const userPropertyOverrides = parseUserPropertyAssignments(values("--user-proper
 const requestedWallClock = value("--wall-clock");
 const wallClockOverride = requestedWallClock === undefined ? undefined : parseWallClockEpoch(requestedWallClock);
 const options = {
+  liveStartup: args.includes("--live-startup"),
   timePoints: requestedTimePoints.length > 0 ? requestedTimePoints : profile?.timepoints ?? [0, 1, 5, 10],
   warmupFrames: profile?.warmupFrames ?? 0,
   warmupFramesBySceneId: Object.fromEntries(warmupFrameEntries),

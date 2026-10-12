@@ -1235,6 +1235,8 @@ export class ResourceGraphBackend {
   private lastEvents: RenderExecutionEvent[] = [];
   private readonly skippedKinds = new Set<string>();
   private readonly host: ResourceGraphBackendHost;
+  private disposed = false;
+  private preparationCancelled = false;
 
   private graphFinalMaterial(
     nodeId: string,
@@ -1620,6 +1622,7 @@ export class ResourceGraphBackend {
    * converted-asset cache, never from effect-name side channels.
    */
   async prepareSamplers(graph: RenderGraphIR): Promise<void> {
+    if (this.disposed || this.preparationCancelled) return;
     const loader = new THREE.TextureLoader();
     const paths = new Map<string, { flipY: boolean; lutTable: boolean; repeat: boolean }>();
     for (const pass of graph.passes) {
@@ -1643,6 +1646,7 @@ export class ResourceGraphBackend {
       }
     }
     await Promise.all([...paths].map(([path, options]) => this.prepareSamplerTexture(loader, path, options)));
+    if (this.disposed || this.preparationCancelled) return;
     await this.prepareWpePrograms(graph);
   }
 
@@ -1651,7 +1655,7 @@ export class ResourceGraphBackend {
     path: string,
     { flipY, lutTable, repeat }: { flipY: boolean; lutTable: boolean; repeat: boolean },
   ): Promise<void> {
-    if (this.samplerTextures.has(path.toLowerCase())) return;
+    if (this.disposed || this.preparationCancelled || this.samplerTextures.has(path.toLowerCase())) return;
     const mediaTexture = this.host.artifactTexture?.(path);
     if (mediaTexture) {
       this.samplerTextures.set(path.toLowerCase(), mediaTexture);
@@ -1664,6 +1668,7 @@ export class ResourceGraphBackend {
       const texture = artifact?.channelLayout === "rg" && artifact.channelUrl && artifact.channelGUrl
         ? await this.loadRgSamplerTexture(artifact.channelUrl, artifact.channelGUrl)
         : await loader.loadAsync(url);
+      if (this.disposed || this.preparationCancelled) { texture.dispose(); return; }
       texture.flipY = flipY;
       if (lutTable) configureWpeLutTexture(texture, this.host.renderer.capabilities.getMaxAnisotropy());
       else {
@@ -1762,6 +1767,7 @@ export class ResourceGraphBackend {
         const response = await fetch(url);
         if (!response.ok) return undefined;
         const source = await response.text();
+        if (this.disposed || this.preparationCancelled) return undefined;
         sourceCache.set(key, source);
         return source;
       } catch {
@@ -1769,9 +1775,11 @@ export class ResourceGraphBackend {
       }
     };
     for (const pass of graph.passes) {
+      if (this.disposed || this.preparationCancelled) return;
       if (!WPE_PROGRAM_KINDS.has(pass.kind) || !pass.sourceShaderPaths) continue;
       const { vertex, fragment } = pass.sourceShaderPaths;
       const [vertexSource, fragmentSource] = await Promise.all([load(vertex), load(fragment)]);
+      if (this.disposed || this.preparationCancelled) return;
       if (!vertexSource || !fragmentSource) {
         this.wpeProgramErrors.set(pass.id, `shader-source-missing:${!vertexSource ? vertex : fragment}`);
         continue;
@@ -1826,6 +1834,7 @@ export class ResourceGraphBackend {
         const path = wpeSamplerDefaultTexturePath(uniform.textureDefault);
         return path ? [this.prepareSamplerTexture(defaultLoader, path, { flipY: true, lutTable: false, repeat: true })] : [];
       }));
+      if (this.disposed || this.preparationCancelled) return;
       if (activeUniforms.some((uniform) => uniform.type === "sampler2D" && uniform.property === "framebuffer")) {
         this.wpeFramebufferSamplerPasses.add(pass.id);
       }
@@ -4381,7 +4390,16 @@ export class ResourceGraphBackend {
     return results;
   }
 
+  cancelPreparation() {
+    // Context loss must cancel asynchronous decoding even when GL teardown is
+    // skipped. Late sampler completions cannot revive a superseded scene.
+    this.preparationCancelled = true;
+  }
+
   dispose() {
+    if (this.disposed) return;
+    this.disposed = true;
+    this.cancelPreparation();
     this.clearGpuFrameQueries();
     this.passProbeTarget?.dispose();
     this.passProbeTarget = undefined;
@@ -4410,6 +4428,17 @@ export class ResourceGraphBackend {
       program.material.dispose();
     }
     this.wpeProgramsByKey.clear();
+    this.wpeProgramByPass.clear();
+    this.samplerTextures.clear();
+    this.flowSamplerTextures.clear();
+    this.layerMeshes.clear();
+    this.particlePoints.clear();
+    this.targetPool.clear();
+    this.targetsByResource.clear();
+    this.chainByResource.clear();
+    this.externalTextureByResource.clear();
+    this.pendingHistoryWrites.clear();
+    this.frameDumps.clear();
     this.quad.dispose();
   }
 }

@@ -378,6 +378,10 @@ export default function StaticSceneCanvas({ scene, analysisRef, playing, continu
       const trace = {
         cacheKey: scene.cacheKey,
         ...runtime.getTraceSnapshot(),
+        graphFailure: runtime.graphBackendStatus()?.effectFailure,
+        graphFailures: runtime.graphBackendStatus()?.effectFailures,
+        graphMemory: runtime.graphBackendStatus()?.gpuMemory,
+        graphPasses: runtime.graphBackendStatus()?.passStates,
         domComposite: {
           canvas: { opacity: style.opacity, zIndex: style.zIndex, visibility: style.visibility, display: style.display },
           host: hostStyle ? { opacity: hostStyle.opacity, zIndex: hostStyle.zIndex, visibility: hostStyle.visibility, display: hostStyle.display } : undefined,

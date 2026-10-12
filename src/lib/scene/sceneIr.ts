@@ -178,6 +178,7 @@ export type ParticlePresetIR = {
    * An explicitly empty renderer plus children is a transform/lifecycle
    * controller and must not draw the parent material. */
   rendererSource: "authored" | "engine-default" | "controller-only";
+  orientation?: { mode: "screen" | "upright" | "fixed"; axis: [number, number, number]; worldSpace: boolean };
   /** General particle-system Worldspace flag. Spawned particles retain their
    * birth transform instead of following later emitter-system movement. */
   worldSpace: boolean;
@@ -187,6 +188,7 @@ export type ParticlePresetIR = {
   maxCount: number;
   lifetime: [number, number];
   size: [number, number];
+  sizeExponent?: number;
   velocity: [[number, number, number], [number, number, number]];
   color: [[number, number, number], [number, number, number]];
   /** Authored initializer alpha. This multiplies alpha-fade at runtime. */
@@ -201,6 +203,7 @@ export type ParticlePresetIR = {
   emitterSpeed: [number, number];
   /** Axis scale of a SphereRandom emission domain (WE `directions`). */
   emitterDirections: [number, number, number];
+  emitterSign?: [number, number, number];
   emitterShape: "sphere" | "box";
   /** Bounded approximation of WPE particle module audio-processing mode 3.
    * It remaps the selected player-spectrum window into an emission-rate
@@ -213,7 +216,7 @@ export type ParticlePresetIR = {
   alphaOscillation?: { frequency: [number, number]; scale: [number, number] };
   sizeOscillation?: { frequency: [number, number]; scale: [number, number] };
   /** The angularmovement operator owns integration of angularvelocityrandom. */
-  angularMotion?: { force: number; drag: number };
+  angularMotion?: { force: number; force3D?: [number, number, number]; drag: number };
   /** Bounded approximation of the operator-level turbulence force. */
   velocityTurbulence?: { speed: [number, number]; scale: number; timeScale: number; mask: [number, number, number]; phase: [number, number] };
   /** Vortex operator around a control point. Flags follow the serialized WE
@@ -263,9 +266,14 @@ export type ParticlePresetIR = {
     limitBehavior: "repeat" | "mirror" | "clamp";
   };
   attractor?: { controlPoint: number; origin: [number, number, number]; scale: number; threshold: number };
+  attractors?: NonNullable<ParticlePresetIR["attractor"]>[];
   rotation: [number, number];
+  rotation3D?: [[number, number, number], [number, number, number]];
   angularVelocity: [number, number];
+  angularVelocity3D?: [[number, number, number], [number, number, number]];
   sizeOverLife: boolean;
+  sizeChange?: { startTime: number; endTime: number; startValue: number; endValue: number };
+  sizeChanges?: NonNullable<ParticlePresetIR["sizeChange"]>[];
   fadeInTime: number;
   fadeOutTime: number;
   prewarmSeconds: number;
@@ -1868,8 +1876,20 @@ function particlePreset(source: unknown): ParticlePresetIR | undefined {
   const oscillation = namedRecord(source.operator, "oscillateposition");
   const alphaOscillation = namedRecord(source.operator, "oscillatealpha");
   const sizeOscillation = namedRecord(source.operator, "oscillatesize");
-  const sizeChange = namedRecord(source.operator, "sizechange");
-  const attractor = namedRecord(source.operator, "controlpointattract");
+  const sizeChanges = namedRecords(source.operator, "sizechange").slice(0, 32).map((change) => ({
+    startTime: Math.min(1, Math.max(0, finite(change.starttime, 0))),
+    endTime: Math.min(1, Math.max(0, finite(change.endtime, 1))),
+    startValue: Math.min(100, Math.max(0, finite(change.startvalue, 1))),
+    endValue: Math.min(100, Math.max(0, finite(change.endvalue, 0))),
+  }));
+  const sizeChange = sizeChanges[0];
+  const attractors = namedRecords(source.operator, "controlpointattract").slice(0, 32).map((attractor) => ({
+    controlPoint: Math.min(7, Math.max(0, Math.floor(finite(attractor.controlpoint, 0)))),
+    origin: boundedVec3(attractor.origin, [0, 0, 0], 20_000),
+    scale: Math.min(20_000, Math.max(-20_000, finite(attractor.scale, 0))),
+    threshold: Math.min(20_000, Math.max(0, finite(attractor.threshold, 0))),
+  }));
+  const attractor = attractors[0];
   const controlPoints = (Array.isArray(source.controlpoint) ? source.controlpoint : [])
     .filter(isRecord)
     .slice(0, 8)
@@ -1912,6 +1932,10 @@ function particlePreset(source: unknown): ParticlePresetIR | undefined {
     ...(remappedVelocity ? ["remapvalue:velocity"] : []),
     ...(velocityTurbulence ? ["turbulence"] : []),
     ...(turbulence ? ["initializer:turbulentvelocityrandom-noise", ...(turbulence.speedmin === undefined || turbulence.speedmax === undefined ? ["initializer:turbulentvelocityrandom-default-speed"] : [])] : []),
+    ...(alpha && alpha.min === undefined ? ["initializer:alpharandom-default-min"] : []),
+    ...(alphaFade && (alphaFade.fadeintime === undefined || alphaFade.fadeouttime === undefined) ? ["alphafade-default-window"] : []),
+    ...(sizeChanges.length > 1 ? ["sizechange-chain"] : []),
+    ...(attractors.length > 1 ? ["controlpointattract-chain"] : []),
     ...(vortex ? ["vortex"] : []),
   ];
   const emitterDistance = boundedPair(emitter.distancemin, emitter.distancemax, [0, 100], 0, 20_000);
@@ -1939,6 +1963,11 @@ function particlePreset(source: unknown): ParticlePresetIR | undefined {
       maxLength: trailMaximum,
     } : { kind: "sprite" },
     rendererSource,
+    orientation: {
+      mode: renderer?.orientation === "upright" || renderer?.orientation === "fixed" ? renderer.orientation : "screen",
+      axis: boundedVec3(renderer?.axis, [0, 1, 0], 1),
+      worldSpace: (Math.max(0, Math.floor(finite(renderer?.flags, 0))) & 1) !== 0,
+    },
     // The General component serializes Worldspace as bit 0. Perspective and
     // shell/3D flags occupy separate bits and are not implied here.
     worldSpace: (Math.max(0, Math.floor(finite(source.flags, 0))) & 1) !== 0,
@@ -1947,11 +1976,12 @@ function particlePreset(source: unknown): ParticlePresetIR | undefined {
     maxCount: Math.min(2_048, Math.max(1, Math.floor(finite(source.maxcount, 256)))),
     lifetime: lifetimeRange,
     size: sizeRange,
+    sizeExponent: Math.min(20, Math.max(0.01, finite(size?.exponent, 1))),
     // Native initializes velocity at zero. Emitter radial speed and explicit
     // velocity initializers add to it independently at spawn time.
     velocity: [boundedVec3(velocityMin, [0, 0, 0], 10_000), boundedVec3(velocityMax, [0, 0, 0], 10_000)],
     color: [boundedVec3(color?.min, [255, 255, 255], 255), boundedVec3(color?.max, [255, 255, 255], 255)],
-    alpha: boundedPair(alpha?.min, alpha?.max, [1, 1], 0, 1),
+    alpha: boundedPair(alpha?.min, alpha?.max, alpha ? [0.05, 1] : [1, 1], 0, 1),
     hsvColor: hsvColor ? {
       hue: boundedPair(hsvColor.huemin, hsvColor.huemax, [0, 1], 0, 1),
       saturation: boundedPair(hsvColor.saturationmin, hsvColor.saturationmax, [1, 1], 0, 1),
@@ -1966,6 +1996,7 @@ function particlePreset(source: unknown): ParticlePresetIR | undefined {
     // commonly a 2D ellipse), while explicit negative values cannot mirror a
     // symmetric random domain and are normalized to their magnitude.
     emitterDirections: boundedVec3(emitter.directions, [1, 1, 1], 4).map((value) => Math.abs(value)) as [number, number, number],
+    emitterSign: boundedVec3(emitter.sign, [0, 0, 0], 1),
     emitterShape: boxEmitter ? "box" : "sphere",
     ...(audioMode === 3 ? {
       audioEmission: {
@@ -1995,12 +2026,13 @@ function particlePreset(source: unknown): ParticlePresetIR | undefined {
     } : undefined,
     angularMotion: angularMotion ? {
       force: boundedVec3(angularMotion.force, [0, 0, 0], Math.PI * 200)[2],
+      force3D: boundedVec3(angularMotion.force, [0, 0, 0], Math.PI * 200),
       drag: Math.min(100, Math.max(0, finite(angularMotion.drag, 0))),
     } : undefined,
     velocityTurbulence: velocityTurbulence ? {
       speed: boundedPair(velocityTurbulence.speedmin, velocityTurbulence.speedmax, [0, 0], 0, 1_000),
       scale: Math.min(10, Math.max(0, finite(velocityTurbulence.scale, 0))),
-      timeScale: Math.min(100, Math.max(0, finite(velocityTurbulence.timescale, 1))),
+      timeScale: Math.min(100, Math.max(-100, finite(velocityTurbulence.timescale, 1))),
       mask: boundedVec3(velocityTurbulence.mask, [1, 1, 1], 1),
       phase: boundedPair(velocityTurbulence.phasemin, velocityTurbulence.phasemax, [0, 0], -Math.PI * 200, Math.PI * 200),
     } : undefined,
@@ -2042,10 +2074,12 @@ function particlePreset(source: unknown): ParticlePresetIR | undefined {
       endValue: boundedVec3(colorChange.endvalue, [1, 1, 1], 4).map((value) => Math.max(0, value)) as [number, number, number],
     } : undefined,
     turbulence: turbulence ? {
-      speed: boundedPair(turbulence.speedmin, turbulence.speedmax, [0, 0], 0, 1_000),
-      scale: Math.min(100, Math.max(0, finite(turbulence.scale, 0))),
+      // Compatibility defaults from the independently implemented parser;
+      // missing values remain explicitly classified as unverified defaults.
+      speed: boundedPair(turbulence.speedmin, turbulence.speedmax, [100, 250], 0, 1_000),
+      scale: Math.min(100, Math.max(0, finite(turbulence.scale, 1))),
       offset: Math.min(100, Math.max(-100, finite(turbulence.offset, 0))),
-      phase: boundedPair(turbulence.phasemin, turbulence.phasemax, [0, Math.PI * 2], -100, 100),
+      phase: boundedPair(turbulence.phasemin, turbulence.phasemax, [0, 0.1], -100, 100),
       timeScale: Math.min(100, Math.max(-100, finite(turbulence.timescale, 0.1))),
       forward: boundedVec3(turbulence.forward, [0, 1, 0], 100),
       normal: boundedVec3(turbulence.right, [0, 0, 1], 100),
@@ -2071,12 +2105,8 @@ function particlePreset(source: unknown): ParticlePresetIR | undefined {
           ? "clamp"
           : "repeat",
     } : undefined,
-    attractor: attractor ? {
-      controlPoint: Math.min(7, Math.max(0, Math.floor(finite(attractor.controlpoint, 0)))),
-      origin: boundedVec3(attractor.origin, [0, 0, 0], 20_000),
-      scale: Math.min(20_000, Math.max(-20_000, finite(attractor.scale, 0))),
-      threshold: Math.min(20_000, Math.max(0, finite(attractor.threshold, 0))),
-    } : undefined,
+    attractor,
+    attractors: attractors.length ? attractors : undefined,
     // The editor serializes the default RotationRandom module without its
     // UI-default bounds.  Omitting the initializer means no random rotation;
     // declaring it without bounds means a full turn, not a fixed zero angle.
@@ -2086,9 +2116,16 @@ function particlePreset(source: unknown): ParticlePresetIR | undefined {
       ? [-Math.PI, Math.PI]
       : boundedPair(vec3(rotation?.min, [0, 0, 0])[2], vec3(rotation?.max, [0, 0, 0])[2], [0, 0], -Math.PI * 20, Math.PI * 20),
     angularVelocity: boundedPair(vec3(angularVelocity?.min, [0, 0, 0])[2], vec3(angularVelocity?.max, [0, 0, 0])[2], [0, 0], -Math.PI * 20, Math.PI * 20),
+    rotation3D: [
+      boundedVec3(rotation?.min, [0, 0, 0], Math.PI * 20),
+      boundedVec3(rotation?.max, rotation ? [0, 0, Math.PI * 2] : [0, 0, 0], Math.PI * 20),
+    ],
+    angularVelocity3D: [boundedVec3(angularVelocity?.min, [0, 0, 0], Math.PI * 20), boundedVec3(angularVelocity?.max, [0, 0, 0], Math.PI * 20)],
     sizeOverLife: sizeChange !== undefined,
-    fadeInTime: Math.min(10, Math.max(0, finite(alphaFade?.fadeintime, 0.1))),
-    fadeOutTime: Math.min(10, Math.max(0, finite(alphaFade?.fadeouttime, 1))),
+    sizeChange,
+    sizeChanges: sizeChanges.length ? sizeChanges : undefined,
+    fadeInTime: Math.min(10, Math.max(0, finite(alphaFade?.fadeintime, alphaFade ? 0.5 : 0))),
+    fadeOutTime: Math.min(10, Math.max(0, finite(alphaFade?.fadeouttime, alphaFade ? 0.5 : 1))),
     prewarmSeconds: Math.min(60, Math.max(0, finite(source.starttime, 0))),
     capability: {
       initializers: initializerNames.filter((name) => supportedInitializers.has(name)),

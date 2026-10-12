@@ -1,3 +1,5 @@
+import { parse, type Expression } from "acorn";
+
 /**
  * Wallpaper Engine shader preprocessing (Stage2 S2-B foundation).
  *
@@ -1918,6 +1920,65 @@ export function wpeSamplerBindings(processed: ProcessedWpeShader): WpeUniformBin
  * them inside a disabled `#if` branch. WebGL optimizes those uniforms away, so
  * requiring their textures before draw would reject a valid permutation.
  */
+/** Evaluate numeric preprocessor conditions without dynamic code execution.
+ * Release WebViews forbid Function/eval under CSP; AST nodes never execute
+ * calls, assignments, property access or package-provided JavaScript. */
+export function evaluateWpePreprocessorCondition(expression: string, defines: ReadonlyMap<string, number>): boolean {
+  const normalized = expression
+    .replace(/\bdefined\s*(?:\(\s*([A-Za-z_]\w*)\s*\)|([A-Za-z_]\w*))/g,
+      (_match, parenthesized: string | undefined, bare: string | undefined) => String(defines.has(parenthesized ?? bare!) ? 1 : 0))
+    .replace(/\b[A-Za-z_]\w*\b/g, (name) => String(defines.get(name) ?? 0));
+  if (!/^[\d\s()+*/%<>=!&|.^~?:\-]+$/.test(normalized)) return false;
+  const value = (node: Expression, depth = 0): number => {
+    if (depth > 128) throw new Error("Preprocessor expression nesting exceeded");
+    if (node.type === "Literal" && typeof node.value === "number") return node.value;
+    if (node.type === "UnaryExpression") {
+      const operand = value(node.argument, depth + 1);
+      switch (node.operator) {
+        case "!": return Number(!operand);
+        case "+": return operand;
+        case "-": return -operand;
+        case "~": return ~operand;
+      }
+    }
+    if (node.type === "BinaryExpression" || node.type === "LogicalExpression") {
+      const left = value(node.left as Expression, depth + 1);
+      // C preprocessor logical operators yield a boolean integer.
+      if (node.operator === "&&") return Number(Boolean(left) && Boolean(value(node.right, depth + 1)));
+      if (node.operator === "||") return Number(Boolean(left) || Boolean(value(node.right, depth + 1)));
+      const right = value(node.right, depth + 1);
+      switch (node.operator) {
+        case "+": return left + right;
+        case "-": return left - right;
+        case "*": return left * right;
+        case "/": return left / right;
+        case "%": return left % right;
+        case "==": case "===": return Number(left === right);
+        case "!=": case "!==": return Number(left !== right);
+        case "<": return Number(left < right);
+        case "<=": return Number(left <= right);
+        case ">": return Number(left > right);
+        case ">=": return Number(left >= right);
+        case "&": return left & right;
+        case "|": return left | right;
+        case "^": return left ^ right;
+        case "<<": return left << right;
+        case ">>": return left >> right;
+        case ">>>": return left >>> right;
+      }
+    }
+    if (node.type === "ConditionalExpression") return value(node.test, depth + 1)
+      ? value(node.consequent, depth + 1) : value(node.alternate, depth + 1);
+    throw new Error("Unsupported preprocessor expression");
+  };
+  try {
+    const program = parse(normalized, { ecmaVersion: 2022 });
+    const statement = program.body[0];
+    if (program.body.length !== 1 || statement?.type !== "ExpressionStatement") return false;
+    return Boolean(value(statement.expression));
+  } catch { return false; }
+}
+
 export function wpeActiveCodeReferencesIdentifier(source: string, identifier: string): boolean {
   const numericDefines = new Map<string, number>();
   const stack: { parentActive: boolean; active: boolean; matched: boolean }[] = [];
@@ -1925,13 +1986,7 @@ export function wpeActiveCodeReferencesIdentifier(source: string, identifier: st
   const escaped = identifier.replace(/[$()*+.?[\]^{|}]/g, "\\$&");
   const use = new RegExp(`\\b${escaped}\\b`);
   const declaration = new RegExp(`^\\s*uniform\\s+\\w+\\s+${escaped}(?:\\s*\\[[^\\]]+\\])?\\s*;`);
-  const evaluate = (expression: string) => {
-    const normalized = expression
-      .replace(/defined\s*\(\s*([A-Za-z_]\w*)\s*\)/g, (_match, name: string) => String(numericDefines.has(name) ? 1 : 0))
-      .replace(/\b[A-Za-z_]\w*\b/g, (name) => String(numericDefines.get(name) ?? 0));
-    if (!/^[\d\s()+*/%<>=!&|.\-]+$/.test(normalized)) return false;
-    try { return Boolean(Function(`"use strict"; return (${normalized});`)()); } catch { return false; }
-  };
+  const evaluate = (expression: string) => evaluateWpePreprocessorCondition(expression, numericDefines);
   for (const line of source.split("\n")) {
     const directive = /^\s*#\s*(if|ifdef|ifndef|elif|else|endif|define)\b\s*(.*)$/.exec(line);
     if (directive) {
@@ -1989,13 +2044,7 @@ function stageVaryings(source: string, qualifier: "in" | "out"): StageVarying[] 
   const declaration = new RegExp(
     "^\\s*(?:flat\\s+)?" + qualifier + "\\s+(?:highp\\s+|mediump\\s+|lowp\\s+)?(\\w+)\\s+(\\w+)(\\s*\\[[^\\]]+\\])?\\s*;\\s*$",
   );
-  const evaluate = (expression: string) => {
-    const normalized = expression
-      .replace(/defined\s*\(\s*([A-Za-z_]\w*)\s*\)/g, (_match, name: string) => String(numericDefines.has(name) ? 1 : 0))
-      .replace(/\b[A-Za-z_]\w*\b/g, (name) => String(numericDefines.get(name) ?? 0));
-    if (!/^[\d\s()+*/%<>=!&|.\-]+$/.test(normalized)) return false;
-    try { return Boolean(Function(`"use strict"; return (${normalized});`)()); } catch { return false; }
-  };
+  const evaluate = (expression: string) => evaluateWpePreprocessorCondition(expression, numericDefines);
   for (const line of source.split("\n")) {
     const directive = /^\s*#\s*(if|ifdef|ifndef|elif|else|endif|define)\b\s*(.*)$/.exec(line);
     if (directive) {

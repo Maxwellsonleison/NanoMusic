@@ -300,6 +300,8 @@ export type AcceptanceVariant = {
   puppetPlaybackMode?: PuppetPlaybackMode;
 };
 export type AcceptanceOptions = {
+  /** Exercise playback and ResizeObserver-like updates while assets prepare. */
+  liveStartup?: boolean;
   dumpPasses?: boolean;
   dumpNodeIds?: string[];
   /**
@@ -1189,10 +1191,31 @@ async function captureScene(
   canvas.width = CAPTURE_WIDTH;
   canvas.height = CAPTURE_HEIGHT;
   const runtime = sharedCaptureRuntime?.runtime
-    ?? new SceneRuntime(canvas, { enableParticles: true, renderBackend: "legacy-node-pipeline", pixelRatio: 1 });
+    ?? new SceneRuntime(canvas, { enableParticles: true, renderBackend: options?.liveStartup ? "resource-graph" : "legacy-node-pipeline", pixelRatio: 1 });
   try {
     runtime.resize(CAPTURE_WIDTH, CAPTURE_HEIGHT);
-    const loadResult = await runtime.load(ir, buildArtifacts(prepared), graph);
+    let startup: Record<string, unknown> | undefined;
+    if (options?.liveStartup) {
+      runtime.setRenderBackend("resource-graph");
+      runtime.setPlaying(true);
+    }
+    const resizeDuringLoad = options?.liveStartup
+      ? window.setInterval(() => runtime.resize(CAPTURE_WIDTH, CAPTURE_HEIGHT), 16)
+      : undefined;
+    const loadResult = await runtime.load(ir, buildArtifacts(prepared), graph)
+      .finally(() => { if (resizeDuringLoad !== undefined) window.clearInterval(resizeDuringLoad); });
+    if (options?.liveStartup) {
+      const startupStatus = runtime.graphBackendStatus();
+      startup = {
+        playbackEnabledBeforeLoad: true,
+        activeBackend: startupStatus?.activeBackend,
+        resizeIntervalMs: 16,
+        effectFailures: startupStatus?.effectFailures ?? [],
+        contextUsable: runtime.hasUsableContext(),
+        gpuMemory: startupStatus?.gpuMemory,
+      };
+      files.push(await saveArtifact(sceneId, "batch1_startup_graph.png", dataUrlToBytes(canvas.toDataURL("image/png"))));
+    }
     const appliedAudioFixture = applyAcceptanceAudioFixture(runtime, options?.audioFixture);
     runtime.setPuppetPlaybackMode(options?.puppetPlaybackMode ?? "full");
     runtime.setPointerForTest(options?.pointerFixture?.[0], options?.pointerFixture?.[1]);
@@ -1251,7 +1274,7 @@ async function captureScene(
       primaryLayerUnavailable: !loadResult.hasPrimaryLayer && loadResult.diagnostics.some(({ code }) =>
         code === "PrimaryVisualLayerMissing" || code === "PrimaryTextureArtifactMissing" || code === "PrimaryTextureLoadFailed"),
       visual: visualGate,
-      effectFailureCount: status?.effectFailures?.length ?? 0,
+      effectFailureCount: Math.max(status?.effectFailures?.length ?? 0, (startup?.effectFailures as unknown[] | undefined)?.length ?? 0),
       resourceFailureCount: availabilityFailures.length,
       unsupportedPassCount: graph.passes.filter((pass) => pass.kind === "unsupported").length,
       unimplementedKindCount: status?.unimplementedKinds?.length ?? 0,
@@ -1328,6 +1351,7 @@ async function captureScene(
       captureSceneTime: 0,
       simulationWarmupSeconds: warmupSeconds,
       temporalHistoryPrerollFrames: historyFrames,
+      liveStartup: startup,
       audioFixture: appliedAudioFixture ?? "silent",
       pointerFixture: options?.pointerFixture ?? "inactive",
       puppetPlaybackMode: runtime.puppetPlaybackModeSnapshot,
@@ -1436,7 +1460,7 @@ export async function runSceneAcceptanceCapture(
   const sharedCanvas = document.createElement("canvas");
   sharedCanvas.width = CAPTURE_WIDTH;
   sharedCanvas.height = CAPTURE_HEIGHT;
-  const sharedRuntime = new SceneRuntime(sharedCanvas, { enableParticles: true, renderBackend: "legacy-node-pipeline", pixelRatio: 1 });
+  const sharedRuntime = new SceneRuntime(sharedCanvas, { enableParticles: true, renderBackend: options?.liveStartup ? "resource-graph" : "legacy-node-pipeline", pixelRatio: 1 });
   try {
     for (const directory of directories) {
       onProgress(`开始捕获 ${directory}`);

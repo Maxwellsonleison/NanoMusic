@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { Matrix4, Vector3 } from "three";
 
-import { integrateParticleAngularVelocity, particleAlphaChangeMultiplier, particleAlphaFadeMultiplier, particleColorChangeMultiplier, particleEventFollowDelta, particleMapSequenceAroundControlPoint, particleMapSequenceBetweenControlPoints, particleRandomTrace, particleSpriteFrame, particleTurbulentBirthVelocity, particleSeedForId, particleTurbulenceVelocityDelta, particleVortexVelocityDelta, sampleSphereRandomOffset } from "../src/lib/scene/sceneRuntime.ts";
+import { particleSizeChangeMultiplier, particleRandomSize, particleOrientationBasis, integrateParticleAngularVelocity, particleAlphaChangeMultiplier, particleAlphaFadeMultiplier, particleColorChangeMultiplier, particleEventFollowDelta, particleMapSequenceAroundControlPoint, particleMapSequenceBetweenControlPoints, particleRandomTrace, particleSpriteFrame, particleTurbulentBirthVelocity, particleSeedForId, particleTurbulenceVelocityDelta, particleVortexVelocityDelta, sampleSphereRandomOffset } from "../src/lib/scene/sceneRuntime.ts";
 import { GRAPH_BACKEND_PASS_KINDS } from "../src/lib/scene/sceneGraphBackend.ts";
 
 test("particle sequence completes one cycle per lifetime regardless of TEX fps", () => {
@@ -136,4 +137,45 @@ test("turbulent initializer contributes a birth velocity along its declared forw
   assert.deepEqual(particleTurbulentBirthVelocity(config, 0, 5), [0, 0, 0]);
   const velocity = particleTurbulentBirthVelocity({ ...config, scale: 1 }, 100, 1);
   assert.ok(Math.abs(Math.hypot(...velocity) - 100) < 1e-9);
+});
+
+test("size exponent biases the distribution without changing authored limits", () => {
+  assert.equal(particleRandomSize([10, 100], 2, 0), 10);
+  assert.equal(particleRandomSize([10, 100], 2, 1), 100);
+  assert.equal(particleRandomSize([10, 100], 2, 0.5), 32.5);
+  assert.equal(particleRandomSize([10, 100], 1, 0.5), 55);
+});
+
+test("upright rain splashes occupy the authored horizontal plane", () => {
+  const basis = particleOrientationBasis({ mode: "upright", axis: [0, 0, 1], worldSpace: true });
+  assert.deepEqual(basis.right, [1, 0, 0]);
+  assert.deepEqual(basis.up, [0, 0, 1]);
+  const inverse = new Matrix4().makeRotationZ(Math.PI / 2).invert();
+  const world = particleOrientationBasis({ mode: "upright", axis: [0, 1, 0], worldSpace: true }, inverse);
+  const local = particleOrientationBasis({ mode: "upright", axis: [0, 1, 0], worldSpace: false }, inverse);
+  assert.ok(new Vector3(...world.up).distanceTo(new Vector3(1, 0, 0)) < 1e-9);
+  assert.deepEqual(local.up, [0, 1, 0]);
+});
+
+test("turbulence speed sets force amplitude while signed timescale and position vary the field", () => {
+  const force = (speed: number, timeScale = 0.2, x = 11) => particleTurbulenceVelocityDelta(1, speed, 0.13, 0.02, timeScale, [1, 1, 1], 0, 0.1, [x, 7, 5]);
+  assert.ok(Math.abs(force(20) - force(10) * 2) < 1e-9);
+  assert.notEqual(force(10), force(10, -0.2));
+  assert.notEqual(force(10), force(10, 0.2, 41));
+  const config = { speed: [100, 100] as [number, number], scale: 0, offset: Math.PI, forward: [0, 1, 0] as [number, number, number], normal: [0, 0, 1] as [number, number, number] };
+  const falling = particleTurbulentBirthVelocity(config, 100, 0);
+  assert.ok(Math.abs(falling[0]) < 1e-9 && Math.abs(falling[1] + 100) < 1e-9);
+});
+
+
+test("two size windows grow petals after birth and shrink them before death", () => {
+  const curves = [
+    { startTime: 0, endTime: 0.05, startValue: 0, endValue: 1 },
+    { startTime: 0.2, endTime: 1, startValue: 1, endValue: 0 },
+  ];
+  assert.equal(particleSizeChangeMultiplier(curves, 0, 10), 0);
+  assert.equal(particleSizeChangeMultiplier(curves, 0.25, 10), 0.5);
+  assert.equal(particleSizeChangeMultiplier(curves, 2, 10), 1);
+  assert.equal(particleSizeChangeMultiplier(curves, 6, 10), 0.5);
+  assert.equal(particleSizeChangeMultiplier(curves, 10, 10), 0);
 });
