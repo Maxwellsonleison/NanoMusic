@@ -25,7 +25,7 @@ const value = (name: string) => {
 const values = (name: string) => args.flatMap((entry, index) => entry === name && args[index + 1] ? [args[index + 1]!] : []);
 const projectRoot = path.resolve(import.meta.dirname, "..");
 const requestedOutput = value("--out");
-if (!requestedOutput) throw new Error("Usage: npm run scene:graph:capture -- --out <absolute-directory> [--scene <corpus-id> | --directory <absolute-scene-directory>] [--live-startup] [--check-probe-independence] [--media-artwork <absolute-image-path>] [--audio-level <0..1>] [--audio-profile <flat|music> | --audio-wav <absolute-pcm16-wav>] [--pointer <normalized-x,normalized-y>] [--puppet-mode <full|atlas-only|pose-only>] [--user-property <name=value>] [--wall-clock <ISO>] [--timepoint <seconds>] [--dump-node <id>] [--dump-time <seconds>] [--timeout-ms <ms>]");
+if (!requestedOutput) throw new Error("Usage: npm run scene:graph:capture -- --out <absolute-directory> [--scene <corpus-id> | --directory <absolute-scene-directory>] [--live-startup] [--check-probe-independence] [--media-artwork <absolute-image-path>] [--media-title <title>] [--media-artist <artist>] [--media-playing] [--state-preroll-frames <0..600>] [--audio-level <0..1>] [--audio-profile <flat|music> | --audio-wav <absolute-pcm16-wav>] [--pointer <normalized-x,normalized-y>] [--puppet-mode <full|atlas-only|pose-only>] [--user-property <name=value>] [--wall-clock <ISO>] [--timepoint <seconds>] [--dump-node <id>] [--dump-resource-prefix <prefix>] [--dump-time <seconds>] [--timeout-ms <ms>]");
 const outputRoot = path.resolve(requestedOutput);
 if (!path.isAbsolute(requestedOutput)) throw new Error("--out must be an absolute directory");
 const protectedRoot = path.resolve(projectRoot, "tests", ".scene-acceptance");
@@ -130,15 +130,21 @@ const requestedWallClock = value("--wall-clock");
 const wallClockOverride = requestedWallClock === undefined ? undefined : parseWallClockEpoch(requestedWallClock);
 const mediaArtworkPath = value("--media-artwork");
 if (mediaArtworkPath !== undefined && !path.isAbsolute(mediaArtworkPath)) throw new Error("--media-artwork must be an absolute path");
+const statePrerollFrames = value("--state-preroll-frames") === undefined ? 0 : Number(value("--state-preroll-frames"));
+if (!Number.isInteger(statePrerollFrames) || statePrerollFrames < 0 || statePrerollFrames > 600) throw new Error("--state-preroll-frames must be an integer in 0..600");
 const options = {
+  statePrerollFrames,
   checkProbeIndependence: args.includes("--check-probe-independence"),
   mediaArtworkPath,
+  mediaFixture: (value("--media-title") || value("--media-artist") || args.includes("--media-playing"))
+    ? { title: value("--media-title"), artist: value("--media-artist"), playing: args.includes("--media-playing") } : undefined,
   liveStartup: args.includes("--live-startup"),
   timePoints: requestedTimePoints.length > 0 ? requestedTimePoints : profile?.timepoints ?? [0, 1, 5, 10],
   warmupFrames: profile?.warmupFrames ?? 0,
   warmupFramesBySceneId: Object.fromEntries(warmupFrameEntries),
   captureFps: profile?.continuousCapture?.fps ?? 60,
-  dumpPasses: dumpNodeIds.length > 0,
+  dumpPasses: dumpNodeIds.length > 0 || values("--dump-resource-prefix").length > 0,
+  dumpResourcePrefixes: values("--dump-resource-prefix"),
   dumpNodeIds,
   dumpPassTimes: dumpPassTimes.length > 0 ? dumpPassTimes : undefined,
   audioFixture: wavSpectrum !== undefined

@@ -135,3 +135,12 @@ test("separates packaged Scene fonts from engine system-font aliases", () => {
   assert.equal(sceneTextCssFamily("systemfont_arial", "node:1"), "Arial");
   assert.equal(sceneTextCssFamily("fonts/Atami-Regular.otf", "node:1"), "NanoSceneTextnode1");
 });
+
+test("Mac declared effect vectors and particle colours remain path and dimension bounded", () => {
+  const inventory=scanSceneScriptInventory({objects:[{id:"colours",effects:[{passes:[{constantshadervalues:{"Color 2":{value:"1 1 1",script:"export function update(value){return value;}"}}}]}],instanceoverride:{colorn:{value:"1 1 1",script:"export function update(value){return value;}"}}}]});
+  const effect=inventory.bindings.find(b=>b.bindingPath.startsWith("effects"))!;
+  const particle=inventory.bindings.find(b=>b.bindingPath==="instanceoverride.colorn")!;
+  assert.equal(validateSceneScriptMutations(inventory,[{bindingId:effect.id,value:[.2,.4,.8]}]).rejected.length,1);
+  const batch=validateSceneScriptMutations(inventory,[{bindingId:effect.id,value:[.2,.4,.8]},{bindingId:effect.id,value:[1,2]},{bindingId:effect.id,value:[NaN,1,1]},{bindingId:particle.id,value:[.2,.4,.8]},{bindingId:particle.id,value:[9,1,1]}],{effectVectorLength:3,particleColors:true});
+  assert.equal(batch.accepted.length,2);assert.equal(batch.rejected.length,3);
+});

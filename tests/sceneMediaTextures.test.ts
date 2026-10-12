@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import * as THREE from "three";
-import { bindSceneMediaSamplers, sceneMediaTextureSize, isMediaThumbnailAnimation, normalizeMediaThumbnailAnimation } from "../src/lib/scene/sceneMediaTextures.ts";
+import { bindSceneMediaSamplers, sceneMediaTextureSize, isMediaThumbnailAnimation, normalizeMediaThumbnailAnimation, sceneMediaRepresentativeColor } from "../src/lib/scene/sceneMediaTextures.ts";
 import { SceneMediaTextureOwner } from "../src/lib/scene/sceneMediaTextureOwner.ts";
 import { wpeLayerMvpAtPresent, wpeLayerMvpForAccumulator } from "../src/lib/scene/sceneGraphBackend.ts";
 import { compileRenderGraph } from "../src/lib/scene/sceneRenderGraph.ts";
@@ -64,7 +64,7 @@ test("artwork commits at frame evaluation, rejects stale decodes and releases cu
     removeAttribute() { this.src = ""; }
   }
   globalThis.Image = FakeImage as never;
-  globalThis.document = { createElement: () => ({ width: 0, height: 0, getContext: () => ({ drawImage() {} }) }) } as never;
+  globalThis.document = { createElement: () => ({ width: 0, height: 0, getContext: () => ({ drawImage() {}, getImageData() { return { data: new Uint8ClampedArray([128, 64, 32, 255]) }; } }) }) } as never;
   const owner = new SceneMediaTextureOwner();
   try {
     owner.setUrl("first");
@@ -117,4 +117,18 @@ test("thumbnail adapter rejects arbitrary event code and retains unsupported val
   const raw = { script: "export function mediaThumbnailChanged(event) { fetch('https://example.test'); }", animation: { c0: [{ frame: 0, value: 1 }] } };
   assert.equal(isMediaThumbnailAnimation(raw.script), false);
   assert.equal(normalizeMediaThumbnailAnimation(raw), raw);
+});
+
+
+test("representative artwork colour ignores transparent pixels and stays bounded", () => {
+  assert.deepEqual(sceneMediaRepresentativeColor([255,0,0,255, 0,255,0,0]), [1,0,0]);
+  assert.deepEqual(sceneMediaRepresentativeColor([0,0,0,0]), [1,1,1]);
+  assert.deepEqual(sceneMediaRepresentativeColor([255,255,255,255, 0,0,0,255]), [.5,.5,.5]);
+});
+
+test("Mac material colour scripts keep declared vector dimensions while Windows retains scalar decoding", () => {
+  const raw={value:"1 0.5 0.2",script:"export function update(value){return value;}"};
+  const vector=materialConstantRuntimeProperty(raw,true)!;
+  assert.deepEqual(evaluateProperty(vector,0,{}),[1,.5,.2]);
+  assert.equal(materialConstantRuntimeProperty(raw)?.defaultValue,1);
 });

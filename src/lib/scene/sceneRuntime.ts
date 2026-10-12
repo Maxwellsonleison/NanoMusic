@@ -3,6 +3,7 @@ import { appendParticleTrail, PARTICLE_TRAIL_SEGMENTS, writeParticleTrailRow, ty
 import { SceneVideoSurface } from "./sceneVideoSurface.ts";
 import { SceneMediaTextureOwner } from "./sceneMediaTextureOwner.ts";
 import * as THREE from "three";
+import { SceneFontOwner } from "./sceneFontOwner.ts";
 import { ImprovedNoise } from "three/examples/jsm/math/ImprovedNoise.js";
 import { getMacVisualPolicy, startVisualAnimation, visualPixelRatio, observeVisualPixelRatio } from "../macVisualPolicy.ts";
 import type { AudioNodeIR, BuiltinEffectIR, GroupNodeIR, ImageNodeIR, LightNodeIR, ParticleNodeIR, ParticlePresetIR, PuppetAnimationLayerIR, RuntimeProperty, SceneCameraParallaxIR, SceneCameraShakeIR, SceneCompositeNodeIR, SceneIR, SceneDiagnostic, SceneParticleEnvironmentIR, SolidLayerNodeIR } from "./sceneIr.ts";
@@ -29,7 +30,7 @@ import { hasNativeGenericImageLightingWitness } from "./sceneNativeMaterialWitne
 import type { NativeMaterialShaderWitness } from "./sceneNativeMaterialWitness.ts";
 import { FINAL_COMPOSITE_DECODE_CACHE_KEY, injectFinalCompositeSrgbDecode, readGraphTargetRgba8, supportsGraphHalfFloat } from "./sceneColorBoundary.ts";
 import type { SceneRenderBackendId } from "./sceneGraphBackend.ts";
-import { wpeAutosizeUvWindow } from "./sceneTextureUv.ts";
+import { wpeAutosizeUvWindow, wpePuppetAtlasUvWindow } from "./sceneTextureUv.ts";
 import { sceneImageBlendKind } from "./sceneImageBlend.ts";
 import { WPE_SCENE_IMAGE_BLEND_FRAGMENT_SHADER } from "./sceneShaderProcess.ts";
 
@@ -1047,7 +1048,7 @@ export class SceneRuntime {
   private readonly lifecycle: RuntimeLifecycleEvent[] = [];
   private lifecycleStartedAt = performance.now();
   private readonly firstFramebufferContribution = new Set<string>();
-  private readonly scriptCore = new SceneScriptCoreRuntime({ clockMode: "render-synchronized" });
+  private readonly scriptCore: SceneScriptCoreRuntime;
   private mediaSnapshot = createSceneScriptMediaSnapshot({});
   private readonly enableParticles: boolean;
   private disposed = false;
@@ -1167,12 +1168,15 @@ export class SceneRuntime {
   private stopMacRatioObserver?: () => void;
   private readonly macMediaCompatibility: boolean;
   private readonly mediaTextures?: SceneMediaTextureOwner;
+  private readonly macFonts?: SceneFontOwner;
   private mediaTexturesRequested = false;
   private mediaArtworkUrl?: string;
 
   constructor(canvas: HTMLCanvasElement, options: SceneRuntimeOptions = {}) {
     this.macMediaCompatibility = options.macMediaCompatibility === true;
+    this.scriptCore = new SceneScriptCoreRuntime({ clockMode: "render-synchronized", macSceneCompatibility: this.macMediaCompatibility });
     this.mediaTextures = this.macMediaCompatibility ? new SceneMediaTextureOwner() : undefined;
+    this.macFonts = this.macMediaCompatibility ? new SceneFontOwner() : undefined;
     this.enableParticles = options.enableParticles !== false;
     this.renderBackendId = options.renderBackend ?? "resource-graph";
     this.experimentalGenericImageLightingPbr = options.experimentalGenericImageLightingPbr === true;
@@ -1435,7 +1439,7 @@ export class SceneRuntime {
     // ordinary layer properties; this gives audio/time/user-property scripts
     // one owner and prevents the GPU backend from growing a second evaluator.
     const graphMaterialScriptRegistrations = (renderGraph?.passes ?? []).flatMap((pass) => {
-      if (pass.kind !== "wpe-shader" || !pass.nodeId || !pass.constantBindingPaths) return [];
+      if ((pass.kind !== "wpe-shader" && !(this.macMediaCompatibility && pass.sourceShaderPaths)) || !pass.nodeId || !pass.constantBindingPaths) return [];
       return Object.entries(pass.constantBindingPaths).flatMap(([name, paths]) => {
         const value = pass.constants[name];
         return value && typeof value === "object" && (value as { kind?: unknown }).kind === "script"
@@ -1470,11 +1474,15 @@ export class SceneRuntime {
     ]), particleNodes.flatMap((node) => [
       this.scriptCore.register(node.id, ["visible"], node.visible),
       this.scriptCore.register(node.id, ["position", "origin"], node.position),
+      node.instanceOverride.colorProperty && !this.scriptCore.isMapped(node.instanceOverride.colorProperty) ? this.scriptCore.register(node.id, ["instanceoverride.colorn", "instanceoverride.color", "colorn"], node.instanceOverride.colorProperty) : undefined,
       node.instanceOverride.rateProperty
         ? this.scriptCore.register(node.id, ["instanceoverride.rate", "rate"], node.instanceOverride.rateProperty)
         : undefined,
     ]), graphMaterialScriptRegistrations).filter((registration) => registration !== undefined);
     const mappedScripts = scriptRegistrations.filter((registration) => registration.status === "mapped");
+    if (this.macMediaCompatibility && mappedScripts.some(registration => ir.scriptInventory.bindings.some(binding => binding.id === registration.bindingId && binding.exports.includes("mediaThumbnailChanged")))) {
+      diagnostics.push({ code: "SceneMediaPrimaryColorApproximated", severity: "warning", message: "媒体封面 primaryColor 使用每次解码一次的 16×16 透明度加权 RGB 均值；原生引擎的主色选择算法尚未验证，粒子及材质取色为近似还原。" });
+    }
     const mappedAudioScripts = mappedScripts.filter((registration) => registration.profile === "audio-host-vm");
     const mappedInputScripts = mappedScripts.filter((registration) => registration.profile === "origin-drag" || registration.profile === "input-event-vm");
     const mappedHoverScripts = mappedScripts.filter((registration) => registration.profile === "hover-scale");
@@ -1855,6 +1863,7 @@ export class SceneRuntime {
             sceneTextRasterStyle(node, 0, this.userPropertyValues),
             graphVirtualTextNodeIds.has(node.id) ? 2 : 1,
             { textBuffer: graphVirtualTextNodeIds.has(node.id) },
+            this.macFonts,
           ));
           // A graph virtual-text node is consumed as a texture by its effect
           // chain; preserve the text-buffer sampler contract instead of
@@ -1930,6 +1939,12 @@ export class SceneRuntime {
         [sourceFrame?.width ?? sourceWidth, sourceFrame?.height ?? sourceHeight],
         node.modelAutosize === true && (!node.puppetPath || Boolean(textureSequence)),
       );
+      // MDL UVs normalize the logical image, while padded TEX bytes use a
+      // larger physical surface. Puppets upload top-down, so their matching
+      // window starts at UV zero (ordinary planes use bottom-left UVs).
+      const puppetAutosizeUv = this.macMediaCompatibility && node.puppetPath && !textureSequence && node.modelAutosize
+        ? wpePuppetAtlasUvWindow(node.size, [sourceWidth, sourceHeight]) : undefined;
+      if (puppetAutosizeUv) { autosizeUv.scale = puppetAutosizeUv.scale; autosizeUv.offset = puppetAutosizeUv.offset; }
       const hasAutosizeWindow = autosizeUv.scale[0] < 1 - 1e-8 || autosizeUv.scale[1] < 1 - 1e-8;
       if (textureSequence || scrollEffects.length > 0 || hasAutosizeWindow) {
         nodeTexture = texture.clone();
@@ -2604,10 +2619,12 @@ export class SceneRuntime {
       const position = evaluateProperty(node.position, 0, this.userPropertyValues);
       const scale = evaluateProperty(node.scale, 0, this.userPropertyValues);
       const rotation = evaluateProperty(node.rotation, 0, this.userPropertyValues);
-      const anchorOffset = imageAnchorOffset(node, node.size);
+      const anchorPlacement = imageAnchorPlacement(node, node.size, this.macMediaCompatibility);
+      const anchorOffset = anchorPlacement.rootOffset;
       // Model crop offsets describe source-image/editor bounds. They are not
       // a second scene transform: applying them here shifts separately
       // attached face details away from the Puppet attachment anchor.
+      mesh.position.set(...anchorPlacement.meshOffset, 0);
       root.position.set(position[0] + anchorOffset[0], position[1] + anchorOffset[1], position[2]);
       root.scale.set(scale[0], scale[1], scale[2]);
       root.rotation.set(...wallpaperSceneEulerRadians(rotation));
@@ -3954,7 +3971,7 @@ export class SceneRuntime {
     // its owned audio provider here too; otherwise audio fixtures are reported
     // as enabled while material gates and spectra actually receive silence.
     if (this.audioProvider && this.audioIntensity > 0) this.audioFrame = this.audioProvider(delta || 1 / 60);
-    this.applyFrame(delta);
+    this.applyFrame(delta, this.macMediaCompatibility);
     this.render(true);
   }
 
@@ -4423,6 +4440,7 @@ export class SceneRuntime {
     // resources and only release our JS references.
     const contextLost = !this.hasUsableContext();
     if (!contextLost) this.clearScene();
+    else this.macFonts?.clear();
     this.finalCompositeTarget = contextLost ? undefined : (this.finalCompositeTarget?.dispose(), undefined);
     this.sceneLayerTarget = contextLost ? undefined : (this.sceneLayerTarget?.dispose(), undefined);
     this.sceneBlendScratchTarget = contextLost ? undefined : (this.sceneBlendScratchTarget?.dispose(), undefined);
@@ -4503,6 +4521,7 @@ export class SceneRuntime {
   }
 
   private clearScene() {
+    this.macFonts?.clear();
     // A desktop runtime is reused across wallpaper switches. The graph backend
     // owns per-graph materials, proxy meshes and shader programs; dropping the
     // reference without disposal leaked them on every switch and eventually
@@ -4686,9 +4705,10 @@ export class SceneRuntime {
     if (!this.stopMacAnimation) this.frameHandle = requestAnimationFrame(this.tick);
   };
 
-  private applyFrame(deltaSeconds = 0) {
+  private applyFrame(deltaSeconds = 0, absoluteTimeTick = false) {
     if (this.disposed || !this.loadReady) return;
     this.mediaTextures?.commitFrame(this.elapsedSeconds);
+    if (this.mediaTextures) this.scriptCore.setMediaThumbnailSnapshot(this.mediaTextures.snapshot());
     if (this.evaluatedFrameTime !== this.elapsedSeconds) {
       this.frameDeltaSeconds = Math.max(0, deltaSeconds);
       this.evaluatedFrameTime = this.elapsedSeconds;
@@ -4728,6 +4748,7 @@ export class SceneRuntime {
       this.frameSnapshot.audio,
       this.frameSnapshot.audioIntensity,
       this.frameSnapshot.deltaSeconds,
+      absoluteTimeTick,
     );
     for (const runtimeGroup of this.groupNodes.values()) {
       const { source } = runtimeGroup;
@@ -4820,6 +4841,7 @@ export class SceneRuntime {
             if (canvas instanceof HTMLCanvasElement) {
               drawRasterTextCanvas(node, canvas, value, sceneTextRasterStyle(node, this.elapsedSeconds, this.userPropertyValues), {
                 textBuffer: Boolean(runtimeNode.texture.userData.sceneTextBuffer),
+                fontFamily: runtimeNode.texture.userData.sceneTextFont?.family,
               });
               runtimeNode.texture.needsUpdate = true;
               runtimeNode.dynamicText.lastValue = value;
@@ -4835,6 +4857,7 @@ export class SceneRuntime {
           if (canvas instanceof HTMLCanvasElement) {
               drawRasterTextCanvas(node, canvas, value, sceneTextRasterStyle(node, this.elapsedSeconds, this.userPropertyValues), {
                 textBuffer: Boolean(runtimeNode.texture.userData.sceneTextBuffer),
+                fontFamily: runtimeNode.texture.userData.sceneTextFont?.family,
               });
             runtimeNode.texture.needsUpdate = true;
             runtimeNode.scriptText.lastValue = value;
@@ -4880,7 +4903,8 @@ export class SceneRuntime {
         "visible",
         evaluateProperty(node.visible, this.elapsedSeconds, this.userPropertyValues),
       );
-      const anchorOffset = imageAnchorOffset(node, node.size);
+      const anchorPlacement = imageAnchorPlacement(node, node.size, this.macMediaCompatibility);
+      const anchorOffset = anchorPlacement.rootOffset;
       runtimeNode.root.position.set(position[0] + anchorOffset[0] + offsetX, position[1] + anchorOffset[1] + offsetY, position[2]);
       runtimeNode.root.scale.set(scale[0] * scaleMultiplier, scale[1] * scaleMultiplier, scale[2]);
       const authoredRotation = wallpaperSceneEulerRadians(rotation);
@@ -5834,6 +5858,8 @@ export class SceneRuntime {
       );
     }
     node.spawnSequence += 1;
+    const instanceColor = node.source.instanceOverride.colorProperty
+      ? evaluateProperty(node.source.instanceOverride.colorProperty, this.elapsedSeconds, this.userPropertyValues) : node.source.instanceOverride.color;
     for (let axis = 0; axis < 3; axis += 1) {
       const velocity = spawnVelocity[axis] * node.source.instanceOverride.speed;
       node.velocities[offset + axis] = velocity;
@@ -5841,7 +5867,7 @@ export class SceneRuntime {
       node.positions[offset + axis] = node.basePositions[offset + axis];
       const colorAttribute = node.points.geometry.getAttribute("particleColor") as THREE.BufferAttribute;
       const presetColor = hsv?.[axis] ?? randomBetween(preset.color[0][axis], preset.color[1][axis], random) / 255;
-      const baseColor = presetColor * node.source.instanceOverride.color[axis];
+      const baseColor = presetColor * instanceColor[axis];
       node.baseColors[offset + axis] = baseColor;
       colorAttribute.array[offset + axis] = baseColor;
     }
@@ -6161,7 +6187,14 @@ function applyEffectScriptBindings(node: Pick<ImageNodeIR | SolidLayerNodeIR | S
   }
 }
 
-/** Convert Wallpaper Engine's bounds anchor into the centered Three mesh basis. */
+/** Mac preserves the authored anchor as the root/pivot. Scale and rotation
+ * must act on the rectangle offset too, and children inherit the authored root. */
+export function imageAnchorPlacement(node: Pick<ImageNodeIR, "alignment" | "rasterText">, size: readonly [number, number], localAnchor = false) {
+  const offset = imageAnchorOffset(node, size);
+  return localAnchor ? { rootOffset: [0, 0] as [number, number], meshOffset: offset }
+    : { rootOffset: offset, meshOffset: [0, 0] as [number, number] };
+}
+
 export function imageAnchorOffset(node: Pick<ImageNodeIR, "alignment" | "rasterText">, size: readonly [number, number]): [number, number] {
   if (node.rasterText?.anchor === "topleft") return [size[0] / 2, -size[1] / 2];
   // WPE raster text uses its horizontal/vertical alignment as the bounds
@@ -6356,6 +6389,7 @@ type SceneTextRasterLayout = {
    * its own coordinate system.
    */
   textBuffer?: boolean;
+  fontFamily?: string;
 };
 
 /** WPE textbuffer samplers consume their authored RGBA UNORM bytes directly. */
@@ -6415,6 +6449,7 @@ async function createRasterTextTexture(
   style: SceneTextRasterStyle = { color: [1, 1, 1], opacity: 1 },
   preferredDensity = 1,
   layout: SceneTextRasterLayout = {},
+  fontOwner?: SceneFontOwner,
 ) {
   if (!node.rasterText) throw new Error("缺少文本栅格描述。");
   const safeWidth = Math.max(1, Math.min(16_384, node.size[0]));
@@ -6427,14 +6462,17 @@ async function createRasterTextTexture(
   const canvas = document.createElement("canvas");
   canvas.width = width;
   canvas.height = height;
-  const family = sceneTextCssFamily(node.rasterText.fontPath, node.id);
+  let family = sceneTextCssFamily(node.rasterText.fontPath, node.id);
   const packageFont = isScenePackageFontPath(node.rasterText.fontPath);
   let fontStatus: "system" | "loaded" | "missing-artifact" | "load-failed" = packageFont ? "missing-artifact" : "system";
   if (packageFont && fontArtifact && typeof FontFace !== "undefined") {
     try {
-      const font = new FontFace(family, `url("${fontArtifact.url}")`);
-      await font.load();
-      document.fonts.add(font);
+      if (fontOwner) family = (await fontOwner.load(fontArtifact.url, family)).family;
+      else {
+        const font = new FontFace(family, `url("${fontArtifact.url}")`);
+        await font.load();
+        document.fonts.add(font);
+      }
       fontStatus = "loaded";
     } catch {
       // Canvas falls back to the local CJK/system stack, but the status is
@@ -6442,7 +6480,7 @@ async function createRasterTextTexture(
       fontStatus = "load-failed";
     }
   }
-  drawRasterTextCanvas(node, canvas, value, style, layout);
+  drawRasterTextCanvas(node, canvas, value, style, { ...layout, fontFamily: family });
   const texture = new THREE.CanvasTexture(canvas);
   // Wallpaper Engine exposes text-buffer render targets as RGBA UNORM to the
   // consuming effect shader. The canvas has already received the authored
@@ -6454,7 +6492,7 @@ async function createRasterTextTexture(
   texture.colorSpace = WPE_TEXT_BUFFER_COLOR_SPACE;
   configureWpeTextBufferSampling(texture);
   texture.name = `scene-text-${node.id}`;
-  texture.userData.sceneTextFont = { requestedPath: node.rasterText.fontPath, status: fontStatus };
+  texture.userData.sceneTextFont = { requestedPath: node.rasterText.fontPath, status: fontStatus, family };
   texture.userData.sceneTextLogicalSize = [safeWidth, safeHeight];
   texture.userData.sceneTextRasterDensity = rasterScale;
   texture.userData.sceneTextBuffer = Boolean(layout.textBuffer);
@@ -6477,7 +6515,7 @@ function drawRasterTextCanvas(
   const rasterScale = Math.min(canvas.width / safeWidth, canvas.height / safeHeight);
   const width = canvas.width;
   const height = canvas.height;
-  const family = sceneTextCssFamily(rasterText.fontPath, node.id);
+  const family = layout.fontFamily ?? sceneTextCssFamily(rasterText.fontPath, node.id);
   const fontSize = wallpaperTextPointSizePixels(rasterText.pointSize, rasterScale);
   const letterSpacing = rasterText.spacing[0] * rasterScale;
   const lineHeight = Math.max(1, fontSize * 1.2 + rasterText.spacing[1] * rasterScale);

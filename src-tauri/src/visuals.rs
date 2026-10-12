@@ -55,7 +55,7 @@ const MANIFEST_LIMIT: u64 = 1024 * 1024;
 #[cfg(not(target_os = "macos"))]
 const SCENE_MANIFEST_VERSION: u32 = 27;
 #[cfg(target_os = "macos")]
-const SCENE_MANIFEST_VERSION: u32 = 28;
+const SCENE_MANIFEST_VERSION: u32 = 29;
 
 /// Scene preparation is normally invoked from a React effect. Development
 /// StrictMode may invoke that effect twice, so two blocking tasks can prepare
@@ -1539,6 +1539,10 @@ fn repair_webview_vhea_version(source: &[u8]) -> Result<Option<Vec<u8>>, String>
 /// scene load.  The checks only reject malformed table layout and ordering;
 /// valid fonts remain byte-for-byte untouched.
 fn validate_font_for_webview(source: &[u8]) -> Result<(), String> {
+    validate_font_layout_for_webview(source, cfg!(target_os = "macos"))
+}
+
+fn validate_font_layout_for_webview(source: &[u8], byte_offset_cmap: bool) -> Result<(), String> {
     let records = sfnt_table_records(source)?;
     for record in &records {
         if record.offset % 4 != 0 {
@@ -1562,7 +1566,11 @@ fn validate_font_for_webview(source: &[u8]) -> Result<(), String> {
     for index in 0..encoding_count {
         let record = 4 + index * 8;
         let offset = u32::from_be_bytes(table[record + 4..record + 8].try_into().unwrap()) as usize;
-        if offset % 2 != 0 || offset.checked_add(2).map_or(true, |end| end > table.len()) {
+        // cmap records specify byte offsets, not aligned SFNT table offsets.
+        // Valid format-14 data can make subsequent format-4/12 offsets odd.
+        // Preserve the existing Windows preflight contract.
+        if (!byte_offset_cmap && offset % 2 != 0) || (byte_offset_cmap && offset < records_end)
+            || offset.checked_add(2).map_or(true, |end| end > table.len()) {
             return Err("cmap 子表偏移未对齐或越界".to_string());
         }
         let format = u16::from_be_bytes(table[offset..offset + 2].try_into().unwrap());
@@ -3837,6 +3845,26 @@ mod tests {
         bytes[vhea_directory + 12..vhea_directory + 16].copy_from_slice(&36u32.to_be_bytes());
         bytes[96..100].copy_from_slice(&0x0001_1000u32.to_be_bytes());
         bytes
+    }
+
+    #[test]
+    fn mac_cmap_accepts_bounded_byte_offsets_and_keeps_windows_preflight() {
+        // cmap subtables use byte offsets; format 14 can precede an odd offset.
+        let mut bytes = vec![0u8; 304];
+        bytes[0..4].copy_from_slice(&0x0001_0000u32.to_be_bytes());
+        bytes[4..6].copy_from_slice(&1u16.to_be_bytes());
+        bytes[12..16].copy_from_slice(&SFNT_CMAP.to_be_bytes());
+        bytes[20..24].copy_from_slice(&28u32.to_be_bytes());
+        bytes[24..28].copy_from_slice(&275u32.to_be_bytes());
+        bytes[30..32].copy_from_slice(&1u16.to_be_bytes());
+        bytes[36..40].copy_from_slice(&13u32.to_be_bytes());
+        bytes[43..45].copy_from_slice(&262u16.to_be_bytes());
+        assert!(validate_font_layout_for_webview(&bytes, true).is_ok());
+        assert!(validate_font_layout_for_webview(&bytes, false).is_err());
+        bytes[36..40].copy_from_slice(&274u32.to_be_bytes());
+        assert!(validate_font_layout_for_webview(&bytes, true).is_err());
+        bytes[36..40].copy_from_slice(&4u32.to_be_bytes());
+        assert!(validate_font_layout_for_webview(&bytes, true).is_err());
     }
 
     #[test]

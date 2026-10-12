@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { parseSceneIr } from "../src/lib/scene/sceneIr.ts";
-import { imageAnchorOffset } from "../src/lib/scene/sceneRuntime.ts";
+import * as THREE from "three";
+import { imageAnchorOffset, imageAnchorPlacement } from "../src/lib/scene/sceneRuntime.ts";
 
 test("preserves image-bound alignment and maps its anchor into centered mesh space", () => {
   const ir = parseSceneIr({
@@ -32,4 +33,16 @@ test("preserves image-bound alignment and maps its anchor into centered mesh spa
   assert.deepEqual(imageAnchorOffset({
     rasterText: { horizontalAlign: "right", verticalAlign: "top", anchor: "none" },
   } as never, [200, 100]), [-100, -50]);
+});
+
+
+test("Mac text anchors stay fixed under scaling and rotation and preserve the authored parent pivot", () => {
+  const node = { rasterText: { horizontalAlign:"left", verticalAlign:"top", anchor:"none" } } as never;
+  const placement = imageAnchorPlacement(node,[200,100],true);
+  const root = new THREE.Object3D(); root.position.set(1360,1360,0); root.scale.setScalar(.435); root.rotation.z=Math.PI/2;
+  const mesh = new THREE.Object3D(); mesh.position.set(...placement.meshOffset,0); root.add(mesh); root.updateMatrixWorld(true);
+  const topLeft = new THREE.Vector3(-100,50,0).applyMatrix4(mesh.matrixWorld);
+  assert.ok(topLeft.distanceTo(new THREE.Vector3(1360,1360,0)) < 1e-9);
+  assert.deepEqual(placement.rootOffset,[0,0]);
+  assert.deepEqual(imageAnchorPlacement(node,[200,100]), {rootOffset:[100,-50],meshOffset:[0,0]},"Windows retains the existing root placement");
 });

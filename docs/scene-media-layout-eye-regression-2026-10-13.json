@@ -1,0 +1,863 @@
+{
+  "date": "2026-10-13",
+  "scope": "Mac Media Player 2938612768 text/disc/particles + Stellar Blade 3014351069 detached far eye",
+  "baseCommit": "6047590",
+  "evidenceStatus": "diagnostic; not formal Native equivalence certification",
+  "repairs": [
+    {
+      "area": "puppet UV",
+      "cause": "MDL UVs normalize logical 1474×1978 image; body TEX physical surface 1536×2048 was sampled without removing padding. Separate eye texture already used an autosize window, so body and eye coordinates disagreed.",
+      "fix": "Mac model-autosize non-sequence Puppet uses logical/physical UV scale with top-left offset zero. Preserve authored origins, crop metadata, attachment bones and TEXS animation ABI."
+    },
+    {
+      "area": "text anchor",
+      "cause": "Text rectangle offset was added to root translation before its authored 0.435 scale/rotation, shifting the text into the disc.",
+      "fix": "Mac moves anchor offset into the mesh local basis; the authored origin remains the root and child pivot."
+    },
+    {
+      "area": "font",
+      "cause": "Webview preflight incorrectly required cmap subtable offsets to be even. Real SourceHanSans-Bold.otf has valid odd byte offsets.",
+      "fix": "Mac byte-offset checks retain bounds/header checks; original font bytes preserved. Manifest 29 invalidates earlier skipped-font caches. Per-scene URL-owned FontFace reuse and removal prevent repeated 17 MiB font loads."
+    },
+    {
+      "area": "disc and titles",
+      "cause": "SceneScript angles are degrees but stored layer angles are radians; typed opacity adapters omitted their script-constant registration.",
+      "fix": "Mac VM degree/radian boundary and typed effect registration. Album-artist alias uses application artist metadata. Current playback snapshot drives authored title/artist fade and disc callbacks."
+    },
+    {
+      "area": "particle/media colour",
+      "cause": "Bounded VM omitted literal Vec2/Vec3 module initializers, prior literal aliases such as timer=DURATION, thumbnail events and typed material/particle RGB writeback. Matrix visible+user+script binding started from false even when the user selected true.",
+      "fix": "Mac static initializer support without host evaluation; player artwork event commit once per generation, exact-path dimension-bounded RGB writes, user-linked particle visibility seed, shared child colour evaluated at birth. Enable Matrix through existing scene setting."
+    },
+    {
+      "area": "final project copy",
+      "cause": "An identity whole-project capture was reprojected/blended as a normal image after composition. Resource dumps found a transparent 9×20 pixel hole introduced only by this final draw.",
+      "fix": "Mac exact graph-owned copy for constant, full-project, untransformed/untinted/opaque captures; nonidentity, effect, additive and copybackground=false cases keep normal composition."
+    }
+  ],
+  "regression151": [
+    {
+      "sceneId": "2910422008",
+      "reportPath": "/private/tmp/nanomusic-media-stellar-final-151/2910422008/batch1_report.json",
+      "reportSha256": "14635572adb33d094271cf0f14a3dd1ef79273d2b2a50a69d53aa7cc6ce35f3d",
+      "candidateResources": {
+        "cacheKey": "07d4d8171aca7ce94132ad6e54f90053955ba7a6510f29156a87d21bcb8cb6e9",
+        "manifestVersion": 29,
+        "decoderSchemaVersion": 9,
+        "conversionProfile": "raw-channels+debug-rgba-v2"
+      },
+      "backendAccepted": true,
+      "visualHealth": {
+        "pass": true,
+        "healthyFrames": 3,
+        "sampledFrames": 3,
+        "classifications": [
+          "healthy"
+        ],
+        "frames": [
+          {
+            "t": 0,
+            "pass": true,
+            "classification": "healthy",
+            "pixelCount": 2073600,
+            "visibleCoverage": 1,
+            "activeColorCoverage": 0.9901827739197531,
+            "nearBlackCoverage": 0.004347511574074074,
+            "meanLuminance": 219.12172129536526,
+            "luminanceDeviation": 64.09232337438414,
+            "luminanceRange": [
+              0,
+              252.7806
+            ],
+            "luminanceCoreRange": [
+              12,
+              247
+            ]
+          },
+          {
+            "t": 1,
+            "pass": true,
+            "classification": "healthy",
+            "pixelCount": 2073600,
+            "visibleCoverage": 1,
+            "activeColorCoverage": 0.9959698109567902,
+            "nearBlackCoverage": 0.0008357445987654321,
+            "meanLuminance": 216.94397736874046,
+            "luminanceDeviation": 62.19680590812986,
+            "luminanceRange": [
+              2,
+              252.7806
+            ],
+            "luminanceCoreRange": [
+              23,
+              247
+            ]
+          },
+          {
+            "t": 5,
+            "pass": true,
+            "classification": "healthy",
+            "pixelCount": 2073600,
+            "visibleCoverage": 1,
+            "activeColorCoverage": 0.9899508101851852,
+            "nearBlackCoverage": 0.006170428240740741,
+            "meanLuminance": 198.32088295869295,
+            "luminanceDeviation": 62.62013883177955,
+            "luminanceRange": [
+              0,
+              252.7806
+            ],
+            "luminanceCoreRange": [
+              12,
+              247
+            ]
+          }
+        ]
+      },
+      "eventSummary": {
+        "executed": 82
+      },
+      "resourceFailures": [],
+      "compatibilityStatus": "bounded-degradation",
+      "unresolvedCodes": {
+        "WaterWaveMaskMissing": 1,
+        "TextScriptStaticFallback": 1,
+        "SceneScriptCoreDeferred": 1
+      },
+      "probeIndependence": {
+        "repeatability": "exact-match",
+        "pass": true,
+        "comparison": "final-composite-pixels",
+        "changedPixels": 0,
+        "meanChannelDelta": 0,
+        "maxChannelDelta": 0,
+        "pngHash": "exact-match"
+      }
+    },
+    {
+      "sceneId": "2938612768",
+      "reportPath": "/private/tmp/nanomusic-media-stellar-final-151/2938612768/batch1_report.json",
+      "reportSha256": "04b7c502bafb3c6eddc5e9d20f562e0c281c554b17ef347420bc4fb4bc40ed7f",
+      "candidateResources": {
+        "cacheKey": "bfc6e75d5241f87ec3f8ef68fda92d44f154d1427f9b11580830534c7196c4e2",
+        "manifestVersion": 29,
+        "decoderSchemaVersion": 9,
+        "conversionProfile": "raw-channels+debug-rgba-v2"
+      },
+      "backendAccepted": true,
+      "visualHealth": {
+        "pass": true,
+        "healthyFrames": 3,
+        "sampledFrames": 3,
+        "classifications": [
+          "healthy"
+        ],
+        "frames": [
+          {
+            "t": 0,
+            "pass": true,
+            "classification": "healthy",
+            "pixelCount": 2073600,
+            "visibleCoverage": 1,
+            "activeColorCoverage": 1,
+            "nearBlackCoverage": 0,
+            "meanLuminance": 84.54075207991231,
+            "luminanceDeviation": 59.834326827042354,
+            "luminanceRange": [
+              13.201400000000001,
+              254.99999999999997
+            ],
+            "luminanceCoreRange": [
+              23,
+              250
+            ]
+          },
+          {
+            "t": 1,
+            "pass": true,
+            "classification": "healthy",
+            "pixelCount": 2073600,
+            "visibleCoverage": 1,
+            "activeColorCoverage": 1,
+            "nearBlackCoverage": 0,
+            "meanLuminance": 80.76169843977452,
+            "luminanceDeviation": 42.91996872999862,
+            "luminanceRange": [
+              29.4304,
+              254.99999999999997
+            ],
+            "luminanceCoreRange": [
+              38,
+              235
+            ]
+          },
+          {
+            "t": 5,
+            "pass": true,
+            "classification": "healthy",
+            "pixelCount": 2073600,
+            "visibleCoverage": 1,
+            "activeColorCoverage": 1,
+            "nearBlackCoverage": 0,
+            "meanLuminance": 82.6322362258479,
+            "luminanceDeviation": 42.97299452433093,
+            "luminanceRange": [
+              29.4304,
+              254.99999999999997
+            ],
+            "luminanceCoreRange": [
+              38,
+              235
+            ]
+          }
+        ]
+      },
+      "eventSummary": {
+        "executed": 359,
+        "visibility-off": 7
+      },
+      "resourceFailures": [],
+      "compatibilityStatus": "bounded-degradation",
+      "unresolvedCodes": {
+        "WaterWaveMaskMissing": 1,
+        "NodeEffectFallback": 7,
+        "ParticleOperatorApproximated": 4,
+        "NodeCompositionBaseFallback": 10,
+        "ParticlePerspectiveProjectionApproximated": 2,
+        "ShakeModeUnsupported": 1,
+        "ParticleEventFollowApproximated": 63,
+        "ParticleGraphAdapterMissing": 1,
+        "SceneMediaPrimaryColorApproximated": 1,
+        "SceneScriptCoreDeferred": 1,
+        "SceneScriptLayerQueryLimit": 1,
+        "RenderGraphOptionalEffectIsolated": 1
+      },
+      "probeIndependence": {
+        "repeatability": "exact-match",
+        "pass": true,
+        "comparison": "final-composite-pixels",
+        "changedPixels": 0,
+        "meanChannelDelta": 0,
+        "maxChannelDelta": 0,
+        "pngHash": "exact-match"
+      }
+    },
+    {
+      "sceneId": "3001191986",
+      "reportPath": "/private/tmp/nanomusic-media-stellar-final-151/3001191986/batch1_report.json",
+      "reportSha256": "aca462a58aa232af09549074e602f1bf1ba8167ec1f54313a37e7cd963d9757b",
+      "candidateResources": {
+        "cacheKey": "ff2c08182cb3b60b6b4c0b56570b4106d6fcf3e1a307c4b219feb31bbce76b3d",
+        "manifestVersion": 29,
+        "decoderSchemaVersion": 9,
+        "conversionProfile": "raw-channels+debug-rgba-v2"
+      },
+      "backendAccepted": true,
+      "visualHealth": {
+        "pass": true,
+        "healthyFrames": 3,
+        "sampledFrames": 3,
+        "classifications": [
+          "healthy"
+        ],
+        "frames": [
+          {
+            "t": 0,
+            "pass": true,
+            "classification": "healthy",
+            "pixelCount": 2073600,
+            "visibleCoverage": 1,
+            "activeColorCoverage": 0.4547829861111111,
+            "nearBlackCoverage": 0.4867616705246914,
+            "meanLuminance": 25.865953686707993,
+            "luminanceDeviation": 39.061526078301284,
+            "luminanceRange": [
+              0,
+              254.99999999999997
+            ],
+            "luminanceCoreRange": [
+              0,
+              174
+            ]
+          },
+          {
+            "t": 1,
+            "pass": true,
+            "classification": "healthy",
+            "pixelCount": 2073600,
+            "visibleCoverage": 1,
+            "activeColorCoverage": 0.4585503472222222,
+            "nearBlackCoverage": 0.4804861111111111,
+            "meanLuminance": 26.007094930540777,
+            "luminanceDeviation": 38.99732751349156,
+            "luminanceRange": [
+              0,
+              254.99999999999997
+            ],
+            "luminanceCoreRange": [
+              0,
+              174
+            ]
+          },
+          {
+            "t": 5,
+            "pass": true,
+            "classification": "healthy",
+            "pixelCount": 2073600,
+            "visibleCoverage": 1,
+            "activeColorCoverage": 0.4916825810185185,
+            "nearBlackCoverage": 0.446694637345679,
+            "meanLuminance": 27.097316193669364,
+            "luminanceDeviation": 38.828401377315984,
+            "luminanceRange": [
+              0,
+              254.99999999999997
+            ],
+            "luminanceCoreRange": [
+              0,
+              173
+            ]
+          }
+        ]
+      },
+      "eventSummary": {
+        "executed": 111
+      },
+      "resourceFailures": [],
+      "compatibilityStatus": "bounded-degradation",
+      "unresolvedCodes": {
+        "WaterWaveMaskMissing": 1,
+        "NodeCompositionBaseFallback": 6,
+        "ParticlePerspectiveProjectionApproximated": 2,
+        "ParticleOperatorApproximated": 1
+      },
+      "probeIndependence": {
+        "repeatability": "exact-match",
+        "pass": true,
+        "comparison": "final-composite-pixels",
+        "changedPixels": 0,
+        "meanChannelDelta": 0,
+        "maxChannelDelta": 0,
+        "pngHash": "exact-match"
+      }
+    },
+    {
+      "sceneId": "3014351069",
+      "reportPath": "/private/tmp/nanomusic-media-stellar-final-151/3014351069/batch1_report.json",
+      "reportSha256": "796412905556e56dd6e61b86273b7f15bd201f559ac86b00471a545e9a36144c",
+      "candidateResources": {
+        "cacheKey": "4b9f431c03a10a353c89919b000b98befef04a81a1247a3064ccc760d38cad2a",
+        "manifestVersion": 29,
+        "decoderSchemaVersion": 9,
+        "conversionProfile": "raw-channels+debug-rgba-v2"
+      },
+      "backendAccepted": true,
+      "visualHealth": {
+        "pass": true,
+        "healthyFrames": 3,
+        "sampledFrames": 3,
+        "classifications": [
+          "healthy"
+        ],
+        "frames": [
+          {
+            "t": 0,
+            "pass": true,
+            "classification": "healthy",
+            "pixelCount": 2073600,
+            "visibleCoverage": 1,
+            "activeColorCoverage": 0.9246754436728395,
+            "nearBlackCoverage": 0.037648533950617284,
+            "meanLuminance": 80.13894118258398,
+            "luminanceDeviation": 50.6634474937801,
+            "luminanceRange": [
+              0,
+              242.984
+            ],
+            "luminanceCoreRange": [
+              1,
+              186
+            ]
+          },
+          {
+            "t": 1,
+            "pass": true,
+            "classification": "healthy",
+            "pixelCount": 2073600,
+            "visibleCoverage": 1,
+            "activeColorCoverage": 0.9240697337962963,
+            "nearBlackCoverage": 0.03761574074074074,
+            "meanLuminance": 80.27835711587568,
+            "luminanceDeviation": 50.58165320685809,
+            "luminanceRange": [
+              0,
+              245.36599999999996
+            ],
+            "luminanceCoreRange": [
+              1,
+              189
+            ]
+          },
+          {
+            "t": 5,
+            "pass": true,
+            "classification": "healthy",
+            "pixelCount": 2073600,
+            "visibleCoverage": 1,
+            "activeColorCoverage": 0.9205830439814815,
+            "nearBlackCoverage": 0.04138792438271605,
+            "meanLuminance": 79.15976196370548,
+            "luminanceDeviation": 50.8064483916713,
+            "luminanceRange": [
+              0,
+              242.984
+            ],
+            "luminanceCoreRange": [
+              1,
+              188
+            ]
+          }
+        ]
+      },
+      "eventSummary": {
+        "executed": 102,
+        "input-unavailable": 2
+      },
+      "resourceFailures": [
+        {
+          "passId": "pass:595:base",
+          "nodeId": "595",
+          "reason": "input-unavailable",
+          "inputs": [
+            "node:595:albedo"
+          ],
+          "output": "node:595:base"
+        },
+        {
+          "passId": "pass:603:base",
+          "nodeId": "603",
+          "reason": "input-unavailable",
+          "inputs": [
+            "node:603:albedo"
+          ],
+          "output": "node:603:base"
+        }
+      ],
+      "compatibilityStatus": "bounded-degradation",
+      "unresolvedCodes": {
+        "ParticleOperatorApproximated": 2,
+        "WaterWaveMaskMissing": 5,
+        "PuppetDecodeFailed": 2
+      },
+      "probeIndependence": {
+        "repeatability": "exact-match",
+        "pass": true,
+        "comparison": "final-composite-pixels",
+        "changedPixels": 0,
+        "meanChannelDelta": 0,
+        "maxChannelDelta": 0,
+        "pngHash": "exact-match"
+      }
+    },
+    {
+      "sceneId": "3351179520",
+      "reportPath": "/private/tmp/nanomusic-media-stellar-final-151/3351179520/batch1_report.json",
+      "reportSha256": "3dfaa17a776f0cb4c59c0479666991cd9fc60ed4987288c08565e36bc838874a",
+      "candidateResources": {
+        "cacheKey": "8ab48b8d2504d4c9e6d9eda943dc45f1838a71db908fadc176cd7727ce1b6937",
+        "manifestVersion": 29,
+        "decoderSchemaVersion": 9,
+        "conversionProfile": "raw-channels+debug-rgba-v2"
+      },
+      "backendAccepted": true,
+      "visualHealth": {
+        "pass": true,
+        "healthyFrames": 3,
+        "sampledFrames": 3,
+        "classifications": [
+          "healthy"
+        ],
+        "frames": [
+          {
+            "t": 0,
+            "pass": true,
+            "classification": "healthy",
+            "pixelCount": 2073600,
+            "visibleCoverage": 1,
+            "activeColorCoverage": 0.9760088734567901,
+            "nearBlackCoverage": 0.003831983024691358,
+            "meanLuminance": 83.40366278098655,
+            "luminanceDeviation": 57.755452653401285,
+            "luminanceRange": [
+              0,
+              254.99999999999997
+            ],
+            "luminanceCoreRange": [
+              9,
+              255
+            ]
+          },
+          {
+            "t": 1,
+            "pass": true,
+            "classification": "healthy",
+            "pixelCount": 2073600,
+            "visibleCoverage": 1,
+            "activeColorCoverage": 0.9790518904320987,
+            "nearBlackCoverage": 0.0030299961419753088,
+            "meanLuminance": 84.23410089343122,
+            "luminanceDeviation": 56.454744821527925,
+            "luminanceRange": [
+              0,
+              254.99999999999997
+            ],
+            "luminanceCoreRange": [
+              9,
+              250
+            ]
+          },
+          {
+            "t": 5,
+            "pass": true,
+            "classification": "healthy",
+            "pixelCount": 2073600,
+            "visibleCoverage": 1,
+            "activeColorCoverage": 0.9828886959876543,
+            "nearBlackCoverage": 0.0013343942901234568,
+            "meanLuminance": 85.95007123142254,
+            "luminanceDeviation": 55.62947564411113,
+            "luminanceRange": [
+              0,
+              254.99999999999997
+            ],
+            "luminanceCoreRange": [
+              10,
+              251
+            ]
+          }
+        ]
+      },
+      "eventSummary": {
+        "executed": 186,
+        "visibility-off": 23
+      },
+      "resourceFailures": [],
+      "compatibilityStatus": "bounded-degradation",
+      "unresolvedCodes": {
+        "TextScriptStaticFallback": 5,
+        "NodeCompositionBaseFallback": 1,
+        "NodeEffectFallback": 1,
+        "ParticleOperatorApproximated": 7,
+        "WaterRippleTextureMissing": 1,
+        "ParticlePerspectiveProjectionApproximated": 1,
+        "SceneScriptCoreDeferred": 1,
+        "SceneScriptCoreRejected": 1,
+        "RenderGraphOptionalEffectIsolated": 1
+      },
+      "probeIndependence": {
+        "repeatability": "exact-match",
+        "pass": true,
+        "comparison": "final-composite-pixels",
+        "changedPixels": 0,
+        "meanChannelDelta": 0,
+        "maxChannelDelta": 0,
+        "pngHash": "exact-match"
+      }
+    },
+    {
+      "sceneId": "3493992395",
+      "reportPath": "/private/tmp/nanomusic-media-stellar-final-151/3493992395/batch1_report.json",
+      "reportSha256": "74c5e7edc0627190e66569a796b54bcf45eb5a90f8a6c428605166b45ed467c8",
+      "candidateResources": {
+        "cacheKey": "3567fd497fd1dda307114ca03d5795faf9f2d573e558b0880c9999c0224d7217",
+        "manifestVersion": 29,
+        "decoderSchemaVersion": 9,
+        "conversionProfile": "raw-channels+debug-rgba-v2"
+      },
+      "backendAccepted": true,
+      "visualHealth": {
+        "pass": true,
+        "healthyFrames": 3,
+        "sampledFrames": 3,
+        "classifications": [
+          "healthy"
+        ],
+        "frames": [
+          {
+            "t": 0,
+            "pass": true,
+            "classification": "healthy",
+            "pixelCount": 2073600,
+            "visibleCoverage": 1,
+            "activeColorCoverage": 0.9272096836419753,
+            "nearBlackCoverage": 0.03140094521604938,
+            "meanLuminance": 126.20257300813574,
+            "luminanceDeviation": 84.47382185633154,
+            "luminanceRange": [
+              0,
+              251.99999999999997
+            ],
+            "luminanceCoreRange": [
+              0,
+              249
+            ]
+          },
+          {
+            "t": 1,
+            "pass": true,
+            "classification": "healthy",
+            "pixelCount": 2073600,
+            "visibleCoverage": 1,
+            "activeColorCoverage": 0.9267650462962963,
+            "nearBlackCoverage": 0.03156442901234568,
+            "meanLuminance": 125.96776786181927,
+            "luminanceDeviation": 84.46324520064834,
+            "luminanceRange": [
+              0,
+              254.99999999999997
+            ],
+            "luminanceCoreRange": [
+              0,
+              249
+            ]
+          },
+          {
+            "t": 5,
+            "pass": true,
+            "classification": "healthy",
+            "pixelCount": 2073600,
+            "visibleCoverage": 1,
+            "activeColorCoverage": 0.9269965277777777,
+            "nearBlackCoverage": 0.03164400077160494,
+            "meanLuminance": 126.09735234503569,
+            "luminanceDeviation": 84.39014401383209,
+            "luminanceRange": [
+              0,
+              254.99999999999997
+            ],
+            "luminanceCoreRange": [
+              0,
+              250
+            ]
+          }
+        ]
+      },
+      "eventSummary": {
+        "executed": 124,
+        "visibility-off": 5
+      },
+      "resourceFailures": [],
+      "compatibilityStatus": "bounded-degradation",
+      "unresolvedCodes": {
+        "NodeCompositionBaseFallback": 1,
+        "ParticleOperatorApproximated": 6,
+        "ParticlePerspectiveProjectionApproximated": 2,
+        "SceneScriptCoreDeferred": 1
+      },
+      "probeIndependence": {
+        "repeatability": "exact-match",
+        "pass": true,
+        "comparison": "final-composite-pixels",
+        "changedPixels": 0,
+        "meanChannelDelta": 0,
+        "maxChannelDelta": 0,
+        "pngHash": "exact-match"
+      }
+    }
+  ],
+  "matrix148": {
+    "userPropertyOverrides": {
+      "newproperty49": true
+    },
+    "reportPath": "/private/tmp/nanomusic-media-matrix-148/2938612768/batch1_report.json",
+    "graphParticlePassesEnabled": 127,
+    "note": "Previously inactive branches now enter the graph; remaining inactive branch count is 3. This does not certify Native event-follow or noise equivalence.",
+    "scriptMappedBindings": 49,
+    "runtimeFaultDiagnostic": false,
+    "visibilityBoundary": "The old ParticleGraphAdapterMissing count includes authored inactive branches. Default capture isolates 130 inactive systems; enabling Matrix makes its 127 passes graph-owned, leaving 3 inactive systems. Do not report this as 130 unsupported materials."
+  },
+  "nativeEvidence": {
+    "videoPath": "/Users/cevil/output/nanomusic-native-3014351069-controlled-run-01.mp4",
+    "probePath": "/private/tmp/nanomusic-stellar-native-127/probe.json",
+    "comparison": "eye attachment location and silhouette only; recording environment/package hash/pointer/fps/simulation epoch are not supplied. No numerical Native fidelity score.",
+    "media293RecordingAvailable": false,
+    "probe": {
+      "duration": 13.3,
+      "evidenceStatus": "diagnostic-recording; source package hash, recorder environment and simulation epoch not supplied",
+      "firstPTS": 0,
+      "formatVersion": 1,
+      "frames": [
+        {
+          "file": "frame_000000.png",
+          "height": 720,
+          "nearestContainerPTS": 0,
+          "presentationTimestampSeconds": 0.06666666666666667,
+          "requestedSceneSeconds": 0,
+          "sceneTimeSeconds": 0.06666666666666667,
+          "width": 1280
+        },
+        {
+          "file": "frame_000001.png",
+          "height": 720,
+          "nearestContainerPTS": 1,
+          "presentationTimestampSeconds": 1,
+          "requestedSceneSeconds": 1,
+          "sceneTimeSeconds": 1,
+          "width": 1280
+        },
+        {
+          "file": "frame_000002.png",
+          "height": 720,
+          "nearestContainerPTS": 5,
+          "presentationTimestampSeconds": 5,
+          "requestedSceneSeconds": 5,
+          "sceneTimeSeconds": 5,
+          "width": 1280
+        }
+      ],
+      "lastPTS": 13.3,
+      "nominalFrameRate": 56.09022521972656,
+      "sampleCount": 744,
+      "skippedSceneSeconds": [],
+      "source": "/Users/cevil/output/nanomusic-native-3014351069-controlled-run-01.mp4",
+      "timeMode": "absolute-container-time",
+      "videoResolution": [
+        1280,
+        720
+      ],
+      "videoSHA256": "d0bc6ddf03c99ff3521f847c6d65db2f03069960e4a35043d1af9590ef8e8fb6"
+    }
+  },
+  "limits": [
+    "Media Player has no corresponding original recording in the supplied output folder; package preview and source layout plus application-media fixtures validate layout, not Native dynamic parity.",
+    "Six Media Player origin/drag scripts still require WEMath module resolution and direct cross-layer origin writes outside the bounded whitelist. Complex click/shared initialization and three thisObject-dependent media scripts remain deferred with authored static fallbacks.",
+    "Native primaryColor algorithm is not known. One 16×16 alpha-weighted CPU RGB mean per decoded cover is an approximation; no per-frame GPU readback or system audio capture.",
+    "Matrix event-follow binding, camera projection, some alpha defaults and noise operators remain bounded approximations. Existing per-instance diagnoses retained, including 63 EventFollow entries; do not equate these with 63 wholly unsupported scenes.",
+    "Stellar Blade two small hair MDL files still lack verified MDLS/MDLA mesh decoding. They remain isolated instead of drawing a full atlas. Five water-wave mask diagnoses and two particle approximation diagnoses remain.",
+    "Windows default flags and font manifest 27 remain unchanged. 30 SSR comparisons are identical, but Windows Native GPU/hardware tests were not run."
+  ],
+  "validation": {
+    "sceneTests": 563,
+    "macTests": 29,
+    "rustLibPassed": 63,
+    "rustLibIgnored": 5,
+    "windowsMarkupComparisonsIdentical": 30,
+    "windowsNativeGpu": false,
+    "gpuFullRegressionBatch": 151,
+    "finalTargetBatch": 152,
+    "releaseUi": "pending unlock and restart",
+    "logs": {
+      "scene": "/private/tmp/nanomusic-media-stellar-152-scene-tests.log",
+      "mac": "/private/tmp/nanomusic-media-stellar-149-mac-tests.log",
+      "rust": "/private/tmp/nanomusic-media-stellar-134-rust-tests.log",
+      "windowsMain": "/private/tmp/nanomusic-media-stellar-152-windows-main.log",
+      "windowsVisual": "/private/tmp/nanomusic-media-stellar-152-windows-visual.log",
+      "build": "/private/tmp/nanomusic-media-stellar-152-universal-build.log"
+    },
+    "gateExitNote": "GPU capture commands exit 1 because existing bounded compatibility debt intentionally fails the all-supported gate. All six backend/visual health checks and exact probe-independence comparisons pass; not a clean Native certification."
+  },
+  "build": {
+    "batch": 152,
+    "status": "compiled-and-signature-verified",
+    "architectures": [
+      "arm64",
+      "x86_64"
+    ],
+    "applicationPath": "/Users/cevil/develop/NanoMusic/src-tauri/target/universal-apple-darwin/release/bundle/macos/NanoMusic.app",
+    "binarySha256": "398218487f7e49823699d34be7de86400854870bb3da524173a3b8fcd7fc6f7f",
+    "normalRelease": true,
+    "notarized": false,
+    "deployedToUsualReleasePath": false,
+    "started": false
+  },
+  "references": [
+    "https://learn.microsoft.com/en-us/typography/opentype/spec/cmap",
+    "https://docs.wallpaperengine.io/en/scene/scenescript/reference/class/ILayer.html",
+    "https://docs.wallpaperengine.io/en/scene/scenescript/reference/class/Vec3.html"
+  ],
+  "finalTarget152": [
+    {
+      "sceneId": "2938612768",
+      "reportPath": "/private/tmp/nanomusic-media-stellar-final-152/2938612768/batch1_report.json",
+      "reportSha256": "bb17b40475bf9469c75abc2ccc3b90f8487c08bad6d4ce3893ebee2d06e48835",
+      "backendAccepted": true,
+      "visualAccepted": true,
+      "compatibilityStatus": "bounded-degradation",
+      "probeIndependence": {
+        "repeatability": "exact-match",
+        "pass": true,
+        "comparison": "final-composite-pixels",
+        "changedPixels": 0,
+        "meanChannelDelta": 0,
+        "maxChannelDelta": 0,
+        "pngHash": "exact-match"
+      },
+      "eventSummary": {
+        "executed": 359,
+        "visibility-off": 7
+      },
+      "unresolvedCodes": {
+        "WaterWaveMaskMissing": 1,
+        "NodeEffectFallback": 7,
+        "ParticleOperatorApproximated": 4,
+        "NodeCompositionBaseFallback": 10,
+        "ParticlePerspectiveProjectionApproximated": 2,
+        "ShakeModeUnsupported": 1,
+        "ParticleEventFollowApproximated": 63,
+        "ParticleGraphAdapterMissing": 1,
+        "SceneMediaPrimaryColorApproximated": 1,
+        "SceneScriptCoreDeferred": 1,
+        "SceneScriptLayerQueryLimit": 1,
+        "RenderGraphOptionalEffectIsolated": 1
+      },
+      "runtimeFaultDiagnostic": false,
+      "fontFallbacks": 0
+    },
+    {
+      "sceneId": "3014351069",
+      "reportPath": "/private/tmp/nanomusic-media-stellar-final-152/3014351069/batch1_report.json",
+      "reportSha256": "7c37c9f41ce6eb00de892858c2eb8139c702165836b43ecc6c84403ab906345d",
+      "backendAccepted": true,
+      "visualAccepted": true,
+      "compatibilityStatus": "bounded-degradation",
+      "probeIndependence": {
+        "repeatability": "exact-match",
+        "pass": true,
+        "comparison": "final-composite-pixels",
+        "changedPixels": 0,
+        "meanChannelDelta": 0,
+        "maxChannelDelta": 0,
+        "pngHash": "exact-match"
+      },
+      "eventSummary": {
+        "executed": 102,
+        "input-unavailable": 2
+      },
+      "unresolvedCodes": {
+        "ParticleOperatorApproximated": 2,
+        "WaterWaveMaskMissing": 5,
+        "PuppetDecodeFailed": 2
+      },
+      "runtimeFaultDiagnostic": false,
+      "fontFallbacks": 0
+    }
+  ],
+  "evidenceFiles": [
+    {
+      "path": "docs/scene-media-layout-eye-evidence-2026-10-13/media-after.png",
+      "sha256": "9212dbf63bc98dc93c0c39ace5d562bed5db0f18b57aac44921f809c9a2b9367"
+    },
+    {
+      "path": "docs/scene-media-layout-eye-evidence-2026-10-13/media-before.png",
+      "sha256": "b159d912917383885250a6b64960bd81e577088fdf5fcd42c59d0f001074173b"
+    },
+    {
+      "path": "docs/scene-media-layout-eye-evidence-2026-10-13/media-matrix-after.png",
+      "sha256": "e1f32c32e7499a79169ba37d6e1ec4202bce6189648ad413002b856b9bb094ff"
+    },
+    {
+      "path": "docs/scene-media-layout-eye-evidence-2026-10-13/stellar-eye-before-after-native.png",
+      "sha256": "50393115391eff06dedc077b5e2ad35352a7abfa77176255c921fd73f4653bbe"
+    }
+  ]
+}

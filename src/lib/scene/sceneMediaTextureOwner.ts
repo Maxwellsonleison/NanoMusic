@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { sceneMediaTextureSize } from "./sceneMediaTextures.ts";
+import { sceneMediaTextureSize, sceneMediaRepresentativeColor } from "./sceneMediaTextures.ts";
 import type { SceneMediaTexture } from "./sceneMediaTextures.ts";
 
 /** Player-owned artwork only. Package scripts never supply a URL. Decoding
@@ -8,7 +8,8 @@ export class SceneMediaTextureOwner {
   private url?: string;
   private generation = 0;
   private disposed = false;
-  private pending?: { texture?: THREE.Texture };
+  private pending?: { texture?: THREE.Texture; primaryColor?: [number, number, number] };
+  private thumbnailSnapshot = { generation: 0, hasThumbnail: false, primaryColor: [1, 1, 1] as [number, number, number] };
   private current?: THREE.Texture;
   private previous?: THREE.Texture;
   private changedAtSeconds = 0;
@@ -41,7 +42,17 @@ export class SceneMediaTextureOwner {
       texture.minFilter = texture.magFilter = THREE.LinearFilter;
       texture.generateMipmaps = false;
       this.pending?.texture?.dispose();
-      this.pending = { texture };
+      // One tiny CPU sample per decoded cover, never a render-loop/GPU readback.
+      const sample = document.createElement("canvas"); sample.width = sample.height = 16;
+      let primaryColor: [number, number, number] = [1, 1, 1];
+      try {
+        const sampleContext = sample.getContext("2d");
+        if (sampleContext) {
+          sampleContext.drawImage(canvas, 0, 0, 16, 16);
+          primaryColor = sceneMediaRepresentativeColor(sampleContext.getImageData(0, 0, 16, 16).data);
+        }
+      } catch { /* Keep decoded artwork available when a colour sample is unavailable. */ }
+      this.pending = { texture, primaryColor };
     };
     image.onerror = () => {
       if (!this.disposed && generation === this.generation) { this.loading = undefined; this.pending = {}; }
@@ -54,6 +65,7 @@ export class SceneMediaTextureOwner {
     this.previous?.dispose();
     this.previous = this.current;
     this.current = this.pending.texture;
+    this.thumbnailSnapshot = { generation: this.thumbnailSnapshot.generation + 1, hasThumbnail: Boolean(this.current), primaryColor: this.pending.primaryColor ?? [1, 1, 1] };
     this.changedAtSeconds = seconds;
     this.pending = undefined;
     if (!this.current) {
@@ -61,6 +73,8 @@ export class SceneMediaTextureOwner {
       this.previous = undefined;
     }
   }
+
+  snapshot() { return this.thumbnailSnapshot; }
 
   elapsedSeconds(seconds: number) {
     return this.current ? Math.max(0, seconds - this.changedAtSeconds) : undefined;

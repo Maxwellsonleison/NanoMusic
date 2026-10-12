@@ -27,7 +27,7 @@ type CoreEntry = {
   moduleState: Record<string, unknown>;
   lifecycleFaults: number;
 };
-type MediaEventHandler = "mediaStatusChanged" | "mediaPlaybackChanged" | "mediaPlaybackStateChanged" | "mediaPropertiesChanged" | "mediaTimelineChanged";
+type MediaEventHandler = "mediaStatusChanged" | "mediaPlaybackChanged" | "mediaPlaybackStateChanged" | "mediaPropertiesChanged" | "mediaTimelineChanged" | "mediaThumbnailChanged";
 type MediaEventEntry = {
   mode: "media-event-vm";
   binding: SceneScriptBindingInventory;
@@ -705,6 +705,8 @@ export class SceneScriptCoreRuntime {
   private userPropertyValues: Readonly<Record<string, unknown>> = {};
   private mediaSnapshot = createSceneScriptMediaSnapshot({});
   private readonly clockMode: SceneScriptClockMode;
+  private readonly macSceneCompatibility: boolean;
+  private thumbnailGeneration?: number;
   private frameSequence = 0;
   private latestRuntimeSeconds = 0;
   private latestFrameTimeSeconds = 1 / FIXED_HZ;
@@ -717,7 +719,8 @@ export class SceneScriptCoreRuntime {
   private readonly recentFaults: Omit<SceneScriptRuntimeFault, "disabled">[] = [];
   private deterministicBaseline: DeterministicBaseline | undefined;
 
-  constructor(options: { clockMode?: SceneScriptClockMode } = {}) {
+  constructor(options: { clockMode?: SceneScriptClockMode; macSceneCompatibility?: boolean } = {}) {
+    this.macSceneCompatibility = options.macSceneCompatibility === true;
     this.clockMode = options.clockMode ?? "fixed-deterministic";
   }
 
@@ -733,6 +736,7 @@ export class SceneScriptCoreRuntime {
     this.firstNodeByName.clear();
     this.duplicateLayerNames.clear();
     this.sceneGeneration += 1;
+    this.thumbnailGeneration = undefined;
     for (const key of Object.keys(this.sharedState)) delete this.sharedState[key];
     this.inventory = inventory;
     this.userPropertyValues = userPropertyValues;
@@ -792,6 +796,7 @@ export class SceneScriptCoreRuntime {
   /** Restore the baseline recorded by captureDeterministicBaseline(). */
   restoreDeterministicBaseline() {
     const baseline = this.deterministicBaseline;
+    this.thumbnailGeneration = undefined;
     if (!baseline) return false;
     const cloneRecord = (value: Readonly<Record<string, unknown>>) => Object.fromEntries(
       Object.entries(value).map(([key, item]) => [key, cloneValue(item)]),
@@ -906,7 +911,10 @@ export class SceneScriptCoreRuntime {
     const copy = cloneValue(override === undefined ? value : override);
     host[propertyName] = copy;
     if (propertyName === "position" || propertyName === "origin") { host.position = copy; host.origin = copy; }
-    if (propertyName === "angles" || propertyName === "rotation") { host.angles = copy; host.rotation = copy; }
+    if (propertyName === "angles" || propertyName === "rotation") {
+      const angles = this.macSceneCompatibility && Array.isArray(copy) ? copy.map(component => Number(component) * 180 / Math.PI) : copy;
+      host.angles = angles; host.rotation = angles;
+    }
     if (propertyName === "alpha" || propertyName === "opacity") { host.alpha = copy; host.opacity = copy; }
     this.nodeHosts.set(nodeId, host);
   }
@@ -923,13 +931,20 @@ export class SceneScriptCoreRuntime {
 
   private activateEntry<T>(property: Extract<RuntimeProperty<T>, { kind: "script" }>, entry: RuntimeEntry) {
     property.scriptMapped = true;
+    entry.shadowValue = this.rotationValue(entry, entry.shadowValue, true);
     this.entries.set(property as RuntimeProperty<unknown>, entry);
+  }
+
+  /** Files/IR use radians; SceneScript ILayer angles and update values use degrees. */
+  private rotationValue(entry: RuntimeEntry, value: unknown, toScript: boolean): unknown {
+    if (!this.macSceneCompatibility || !["angles", "rotation"].includes(entry.binding.targetProperty) || !Array.isArray(value)) return cloneValue(value);
+    return value.map(component => Number(component) * (toScript ? 180 / Math.PI : Math.PI / 180));
   }
 
   private resetTimelineFrameBase(entry: RuntimeEntry, runtimeSeconds: number) {
     if (!entry.property.timeline) return false;
     const frameBase = evaluateScriptTimelineBase(entry.property, runtimeSeconds);
-    entry.shadowValue = cloneValue(frameBase);
+    entry.shadowValue = this.rotationValue(entry, frameBase, true);
     entry.property.defaultValue = cloneValue(frameBase);
     this.syncNodeHost(entry.binding.nodeId, entry.binding.targetProperty, frameBase);
     return true;
@@ -1035,11 +1050,11 @@ export class SceneScriptCoreRuntime {
         media: this.mediaHost(),
       }, entry.moduleState);
       if (result.value !== undefined) {
-        const batch = validateSceneScriptMutations(this.inventory, [{ bindingId: entry.binding.id, value: result.value }]);
+        const batch = validateSceneScriptMutations(this.inventory, [{ bindingId: entry.binding.id, value: result.value }], { particleColors: this.macSceneCompatibility, effectVectorLength: this.macSceneCompatibility && Array.isArray(entry.property.defaultValue) ? entry.property.defaultValue.length : 0 });
         if (batch.accepted.length !== 1) throw new CoreFault(batch.rejected[0]?.reason ?? "init mutation was rejected");
         entry.shadowValue = cloneValue(batch.accepted[0].value);
-        entry.property.defaultValue = cloneValue(batch.accepted[0].value);
-        this.syncNodeHost(entry.binding.nodeId, entry.binding.targetProperty, batch.accepted[0].value);
+        entry.property.defaultValue = this.rotationValue(entry, batch.accepted[0].value, false);
+        this.syncNodeHost(entry.binding.nodeId, entry.binding.targetProperty, entry.property.defaultValue);
       }
       entry.lifecycleFaults = 0;
       return true;
@@ -1092,11 +1107,11 @@ export class SceneScriptCoreRuntime {
     // while explicit invalid values (NaN, Infinity, wrong types) still cross
     // the normal bounded mutation validator and remain hard faults.
     if (output !== undefined) {
-      const batch = validateSceneScriptMutations(this.inventory, [{ bindingId: entry.binding.id, value: output }]);
+      const batch = validateSceneScriptMutations(this.inventory, [{ bindingId: entry.binding.id, value: output }], { particleColors: this.macSceneCompatibility, effectVectorLength: this.macSceneCompatibility && Array.isArray(entry.property.defaultValue) ? entry.property.defaultValue.length : 0 });
       if (batch.accepted.length !== 1) throw new CoreFault(batch.rejected[0]?.reason ?? "mutation was rejected");
       entry.shadowValue = cloneValue(batch.accepted[0].value);
-      entry.property.defaultValue = cloneValue(batch.accepted[0].value);
-      this.syncNodeHost(entry.binding.nodeId, entry.binding.targetProperty, batch.accepted[0].value);
+      entry.property.defaultValue = this.rotationValue(entry, batch.accepted[0].value, false);
+      this.syncNodeHost(entry.binding.nodeId, entry.binding.targetProperty, entry.property.defaultValue);
     }
     for (const mutation of hostMutations) {
       if (mutation.target !== "sceneLayer") continue;
@@ -1137,6 +1152,14 @@ export class SceneScriptCoreRuntime {
     }
   }
 
+  /** Called only by the Mac frame evaluator with player-owned decoded artwork. */
+  setMediaThumbnailSnapshot(snapshot: { generation: number; hasThumbnail: boolean; primaryColor: readonly number[] }) {
+    if (!this.macSceneCompatibility || this.thumbnailGeneration === snapshot.generation) return;
+    this.thumbnailGeneration = snapshot.generation;
+    const event = { hasThumbnail: snapshot.hasThumbnail, primaryColor: snapshot.primaryColor.slice(0, 3), source: "nanomusic-current-media" };
+    for (const entry of this.entries.values()) if (entry.mode === "media-event-vm") this.dispatchMediaHandler(entry, "mediaThumbnailChanged", event);
+  }
+
   private dispatchMediaEvents(entry: MediaEventEntry, previous: SceneScriptMediaSnapshot | undefined, current: SceneScriptMediaSnapshot) {
     const initial = previous === undefined;
     let dispatched = false;
@@ -1147,6 +1170,7 @@ export class SceneScriptCoreRuntime {
         title: current.title,
         trackTitle: current.title,
         artist: current.artist,
+        ...(this.macSceneCompatibility ? { albumArtist: current.artist } : {}),
         album: current.album,
         albumTitle: current.album,
         currentLyric: current.currentLyric,
@@ -1155,9 +1179,10 @@ export class SceneScriptCoreRuntime {
       }) || dispatched;
     }
     if (initial || previous.playing !== current.playing) {
+      const stopped = this.macSceneCompatibility && !current.playing && !current.title && !current.artist && !current.album && current.durationSeconds === 0;
       const event = {
-        state: current.playing ? 1 : 2,
-        playbackState: current.playing ? "playing" : "paused",
+        state: current.playing ? 1 : stopped ? 0 : 2,
+        playbackState: current.playing ? "playing" : stopped ? "stopped" : "paused",
         playing: current.playing,
         source: "nanomusic-current-media",
       };
@@ -1349,7 +1374,7 @@ export class SceneScriptCoreRuntime {
       if (binding.imports.length > 0 || binding.capabilities.includes("script-dynamic-scene")) {
         return { status: "deferred", bindingId: binding.id, reason: "audio Host VM does not allow imports or dynamic scene writes" };
       }
-      const lowered = compileBoundedScriptModule(property.scriptRef);
+      const lowered = compileBoundedScriptModule(property.scriptRef, { allowVectorInitializers: this.macSceneCompatibility });
       if (!lowered.module) return { status: "deferred", bindingId: binding.id, reason: `audio Host VM lowering failed: ${lowered.reason ?? "unknown error"}` };
       if (!lowered.module.functions.update) return { status: "deferred", bindingId: binding.id, reason: "audio Host VM requires export function update" };
       if (lowered.module.hostCapabilities.audioBufferResolutions.length === 0) {
@@ -1440,7 +1465,7 @@ export class SceneScriptCoreRuntime {
       if (!Array.isArray(property.defaultValue) || property.defaultValue.length < 3 || !property.defaultValue.slice(0, 3).every((value) => typeof value === "number" && Number.isFinite(value))) {
         return { status: "deferred", bindingId: binding.id, reason: "hover scale requires a finite Vec3 binding" };
       }
-      const lowered = compileBoundedScriptModule(property.scriptRef);
+      const lowered = compileBoundedScriptModule(property.scriptRef, { allowVectorInitializers: this.macSceneCompatibility });
       if (!lowered.module) return { status: "deferred", bindingId: binding.id, reason: `hover-scale VM lowering failed: ${lowered.reason ?? "unknown error"}` };
       if (!lowered.module.functions.update || !lowered.module.functions.cursorEnter || !lowered.module.functions.cursorLeave
         || lowered.module.hostCapabilities.weMathBindings.length === 0) {
@@ -1543,7 +1568,7 @@ export class SceneScriptCoreRuntime {
     }
     const exportedInputHandlers = INPUT_EVENT_HANDLERS.filter((name) => binding.exports.includes(name));
     if (exportedInputHandlers.length > 0 && binding.imports.length === 0 && !binding.capabilities.includes("script-dynamic-scene")) {
-      const lowered = compileBoundedScriptModule(property.scriptRef);
+      const lowered = compileBoundedScriptModule(property.scriptRef, { allowVectorInitializers: this.macSceneCompatibility });
       if (!lowered.module) return { status: "deferred", bindingId: binding.id, reason: `input event VM lowering failed: ${lowered.reason ?? "unknown error"}` };
       if (!lowered.module.functions.update) return { status: "deferred", bindingId: binding.id, reason: "input event VM requires export function update" };
       const entry: InputEventVmEntry = {
@@ -1581,9 +1606,9 @@ export class SceneScriptCoreRuntime {
         reason: `mapped ${exportedInputHandlers.length} bounded input event handler(s) with read-only thisLayer/input hosts`,
       };
     }
-    const exportedMediaHandlers = MEDIA_EVENT_HANDLERS.filter((name) => binding.exports.includes(name));
+    const exportedMediaHandlers = [...MEDIA_EVENT_HANDLERS, ...(this.macSceneCompatibility ? ["mediaThumbnailChanged" as const] : [])].filter((name) => binding.exports.includes(name));
     if (exportedMediaHandlers.length > 0 && binding.imports.length === 0 && !binding.capabilities.includes("script-dynamic-scene")) {
-      const lowered = compileBoundedScriptModule(property.scriptRef);
+      const lowered = compileBoundedScriptModule(property.scriptRef, { allowVectorInitializers: this.macSceneCompatibility });
       if (!lowered.module) return { status: "deferred", bindingId: binding.id, reason: `media event VM lowering failed: ${lowered.reason ?? "unknown error"}` };
       if (!lowered.module.functions.update) return { status: "deferred", bindingId: binding.id, reason: "media event VM requires export function update" };
       const entry: MediaEventEntry = {
@@ -1643,12 +1668,16 @@ export class SceneScriptCoreRuntime {
     return { status: "mapped", profile: "core", bindingId: binding.id, compatibilityDomain, compileSource: "generic-ast", executionRuntime: "opcode-vm" };
   }
 
-  advance(runtimeSeconds: number, date = new Date(), audioFrame?: Readonly<SceneAudioFrame>, audioGain = 1, frameTimeSeconds = 1 / FIXED_HZ) {
+  advance(runtimeSeconds: number, date = new Date(), audioFrame?: Readonly<SceneAudioFrame>, audioGain = 1, frameTimeSeconds = 1 / FIXED_HZ, absoluteTimeTick = false) {
     const safeRuntime = Math.max(0, Number.isFinite(runtimeSeconds) ? runtimeSeconds : 0);
     const safeFrameTime = Math.min(0.1, Math.max(0, Number.isFinite(frameTimeSeconds) ? frameTimeSeconds : 1 / FIXED_HZ));
-    const tick = this.clockMode === "fixed-deterministic" ? Math.floor(safeRuntime * FIXED_HZ + 1e-6) : this.frameSequence++;
-    const effectiveRuntime = this.clockMode === "fixed-deterministic" ? tick / FIXED_HZ : safeRuntime;
-    const effectiveFrameTime = this.clockMode === "fixed-deterministic" ? 1 / FIXED_HZ : safeFrameTime;
+    const fixedTick = this.clockMode === "fixed-deterministic" || absoluteTimeTick;
+    // Mac acceptance draws must not advance a frame-counted callback twice
+    // at one absolute time. Negative live ticks cannot collide with seeks.
+    const tick = fixedTick ? Math.floor(safeRuntime * FIXED_HZ + 1e-6)
+      : this.macSceneCompatibility ? -(this.frameSequence++ + 2) : this.frameSequence++;
+    const effectiveRuntime = fixedTick ? tick / FIXED_HZ : safeRuntime;
+    const effectiveFrameTime = fixedTick ? 1 / FIXED_HZ : safeFrameTime;
     this.latestRuntimeSeconds = effectiveRuntime;
     this.latestFrameTimeSeconds = effectiveFrameTime;
     this.latestDate = new Date(date.getTime());

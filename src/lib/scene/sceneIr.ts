@@ -447,6 +447,7 @@ export type ParticleNodeIR = {
   instanceOverride: {
     alpha: number;
     color: [number, number, number];
+    colorProperty?: RuntimeProperty<[number, number, number]>;
     count: number;
     size: number;
     lifetime: number;
@@ -879,8 +880,17 @@ function recognizeAudioBarInstances(value: unknown): ImageNodeIR["audioBarInstan
  * conversion here so the render graph can register them with SceneScriptCore
  * without inventing a second script evaluator in the GPU backend.
  */
-export function materialConstantRuntimeProperty(value: unknown): RuntimeProperty<number> | undefined {
+export function materialConstantRuntimeProperty(value: unknown): RuntimeProperty<number> | undefined;
+export function materialConstantRuntimeProperty(value: unknown, vectorConstants: boolean): RuntimeProperty<number | number[]> | undefined;
+export function materialConstantRuntimeProperty(value: unknown, vectorConstants = false): RuntimeProperty<number | number[]> | undefined {
   if (!isRecord(value) || typeof value.script !== "string") return undefined;
+  const components = Array.isArray(value.value) ? value.value : typeof value.value === "string" ? value.value.trim().split(/\s+/).map(Number) : [];
+  if (vectorConstants && components.length >= 2 && components.length <= 4 && components.every(component => typeof component === "number" && Number.isFinite(component) && Math.abs(component) <= 1e6)) {
+    return runtimeProperty(value, [...components] as number[], (candidate, fallback) => {
+      const vector = Array.isArray(candidate) ? candidate : typeof candidate === "string" ? candidate.trim().split(/\s+/).map(Number) : [];
+      return vector.length === components.length && vector.every(component => typeof component === "number" && Number.isFinite(component) && Math.abs(component) <= 1e6) ? [...vector] as number[] : fallback;
+    });
+  }
   return runtimeProperty(value, finite(value.value, 0), (candidate, fallback) => finite(candidate, fallback));
 }
 
@@ -2498,6 +2508,7 @@ export function parseSceneIr(
   manifest?: SceneManifest,
   particlePresets: Record<string, unknown> = {},
   userProperties: Record<string, SceneUserPropertyDefinition> = {},
+  options: { macSceneCompatibility?: boolean } = {},
 ): SceneIR {
   const diagnostics: SceneDiagnostic[] = [];
   const scriptInventory = scanSceneScriptInventory(source);
@@ -2733,7 +2744,8 @@ export function parseSceneIr(
         id,
         name,
         parentId,
-        visible: runtimeProperty(object.visible, true, (value, fallback) => typeof value === "boolean" ? value : fallback),
+        visible: runtimeProperty(options.macSceneCompatibility && isRecord(object.visible) && typeof object.visible.script === "string" && typeof object.visible.user === "string" && Object.hasOwn(userPropertyValues, object.visible.user)
+          ? { ...object.visible, value: userPropertyValues[object.visible.user] } : object.visible, true, (value, fallback) => typeof value === "boolean" ? value : fallback),
         position: runtimeProperty(object.position ?? object.origin, vec3(object.origin ?? object.position, parentId ? [0, 0, 0] : [designSize[0] / 2, designSize[1], 0]), vec3),
         scale: runtimeProperty(object.scale, [1, 1, 1], vec3),
         rotation: runtimeProperty(object.angles ?? object.rotation, [0, 0, 0], vec3),
@@ -2747,6 +2759,7 @@ export function parseSceneIr(
         instanceOverride: {
           alpha: Math.min(8, Math.max(0, finite(instanceOverride.alpha, 1))),
           color: boundedVec3(instanceOverride.colorn ?? instanceOverride.color, [1, 1, 1], 8),
+          ...(options.macSceneCompatibility ? { colorProperty: runtimeProperty(instanceOverride.colorn ?? instanceOverride.color, [1, 1, 1] as [number, number, number], (value, fallback) => boundedVec3(value, fallback, 8)) } : {}),
           count: Math.min(100, Math.max(0, finite(instanceOverride.count, 1))),
           size: Math.min(100, Math.max(0, finite(instanceOverride.size, 1))),
           lifetime: Math.min(100, Math.max(0, finite(instanceOverride.lifetime, 1))),
@@ -3304,6 +3317,7 @@ export function parseSceneIr(
         instanceOverride: {
           alpha: parent.instanceOverride.alpha,
           color: [...parent.instanceOverride.color],
+          ...(parent.instanceOverride.colorProperty ? { colorProperty: parent.instanceOverride.colorProperty } : {}),
           count: parent.instanceOverride.count,
           size: parent.instanceOverride.size * eventSpawnSizeScale,
           lifetime: parent.instanceOverride.lifetime,

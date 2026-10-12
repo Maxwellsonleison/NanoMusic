@@ -57,3 +57,14 @@ export function normalizeMediaThumbnailAnimation(raw: unknown): unknown {
   if (!keyframes.length) return raw;
   return { ...value, animation: { keyframes, loop: false } };
 }
+
+/** Bounded representative artwork colour; native dominant-colour selection remains unverified. */
+export function sceneMediaRepresentativeColor(pixels: ArrayLike<number>): [number, number, number] {
+  const sum = [0, 0, 0]; let alpha = 0;
+  for (let offset = 0; offset + 3 < Math.min(pixels.length, 4096); offset += 4) {
+    const weight = Math.max(0, Math.min(255, Number(pixels[offset + 3]) || 0));
+    alpha += weight;
+    for (let channel = 0; channel < 3; channel++) sum[channel] += Math.max(0, Math.min(255, Number(pixels[offset + channel]) || 0)) * weight;
+  }
+  return (alpha ? sum.map(value => value / (alpha * 255)) : [1, 1, 1]) as [number, number, number];
+}

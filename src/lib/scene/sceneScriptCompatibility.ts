@@ -188,8 +188,9 @@ type ValidatedBindingValue = { value: number | boolean | string | number[] } | {
  * may use it, and the value still has to satisfy the same finite bound as
  * ordinary numeric layer properties.
  */
-function isEffectPassScalarConstant(binding: Pick<SceneScriptBindingInventory, "bindingPath">) {
-  return /^effects\[\d+\]\.passes\[\d+\]\.constantshadervalues\.[A-Za-z_$][\w$]*$/.test(binding.bindingPath);
+function isEffectPassScalarConstant(binding: Pick<SceneScriptBindingInventory, "bindingPath">, allowLabels = false) {
+  return /^effects\[\d+\]\.passes\[\d+\]\.constantshadervalues\.[A-Za-z_$][\w$]*$/.test(binding.bindingPath)
+    || (allowLabels && /^effects\[\d+\]\.passes\[\d+\]\.constantshadervalues\.[A-Za-z_$][\w$ ]{0,63}$/.test(binding.bindingPath));
 }
 
 /**
@@ -202,8 +203,12 @@ function isParticleInstanceRate(binding: Pick<SceneScriptBindingInventory, "bind
   return binding.targetProperty === "rate" && binding.bindingPath.toLowerCase() === "instanceoverride.rate";
 }
 
-function validateBindingValue(binding: Pick<SceneScriptBindingInventory, "bindingPath" | "targetProperty">, value: unknown): ValidatedBindingValue {
+function validateBindingValue(binding: Pick<SceneScriptBindingInventory, "bindingPath" | "targetProperty">, value: unknown, particleColors = false, effectVectorLength = 0): ValidatedBindingValue {
   const { targetProperty } = binding;
+  if (particleColors && /^instanceoverride\.(?:colorn|color)$/.test(binding.bindingPath)) {
+    return Array.isArray(value) && value.length === 3 && value.every(component => typeof component === "number" && Number.isFinite(component) && component >= 0 && component <= 8)
+      ? { value: [...value] as number[] } as const : { reason: "particle colour requires three finite components in [0,8]" } as const;
+  }
   if (targetProperty === "text") {
     if (typeof value !== "string") return { reason: "text mutation must be a string" } as const;
     if (value.length > MAX_TEXT_LENGTH) return { reason: `text mutation exceeds ${MAX_TEXT_LENGTH} characters` } as const;
@@ -216,6 +221,10 @@ function validateBindingValue(binding: Pick<SceneScriptBindingInventory, "bindin
     return typeof value === "number" && Number.isFinite(value) && Math.abs(value) <= MAX_ABSOLUTE_NUMBER
       ? { value } as const
       : { reason: `${targetProperty} mutation must be a bounded finite number` } as const;
+  }
+  if (effectVectorLength >= 2 && effectVectorLength <= 4 && isEffectPassScalarConstant(binding, true)) {
+    return Array.isArray(value) && value.length === effectVectorLength && value.every(component => typeof component === "number" && Number.isFinite(component) && Math.abs(component) <= MAX_ABSOLUTE_NUMBER)
+      ? { value: [...value] as number[] } as const : { reason: "effect vector requires its declared finite bounded components" } as const;
   }
   if (isEffectPassScalarConstant(binding)) {
     return typeof value === "number" && Number.isFinite(value) && Math.abs(value) <= MAX_ABSOLUTE_NUMBER
@@ -231,7 +240,7 @@ function validateBindingValue(binding: Pick<SceneScriptBindingInventory, "bindin
   return { reason: `target property ${targetProperty} is not writable` } as const;
 }
 
-export function validateSceneScriptMutations(inventory: SceneScriptInventory, candidates: readonly unknown[]): SceneScriptMutationBatch {
+export function validateSceneScriptMutations(inventory: SceneScriptInventory, candidates: readonly unknown[], options: { particleColors?: boolean; effectVectorLength?: number } = {}): SceneScriptMutationBatch {
   const bindings = new Map(inventory.bindings.map((binding) => [binding.id, binding]));
   const accepted: SceneScriptMutation[] = [];
   const rejected: SceneScriptMutationRejection[] = [];
@@ -250,7 +259,7 @@ export function validateSceneScriptMutations(inventory: SceneScriptInventory, ca
       rejected.push({ index, bindingId: binding.id, reason: "rejected bindings cannot emit mutations" });
       return;
     }
-    const result = validateBindingValue(binding, candidate.value);
+    const result = validateBindingValue(binding, candidate.value, options.particleColors === true, options.effectVectorLength);
     if ("reason" in result) {
       rejected.push({ index, bindingId: binding.id, reason: result.reason });
       return;

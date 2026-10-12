@@ -1506,3 +1506,17 @@ test("a hidden composition mask cannot capture its own consumer through SceneCol
   assert.ok(graph.diagnostics.some(d => d.code === "RenderGraphCycle"));
   assert.equal(graph.passes.find(p => p.nodeId === "screen" && p.sourceShader === "clip")?.supported, false);
 });
+
+test("Mac exact project-copy final preserves the accumulator only for an identity capture", () => {
+  const m = { assets: [], dependencies: { materials: [], nodes: [{ id: "project", model: { kind: "project-composite", source: "builtin", autosize: false }, materials: [], shaders: [], effects: [] }] } } as never;
+  const make = (overrides: Record<string, unknown> = {}) => parseSceneIr({ general: { orthogonalprojection: { width: 320, height: 180 } }, objects: [{ id: "project", image: "models/util/composelayer.json", size: "320 180", origin: "160 90 0", ...overrides }] }, m);
+  const graph = compileRenderGraph(make(), m, { identityProjectCopies: true });
+  const final = graph.passes.find(p => p.id === "pass:project:final")!;
+  assert.equal(final.kind, "copy");
+  assert.deepEqual(final.inputs, ["scene:color:0"]);
+  assert.ok(graph.passes.some(p => p.kind === "scene-capture"), "sampler consumers retain the authored capture");
+  assert.equal(compileRenderGraph(make(), m).passes.find(p => p.id === final.id)?.kind, "final-composite", "Windows default remains unchanged");
+  for (const overrides of [{ scale: "0.5 1 1" }, { color: "0.5 1 1" }, { copybackground: false }, { alpha: 0.5 }]) {
+    assert.equal(compileRenderGraph(make(overrides), m, { identityProjectCopies: true }).passes.find(p => p.id === final.id)?.kind, "final-composite");
+  }
+});

@@ -302,6 +302,8 @@ export type AcceptanceVariant = {
 export type AcceptanceOptions = {
   /** Explicit player-owned artwork fixture; never a package script URL. */
   mediaArtworkPath?: string;
+  mediaFixture?: { title?: string; artist?: string; playing?: boolean };
+  statePrerollFrames?: number;
   /** Exercise playback and ResizeObserver-like updates while assets prepare. */
   liveStartup?: boolean;
   /** Diagnose whether GPU readbacks conceal an interactive draw-state bug. */
@@ -1079,9 +1081,9 @@ async function renderVariant(
   warmupSeconds = 0,
 ): Promise<{ backendAccepted: boolean; status?: ReturnType<SceneRuntime["graphBackendStatus"]>; graph: ReturnType<typeof compileRenderGraph> }> {
   const projectProperties = withPropertyOverrides(prepared, overrides);
-  const ir = parseSceneIr(prepared.scene, prepared.manifest, prepared.particlePresets, projectProperties);
   const macMediaCompatibility = /^Mac/i.test(navigator.platform);
-  const graph = compileRenderGraph(ir, prepared.manifest, { mediaTextures: macMediaCompatibility, hiddenCompositionProducers: macMediaCompatibility });
+  const ir = parseSceneIr(prepared.scene, prepared.manifest, prepared.particlePresets, projectProperties, { macSceneCompatibility: macMediaCompatibility });
+  const graph = compileRenderGraph(ir, prepared.manifest, { mediaTextures: macMediaCompatibility, hiddenCompositionProducers: macMediaCompatibility, identityProjectCopies: macMediaCompatibility });
   const historyFrames = graph.resources.some((resource) => resource.persistenceKey) ? 30 : 0;
   const canvas = document.createElement("canvas");
   canvas.width = CAPTURE_WIDTH;
@@ -1189,10 +1191,10 @@ async function captureScene(
   const properties = Object.fromEntries(Object.entries(prepared.projectProperties ?? {}).map(([name, definition]) => [name, definition.value]));
   const projectProperties = withPropertyOverrides(prepared, options?.userPropertyOverrides ?? {});
   const effectivePrepared = { ...prepared, projectProperties };
-  const ir = parseSceneIr(prepared.scene, prepared.manifest, prepared.particlePresets, projectProperties);
   const macMediaCompatibility = /^Mac/i.test(navigator.platform);
-  const graph = compileRenderGraph(ir, prepared.manifest, { mediaTextures: macMediaCompatibility, hiddenCompositionProducers: macMediaCompatibility });
-  const historyFrames = graph.resources.some((resource) => resource.persistenceKey) ? 30 : 0;
+  const ir = parseSceneIr(prepared.scene, prepared.manifest, prepared.particlePresets, projectProperties, { macSceneCompatibility: macMediaCompatibility });
+  const graph = compileRenderGraph(ir, prepared.manifest, { mediaTextures: macMediaCompatibility, hiddenCompositionProducers: macMediaCompatibility, identityProjectCopies: macMediaCompatibility });
+  const historyFrames = Math.max(graph.resources.some((resource) => resource.persistenceKey) ? 30 : 0, options?.statePrerollFrames ?? 0);
   const ownsCaptureRuntime = sharedCaptureRuntime === undefined;
   const canvas = sharedCaptureRuntime?.canvas ?? document.createElement("canvas");
   canvas.width = CAPTURE_WIDTH;
@@ -1201,6 +1203,7 @@ async function captureScene(
     ?? new SceneRuntime(canvas, { enableParticles: true, renderBackend: options?.liveStartup ? "resource-graph" : "legacy-node-pipeline", pixelRatio: 1, macMediaCompatibility });
   try {
     runtime.resize(CAPTURE_WIDTH, CAPTURE_HEIGHT);
+    if (options?.mediaFixture) runtime.setMediaSnapshot(options.mediaFixture);
     let startup: Record<string, unknown> | undefined;
     if (options?.liveStartup) {
       runtime.setRenderBackend("resource-graph");
@@ -1380,6 +1383,7 @@ async function captureScene(
       probeIndependence,
       audioFixture: appliedAudioFixture ?? "silent",
       mediaArtworkFixture: options?.mediaArtworkPath,
+      mediaFixture: options?.mediaFixture,
       pointerFixture: options?.pointerFixture ?? "inactive",
       puppetPlaybackMode: runtime.puppetPlaybackModeSnapshot,
       backend: {

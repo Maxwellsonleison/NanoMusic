@@ -581,8 +581,19 @@ function isBuiltinEffectComposeBackground(path: string | undefined) {
   return path?.replaceAll("\\", "/").toLowerCase() === "materials/util/effectcomposebackground.json";
 }
 
+function identityProjectComposition(node: SceneIR["nodes"][number], designSize: readonly [number, number]) {
+  const equals = (property: RuntimeProperty<unknown>, expected: unknown) => property.kind === "constant" && (Array.isArray(expected)
+    ? Array.isArray(property.value) && property.value.length === expected.length && property.value.every((value, index) => value === expected[index])
+    : property.value === expected);
+  return node.kind === "scene-composite" && node.capture === "project" && node.copyBackground !== false
+    && !node.parentId && node.effects.length === 0 && !node.colorBlendMode && node.blendMode !== "additive"
+    && node.size[0] === designSize[0] && node.size[1] === designSize[1]
+    && equals(node.position, [designSize[0]/2,designSize[1]/2,0]) && equals(node.scale,[1,1,1])
+    && equals(node.rotation,[0,0,0]) && equals(node.color,[1,1,1]) && equals(node.opacity,1) && equals(node.brightness,1);
+}
+
 /** Compiles data only. The executor receives this graph and is the sole place that may issue draw calls. */
-export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest, options: { mediaTextures?: boolean; hiddenCompositionProducers?: boolean } = {}): RenderGraphIR {
+export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest, options: { mediaTextures?: boolean; hiddenCompositionProducers?: boolean; identityProjectCopies?: boolean } = {}): RenderGraphIR {
   const resources = new Map<string, RenderResourceIR>();
   const passes: RenderPassIR[] = [];
   const diagnostics: SceneDiagnostic[] = [];
@@ -1084,7 +1095,7 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest, opt
           const mergedCombos = { ...comboRecord(materialPass?.combos), ...(override?.combos ?? {}) };
           const overrideConstants = override?.constants ?? {};
           const materialScriptProperties = Object.fromEntries(Object.entries(overrideConstants).flatMap(([name, raw]) => {
-            const property = materialConstantRuntimeProperty(options.mediaTextures ? normalizeMediaThumbnailAnimation(raw) : raw);
+            const property = materialConstantRuntimeProperty(options.mediaTextures ? normalizeMediaThumbnailAnimation(raw) : raw, options.mediaTextures === true);
             return property ? [[name, property]] : [];
           }));
           const constantBindingPaths = Object.fromEntries(Object.keys(materialScriptProperties).map((name) => [
@@ -1405,6 +1416,14 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest, opt
       // framebuffer for later nodes. Keep the failed output in the graph for
       // inspection, but do not let it become the next SceneColor version.
       advancesSceneColor = supported;
+    } else if (options.identityProjectCopies && identityProjectComposition(node, scene.designSize)) {
+      // An unmodified full-project capture is the completed accumulator.
+      // Re-projecting/blending it as an ordinary image changes already
+      // composed pixels and alpha. Keep a graph-owned exact copy boundary;
+      // the capture output still exists for any authored sampler consumers.
+      addPass({ id: `pass:${node.id}:final`, nodeId: node.id, kind: "copy", inputs: [sceneColor], output: final,
+        samplers: [], combos: [], constants: { identityProjectCapture: true }, blend: "disabled", clear: false, target: final,
+        geometry: "effect-quad", executionMode: "command", colorSpace: "linear", alphaMode: "straight", supported: true, diagnosticIds: [] });
     } else {
       addPass({
         id: `pass:${node.id}:final`, nodeId: node.id, kind: "final-composite", inputs: [previous, sceneColor, ...(terminalInput ? [terminalInput] : []), ...(baseLayerInput ? [baseLayerInput] : [])], output: final,

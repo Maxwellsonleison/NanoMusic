@@ -1067,3 +1067,66 @@ test("maps bounded NanoMusic playback state and timeline fields", () => {
   textRuntime.setMediaSnapshot({ positionSeconds: 65 });
   assert.equal(text.defaultValue, "1:05");
 });
+
+
+function macBinding(path: string, source: string, value: unknown, enabled = true) {
+  const property = {kind:"script",defaultValue:value,scriptRef:source} as RuntimeProperty<unknown>;
+  const runtime = new SceneScriptCoreRuntime({macSceneCompatibility:enabled});
+  const [first, second] = path.split(".");
+  const raw = second ? { [first]: { [second]: {value,script:source} } } : { [path]: {value,script:source} };
+  runtime.reset(scanSceneScriptInventory({objects:[{id:"node",...raw}]}));
+  return {runtime,property,registration:runtime.register("node",[path],property)};
+}
+
+test("Mac disc callbacks receive degrees and commit radians without accumulating conversions", () => {
+  const source = `var state=0; export function mediaPlaybackChanged(e){state=e.state;} export function update(value){if(state==0)value.z=-326;else if(state==1)value.z-=0.1;return value;}`;
+  const {runtime,property}=macBinding("angles",source,[0,0,0]);
+  runtime.advance(0); assert.ok(Math.abs((property.defaultValue as number[])[2]+326*Math.PI/180)<1e-9);
+  runtime.setMediaSnapshot({playing:true,title:"track"}); runtime.advance(1/60);
+  assert.ok(Math.abs((property.defaultValue as number[])[2]+326.2*Math.PI/180)<1e-9);
+  runtime.setMediaSnapshot({playing:false}); const paused=(property.defaultValue as number[])[2];runtime.advance(2/60);
+  assert.equal((property.defaultValue as number[])[2],paused);
+  const old=macBinding("angles",source,[0,0,0],false);old.runtime.advance(0);assert.equal((old.property.defaultValue as number[])[2],0,"Windows keeps the previous empty-media paused contract");
+});
+
+test("Mac media metadata provides albumArtist and bounded thumbnail colour events once per generation", () => {
+  const artist=macBinding("text",`var text="";export function mediaPropertiesChanged(e){if(e.albumArtist=="")text=e.artist;else text=e.albumArtist;}export function update(value){return text;}`,"");
+  artist.runtime.setMediaSnapshot({artist:"赵方婧"});artist.runtime.advance(0);assert.equal(artist.property.defaultValue,"赵方婧");
+  const colour=macBinding("instanceoverride.colorn",`let colour=new Vec3(1,1,1);let count=0;export function mediaThumbnailChanged(e){colour=e.primaryColor;count+=1;}export function update(value){return colour.multiply(count);}`,[1,1,1]);
+  assert.equal(colour.registration?.status,"mapped");
+  colour.runtime.setMediaThumbnailSnapshot({generation:1,hasThumbnail:true,primaryColor:[.2,.4,.8]});colour.runtime.advance(0);
+  assert.deepEqual(colour.property.defaultValue,[.2,.4,.8]);
+  colour.runtime.setMediaThumbnailSnapshot({generation:1,hasThumbnail:true,primaryColor:[1,1,1]});colour.runtime.advance(1/60);assert.deepEqual(colour.property.defaultValue,[.2,.4,.8]);
+  colour.runtime.setMediaThumbnailSnapshot({generation:2,hasThumbnail:true,primaryColor:[.1,.2,.3]});colour.runtime.advance(2/60);assert.deepEqual(colour.property.defaultValue,[.2,.4,.6]);
+  const old=macBinding("instanceoverride.colorn",`let colour=new Vec3(1,1,1);export function update(value){return colour;}`,[1,1,1],false);assert.equal(old.registration?.status,"deferred");
+});
+
+
+test("absolute Mac captures evaluate a frame-counted callback once and live rendering still advances", () => {
+  const source=`let frames=0;export function update(value){frames+=1;return frames;}`;
+  const property={kind:"script",defaultValue:0,scriptRef:source} as RuntimeProperty<number>;
+  const runtime=new SceneScriptCoreRuntime({macSceneCompatibility:true,clockMode:"render-synchronized"});
+  runtime.reset(scanSceneScriptInventory({objects:[{id:"counter",alpha:{value:0,script:source}}]}));
+  runtime.register("counter",["alpha"],property);
+  runtime.advance(5,new Date(0),undefined,1,1/60,true);const first=property.defaultValue;
+  runtime.advance(5,new Date(0),undefined,1,1/60,true);assert.equal(property.defaultValue,first);
+  runtime.advance(5,new Date(0),undefined,1,1/60);assert.equal(property.defaultValue,first+1);
+});
+
+test("Mac Matrix thumbnail colour uses the authored finite fade state including DURATION alias", () => {
+  const source=`const DURATION=1;var state=0;let newColor=new Vec3(1,1,1);let oldColor=new Vec3(1,1,1);let timer=DURATION;export function mediaThumbnailChanged(e){timer=0;oldColor=newColor;newColor=e.primaryColor;}export function mediaPlaybackChanged(e){state=e.state;}export function update(value){var color=newColor;if(timer<DURATION){color=newColor.subtract(oldColor).multiply(timer/DURATION).add(oldColor);timer+=engine.frametime;}return color;}`;
+  const {runtime,property,registration}=macBinding("instanceoverride.colorn",source,[1,1,1]);
+  assert.equal(registration?.status,"mapped");
+  runtime.setMediaThumbnailSnapshot({generation:1,hasThumbnail:true,primaryColor:[.2,.4,.8]});
+  runtime.advance(0);assert.deepEqual(property.defaultValue,[1,1,1]);
+  for(let i=1;i<=61;i++)runtime.advance(i/60);
+  assert.deepEqual(property.defaultValue,[.2,.4,.8]);
+});
+
+test("Mac read-only layer angles expose degrees to another binding", () => {
+  const source="export function update(value){return thisLayer.angles.z;}";
+  const {runtime,property,registration}=macBinding("alpha",source,0);
+  runtime.registerNodeIdentity("node","node",{angles:[0,0,Math.PI/2]});
+  assert.equal(registration?.status,"mapped");runtime.advance(0);assert.ok(Math.abs(Number(property.defaultValue)-90)<1e-9);
+  const old=macBinding("alpha",source,0,false);old.runtime.registerNodeIdentity("node","node",{angles:[0,0,Math.PI/2]});old.runtime.advance(0);assert.equal(old.property.defaultValue,Math.PI/2);
+});

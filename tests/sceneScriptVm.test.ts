@@ -303,3 +303,15 @@ test("queues bounded cross-layer visibility writes only for static current layer
     /assignment target/,
   );
 });
+
+test("Mac bounded vector module state can alias an earlier literal without invoking a host initializer", () => {
+  const source = `const DURATION=1;let timer=DURATION;let colour=new Vec3(1,1,1);export function update(value){timer+=engine.frametime;return colour.multiply(timer);}`;
+  const compiled = compileBoundedScriptModule(source, { allowVectorInitializers: true });
+  assert.ok(compiled.module, compiled.reason);
+  const result = invokeBoundedScript(compiled.module!, "update", context([1,1,1]), createBoundedModuleState(compiled.module!));
+  assert.deepEqual(result.value, [1+1/60,1+1/60,1+1/60]);
+  assert.equal(compileBoundedScriptModule(source).module, undefined);
+  for (const initializer of ["later", "engine.runtime", "new Function('return 1')", "foo()", "new Vec3(NaN)"]) {
+    assert.equal(compileBoundedScriptModule(`let timer=${initializer};let later=1;export function update(value){return timer;}`, { allowVectorInitializers: true }).module, undefined);
+  }
+});

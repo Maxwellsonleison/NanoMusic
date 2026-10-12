@@ -41,3 +41,15 @@ test("interactive scenes default to Resource Graph and require an explicit legac
   assert.equal(preferredSceneRenderBackend("stale-value"), "resource-graph");
   assert.equal(preferredSceneRenderBackend("legacy-node-pipeline"), "legacy-node-pipeline");
 });
+
+
+test("Puppet logical UVs select the top-left TEX window without moving attached layers", async () => {
+  const { wpePuppetAtlasUvWindow } = await import("../src/lib/scene/sceneTextureUv.ts");
+  const window = wpePuppetAtlasUvWindow([1474,1978], [1536,2048]);
+  assert.deepEqual(window, { scale: [1474/1536,1978/2048], offset: [0,0] });
+  // A rest vertex x=709 encodes UV (709+737)/1474. Both routes must hit
+  // exactly the same TEX byte coordinate, rather than padded pixels.
+  const encodedUv = (709+737)/1474;
+  assert.ok(Math.abs(encodedUv * window.scale[0] * 1536 - 1446) < 1e-9);
+  assert.deepEqual(wpePuppetAtlasUvWindow([100,100],[100,100]), { scale:[1,1], offset:[0,0] });
+});

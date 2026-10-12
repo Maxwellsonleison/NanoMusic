@@ -92,6 +92,8 @@ export type CompileBoundedScriptOptions = {
   writableScriptProperties?: readonly string[];
   allowSceneAudioActions?: boolean;
   allowSceneLayerVisibilityWrites?: boolean;
+  /** Mac accepts literal vectors and aliases of earlier bounded module state; no host initializers. */
+  allowVectorInitializers?: boolean;
 };
 
 const MAX_SOURCE_LENGTH = 65_536;
@@ -178,9 +180,18 @@ function staticInitializer(value: unknown): unknown {
   throw new VmFault("module initializer must be a literal or bounded array");
 }
 
-function staticModuleInitializer(value: unknown): unknown {
+function staticModuleInitializer(value: unknown, allowVectorInitializers = false, previousState: Readonly<Record<string, unknown>> = {}): unknown {
   if (!value) return undefined;
   const node = ast(value);
+  if (allowVectorInitializers && node.type === "Identifier" && Object.hasOwn(previousState, node.name)) return cloneValue(previousState[node.name]);
+  if (allowVectorInitializers && node.type === "NewExpression") {
+    const callee = ast(node.callee);
+    if (callee.type !== "Identifier" || !["Vec2", "Vec3"].includes(callee.name)) throw new VmFault("only literal Vec2/Vec3 module initializers are allowed");
+    const count = callee.name === "Vec2" ? 2 : 3;
+    const values = node.arguments.map(staticInitializer);
+    if (values.length > count || !values.every((item: unknown) => typeof item === "number" && Number.isFinite(item))) throw new VmFault("vector initializer requires finite literal components");
+    return cloneValue(Array.from({ length: count }, (_, index) => values.length === 1 ? values[0] : values[index] ?? 0));
+  }
   if (node.type === "CallExpression" && Array.isArray(node.arguments) && node.arguments.length === 1) {
     const callee = ast(node.callee);
     const argument = ast(node.arguments[0]);
@@ -466,7 +477,7 @@ export function compileBoundedScriptModule(source: string, options: CompileBound
         const identifier = ast(item.id);
         if (identifier.type !== "Identifier") throw new VmFault("destructured module state is not supported");
         if (Object.keys(initialState).length >= MAX_STATE_KEYS) throw new VmFault("module state key limit exceeded");
-        initialState[String(identifier.name)] = staticModuleInitializer(item.init);
+        initialState[String(identifier.name)] = staticModuleInitializer(item.init, options.allowVectorInitializers === true, initialState);
       }
     }
     const moduleNames = new Set(Object.keys(initialState));

@@ -320,3 +320,17 @@ test("turbulence uses the scene clock for different particle ages and respects s
   assert.ok(Math.hypot(...node.velocities.slice(0, 3)) > 0);
   assert.deepEqual([...setup(0).velocities.slice(0, 6)], [0, 0, 0, 0, 0, 0]);
 });
+
+test("Mac particle toggles seed a user-linked script value before graph visibility selection", () => {
+  const scene={objects:[{id:"matrix",particle:"particles/matrix.json",visible:{user:"matrixOn",value:false,script:"export function update(value){return value;}"}}]};
+  const presets={"particles/matrix.json":{emitter:[{name:"boxrandom",rate:1}],renderer:[{name:"sprite"}],maxcount:10}};
+  const properties={matrixOn:{value:true,type:"bool"}} as never;
+  const mac=parseSceneIr(scene,undefined,presets,properties,{macSceneCompatibility:true});
+  const old=parseSceneIr(scene,undefined,presets,properties);
+  assert.equal(mac.nodes[0].kind,"particle");
+  if(mac.nodes[0].kind==="particle" && old.nodes[0].kind==="particle") {
+    assert.equal(mac.nodes[0].visible.kind,"script");
+    assert.equal('defaultValue' in mac.nodes[0].visible && mac.nodes[0].visible.defaultValue,true);
+    assert.equal('defaultValue' in old.nodes[0].visible && old.nodes[0].visible.defaultValue,false);
+  }
+});

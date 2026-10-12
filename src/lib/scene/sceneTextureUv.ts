@@ -61,3 +61,9 @@ export function resolveWpeBaseTextureUvWindow(
     offset: [runtimeOffset[0], runtimeOffset[1]],
   };
 }
+
+/** MDL atlas UVs and flipY=false uploads share a top-left origin. */
+export function wpePuppetAtlasUvWindow(nodeSize: readonly [number, number], physicalSize: readonly [number, number]): WpeAutosizeUvWindow {
+  const window = wpeAutosizeUvWindow(nodeSize, physicalSize, physicalSize, true);
+  return { scale: window.scale, offset: [0, 0] };
+}

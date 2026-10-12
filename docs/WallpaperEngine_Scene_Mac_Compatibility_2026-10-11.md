@@ -560,3 +560,21 @@ Mac 现在保留这两种系统 sampler 和原始备用图片的资源依赖，�
 Scene **549 项**、Mac **29 项**测试通过；新增测试覆盖隐藏合成捕获／纹理输出存活、默认关闭、透明捕获、循环依赖和越界脚本 alpha。Windows 24 项主页面与 6 项外部视觉 SSR 对照一致，本机未运行 Windows 原生 GPU。本次无 Rust 修改，不重复计入历史 Rust 测试。Universal arm64／x86_64 正式构建、严格签名校验通过，二进制 SHA-256 **20dec084a0bc7c9377cdb6f0bcf6796cca91bb6e0c73e08d406456f0a9baa5ab**。普通版没有诊断 UI；临时 `VITE_NANOMUSIC_SCENE_TRACE_NODES` 仅用于诊断构建缩小 trace，避免超过 512 KiB 写入限制。
 
 用户提供的 output 中没有 2938612768 原生录像，素材 preview 只能作为布局线索。媒体标题／艺术家文字、WEMath 排版、暂停备用唱片过渡、缺失字体和部分粒子算子仍需还原；96 项诊断包含未启用的 Matrix 子系统，不能当作 96 个可见失败图层。本轮恢复主体及修正偏色，不宣称卡片排版和唱片图案已与原程序一致。3351179520 的隐藏生产者开关前后资源图完全相同，批次 119／120 后端健康且仍有 19 项诊断，但这些采集的传输状态未对齐，不能算作新一轮音波可见性认证。详见 [完整验证记录](scene-hidden-composition-regression-2026-10-12.json) 和 [修复后真实封面](scene-hidden-composition-evidence-2026-10-12/after-real-artwork.png)。
+
+## 2026-10-13：Media Player 排版、唱片与粒子，Stellar Blade 眼部偏移
+
+本轮针对 **2938612768 麻匪 音频识别 Media Player** 和当前停留的 **3014351069 Stellar Blade**。Stellar Blade 的小侧眼浮在脸外，原因是人物 MDL 的 UV 按逻辑图像 **1474×1978** 归一化，身体 TEX 却是 **1536×2048** 填充表面；此前眼睛普通图层已经裁掉 padding，身体 Puppet 没有，两个坐标系出现差距。Mac 的 autosize、非 TEXS 序列 Puppet 现按逻辑／物理比例采样、使用 top-left 零偏移。没有移动作者原点、骨骼或附着位置，也没有按资源 ID 特判。原生录像眼部局部对照已恢复贴合；两个小发丝 MDL 缺少可验证的网格块，仍隔离，避免用整张图集伪装支持。
+
+Media Player 的文字锚点此前加入 root 平移后才应用 **0.435** 缩放，造成标题／歌手偏移和唱片重叠。Mac 把矩形锚点放到 mesh 局部空间，保留作者 root 原点供缩放、旋转和子层继承。另修复字体预检查错误：OpenType cmap 子表使用 byte offset，不要求偶数偏移；该包 SourceHanSans-Bold 的多个合法子表恰好位于奇数位置。Mac 保留越界及表头检查，允许有效字节偏移，字体原文件不变；manifest **29** 清除此前缓存的跳过结果。字体按场景及 URL 复用、切换时释放，动态重绘也沿用已加载 family，不重复加载大字体。[OpenType cmap 规范](https://learn.microsoft.com/en-us/typography/opentype/spec/cmap)
+
+唱片回调按 [SceneScript ILayer 角度单位](https://docs.wallpaperengine.io/en/scene/scenescript/reference/class/ILayer.html)接收度数，提交 IR 时转换回弧度，同一层的只读 angles 也保持度数。播放中按作者脚本旋转，暂停时由作者脚本保持唱片角度，背景及粒子继续渲染。typed opacity adapter 的材质脚本现在也进入同一个有界 VM，标题／歌手淡入恢复；事件只读取 NanoMusic 当前曲目和封面，未接入系统音频。
+
+粒子新增 Mac 的 literal Vec2／Vec3、已声明有界常量别名（如 `timer=DURATION`）、封面变化事件和严格限定路径／维度的 RGB 写回。用户开关与 visible 脚本同时存在时，先用用户值作为脚本初始值，修复 Matrix 已开启但整支被图编译器排除的问题。实包开启 `newproperty49=true` 后 **127 个** Matrix 图执行 pass 出现，脚本映射 **49／82**，未出现运行故障诊断。旧 `ParticleGraphAdapterMissing` 数字包含未启用分支：默认场景 130 个未进入绘制图，开启 Matrix 后剩余 3 个未启用分支；这不是 130 个独立不支持材质。63 个 EventFollow 实例的原生绑定语义、投影及部分运算符仍近似处理，已保留诊断。
+
+封面 `primaryColor` 使用每次封面解码一次的 **16×16** 透明度加权 RGB 均值，只有新出生粒子采用当时颜色；原生主色选择算法未知，因此新增明确近似诊断。没有逐帧 GPU readback、额外播放器或无界缓存。另通过 SceneColor 逐层导出定位到最终未变换的整场景合成 draw 引入一个透明小孔；Mac 对满足全尺寸、常量原点／缩放／旋转／颜色／不透明度、无效果及非 additive 的 identity project capture 使用图内精确 copy。其它合成保持原流程，已有 sampler 消费者仍可读取原 capture 资源。
+
+仍未支持的部分包括 6 个 WEMath／跨层 origin 拖动脚本、复杂点击／shared 初始化、3 个依赖 thisObject 的颜色脚本；这些保持作者静态值。缺失 mask、部分 shake 和粒子原生噪声也未认证。提供的 output 中没有 Media Player 2938612768 原生录像，所以其验证依据是包内布局、预览和真实播放快照，不能称为动态原生等价。Stellar Blade 原生录像仅用于眼部／轮廓定位，录制环境、pointer、音频及仿真起点未齐全，不发布虚假的还原百分比。
+
+Scene **563**、Mac **29**、Rust lib **63** 项通过（5 项默认忽略），Windows **24＋6** 组 SSR 完全一致；未做 Windows 原生 GPU 测试。批次 **151** 对 Media Player、Stellar Blade、Miku 清平乐、Nikke Rapi、东京及 Namakxin 六场景采集 0／1／5 秒，所有 backend／画面健康度与重复探针检查通过，没有新增效果执行失败；Stellar 两个发丝输入仍不可用。最终目标批次 **152** 两场景重复探针逐像素一致、0 字体 fallback、0 SceneScript 运行故障诊断。兼容总门禁因既有未解决项退出 1，仍是 **bounded-degradation**，不冒充全部兼容。
+
+正常 universal release **152** 已编译，严格签名校验通过，包含 arm64／x86_64，二进制 SHA-256 `398218487f7e49823699d34be7de86400854870bb3da524173a3b8fcd7fc6f7f`。产物为 `src-tauri/target/universal-apple-darwin/release/bundle/macos/NanoMusic.app`。**当前 Mac 锁屏，尚未替换正在运行的旧版、重启新版或完成本轮 UI 播放／暂停及切换验收；等待用户解锁。** Mac 暂停继续渲染、沉浸式页面及 Windows 默认路径未改。完整参数、残余原因和截图见 [本轮验证证据](scene-media-layout-eye-regression-2026-10-13.json)及 [眼部修复／原生录像局部对照](scene-media-layout-eye-evidence-2026-10-13/stellar-eye-before-after-native.png)。

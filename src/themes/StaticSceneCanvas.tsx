@@ -63,9 +63,9 @@ export default function StaticSceneCanvas({ scene, analysisRef, playing, continu
   const configurablePropertyCount = booleanProperties.length + comboProperties.length;
   const effectiveUserPropertyValues = useMemo(() => Object.fromEntries(Object.entries(effectiveProjectProperties).map(([name, definition]) => [name, definition.value])), [effectiveProjectProperties]);
   const ir = useMemo(() => scene.scene ? parseSceneIr(
-    scene.scene, scene.manifest, scene.particlePresets, effectiveProjectProperties,
-  ) : undefined, [effectiveProjectProperties, scene.manifest, scene.particlePresets, scene.scene]);
-  const renderGraph = useMemo(() => ir ? compileRenderGraph(ir, scene.manifest, { mediaTextures: continueWhenPaused, hiddenCompositionProducers: continueWhenPaused }) : undefined, [ir, scene.manifest, continueWhenPaused]);
+    scene.scene, scene.manifest, scene.particlePresets, effectiveProjectProperties, { macSceneCompatibility: continueWhenPaused },
+  ) : undefined, [effectiveProjectProperties, scene.manifest, scene.particlePresets, scene.scene, continueWhenPaused]);
+  const renderGraph = useMemo(() => ir ? compileRenderGraph(ir, scene.manifest, { mediaTextures: continueWhenPaused, hiddenCompositionProducers: continueWhenPaused, identityProjectCopies: continueWhenPaused }) : undefined, [ir, scene.manifest, continueWhenPaused]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
