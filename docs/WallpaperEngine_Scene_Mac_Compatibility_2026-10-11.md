@@ -577,4 +577,8 @@ Media Player 的文字锚点此前加入 root 平移后才应用 **0.435** 缩�
 
 Scene **563**、Mac **29**、Rust lib **63** 项通过（5 项默认忽略），Windows **24＋6** 组 SSR 完全一致；未做 Windows 原生 GPU 测试。批次 **151** 对 Media Player、Stellar Blade、Miku 清平乐、Nikke Rapi、东京及 Namakxin 六场景采集 0／1／5 秒，所有 backend／画面健康度与重复探针检查通过，没有新增效果执行失败；Stellar 两个发丝输入仍不可用。最终目标批次 **152** 两场景重复探针逐像素一致、0 字体 fallback、0 SceneScript 运行故障诊断。兼容总门禁因既有未解决项退出 1，仍是 **bounded-degradation**，不冒充全部兼容。
 
-正常 universal release **152** 已编译，严格签名校验通过，包含 arm64／x86_64，二进制 SHA-256 `398218487f7e49823699d34be7de86400854870bb3da524173a3b8fcd7fc6f7f`。产物为 `src-tauri/target/universal-apple-darwin/release/bundle/macos/NanoMusic.app`。**当前 Mac 锁屏，尚未替换正在运行的旧版、重启新版或完成本轮 UI 播放／暂停及切换验收；等待用户解锁。** Mac 暂停继续渲染、沉浸式页面及 Windows 默认路径未改。完整参数、残余原因和截图见 [本轮验证证据](scene-media-layout-eye-regression-2026-10-13.json)及 [眼部修复／原生录像局部对照](scene-media-layout-eye-evidence-2026-10-13/stellar-eye-before-after-native.png)。
+正常 universal release **152** 已编译，严格签名校验通过，包含 arm64／x86_64，二进制 SHA-256 `398218487f7e49823699d34be7de86400854870bb3da524173a3b8fcd7fc6f7f`。产物为 `src-tauri/target/universal-apple-darwin/release/bundle/macos/NanoMusic.app`。用户解锁后已退出旧版、同步至常用 release 路径并重新启动，部署后二进制 hash 与上述产物一致。 Mac 暂停继续渲染、沉浸式页面及 Windows 默认路径未改。完整参数、残余原因和截图见 [本轮验证证据](scene-media-layout-eye-regression-2026-10-13.json)及 [眼部修复／原生录像局部对照](scene-media-layout-eye-evidence-2026-10-13/stellar-eye-before-after-native.png)。
+
+解锁后的真实窗口验收确认 Stellar Blade 眼部随眨眼贴合。Media Player 播放《尽头》时显示正确标题、歌手、蓝色封面及旋转唱片；原生菜单暂停在 **196.3924 秒**，两次观察音乐进度与唱片角度不变，背景和粒子继续变化。下一首《1075》同步更新封面、标题／歌手和作者配色。Media Player → 东京 → Media Player 往返后卡片和当前封面恢复，无持续黑屏；本次不重新认证东京音波的可见性。全屏进入与退出均保留场景／封面，播放进度由 **90.26976 → 104.2801 秒**持续推进。程序最终留在 Media Player 播放《1075》，库 423 首、队列 4 首。
+
+仍可见的布局限制：时钟节点 1095 在 **1280×820** 窗口中被右侧裁切，而 **3840×2160／16:9** 全屏中显示完整。它的 origin／拖动使用 WEMath，当前沿用静态作者位置，尚未完成自适应布局。这项没有记为修复成功；Matrix 开启分支已由实包 GPU 批次 148 验证，本次窗口验收未更改其用户开关偏好。

@@ -734,7 +734,8 @@
     "Native primaryColor algorithm is not known. One 16×16 alpha-weighted CPU RGB mean per decoded cover is an approximation; no per-frame GPU readback or system audio capture.",
     "Matrix event-follow binding, camera projection, some alpha defaults and noise operators remain bounded approximations. Existing per-instance diagnoses retained, including 63 EventFollow entries; do not equate these with 63 wholly unsupported scenes.",
     "Stellar Blade two small hair MDL files still lack verified MDLS/MDLA mesh decoding. They remain isolated instead of drawing a full atlas. Five water-wave mask diagnoses and two particle approximation diagnoses remain.",
-    "Windows default flags and font manifest 27 remain unchanged. 30 SSR comparisons are identical, but Windows Native GPU/hardware tests were not run."
+    "Windows default flags and font manifest 27 remain unchanged. 30 SSR comparisons are identical, but Windows Native GPU/hardware tests were not run.",
+    "Media Player clock node 1095 is partially cropped in the 1280×820 window; it fits the 3840×2160 fullscreen viewport. Static authored positioning is retained because its WEMath-driven origin/drag script is still deferred. This is a remaining layout limitation, not a newly certified adaptive layout."
   ],
   "validation": {
     "sceneTests": 563,
@@ -745,7 +746,7 @@
     "windowsNativeGpu": false,
     "gpuFullRegressionBatch": 151,
     "finalTargetBatch": 152,
-    "releaseUi": "pending unlock and restart",
+    "releaseUi": "passed target playback/pause/scene return/fullscreen checks after unlock",
     "logs": {
       "scene": "/private/tmp/nanomusic-media-stellar-152-scene-tests.log",
       "mac": "/private/tmp/nanomusic-media-stellar-149-mac-tests.log",
@@ -754,7 +755,45 @@
       "windowsVisual": "/private/tmp/nanomusic-media-stellar-152-windows-visual.log",
       "build": "/private/tmp/nanomusic-media-stellar-152-universal-build.log"
     },
-    "gateExitNote": "GPU capture commands exit 1 because existing bounded compatibility debt intentionally fails the all-supported gate. All six backend/visual health checks and exact probe-independence comparisons pass; not a clean Native certification."
+    "gateExitNote": "GPU capture commands exit 1 because existing bounded compatibility debt intentionally fails the all-supported gate. All six backend/visual health checks and exact probe-independence comparisons pass; not a clean Native certification.",
+    "liveRelease": {
+      "stellarEye": "Stellar Blade stayed selected after restart; actual 尽头 playback progressed from 0 to 7.410942 s. Eye remained attached while blinking. Initial scene/preview fade settled into a single full scene.",
+      "mediaTrackChanges": [
+        "尽头 / 赵方婧 showed the blue cover, correct title/artist and rotating disc.",
+        "Native next-track menu selected 1075 / 胡彦斌; cover, title/artist and authored colour palette updated."
+      ],
+      "pause": {
+        "track": "尽头",
+        "positionSeconds": 196.3924,
+        "audioProgressHeld": true,
+        "discHeldByAuthoredScript": true,
+        "backgroundAndParticlesContinued": true,
+        "verification": "Two UI observations retained the same AX playback position and disc phase while particle/background positions changed."
+      },
+      "sceneSwitch": {
+        "from": "Media Player 2938612768",
+        "to": "Tokyo 3351179520",
+        "return": "Media Player 2938612768",
+        "persistentBlackScreenObserved": false,
+        "returnTitleArtworkPresent": true,
+        "note": "Only scene return was certified here; Tokyo audio-ring visibility was not re-certified."
+      },
+      "fullscreen": {
+        "entered": true,
+        "returnedToWindow": true,
+        "sceneAndArtworkPresent": true,
+        "positionSecondsInFullscreen": 90.26976,
+        "positionSecondsAfterReturn": 104.2801,
+        "clockFullIn16By9Fullscreen": true
+      },
+      "finalScene": "2938612768 Media Player",
+      "finalTrack": "1075 / 胡彦斌",
+      "finalPlayback": "playing",
+      "libraryTrackCount": 423,
+      "queueTrackCount": 4,
+      "matrixInteractiveUiToggleTested": false,
+      "note": "Matrix enabled branch was verified by actual GPU capture 148, not by changing the final user scene preference."
+    }
   },
   "build": {
     "batch": 152,
@@ -767,8 +806,9 @@
     "binarySha256": "398218487f7e49823699d34be7de86400854870bb3da524173a3b8fcd7fc6f7f",
     "normalRelease": true,
     "notarized": false,
-    "deployedToUsualReleasePath": false,
-    "started": false
+    "deployedToUsualReleasePath": true,
+    "started": true,
+    "deployedApplicationPath": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app"
   },
   "references": [
     "https://learn.microsoft.com/en-us/typography/opentype/spec/cmap",
