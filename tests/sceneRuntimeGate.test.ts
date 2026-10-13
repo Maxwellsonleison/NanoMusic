@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import * as THREE from "three";
 
 import { SceneRuntime, allocateParticleInstanceCapacities, layerWaterWaveCapacity, legacyColorPassTargetSize, legacyEffectPipelineSurface, legacySceneCompositeLutVisible, legacyShakeFlowChannels, legacyWaterFlowVector, orderedShakePassBindings, particleAudioEmissionMultiplier, particleControlPointVelocityDelta, particleInstanceCapacity, pulseMaterialPassIsIsolated, resourceGraphOwnsAuthoredEffectChain, resourceGraphOwnsPuppetEffectChain, sceneCameraProjection, shouldApplyRootShake, wallpaperSceneEulerRadians, wallpaperShakeCyclePhase, wallpaperTextPointSizePixels, waterWaveShaderSlot } from "../src/lib/scene/sceneRuntime.ts";
 import { constantSceneAudioFrame, silentSceneAudioFrame } from "../src/lib/scene/sceneAudioBridge.ts";
@@ -234,5 +235,19 @@ test("resize and frame submission cannot execute a loading or disposed scene gra
     const runtime = { ...state, hasUsableContext: () => { checked = true; throw new Error("partial graph was executed"); } };
     SceneRuntime.prototype.render.call(runtime as unknown as SceneRuntime, true);
     assert.equal(checked, false);
+  }
+});
+
+test("Mac exact video seeks invalidate all UV texture clones before capture, Windows keeps its path", async () => {
+  for (const mac of [true, false]) {
+    const video = new THREE.VideoTexture({} as HTMLVideoElement), clone = video.clone();
+    const calls: string[] = [], versions = [video.version, clone.version];
+    const runtime = { macMediaCompatibility: mac, textures: new Set([video, clone]),
+      videoSurfaces: new Map([["video", { seek: async () => { calls.push("seek"); } }]]),
+      renderAtTime: () => { calls.push("render"); assert.equal(video.version, versions[0]! + Number(mac)); assert.equal(clone.version, versions[1]! + Number(mac)); },
+    };
+    await SceneRuntime.prototype.renderAtTimeAsync.call(runtime as never, 1);
+    assert.deepEqual(calls, ["seek", "render"]);
+    video.dispose(); clone.dispose();
   }
 });

@@ -95,6 +95,9 @@ export type RenderPassIR = {
   originalEffectInput?: string;
   geometry?: "layer" | "effect-quad";
   executionMode?: "executor" | "command" | "isolated";
+  /** Mac logical copy/tint/opacity: preserve the source allocation through
+   * every downstream consumer instead of materializing identity pixel copies. */
+  physicalAlias?: boolean;
   /** Original Wallpaper Engine material shader identifier, retained verbatim. */
   sourceShader?: string;
   /** Package shader files for the generic WebGL2 executor, retained by stage. */
@@ -593,7 +596,7 @@ function identityProjectComposition(node: SceneIR["nodes"][number], designSize: 
 }
 
 /** Compiles data only. The executor receives this graph and is the sole place that may issue draw calls. */
-export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest, options: { mediaTextures?: boolean; hiddenCompositionProducers?: boolean; identityProjectCopies?: boolean } = {}): RenderGraphIR {
+export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest, options: { mediaTextures?: boolean; hiddenCompositionProducers?: boolean; identityProjectCopies?: boolean; logicalLayerAliases?: boolean } = {}): RenderGraphIR {
   const resources = new Map<string, RenderResourceIR>();
   const passes: RenderPassIR[] = [];
   const diagnostics: SceneDiagnostic[] = [];
@@ -1649,6 +1652,25 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest, opt
   // gated select fallback) before assigning FBO slots. Without this, a later
   // pass can recycle the source target for its output while sampling it — a
   // WebGL feedback loop (notably localcontrast after a LUT select).
+  if (options.logicalLayerAliases) for (const pass of result) {
+    const inputProducer = result.find(candidate => candidate.output === pass.inputs[0]);
+    // Preserve captured-scene and direct-display sampler boundaries. A base
+    // feeding a pixel effect is already rasterized into node-local storage;
+    // its next identity copy can share that storage if runtime size/type and
+    // neutral metadata also match. Direct final materials retain their copy.
+    const descendants = new Set(pass.output ? [pass.output] : []);
+    let feedsPixelCommand = false, feedsLayerDirectly = false;
+    for (const consumer of result) {
+      if (!consumer.inputs.some(input => descendants.has(input))) continue;
+      if (consumer.executionMode === "command" || (consumer.supported && ["wpe-shader", "refraction", "water-flow", "perspective", "procedural-worley", "multi-stage-wave", "iris", "opacity-effect", "pulse", "spin", "fisheye", "uv-displacement", "water-ripple", "scroll", "shake", "swing", "lut-color-grade", "effect-compose"].includes(consumer.kind))) feedsPixelCommand = true;
+      else if (["copy", "tint", "opacity"].includes(consumer.kind) && consumer.output) descendants.add(consumer.output);
+      else if (consumer.kind === "final-composite") feedsLayerDirectly = true;
+    }
+    const baseBoundary = inputProducer?.kind === "scene-capture"
+      || ((inputProducer?.kind === "base-texture" || inputProducer?.kind === "video-texture") && (!feedsPixelCommand || feedsLayerDirectly));
+    if (pass.output && pass.inputs.length > 0 && resources.get(pass.output)?.kind !== "scene-output" && !resources.get(pass.output)?.persistenceKey
+      && (pass.kind === "tint" || pass.kind === "opacity" || (pass.kind === "copy" && pass.executionMode !== "command" && !baseBoundary))) pass.physicalAlias = true;
+  }
   const lastUseByResource = new Map<string, number>();
   for (const resource of resources.values()) {
     const producerIndex = resource.producerPassId ? resultPassIndex.get(resource.producerPassId) ?? 0 : 0;
@@ -1658,7 +1680,7 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest, opt
   while (lifetimeChanged) {
     lifetimeChanged = false;
     for (const pass of result) {
-      if (pass.kind !== "copy" || pass.executionMode === "command" || !pass.output) continue;
+      if (!pass.output || (!pass.physicalAlias && (pass.kind !== "copy" || pass.executionMode === "command"))) continue;
       const outputLastUse = lastUseByResource.get(pass.output) ?? 0;
       for (const input of pass.inputs) {
         if ((lastUseByResource.get(input) ?? 0) >= outputLastUse) continue;
@@ -1679,7 +1701,13 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest, opt
     const rightProducer = right.producerPassId ? resultPassIndex.get(right.producerPassId) ?? 0 : -1;
     return leftProducer - rightProducer || left.id.localeCompare(right.id);
   });
+  const physicalAliasOutputs = new Set(result.filter(pass => pass.physicalAlias).map(pass => pass.output));
   for (const resource of allocationOrder) {
+    // Logical outputs borrow the source's storage. Reserving another slot for
+    // them pins empty FBOs and prevents real passes from reusing free targets.
+    // If the adapter must materialize (size/type/state mismatch), an un-slotted
+    // resource gets a private target, so it cannot overwrite another input.
+    if (physicalAliasOutputs.has(resource.id)) continue;
     // Scene accumulator versions join the same lifetime pool: scene:color:N
     // stops being read once scene:color:N+1 is written, so a full design-sized
     // scene ping-pong pair (two slots) serves every version instead of one

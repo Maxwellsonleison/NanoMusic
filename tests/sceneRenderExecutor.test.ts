@@ -212,3 +212,26 @@ test("gated chain executes and the select copies the chain output when the prope
   assert.equal(commands[2]?.inputs[0], commands[1]?.output, "select copies the chain output");
   assert.equal(commands[3]?.inputs[0], commands[2]?.output, "final reads the drawn select output");
 });
+
+test("explicit physical aliases retain the original target without a second allocation or disposal", () => {
+  const passes = [
+    { ...graph.passes[0], id: "source", kind: "solid-color" as const, output: "source" },
+    { ...graph.passes[0], id: "tint", kind: "tint" as const, inputs: ["source"], output: "tinted", physicalAlias: true },
+    { ...graph.passes[0], id: "opacity", kind: "opacity" as const, inputs: ["tinted"], output: "faded", physicalAlias: true },
+    { ...graph.passes[0], id: "present", kind: "final-composite" as const, inputs: ["faded"], output: "scene" },
+  ];
+  const resource = (id: string, slot: number, firstUse: number, lastUse: number) => ({ id, kind: "temporary" as const, width: 16, height: 16, colorSpace: "linear" as const, alphaMode: "straight", allocation: { slot, firstUse, lastUse } });
+  const executor = new SceneRenderExecutor();
+  executor.prepare({ ...graph, passes, resources: [resource("source", 0, 0, 3), resource("tinted", 1, 1, 3), resource("faded", 2, 2, 3), resource("scene", 3, 3, 3)] });
+  const allocations: string[] = [], disposals: string[] = [], reads: string[] = [];
+  executor.executeResources({
+    resolveExternal: () => undefined,
+    createTarget: r => { allocations.push(r.id); return r.id; },
+    aliasOutput: (pass, inputs) => pass.physicalAlias ? inputs[0]?.handle : undefined,
+    execute: ({ pass, inputs, output }) => { if (pass.id === "present") reads.push(inputs[0]!.handle); if (pass.physicalAlias) assert.equal(output?.handle, "source"); },
+    disposeTarget: handle => { disposals.push(handle); },
+  });
+  assert.deepEqual(allocations, ["source", "scene"]);
+  assert.deepEqual(reads, ["source"]);
+  assert.deepEqual(disposals, ["source", "scene"]);
+});

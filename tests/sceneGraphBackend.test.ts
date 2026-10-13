@@ -135,3 +135,70 @@ test("a cancelled graph cannot register a sampler whose decode finishes late", a
     backend.dispose();
   }
 });
+
+test("Mac alias evaluation preserves tint and opacity without drawing or rewriting source pixels", () => {
+  const texture = new THREE.Texture();
+  const chains = new Map([["source", { texture, color: [.8, .6, .4], alpha: .5 }]]);
+  const backend = {
+    host: { designSpaceLayerProjection: true }, physicalAliasesEnabled: true,
+    chainByResource: chains, debugStates: [],
+    chainForInput: (_pass: unknown, _inputs: unknown, id: string) => chains.get(id),
+    evaluateConstant: (value: unknown) => value,
+  };
+  const execute = (ResourceGraphBackend.prototype as unknown as { executePass(this: typeof backend, pass: unknown, inputs: unknown[], output: unknown): void }).executePass;
+  execute.call(backend, { kind: "tint", physicalAlias: true, id: "tint", inputs: ["source"], output: "tinted", constants: { color: [.5, 1, .25] } }, [], { kind: "texture", texture });
+  execute.call(backend, { kind: "opacity", physicalAlias: true, id: "opacity", inputs: ["tinted"], output: "faded", constants: { opacity: .4 } }, [], { kind: "texture", texture });
+  assert.deepEqual(chains.get("faded"), { texture, color: [.4, .6, .1], alpha: .2 });
+  assert.deepEqual(chains.get("source"), { texture, color: [.8, .6, .4], alpha: .5 });
+  texture.dispose();
+});
+
+test("Mac GPU storage copies retain distinct targets and fall back for conversion or Windows", () => {
+  const source = new THREE.WebGLRenderTarget(16, 16), target = new THREE.WebGLRenderTarget(16, 16);
+  let transfers = 0, draws = 0;
+  const chains = new Map([["source", { texture: source.texture, color: [1, 1, 1], alpha: 1 }]]);
+  const backend = {
+    host: { designSpaceLayerProjection: true, renderer: { initRenderTarget: () => {}, copyTextureToTexture: (from: THREE.Texture, to: THREE.Texture) => { assert.equal(from, source.texture); assert.equal(to, target.texture); transfers++; }, setRenderTarget: () => {}, render: () => { draws++; }, clear: () => {} } },
+    fullscreenScene: { children: [{}] }, fullscreenCamera: {},
+    physicalTargetCopiesEnabled: true, targetsByResource: new Map(), resourceKindById: new Map(), chainByResource: chains,
+    initializedTargets: new WeakSet(), drawnResources: new Set(), debugStates: [],
+    chainForInput: () => chains.get("source"), isTransientTexture: () => true,
+    feedbackSafeSource: (texture: THREE.Texture) => texture, textureInfo: () => ({}),
+    blitMaterial: { uniforms: { uMap: { value: null }, uUvScale: { value: new THREE.Vector2() }, uUvOffset: { value: new THREE.Vector2() } } },
+    drawFullscreen: (material: THREE.ShaderMaterial, output: THREE.WebGLRenderTarget, clear: unknown) => (ResourceGraphBackend.prototype as unknown as { drawFullscreen(this: unknown, material: THREE.ShaderMaterial, target: THREE.WebGLRenderTarget, clear: unknown): boolean }).drawFullscreen.call(backend, material, output, clear),
+  };
+  const execute = (ResourceGraphBackend.prototype as unknown as { executePass(this: typeof backend, pass: unknown, inputs: unknown[], output: unknown): void }).executePass;
+  const pass = { kind: "copy", id: "copy", inputs: ["source"], output: "copy", clear: false };
+  execute.call(backend, pass, [], { kind: "target", target });
+  assert.equal(transfers, 1); assert.equal(draws, 0);
+  assert.equal(chains.get("copy")?.texture, target.texture, "distinct SSA storage is retained");
+  target.texture.type = THREE.HalfFloatType;
+  execute.call(backend, pass, [], { kind: "target", target });
+  assert.equal(transfers, 1); assert.equal(draws, 1, "precision conversion stays a shader draw");
+  target.texture.type = source.texture.type;
+  backend.host.designSpaceLayerProjection = false;
+  execute.call(backend, pass, [], { kind: "target", target });
+  assert.equal(transfers, 1); assert.equal(draws, 2, "Windows keeps the original path");
+  source.dispose(); target.dispose();
+});
+
+test("SceneColor prefill transfers only full identity storage on Mac", () => {
+  const source = new THREE.WebGLRenderTarget(16, 16), target = new THREE.WebGLRenderTarget(16, 16);
+  let copies = 0, draws = 0;
+  const material = new THREE.ShaderMaterial({ uniforms: { uMap: { value: source.texture }, uUvScale: { value: new THREE.Vector2(1, 1) }, uUvOffset: { value: new THREE.Vector2() } } });
+  const backend = {
+    host: { designSpaceLayerProjection: true, renderer: { initRenderTarget: () => {}, copyTextureToTexture: () => { copies++; }, setRenderTarget: () => {}, render: () => { draws++; }, clear: () => {} } },
+    physicalTargetCopiesEnabled: true, blitMaterial: material, initializedTargets: new WeakSet(), fullscreenScene: { children: [{}] }, fullscreenCamera: {},
+  };
+  const draw = (ResourceGraphBackend.prototype as unknown as { drawFullscreen(this: typeof backend, material: THREE.ShaderMaterial, target: THREE.WebGLRenderTarget, clear: unknown): void }).drawFullscreen;
+  draw.call(backend, material, target, false);
+  assert.equal(copies, 1); assert.equal(draws, 0);
+  material.uniforms.uUvScale!.value.x = .5;
+  draw.call(backend, material, target, false);
+  assert.equal(copies, 1); assert.equal(draws, 1, "crop/resampling remains shader work");
+  material.uniforms.uUvScale!.value.x = 1;
+  backend.host.designSpaceLayerProjection = false;
+  draw.call(backend, material, target, false);
+  assert.equal(copies, 1); assert.equal(draws, 2, "Windows prefill stays unchanged");
+  material.dispose(); source.dispose(); target.dispose();
+});

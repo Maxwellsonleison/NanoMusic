@@ -312,6 +312,9 @@ export type AcceptanceOptions = {
   liveVideoSeconds?: number;
   /** Opt-in real music/FFT comparison, scoped to this diagnostic runtime. */
   liveMusicPath?: string;
+  profileLive?: boolean;
+  checkAliasEquivalence?: boolean;
+  diagnoseAliases?: boolean;
   /** Diagnose whether GPU readbacks conceal an interactive draw-state bug. */
   checkProbeIndependence?: boolean;
   dumpPasses?: boolean;
@@ -1089,7 +1092,7 @@ async function renderVariant(
   const projectProperties = withPropertyOverrides(prepared, overrides);
   const macMediaCompatibility = /^Mac/i.test(navigator.platform);
   const ir = parseSceneIr(prepared.scene, prepared.manifest, prepared.particlePresets, projectProperties, { macSceneCompatibility: macMediaCompatibility });
-  const graph = compileRenderGraph(ir, prepared.manifest, { mediaTextures: macMediaCompatibility, hiddenCompositionProducers: macMediaCompatibility, identityProjectCopies: macMediaCompatibility });
+  const graph = compileRenderGraph(ir, prepared.manifest, { mediaTextures: macMediaCompatibility, hiddenCompositionProducers: macMediaCompatibility, identityProjectCopies: macMediaCompatibility, logicalLayerAliases: macMediaCompatibility });
   const historyFrames = graph.resources.some((resource) => resource.persistenceKey) ? 30 : 0;
   const canvas = document.createElement("canvas");
   canvas.width = CAPTURE_WIDTH;
@@ -1199,7 +1202,7 @@ async function captureScene(
   const effectivePrepared = { ...prepared, projectProperties };
   const macMediaCompatibility = /^Mac/i.test(navigator.platform);
   const ir = parseSceneIr(prepared.scene, prepared.manifest, prepared.particlePresets, projectProperties, { macSceneCompatibility: macMediaCompatibility });
-  const graph = compileRenderGraph(ir, prepared.manifest, { mediaTextures: macMediaCompatibility, hiddenCompositionProducers: macMediaCompatibility, identityProjectCopies: macMediaCompatibility });
+  const graph = compileRenderGraph(ir, prepared.manifest, { mediaTextures: macMediaCompatibility, hiddenCompositionProducers: macMediaCompatibility, identityProjectCopies: macMediaCompatibility, logicalLayerAliases: macMediaCompatibility });
   const historyFrames = Math.max(graph.resources.some((resource) => resource.persistenceKey) ? 30 : 0, options?.statePrerollFrames ?? 0);
   const ownsCaptureRuntime = sharedCaptureRuntime === undefined;
   const canvas = sharedCaptureRuntime?.canvas ?? document.createElement("canvas");
@@ -1225,7 +1228,7 @@ async function captureScene(
     let liveMusic: Record<string, unknown> | undefined;
     if (options?.liveMusicPath) {
       runtime.setRenderBackend("resource-graph");
-      liveMusic = await probeSceneMusicPlayback(runtime, visualFileUrl(options.liveMusicPath)!, options.liveVideoSeconds ?? 12);
+      liveMusic = await probeSceneMusicPlayback(runtime, visualFileUrl(options.liveMusicPath)!, options.liveVideoSeconds ?? 12, options.profileLive);
     }
     let liveVideo: Record<string, unknown> | undefined;
     if (options?.liveVideoSeconds && !options.liveMusicPath) {
@@ -1334,6 +1337,34 @@ async function captureScene(
       files.push(await saveArtifact(sceneId, "batch1_uninstrumented_graph.png", directPng));
       probeIndependence = await compareRepeatability(instrumentedPng, directPng, instrumented, direct);
     }
+    let aliasEquivalence: Record<string, unknown> | undefined;
+    if (options?.checkAliasEquivalence) {
+      runtime.setGraphPassProbeRecording(false); runtime.setGraphPassDumpRecording(false);
+      runtime.resetSimulationState();
+      await runtime.renderAtTimeAsync(5);
+      runtime.setGraphPhysicalAliases(false);
+      runtime.render(true);
+      const materialized = runtime.dumpFinalCompositeTarget();
+      const materializedPng = dataUrlToBytes(canvas.toDataURL("image/png"));
+      runtime.render(true);
+      const repeat = runtime.dumpFinalCompositeTarget();
+      const repeatPng = dataUrlToBytes(canvas.toDataURL("image/png"));
+      const referenceRepeat = await compareRepeatability(materializedPng, repeatPng, materialized, repeat);
+      const individualAliases = [];
+      if (options.diagnoseAliases) for (const pass of graph.passes.filter(pass => pass.physicalAlias)) {
+        runtime.setGraphPhysicalAliases(true, [pass.id]); runtime.render(true);
+        const pixels = runtime.dumpFinalCompositeTarget();
+        const png = dataUrlToBytes(canvas.toDataURL("image/png"));
+        individualAliases.push({ passId: pass.id, kind: pass.kind, comparison: await compareRepeatability(materializedPng, png, materialized, pixels) });
+      }
+      runtime.setGraphPhysicalAliases(true);
+      runtime.render(true);
+      const aliased = runtime.dumpFinalCompositeTarget();
+      const aliasedPng = dataUrlToBytes(canvas.toDataURL("image/png"));
+      files.push(await saveArtifact(sceneId, "batch1_materialized_graph.png", materializedPng));
+      files.push(await saveArtifact(sceneId, "batch1_aliased_graph.png", aliasedPng));
+      aliasEquivalence = { ...await compareRepeatability(materializedPng, aliasedPng, materialized, aliased), referenceRepeat, ...(options.diagnoseAliases ? { individualAliases } : {}) };
+    }
     const feedbackProbe = await captureFeedbackProbe(runtime, canvas, graph, sceneId, files);
     const visualGate = summarizeVisualGate(timeSeries);
     const availabilityFailures = resourceAvailabilityFailures(status?.events);
@@ -1424,6 +1455,7 @@ async function captureScene(
       liveVideo,
       liveMusic,
       probeIndependence,
+      aliasEquivalence,
       audioFixture: appliedAudioFixture ?? "silent",
       mediaArtworkFixture: options?.mediaArtworkPath,
       mediaFixture: options?.mediaFixture,
@@ -1475,7 +1507,7 @@ async function captureScene(
     files.push(await saveArtifact(sceneId, "batch1_report.json", new TextEncoder().encode(JSON.stringify(report, null, 2))));
     if (dumpPasses) onProgress(`${sceneId}: 已导出指定时点的 pass 目标`);
     onProgress(`${sceneId}: graph 已捕获`);
-    const visualAccepted = visualGate.pass;
+    const visualAccepted = visualGate.pass && (!aliasEquivalence || (aliasEquivalence.pass === true && (aliasEquivalence.referenceRepeat as Record<string, unknown>).pass === true));
     return {
       sceneId,
       directory,

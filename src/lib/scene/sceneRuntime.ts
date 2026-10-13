@@ -1014,6 +1014,7 @@ export class SceneRuntime {
   private readonly framePacingIntervalsMs: number[] = [];
   private lastFramePacingMs = 0;
   private readonly liveFrameBudget = new SceneFrameBudget();
+  private livePerformanceProbe = false;
   private mediaFramePending = false;
   private coalescedMediaUpdates = 0;
   private elapsedSeconds = 0;
@@ -2968,7 +2969,10 @@ export class SceneRuntime {
       nodeMesh: (nodeId) => this.nodes.get(nodeId)?.mesh ?? this.generatedNodes.get(nodeId)?.mesh,
       nodeIsPuppet: (nodeId) => this.nodes.get(nodeId)?.puppet !== undefined,
       particlePoints: (nodeId) => this.particleNodes.get(nodeId)?.points,
-      registerTarget: (target) => { this.renderTargets.add(target); },
+      registerTarget: (target) => {
+        this.renderTargets.add(target);
+        if (this.macMediaCompatibility) target.addEventListener("dispose", () => { this.renderTargets.delete(target); });
+      },
       userPropertyValues: () => this.userPropertyValues,
       updateTransforms: () => { this.scene.updateMatrixWorld(true); },
       sceneTimeSeconds: () => this.elapsedSeconds,
@@ -3859,7 +3863,7 @@ export class SceneRuntime {
         passStates: this.graphBackend.passDebugStates,
         effectFailure: this.graphBackend.effectFailure,
         effectFailures: this.graphBackend.effectFailures,
-        gpuMemory: this.graphBackend.gpuMemory,
+        gpuMemory: { ...this.graphBackend.gpuMemory, ownedRenderTargets: this.renderTargets.size },
         frameTiming: this.graphBackend.frameTiming,
         gpuTiming: this.graphBackend.gpuTiming,
         framePacing: this.framePacing,
@@ -3955,8 +3959,22 @@ export class SceneRuntime {
     if (this.graphBackend) this.graphBackend.recordPassProbes = enabled;
   }
 
-  /** Enables lightweight CPU-side attribution for the current graph frame.
-   * This is an interactive diagnosis switch, never enabled for normal play. */
+  /** Acceptance-only fixed submission budget, never a production preference. */
+  setLivePerformanceProbe(enabled: boolean) {
+    this.livePerformanceProbe = enabled;
+    this.setGraphPassProfiling(enabled);
+  }
+
+  /** Acceptance-only comparison against materialized layer operations. */
+  setGraphPhysicalAliases(enabled: boolean, passIds?: readonly string[]) {
+    if (this.graphBackend) { this.graphBackend.physicalAliasesEnabled = enabled; this.graphBackend.physicalTargetCopiesEnabled = enabled && !passIds; this.graphBackend.physicalAliasPassIds = passIds ? new Set(passIds) : undefined; }
+  }
+
+  getPerformanceProbeContext() { return this.renderer.getContext(); }
+
+  resetGraphPerformanceEvidence() { this.graphBackend?.resetPerformanceEvidence(); }
+
+  /** Lightweight CPU attribution, opt-in for diagnostics only. */
   setGraphPassProfiling(enabled: boolean) {
     if (this.graphBackend) this.graphBackend.profilePasses = enabled;
   }
@@ -4023,6 +4041,10 @@ export class SceneRuntime {
 
   async renderAtTimeAsync(seconds: number) {
     await Promise.all([...this.videoSurfaces.values()].map((surface) => surface.seek(seconds)));
+    // Exact seek invalidates every UV clone, not only the decoder owner's
+    // Texture. The rVFC callback may arrive after seeked; otherwise acceptance
+    // samples the previous GPU frame while reporting the requested video time.
+    if (this.macMediaCompatibility) for (const texture of this.textures) if (texture instanceof THREE.VideoTexture) texture.needsUpdate = true;
     this.renderAtTime(seconds);
   }
 
@@ -4696,7 +4718,7 @@ export class SceneRuntime {
     if (this.disposed || !this.loadReady || !this.playing || !this.dynamicContent || document.hidden || this.frameHandle !== undefined || this.stopMacAnimation) return;
     this.lastFrameTime = undefined;
     if (getMacVisualPolicy()) this.stopMacAnimation = startVisualAnimation(this.tick, "visual", undefined,
-      this.macMediaCompatibility ? () => this.liveFrameBudget.limit(this.liveFrameCeiling()) : undefined);
+      this.macMediaCompatibility ? () => this.livePerformanceProbe ? this.liveFrameCeiling() : this.liveFrameBudget.limit(this.liveFrameCeiling()) : undefined);
     else this.frameHandle = requestAnimationFrame(this.tick);
   }
 
@@ -4753,7 +4775,7 @@ export class SceneRuntime {
     this.lastFrameTime = now;
     this.applyFrame(delta);
     this.render();
-    if (this.macMediaCompatibility && interval !== undefined) this.liveFrameBudget.observe(interval, performance.now() - started, this.liveFrameCeiling());
+    if (this.macMediaCompatibility && !this.livePerformanceProbe && interval !== undefined) this.liveFrameBudget.observe(interval, performance.now() - started, this.liveFrameCeiling());
     if (!this.stopMacAnimation) this.frameHandle = requestAnimationFrame(this.tick);
   };
 

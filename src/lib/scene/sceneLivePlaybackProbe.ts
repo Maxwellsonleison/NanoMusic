@@ -6,8 +6,26 @@ import type { SceneRuntime } from "./sceneRuntime.ts";
 const sleep = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms));
 
 /** Opt-in real decoder/analyser comparison. No per-frame GPU readback. */
-export async function probeSceneMusicPlayback(runtime: SceneRuntime, musicUrl: string, seconds: number) {
+export async function probeSceneMusicPlayback(runtime: SceneRuntime, musicUrl: string, seconds: number, profile = false) {
   const previous = getMacVisualPolicy();
+  runtime.setLivePerformanceProbe(profile);
+  const gl = runtime.getPerformanceProbeContext();
+  const counters: Record<string, number> = {};
+  const originals = new Map<string, (...args: unknown[]) => unknown>();
+  // Diagnostic-only WebGL call counts; no getError/readback/finish.
+  if (profile) for (const name of ["texImage2D", "texSubImage2D", "copyTexSubImage2D", "blitFramebuffer", "bufferData", "bufferSubData", "drawArrays", "drawElements", "drawArraysInstanced", "drawElementsInstanced", "createTexture", "deleteTexture", "createFramebuffer", "deleteFramebuffer"]) {
+    const object = gl as unknown as Record<string, (...args: unknown[]) => unknown>;
+    const original = object[name];
+    originals.set(name, original);
+    object[name] = function (...args: unknown[]) {
+      counters[name] = (counters[name] ?? 0) + 1;
+      if ((name === "texImage2D" || name === "texSubImage2D") && args.some(arg => arg instanceof HTMLVideoElement)) counters.videoUploads = (counters.videoUploads ?? 0) + 1;
+      if (name === "texImage2D" && args.length === 9 && args[8] === null) {
+        counters.estimatedStorageBytes = (counters.estimatedStorageBytes ?? 0) + Number(args[3]) * Number(args[4]) * (args[7] === (gl as WebGL2RenderingContext).HALF_FLOAT ? 8 : 4);
+      }
+      return original.apply(gl, args);
+    };
+  }
   const context = new AudioContext();
   const music = new Audio();
   music.crossOrigin = "anonymous";
@@ -56,6 +74,7 @@ export async function probeSceneMusicPlayback(runtime: SceneRuntime, musicUrl: s
       // Warm each budget without including the transition/target allocation.
       await sleep(2000);
       runtime.resetLiveFramePacingEvidence();
+      if (profile) { runtime.resetGraphPerformanceEvidence(); for (const key of Object.keys(counters)) delete counters[key]; }
       const before = runtime.graphBackendStatus()?.frameTiming;
       const started = performance.now(), musicStart = music.currentTime;
       const samples = [];
@@ -64,11 +83,13 @@ export async function probeSceneMusicPlayback(runtime: SceneRuntime, musicUrl: s
         await sleep(100);
       }
       const status = runtime.graphBackendStatus();
-      phases.push({ ...phase, wallSeconds: (performance.now() - started) / 1000, musicStart, musicEnd: music.currentTime, analysisCalls, analysisMs, peakFrequency, mediaUpdates, before, frameTiming: status?.frameTiming, framePacing: status?.framePacing, liveSubmissionBudget: status?.liveSubmissionBudget, coalescedMediaUpdates: status?.coalescedMediaUpdates, gpuTiming: status?.gpuTiming, gpuMemory: status?.gpuMemory, samples });
+      phases.push({ ...phase, wallSeconds: (performance.now() - started) / 1000, musicStart, musicEnd: music.currentTime, analysisCalls, analysisMs, peakFrequency, mediaUpdates, before, frameTiming: status?.frameTiming, framePacing: status?.framePacing, liveSubmissionBudget: status?.liveSubmissionBudget, coalescedMediaUpdates: status?.coalescedMediaUpdates, ...(profile ? { webglCalls: { ...counters } } : {}), gpuTiming: status?.gpuTiming, gpuMemory: status?.gpuMemory, samples });
       stop(); stop = undefined;
     }
     return { logicalSize: [1280, 820], pixelRatio: 1.5, phases };
   } finally {
+    runtime.setLivePerformanceProbe(false);
+    for (const [name, original] of originals) (gl as unknown as Record<string, unknown>)[name] = original;
     stop?.(); music.pause(); music.removeAttribute("src"); music.load();
     runtime.setAudioProvider(undefined);
     await context.close();

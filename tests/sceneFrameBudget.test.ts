@@ -37,3 +37,14 @@ test("recovery requires sustained spare capacity and a new scene resets it", () 
   assert.equal(budget.limit(15), 15);
   budget.reset(); assert.equal(budget.limit(60), 60);
 });
+
+
+test("near-budget frames retain 30fps while real submission backlog still reduces it", () => {
+  const budget = new SceneFrameBudget();
+  for (let i = 0; i < 600; i++) budget.observe(33.4, 32, 30);
+  assert.equal(budget.limit(30), 30, "full utilization with intact cadence is not overload");
+  for (let i = 0; i < 30; i++) budget.observe(i % 10 === 0 ? 50 : 33.4, 8, 30);
+  assert.equal(budget.limit(30), 30, "isolated presentation delays do not imply sustained overload");
+  for (let i = 0; i < 9; i++) budget.observe(50, 8, 30);
+  assert.equal(budget.limit(30), 20, "sustained GPU/presentation backlog retains protection even with cheap CPU submission");
+});

@@ -1,0 +1,3107 @@
+{
+  "date": "2026-10-14",
+  "baselineCommit": "b09e25c",
+  "sceneId": "3509806978",
+  "scope": {
+    "logicalWindow": [
+      1280,
+      820
+    ],
+    "pixelRatio": 1.5,
+    "video": "4K30 TEX MP4",
+    "ownedAudio": "赵方婧 - 尽头.m4a"
+  },
+  "findings": [
+    "Before: 219 draws, 51 texture/FBO creations and deletions, 74 target wrappers per scene frame. Exactly one video upload per rendered frame; bufferData was absent during measured playback.",
+    "Video upload submission held most measured CPU wait. GPU timer extension unavailable; this includes prior GPU/WebKit backlog and is not an isolated decoder or shader duration.",
+    "Tint/opacity and proven logical copies borrow physical storage; source lifetimes include every alias consumer. Direct-display/capture boundaries are retained. Matching whole-target copies use the existing Three GPU transfer API, including SceneColor prefill.",
+    "Never-initialized target wrappers are excluded from the Mac reuse pool; disposed wrappers leave runtime ownership tracking. Pool capacity remains 256 MiB.",
+    "Adaptive budget now distinguishes sustained over-budget work from high utilization that still presents on time. No effect removal, precision reduction, intermediate-resolution reduction or new decoder/cache."
+  ],
+  "baselineProfile": {
+    "source": "/private/tmp/nanomusic-perf-before-174/3509806978/batch1_report.json",
+    "sha256": "f5d002e41eb2b6ee1938b0de3d7137eeee0b0e15cee23ccabfe910ac1720949f",
+    "sceneId": "3509806978",
+    "backend": {
+      "accepted": true,
+      "eventSummary": {
+        "executed": 227
+      },
+      "resourceAvailabilityFailures": [],
+      "effectFailures": [],
+      "gpuMemory": {
+        "sceneOutputSlots": 2,
+        "sceneOutputEstimatedMiB": 63.3,
+        "graphRenderScale": 0.5,
+        "pooledMiB": 256,
+        "peakPooledMiB": 256,
+        "poolBudgetMiB": 256,
+        "contextLost": false
+      },
+      "criticalOutputCoverage": {
+        "criticalPasses": 226,
+        "eligibleCriticalPasses": 226,
+        "executed": 226,
+        "fallback": 0,
+        "atomicSkipped": 0,
+        "visibilityOff": 0,
+        "executionFailure": 0,
+        "coverage": 1,
+        "stableFailures": []
+      }
+    },
+    "acceptance": {
+      "pass": false,
+      "backendAccepted": true,
+      "compatibilityStatus": "bounded-degradation",
+      "compatibilityReasons": [
+        "unresolved-diagnostics:26"
+      ],
+      "visual": {
+        "pass": true,
+        "healthyFrames": 2,
+        "sampledFrames": 2,
+        "classifications": [
+          "healthy"
+        ],
+        "frames": [
+          {
+            "t": 0,
+            "pass": true,
+            "classification": "healthy",
+            "pixelCount": 2073600,
+            "visibleCoverage": 1,
+            "activeColorCoverage": 1,
+            "nearBlackCoverage": 0,
+            "meanLuminance": 129.3214189633932,
+            "luminanceDeviation": 40.61768718183036,
+            "luminanceRange": [
+              58.157599999999995,
+              254.99999999999997
+            ],
+            "luminanceCoreRange": [
+              71,
+              249
+            ]
+          },
+          {
+            "t": 1,
+            "pass": true,
+            "classification": "healthy",
+            "pixelCount": 2073600,
+            "visibleCoverage": 1,
+            "activeColorCoverage": 1,
+            "nearBlackCoverage": 0,
+            "meanLuminance": 129.3216209987906,
+            "luminanceDeviation": 40.617881089882495,
+            "luminanceRange": [
+              58.157599999999995,
+              254.99999999999997
+            ],
+            "luminanceCoreRange": [
+              71,
+              249
+            ]
+          }
+        ]
+      }
+    },
+    "aliasEquivalence": null,
+    "probeIndependence": {
+      "repeatability": "exact-match",
+      "pass": true,
+      "comparison": "final-composite-pixels",
+      "changedPixels": 0,
+      "meanChannelDelta": 0,
+      "maxChannelDelta": 0,
+      "pngHash": "exact-match"
+    },
+    "phases": [
+      {
+        "name": "paused-15",
+        "wallSeconds": 12.049,
+        "musicDelta": 0,
+        "peakFrequency": 0,
+        "meanAnalysisMs": 0.0,
+        "framePacing": {
+          "lastIntervalMs": 67,
+          "meanIntervalMs": 66.76,
+          "p95IntervalMs": 68,
+          "peakIntervalMs": 81,
+          "over20Ms": 180,
+          "over33Ms": 180,
+          "samples": 180
+        },
+        "submissionBudget": {
+          "fps": 15,
+          "ceiling": 15,
+          "changes": 0
+        },
+        "graphCpu": {
+          "meanCpuMs": 8.12,
+          "peakCpuMs": 10,
+          "samples": 180
+        },
+        "callsPerFrame": {
+          "deleteFramebuffer": 51.0,
+          "deleteTexture": 51.0,
+          "drawElements": 211.0,
+          "createTexture": 51.0,
+          "createFramebuffer": 51.0,
+          "texImage2D": 52.0,
+          "videoUploads": 1.0,
+          "bufferSubData": 62.477777777777774,
+          "drawElementsInstanced": 8.0
+        },
+        "wrapperAllocationsPerFrame": 74.0,
+        "wrapperReusesPerFrame": 37.0,
+        "gpuMemory": {
+          "sceneOutputSlots": 2,
+          "sceneOutputEstimatedMiB": 82.1,
+          "graphRenderScale": 0.569,
+          "pooledMiB": 256,
+          "peakPooledMiB": 256,
+          "poolBudgetMiB": 256,
+          "contextLost": false
+        },
+        "gpuTiming": {
+          "supported": false,
+          "samples": 0
+        },
+        "cpuPassCosts": [
+          {
+            "passId": "pass:277:base",
+            "kind": "video-texture",
+            "calls": 180,
+            "cpuMs": 996,
+            "peakMs": 7
+          },
+          {
+            "passId": "pass:263:final",
+            "kind": "final-composite",
+            "calls": 180,
+            "cpuMs": 17,
+            "peakMs": 1
+          },
+          {
+            "passId": "pass:122:effect:0:0:0",
+            "kind": "water-flow",
+            "calls": 180,
+            "cpuMs": 11,
+            "peakMs": 1
+          },
+          {
+            "passId": "pass:122:base",
+            "kind": "base-texture",
+            "calls": 180,
+            "cpuMs": 10,
+            "peakMs": 1
+          },
+          {
+            "passId": "pass:261:final",
+            "kind": "final-composite",
+            "calls": 180,
+            "cpuMs": 9,
+            "peakMs": 1
+          },
+          {
+            "passId": "pass:244:final",
+            "kind": "final-composite",
+            "calls": 180,
+            "cpuMs": 8,
+            "peakMs": 1
+          },
+          {
+            "passId": "pass:398:effect:3:0:0",
+            "kind": "pulse",
+            "calls": 180,
+            "cpuMs": 8,
+            "peakMs": 1
+          },
+          {
+            "passId": "pass:123:final",
+            "kind": "final-composite",
+            "calls": 180,
+            "cpuMs": 8,
+            "peakMs": 1
+          }
+        ],
+        "firstVideo": {
+          "milliseconds": 0,
+          "musicTime": 0,
+          "videos": [
+            {
+              "url": "asset://localhost/%2FUsers%2Fcevil%2FLibrary%2FCaches%2Fcom.nanomusic.player%2Fwallpaper-scenes%2F8c0fbb420633ea1b6994f62c48be7a1a6bd00fba01bfd5686f435346b06c5449%2Fconverted%2F8caceb7967ba7613c5a6ec72a7e4543dee075de121f7159316ccc9a8f8b87b3b%2Fembedded.mp4",
+              "duration": 17.966666666666665,
+              "time": 1.9641184159884293,
+              "width": 3840,
+              "height": 2160,
+              "muted": true,
+              "paused": false,
+              "seeking": false,
+              "readyState": 4,
+              "liveSeekCount": 0,
+              "exactSeekCount": 0,
+              "clockMode": "decoder-continuous",
+              "seekingEvents": 0,
+              "waitingEvents": 0,
+              "totalVideoFrames": 0,
+              "droppedVideoFrames": 0
+            }
+          ]
+        },
+        "lastVideo": {
+          "milliseconds": 11944,
+          "musicTime": 0,
+          "videos": [
+            {
+              "url": "asset://localhost/%2FUsers%2Fcevil%2FLibrary%2FCaches%2Fcom.nanomusic.player%2Fwallpaper-scenes%2F8c0fbb420633ea1b6994f62c48be7a1a6bd00fba01bfd5686f435346b06c5449%2Fconverted%2F8caceb7967ba7613c5a6ec72a7e4543dee075de121f7159316ccc9a8f8b87b3b%2Fembedded.mp4",
+              "duration": 17.966666666666665,
+              "time": 13.908785749313783,
+              "width": 3840,
+              "height": 2160,
+              "muted": true,
+              "paused": false,
+              "seeking": false,
+              "readyState": 4,
+              "liveSeekCount": 0,
+              "exactSeekCount": 0,
+              "clockMode": "decoder-continuous",
+              "seekingEvents": 0,
+              "waitingEvents": 0,
+              "totalVideoFrames": 0,
+              "droppedVideoFrames": 0
+            }
+          ]
+        }
+      },
+      {
+        "name": "silent-60",
+        "wallSeconds": 12.073,
+        "musicDelta": 0,
+        "peakFrequency": 0,
+        "meanAnalysisMs": 0.0,
+        "framePacing": {
+          "lastIntervalMs": 51,
+          "meanIntervalMs": 51.54,
+          "p95IntervalMs": 64,
+          "peakIntervalMs": 93,
+          "over20Ms": 234,
+          "over33Ms": 229,
+          "samples": 234
+        },
+        "submissionBudget": {
+          "fps": 30,
+          "ceiling": 30,
+          "changes": 0
+        },
+        "graphCpu": {
+          "meanCpuMs": 41.62,
+          "peakCpuMs": 90,
+          "samples": 234
+        },
+        "callsPerFrame": {
+          "deleteFramebuffer": 51.0,
+          "deleteTexture": 51.0,
+          "drawElements": 211.0,
+          "createTexture": 51.0,
+          "createFramebuffer": 51.0,
+          "texImage2D": 52.0,
+          "videoUploads": 1.0,
+          "bufferSubData": 61.666666666666664,
+          "drawElementsInstanced": 8.0,
+          "texSubImage2D": 0.004273504273504274
+        },
+        "wrapperAllocationsPerFrame": 74.0,
+        "wrapperReusesPerFrame": 37.0,
+        "gpuMemory": {
+          "sceneOutputSlots": 2,
+          "sceneOutputEstimatedMiB": 82.1,
+          "graphRenderScale": 0.569,
+          "pooledMiB": 256,
+          "peakPooledMiB": 256,
+          "poolBudgetMiB": 256,
+          "contextLost": false
+        },
+        "gpuTiming": {
+          "supported": false,
+          "samples": 0
+        },
+        "cpuPassCosts": [
+          {
+            "passId": "pass:277:base",
+            "kind": "video-texture",
+            "calls": 234,
+            "cpuMs": 8650,
+            "peakMs": 85
+          },
+          {
+            "passId": "pass:122:effect:0:0:0",
+            "kind": "water-flow",
+            "calls": 234,
+            "cpuMs": 27,
+            "peakMs": 1
+          },
+          {
+            "passId": "pass:263:puppet-raster:72",
+            "kind": "puppet-raster",
+            "calls": 234,
+            "cpuMs": 27,
+            "peakMs": 1
+          },
+          {
+            "passId": "pass:263:final",
+            "kind": "final-composite",
+            "calls": 234,
+            "cpuMs": 25,
+            "peakMs": 1
+          },
+          {
+            "passId": "pass:122:effect:1:0:0",
+            "kind": "wpe-shader",
+            "calls": 234,
+            "cpuMs": 23,
+            "peakMs": 1
+          },
+          {
+            "passId": "pass:326:effect:0:0:0",
+            "kind": "wpe-shader",
+            "calls": 234,
+            "cpuMs": 22,
+            "peakMs": 1
+          },
+          {
+            "passId": "pass:374:particle",
+            "kind": "particle-sprite",
+            "calls": 234,
+            "cpuMs": 21,
+            "peakMs": 1
+          },
+          {
+            "passId": "pass:293:base",
+            "kind": "video-texture",
+            "calls": 234,
+            "cpuMs": 20,
+            "peakMs": 1
+          }
+        ],
+        "firstVideo": {
+          "milliseconds": 0,
+          "musicTime": 0,
+          "videos": [
+            {
+              "url": "asset://localhost/%2FUsers%2Fcevil%2FLibrary%2FCaches%2Fcom.nanomusic.player%2Fwallpaper-scenes%2F8c0fbb420633ea1b6994f62c48be7a1a6bd00fba01bfd5686f435346b06c5449%2Fconverted%2F8caceb7967ba7613c5a6ec72a7e4543dee075de121f7159316ccc9a8f8b87b3b%2Fembedded.mp4",
+              "duration": 17.966666666666665,
+              "time": 16.054405916291824,
+              "width": 3840,
+              "height": 2160,
+              "muted": true,
+              "paused": false,
+              "seeking": false,
+              "readyState": 4,
+              "liveSeekCount": 0,
+              "exactSeekCount": 0,
+              "clockMode": "decoder-continuous",
+              "seekingEvents": 0,
+              "waitingEvents": 0,
+              "totalVideoFrames": 0,
+              "droppedVideoFrames": 0
+            }
+          ]
+        },
+        "lastVideo": {
+          "milliseconds": 11909,
+          "musicTime": 0,
+          "videos": [
+            {
+              "url": "asset://localhost/%2FUsers%2Fcevil%2FLibrary%2FCaches%2Fcom.nanomusic.player%2Fwallpaper-scenes%2F8c0fbb420633ea1b6994f62c48be7a1a6bd00fba01bfd5686f435346b06c5449%2Fconverted%2F8caceb7967ba7613c5a6ec72a7e4543dee075de121f7159316ccc9a8f8b87b3b%2Fembedded.mp4",
+              "duration": 17.966666666666665,
+              "time": 9.894166500664824,
+              "width": 3840,
+              "height": 2160,
+              "muted": true,
+              "paused": false,
+              "seeking": false,
+              "readyState": 4,
+              "liveSeekCount": 0,
+              "exactSeekCount": 0,
+              "clockMode": "decoder-continuous",
+              "seekingEvents": 1,
+              "waitingEvents": 0,
+              "totalVideoFrames": 0,
+              "droppedVideoFrames": 0
+            }
+          ]
+        }
+      },
+      {
+        "name": "music-60",
+        "wallSeconds": 12.083,
+        "musicDelta": 12.082091000018131,
+        "peakFrequency": 235,
+        "meanAnalysisMs": 0.05474452554744526,
+        "framePacing": {
+          "lastIntervalMs": 56,
+          "meanIntervalMs": 52.35,
+          "p95IntervalMs": 61,
+          "peakIntervalMs": 84,
+          "over20Ms": 231,
+          "over33Ms": 230,
+          "samples": 231
+        },
+        "submissionBudget": {
+          "fps": 30,
+          "ceiling": 30,
+          "changes": 0
+        },
+        "graphCpu": {
+          "meanCpuMs": 41.74,
+          "peakCpuMs": 69,
+          "samples": 231
+        },
+        "callsPerFrame": {
+          "deleteFramebuffer": 51.0,
+          "deleteTexture": 51.0,
+          "drawElements": 211.0,
+          "createTexture": 51.0,
+          "createFramebuffer": 51.0,
+          "texImage2D": 52.0,
+          "videoUploads": 1.0,
+          "bufferSubData": 61.48051948051948,
+          "drawElementsInstanced": 8.0
+        },
+        "wrapperAllocationsPerFrame": 74.0,
+        "wrapperReusesPerFrame": 37.0,
+        "gpuMemory": {
+          "sceneOutputSlots": 2,
+          "sceneOutputEstimatedMiB": 82.1,
+          "graphRenderScale": 0.569,
+          "pooledMiB": 256,
+          "peakPooledMiB": 256,
+          "poolBudgetMiB": 256,
+          "contextLost": false
+        },
+        "gpuTiming": {
+          "supported": false,
+          "samples": 0
+        },
+        "cpuPassCosts": [
+          {
+            "passId": "pass:277:base",
+            "kind": "video-texture",
+            "calls": 231,
+            "cpuMs": 8576,
+            "peakMs": 65
+          },
+          {
+            "passId": "pass:122:effect:0:0:0",
+            "kind": "water-flow",
+            "calls": 231,
+            "cpuMs": 32,
+            "peakMs": 1
+          },
+          {
+            "passId": "pass:122:effect:1:0:0",
+            "kind": "wpe-shader",
+            "calls": 231,
+            "cpuMs": 27,
+            "peakMs": 1
+          },
+          {
+            "passId": "pass:293:base",
+            "kind": "video-texture",
+            "calls": 231,
+            "cpuMs": 26,
+            "peakMs": 1
+          },
+          {
+            "passId": "pass:326:effect:0:0:0",
+            "kind": "wpe-shader",
+            "calls": 231,
+            "cpuMs": 26,
+            "peakMs": 1
+          },
+          {
+            "passId": "pass:451:effect:0:0:0",
+            "kind": "uv-displacement",
+            "calls": 231,
+            "cpuMs": 24,
+            "peakMs": 1
+          },
+          {
+            "passId": "pass:263:puppet-raster:72",
+            "kind": "puppet-raster",
+            "calls": 231,
+            "cpuMs": 23,
+            "peakMs": 1
+          },
+          {
+            "passId": "pass:263:final",
+            "kind": "final-composite",
+            "calls": 231,
+            "cpuMs": 23,
+            "peakMs": 1
+          }
+        ],
+        "firstVideo": {
+          "milliseconds": 0,
+          "musicTime": 1.578842339641403,
+          "videos": [
+            {
+              "url": "asset://localhost/%2FUsers%2Fcevil%2FLibrary%2FCaches%2Fcom.nanomusic.player%2Fwallpaper-scenes%2F8c0fbb420633ea1b6994f62c48be7a1a6bd00fba01bfd5686f435346b06c5449%2Fconverted%2F8caceb7967ba7613c5a6ec72a7e4543dee075de121f7159316ccc9a8f8b87b3b%2Fembedded.mp4",
+              "duration": 17.966666666666665,
+              "time": 12.193970541683369,
+              "width": 3840,
+              "height": 2160,
+              "muted": true,
+              "paused": false,
+              "seeking": false,
+              "readyState": 4,
+              "liveSeekCount": 0,
+              "exactSeekCount": 0,
+              "clockMode": "decoder-continuous",
+              "seekingEvents": 1,
+              "waitingEvents": 0,
+              "totalVideoFrames": 0,
+              "droppedVideoFrames": 0
+            }
+          ]
+        },
+        "lastVideo": {
+          "milliseconds": 11977,
+          "musicTime": 13.55482684034139,
+          "videos": [
+            {
+              "url": "asset://localhost/%2FUsers%2Fcevil%2FLibrary%2FCaches%2Fcom.nanomusic.player%2Fwallpaper-scenes%2F8c0fbb420633ea1b6994f62c48be7a1a6bd00fba01bfd5686f435346b06c5449%2Fconverted%2F8caceb7967ba7613c5a6ec72a7e4543dee075de121f7159316ccc9a8f8b87b3b%2Fembedded.mp4",
+              "duration": 17.966666666666665,
+              "time": 6.062497458990266,
+              "width": 3840,
+              "height": 2160,
+              "muted": true,
+              "paused": false,
+              "seeking": false,
+              "readyState": 4,
+              "liveSeekCount": 0,
+              "exactSeekCount": 0,
+              "clockMode": "decoder-continuous",
+              "seekingEvents": 2,
+              "waitingEvents": 0,
+              "totalVideoFrames": 0,
+              "droppedVideoFrames": 0
+            }
+          ]
+        }
+      },
+      {
+        "name": "music-15",
+        "wallSeconds": 12.086,
+        "musicDelta": 12.085266582992341,
+        "peakFrequency": 255,
+        "meanAnalysisMs": 0.03260869565217391,
+        "framePacing": {
+          "lastIntervalMs": 67,
+          "meanIntervalMs": 67.13,
+          "p95IntervalMs": 68,
+          "peakIntervalMs": 93,
+          "over20Ms": 180,
+          "over33Ms": 180,
+          "samples": 180
+        },
+        "submissionBudget": {
+          "fps": 15,
+          "ceiling": 15,
+          "changes": 0
+        },
+        "graphCpu": {
+          "meanCpuMs": 8.89,
+          "peakCpuMs": 19,
+          "samples": 180
+        },
+        "callsPerFrame": {
+          "deleteFramebuffer": 51.0,
+          "deleteTexture": 51.0,
+          "drawElements": 211.0,
+          "createTexture": 51.0,
+          "createFramebuffer": 51.0,
+          "texImage2D": 52.0,
+          "videoUploads": 1.0,
+          "bufferSubData": 62.24444444444445,
+          "drawElementsInstanced": 8.0
+        },
+        "wrapperAllocationsPerFrame": 74.0,
+        "wrapperReusesPerFrame": 37.0,
+        "gpuMemory": {
+          "sceneOutputSlots": 2,
+          "sceneOutputEstimatedMiB": 82.1,
+          "graphRenderScale": 0.569,
+          "pooledMiB": 256,
+          "peakPooledMiB": 256,
+          "poolBudgetMiB": 256,
+          "contextLost": false
+        },
+        "gpuTiming": {
+          "supported": false,
+          "samples": 0
+        },
+        "cpuPassCosts": [
+          {
+            "passId": "pass:277:base",
+            "kind": "video-texture",
+            "calls": 180,
+            "cpuMs": 1063,
+            "peakMs": 8
+          },
+          {
+            "passId": "pass:122:effect:0:0:0",
+            "kind": "water-flow",
+            "calls": 180,
+            "cpuMs": 20,
+            "peakMs": 1
+          },
+          {
+            "passId": "pass:122:effect:1:0:0",
+            "kind": "wpe-shader",
+            "calls": 180,
+            "cpuMs": 19,
+            "peakMs": 1
+          },
+          {
+            "passId": "pass:326:effect:0:0:0",
+            "kind": "wpe-shader",
+            "calls": 180,
+            "cpuMs": 13,
+            "peakMs": 1
+          },
+          {
+            "passId": "pass:263:puppet-raster:72",
+            "kind": "puppet-raster",
+            "calls": 180,
+            "cpuMs": 12,
+            "peakMs": 1
+          },
+          {
+            "passId": "pass:122:base",
+            "kind": "base-texture",
+            "calls": 180,
+            "cpuMs": 11,
+            "peakMs": 1
+          },
+          {
+            "passId": "pass:293:base",
+            "kind": "video-texture",
+            "calls": 180,
+            "cpuMs": 9,
+            "peakMs": 1
+          },
+          {
+            "passId": "pass:459:effect:0:0:0",
+            "kind": "uv-displacement",
+            "calls": 180,
+            "cpuMs": 9,
+            "peakMs": 1
+          }
+        ],
+        "firstVideo": {
+          "milliseconds": 0,
+          "musicTime": 15.728560714648529,
+          "videos": [
+            {
+              "url": "asset://localhost/%2FUsers%2Fcevil%2FLibrary%2FCaches%2Fcom.nanomusic.player%2Fwallpaper-scenes%2F8c0fbb420633ea1b6994f62c48be7a1a6bd00fba01bfd5686f435346b06c5449%2Fconverted%2F8caceb7967ba7613c5a6ec72a7e4543dee075de121f7159316ccc9a8f8b87b3b%2Fembedded.mp4",
+              "duration": 17.966666666666665,
+              "time": 8.236276083694667,
+              "width": 3840,
+              "height": 2160,
+              "muted": true,
+              "paused": false,
+              "seeking": false,
+              "readyState": 4,
+              "liveSeekCount": 0,
+              "exactSeekCount": 0,
+              "clockMode": "decoder-continuous",
+              "seekingEvents": 2,
+              "waitingEvents": 0,
+              "totalVideoFrames": 0,
+              "droppedVideoFrames": 0
+            }
+          ]
+        },
+        "lastVideo": {
+          "milliseconds": 11958,
+          "musicTime": 27.686460714309952,
+          "videos": [
+            {
+              "url": "asset://localhost/%2FUsers%2Fcevil%2FLibrary%2FCaches%2Fcom.nanomusic.player%2Fwallpaper-scenes%2F8c0fbb420633ea1b6994f62c48be7a1a6bd00fba01bfd5686f435346b06c5449%2Fconverted%2F8caceb7967ba7613c5a6ec72a7e4543dee075de121f7159316ccc9a8f8b87b3b%2Fembedded.mp4",
+              "duration": 17.966666666666665,
+              "time": 2.1945840006941455,
+              "width": 3840,
+              "height": 2160,
+              "muted": true,
+              "paused": false,
+              "seeking": false,
+              "readyState": 4,
+              "liveSeekCount": 0,
+              "exactSeekCount": 0,
+              "clockMode": "decoder-continuous",
+              "seekingEvents": 3,
+              "waitingEvents": 0,
+              "totalVideoFrames": 0,
+              "droppedVideoFrames": 0
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "candidateProfile": {
+    "source": "/private/tmp/nanomusic-perf-final-profile-198/3509806978/batch1_report.json",
+    "sha256": "d00e5e9bed17abd4988f050caea94c8d7a8af627f5ffa2fca050c2e8e2cc865f",
+    "sceneId": "3509806978",
+    "backend": {
+      "accepted": true,
+      "eventSummary": {
+        "executed": 227
+      },
+      "resourceAvailabilityFailures": [],
+      "effectFailures": [],
+      "gpuMemory": {
+        "sceneOutputSlots": 2,
+        "sceneOutputEstimatedMiB": 63.3,
+        "graphRenderScale": 0.5,
+        "pooledMiB": 255.9,
+        "peakPooledMiB": 256,
+        "poolBudgetMiB": 256,
+        "contextLost": false,
+        "ownedRenderTargets": 71
+      },
+      "criticalOutputCoverage": {
+        "criticalPasses": 226,
+        "eligibleCriticalPasses": 226,
+        "executed": 226,
+        "fallback": 0,
+        "atomicSkipped": 0,
+        "visibilityOff": 0,
+        "executionFailure": 0,
+        "coverage": 1,
+        "stableFailures": []
+      }
+    },
+    "acceptance": {
+      "pass": false,
+      "backendAccepted": true,
+      "compatibilityStatus": "bounded-degradation",
+      "compatibilityReasons": [
+        "unresolved-diagnostics:26"
+      ],
+      "visual": {
+        "pass": true,
+        "healthyFrames": 2,
+        "sampledFrames": 2,
+        "classifications": [
+          "healthy"
+        ],
+        "frames": [
+          {
+            "t": 0,
+            "pass": true,
+            "classification": "healthy",
+            "pixelCount": 2073600,
+            "visibleCoverage": 1,
+            "activeColorCoverage": 0.999970100308642,
+            "nearBlackCoverage": 0,
+            "meanLuminance": 131.5397359502538,
+            "luminanceDeviation": 59.13241149657643,
+            "luminanceRange": [
+              6.017199999999999,
+              254.99999999999997
+            ],
+            "luminanceCoreRange": [
+              27,
+              249
+            ]
+          },
+          {
+            "t": 1,
+            "pass": true,
+            "classification": "healthy",
+            "pixelCount": 2073600,
+            "visibleCoverage": 1,
+            "activeColorCoverage": 0.999970100308642,
+            "nearBlackCoverage": 0,
+            "meanLuminance": 131.5399025018549,
+            "luminanceDeviation": 59.132559221990455,
+            "luminanceRange": [
+              6.017199999999999,
+              254.99999999999997
+            ],
+            "luminanceCoreRange": [
+              27,
+              249
+            ]
+          }
+        ]
+      }
+    },
+    "aliasEquivalence": {
+      "repeatability": "exact-match",
+      "pass": true,
+      "comparison": "final-composite-pixels",
+      "changedPixels": 0,
+      "meanChannelDelta": 0,
+      "maxChannelDelta": 0,
+      "pngHash": "exact-match",
+      "referenceRepeat": {
+        "repeatability": "exact-match",
+        "pass": true,
+        "comparison": "final-composite-pixels",
+        "changedPixels": 0,
+        "meanChannelDelta": 0,
+        "maxChannelDelta": 0,
+        "pngHash": "exact-match"
+      }
+    },
+    "probeIndependence": {
+      "repeatability": "exact-match",
+      "pass": true,
+      "comparison": "final-composite-pixels",
+      "changedPixels": 0,
+      "meanChannelDelta": 0,
+      "maxChannelDelta": 0,
+      "pngHash": "exact-match"
+    },
+    "phases": [
+      {
+        "name": "paused-15",
+        "wallSeconds": 20.017,
+        "musicDelta": 0,
+        "peakFrequency": 0,
+        "meanAnalysisMs": 0.0,
+        "framePacing": {
+          "lastIntervalMs": 66,
+          "meanIntervalMs": 66.73,
+          "p95IntervalMs": 67,
+          "peakIntervalMs": 75,
+          "over20Ms": 240,
+          "over33Ms": 240,
+          "samples": 240
+        },
+        "submissionBudget": {
+          "fps": 15,
+          "ceiling": 15,
+          "changes": 0,
+          "reductions": []
+        },
+        "graphCpu": {
+          "meanCpuMs": 8.95,
+          "peakCpuMs": 19,
+          "samples": 299
+        },
+        "callsPerFrame": {
+          "deleteFramebuffer": 26.0,
+          "deleteTexture": 26.0,
+          "drawElements": 96.0,
+          "createTexture": 26.0,
+          "createFramebuffer": 26.0,
+          "texImage2D": 27.0,
+          "estimatedStorageBytes": 659373032.0,
+          "videoUploads": 1.0,
+          "copyTexSubImage2D": 47.0,
+          "bufferSubData": 62.2675585284281,
+          "drawElementsInstanced": 8.0
+        },
+        "wrapperAllocationsPerFrame": 44.0,
+        "wrapperReusesPerFrame": 39.0,
+        "gpuMemory": {
+          "sceneOutputSlots": 2,
+          "sceneOutputEstimatedMiB": 82.1,
+          "graphRenderScale": 0.569,
+          "pooledMiB": 255.9,
+          "peakPooledMiB": 256,
+          "poolBudgetMiB": 256,
+          "contextLost": false,
+          "ownedRenderTargets": 71
+        },
+        "gpuTiming": {
+          "supported": false,
+          "samples": 0
+        },
+        "cpuPassCosts": [
+          {
+            "passId": "pass:277:base",
+            "kind": "video-texture",
+            "calls": 299,
+            "cpuMs": 1946,
+            "peakMs": 10
+          },
+          {
+            "passId": "pass:122:effect:0:0:0",
+            "kind": "water-flow",
+            "calls": 299,
+            "cpuMs": 21,
+            "peakMs": 1
+          },
+          {
+            "passId": "pass:263:puppet-raster:72",
+            "kind": "puppet-raster",
+            "calls": 299,
+            "cpuMs": 20,
+            "peakMs": 1
+          },
+          {
+            "passId": "pass:122:effect:1:0:0",
+            "kind": "wpe-shader",
+            "calls": 299,
+            "cpuMs": 20,
+            "peakMs": 1
+          },
+          {
+            "passId": "pass:293:base",
+            "kind": "video-texture",
+            "calls": 299,
+            "cpuMs": 19,
+            "peakMs": 1
+          },
+          {
+            "passId": "pass:326:color-blend",
+            "kind": "color-blend",
+            "calls": 299,
+            "cpuMs": 18,
+            "peakMs": 1
+          },
+          {
+            "passId": "pass:122:base",
+            "kind": "base-texture",
+            "calls": 299,
+            "cpuMs": 17,
+            "peakMs": 2
+          },
+          {
+            "passId": "pass:122:final",
+            "kind": "final-composite",
+            "calls": 299,
+            "cpuMs": 15,
+            "peakMs": 1
+          }
+        ],
+        "firstVideo": {
+          "milliseconds": 0,
+          "musicTime": 0,
+          "videos": [
+            {
+              "url": "asset://localhost/%2FUsers%2Fcevil%2FLibrary%2FCaches%2Fcom.nanomusic.player%2Fwallpaper-scenes%2F8c0fbb420633ea1b6994f62c48be7a1a6bd00fba01bfd5686f435346b06c5449%2Fconverted%2F8caceb7967ba7613c5a6ec72a7e4543dee075de121f7159316ccc9a8f8b87b3b%2Fembedded.mp4",
+              "duration": 17.966666666666665,
+              "time": 1.9289873750382178,
+              "width": 3840,
+              "height": 2160,
+              "muted": true,
+              "paused": false,
+              "seeking": false,
+              "readyState": 4,
+              "liveSeekCount": 0,
+              "exactSeekCount": 0,
+              "clockMode": "decoder-continuous",
+              "seekingEvents": 0,
+              "waitingEvents": 0,
+              "totalVideoFrames": 0,
+              "droppedVideoFrames": 0
+            }
+          ]
+        },
+        "lastVideo": {
+          "milliseconds": 19912,
+          "musicTime": 0,
+          "videos": [
+            {
+              "url": "asset://localhost/%2FUsers%2Fcevil%2FLibrary%2FCaches%2Fcom.nanomusic.player%2Fwallpaper-scenes%2F8c0fbb420633ea1b6994f62c48be7a1a6bd00fba01bfd5686f435346b06c5449%2Fconverted%2F8caceb7967ba7613c5a6ec72a7e4543dee075de121f7159316ccc9a8f8b87b3b%2Fembedded.mp4",
+              "duration": 17.966666666666665,
+              "time": 3.8434702913305197,
+              "width": 3840,
+              "height": 2160,
+              "muted": true,
+              "paused": false,
+              "seeking": false,
+              "readyState": 4,
+              "liveSeekCount": 0,
+              "exactSeekCount": 0,
+              "clockMode": "decoder-continuous",
+              "seekingEvents": 1,
+              "waitingEvents": 0,
+              "totalVideoFrames": 0,
+              "droppedVideoFrames": 0
+            }
+          ]
+        }
+      },
+      {
+        "name": "silent-60",
+        "wallSeconds": 20.117,
+        "musicDelta": 0,
+        "peakFrequency": 0,
+        "meanAnalysisMs": 0.0,
+        "framePacing": {
+          "lastIntervalMs": 37,
+          "meanIntervalMs": 39.22,
+          "p95IntervalMs": 42,
+          "peakIntervalMs": 48,
+          "over20Ms": 240,
+          "over33Ms": 235,
+          "samples": 240
+        },
+        "submissionBudget": {
+          "fps": 30,
+          "ceiling": 30,
+          "changes": 0,
+          "reductions": []
+        },
+        "graphCpu": {
+          "meanCpuMs": 30.42,
+          "peakCpuMs": 40,
+          "samples": 507
+        },
+        "callsPerFrame": {
+          "deleteFramebuffer": 26.0,
+          "deleteTexture": 26.0,
+          "drawElements": 96.0,
+          "createTexture": 26.0,
+          "createFramebuffer": 26.0,
+          "texImage2D": 27.0,
+          "estimatedStorageBytes": 659373032.0,
+          "videoUploads": 1.0,
+          "copyTexSubImage2D": 47.0,
+          "bufferSubData": 60.97435897435897,
+          "drawElementsInstanced": 8.0,
+          "texSubImage2D": 0.0019723865877712033
+        },
+        "wrapperAllocationsPerFrame": 44.0,
+        "wrapperReusesPerFrame": 39.0,
+        "gpuMemory": {
+          "sceneOutputSlots": 2,
+          "sceneOutputEstimatedMiB": 82.1,
+          "graphRenderScale": 0.569,
+          "pooledMiB": 255.9,
+          "peakPooledMiB": 256,
+          "poolBudgetMiB": 256,
+          "contextLost": false,
+          "ownedRenderTargets": 71
+        },
+        "gpuTiming": {
+          "supported": false,
+          "samples": 0
+        },
+        "cpuPassCosts": [
+          {
+            "passId": "pass:277:base",
+            "kind": "video-texture",
+            "calls": 507,
+            "cpuMs": 13894,
+            "peakMs": 37
+          },
+          {
+            "passId": "pass:122:effect:0:0:0",
+            "kind": "water-flow",
+            "calls": 507,
+            "cpuMs": 48,
+            "peakMs": 1
+          },
+          {
+            "passId": "pass:293:base",
+            "kind": "video-texture",
+            "calls": 507,
+            "cpuMs": 46,
+            "peakMs": 1
+          },
+          {
+            "passId": "pass:374:particle",
+            "kind": "particle-sprite",
+            "calls": 507,
+            "cpuMs": 37,
+            "peakMs": 1
+          },
+          {
+            "passId": "pass:326:effect:0:0:0",
+            "kind": "wpe-shader",
+            "calls": 507,
+            "cpuMs": 36,
+            "peakMs": 1
+          },
+          {
+            "passId": "pass:122:effect:1:0:0",
+            "kind": "wpe-shader",
+            "calls": 507,
+            "cpuMs": 31,
+            "peakMs": 1
+          },
+          {
+            "passId": "pass:263:puppet-raster:72",
+            "kind": "puppet-raster",
+            "calls": 507,
+            "cpuMs": 29,
+            "peakMs": 1
+          },
+          {
+            "passId": "pass:122:base",
+            "kind": "base-texture",
+            "calls": 507,
+            "cpuMs": 25,
+            "peakMs": 2
+          }
+        ],
+        "firstVideo": {
+          "milliseconds": 0,
+          "musicTime": 0,
+          "videos": [
+            {
+              "url": "asset://localhost/%2FUsers%2Fcevil%2FLibrary%2FCaches%2Fcom.nanomusic.player%2Fwallpaper-scenes%2F8c0fbb420633ea1b6994f62c48be7a1a6bd00fba01bfd5686f435346b06c5449%2Fconverted%2F8caceb7967ba7613c5a6ec72a7e4543dee075de121f7159316ccc9a8f8b87b3b%2Fembedded.mp4",
+              "duration": 17.966666666666665,
+              "time": 5.953524999667976,
+              "width": 3840,
+              "height": 2160,
+              "muted": true,
+              "paused": false,
+              "seeking": false,
+              "readyState": 4,
+              "liveSeekCount": 0,
+              "exactSeekCount": 0,
+              "clockMode": "decoder-continuous",
+              "seekingEvents": 1,
+              "waitingEvents": 0,
+              "totalVideoFrames": 0,
+              "droppedVideoFrames": 0
+            }
+          ]
+        },
+        "lastVideo": {
+          "milliseconds": 19999,
+          "musicTime": 0,
+          "videos": [
+            {
+              "url": "asset://localhost/%2FUsers%2Fcevil%2FLibrary%2FCaches%2Fcom.nanomusic.player%2Fwallpaper-scenes%2F8c0fbb420633ea1b6994f62c48be7a1a6bd00fba01bfd5686f435346b06c5449%2Fconverted%2F8caceb7967ba7613c5a6ec72a7e4543dee075de121f7159316ccc9a8f8b87b3b%2Fembedded.mp4",
+              "duration": 17.966666666666665,
+              "time": 7.9115919576982625,
+              "width": 3840,
+              "height": 2160,
+              "muted": true,
+              "paused": false,
+              "seeking": false,
+              "readyState": 4,
+              "liveSeekCount": 0,
+              "exactSeekCount": 0,
+              "clockMode": "decoder-continuous",
+              "seekingEvents": 2,
+              "waitingEvents": 0,
+              "totalVideoFrames": 0,
+              "droppedVideoFrames": 0
+            }
+          ]
+        }
+      },
+      {
+        "name": "music-60",
+        "wallSeconds": 20.011,
+        "musicDelta": 20.01097804233526,
+        "peakFrequency": 237,
+        "meanAnalysisMs": 0.0584070796460177,
+        "framePacing": {
+          "lastIntervalMs": 38,
+          "meanIntervalMs": 39.71,
+          "p95IntervalMs": 45,
+          "peakIntervalMs": 66,
+          "over20Ms": 240,
+          "over33Ms": 236,
+          "samples": 240
+        },
+        "submissionBudget": {
+          "fps": 30,
+          "ceiling": 30,
+          "changes": 0,
+          "reductions": []
+        },
+        "graphCpu": {
+          "meanCpuMs": 32.16,
+          "peakCpuMs": 61,
+          "samples": 507
+        },
+        "callsPerFrame": {
+          "deleteFramebuffer": 26.0,
+          "deleteTexture": 26.0,
+          "drawElements": 96.0,
+          "createTexture": 26.0,
+          "createFramebuffer": 26.0,
+          "texImage2D": 27.0,
+          "estimatedStorageBytes": 659373032.0,
+          "videoUploads": 1.0,
+          "copyTexSubImage2D": 47.0,
+          "bufferSubData": 61.023668639053255,
+          "drawElementsInstanced": 8.0
+        },
+        "wrapperAllocationsPerFrame": 44.0,
+        "wrapperReusesPerFrame": 39.0,
+        "gpuMemory": {
+          "sceneOutputSlots": 2,
+          "sceneOutputEstimatedMiB": 82.1,
+          "graphRenderScale": 0.569,
+          "pooledMiB": 255.9,
+          "peakPooledMiB": 256,
+          "poolBudgetMiB": 256,
+          "contextLost": false,
+          "ownedRenderTargets": 71
+        },
+        "gpuTiming": {
+          "supported": false,
+          "samples": 0
+        },
+        "cpuPassCosts": [
+          {
+            "passId": "pass:277:base",
+            "kind": "video-texture",
+            "calls": 507,
+            "cpuMs": 14765,
+            "peakMs": 58
+          },
+          {
+            "passId": "pass:122:effect:0:0:0",
+            "kind": "water-flow",
+            "calls": 507,
+            "cpuMs": 54,
+            "peakMs": 1
+          },
+          {
+            "passId": "pass:293:base",
+            "kind": "video-texture",
+            "calls": 507,
+            "cpuMs": 48,
+            "peakMs": 1
+          },
+          {
+            "passId": "pass:374:particle",
+            "kind": "particle-sprite",
+            "calls": 507,
+            "cpuMs": 40,
+            "peakMs": 1
+          },
+          {
+            "passId": "pass:122:base",
+            "kind": "base-texture",
+            "calls": 507,
+            "cpuMs": 33,
+            "peakMs": 2
+          },
+          {
+            "passId": "pass:122:effect:1:0:0",
+            "kind": "wpe-shader",
+            "calls": 507,
+            "cpuMs": 31,
+            "peakMs": 1
+          },
+          {
+            "passId": "pass:326:effect:0:0:0",
+            "kind": "wpe-shader",
+            "calls": 507,
+            "cpuMs": 31,
+            "peakMs": 1
+          },
+          {
+            "passId": "pass:193:effect:0:0:0",
+            "kind": "wpe-shader",
+            "calls": 507,
+            "cpuMs": 28,
+            "peakMs": 1
+          }
+        ],
+        "firstVideo": {
+          "milliseconds": 0,
+          "musicTime": 1.5879758180029244,
+          "videos": [
+            {
+              "url": "asset://localhost/%2FUsers%2Fcevil%2FLibrary%2FCaches%2Fcom.nanomusic.player%2Fwallpaper-scenes%2F8c0fbb420633ea1b6994f62c48be7a1a6bd00fba01bfd5686f435346b06c5449%2Fconverted%2F8caceb7967ba7613c5a6ec72a7e4543dee075de121f7159316ccc9a8f8b87b3b%2Fembedded.mp4",
+              "duration": 17.966666666666665,
+              "time": 10.124183666334524,
+              "width": 3840,
+              "height": 2160,
+              "muted": true,
+              "paused": false,
+              "seeking": false,
+              "readyState": 4,
+              "liveSeekCount": 0,
+              "exactSeekCount": 0,
+              "clockMode": "decoder-continuous",
+              "seekingEvents": 2,
+              "waitingEvents": 0,
+              "totalVideoFrames": 0,
+              "droppedVideoFrames": 0
+            }
+          ]
+        },
+        "lastVideo": {
+          "milliseconds": 19863,
+          "musicTime": 21.451272110346846,
+          "videos": [
+            {
+              "url": "asset://localhost/%2FUsers%2Fcevil%2FLibrary%2FCaches%2Fcom.nanomusic.player%2Fwallpaper-scenes%2F8c0fbb420633ea1b6994f62c48be7a1a6bd00fba01bfd5686f435346b06c5449%2Fconverted%2F8caceb7967ba7613c5a6ec72a7e4543dee075de121f7159316ccc9a8f8b87b3b%2Fembedded.mp4",
+              "duration": 17.966666666666665,
+              "time": 11.928070333371792,
+              "width": 3840,
+              "height": 2160,
+              "muted": true,
+              "paused": false,
+              "seeking": false,
+              "readyState": 4,
+              "liveSeekCount": 0,
+              "exactSeekCount": 0,
+              "clockMode": "decoder-continuous",
+              "seekingEvents": 3,
+              "waitingEvents": 0,
+              "totalVideoFrames": 0,
+              "droppedVideoFrames": 0
+            }
+          ]
+        }
+      },
+      {
+        "name": "music-15",
+        "wallSeconds": 20.092,
+        "musicDelta": 20.0920989996544,
+        "peakFrequency": 255,
+        "meanAnalysisMs": 0.023755656108597284,
+        "framePacing": {
+          "lastIntervalMs": 67,
+          "meanIntervalMs": 66.74,
+          "p95IntervalMs": 67,
+          "peakIntervalMs": 75,
+          "over20Ms": 240,
+          "over33Ms": 240,
+          "samples": 240
+        },
+        "submissionBudget": {
+          "fps": 15,
+          "ceiling": 15,
+          "changes": 0,
+          "reductions": []
+        },
+        "graphCpu": {
+          "meanCpuMs": 8.77,
+          "peakCpuMs": 19,
+          "samples": 301
+        },
+        "callsPerFrame": {
+          "deleteFramebuffer": 26.0,
+          "deleteTexture": 26.0,
+          "drawElements": 96.0,
+          "createTexture": 26.0,
+          "createFramebuffer": 26.0,
+          "texImage2D": 27.0,
+          "estimatedStorageBytes": 659373032.0,
+          "videoUploads": 1.0,
+          "copyTexSubImage2D": 47.0,
+          "bufferSubData": 62.29235880398671,
+          "drawElementsInstanced": 8.0
+        },
+        "wrapperAllocationsPerFrame": 44.0,
+        "wrapperReusesPerFrame": 39.0,
+        "gpuMemory": {
+          "sceneOutputSlots": 2,
+          "sceneOutputEstimatedMiB": 82.1,
+          "graphRenderScale": 0.569,
+          "pooledMiB": 255.9,
+          "peakPooledMiB": 256,
+          "poolBudgetMiB": 256,
+          "contextLost": false,
+          "ownedRenderTargets": 71
+        },
+        "gpuTiming": {
+          "supported": false,
+          "samples": 0
+        },
+        "cpuPassCosts": [
+          {
+            "passId": "pass:277:base",
+            "kind": "video-texture",
+            "calls": 301,
+            "cpuMs": 1954,
+            "peakMs": 8
+          },
+          {
+            "passId": "pass:122:effect:0:0:0",
+            "kind": "water-flow",
+            "calls": 301,
+            "cpuMs": 22,
+            "peakMs": 1
+          },
+          {
+            "passId": "pass:326:effect:0:0:0",
+            "kind": "wpe-shader",
+            "calls": 301,
+            "cpuMs": 18,
+            "peakMs": 1
+          },
+          {
+            "passId": "pass:122:base",
+            "kind": "base-texture",
+            "calls": 301,
+            "cpuMs": 16,
+            "peakMs": 2
+          },
+          {
+            "passId": "pass:263:puppet-raster:72",
+            "kind": "puppet-raster",
+            "calls": 301,
+            "cpuMs": 15,
+            "peakMs": 1
+          },
+          {
+            "passId": "pass:122:effect:1:0:0",
+            "kind": "wpe-shader",
+            "calls": 301,
+            "cpuMs": 15,
+            "peakMs": 1
+          },
+          {
+            "passId": "pass:293:base",
+            "kind": "video-texture",
+            "calls": 301,
+            "cpuMs": 14,
+            "peakMs": 1
+          },
+          {
+            "passId": "pass:252:effect:0:0:0",
+            "kind": "wpe-shader",
+            "calls": 301,
+            "cpuMs": 14,
+            "peakMs": 1
+          }
+        ],
+        "firstVideo": {
+          "milliseconds": 0,
+          "musicTime": 23.630973360993767,
+          "videos": [
+            {
+              "url": "asset://localhost/%2FUsers%2Fcevil%2FLibrary%2FCaches%2Fcom.nanomusic.player%2Fwallpaper-scenes%2F8c0fbb420633ea1b6994f62c48be7a1a6bd00fba01bfd5686f435346b06c5449%2Fconverted%2F8caceb7967ba7613c5a6ec72a7e4543dee075de121f7159316ccc9a8f8b87b3b%2Fembedded.mp4",
+              "duration": 17.966666666666665,
+              "time": 14.107775667042654,
+              "width": 3840,
+              "height": 2160,
+              "muted": true,
+              "paused": false,
+              "seeking": false,
+              "readyState": 4,
+              "liveSeekCount": 0,
+              "exactSeekCount": 0,
+              "clockMode": "decoder-continuous",
+              "seekingEvents": 3,
+              "waitingEvents": 0,
+              "totalVideoFrames": 0,
+              "droppedVideoFrames": 0
+            }
+          ]
+        },
+        "lastVideo": {
+          "milliseconds": 19987,
+          "musicTime": 43.6178730683382,
+          "videos": [
+            {
+              "url": "asset://localhost/%2FUsers%2Fcevil%2FLibrary%2FCaches%2Fcom.nanomusic.player%2Fwallpaper-scenes%2F8c0fbb420633ea1b6994f62c48be7a1a6bd00fba01bfd5686f435346b06c5449%2Fconverted%2F8caceb7967ba7613c5a6ec72a7e4543dee075de121f7159316ccc9a8f8b87b3b%2Fembedded.mp4",
+              "duration": 17.966666666666665,
+              "time": 16.097526166037795,
+              "width": 3840,
+              "height": 2160,
+              "muted": true,
+              "paused": false,
+              "seeking": false,
+              "readyState": 4,
+              "liveSeekCount": 0,
+              "exactSeekCount": 0,
+              "clockMode": "decoder-continuous",
+              "seekingEvents": 4,
+              "waitingEvents": 0,
+              "totalVideoFrames": 0,
+              "droppedVideoFrames": 0
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "fidelity": [
+    {
+      "source": "/private/tmp/nanomusic-perf-scene-prefill-197/3014351069/batch1_report.json",
+      "sha256": "46446dba77dc95020286f393d4b42140717f531f339697af8d9c4b085ed4b9f8",
+      "sceneId": "3014351069",
+      "backend": {
+        "accepted": true,
+        "eventSummary": {
+          "executed": 102,
+          "input-unavailable": 2
+        },
+        "resourceAvailabilityFailures": [
+          {
+            "passId": "pass:595:base",
+            "nodeId": "595",
+            "reason": "input-unavailable",
+            "inputs": [
+              "node:595:albedo"
+            ],
+            "output": "node:595:base"
+          },
+          {
+            "passId": "pass:603:base",
+            "nodeId": "603",
+            "reason": "input-unavailable",
+            "inputs": [
+              "node:603:albedo"
+            ],
+            "output": "node:603:base"
+          }
+        ],
+        "effectFailures": [],
+        "gpuMemory": {
+          "sceneOutputSlots": 2,
+          "sceneOutputEstimatedMiB": 41.5,
+          "graphRenderScale": 0.468,
+          "pooledMiB": 253.4,
+          "peakPooledMiB": 255.7,
+          "poolBudgetMiB": 256,
+          "contextLost": false,
+          "ownedRenderTargets": 43
+        },
+        "criticalOutputCoverage": {
+          "criticalPasses": 104,
+          "eligibleCriticalPasses": 104,
+          "executed": 102,
+          "fallback": 0,
+          "atomicSkipped": 0,
+          "visibilityOff": 0,
+          "executionFailure": 2,
+          "coverage": 0.981,
+          "stableFailures": []
+        }
+      },
+      "acceptance": {
+        "pass": false,
+        "backendAccepted": true,
+        "compatibilityStatus": "bounded-degradation",
+        "compatibilityReasons": [
+          "resource-failures:2",
+          "unresolved-diagnostics:9",
+          "critical-coverage:0.981"
+        ],
+        "visual": {
+          "pass": true,
+          "healthyFrames": 2,
+          "sampledFrames": 2,
+          "classifications": [
+            "healthy"
+          ],
+          "frames": [
+            {
+              "t": 0,
+              "pass": true,
+              "classification": "healthy",
+              "pixelCount": 2073600,
+              "visibleCoverage": 1,
+              "activeColorCoverage": 0.9244222608024691,
+              "nearBlackCoverage": 0.0380835262345679,
+              "meanLuminance": 80.14475947695165,
+              "luminanceDeviation": 50.66559096210886,
+              "luminanceRange": [
+                0,
+                242.984
+              ],
+              "luminanceCoreRange": [
+                1,
+                186
+              ]
+            },
+            {
+              "t": 1,
+              "pass": true,
+              "classification": "healthy",
+              "pixelCount": 2073600,
+              "visibleCoverage": 1,
+              "activeColorCoverage": 0.9238503086419753,
+              "nearBlackCoverage": 0.038106674382716046,
+              "meanLuminance": 80.17367528727269,
+              "luminanceDeviation": 50.575973995411005,
+              "luminanceRange": [
+                0,
+                245.36599999999996
+              ],
+              "luminanceCoreRange": [
+                1,
+                189
+              ]
+            }
+          ]
+        }
+      },
+      "aliasEquivalence": {
+        "repeatability": "exact-match",
+        "pass": true,
+        "comparison": "final-composite-pixels",
+        "changedPixels": 0,
+        "meanChannelDelta": 0,
+        "maxChannelDelta": 0,
+        "pngHash": "exact-match",
+        "referenceRepeat": {
+          "repeatability": "exact-match",
+          "pass": true,
+          "comparison": "final-composite-pixels",
+          "changedPixels": 0,
+          "meanChannelDelta": 0,
+          "maxChannelDelta": 0,
+          "pngHash": "exact-match"
+        }
+      },
+      "probeIndependence": {
+        "repeatability": "exact-match",
+        "pass": true,
+        "comparison": "final-composite-pixels",
+        "changedPixels": 0,
+        "meanChannelDelta": 0,
+        "maxChannelDelta": 0,
+        "pngHash": "exact-match"
+      }
+    },
+    {
+      "source": "/private/tmp/nanomusic-perf-scene-prefill-197/2938612768/batch1_report.json",
+      "sha256": "1dc181acfa5f62b8fce7a372bb1dd8b3641cc06b6287dceb4286b6ccec1aa0a5",
+      "sceneId": "2938612768",
+      "backend": {
+        "accepted": true,
+        "eventSummary": {
+          "executed": 359,
+          "visibility-off": 7
+        },
+        "resourceAvailabilityFailures": [],
+        "effectFailures": [],
+        "gpuMemory": {
+          "sceneOutputSlots": 4,
+          "sceneOutputEstimatedMiB": 63.3,
+          "graphRenderScale": 0.5,
+          "pooledMiB": 255.8,
+          "peakPooledMiB": 256,
+          "poolBudgetMiB": 256,
+          "contextLost": false,
+          "ownedRenderTargets": 75
+        },
+        "criticalOutputCoverage": {
+          "criticalPasses": 356,
+          "eligibleCriticalPasses": 349,
+          "executed": 349,
+          "fallback": 0,
+          "atomicSkipped": 0,
+          "visibilityOff": 7,
+          "executionFailure": 0,
+          "coverage": 1,
+          "stableFailures": []
+        }
+      },
+      "acceptance": {
+        "pass": false,
+        "backendAccepted": true,
+        "compatibilityStatus": "bounded-degradation",
+        "compatibilityReasons": [
+          "unresolved-diagnostics:93"
+        ],
+        "visual": {
+          "pass": true,
+          "healthyFrames": 2,
+          "sampledFrames": 2,
+          "classifications": [
+            "healthy"
+          ],
+          "frames": [
+            {
+              "t": 0,
+              "pass": true,
+              "classification": "healthy",
+              "pixelCount": 2073600,
+              "visibleCoverage": 1,
+              "activeColorCoverage": 0.9999956597222223,
+              "nearBlackCoverage": 0,
+              "meanLuminance": 83.35985623526754,
+              "luminanceDeviation": 59.6212892800795,
+              "luminanceRange": [
+                9.9166,
+                254.99999999999997
+              ],
+              "luminanceCoreRange": [
+                23,
+                250
+              ]
+            },
+            {
+              "t": 1,
+              "pass": true,
+              "classification": "healthy",
+              "pixelCount": 2073600,
+              "visibleCoverage": 1,
+              "activeColorCoverage": 0.9999956597222223,
+              "nearBlackCoverage": 0,
+              "meanLuminance": 84.105308950024,
+              "luminanceDeviation": 59.49622030221181,
+              "luminanceRange": [
+                9.9166,
+                254.99999999999997
+              ],
+              "luminanceCoreRange": [
+                23,
+                250
+              ]
+            }
+          ]
+        }
+      },
+      "aliasEquivalence": {
+        "repeatability": "exact-match",
+        "pass": true,
+        "comparison": "final-composite-pixels",
+        "changedPixels": 0,
+        "meanChannelDelta": 0,
+        "maxChannelDelta": 0,
+        "pngHash": "exact-match",
+        "referenceRepeat": {
+          "repeatability": "exact-match",
+          "pass": true,
+          "comparison": "final-composite-pixels",
+          "changedPixels": 0,
+          "meanChannelDelta": 0,
+          "maxChannelDelta": 0,
+          "pngHash": "exact-match"
+        }
+      },
+      "probeIndependence": {
+        "repeatability": "exact-match",
+        "pass": true,
+        "comparison": "final-composite-pixels",
+        "changedPixels": 0,
+        "meanChannelDelta": 0,
+        "maxChannelDelta": 0,
+        "pngHash": "exact-match"
+      }
+    },
+    {
+      "source": "/private/tmp/nanomusic-perf-scene-prefill-197/3001191986/batch1_report.json",
+      "sha256": "7b450da620ee72a474fd6abdf27773135bac2c64126eff42609e40a7cd447fed",
+      "sceneId": "3001191986",
+      "backend": {
+        "accepted": true,
+        "eventSummary": {
+          "executed": 111
+        },
+        "resourceAvailabilityFailures": [],
+        "effectFailures": [],
+        "gpuMemory": {
+          "sceneOutputSlots": 3,
+          "sceneOutputEstimatedMiB": 47.5,
+          "graphRenderScale": 0.5,
+          "pooledMiB": 255.6,
+          "peakPooledMiB": 256,
+          "poolBudgetMiB": 256,
+          "contextLost": false,
+          "ownedRenderTargets": 36
+        },
+        "criticalOutputCoverage": {
+          "criticalPasses": 110,
+          "eligibleCriticalPasses": 110,
+          "executed": 110,
+          "fallback": 0,
+          "atomicSkipped": 0,
+          "visibilityOff": 0,
+          "executionFailure": 0,
+          "coverage": 1,
+          "stableFailures": []
+        }
+      },
+      "acceptance": {
+        "pass": false,
+        "backendAccepted": true,
+        "compatibilityStatus": "bounded-degradation",
+        "compatibilityReasons": [
+          "unresolved-diagnostics:10"
+        ],
+        "visual": {
+          "pass": true,
+          "healthyFrames": 2,
+          "sampledFrames": 2,
+          "classifications": [
+            "healthy"
+          ],
+          "frames": [
+            {
+              "t": 0,
+              "pass": true,
+              "classification": "healthy",
+              "pixelCount": 2073600,
+              "visibleCoverage": 1,
+              "activeColorCoverage": 0.44743537808641975,
+              "nearBlackCoverage": 0.4922926311728395,
+              "meanLuminance": 25.243059456383698,
+              "luminanceDeviation": 38.620032861521096,
+              "luminanceRange": [
+                0,
+                254.99999999999997
+              ],
+              "luminanceCoreRange": [
+                0,
+                174
+              ]
+            },
+            {
+              "t": 1,
+              "pass": true,
+              "classification": "healthy",
+              "pixelCount": 2073600,
+              "visibleCoverage": 1,
+              "activeColorCoverage": 0.4515215084876543,
+              "nearBlackCoverage": 0.4863208912037037,
+              "meanLuminance": 25.387564430826707,
+              "luminanceDeviation": 38.556468191983875,
+              "luminanceRange": [
+                0,
+                254.99999999999997
+              ],
+              "luminanceCoreRange": [
+                0,
+                174
+              ]
+            }
+          ]
+        }
+      },
+      "aliasEquivalence": {
+        "repeatability": "exact-match",
+        "pass": true,
+        "comparison": "final-composite-pixels",
+        "changedPixels": 0,
+        "meanChannelDelta": 0,
+        "maxChannelDelta": 0,
+        "pngHash": "exact-match",
+        "referenceRepeat": {
+          "repeatability": "exact-match",
+          "pass": true,
+          "comparison": "final-composite-pixels",
+          "changedPixels": 0,
+          "meanChannelDelta": 0,
+          "maxChannelDelta": 0,
+          "pngHash": "exact-match"
+        }
+      },
+      "probeIndependence": {
+        "repeatability": "exact-match",
+        "pass": true,
+        "comparison": "final-composite-pixels",
+        "changedPixels": 0,
+        "meanChannelDelta": 0,
+        "maxChannelDelta": 0,
+        "pngHash": "exact-match"
+      }
+    },
+    {
+      "source": "/private/tmp/nanomusic-perf-scene-prefill-197/3509806978/batch1_report.json",
+      "sha256": "b01bd3bf5a79f80b51b024150cf83029e8cd1ab46a0be01f6017c5d697d553fe",
+      "sceneId": "3509806978",
+      "backend": {
+        "accepted": true,
+        "eventSummary": {
+          "executed": 227
+        },
+        "resourceAvailabilityFailures": [],
+        "effectFailures": [],
+        "gpuMemory": {
+          "sceneOutputSlots": 2,
+          "sceneOutputEstimatedMiB": 63.3,
+          "graphRenderScale": 0.5,
+          "pooledMiB": 256,
+          "peakPooledMiB": 256,
+          "poolBudgetMiB": 256,
+          "contextLost": false,
+          "ownedRenderTargets": 69
+        },
+        "criticalOutputCoverage": {
+          "criticalPasses": 226,
+          "eligibleCriticalPasses": 226,
+          "executed": 226,
+          "fallback": 0,
+          "atomicSkipped": 0,
+          "visibilityOff": 0,
+          "executionFailure": 0,
+          "coverage": 1,
+          "stableFailures": []
+        }
+      },
+      "acceptance": {
+        "pass": false,
+        "backendAccepted": true,
+        "compatibilityStatus": "bounded-degradation",
+        "compatibilityReasons": [
+          "unresolved-diagnostics:26"
+        ],
+        "visual": {
+          "pass": true,
+          "healthyFrames": 2,
+          "sampledFrames": 2,
+          "classifications": [
+            "healthy"
+          ],
+          "frames": [
+            {
+              "t": 0,
+              "pass": true,
+              "classification": "healthy",
+              "pixelCount": 2073600,
+              "visibleCoverage": 1,
+              "activeColorCoverage": 0.9993190586419753,
+              "nearBlackCoverage": 5.304783950617284e-06,
+              "meanLuminance": 65.52368966914575,
+              "luminanceDeviation": 41.24215927715607,
+              "luminanceRange": [
+                4.298,
+                252.584
+              ],
+              "luminanceCoreRange": [
+                13,
+                205
+              ]
+            },
+            {
+              "t": 1,
+              "pass": true,
+              "classification": "healthy",
+              "pixelCount": 2073600,
+              "visibleCoverage": 1,
+              "activeColorCoverage": 0.9999469521604938,
+              "nearBlackCoverage": 0,
+              "meanLuminance": 69.59802293530672,
+              "luminanceDeviation": 42.27814471960701,
+              "luminanceRange": [
+                8.949,
+                254.99999999999997
+              ],
+              "luminanceCoreRange": [
+                17,
+                210
+              ]
+            }
+          ]
+        }
+      },
+      "aliasEquivalence": {
+        "repeatability": "exact-match",
+        "pass": true,
+        "comparison": "final-composite-pixels",
+        "changedPixels": 0,
+        "meanChannelDelta": 0,
+        "maxChannelDelta": 0,
+        "pngHash": "exact-match",
+        "referenceRepeat": {
+          "repeatability": "exact-match",
+          "pass": true,
+          "comparison": "final-composite-pixels",
+          "changedPixels": 0,
+          "meanChannelDelta": 0,
+          "maxChannelDelta": 0,
+          "pngHash": "exact-match"
+        }
+      },
+      "probeIndependence": {
+        "repeatability": "exact-match",
+        "pass": true,
+        "comparison": "final-composite-pixels",
+        "changedPixels": 0,
+        "meanChannelDelta": 0,
+        "maxChannelDelta": 0,
+        "pngHash": "exact-match"
+      }
+    },
+    {
+      "source": "/private/tmp/nanomusic-perf-scene-prefill-197/3484360173/batch1_report.json",
+      "sha256": "0332e14cddf8f1d655f32e509186e80f180b8a60a37aff79980bda4a47aee279",
+      "sceneId": "3484360173",
+      "backend": {
+        "accepted": true,
+        "eventSummary": {
+          "executed": 32
+        },
+        "resourceAvailabilityFailures": [],
+        "effectFailures": [],
+        "gpuMemory": {
+          "sceneOutputSlots": 3,
+          "sceneOutputEstimatedMiB": 47.5,
+          "graphRenderScale": 0.5,
+          "pooledMiB": 254.3,
+          "peakPooledMiB": 254.3,
+          "poolBudgetMiB": 256,
+          "contextLost": false,
+          "ownedRenderTargets": 12
+        },
+        "criticalOutputCoverage": {
+          "criticalPasses": 22,
+          "eligibleCriticalPasses": 22,
+          "executed": 22,
+          "fallback": 0,
+          "atomicSkipped": 0,
+          "visibilityOff": 0,
+          "executionFailure": 0,
+          "coverage": 1,
+          "stableFailures": []
+        }
+      },
+      "acceptance": {
+        "pass": false,
+        "backendAccepted": true,
+        "compatibilityStatus": "bounded-degradation",
+        "compatibilityReasons": [
+          "unresolved-diagnostics:6"
+        ],
+        "visual": {
+          "pass": true,
+          "healthyFrames": 2,
+          "sampledFrames": 2,
+          "classifications": [
+            "healthy"
+          ],
+          "frames": [
+            {
+              "t": 0,
+              "pass": true,
+              "classification": "healthy",
+              "pixelCount": 2073600,
+              "visibleCoverage": 1,
+              "activeColorCoverage": 0.9923644868827161,
+              "nearBlackCoverage": 0,
+              "meanLuminance": 51.59523234935619,
+              "luminanceDeviation": 28.745476182984163,
+              "luminanceRange": [
+                9.353,
+                248.643
+              ],
+              "luminanceCoreRange": [
+                12,
+                126
+              ]
+            },
+            {
+              "t": 1,
+              "pass": true,
+              "classification": "healthy",
+              "pixelCount": 2073600,
+              "visibleCoverage": 1,
+              "activeColorCoverage": 0.9932441165123457,
+              "nearBlackCoverage": 0,
+              "meanLuminance": 52.264274532211275,
+              "luminanceDeviation": 28.86505685199275,
+              "luminanceRange": [
+                9.353,
+                248.643
+              ],
+              "luminanceCoreRange": [
+                12,
+                127
+              ]
+            }
+          ]
+        }
+      },
+      "aliasEquivalence": {
+        "repeatability": "exact-match",
+        "pass": true,
+        "comparison": "final-composite-pixels",
+        "changedPixels": 0,
+        "meanChannelDelta": 0,
+        "maxChannelDelta": 0,
+        "pngHash": "exact-match",
+        "referenceRepeat": {
+          "repeatability": "exact-match",
+          "pass": true,
+          "comparison": "final-composite-pixels",
+          "changedPixels": 0,
+          "meanChannelDelta": 0,
+          "maxChannelDelta": 0,
+          "pngHash": "exact-match"
+        }
+      },
+      "probeIndependence": {
+        "repeatability": "exact-match",
+        "pass": true,
+        "comparison": "final-composite-pixels",
+        "changedPixels": 0,
+        "meanChannelDelta": 0,
+        "maxChannelDelta": 0,
+        "pngHash": "exact-match"
+      }
+    },
+    {
+      "source": "/private/tmp/nanomusic-perf-scene-prefill-197/2870486914/batch1_report.json",
+      "sha256": "f226f5201ff557d53e9e6131172598754b2993e140a4ebc479a0e0231187a0be",
+      "sceneId": "2870486914",
+      "backend": {
+        "accepted": true,
+        "eventSummary": {
+          "executed": 10
+        },
+        "resourceAvailabilityFailures": [],
+        "effectFailures": [],
+        "gpuMemory": {
+          "sceneOutputSlots": 2,
+          "sceneOutputEstimatedMiB": 31.6,
+          "graphRenderScale": 0.5,
+          "pooledMiB": 156.4,
+          "peakPooledMiB": 172.3,
+          "poolBudgetMiB": 256,
+          "contextLost": false,
+          "ownedRenderTargets": 6
+        },
+        "criticalOutputCoverage": {
+          "criticalPasses": 7,
+          "eligibleCriticalPasses": 7,
+          "executed": 7,
+          "fallback": 0,
+          "atomicSkipped": 0,
+          "visibilityOff": 0,
+          "executionFailure": 0,
+          "coverage": 1,
+          "stableFailures": []
+        }
+      },
+      "acceptance": {
+        "pass": false,
+        "backendAccepted": true,
+        "compatibilityStatus": "bounded-degradation",
+        "compatibilityReasons": [
+          "unresolved-diagnostics:3"
+        ],
+        "visual": {
+          "pass": true,
+          "healthyFrames": 2,
+          "sampledFrames": 2,
+          "classifications": [
+            "healthy"
+          ],
+          "frames": [
+            {
+              "t": 0,
+              "pass": true,
+              "classification": "healthy",
+              "pixelCount": 2073600,
+              "visibleCoverage": 1,
+              "activeColorCoverage": 0.9982918595679012,
+              "nearBlackCoverage": 0.00015817901234567902,
+              "meanLuminance": 114.84025853160786,
+              "luminanceDeviation": 60.74612183802188,
+              "luminanceRange": [
+                0.5776,
+                254.92779999999996
+              ],
+              "luminanceCoreRange": [
+                22,
+                249
+              ]
+            },
+            {
+              "t": 1,
+              "pass": true,
+              "classification": "healthy",
+              "pixelCount": 2073600,
+              "visibleCoverage": 1,
+              "activeColorCoverage": 0.9984495563271605,
+              "nearBlackCoverage": 0.00011429398148148148,
+              "meanLuminance": 118.35943488573427,
+              "luminanceDeviation": 60.404109593142415,
+              "luminanceRange": [
+                0.5054,
+                254.99999999999997
+              ],
+              "luminanceCoreRange": [
+                22,
+                250
+              ]
+            }
+          ]
+        }
+      },
+      "aliasEquivalence": {
+        "repeatability": "exact-match",
+        "pass": true,
+        "comparison": "final-composite-pixels",
+        "changedPixels": 0,
+        "meanChannelDelta": 0,
+        "maxChannelDelta": 0,
+        "pngHash": "exact-match",
+        "referenceRepeat": {
+          "repeatability": "exact-match",
+          "pass": true,
+          "comparison": "final-composite-pixels",
+          "changedPixels": 0,
+          "meanChannelDelta": 0,
+          "maxChannelDelta": 0,
+          "pngHash": "exact-match"
+        }
+      },
+      "probeIndependence": {
+        "repeatability": "exact-match",
+        "pass": true,
+        "comparison": "final-composite-pixels",
+        "changedPixels": 0,
+        "meanChannelDelta": 0,
+        "maxChannelDelta": 0,
+        "pngHash": "exact-match"
+      }
+    }
+  ],
+  "validation": {
+    "sceneTests": 579,
+    "macTests": 31,
+    "tsc": true,
+    "windowsSSRComparisons": 30,
+    "windowsNativeGPU": false
+  },
+  "limitations": [
+    "Fixed 30fps budget measured ~25.2fps; normal adaptive playback settles at ~19.8fps (20fps submission budget). Stable 30fps target remains unmet. No native parity or guaranteed fullscreen 4K throughput claim.",
+    "No native Ghost Blade controlled clip provided. Fixed-frame A/B demonstrates no added optimization pixel difference, not full native visual equivalence.",
+    "Existing bounded compatibility diagnostics remain. All-compatible capture gate still exits 1.",
+    "GPU pool estimates and per-frame storage allocation traffic are not process RSS or total decoder/shared-GPU memory."
+  ],
+  "rejectedExperiments": [
+    "Early global transient retirement increased allocation churn.",
+    "Depth-first scheduling and large-target-priority eviction did not improve the measured workload.",
+    "Unconditional first-copy aliases changed Luna, Namakxin and Media Player pixels.",
+    "Shortening every materialized-copy input lifetime broke an implicit Media Player alias; original conservative copy lifetime propagation retained."
+  ],
+  "build": {
+    "architectures": [
+      "arm64",
+      "x86_64"
+    ],
+    "codesignStrictVerified": true,
+    "path": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app",
+    "binarySha256": "817e52d819ce4bf5df8f1da0f8585b151414c1f497651070bd3e0d1dccf3ca84",
+    "log": "/private/tmp/nanomusic-perf-build-200.log",
+    "deployed": true,
+    "started": true,
+    "uiAcceptance": {
+      "track": "尽头 — 赵方婧",
+      "queueCount": 4,
+      "scene": "3509806978 Ghost Blade / 踏雪驭龙",
+      "playingClockObservedSeconds": 51.96125,
+      "pausedClockObservedSeconds": 67.2507,
+      "pauseKeepsSceneMoving": true,
+      "pauseEvidence": "Music slider stayed at 67.2507 seconds with Play button across two screenshots; character/dragon/camera and snow changed. Sparse screenshots verify continued animation, not continuous FPS.",
+      "resumedPlayback": true,
+      "resumedInitialPositionSeconds": 67.35227
+    },
+    "liveReleasePid": 96749
+  },
+  "sourceSha256": {
+    "scripts/scene-graph-capture.ts": "0df40dd77b400b36d5a060d2f72b1f49036da3df8db043368fb2405fd353488e",
+    "src/lib/scene/acceptanceCapture.ts": "9bec8c770385f4baae095825cc6eb892c8494a96d6071d6f668a2f1d6d5a25c6",
+    "src/lib/scene/sceneFrameBudget.ts": "fb9e240c3ea196b0ce00c5db765d63ff2e0171b7bbffc9fa1e1de5436afd219f",
+    "src/lib/scene/sceneGraphBackend.ts": "b7b3575058e9c73705e13cbcf715d9d13d9a55ec361904a2655dfe3915b78d6a",
+    "src/lib/scene/sceneLivePlaybackProbe.ts": "fd987f20e8406d99e40072f26abbc603ed969191708daa7a63a1ef89e56a81a9",
+    "src/lib/scene/sceneRenderExecutor.ts": "9e690ebd17a7b27d7647717c4759c5d9fca9c18639261c9f4d0af838f02fae76",
+    "src/lib/scene/sceneRenderGraph.ts": "c9bcada1f4dacb39601818a9d6dd042f05c532aaee90658f479402edf478a64b",
+    "src/lib/scene/sceneRuntime.ts": "4a693ed96c7d72a1a27c51f37cc1019806e7a85b4b05ea180b3224880afa67dd",
+    "src/themes/StaticSceneCanvas.tsx": "c443f591c9ffb307ce33ec414d0700dbd98aaba66d5d81a15261caf06b9021d3",
+    "tests/sceneFrameBudget.test.ts": "07cd9e2b45cae179703350b6e2cb0f0f9743c23d2867d6ecf34efddb18133cd9",
+    "tests/sceneGraphBackend.test.ts": "67d38b8d2b12bd3bf5470e6fe9b04133c2f9fc47f216a39ed46b77a23a42b3c5",
+    "tests/sceneRenderExecutor.test.ts": "194ae774a7c191490e4df7a27bc3d6a79b988cb769ef4e4b1e142dfad22c2ec0",
+    "tests/sceneRenderGraph.test.ts": "d0c06aa7a1ebd7bc6c9a99e76412c1f77a9181f55687c20af83c3b48079422b3",
+    "tests/sceneRuntimeGate.test.ts": "9a213341bade21edda45ae33c3bf9b0e18389d33dfa07129d989b1501e4eca3e"
+  },
+  "productionProbe": {
+    "source": "/private/tmp/nanomusic-perf-production-199/3509806978/batch1_report.json",
+    "sha256": "cc72e58fbb378abf7c5721cc554f128ff65b623a50d03e864a4dcd72f8625772",
+    "sceneId": "3509806978",
+    "backend": {
+      "accepted": true,
+      "eventSummary": {
+        "executed": 227
+      },
+      "resourceAvailabilityFailures": [],
+      "effectFailures": [],
+      "gpuMemory": {
+        "sceneOutputSlots": 2,
+        "sceneOutputEstimatedMiB": 63.3,
+        "graphRenderScale": 0.5,
+        "pooledMiB": 255.9,
+        "peakPooledMiB": 256,
+        "poolBudgetMiB": 256,
+        "contextLost": false,
+        "ownedRenderTargets": 71
+      },
+      "criticalOutputCoverage": {
+        "criticalPasses": 226,
+        "eligibleCriticalPasses": 226,
+        "executed": 226,
+        "fallback": 0,
+        "atomicSkipped": 0,
+        "visibilityOff": 0,
+        "executionFailure": 0,
+        "coverage": 1,
+        "stableFailures": []
+      }
+    },
+    "acceptance": {
+      "pass": false,
+      "backendAccepted": true,
+      "compatibilityStatus": "bounded-degradation",
+      "compatibilityReasons": [
+        "unresolved-diagnostics:26"
+      ],
+      "visual": {
+        "pass": true,
+        "healthyFrames": 2,
+        "sampledFrames": 2,
+        "classifications": [
+          "healthy"
+        ],
+        "frames": [
+          {
+            "t": 0,
+            "pass": true,
+            "classification": "healthy",
+            "pixelCount": 2073600,
+            "visibleCoverage": 1,
+            "activeColorCoverage": 1,
+            "nearBlackCoverage": 0,
+            "meanLuminance": 128.39879704750737,
+            "luminanceDeviation": 41.43534504677472,
+            "luminanceRange": [
+              45.8138,
+              254.99999999999997
+            ],
+            "luminanceCoreRange": [
+              57,
+              243
+            ]
+          },
+          {
+            "t": 1,
+            "pass": true,
+            "classification": "healthy",
+            "pixelCount": 2073600,
+            "visibleCoverage": 1,
+            "activeColorCoverage": 1,
+            "nearBlackCoverage": 0,
+            "meanLuminance": 128.39899164347574,
+            "luminanceDeviation": 41.435547188337125,
+            "luminanceRange": [
+              45.8138,
+              254.99999999999997
+            ],
+            "luminanceCoreRange": [
+              57,
+              243
+            ]
+          }
+        ]
+      }
+    },
+    "aliasEquivalence": {
+      "repeatability": "exact-match",
+      "pass": true,
+      "comparison": "final-composite-pixels",
+      "changedPixels": 0,
+      "meanChannelDelta": 0,
+      "maxChannelDelta": 0,
+      "pngHash": "exact-match",
+      "referenceRepeat": {
+        "repeatability": "exact-match",
+        "pass": true,
+        "comparison": "final-composite-pixels",
+        "changedPixels": 0,
+        "meanChannelDelta": 0,
+        "maxChannelDelta": 0,
+        "pngHash": "exact-match"
+      }
+    },
+    "probeIndependence": {
+      "repeatability": "exact-match",
+      "pass": true,
+      "comparison": "final-composite-pixels",
+      "changedPixels": 0,
+      "meanChannelDelta": 0,
+      "maxChannelDelta": 0,
+      "pngHash": "exact-match"
+    },
+    "phases": [
+      {
+        "name": "paused-15",
+        "wallSeconds": 30.047,
+        "musicDelta": 0,
+        "peakFrequency": 0,
+        "meanAnalysisMs": 0.0,
+        "framePacing": {
+          "lastIntervalMs": 67,
+          "meanIntervalMs": 66.74,
+          "p95IntervalMs": 68,
+          "peakIntervalMs": 84,
+          "over20Ms": 240,
+          "over33Ms": 240,
+          "samples": 240
+        },
+        "submissionBudget": {
+          "fps": 15,
+          "ceiling": 15,
+          "changes": 0,
+          "reductions": []
+        },
+        "graphCpu": {
+          "meanCpuMs": 9.15,
+          "peakCpuMs": 447,
+          "samples": 487
+        },
+        "callsPerFrame": {},
+        "wrapperAllocationsPerFrame": 0.0,
+        "wrapperReusesPerFrame": 0.0,
+        "gpuMemory": {
+          "sceneOutputSlots": 2,
+          "sceneOutputEstimatedMiB": 82.1,
+          "graphRenderScale": 0.569,
+          "pooledMiB": 255.9,
+          "peakPooledMiB": 256,
+          "poolBudgetMiB": 256,
+          "contextLost": false,
+          "ownedRenderTargets": 71
+        },
+        "gpuTiming": {
+          "supported": false,
+          "samples": 0
+        },
+        "cpuPassCosts": [],
+        "firstVideo": {
+          "milliseconds": 0,
+          "musicTime": 0,
+          "videos": [
+            {
+              "url": "asset://localhost/%2FUsers%2Fcevil%2FLibrary%2FCaches%2Fcom.nanomusic.player%2Fwallpaper-scenes%2F8c0fbb420633ea1b6994f62c48be7a1a6bd00fba01bfd5686f435346b06c5449%2Fconverted%2F8caceb7967ba7613c5a6ec72a7e4543dee075de121f7159316ccc9a8f8b87b3b%2Fembedded.mp4",
+              "duration": 17.966666666666665,
+              "time": 1.9565361253330675,
+              "width": 3840,
+              "height": 2160,
+              "muted": true,
+              "paused": false,
+              "seeking": false,
+              "readyState": 4,
+              "liveSeekCount": 0,
+              "exactSeekCount": 0,
+              "clockMode": "decoder-continuous",
+              "seekingEvents": 0,
+              "waitingEvents": 0,
+              "totalVideoFrames": 0,
+              "droppedVideoFrames": 0
+            }
+          ]
+        },
+        "lastVideo": {
+          "milliseconds": 29937,
+          "musicTime": 0,
+          "videos": [
+            {
+              "url": "asset://localhost/%2FUsers%2Fcevil%2FLibrary%2FCaches%2Fcom.nanomusic.player%2Fwallpaper-scenes%2F8c0fbb420633ea1b6994f62c48be7a1a6bd00fba01bfd5686f435346b06c5449%2Fconverted%2F8caceb7967ba7613c5a6ec72a7e4543dee075de121f7159316ccc9a8f8b87b3b%2Fembedded.mp4",
+              "duration": 17.966666666666665,
+              "time": 13.89802691602208,
+              "width": 3840,
+              "height": 2160,
+              "muted": true,
+              "paused": false,
+              "seeking": false,
+              "readyState": 4,
+              "liveSeekCount": 0,
+              "exactSeekCount": 0,
+              "clockMode": "decoder-continuous",
+              "seekingEvents": 1,
+              "waitingEvents": 0,
+              "totalVideoFrames": 0,
+              "droppedVideoFrames": 0
+            }
+          ]
+        }
+      },
+      {
+        "name": "silent-60",
+        "wallSeconds": 30.015,
+        "musicDelta": 0,
+        "peakFrequency": 0,
+        "meanAnalysisMs": 0.01282051282051282,
+        "framePacing": {
+          "lastIntervalMs": 50,
+          "meanIntervalMs": 50.42,
+          "p95IntervalMs": 51,
+          "peakIntervalMs": 73,
+          "over20Ms": 240,
+          "over33Ms": 240,
+          "samples": 240
+        },
+        "submissionBudget": {
+          "fps": 20,
+          "ceiling": 30,
+          "changes": 1,
+          "reductions": [
+            {
+              "fps": 20,
+              "samples": [
+                {
+                  "intervalMs": 67,
+                  "workMs": 12
+                },
+                {
+                  "intervalMs": 66,
+                  "workMs": 12
+                },
+                {
+                  "intervalMs": 67,
+                  "workMs": 13
+                },
+                {
+                  "intervalMs": 67,
+                  "workMs": 12
+                },
+                {
+                  "intervalMs": 66,
+                  "workMs": 12
+                },
+                {
+                  "intervalMs": 67,
+                  "workMs": 12
+                },
+                {
+                  "intervalMs": 34,
+                  "workMs": 35
+                },
+                {
+                  "intervalMs": 36,
+                  "workMs": 36
+                },
+                {
+                  "intervalMs": 36,
+                  "workMs": 37
+                },
+                {
+                  "intervalMs": 38,
+                  "workMs": 36
+                },
+                {
+                  "intervalMs": 37,
+                  "workMs": 36
+                },
+                {
+                  "intervalMs": 38,
+                  "workMs": 35
+                },
+                {
+                  "intervalMs": 36,
+                  "workMs": 38
+                },
+                {
+                  "intervalMs": 38,
+                  "workMs": 37
+                },
+                {
+                  "intervalMs": 37,
+                  "workMs": 37
+                },
+                {
+                  "intervalMs": 38,
+                  "workMs": 39
+                },
+                {
+                  "intervalMs": 39,
+                  "workMs": 39
+                },
+                {
+                  "intervalMs": 40,
+                  "workMs": 37
+                },
+                {
+                  "intervalMs": 38,
+                  "workMs": 37
+                },
+                {
+                  "intervalMs": 40,
+                  "workMs": 35
+                },
+                {
+                  "intervalMs": 35,
+                  "workMs": 38
+                },
+                {
+                  "intervalMs": 38,
+                  "workMs": 36
+                },
+                {
+                  "intervalMs": 46,
+                  "workMs": 31
+                },
+                {
+                  "intervalMs": 32,
+                  "workMs": 39
+                }
+              ]
+            }
+          ]
+        },
+        "graphCpu": {
+          "meanCpuMs": 9.14,
+          "peakCpuMs": 447,
+          "samples": 1127
+        },
+        "callsPerFrame": {},
+        "wrapperAllocationsPerFrame": 0.0,
+        "wrapperReusesPerFrame": 0.0,
+        "gpuMemory": {
+          "sceneOutputSlots": 2,
+          "sceneOutputEstimatedMiB": 82.1,
+          "graphRenderScale": 0.569,
+          "pooledMiB": 255.9,
+          "peakPooledMiB": 256,
+          "poolBudgetMiB": 256,
+          "contextLost": false,
+          "ownedRenderTargets": 71
+        },
+        "gpuTiming": {
+          "supported": false,
+          "samples": 0
+        },
+        "cpuPassCosts": [],
+        "firstVideo": {
+          "milliseconds": 0,
+          "musicTime": 0,
+          "videos": [
+            {
+              "url": "asset://localhost/%2FUsers%2Fcevil%2FLibrary%2FCaches%2Fcom.nanomusic.player%2Fwallpaper-scenes%2F8c0fbb420633ea1b6994f62c48be7a1a6bd00fba01bfd5686f435346b06c5449%2Fconverted%2F8caceb7967ba7613c5a6ec72a7e4543dee075de121f7159316ccc9a8f8b87b3b%2Fembedded.mp4",
+              "duration": 17.966666666666665,
+              "time": 16.011783791644138,
+              "width": 3840,
+              "height": 2160,
+              "muted": true,
+              "paused": false,
+              "seeking": false,
+              "readyState": 4,
+              "liveSeekCount": 0,
+              "exactSeekCount": 0,
+              "clockMode": "decoder-continuous",
+              "seekingEvents": 1,
+              "waitingEvents": 0,
+              "totalVideoFrames": 0,
+              "droppedVideoFrames": 0
+            }
+          ]
+        },
+        "lastVideo": {
+          "milliseconds": 29910,
+          "musicTime": 0,
+          "videos": [
+            {
+              "url": "asset://localhost/%2FUsers%2Fcevil%2FLibrary%2FCaches%2Fcom.nanomusic.player%2Fwallpaper-scenes%2F8c0fbb420633ea1b6994f62c48be7a1a6bd00fba01bfd5686f435346b06c5449%2Fconverted%2F8caceb7967ba7613c5a6ec72a7e4543dee075de121f7159316ccc9a8f8b87b3b%2Fembedded.mp4",
+              "duration": 17.966666666666665,
+              "time": 9.913855333971505,
+              "width": 3840,
+              "height": 2160,
+              "muted": true,
+              "paused": false,
+              "seeking": false,
+              "readyState": 4,
+              "liveSeekCount": 0,
+              "exactSeekCount": 0,
+              "clockMode": "decoder-continuous",
+              "seekingEvents": 3,
+              "waitingEvents": 0,
+              "totalVideoFrames": 0,
+              "droppedVideoFrames": 0
+            }
+          ]
+        }
+      },
+      {
+        "name": "music-60",
+        "wallSeconds": 30.08,
+        "musicDelta": 30.07910612532476,
+        "peakFrequency": 255,
+        "meanAnalysisMs": 0.04372019077901431,
+        "framePacing": {
+          "lastIntervalMs": 50,
+          "meanIntervalMs": 50.63,
+          "p95IntervalMs": 53,
+          "peakIntervalMs": 70,
+          "over20Ms": 240,
+          "over33Ms": 240,
+          "samples": 240
+        },
+        "submissionBudget": {
+          "fps": 20,
+          "ceiling": 30,
+          "changes": 1,
+          "reductions": [
+            {
+              "fps": 20,
+              "samples": [
+                {
+                  "intervalMs": 67,
+                  "workMs": 12
+                },
+                {
+                  "intervalMs": 66,
+                  "workMs": 12
+                },
+                {
+                  "intervalMs": 67,
+                  "workMs": 13
+                },
+                {
+                  "intervalMs": 67,
+                  "workMs": 12
+                },
+                {
+                  "intervalMs": 66,
+                  "workMs": 12
+                },
+                {
+                  "intervalMs": 67,
+                  "workMs": 12
+                },
+                {
+                  "intervalMs": 34,
+                  "workMs": 35
+                },
+                {
+                  "intervalMs": 36,
+                  "workMs": 36
+                },
+                {
+                  "intervalMs": 36,
+                  "workMs": 37
+                },
+                {
+                  "intervalMs": 38,
+                  "workMs": 36
+                },
+                {
+                  "intervalMs": 37,
+                  "workMs": 36
+                },
+                {
+                  "intervalMs": 38,
+                  "workMs": 35
+                },
+                {
+                  "intervalMs": 36,
+                  "workMs": 38
+                },
+                {
+                  "intervalMs": 38,
+                  "workMs": 37
+                },
+                {
+                  "intervalMs": 37,
+                  "workMs": 37
+                },
+                {
+                  "intervalMs": 38,
+                  "workMs": 39
+                },
+                {
+                  "intervalMs": 39,
+                  "workMs": 39
+                },
+                {
+                  "intervalMs": 40,
+                  "workMs": 37
+                },
+                {
+                  "intervalMs": 38,
+                  "workMs": 37
+                },
+                {
+                  "intervalMs": 40,
+                  "workMs": 35
+                },
+                {
+                  "intervalMs": 35,
+                  "workMs": 38
+                },
+                {
+                  "intervalMs": 38,
+                  "workMs": 36
+                },
+                {
+                  "intervalMs": 46,
+                  "workMs": 31
+                },
+                {
+                  "intervalMs": 32,
+                  "workMs": 39
+                }
+              ]
+            }
+          ]
+        },
+        "graphCpu": {
+          "meanCpuMs": 9.02,
+          "peakCpuMs": 447,
+          "samples": 1763
+        },
+        "callsPerFrame": {},
+        "wrapperAllocationsPerFrame": 0.0,
+        "wrapperReusesPerFrame": 0.0,
+        "gpuMemory": {
+          "sceneOutputSlots": 2,
+          "sceneOutputEstimatedMiB": 82.1,
+          "graphRenderScale": 0.569,
+          "pooledMiB": 255.9,
+          "peakPooledMiB": 256,
+          "poolBudgetMiB": 256,
+          "contextLost": false,
+          "ownedRenderTargets": 71
+        },
+        "gpuTiming": {
+          "supported": false,
+          "samples": 0
+        },
+        "cpuPassCosts": [],
+        "firstVideo": {
+          "milliseconds": 0,
+          "musicTime": 1.5974955903679213,
+          "videos": [
+            {
+              "url": "asset://localhost/%2FUsers%2Fcevil%2FLibrary%2FCaches%2Fcom.nanomusic.player%2Fwallpaper-scenes%2F8c0fbb420633ea1b6994f62c48be7a1a6bd00fba01bfd5686f435346b06c5449%2Fconverted%2F8caceb7967ba7613c5a6ec72a7e4543dee075de121f7159316ccc9a8f8b87b3b%2Fembedded.mp4",
+              "duration": 17.966666666666665,
+              "time": 12.022593917324754,
+              "width": 3840,
+              "height": 2160,
+              "muted": true,
+              "paused": false,
+              "seeking": false,
+              "readyState": 4,
+              "liveSeekCount": 0,
+              "exactSeekCount": 0,
+              "clockMode": "decoder-continuous",
+              "seekingEvents": 3,
+              "waitingEvents": 0,
+              "totalVideoFrames": 0,
+              "droppedVideoFrames": 0
+            }
+          ]
+        },
+        "lastVideo": {
+          "milliseconds": 29963,
+          "musicTime": 31.560379923671796,
+          "videos": [
+            {
+              "url": "asset://localhost/%2FUsers%2Fcevil%2FLibrary%2FCaches%2Fcom.nanomusic.player%2Fwallpaper-scenes%2F8c0fbb420633ea1b6994f62c48be7a1a6bd00fba01bfd5686f435346b06c5449%2Fconverted%2F8caceb7967ba7613c5a6ec72a7e4543dee075de121f7159316ccc9a8f8b87b3b%2Fembedded.mp4",
+              "duration": 17.966666666666665,
+              "time": 5.988432041662361,
+              "width": 3840,
+              "height": 2160,
+              "muted": true,
+              "paused": false,
+              "seeking": false,
+              "readyState": 4,
+              "liveSeekCount": 0,
+              "exactSeekCount": 0,
+              "clockMode": "decoder-continuous",
+              "seekingEvents": 5,
+              "waitingEvents": 0,
+              "totalVideoFrames": 0,
+              "droppedVideoFrames": 0
+            }
+          ]
+        }
+      },
+      {
+        "name": "music-15",
+        "wallSeconds": 30.055,
+        "musicDelta": 30.0540049587038,
+        "peakFrequency": 255,
+        "meanAnalysisMs": 0.04509493670886076,
+        "framePacing": {
+          "lastIntervalMs": 66,
+          "meanIntervalMs": 66.95,
+          "p95IntervalMs": 68,
+          "peakIntervalMs": 82,
+          "over20Ms": 240,
+          "over33Ms": 240,
+          "samples": 240
+        },
+        "submissionBudget": {
+          "fps": 15,
+          "ceiling": 15,
+          "changes": 1,
+          "reductions": [
+            {
+              "fps": 20,
+              "samples": [
+                {
+                  "intervalMs": 67,
+                  "workMs": 12
+                },
+                {
+                  "intervalMs": 66,
+                  "workMs": 12
+                },
+                {
+                  "intervalMs": 67,
+                  "workMs": 13
+                },
+                {
+                  "intervalMs": 67,
+                  "workMs": 12
+                },
+                {
+                  "intervalMs": 66,
+                  "workMs": 12
+                },
+                {
+                  "intervalMs": 67,
+                  "workMs": 12
+                },
+                {
+                  "intervalMs": 34,
+                  "workMs": 35
+                },
+                {
+                  "intervalMs": 36,
+                  "workMs": 36
+                },
+                {
+                  "intervalMs": 36,
+                  "workMs": 37
+                },
+                {
+                  "intervalMs": 38,
+                  "workMs": 36
+                },
+                {
+                  "intervalMs": 37,
+                  "workMs": 36
+                },
+                {
+                  "intervalMs": 38,
+                  "workMs": 35
+                },
+                {
+                  "intervalMs": 36,
+                  "workMs": 38
+                },
+                {
+                  "intervalMs": 38,
+                  "workMs": 37
+                },
+                {
+                  "intervalMs": 37,
+                  "workMs": 37
+                },
+                {
+                  "intervalMs": 38,
+                  "workMs": 39
+                },
+                {
+                  "intervalMs": 39,
+                  "workMs": 39
+                },
+                {
+                  "intervalMs": 40,
+                  "workMs": 37
+                },
+                {
+                  "intervalMs": 38,
+                  "workMs": 37
+                },
+                {
+                  "intervalMs": 40,
+                  "workMs": 35
+                },
+                {
+                  "intervalMs": 35,
+                  "workMs": 38
+                },
+                {
+                  "intervalMs": 38,
+                  "workMs": 36
+                },
+                {
+                  "intervalMs": 46,
+                  "workMs": 31
+                },
+                {
+                  "intervalMs": 32,
+                  "workMs": 39
+                }
+              ]
+            }
+          ]
+        },
+        "graphCpu": {
+          "meanCpuMs": 9.02,
+          "peakCpuMs": 447,
+          "samples": 2243
+        },
+        "callsPerFrame": {},
+        "wrapperAllocationsPerFrame": 0.0,
+        "wrapperReusesPerFrame": 0.0,
+        "gpuMemory": {
+          "sceneOutputSlots": 2,
+          "sceneOutputEstimatedMiB": 82.1,
+          "graphRenderScale": 0.569,
+          "pooledMiB": 255.9,
+          "peakPooledMiB": 256,
+          "poolBudgetMiB": 256,
+          "contextLost": false,
+          "ownedRenderTargets": 71
+        },
+        "gpuTiming": {
+          "supported": false,
+          "samples": 0
+        },
+        "cpuPassCosts": [],
+        "firstVideo": {
+          "milliseconds": 0,
+          "musicTime": 33.67841392432172,
+          "videos": [
+            {
+              "url": "asset://localhost/%2FUsers%2Fcevil%2FLibrary%2FCaches%2Fcom.nanomusic.player%2Fwallpaper-scenes%2F8c0fbb420633ea1b6994f62c48be7a1a6bd00fba01bfd5686f435346b06c5449%2Fconverted%2F8caceb7967ba7613c5a6ec72a7e4543dee075de121f7159316ccc9a8f8b87b3b%2Fembedded.mp4",
+              "duration": 17.966666666666665,
+              "time": 8.106459750666493,
+              "width": 3840,
+              "height": 2160,
+              "muted": true,
+              "paused": false,
+              "seeking": false,
+              "readyState": 4,
+              "liveSeekCount": 0,
+              "exactSeekCount": 0,
+              "clockMode": "decoder-continuous",
+              "seekingEvents": 5,
+              "waitingEvents": 0,
+              "totalVideoFrames": 0,
+              "droppedVideoFrames": 0
+            }
+          ]
+        },
+        "lastVideo": {
+          "milliseconds": 29950,
+          "musicTime": 63.627908632318025,
+          "videos": [
+            {
+              "url": "asset://localhost/%2FUsers%2Fcevil%2FLibrary%2FCaches%2Fcom.nanomusic.player%2Fwallpaper-scenes%2F8c0fbb420633ea1b6994f62c48be7a1a6bd00fba01bfd5686f435346b06c5449%2Fconverted%2F8caceb7967ba7613c5a6ec72a7e4543dee075de121f7159316ccc9a8f8b87b3b%2Fembedded.mp4",
+              "duration": 17.966666666666665,
+              "time": 2.0612903746687503,
+              "width": 3840,
+              "height": 2160,
+              "muted": true,
+              "paused": false,
+              "seeking": false,
+              "readyState": 4,
+              "liveSeekCount": 0,
+              "exactSeekCount": 0,
+              "clockMode": "decoder-continuous",
+              "seekingEvents": 7,
+              "waitingEvents": 0,
+              "totalVideoFrames": 0,
+              "droppedVideoFrames": 0
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "outcome": "Substantial reduction of redundant draws and allocation churn; normal playing budget improves from prior 15fps to 20fps. Conservative materialization maintains fidelity but remaining 4K intermediate copies and WebKit/GPU submission waits prevent stable 30fps in this workload."
+}

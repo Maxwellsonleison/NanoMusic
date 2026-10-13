@@ -1520,3 +1520,40 @@ test("Mac exact project-copy final preserves the accumulator only for an identit
     assert.equal(compileRenderGraph(make(overrides), m, { identityProjectCopies: true }).passes.find(p => p.id === final.id)?.kind, "final-composite");
   }
 });
+
+test("Mac logical layer aliases extend source lifetime through tint and opacity consumers", () => {
+  const { scene, m } = hiddenCompositionFixture(false, true);
+  const before = compileRenderGraph(scene, m, { hiddenCompositionProducers: true });
+  assert.deepEqual(before, compileRenderGraph(scene, m, { hiddenCompositionProducers: true, logicalLayerAliases: false }), "Windows graph stays identical");
+  const graph = compileRenderGraph(scene, m, { hiddenCompositionProducers: true, logicalLayerAliases: true });
+  const resources = new Map(graph.resources.map(r => [r.id, r]));
+  const aliases = graph.passes.filter(p => p.physicalAlias);
+  assert.ok(aliases.some(p => p.kind === "tint") && aliases.some(p => p.kind === "opacity"));
+  for (const pass of aliases) {
+    const output = resources.get(pass.output!)!;
+    assert.equal(output.allocation, undefined, "logical outputs do not reserve empty physical slots");
+    const consumers = graph.passes.flatMap((p, index) => p.inputs.includes(output.id) ? [index] : []);
+    for (const inputId of pass.inputs) {
+      let source = resources.get(inputId)!;
+      let producer = graph.passes.find(p => p.output === source.id);
+      while (producer?.physicalAlias) {
+        source = resources.get(producer.inputs[0])!;
+        producer = graph.passes.find(p => p.output === source.id);
+      }
+      if (source.allocation) assert.ok(source.allocation.lastUse >= Math.max(...consumers), `${source.id} must outlive ${output.id}`);
+    }
+  }
+  assert.ok(graph.passes.every(p => p.kind !== "copy" || graph.passes.find(source => source.output === p.inputs[0])?.kind !== "scene-capture" || !p.physicalAlias), "captured-scene sampler boundaries stay materialized");
+  assert.ok(graph.passes.every(p => p.executionMode !== "command" || !p.physicalAlias), "authored framebuffer operations remain physical");
+  assert.ok(graph.passes.every(p => resources.get(p.output ?? "")?.kind !== "scene-output" || !p.physicalAlias), "SceneColor remains an immutable materialized accumulator");
+});
+
+
+test("Mac keeps the base sampler boundary for layers displayed without a pixel command", () => {
+  const scene = parseSceneIr({ general: { orthogonalprojection: { width: 320, height: 180 } }, objects: [{ id: "base", image: "models/base.json", size: "320 180" }] }, manifest);
+  const graph = compileRenderGraph(scene, manifest, { logicalLayerAliases: true });
+  const base = graph.passes.find(pass => pass.kind === "base-texture")!;
+  const copy = graph.passes.find(pass => pass.kind === "copy" && pass.inputs[0] === base.output)!;
+  assert.equal(copy.physicalAlias, undefined, "final material sampler boundary stays physical");
+  assert.ok(graph.resources.find(resource => resource.id === copy.output)?.allocation);
+});

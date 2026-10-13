@@ -27,6 +27,9 @@ export type RenderPassAdapter<T> = {
   resolveExternal(resource: RenderResourceIR): T | undefined;
   createTarget(resource: RenderResourceIR): T | undefined;
   execute(context: RenderPassExecutionContext<T>): void;
+  /** A compiler-proven logical layer operation can retain its source handle.
+   * Its transitive lifetime must already be included in graph allocation. */
+  aliasOutput?(pass: RenderPassIR, inputs: RenderPassResource<T>[]): T | undefined;
   disposeTarget?(handle: T, resource: RenderResourceIR): void;
 };
 
@@ -184,7 +187,9 @@ export class SceneRenderExecutor {
       let output: RenderPassResource<T> | undefined;
       if (pass.output) {
         const resource = resourceById.get(pass.output);
-        const handle = resource ? resolve(resource) : undefined;
+        const alias = adapter.aliasOutput?.(pass, inputs as RenderPassResource<T>[]);
+        if (resource && alias !== undefined) handleByResource.set(resource.id, alias);
+        const handle = alias ?? (resource ? resolve(resource) : undefined);
         if (!resource || handle === undefined) {
           recordEvent({
             passId: pass.id,

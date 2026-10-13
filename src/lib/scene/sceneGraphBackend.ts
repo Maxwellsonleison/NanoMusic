@@ -1191,6 +1191,10 @@ export class ResourceGraphBackend {
   private readonly atomicSkippedPassIds = new Set<string>();
   private readonly failedEffectFallbacks = new Map<string, "transparent" | "passthrough">();
   private readonly drawnResources = new Set<string>();
+  private readonly initializedTargets = new WeakSet<THREE.WebGLRenderTarget>();
+  physicalAliasesEnabled = true;
+  physicalTargetCopiesEnabled = true;
+  physicalAliasPassIds?: ReadonlySet<string>;
   /** Scratch targets used only for a single guarded draw; never retain them
    * across frames or they become an unbounded source of GPU memory pressure. */
   private readonly feedbackScratchTargets: THREE.WebGLRenderTarget[] = [];
@@ -1227,6 +1231,7 @@ export class ResourceGraphBackend {
    * acceptance reports do not lose the original cause to replayedFallback. */
   private readonly effectFailuresByKey = new Map<string, Record<string, unknown>>();
   private readonly resourceKindById = new Map<string, RenderResourceIR["kind"]>();
+  private readonly resourceDescriptorsById = new Map<string, RenderResourceIR>();
   private readonly passByOutput = new Map<string, RenderPassIR>();
   private readonly passById = new Map<string, RenderPassIR>();
   /** Execution-order guard for identity fallback resolution. A resource graph
@@ -1237,6 +1242,17 @@ export class ResourceGraphBackend {
   private activePassOrder = Number.POSITIVE_INFINITY;
   /** Opt-in CPU pass attribution. It never issues GPU timer queries/readback. */
   profilePasses = false;
+  private readonly passCosts = new Map<string, { calls: number; cpuMs: number; peakMs: number }>();
+  private targetAllocations = 0;
+  private targetReuses = 0;
+  private targetDisposals = 0;
+  private targetAllocatedBytes = 0;
+
+  resetPerformanceEvidence() {
+    this.passCosts.clear();
+    this.targetAllocations = this.targetReuses = this.targetDisposals = this.targetAllocatedBytes = 0;
+    this.lastFrameCpuMs = this.meanFrameCpuMs = this.peakFrameCpuMs = this.timedFrameCount = 0;
+  }
   /** Base texture resource for each node. Used to keep sparse Puppet atlases
    * out of node-local image-effect targets until mesh materialization exists. */
   private readonly baseOutputByNode = new Map<string, string>();
@@ -1534,6 +1550,7 @@ export class ResourceGraphBackend {
     this.skippedKinds.clear();
     this.finalSceneResourceId = undefined;
     this.resourceKindById.clear();
+    this.resourceDescriptorsById.clear();
     this.persistentEffectKeyByResource.clear();
     this.persistentInitialByResource.clear();
     this.initializedPersistentEffectKeys.clear();
@@ -1567,6 +1584,7 @@ export class ResourceGraphBackend {
     this.effectFailuresByKey.clear();
     for (const resource of graph.resources) {
       this.resourceKindById.set(resource.id, resource.kind);
+      this.resourceDescriptorsById.set(resource.id, resource);
       if (resource.persistenceKey) {
         this.persistentEffectKeyByResource.set(resource.id, resource.persistenceKey);
         this.persistentInitialByResource.set(resource.id, resource.historyInitial ?? "effect-input");
@@ -2147,7 +2165,9 @@ export class ResourceGraphBackend {
 
   private releaseTarget(target: THREE.WebGLRenderTarget) {
     const bytes = graphTargetBytes(target);
-    if (this.pooledBytes + bytes > ResourceGraphBackend.MAX_POOLED_BYTES) {
+    if ((this.host.designSpaceLayerProjection && !this.initializedTargets.has(target))
+      || this.pooledBytes + bytes > ResourceGraphBackend.MAX_POOLED_BYTES) {
+      this.targetDisposals++;
       target.dispose();
       return;
     }
@@ -2244,7 +2264,10 @@ export class ResourceGraphBackend {
       meanCpuMs: Math.round(this.meanFrameCpuMs * 100) / 100,
       peakCpuMs: Math.round(this.peakFrameCpuMs * 100) / 100,
       samples: this.timedFrameCount,
-      ...(topPassCpu ? { topPassCpu } : {}),
+      ...(topPassCpu ? { topPassCpu,
+        targetAllocations: this.targetAllocations, targetReuses: this.targetReuses, targetDisposals: this.targetDisposals, targetAllocatedMiB: this.targetAllocatedBytes / 1048576,
+        passCosts: [...this.passCosts].map(([passId, cost]) => ({ passId, kind: this.passById.get(passId)?.kind, ...cost })).sort((a, b) => b.cpuMs - a.cpuMs),
+      } : {}),
     };
   }
 
@@ -2496,10 +2519,13 @@ export class ResourceGraphBackend {
     const key = `${width}x${height}:${type}`;
     const pooled = this.targetPool.get(key)?.pop();
     if (pooled) {
+      this.targetReuses++;
       this.pooledBytes -= graphTargetBytes(pooled);
       return pooled;
     }
+    this.targetAllocations++;
     const target = createGraphRenderTarget(width, height, this.targetType(resource));
+    this.targetAllocatedBytes += graphTargetBytes(target);
     target.texture.name = `graph-${resource.id}`;
     this.host.registerTarget(target);
     return target;
@@ -2512,6 +2538,23 @@ export class ResourceGraphBackend {
       const texture = this.externalTextureByResource.get(resource.id);
       return texture ? { kind: "texture", texture } : undefined;
     },
+    aliasOutput: (pass, inputs) => {
+      if (!this.host.designSpaceLayerProjection || !this.physicalAliasesEnabled || !pass.physicalAlias
+        || (this.physicalAliasPassIds && !this.physicalAliasPassIds.has(pass.id))) return undefined;
+      const chain = this.chainForInput(pass, inputs.map(input => input.handle), pass.inputs[0]);
+      const resource = pass.output ? this.resourceDescriptorsById.get(pass.output) : undefined;
+      if (!chain || !resource) return undefined;
+      if (this.isTransientTexture(chain.texture)) {
+        const [width, height] = this.targetDimensions(resource);
+        const image = chain.texture.image as { width?: number; height?: number };
+        // Copies with resampling/precision conversion are real operations.
+        // Materialized copy also resets chain metadata; preserve that existing
+        // boundary rather than carrying tint/opacity a second time downstream.
+        if (image?.width !== width || image?.height !== height || chain.texture.type !== this.targetType(resource)
+          || (pass.kind === "copy" && (chain.alpha !== 1 || chain.color.some(value => value !== 1)))) return undefined;
+      }
+      return { kind: "texture", texture: chain.texture };
+    },
     createTarget: (resource) => ({
       kind: "target",
       target: resource.persistenceKey ? this.persistentEffectTarget(resource) : this.acquireTarget(resource),
@@ -2520,6 +2563,7 @@ export class ResourceGraphBackend {
       this.activePassOrder = this.passOrderById.get(pass.id) ?? Number.POSITIVE_INFINITY;
       try {
         this.executePass(pass, inputs.map((input) => input.handle), output?.handle);
+        if (pass.output && this.drawnResources.has(pass.output) && output?.handle.kind === "target") this.initializedTargets.add(output.handle.target);
         const persistenceKey = output?.resource.persistenceKey;
         if (persistenceKey && pass.output && this.drawnResources.has(pass.output)) {
           this.pendingHistoryWrites.set(persistenceKey, { resource: output!.resource, target: output!.handle.kind === "target" ? output!.handle.target : this.persistentEffectTarget(output!.resource) });
@@ -2750,6 +2794,25 @@ export class ResourceGraphBackend {
       material.uniforms.uDecodeVideo.value = source instanceof THREE.VideoTexture && source.colorSpace === THREE.SRGBColorSpace;
     }
     const renderer = this.host.renderer;
+    const source = material.uniforms.uMap?.value as THREE.Texture | undefined;
+    const sourceImage = source?.image as { width?: number; height?: number } | undefined;
+    const uvScale = material.uniforms.uUvScale?.value as THREE.Vector2 | undefined;
+    const uvOffset = material.uniforms.uUvOffset?.value as THREE.Vector2 | undefined;
+    if (this.host.designSpaceLayerProjection && this.physicalTargetCopiesEnabled && material === this.blitMaterial
+      && source?.isRenderTargetTexture && source !== target.texture && source.colorSpace === THREE.NoColorSpace
+      && sourceImage?.width === target.width && sourceImage?.height === target.height
+      && source.type === target.texture.type && source.format === target.texture.format && source.colorSpace === target.texture.colorSpace
+      && uvScale?.x === 1 && uvScale.y === 1 && uvOffset?.x === 0 && uvOffset.y === 0) {
+      // Full-sized SceneColor prefill/snapshots are storage transfers too.
+      // Keep separate source/output SSA targets, avoiding a full-screen shader
+      // for each layer without changing ordering, blending or scene history.
+      if (Array.isArray(clear)) renderer.setClearColor(new THREE.Color(clear[0], clear[1], clear[2]), clear[3]);
+      renderer.initRenderTarget(target);
+      renderer.copyTextureToTexture(source, target.texture);
+      renderer.setRenderTarget(target);
+      this.initializedTargets.add(target);
+      return true;
+    }
     const quad = this.fullscreenScene.children[0] as THREE.Mesh;
     quad.material = material;
     renderer.setRenderTarget(target);
@@ -2761,6 +2824,8 @@ export class ResourceGraphBackend {
       renderer.clear(true, false, false);
     }
     renderer.render(this.fullscreenScene, this.fullscreenCamera);
+    this.initializedTargets.add(target);
+    return false;
   }
 
   private textureInfo(texture: THREE.Texture | undefined): Record<string, unknown> | undefined {
@@ -3266,6 +3331,16 @@ export class ResourceGraphBackend {
       });
       return;
     }
+    if (this.host.designSpaceLayerProjection && this.physicalAliasesEnabled && pass.physicalAlias && pass.output && output?.kind === "texture") {
+      const inputChain = this.chainForInput(pass, inputs, pass.inputs[0]);
+      if (!inputChain) return;
+      const color = pass.kind === "tint" ? this.evaluateConstant<[number, number, number]>(pass.constants.color, [1, 1, 1]) : [1, 1, 1];
+      const opacity = pass.kind === "opacity" ? this.evaluateConstant<number>(pass.constants.opacity, 1) : 1;
+      this.chainByResource.set(pass.output, { texture: inputChain.texture,
+        color: [inputChain.color[0] * color[0]!, inputChain.color[1] * color[1]!, inputChain.color[2] * color[2]!], alpha: inputChain.alpha * opacity });
+      this.debugStates.push({ passId: pass.id, kind: pass.kind, output: pass.output, alias: pass.inputs[0], physicalAlias: true });
+      return;
+    }
     if (!output || output.kind !== "target") return;
     const target = output.target;
     this.targetsByResource.set(pass.output ?? "", target);
@@ -3421,10 +3496,10 @@ export class ResourceGraphBackend {
           this.blitMaterial.uniforms.uMap.value = this.feedbackSafeSource(texture, target, pass.id);
           (this.blitMaterial.uniforms.uUvScale.value as THREE.Vector2).set(1, 1);
           (this.blitMaterial.uniforms.uUvOffset.value as THREE.Vector2).set(0, 0);
-          this.drawFullscreen(this.blitMaterial, target, pass.clear);
+          const directCopy = this.drawFullscreen(this.blitMaterial, target, pass.clear);
           this.chainByResource.set(pass.output, { texture: target.texture, color: [1, 1, 1], alpha: 1 });
         if (pass.output) this.drawnResources.add(pass.output);
-          record({ copiedFrom: inputResourceId, drewTarget: true, materializedAlias: mustMaterializeAlias || undefined, inputTexture: this.textureInfo(texture) });
+          record({ copiedFrom: inputResourceId, drewTarget: true, directGpuCopy: directCopy || undefined, materializedAlias: mustMaterializeAlias || undefined, inputTexture: this.textureInfo(texture) });
           return;
         }
         // Clear-only passes (e.g. scene:clear) have no chain input at all.
@@ -4334,6 +4409,11 @@ export class ResourceGraphBackend {
       userPropertyValues: this.host.userPropertyValues(),
       profilePasses: this.profilePasses,
     });
+    if (this.profilePasses) for (const event of this.lastEvents) {
+      const cost = this.passCosts.get(event.passId) ?? { calls: 0, cpuMs: 0, peakMs: 0 };
+      cost.calls++; cost.cpuMs += event.cpuMs ?? 0; cost.peakMs = Math.max(cost.peakMs, event.cpuMs ?? 0);
+      this.passCosts.set(event.passId, cost);
+    }
     // Present the last scene:color that was actually written; a trailing
     // final-composite that did not execute must not blank the frame.
     const sceneTarget = this.lastSceneTarget ?? (this.finalSceneResourceId ? this.targetsByResource.get(this.finalSceneResourceId) : undefined);
