@@ -14,8 +14,11 @@ class FakeVideo extends EventTarget {
   seeking = false;
   src = "";
   private time = 0;
+  seekAssignments = 0;
+  advance(seconds: number) { if (!this.paused) this.time = sceneVideoTime(this.time + seconds, this.duration); }
   get currentTime() { return this.time; }
   set currentTime(value: number) {
+    this.seekAssignments++;
     this.time = value;
     this.seeking = true;
     queueMicrotask(() => { this.seeking = false; this.dispatchEvent(new Event("seeked")); });
@@ -32,6 +35,61 @@ test("video loops the evaluated scene time and rejects invalid clocks", () => {
   assert.equal(sceneVideoTime(-1, 9), 0);
   assert.equal(sceneVideoTime(Infinity, 9), 0);
   assert.equal(sceneVideoTime(1, NaN), 0);
+});
+
+test("Mac continuous decoding never seeks to repair slow render ticks or loop boundaries; exact capture still seeks", async () => {
+  const video = new FakeVideo();
+  const previous = Object.getOwnPropertyDescriptor(globalThis, "document");
+  Object.defineProperty(globalThis, "document", { configurable: true, value: { createElement: () => video } });
+  try {
+    const surface = new SceneVideoSurface("asset://embedded.mp4", { continuousPlayback: true });
+    await surface.ready;
+    surface.setPlaying(true, 0);
+    // Render time loses 80ms on each overloaded frame; the decoder continues.
+    for (let frame = 1; frame <= 120; frame++) {
+      video.advance(0.18);
+      surface.setPlaying(true, frame * 0.1);
+      await Promise.resolve();
+    }
+    assert.equal(video.seekAssignments, 0);
+    assert.equal(surface.evidence().liveSeekCount, 0);
+    const time = video.currentTime;
+    surface.setPlaying(false, 12);
+    video.advance(30);
+    assert.equal(video.currentTime, time);
+    surface.setPlaying(true, 12);
+    assert.equal(video.seekAssignments, 0);
+    await surface.seek(20);
+    assert.equal(video.currentTime, 2);
+    assert.equal(video.paused, true);
+    assert.equal(surface.evidence().exactSeekCount, 1);
+    surface.dispose();
+  } finally {
+    if (previous) Object.defineProperty(globalThis, "document", previous);
+    else Reflect.deleteProperty(globalThis, "document");
+  }
+});
+
+test("default video clock retains Windows scene-time correction", async () => {
+  const video = new FakeVideo();
+  const previous = Object.getOwnPropertyDescriptor(globalThis, "document");
+  Object.defineProperty(globalThis, "document", { configurable: true, value: { createElement: () => video } });
+  try {
+    const surface = new SceneVideoSurface("asset://embedded.mp4");
+    await surface.ready;
+    surface.setPlaying(true, 0);
+    for (let frame = 1; frame <= 120; frame++) {
+      video.advance(0.18);
+      surface.setPlaying(true, frame * 0.1);
+      await Promise.resolve();
+    }
+    assert.ok(video.seekAssignments > 20);
+    assert.equal(surface.evidence().clockMode, "scene-corrected");
+    surface.dispose();
+  } finally {
+    if (previous) Object.defineProperty(globalThis, "document", previous);
+    else Reflect.deleteProperty(globalThis, "document");
+  }
 });
 
 test("video waits for decode/seek, freezes on pause and releases its media source", async () => {

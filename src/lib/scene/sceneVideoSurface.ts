@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-/** Video time belongs to the evaluated Scene frame, never to the music clock. */
+/** Explicit video samples use scene time, never the music playback position. */
 export function sceneVideoTime(seconds: number, duration: number): number {
   if (!Number.isFinite(seconds) || !Number.isFinite(duration) || duration <= 0) return 0;
   return ((Math.max(0, seconds) % duration) + duration) % duration;
@@ -14,11 +14,17 @@ export class SceneVideoSurface {
   private desiredPlaying = false;
   private disposed = false;
   private seekQueue: Promise<void> = Promise.resolve();
+  private liveSeekCount = 0;
+  private exactSeekCount = 0;
+  private seekingEvents = 0;
+  private waitingEvents = 0;
   readonly ready: Promise<void>;
   readonly url: string;
+  private readonly options: { continuousPlayback?: boolean };
 
-  constructor(url: string) {
+  constructor(url: string, options: { continuousPlayback?: boolean } = {}) {
     this.url = url;
+    this.options = options;
     const video = this.video;
     video.muted = true;
     video.defaultMuted = true;
@@ -27,6 +33,8 @@ export class SceneVideoSurface {
     video.loop = true;
     video.preload = "auto";
     video.crossOrigin = "anonymous";
+    video.addEventListener("seeking", () => { this.seekingEvents++; }, { signal: this.lifetime.signal });
+    video.addEventListener("waiting", () => { this.waitingEvents++; }, { signal: this.lifetime.signal });
     this.texture = new THREE.VideoTexture(video);
     this.texture.colorSpace = THREE.SRGBColorSpace;
     this.texture.generateMipmaps = false;
@@ -67,10 +75,14 @@ export class SceneVideoSurface {
   setPlaying(playing: boolean, seconds: number) {
     if (this.disposed) return;
     const target = sceneVideoTime(seconds, this.video.duration);
-    // Correct discontinuities/clock drift, without starting a decoder seek on
-    // every animation frame. Fixed captures use seek() and await completion.
+    // Mac live playback belongs to the decoder clock. A slow graph frame
+    // must not flush/restart its decoder. Explicit captures still use seek().
+    // Keep the existing scene-clock correction for other platforms.
     const drift = Math.abs(this.video.currentTime - target);
-    if (!this.video.seeking && drift > 0.15 && drift < this.video.duration - 0.15) this.video.currentTime = target;
+    if (!this.options.continuousPlayback && !this.video.seeking && drift > 0.15 && drift < this.video.duration - 0.15) {
+      this.liveSeekCount++;
+      this.video.currentTime = target;
+    }
     if (this.desiredPlaying === playing) return;
     this.desiredPlaying = playing;
     if (playing) void this.video.play().catch(() => { this.desiredPlaying = false; });
@@ -88,6 +100,7 @@ export class SceneVideoSurface {
       if (this.video.seeking || Math.abs(this.video.currentTime - target) > 1e-7) {
         // Register before assigning currentTime (cached seeks can finish fast).
         const ready = this.waitFor("seeked", () => !this.video.seeking && Math.abs(this.video.currentTime - target) < 1e-5);
+        this.exactSeekCount++;
         this.video.currentTime = target;
         await ready;
       }
@@ -98,9 +111,14 @@ export class SceneVideoSurface {
   }
 
   evidence() {
+    const quality = this.video.getVideoPlaybackQuality?.();
     return { url: this.url, duration: this.video.duration, time: this.video.currentTime,
       width: this.video.videoWidth, height: this.video.videoHeight, muted: this.video.muted,
-      paused: this.video.paused, seeking: this.video.seeking, readyState: this.video.readyState };
+      paused: this.video.paused, seeking: this.video.seeking, readyState: this.video.readyState,
+      liveSeekCount: this.liveSeekCount, exactSeekCount: this.exactSeekCount,
+      clockMode: this.options.continuousPlayback ? "decoder-continuous" : "scene-corrected",
+      seekingEvents: this.seekingEvents, waitingEvents: this.waitingEvents,
+      totalVideoFrames: quality?.totalVideoFrames, droppedVideoFrames: quality?.droppedVideoFrames };
   }
 
   dispose() {

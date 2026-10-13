@@ -1,0 +1,484 @@
+{
+  "formatVersion": 1,
+  "date": "2026-10-13",
+  "baselineCommit": "0837af6",
+  "platform": "macOS arm64 WKWebView WebGL",
+  "currentScene": {
+    "sceneId": "3509806978",
+    "title": "水墨天南 踏雪驭龙 32:9—16:9——夜莺Night【原画师：Wlop-】Ghost Blade",
+    "confirmedBy": "persisted visualMode and indexed resource; old release screenshot showed Ghost Blade video and title"
+  },
+  "problem": "用户报告连续动作播放中周期性停住再继续。",
+  "cause": {
+    "confirmed": "实时视频在每个图形帧与累计场景时钟比较，偏差超过150ms就写currentTime触发解码跳转；场景时钟每帧最多推进100ms，超载帧会累计落后。",
+    "source": "TEX内封装4K MP4，3840×2160、约30fps、17.9667秒。现有原视频可由AVFoundation解码，本轮未发现需要转码的证据。",
+    "reproductionBoundary": "30秒真实渲染复现1次纠偏seek和约0.42秒累计时钟落后；没有完全复现用户描述的长时间停顿。修复针对确定存在的解码打断路径，不能据此宣称重场景所有卡顿已消除。"
+  },
+  "changes": [
+    "Mac实时视频采用连续解码；每帧不再纠偏seek。Windows保留原路径。",
+    "Mac可见场景时间按实际帧间隔推进；物理积分仍有100ms上限。暂停或隐藏恢复会重置帧时间基准。",
+    "Mac文档隐藏或视觉预算inactive时暂停视频解码，恢复后继续原位置；音乐暂停时可见场景继续渲染的现有规则保持。",
+    "固定时间采集仍await精确seek完成，不以实时模式代替截图定位。",
+    "增加live视频诊断采集及有界事件计数，不增加解码器、纹理缓存或转码副本。"
+  ],
+  "beforeAfter": {
+    "before": {
+      "liveSeekCount": 1,
+      "sceneSeconds": 29.496,
+      "framePacing": {
+        "lastIntervalMs": 49,
+        "meanIntervalMs": 51.1,
+        "p95IntervalMs": 74,
+        "peakIntervalMs": 144,
+        "over20Ms": 234,
+        "over33Ms": 219,
+        "samples": 240
+      },
+      "gpuMemoryEstimate": {
+        "sceneOutputSlots": 2,
+        "sceneOutputEstimatedMiB": 63.3,
+        "graphRenderScale": 0.5,
+        "pooledMiB": 255.9,
+        "peakPooledMiB": 256,
+        "poolBudgetMiB": 256,
+        "contextLost": false
+      }
+    },
+    "after": {
+      "liveSeekCount": 0,
+      "sceneSeconds": 29.916,
+      "framePacing": {
+        "lastIntervalMs": 17,
+        "meanIntervalMs": 50.85,
+        "p95IntervalMs": 66,
+        "peakIntervalMs": 134,
+        "over20Ms": 233,
+        "over33Ms": 226,
+        "samples": 240
+      },
+      "gpuMemoryEstimate": {
+        "sceneOutputSlots": 2,
+        "sceneOutputEstimatedMiB": 63.3,
+        "graphRenderScale": 0.5,
+        "pooledMiB": 255.9,
+        "peakPooledMiB": 256,
+        "poolBudgetMiB": 256,
+        "contextLost": false
+      }
+    }
+  },
+  "regression": [
+    {
+      "sceneId": "2870486914",
+      "directory": "/Users/cevil/wallpaper scene/431960/2870486914",
+      "backendAccepted": true,
+      "visualHealthy": true,
+      "probeIndependent": true,
+      "compatibilityReasons": [
+        "unresolved-diagnostics:3"
+      ],
+      "liveVideo": {
+        "seconds": 20,
+        "sceneSeconds": 20.011,
+        "framePacing": {
+          "lastIntervalMs": 17,
+          "meanIntervalMs": 25,
+          "p95IntervalMs": 33,
+          "peakIntervalMs": 34,
+          "over20Ms": 120,
+          "over33Ms": 8,
+          "samples": 240
+        },
+        "final": [
+          {
+            "url": "asset://localhost/%2FUsers%2Fcevil%2FLibrary%2FCaches%2Fcom.nanomusic.player%2Fwallpaper-scenes%2F801e20206258e7befda716845f5ab0f1dcc564ced57d85181732c40f7f07e72b%2Fconverted%2F8724c92a6728091f68c88afcd7da24012b9b13993ae58ee3a141abf1dec21e85%2Fembedded.mp4",
+            "duration": 9.017,
+            "time": 1.8627545420505744,
+            "width": 3840,
+            "height": 2160,
+            "muted": true,
+            "paused": false,
+            "seeking": false,
+            "readyState": 4,
+            "liveSeekCount": 0,
+            "exactSeekCount": 0,
+            "clockMode": "decoder-continuous",
+            "seekingEvents": 2,
+            "waitingEvents": 0,
+            "totalVideoFrames": 0,
+            "droppedVideoFrames": 0
+          }
+        ],
+        "visibilityBudget": {
+          "suspended": [
+            {
+              "url": "asset://localhost/%2FUsers%2Fcevil%2FLibrary%2FCaches%2Fcom.nanomusic.player%2Fwallpaper-scenes%2F801e20206258e7befda716845f5ab0f1dcc564ced57d85181732c40f7f07e72b%2Fconverted%2F8724c92a6728091f68c88afcd7da24012b9b13993ae58ee3a141abf1dec21e85%2Fembedded.mp4",
+              "duration": 9.017,
+              "time": 1.873054042012122,
+              "width": 3840,
+              "height": 2160,
+              "muted": true,
+              "paused": true,
+              "seeking": false,
+              "readyState": 4,
+              "liveSeekCount": 0,
+              "exactSeekCount": 0,
+              "clockMode": "decoder-continuous",
+              "seekingEvents": 2,
+              "waitingEvents": 0,
+              "totalVideoFrames": 0,
+              "droppedVideoFrames": 0
+            }
+          ],
+          "suspendedAfter": [
+            {
+              "url": "asset://localhost/%2FUsers%2Fcevil%2FLibrary%2FCaches%2Fcom.nanomusic.player%2Fwallpaper-scenes%2F801e20206258e7befda716845f5ab0f1dcc564ced57d85181732c40f7f07e72b%2Fconverted%2F8724c92a6728091f68c88afcd7da24012b9b13993ae58ee3a141abf1dec21e85%2Fembedded.mp4",
+              "duration": 9.017,
+              "time": 1.873054042012122,
+              "width": 3840,
+              "height": 2160,
+              "muted": true,
+              "paused": true,
+              "seeking": false,
+              "readyState": 4,
+              "liveSeekCount": 0,
+              "exactSeekCount": 0,
+              "clockMode": "decoder-continuous",
+              "seekingEvents": 2,
+              "waitingEvents": 0,
+              "totalVideoFrames": 0,
+              "droppedVideoFrames": 0
+            }
+          ],
+          "restored": [
+            {
+              "url": "asset://localhost/%2FUsers%2Fcevil%2FLibrary%2FCaches%2Fcom.nanomusic.player%2Fwallpaper-scenes%2F801e20206258e7befda716845f5ab0f1dcc564ced57d85181732c40f7f07e72b%2Fconverted%2F8724c92a6728091f68c88afcd7da24012b9b13993ae58ee3a141abf1dec21e85%2Fembedded.mp4",
+              "duration": 9.017,
+              "time": 2.4237695006710935,
+              "width": 3840,
+              "height": 2160,
+              "muted": true,
+              "paused": false,
+              "seeking": false,
+              "readyState": 4,
+              "liveSeekCount": 0,
+              "exactSeekCount": 0,
+              "clockMode": "decoder-continuous",
+              "seekingEvents": 2,
+              "waitingEvents": 0,
+              "totalVideoFrames": 0,
+              "droppedVideoFrames": 0
+            }
+          ]
+        }
+      },
+      "reportPath": "/private/tmp/nanomusic-video-regression-159/2870486914/batch1_report.json"
+    },
+    {
+      "sceneId": "2938612768",
+      "directory": "/Users/cevil/wallpaper scene/431960/2938612768",
+      "backendAccepted": true,
+      "visualHealthy": true,
+      "probeIndependent": true,
+      "compatibilityReasons": [
+        "unresolved-diagnostics:93"
+      ],
+      "liveVideo": {
+        "seconds": 20,
+        "sceneSeconds": 20.008,
+        "framePacing": {
+          "lastIntervalMs": 66,
+          "meanIntervalMs": 64.68,
+          "p95IntervalMs": 73,
+          "peakIntervalMs": 135,
+          "over20Ms": 240,
+          "over33Ms": 240,
+          "samples": 240
+        },
+        "final": [
+          {
+            "url": "asset://localhost/%2FUsers%2Fcevil%2FLibrary%2FCaches%2Fcom.nanomusic.player%2Fwallpaper-scenes%2Fbfc6e75d5241f87ec3f8ef68fda92d44f154d1427f9b11580830534c7196c4e2%2Fconverted%2F02068d00afc109dea362dd753b057d6ffcf192a709b7a3000cc2b124a7373b79%2Fembedded.mp4",
+            "duration": 16.391377777777777,
+            "time": 1.8019563339510571,
+            "width": 2560,
+            "height": 1440,
+            "muted": true,
+            "paused": false,
+            "seeking": false,
+            "readyState": 4,
+            "liveSeekCount": 0,
+            "exactSeekCount": 0,
+            "clockMode": "decoder-continuous",
+            "seekingEvents": 1,
+            "waitingEvents": 0,
+            "totalVideoFrames": 0,
+            "droppedVideoFrames": 0
+          }
+        ],
+        "visibilityBudget": {
+          "suspended": [
+            {
+              "url": "asset://localhost/%2FUsers%2Fcevil%2FLibrary%2FCaches%2Fcom.nanomusic.player%2Fwallpaper-scenes%2Fbfc6e75d5241f87ec3f8ef68fda92d44f154d1427f9b11580830534c7196c4e2%2Fconverted%2F02068d00afc109dea362dd753b057d6ffcf192a709b7a3000cc2b124a7373b79%2Fembedded.mp4",
+              "duration": 16.391377777777777,
+              "time": 1.8081452923104737,
+              "width": 2560,
+              "height": 1440,
+              "muted": true,
+              "paused": true,
+              "seeking": false,
+              "readyState": 4,
+              "liveSeekCount": 0,
+              "exactSeekCount": 0,
+              "clockMode": "decoder-continuous",
+              "seekingEvents": 1,
+              "waitingEvents": 0,
+              "totalVideoFrames": 0,
+              "droppedVideoFrames": 0
+            }
+          ],
+          "suspendedAfter": [
+            {
+              "url": "asset://localhost/%2FUsers%2Fcevil%2FLibrary%2FCaches%2Fcom.nanomusic.player%2Fwallpaper-scenes%2Fbfc6e75d5241f87ec3f8ef68fda92d44f154d1427f9b11580830534c7196c4e2%2Fconverted%2F02068d00afc109dea362dd753b057d6ffcf192a709b7a3000cc2b124a7373b79%2Fembedded.mp4",
+              "duration": 16.391377777777777,
+              "time": 1.8082840416752548,
+              "width": 2560,
+              "height": 1440,
+              "muted": true,
+              "paused": true,
+              "seeking": false,
+              "readyState": 4,
+              "liveSeekCount": 0,
+              "exactSeekCount": 0,
+              "clockMode": "decoder-continuous",
+              "seekingEvents": 1,
+              "waitingEvents": 0,
+              "totalVideoFrames": 0,
+              "droppedVideoFrames": 0
+            }
+          ],
+          "restored": [
+            {
+              "url": "asset://localhost/%2FUsers%2Fcevil%2FLibrary%2FCaches%2Fcom.nanomusic.player%2Fwallpaper-scenes%2Fbfc6e75d5241f87ec3f8ef68fda92d44f154d1427f9b11580830534c7196c4e2%2Fconverted%2F02068d00afc109dea362dd753b057d6ffcf192a709b7a3000cc2b124a7373b79%2Fembedded.mp4",
+              "duration": 16.391377777777777,
+              "time": 2.469679417664995,
+              "width": 2560,
+              "height": 1440,
+              "muted": true,
+              "paused": false,
+              "seeking": false,
+              "readyState": 4,
+              "liveSeekCount": 0,
+              "exactSeekCount": 0,
+              "clockMode": "decoder-continuous",
+              "seekingEvents": 1,
+              "waitingEvents": 0,
+              "totalVideoFrames": 0,
+              "droppedVideoFrames": 0
+            }
+          ]
+        }
+      },
+      "reportPath": "/private/tmp/nanomusic-video-regression-159/2938612768/batch1_report.json"
+    },
+    {
+      "sceneId": "3014351069",
+      "directory": "/Users/cevil/wallpaper scene/431960/3014351069",
+      "backendAccepted": true,
+      "visualHealthy": true,
+      "probeIndependent": true,
+      "compatibilityReasons": [
+        "resource-failures:2",
+        "unresolved-diagnostics:9",
+        "critical-coverage:0.981"
+      ],
+      "liveVideo": {
+        "seconds": 20,
+        "sceneSeconds": 20.017,
+        "framePacing": {
+          "lastIntervalMs": 17,
+          "meanIntervalMs": 25.28,
+          "p95IntervalMs": 33,
+          "peakIntervalMs": 34,
+          "over20Ms": 125,
+          "over33Ms": 7,
+          "samples": 240
+        },
+        "final": [],
+        "visibilityBudget": {
+          "suspended": [],
+          "suspendedAfter": [],
+          "restored": []
+        }
+      },
+      "reportPath": "/private/tmp/nanomusic-video-regression-159/3014351069/batch1_report.json"
+    },
+    {
+      "sceneId": "3509806978",
+      "directory": "/Users/cevil/wallpaper scene/431960/3509806978",
+      "backendAccepted": true,
+      "visualHealthy": true,
+      "probeIndependent": true,
+      "compatibilityReasons": [
+        "unresolved-diagnostics:26"
+      ],
+      "liveVideo": {
+        "seconds": 20,
+        "sceneSeconds": 19.982,
+        "framePacing": {
+          "lastIntervalMs": 54,
+          "meanIntervalMs": 51.64,
+          "p95IntervalMs": 74,
+          "peakIntervalMs": 151,
+          "over20Ms": 230,
+          "over33Ms": 216,
+          "samples": 240
+        },
+        "final": [
+          {
+            "url": "asset://localhost/%2FUsers%2Fcevil%2FLibrary%2FCaches%2Fcom.nanomusic.player%2Fwallpaper-scenes%2F8c0fbb420633ea1b6994f62c48be7a1a6bd00fba01bfd5686f435346b06c5449%2Fconverted%2F8caceb7967ba7613c5a6ec72a7e4543dee075de121f7159316ccc9a8f8b87b3b%2Fembedded.mp4",
+            "duration": 17.966666666666665,
+            "time": 1.7771443332784176,
+            "width": 3840,
+            "height": 2160,
+            "muted": true,
+            "paused": false,
+            "seeking": false,
+            "readyState": 4,
+            "liveSeekCount": 0,
+            "exactSeekCount": 0,
+            "clockMode": "decoder-continuous",
+            "seekingEvents": 1,
+            "waitingEvents": 0,
+            "totalVideoFrames": 0,
+            "droppedVideoFrames": 0
+          }
+        ],
+        "visibilityBudget": {
+          "suspended": [
+            {
+              "url": "asset://localhost/%2FUsers%2Fcevil%2FLibrary%2FCaches%2Fcom.nanomusic.player%2Fwallpaper-scenes%2F8c0fbb420633ea1b6994f62c48be7a1a6bd00fba01bfd5686f435346b06c5449%2Fconverted%2F8caceb7967ba7613c5a6ec72a7e4543dee075de121f7159316ccc9a8f8b87b3b%2Fembedded.mp4",
+              "duration": 17.966666666666665,
+              "time": 2.0538609583053105,
+              "width": 3840,
+              "height": 2160,
+              "muted": true,
+              "paused": true,
+              "seeking": false,
+              "readyState": 4,
+              "liveSeekCount": 0,
+              "exactSeekCount": 0,
+              "clockMode": "decoder-continuous",
+              "seekingEvents": 1,
+              "waitingEvents": 0,
+              "totalVideoFrames": 0,
+              "droppedVideoFrames": 0
+            }
+          ],
+          "suspendedAfter": [
+            {
+              "url": "asset://localhost/%2FUsers%2Fcevil%2FLibrary%2FCaches%2Fcom.nanomusic.player%2Fwallpaper-scenes%2F8c0fbb420633ea1b6994f62c48be7a1a6bd00fba01bfd5686f435346b06c5449%2Fconverted%2F8caceb7967ba7613c5a6ec72a7e4543dee075de121f7159316ccc9a8f8b87b3b%2Fembedded.mp4",
+              "duration": 17.966666666666665,
+              "time": 2.0540621256385645,
+              "width": 3840,
+              "height": 2160,
+              "muted": true,
+              "paused": true,
+              "seeking": false,
+              "readyState": 4,
+              "liveSeekCount": 0,
+              "exactSeekCount": 0,
+              "clockMode": "decoder-continuous",
+              "seekingEvents": 1,
+              "waitingEvents": 0,
+              "totalVideoFrames": 0,
+              "droppedVideoFrames": 0
+            }
+          ],
+          "restored": [
+            {
+              "url": "asset://localhost/%2FUsers%2Fcevil%2FLibrary%2FCaches%2Fcom.nanomusic.player%2Fwallpaper-scenes%2F8c0fbb420633ea1b6994f62c48be7a1a6bd00fba01bfd5686f435346b06c5449%2Fconverted%2F8caceb7967ba7613c5a6ec72a7e4543dee075de121f7159316ccc9a8f8b87b3b%2Fembedded.mp4",
+              "duration": 17.966666666666665,
+              "time": 2.8061529999900907,
+              "width": 3840,
+              "height": 2160,
+              "muted": true,
+              "paused": false,
+              "seeking": false,
+              "readyState": 4,
+              "liveSeekCount": 0,
+              "exactSeekCount": 0,
+              "clockMode": "decoder-continuous",
+              "seekingEvents": 1,
+              "waitingEvents": 0,
+              "totalVideoFrames": 0,
+              "droppedVideoFrames": 0
+            }
+          ]
+        }
+      },
+      "reportPath": "/private/tmp/nanomusic-video-regression-159/3509806978/batch1_report.json"
+    }
+  ],
+  "sourceProbe": {
+    "source": "/Users/cevil/Library/Caches/com.nanomusic.player/wallpaper-scenes/8c0fbb420633ea1b6994f62c48be7a1a6bd00fba01bfd5686f435346b06c5449/converted/8caceb7967ba7613c5a6ec72a7e4543dee075de121f7159316ccc9a8f8b87b3b/embedded.mp4",
+    "videoSHA256": "38e1bd7f09ac9df4629344252495c17c1984e245d038731eaaada5519219e4b1",
+    "duration": 17.966666666666665,
+    "videoResolution": [
+      3840,
+      2160
+    ],
+    "nominalFrameRate": 30,
+    "sampleCount": 541,
+    "firstPTS": 0.03333333333333333,
+    "lastPTS": 17.966666666666665
+  },
+  "evidenceFiles": {
+    "docs/scene-video-playback-evidence-2026-10-13/after-live.json": "572a735189b10da8cf4a65317a48d29a301501c34ee0ae5e85ecf3678a48ea43",
+    "docs/scene-video-playback-evidence-2026-10-13/3509806978-live.json": "6892a4bc11a950985da6a47d1d125dcd543ed259b0647edbf258c3612ac5b7ac",
+    "docs/scene-video-playback-evidence-2026-10-13/3014351069-live.json": "e9bfd13d1618c983933e05cbae3e4403c1f0d4f5521ca547a25fc59f54a3ec3d",
+    "docs/scene-video-playback-evidence-2026-10-13/before-live.json": "cc0a0029592d93047ea16453cceef58c1708cb9822b997c94f1f9b9acc29c8d6",
+    "docs/scene-video-playback-evidence-2026-10-13/2938612768-live.json": "28485af925a61494efc8036f84f394bb49a3d824ccc567ac1d192b1b0d43d4f8",
+    "docs/scene-video-playback-evidence-2026-10-13/2870486914-live.json": "bf789f914967e21ad4e1aefe2532fb90abac0781f512c186f8ee62e057afbac6"
+  },
+  "validation": {
+    "sceneTests": {
+      "pass": 566,
+      "fail": 0,
+      "log": "/private/tmp/nanomusic-video-scene-tests-156.log"
+    },
+    "macTests": {
+      "pass": 29,
+      "fail": 0,
+      "log": "/private/tmp/nanomusic-video-mac-tests-156.log"
+    },
+    "windowsSsr": {
+      "identicalComparisons": 30,
+      "log": "/private/tmp/nanomusic-video-windows-156.log"
+    },
+    "windowsNativeGpu": "not available on this Mac",
+    "captureGate": "4场景 backend/visual/probe均通过；仍有既有近似或不支持诊断，因此严格全部兼容gate退出1。",
+    "videoQualityCounter": "WebKit在离屏视频返回totalVideoFrames=0，不将该计数解释为零掉帧。"
+  },
+  "remaining": [
+    "踏雪驭龙图形帧约20fps，227个graph pass、多层4K合成和粒子；本轮没有宣称达到原生流畅度。",
+    "该资源入场动画的getVideoTexture/WEMath与直接alpha写入仍未支持；作者的16秒渐隐/停止行为不等于视频本身的解码停顿，不假造脚本结果。",
+    "本轮所用素材没有对应受控Wallpaper Engine原生录像；AVFoundation源视频诊断和场景GPU回归不能证明原生视觉完全一致。",
+    "既有Stellar小型发丝MDL、Media Player复杂脚本和粒子近似继续保留明确诊断。"
+  ],
+  "build": {
+    "universal": true,
+    "path": "/Users/cevil/develop/NanoMusic/src-tauri/target/universal-apple-darwin/release/bundle/macos/NanoMusic.app",
+    "binarySHA256": "78ecae5cc1e0f09b29fcb9e88a6003b1ed1f1b4e65acae85ad65da3419172e92",
+    "codesignStrictVerified": true,
+    "log": "/private/tmp/nanomusic-video-universal-build-160.log",
+    "deployed": false,
+    "started": false,
+    "pending": "Mac locked; wait for unlock before replacing/running normal release app."
+  },
+  "references": [
+    {
+      "title": "HTML media seeking specification",
+      "url": "https://html.spec.whatwg.org/multipage/media.html#seeking"
+    }
+  ]
+}

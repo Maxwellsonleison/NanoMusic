@@ -1,4 +1,5 @@
 import type { RenderGraphIR } from "./sceneRenderGraph.ts";
+import { getMacVisualPolicy, setMacVisualPolicy } from "../macVisualPolicy.ts";
 import { invoke } from "@tauri-apps/api/core";
 
 import { listExternalVisualResources, prepareSceneWallpaper, sceneCacheFileUrl, visualFileUrl } from "../visualLibrary.ts";
@@ -306,6 +307,8 @@ export type AcceptanceOptions = {
   statePrerollFrames?: number;
   /** Exercise playback and ResizeObserver-like updates while assets prepare. */
   liveStartup?: boolean;
+  /** Acceptance-only real decoder playback; no fixed-time seeks/readbacks. */
+  liveVideoSeconds?: number;
   /** Diagnose whether GPU readbacks conceal an interactive draw-state bug. */
   checkProbeIndependence?: boolean;
   dumpPasses?: boolean;
@@ -1216,6 +1219,36 @@ async function captureScene(
       .finally(() => { if (resizeDuringLoad !== undefined) window.clearInterval(resizeDuringLoad); });
     runtime.setMediaArtwork(options?.mediaArtworkPath ? visualFileUrl(options.mediaArtworkPath) : undefined);
     if (options?.mediaArtworkPath) await sleep(LEGACY_SETTLE_MS);
+    let liveVideo: Record<string, unknown> | undefined;
+    if (options?.liveVideoSeconds) {
+      runtime.setRenderBackend("resource-graph");
+      runtime.setPlaying(true);
+      const previousPolicy = getMacVisualPolicy();
+      setMacVisualPolicy({ active: true, fps: 60, pixelRatio: 1, analysisFps: 60, reducedMotion: false });
+      const started = performance.now();
+      const samples = [];
+      try {
+        while (performance.now() - started < options.liveVideoSeconds * 1000) {
+          samples.push({ milliseconds: performance.now() - started, hidden: document.hidden, videos: runtime.getVideoSurfaceEvidence() });
+          await sleep(100);
+        }
+        const final = runtime.getVideoSurfaceEvidence();
+        const sceneSeconds = runtime.getTraceSnapshot().elapsedSeconds;
+        const framePacing = runtime.graphBackendStatus()?.framePacing;
+        // Exercise the same visibility budget used by minimize/restore.
+        // No canvas readback or exact seek is allowed during this probe.
+        setMacVisualPolicy({ active: false, fps: 60, pixelRatio: 1, analysisFps: 1, reducedMotion: false });
+        const suspended = runtime.getVideoSurfaceEvidence();
+        await sleep(500);
+        const suspendedAfter = runtime.getVideoSurfaceEvidence();
+        setMacVisualPolicy({ active: true, fps: 60, pixelRatio: 1, analysisFps: 60, reducedMotion: false });
+        await sleep(750);
+        const restored = runtime.getVideoSurfaceEvidence();
+        liveVideo = { seconds: options.liveVideoSeconds, samples, final, sceneSeconds, framePacing, visibilityBudget: { suspended, suspendedAfter, restored } };
+      } finally {
+        setMacVisualPolicy(previousPolicy);
+      }
+    }
     if (options?.liveStartup) {
       const startupStatus = runtime.graphBackendStatus();
       startup = {
@@ -1380,6 +1413,7 @@ async function captureScene(
       simulationWarmupSeconds: warmupSeconds,
       temporalHistoryPrerollFrames: historyFrames,
       liveStartup: startup,
+      liveVideo,
       probeIndependence,
       audioFixture: appliedAudioFixture ?? "silent",
       mediaArtworkFixture: options?.mediaArtworkPath,

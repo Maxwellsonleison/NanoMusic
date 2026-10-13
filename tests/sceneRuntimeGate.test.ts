@@ -3,6 +3,15 @@ import test from "node:test";
 
 import { SceneRuntime, allocateParticleInstanceCapacities, layerWaterWaveCapacity, legacyColorPassTargetSize, legacyEffectPipelineSurface, legacySceneCompositeLutVisible, legacyShakeFlowChannels, legacyWaterFlowVector, orderedShakePassBindings, particleAudioEmissionMultiplier, particleControlPointVelocityDelta, particleInstanceCapacity, pulseMaterialPassIsIsolated, resourceGraphOwnsAuthoredEffectChain, resourceGraphOwnsPuppetEffectChain, sceneCameraProjection, shouldApplyRootShake, wallpaperSceneEulerRadians, wallpaperShakeCyclePhase, wallpaperTextPointSizePixels, waterWaveShaderSlot } from "../src/lib/scene/sceneRuntime.ts";
 import { constantSceneAudioFrame, silentSceneAudioFrame } from "../src/lib/scene/sceneAudioBridge.ts";
+import { sceneLiveFrameStep } from "../src/lib/scene/sceneRuntime.ts";
+
+test("Mac dropped frames preserve timeline speed while simulation and Windows keep the integration cap", () => {
+  assert.deepEqual(sceneLiveFrameStep(180, true), { delta: 0.1, elapsed: 0.18 });
+  assert.deepEqual(sceneLiveFrameStep(180), { delta: 0.1, elapsed: 0.1 });
+  assert.deepEqual(sceneLiveFrameStep(16, true), { delta: 0.016, elapsed: 0.016 });
+  assert.deepEqual(sceneLiveFrameStep(NaN, true), { delta: 0, elapsed: 0 });
+  assert.deepEqual(sceneLiveFrameStep(-1, true), { delta: 0, elapsed: 0 });
+});
 
 test("Wallpaper Engine text point sizes retain the engine's four design-pixels-per-point contract", () => {
   assert.equal(wallpaperTextPointSizePixels(32), 128);

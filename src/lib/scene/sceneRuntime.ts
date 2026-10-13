@@ -5,7 +5,7 @@ import { SceneMediaTextureOwner } from "./sceneMediaTextureOwner.ts";
 import * as THREE from "three";
 import { SceneFontOwner } from "./sceneFontOwner.ts";
 import { ImprovedNoise } from "three/examples/jsm/math/ImprovedNoise.js";
-import { getMacVisualPolicy, startVisualAnimation, visualPixelRatio, observeVisualPixelRatio } from "../macVisualPolicy.ts";
+import { getMacVisualPolicy, startVisualAnimation, visualPixelRatio, observeVisualPixelRatio, subscribeMacVisualPolicy } from "../macVisualPolicy.ts";
 import type { AudioNodeIR, BuiltinEffectIR, GroupNodeIR, ImageNodeIR, LightNodeIR, ParticleNodeIR, ParticlePresetIR, PuppetAnimationLayerIR, RuntimeProperty, SceneCameraParallaxIR, SceneCameraShakeIR, SceneCompositeNodeIR, SceneIR, SceneDiagnostic, SceneParticleEnvironmentIR, SolidLayerNodeIR } from "./sceneIr.ts";
 import { evaluateIrisOffset, evaluateProperty, evaluateSceneCameraShake, evaluateSceneParticleEnvironment, evaluateScrollUv, evaluateSpriteSequenceFrame, isBuiltinEffectEnabled, partitionLocalShakeEffects, segmentOrderedLayerEffects, wallpaperLayerHitOrder, wallpaperLayerPaintOrder } from "./sceneIr.ts";
 import { evaluateDynamicText } from "./sceneDynamicText.ts";
@@ -57,6 +57,13 @@ export function composeSceneTextureUv(frame: SceneTextureUv, window: SceneTextur
  */
 export function preferredSceneRenderBackend(storedOverride?: string | null): SceneRenderBackendId {
   return storedOverride === "legacy-node-pipeline" ? "legacy-node-pipeline" : "resource-graph";
+}
+
+/** Limit simulation integration work without slowing Mac's visible timeline. */
+export function sceneLiveFrameStep(intervalMs: number, continuousClock = false) {
+  const elapsed = Number.isFinite(intervalMs) ? Math.max(0, intervalMs) / 1000 : 0;
+  const delta = Math.min(0.1, elapsed);
+  return { delta, elapsed: continuousClock ? elapsed : delta };
 }
 
 /**
@@ -1160,12 +1167,14 @@ export class SceneRuntime {
     this.startLoop();
   };
   private readonly visibilityHandler = () => {
+    if (this.macMediaCompatibility) this.syncVideoPlayback();
     if (document.hidden) this.stopLoop();
     else this.startLoop();
   };
 
   private stopMacAnimation?: () => void;
   private stopMacRatioObserver?: () => void;
+  private stopMacVideoPolicyObserver?: () => void;
   private readonly macMediaCompatibility: boolean;
   private readonly mediaTextures?: SceneMediaTextureOwner;
   private readonly macFonts?: SceneFontOwner;
@@ -1193,6 +1202,15 @@ export class SceneRuntime {
       this.renderer.setPixelRatio(visualPixelRatio(normalizeScenePixelRatio(options.pixelRatio, window.devicePixelRatio || 1)));
       this.resize(this.width, this.height);
     });
+    if (this.macMediaCompatibility) {
+      let active = getMacVisualPolicy()?.active ?? true;
+      this.stopMacVideoPolicyObserver = subscribeMacVisualPolicy(() => {
+        const nextActive = getMacVisualPolicy()?.active ?? true;
+        if (active !== nextActive) this.lastFrameTime = undefined;
+        active = nextActive;
+        this.syncVideoPlayback();
+      });
+    }
     this.camera.position.set(0, 0, 10_000);
     this.camera.lookAt(0, 0, 0);
     this.scene.add(this.debugRoot);
@@ -1891,7 +1909,7 @@ export class SceneRuntime {
         if (!texture) {
           try {
             if (artifact.mediaKind === "video") {
-              const surface = new SceneVideoSurface(artifact.url);
+              const surface = new SceneVideoSurface(artifact.url, { continuousPlayback: this.macMediaCompatibility });
               this.videoSurfaces.set(artifact.url, surface);
               await awaitLoad(surface.ready);
               texture = surface.texture;
@@ -3005,7 +3023,7 @@ export class SceneRuntime {
   setPlaying(playing: boolean) {
     if (this.playing === playing) return;
     this.playing = playing;
-    for (const surface of this.videoSurfaces.values()) surface.setPlaying(playing, this.elapsedSeconds);
+    this.syncVideoPlayback();
     if (playing) {
       this.pausedCompositeCaptured = false;
       this.recordLifecycle("play-resumed");
@@ -3027,6 +3045,11 @@ export class SceneRuntime {
       // preceding intermediate/default framebuffer.
       this.presentPausedComposite();
     }
+  }
+
+  private syncVideoPlayback() {
+    const playing = this.playing && (!this.macMediaCompatibility || (!document.hidden && (getMacVisualPolicy()?.active ?? true)));
+    for (const surface of this.videoSurfaces.values()) surface.setPlaying(playing, this.elapsedSeconds);
   }
 
   setAudioProvider(provider: SceneAudioProvider | undefined) {
@@ -4423,6 +4446,7 @@ export class SceneRuntime {
     this.graphBackend?.cancelPreparation();
     this.stopLoop();
     this.stopMacRatioObserver?.();
+    this.stopMacVideoPolicyObserver?.();
     document.removeEventListener("visibilitychange", this.visibilityHandler);
     window.removeEventListener("pointermove", this.pointerMoveHandler);
     this.renderer.domElement.removeEventListener("pointerdown", this.pointerDownHandler);
@@ -4693,8 +4717,9 @@ export class SceneRuntime {
     if (this.lastFrameTime !== undefined) {
       const intervalMs = Math.max(0, now - this.lastFrameTime);
       this.recordFramePacing(intervalMs);
-      delta = Math.min(0.1, intervalMs / 1000);
-      this.elapsedSeconds += delta;
+      const step = sceneLiveFrameStep(intervalMs, this.macMediaCompatibility);
+      delta = step.delta;
+      this.elapsedSeconds += step.elapsed;
       if (this.audioProvider && this.audioIntensity > 0) this.audioFrame = this.audioProvider(delta);
     } else if (this.audioProvider && this.audioIntensity > 0) {
       this.audioFrame = this.audioProvider(1 / 60);
@@ -4718,7 +4743,7 @@ export class SceneRuntime {
       this.pointerFrameTime = this.elapsedSeconds;
     }
     this.pointerFrameCurrent.copy(this.pointerScreen);
-    for (const surface of this.videoSurfaces.values()) surface.setPlaying(this.playing, this.elapsedSeconds);
+    this.syncVideoPlayback();
     this.frameSnapshot = createSceneFrameSnapshot({
       runtimeSeconds: this.elapsedSeconds,
       deltaSeconds,
