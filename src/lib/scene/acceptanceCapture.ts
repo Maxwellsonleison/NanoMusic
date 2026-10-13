@@ -15,6 +15,7 @@ import { readNativeMaterialShaderWitnesses } from "./sceneNativeMaterialWitness.
 import { findSceneLightingCandidates } from "./sceneLightingCandidate.ts";
 import { isScenePackageFontPath } from "./sceneScriptCompatibility.ts";
 import { constantSceneAudioFrame, musicSceneAudioFrame } from "./sceneAudioBridge.ts";
+import { probeSceneMusicPlayback } from "./sceneLivePlaybackProbe.ts";
 
 /**
  * B3a acceptance capture (see doc/WallpaperEngine_Scene_B3a_Acceptance.md).
@@ -309,6 +310,8 @@ export type AcceptanceOptions = {
   liveStartup?: boolean;
   /** Acceptance-only real decoder playback; no fixed-time seeks/readbacks. */
   liveVideoSeconds?: number;
+  /** Opt-in real music/FFT comparison, scoped to this diagnostic runtime. */
+  liveMusicPath?: string;
   /** Diagnose whether GPU readbacks conceal an interactive draw-state bug. */
   checkProbeIndependence?: boolean;
   dumpPasses?: boolean;
@@ -1219,8 +1222,13 @@ async function captureScene(
       .finally(() => { if (resizeDuringLoad !== undefined) window.clearInterval(resizeDuringLoad); });
     runtime.setMediaArtwork(options?.mediaArtworkPath ? visualFileUrl(options.mediaArtworkPath) : undefined);
     if (options?.mediaArtworkPath) await sleep(LEGACY_SETTLE_MS);
+    let liveMusic: Record<string, unknown> | undefined;
+    if (options?.liveMusicPath) {
+      runtime.setRenderBackend("resource-graph");
+      liveMusic = await probeSceneMusicPlayback(runtime, visualFileUrl(options.liveMusicPath)!, options.liveVideoSeconds ?? 12);
+    }
     let liveVideo: Record<string, unknown> | undefined;
-    if (options?.liveVideoSeconds) {
+    if (options?.liveVideoSeconds && !options.liveMusicPath) {
       runtime.setRenderBackend("resource-graph");
       runtime.setPlaying(true);
       const previousPolicy = getMacVisualPolicy();
@@ -1414,6 +1422,7 @@ async function captureScene(
       temporalHistoryPrerollFrames: historyFrames,
       liveStartup: startup,
       liveVideo,
+      liveMusic,
       probeIndependence,
       audioFixture: appliedAudioFixture ?? "silent",
       mediaArtworkFixture: options?.mediaArtworkPath,

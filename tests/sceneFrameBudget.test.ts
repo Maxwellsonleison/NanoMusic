@@ -1,0 +1,39 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { SceneFrameBudget } from "../src/lib/scene/sceneFrameBudget.ts";
+
+test("sustained heavy submissions reduce budget, isolated stalls do not", () => {
+  const budget = new SceneFrameBudget();
+  budget.observe(16.7, 3, 60);
+  budget.observe(100, 70, 60);
+  for (let i = 0; i < 30; i++) budget.observe(16.7, 3, 60);
+  assert.equal(budget.limit(60), 60);
+  for (let i = 0; i < 9; i++) budget.observe(50, 30, 60);
+  assert.equal(budget.limit(60), 30);
+  for (let i = 0; i < 9; i++) budget.observe(60, 40, 60);
+  assert.equal(budget.limit(60), 20);
+  for (let i = 0; i < 9; i++) budget.observe(70, 45, 60);
+  assert.equal(budget.limit(60), 15);
+});
+
+test("pause policy and long sleep never cause a permanent workload reduction", () => {
+  const budget = new SceneFrameBudget();
+  for (let i = 0; i < 30; i++) budget.observe(66.7, 4, 15);
+  assert.equal(budget.limit(60), 60);
+  for (let i = 0; i < 30; i++) budget.observe(2000, 4, 60);
+  assert.equal(budget.limit(60), 60);
+  budget.observe(NaN, Infinity, 60);
+  assert.equal(budget.limit(60), 60);
+});
+
+test("recovery requires sustained spare capacity and a new scene resets it", () => {
+  const budget = new SceneFrameBudget();
+  for (let i = 0; i < 20; i++) budget.observe(60, 30, 60);
+  assert.equal(budget.limit(60), 20);
+  for (let i = 0; i < 100; i++) budget.observe(50, 2, 60);
+  assert.equal(budget.limit(60), 20);
+  for (let i = 0; i < 141; i++) budget.observe(50, 2, 60);
+  assert.equal(budget.limit(60), 30);
+  assert.equal(budget.limit(15), 15);
+  budget.reset(); assert.equal(budget.limit(60), 60);
+});

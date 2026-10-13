@@ -73,12 +73,12 @@ const browserClock: AnimationClock = {
 
 // Sleep between capped frames; hidden visuals have no animation or timer wakeups.
 // Audio position/analysis uses its own small budget and never controls playback.
-export function startVisualAnimation(draw: FrameRequestCallback, kind: "visual" | "analysis" = "visual", clock = browserClock) {
+export function startVisualAnimation(draw: FrameRequestCallback, kind: "visual" | "analysis" = "visual", clock = browserClock, localFps?: () => number) {
   let frame: number | undefined;
   let timer: number | undefined;
   let previous: number | undefined;
   let disposed = false;
-  const fps = () => !policy ? undefined : kind === "analysis" ? policy.analysisFps : policy.active ? policy.fps : 0;
+  const fps = () => !policy ? undefined : kind === "analysis" ? policy.analysisFps : policy.active ? Math.min(policy.fps, localFps?.() ?? policy.fps) : 0;
   const cancel = () => {
     if (frame !== undefined) clock.cancel(frame);
     if (timer !== undefined) clock.clear(timer);
@@ -87,7 +87,10 @@ export function startVisualAnimation(draw: FrameRequestCallback, kind: "visual" 
   const schedule = () => {
     if (disposed || fps() === 0) return;
     const limit = fps();
-    const delay = limit && limit < 60 && previous !== undefined ? Math.max(0, 1000 / limit - (clock.now() - previous) - 2) : 0;
+    // Wake one display interval before the deadline: the following rAF is
+    // itself a wait. Waking only 2ms early often missed the intended vblank,
+    // adding another display interval to capped scene frames in WKWebView.
+    const delay = limit && limit < 60 && previous !== undefined ? Math.max(0, 1000 / limit - (clock.now() - previous) - 1000 / 60) : 0;
     if (policy && kind === "analysis" && limit && limit <= 5) timer = clock.later(() => { timer = undefined; tick(clock.now()); }, previous === undefined ? 0 : 1000 / limit);
     else if (delay > 4) timer = clock.later(() => { timer = undefined; frame = clock.request(tick); }, delay);
     else frame = clock.request(tick);
@@ -98,7 +101,10 @@ export function startVisualAnimation(draw: FrameRequestCallback, kind: "visual" 
     const limit = fps();
     // At 60Hz use the display clock directly, avoiding a second timer wakeup.
     // ProMotion displays still submit no more than the chosen frame budget.
-    if (limit && limit >= 60 && previous !== undefined && now - previous < 1000 / limit - 0.5) { schedule(); return; }
+    // WKWebView rounds some frame timestamps to integer milliseconds. A
+    // 66ms sample is the expected 15fps boundary, not a whole frame early.
+    const tolerance = limit && limit < 60 ? 2 : .5;
+    if (limit && previous !== undefined && now - previous < 1000 / limit - tolerance) { schedule(); return; }
     previous = now;
     draw(now);
     schedule();

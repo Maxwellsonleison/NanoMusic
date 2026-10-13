@@ -1,0 +1,38 @@
+/** Per-runtime Mac submission budget. It never changes scene/video clocks. */
+export class SceneFrameBudget {
+  private target = 60;
+  private overloaded = 0;
+  private healthy = 0;
+  private previousLimit?: number;
+  private changes = 0;
+
+  limit(ceiling: number) { return Math.min(ceiling, this.target); }
+
+  observe(intervalMs: number, workMs: number, ceiling: number) {
+    const limit = this.limit(ceiling);
+    // Policy transitions (pause/visibility/energy) are not workload samples.
+    if (this.previousLimit !== limit) {
+      this.previousLimit = limit;
+      this.overloaded = this.healthy = 0;
+      return;
+    }
+    if (!Number.isFinite(intervalMs) || !Number.isFinite(workMs) || intervalMs <= 0 || intervalMs > 500) return;
+    const budget = 1000 / limit;
+    const heavy = intervalMs > budget * 1.35 || workMs > budget * .75;
+    this.overloaded = heavy ? this.overloaded + 1 : Math.max(0, this.overloaded - 1);
+    this.healthy = !heavy && workMs < budget * .4 ? this.healthy + 1 : 0;
+    const tiers = [60, 30, 20, 15];
+    if (this.overloaded >= 8 && limit > 15) {
+      this.target = tiers.find(fps => fps < limit) ?? 15;
+      this.changes++;
+      this.overloaded = this.healthy = 0;
+    } else if (this.healthy >= 240 && ceiling >= this.target && this.target < ceiling) {
+      this.target = [...tiers].reverse().find(fps => fps > this.target) ?? ceiling;
+      this.changes++;
+      this.overloaded = this.healthy = 0;
+    }
+  }
+
+  reset() { this.target = 60; this.overloaded = this.healthy = this.changes = 0; this.previousLimit = undefined; }
+  evidence(ceiling: number) { return { fps: this.limit(ceiling), ceiling, changes: this.changes }; }
+}

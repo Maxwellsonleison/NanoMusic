@@ -25,7 +25,7 @@ const value = (name: string) => {
 const values = (name: string) => args.flatMap((entry, index) => entry === name && args[index + 1] ? [args[index + 1]!] : []);
 const projectRoot = path.resolve(import.meta.dirname, "..");
 const requestedOutput = value("--out");
-if (!requestedOutput) throw new Error("Usage: npm run scene:graph:capture -- --out <absolute-directory> [--scene <corpus-id> | --directory <absolute-scene-directory>] [--live-startup] [--live-video-seconds <0..60>] [--check-probe-independence] [--media-artwork <absolute-image-path>] [--media-title <title>] [--media-artist <artist>] [--media-playing] [--state-preroll-frames <0..600>] [--audio-level <0..1>] [--audio-profile <flat|music> | --audio-wav <absolute-pcm16-wav>] [--pointer <normalized-x,normalized-y>] [--puppet-mode <full|atlas-only|pose-only>] [--user-property <name=value>] [--wall-clock <ISO>] [--timepoint <seconds>] [--dump-node <id>] [--dump-resource-prefix <prefix>] [--dump-time <seconds>] [--timeout-ms <ms>]");
+if (!requestedOutput) throw new Error("Usage: npm run scene:graph:capture -- --out <absolute-directory> [--scene <corpus-id> | --directory <absolute-scene-directory>] [--live-startup] [--live-video-seconds <0..60>] [--live-music-path <absolute-audio-path>] [--check-probe-independence] [--media-artwork <absolute-image-path>] [--media-title <title>] [--media-artist <artist>] [--media-playing] [--state-preroll-frames <0..600>] [--audio-level <0..1>] [--audio-profile <flat|music> | --audio-wav <absolute-pcm16-wav>] [--pointer <normalized-x,normalized-y>] [--puppet-mode <full|atlas-only|pose-only>] [--user-property <name=value>] [--wall-clock <ISO>] [--timepoint <seconds>] [--dump-node <id>] [--dump-resource-prefix <prefix>] [--dump-time <seconds>] [--timeout-ms <ms>]");
 const outputRoot = path.resolve(requestedOutput);
 if (!path.isAbsolute(requestedOutput)) throw new Error("--out must be an absolute directory");
 const protectedRoot = path.resolve(projectRoot, "tests", ".scene-acceptance");
@@ -132,9 +132,12 @@ const mediaArtworkPath = value("--media-artwork");
 if (mediaArtworkPath !== undefined && !path.isAbsolute(mediaArtworkPath)) throw new Error("--media-artwork must be an absolute path");
 const statePrerollFrames = value("--state-preroll-frames") === undefined ? 0 : Number(value("--state-preroll-frames"));
 const liveVideoSeconds = value("--live-video-seconds") === undefined ? undefined : Number(value("--live-video-seconds"));
+const liveMusicPath = value("--live-music-path");
+if (liveMusicPath !== undefined && !path.isAbsolute(liveMusicPath)) throw new Error("--live-music-path must be absolute");
 if (liveVideoSeconds !== undefined && (!Number.isFinite(liveVideoSeconds) || liveVideoSeconds <= 0 || liveVideoSeconds > 60)) throw new Error("--live-video-seconds must be in (0,60]");
 if (!Number.isInteger(statePrerollFrames) || statePrerollFrames < 0 || statePrerollFrames > 600) throw new Error("--state-preroll-frames must be an integer in 0..600");
 const options = {
+  liveMusicPath,
   liveVideoSeconds,
   statePrerollFrames,
   checkProbeIndependence: args.includes("--check-probe-independence"),

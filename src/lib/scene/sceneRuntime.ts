@@ -6,6 +6,7 @@ import * as THREE from "three";
 import { SceneFontOwner } from "./sceneFontOwner.ts";
 import { ImprovedNoise } from "three/examples/jsm/math/ImprovedNoise.js";
 import { getMacVisualPolicy, startVisualAnimation, visualPixelRatio, observeVisualPixelRatio, subscribeMacVisualPolicy } from "../macVisualPolicy.ts";
+import { SceneFrameBudget } from "./sceneFrameBudget.ts";
 import type { AudioNodeIR, BuiltinEffectIR, GroupNodeIR, ImageNodeIR, LightNodeIR, ParticleNodeIR, ParticlePresetIR, PuppetAnimationLayerIR, RuntimeProperty, SceneCameraParallaxIR, SceneCameraShakeIR, SceneCompositeNodeIR, SceneIR, SceneDiagnostic, SceneParticleEnvironmentIR, SolidLayerNodeIR } from "./sceneIr.ts";
 import { evaluateIrisOffset, evaluateProperty, evaluateSceneCameraShake, evaluateSceneParticleEnvironment, evaluateScrollUv, evaluateSpriteSequenceFrame, isBuiltinEffectEnabled, partitionLocalShakeEffects, segmentOrderedLayerEffects, wallpaperLayerHitOrder, wallpaperLayerPaintOrder } from "./sceneIr.ts";
 import { evaluateDynamicText } from "./sceneDynamicText.ts";
@@ -1012,6 +1013,9 @@ export class SceneRuntime {
    */
   private readonly framePacingIntervalsMs: number[] = [];
   private lastFramePacingMs = 0;
+  private readonly liveFrameBudget = new SceneFrameBudget();
+  private mediaFramePending = false;
+  private coalescedMediaUpdates = 0;
   private elapsedSeconds = 0;
   /** See `setPuppetPlaybackMode`; always `full` outside targeted acceptance. */
   private puppetPlaybackMode: PuppetPlaybackMode = "full";
@@ -1266,6 +1270,10 @@ export class SceneRuntime {
     this.initialCompositeReady = false;
     this.pausedCompositeCaptured = false;
     this.elapsedSeconds = 0;
+    this.liveFrameBudget.reset();
+    this.mediaFramePending = false;
+    this.coalescedMediaUpdates = 0;
+    this.resetLiveFramePacingEvidence();
     this.lifecycle.length = 0;
     this.firstFramebufferContribution.clear();
     this.lifecycleStartedAt = performance.now();
@@ -3089,6 +3097,14 @@ export class SceneRuntime {
         runtimeNode.dynamicText.nextCheckAt = 0;
       }
     }
+    if (this.macMediaCompatibility && this.playing && this.dynamicContent) {
+      // Host progress arrives independently of rAF. Commit the latest media
+      // input once at the next scene frame, instead of submitting a second
+      // full graph between frames. Event bindings see a coherent media input.
+      this.mediaFramePending = true;
+      this.coalescedMediaUpdates++;
+      return;
+    }
     if (this.scriptCore.setMediaSnapshot(this.mediaSnapshot)) {
       // React propagates `media.playing = false` immediately after the player
       // pauses.  Keep the value for the next active frame, but never recompute
@@ -3847,12 +3863,19 @@ export class SceneRuntime {
         frameTiming: this.graphBackend.frameTiming,
         gpuTiming: this.graphBackend.gpuTiming,
         framePacing: this.framePacing,
+        liveSubmissionBudget: this.liveFrameBudget.evidence(this.liveFrameCeiling()),
+        coalescedMediaUpdates: this.coalescedMediaUpdates,
         criticalOutputCoverage: this.graphBackend.criticalOutputCoverage,
       }
       : undefined;
   }
 
   /** Recent requestAnimationFrame cadence, independent from render CPU cost. */
+  resetLiveFramePacingEvidence() {
+    this.framePacingIntervalsMs.length = 0;
+    this.lastFramePacingMs = 0;
+  }
+
   private get framePacing(): Record<string, number> {
     const samples = this.framePacingIntervalsMs;
     if (samples.length === 0) return {
@@ -4672,7 +4695,8 @@ export class SceneRuntime {
   private startLoop() {
     if (this.disposed || !this.loadReady || !this.playing || !this.dynamicContent || document.hidden || this.frameHandle !== undefined || this.stopMacAnimation) return;
     this.lastFrameTime = undefined;
-    if (getMacVisualPolicy()) this.stopMacAnimation = startVisualAnimation(this.tick);
+    if (getMacVisualPolicy()) this.stopMacAnimation = startVisualAnimation(this.tick, "visual", undefined,
+      this.macMediaCompatibility ? () => this.liveFrameBudget.limit(this.liveFrameCeiling()) : undefined);
     else this.frameHandle = requestAnimationFrame(this.tick);
   }
 
@@ -4714,6 +4738,8 @@ export class SceneRuntime {
     this.frameHandle = undefined;
     if (this.disposed || !this.loadReady || !this.playing || document.hidden) return;
     let delta = 0;
+    const interval = this.lastFrameTime === undefined ? undefined : now - this.lastFrameTime;
+    const started = this.macMediaCompatibility ? performance.now() : 0;
     if (this.lastFrameTime !== undefined) {
       const intervalMs = Math.max(0, now - this.lastFrameTime);
       this.recordFramePacing(intervalMs);
@@ -4727,11 +4753,26 @@ export class SceneRuntime {
     this.lastFrameTime = now;
     this.applyFrame(delta);
     this.render();
+    if (this.macMediaCompatibility && interval !== undefined) this.liveFrameBudget.observe(interval, performance.now() - started, this.liveFrameCeiling());
     if (!this.stopMacAnimation) this.frameHandle = requestAnimationFrame(this.tick);
   };
 
+  private liveFrameCeiling() {
+    // A conservative 30fps submission ceiling for embedded video scenes
+    // leaves decoder/compositor headroom; it does not alter playback speed.
+    return Math.min(getMacVisualPolicy()?.fps ?? 60, this.videoSurfaces.size > 0 ? 30 : 60);
+  }
+
+  private commitMediaFrame() {
+    if (this.mediaFramePending) {
+      this.mediaFramePending = false;
+      this.scriptCore.setMediaSnapshot(this.mediaSnapshot);
+    }
+  }
+
   private applyFrame(deltaSeconds = 0, absoluteTimeTick = false) {
     if (this.disposed || !this.loadReady) return;
+    this.commitMediaFrame();
     this.mediaTextures?.commitFrame(this.elapsedSeconds);
     if (this.mediaTextures) this.scriptCore.setMediaThumbnailSnapshot(this.mediaTextures.snapshot());
     if (this.evaluatedFrameTime !== this.elapsedSeconds) {

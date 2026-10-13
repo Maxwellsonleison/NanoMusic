@@ -1,0 +1,647 @@
+{
+  "formatVersion": 1,
+  "date": "2026-10-13",
+  "baselineCommit": "54b4bd2",
+  "sceneId": "3509806978",
+  "problem": "场景在暂停音乐时较流畅，开始播放音乐后出现持续卡顿。",
+  "cause": {
+    "primary": "Mac 暂停时场景预算为15fps；音乐播放时提高到60fps。此4K视频和227个图形pass的场景实际承载约20fps，持续提交让WKWebView的WebGL展示等待和帧间隔抖动加重。",
+    "evidence": "关闭原release实例后，在同一SceneRuntime分别测试暂停15、静音60、真实音乐60、真实音乐15。静音60也会出现不均匀帧间隔；真实音乐15稳定。真实频谱峰值233/255，读取平均约0.088ms，主要负载不在FFT。",
+    "nativeProcessSample": "旧release WebContent主线程多数采样落在WebGL prepareForDisplay同步IPC等待；这是提交压力证据，不能当作精确GPU耗时。",
+    "secondary": "Media Player等带媒体脚本的场景，100ms宿主进度更新可能在动画帧之外重复整场景绘制。本场景未复现这条额外重绘路径；本轮同步合并Mac媒体输入以防止该类负载。"
+  },
+  "changes": [
+    "Mac每个SceneRuntime根据连续超载样本调整提交预算，保留15fps下限；持续有余量后逐步恢复，切换场景重置。",
+    "Mac嵌入视频场景提交上限30fps，不新增视频解码器、缓存或GPU纹理；解码和场景时钟不受限帧影响。",
+    "Mac宿主媒体更新合并到下一正常场景帧，Windows继续即时更新与原绘制路径。",
+    "限帧计时提前一个显示周期唤醒，再用rAF校验期限；低帧率允许2ms时间戳取整，避免多等待一个显示周期。",
+    "隐藏时停止提交；Mac暂停音乐后继续渲染、沉浸式页面和Windows界面保持。"
+  ],
+  "probe": {
+    "type": "隔离SceneRuntime，真实HTMLAudioElement + WebAudio analyser + player-owned频谱 + 100ms媒体宿主更新",
+    "musicPath": "/Users/cevil/Music/音乐库/音乐/赵方婧 - 尽头.m4a",
+    "musicSha256": "a9d26e76374486827f8fc867d55acf63cc803c2837a10f060fe78bb2f40003e1",
+    "fixtureOnly": true,
+    "logicalSize": [
+      1280,
+      820
+    ],
+    "pixelRatio": 1.5,
+    "phaseSeconds": 12,
+    "phaseWarmupSeconds": 2,
+    "notFullReactPlayerBenchmark": true
+  },
+  "comparison": {
+    "before": [
+      {
+        "name": "paused-15",
+        "playing": false,
+        "fps": 15,
+        "wallSeconds": 12.116,
+        "musicStart": 0,
+        "musicEnd": 0,
+        "analysisCalls": 69,
+        "analysisMs": 0,
+        "peakFrequency": 0,
+        "mediaUpdates": 69,
+        "frameTiming": {
+          "lastCpuMs": 7,
+          "meanCpuMs": 8.78,
+          "peakCpuMs": 190,
+          "samples": 214
+        },
+        "framePacing": {
+          "lastIntervalMs": 67,
+          "meanIntervalMs": 66.67,
+          "p95IntervalMs": 67,
+          "peakIntervalMs": 68,
+          "over20Ms": 182,
+          "over33Ms": 182,
+          "samples": 182
+        },
+        "gpuTiming": {
+          "supported": false,
+          "samples": 0
+        },
+        "gpuMemory": {
+          "sceneOutputSlots": 2,
+          "sceneOutputEstimatedMiB": 82.1,
+          "graphRenderScale": 0.569,
+          "pooledMiB": 256,
+          "peakPooledMiB": 256,
+          "poolBudgetMiB": 256,
+          "contextLost": false
+        },
+        "submittedFramesPerSecond": 15.021459227467812
+      },
+      {
+        "name": "silent-60",
+        "playing": false,
+        "fps": 60,
+        "wallSeconds": 12.027,
+        "musicStart": 0,
+        "musicEnd": 0,
+        "analysisCalls": 62,
+        "analysisMs": 0,
+        "peakFrequency": 0,
+        "mediaUpdates": 62,
+        "frameTiming": {
+          "lastCpuMs": 47,
+          "meanCpuMs": 26.88,
+          "peakCpuMs": 190,
+          "samples": 491
+        },
+        "framePacing": {
+          "lastIntervalMs": 49,
+          "meanIntervalMs": 50.71,
+          "p95IntervalMs": 69,
+          "peakIntervalMs": 117,
+          "over20Ms": 231,
+          "over33Ms": 221,
+          "samples": 237
+        },
+        "gpuTiming": {
+          "supported": false,
+          "samples": 0
+        },
+        "gpuMemory": {
+          "sceneOutputSlots": 2,
+          "sceneOutputEstimatedMiB": 82.1,
+          "graphRenderScale": 0.569,
+          "pooledMiB": 256,
+          "peakPooledMiB": 256,
+          "poolBudgetMiB": 256,
+          "contextLost": false
+        },
+        "submittedFramesPerSecond": 19.705662259915194
+      },
+      {
+        "name": "music-60",
+        "playing": true,
+        "fps": 60,
+        "wallSeconds": 12.109,
+        "musicStart": 1.6100047479535977,
+        "musicEnd": 13.718599581022751,
+        "analysisCalls": 273,
+        "analysisMs": 24,
+        "peakFrequency": 233,
+        "mediaUpdates": 116,
+        "frameTiming": {
+          "lastCpuMs": 44,
+          "meanCpuMs": 32.06,
+          "peakCpuMs": 190,
+          "samples": 766
+        },
+        "framePacing": {
+          "lastIntervalMs": 46,
+          "meanIntervalMs": 51.84,
+          "p95IntervalMs": 69,
+          "peakIntervalMs": 228,
+          "over20Ms": 228,
+          "over33Ms": 216,
+          "samples": 234
+        },
+        "gpuTiming": {
+          "supported": false,
+          "samples": 0
+        },
+        "gpuMemory": {
+          "sceneOutputSlots": 2,
+          "sceneOutputEstimatedMiB": 82.1,
+          "graphRenderScale": 0.569,
+          "pooledMiB": 256,
+          "peakPooledMiB": 256,
+          "poolBudgetMiB": 256,
+          "contextLost": false
+        },
+        "submittedFramesPerSecond": 19.324469402923445
+      },
+      {
+        "name": "music-15",
+        "playing": true,
+        "fps": 15,
+        "wallSeconds": 12.055,
+        "musicStart": 15.771457082676543,
+        "musicEnd": 27.82560212394884,
+        "analysisCalls": 555,
+        "analysisMs": 13,
+        "peakFrequency": 255,
+        "mediaUpdates": 116,
+        "frameTiming": {
+          "lastCpuMs": 11,
+          "meanCpuMs": 27.09,
+          "peakCpuMs": 190,
+          "samples": 977
+        },
+        "framePacing": {
+          "lastIntervalMs": 67,
+          "meanIntervalMs": 66.85,
+          "p95IntervalMs": 67,
+          "peakIntervalMs": 81,
+          "over20Ms": 180,
+          "over33Ms": 180,
+          "samples": 180
+        },
+        "gpuTiming": {
+          "supported": false,
+          "samples": 0
+        },
+        "gpuMemory": {
+          "sceneOutputSlots": 2,
+          "sceneOutputEstimatedMiB": 82.1,
+          "graphRenderScale": 0.569,
+          "pooledMiB": 256,
+          "peakPooledMiB": 256,
+          "poolBudgetMiB": 256,
+          "contextLost": false
+        },
+        "submittedFramesPerSecond": 14.931563666528412
+      }
+    ],
+    "after": [
+      {
+        "name": "paused-15",
+        "playing": false,
+        "fps": 15,
+        "wallSeconds": 12.091,
+        "musicStart": 0,
+        "musicEnd": 0,
+        "analysisCalls": 69,
+        "analysisMs": 0,
+        "peakFrequency": 0,
+        "mediaUpdates": 69,
+        "frameTiming": {
+          "lastCpuMs": 7,
+          "meanCpuMs": 8.93,
+          "peakCpuMs": 190,
+          "samples": 213
+        },
+        "framePacing": {
+          "lastIntervalMs": 67,
+          "meanIntervalMs": 66.76,
+          "p95IntervalMs": 68,
+          "peakIntervalMs": 82,
+          "over20Ms": 181,
+          "over33Ms": 181,
+          "samples": 181
+        },
+        "liveSubmissionBudget": {
+          "fps": 15,
+          "ceiling": 15,
+          "changes": 0
+        },
+        "coalescedMediaUpdates": 69,
+        "gpuTiming": {
+          "supported": false,
+          "samples": 0
+        },
+        "gpuMemory": {
+          "sceneOutputSlots": 2,
+          "sceneOutputEstimatedMiB": 82.1,
+          "graphRenderScale": 0.569,
+          "pooledMiB": 256,
+          "peakPooledMiB": 256,
+          "poolBudgetMiB": 256,
+          "contextLost": false
+        },
+        "submittedFramesPerSecond": 14.9698122570507
+      },
+      {
+        "name": "silent-60",
+        "playing": false,
+        "fps": 60,
+        "wallSeconds": 12.085,
+        "musicStart": 0,
+        "musicEnd": 0,
+        "analysisCalls": 68,
+        "analysisMs": 0,
+        "peakFrequency": 0,
+        "mediaUpdates": 68,
+        "frameTiming": {
+          "lastCpuMs": 10,
+          "meanCpuMs": 9.54,
+          "peakCpuMs": 190,
+          "samples": 429
+        },
+        "framePacing": {
+          "lastIntervalMs": 73,
+          "meanIntervalMs": 66.76,
+          "p95IntervalMs": 68,
+          "peakIntervalMs": 77,
+          "over20Ms": 181,
+          "over33Ms": 181,
+          "samples": 181
+        },
+        "liveSubmissionBudget": {
+          "fps": 15,
+          "ceiling": 30,
+          "changes": 2
+        },
+        "coalescedMediaUpdates": 137,
+        "gpuTiming": {
+          "supported": false,
+          "samples": 0
+        },
+        "gpuMemory": {
+          "sceneOutputSlots": 2,
+          "sceneOutputEstimatedMiB": 82.1,
+          "graphRenderScale": 0.569,
+          "pooledMiB": 256,
+          "peakPooledMiB": 256,
+          "poolBudgetMiB": 256,
+          "contextLost": false
+        },
+        "submittedFramesPerSecond": 14.977244517997516
+      },
+      {
+        "name": "music-60",
+        "playing": true,
+        "fps": 60,
+        "wallSeconds": 12.059,
+        "musicStart": 1.6102467780083036,
+        "musicEnd": 13.6692750700033,
+        "analysisCalls": 548,
+        "analysisMs": 22,
+        "peakFrequency": 235,
+        "mediaUpdates": 118,
+        "frameTiming": {
+          "lastCpuMs": 8,
+          "meanCpuMs": 9.55,
+          "peakCpuMs": 190,
+          "samples": 639
+        },
+        "framePacing": {
+          "lastIntervalMs": 66,
+          "meanIntervalMs": 67.22,
+          "p95IntervalMs": 68,
+          "peakIntervalMs": 114,
+          "over20Ms": 180,
+          "over33Ms": 180,
+          "samples": 180
+        },
+        "liveSubmissionBudget": {
+          "fps": 15,
+          "ceiling": 30,
+          "changes": 2
+        },
+        "coalescedMediaUpdates": 255,
+        "gpuTiming": {
+          "supported": false,
+          "samples": 0
+        },
+        "gpuMemory": {
+          "sceneOutputSlots": 2,
+          "sceneOutputEstimatedMiB": 82.1,
+          "graphRenderScale": 0.569,
+          "pooledMiB": 256,
+          "peakPooledMiB": 256,
+          "poolBudgetMiB": 256,
+          "contextLost": false
+        },
+        "submittedFramesPerSecond": 14.926610830085414
+      },
+      {
+        "name": "music-15",
+        "playing": true,
+        "fps": 15,
+        "wallSeconds": 12.042,
+        "musicStart": 15.671093903684707,
+        "musicEnd": 27.712535986359704,
+        "analysisCalls": 558,
+        "analysisMs": 32,
+        "peakFrequency": 255,
+        "mediaUpdates": 118,
+        "frameTiming": {
+          "lastCpuMs": 8,
+          "meanCpuMs": 9.15,
+          "peakCpuMs": 190,
+          "samples": 849
+        },
+        "framePacing": {
+          "lastIntervalMs": 66,
+          "meanIntervalMs": 67.13,
+          "p95IntervalMs": 68,
+          "peakIntervalMs": 104,
+          "over20Ms": 180,
+          "over33Ms": 180,
+          "samples": 180
+        },
+        "liveSubmissionBudget": {
+          "fps": 15,
+          "ceiling": 15,
+          "changes": 2
+        },
+        "coalescedMediaUpdates": 373,
+        "gpuTiming": {
+          "supported": false,
+          "samples": 0
+        },
+        "gpuMemory": {
+          "sceneOutputSlots": 2,
+          "sceneOutputEstimatedMiB": 82.1,
+          "graphRenderScale": 0.569,
+          "pooledMiB": 256,
+          "peakPooledMiB": 256,
+          "poolBudgetMiB": 256,
+          "contextLost": false
+        },
+        "submittedFramesPerSecond": 14.947683109118087
+      }
+    ]
+  },
+  "validation": {
+    "sceneTests": {
+      "passed": 571,
+      "log": "/private/tmp/nanomusic-music-scene-tests-171.log"
+    },
+    "macTests": {
+      "passed": 31,
+      "log": "/private/tmp/nanomusic-music-mac-tests-171.log"
+    },
+    "windowsSsr": {
+      "identicalComparisons": 30,
+      "log": "/private/tmp/nanomusic-music-windows-171.log"
+    },
+    "probeIndependence": true,
+    "newEffectFailures": 0,
+    "visualHealthy": true,
+    "compatibilityStatus": "bounded-degradation",
+    "existingDiagnostics": 26
+  },
+  "limitations": [
+    "该重场景最终稳定预算为15fps，修复目标是减少播放状态引发的间歇长停顿，未达到原生30/60fps流畅度。",
+    "音频开启后的实测帧间隔峰值228ms降至114ms；12秒测试不能保证更长使用中没有任何尖峰。",
+    "采样是视频时钟推进证据，WKWebView的totalVideoFrames为0，不把它解读为0丢帧。",
+    "GPU计时扩展不可用，图形池估算256MiB并非进程总内存；本轮不新增纹理池或视频解码副本。",
+    "原有26项资源/脚本/水波/粒子兼容诊断仍在；17.97秒入场视频作者stop/fade脚本尚未还原。",
+    "本轮Windows通过默认路径测试与SSR校验，未进行Windows原生GPU实测。"
+  ],
+  "excludedRuns": [
+    "162的前两段与旧release争用GPU，未用作最终对照；此前尚无频谱峰值证据。",
+    "164因开发中热更新打断采集失败，结果作废。",
+    "165、166为早期方案；167、169为限帧边界调整前的中间对照，不作为最终构建验收。"
+  ],
+  "regression": [
+    {
+      "sceneId": "2870486914",
+      "sourceReport": "/private/tmp/nanomusic-music-regression-172/2870486914/batch1_report.json",
+      "sourceReportSha256": "f22311bef9ae5ace4411f91f9d88e0eb47148cb8d189f9ec6c5d81e9d28f5023",
+      "visualHealthy": true,
+      "backendAccepted": true,
+      "probeIndependent": true,
+      "compatibilityReasons": [
+        "unresolved-diagnostics:3"
+      ],
+      "framePacing": {
+        "lastIntervalMs": 33,
+        "meanIntervalMs": 34.1,
+        "p95IntervalMs": 36,
+        "peakIntervalMs": 50,
+        "over20Ms": 240,
+        "over33Ms": 102,
+        "samples": 240
+      },
+      "visibilityBudget": {
+        "suspended": [
+          {
+            "url": "asset://localhost/%2FUsers%2Fcevil%2FLibrary%2FCaches%2Fcom.nanomusic.player%2Fwallpaper-scenes%2F801e20206258e7befda716845f5ab0f1dcc564ced57d85181732c40f7f07e72b%2Fconverted%2F8724c92a6728091f68c88afcd7da24012b9b13993ae58ee3a141abf1dec21e85%2Fembedded.mp4",
+            "duration": 9.017,
+            "time": 0.9786745420220314,
+            "width": 3840,
+            "height": 2160,
+            "muted": true,
+            "paused": true,
+            "seeking": false,
+            "readyState": 4,
+            "liveSeekCount": 0,
+            "exactSeekCount": 0,
+            "clockMode": "decoder-continuous",
+            "seekingEvents": 1,
+            "waitingEvents": 0,
+            "totalVideoFrames": 0,
+            "droppedVideoFrames": 0
+          }
+        ],
+        "suspendedAfter": [
+          {
+            "url": "asset://localhost/%2FUsers%2Fcevil%2FLibrary%2FCaches%2Fcom.nanomusic.player%2Fwallpaper-scenes%2F801e20206258e7befda716845f5ab0f1dcc564ced57d85181732c40f7f07e72b%2Fconverted%2F8724c92a6728091f68c88afcd7da24012b9b13993ae58ee3a141abf1dec21e85%2Fembedded.mp4",
+            "duration": 9.017,
+            "time": 0.9786745420220314,
+            "width": 3840,
+            "height": 2160,
+            "muted": true,
+            "paused": true,
+            "seeking": false,
+            "readyState": 4,
+            "liveSeekCount": 0,
+            "exactSeekCount": 0,
+            "clockMode": "decoder-continuous",
+            "seekingEvents": 1,
+            "waitingEvents": 0,
+            "totalVideoFrames": 0,
+            "droppedVideoFrames": 0
+          }
+        ],
+        "restored": [
+          {
+            "url": "asset://localhost/%2FUsers%2Fcevil%2FLibrary%2FCaches%2Fcom.nanomusic.player%2Fwallpaper-scenes%2F801e20206258e7befda716845f5ab0f1dcc564ced57d85181732c40f7f07e72b%2Fconverted%2F8724c92a6728091f68c88afcd7da24012b9b13993ae58ee3a141abf1dec21e85%2Fembedded.mp4",
+            "duration": 9.017,
+            "time": 1.7308059163026768,
+            "width": 3840,
+            "height": 2160,
+            "muted": true,
+            "paused": false,
+            "seeking": false,
+            "readyState": 4,
+            "liveSeekCount": 0,
+            "exactSeekCount": 0,
+            "clockMode": "decoder-continuous",
+            "seekingEvents": 1,
+            "waitingEvents": 0,
+            "totalVideoFrames": 0,
+            "droppedVideoFrames": 0
+          }
+        ]
+      }
+    },
+    {
+      "sceneId": "3014351069",
+      "sourceReport": "/private/tmp/nanomusic-music-regression-172/3014351069/batch1_report.json",
+      "sourceReportSha256": "7f648b020ffaff62914ce8bb8f35b0c73984b3f9ebf1294f0ed1074399d16ae4",
+      "visualHealthy": true,
+      "backendAccepted": true,
+      "probeIndependent": true,
+      "compatibilityReasons": [
+        "resource-failures:2",
+        "unresolved-diagnostics:9",
+        "critical-coverage:0.981"
+      ],
+      "framePacing": {
+        "lastIntervalMs": 17,
+        "meanIntervalMs": 24.45,
+        "p95IntervalMs": 33,
+        "peakIntervalMs": 35,
+        "over20Ms": 112,
+        "over33Ms": 3,
+        "samples": 240
+      },
+      "visibilityBudget": {
+        "suspended": [],
+        "suspendedAfter": [],
+        "restored": []
+      }
+    },
+    {
+      "sceneId": "2938612768",
+      "sourceReport": "/private/tmp/nanomusic-music-regression-172/2938612768/batch1_report.json",
+      "sourceReportSha256": "5406fd56d2dd5cf164f5c93a3c120e52b3345553486f39f22bd05c865b56084a",
+      "visualHealthy": true,
+      "backendAccepted": true,
+      "probeIndependent": true,
+      "compatibilityReasons": [
+        "unresolved-diagnostics:93"
+      ],
+      "framePacing": {
+        "lastIntervalMs": 67,
+        "meanIntervalMs": 50.85,
+        "p95IntervalMs": 69,
+        "peakIntervalMs": 83,
+        "over20Ms": 197,
+        "over33Ms": 149,
+        "samples": 197
+      },
+      "visibilityBudget": {
+        "suspended": [
+          {
+            "url": "asset://localhost/%2FUsers%2Fcevil%2FLibrary%2FCaches%2Fcom.nanomusic.player%2Fwallpaper-scenes%2Fbfc6e75d5241f87ec3f8ef68fda92d44f154d1427f9b11580830534c7196c4e2%2Fconverted%2F02068d00afc109dea362dd753b057d6ffcf192a709b7a3000cc2b124a7373b79%2Fembedded.mp4",
+            "duration": 16.391377777777777,
+            "time": 10.037651791966237,
+            "width": 2560,
+            "height": 1440,
+            "muted": true,
+            "paused": true,
+            "seeking": false,
+            "readyState": 4,
+            "liveSeekCount": 0,
+            "exactSeekCount": 0,
+            "clockMode": "decoder-continuous",
+            "seekingEvents": 0,
+            "waitingEvents": 0,
+            "totalVideoFrames": 0,
+            "droppedVideoFrames": 0
+          }
+        ],
+        "suspendedAfter": [
+          {
+            "url": "asset://localhost/%2FUsers%2Fcevil%2FLibrary%2FCaches%2Fcom.nanomusic.player%2Fwallpaper-scenes%2Fbfc6e75d5241f87ec3f8ef68fda92d44f154d1427f9b11580830534c7196c4e2%2Fconverted%2F02068d00afc109dea362dd753b057d6ffcf192a709b7a3000cc2b124a7373b79%2Fembedded.mp4",
+            "duration": 16.391377777777777,
+            "time": 10.037651791966237,
+            "width": 2560,
+            "height": 1440,
+            "muted": true,
+            "paused": true,
+            "seeking": false,
+            "readyState": 4,
+            "liveSeekCount": 0,
+            "exactSeekCount": 0,
+            "clockMode": "decoder-continuous",
+            "seekingEvents": 0,
+            "waitingEvents": 0,
+            "totalVideoFrames": 0,
+            "droppedVideoFrames": 0
+          }
+        ],
+        "restored": [
+          {
+            "url": "asset://localhost/%2FUsers%2Fcevil%2FLibrary%2FCaches%2Fcom.nanomusic.player%2Fwallpaper-scenes%2Fbfc6e75d5241f87ec3f8ef68fda92d44f154d1427f9b11580830534c7196c4e2%2Fconverted%2F02068d00afc109dea362dd753b057d6ffcf192a709b7a3000cc2b124a7373b79%2Fembedded.mp4",
+            "duration": 16.391377777777777,
+            "time": 10.793031334020426,
+            "width": 2560,
+            "height": 1440,
+            "muted": true,
+            "paused": false,
+            "seeking": false,
+            "readyState": 4,
+            "liveSeekCount": 0,
+            "exactSeekCount": 0,
+            "clockMode": "decoder-continuous",
+            "seekingEvents": 0,
+            "waitingEvents": 0,
+            "totalVideoFrames": 0,
+            "droppedVideoFrames": 0
+          }
+        ]
+      }
+    }
+  ],
+  "build": {
+    "universal": true,
+    "architectures": [
+      "arm64",
+      "x86_64"
+    ],
+    "log": "/private/tmp/nanomusic-music-build-173.log",
+    "codesignStrictVerified": true,
+    "path": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app",
+    "binarySha256": "4245ba966e667869c0652a384ed1a78247999c98d83aaa6adbcaaea3e145a0dc",
+    "deployed": true,
+    "started": true,
+    "uiAcceptance": {
+      "track": "尽头 — 赵方婧",
+      "queueCount": 4,
+      "scene": "3509806978 Ghost Blade / 踏雪驭龙",
+      "playingClockObservedSeconds": 26.66638,
+      "pausedClockObservedSeconds": 47.45887,
+      "pauseKeepsSceneMoving": true,
+      "evidence": "播放按钮出现且音乐位置保持47.45887，两次截图显示龙、桥和摄像机画面继续变化。",
+      "resumedPlayback": true,
+      "resumeInitialPositionSeconds": 47.45956,
+      "fullscreenTestedThisRound": false,
+      "minimizeTestedThisRound": false,
+      "visibilityBudgetTestedInIsolatedRuntime": true,
+      "resumedPositionObservedSeconds": 136.0609,
+      "resumedSceneStillMoving": true
+    },
+    "liveReleasePid": 83461
+  }
+}

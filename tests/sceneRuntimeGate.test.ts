@@ -5,6 +5,33 @@ import { SceneRuntime, allocateParticleInstanceCapacities, layerWaterWaveCapacit
 import { constantSceneAudioFrame, silentSceneAudioFrame } from "../src/lib/scene/sceneAudioBridge.ts";
 import { sceneLiveFrameStep } from "../src/lib/scene/sceneRuntime.ts";
 
+test("Mac host progress coalesces to one scene frame without extra graph draws", () => {
+  let commits = 0, draws = 0, committedPosition = 0;
+  const runtime = {
+    macMediaCompatibility: true, playing: true, dynamicContent: true,
+    nodes: new Map(), mediaFramePending: false, coalescedMediaUpdates: 0,
+    scriptCore: { setMediaSnapshot: (value: {positionSeconds: number}) => { commits++; committedPosition = value.positionSeconds; return true; } },
+    applyFrame: () => { draws++; }, render: () => { draws++; },
+  };
+  for (let i = 1; i <= 10; i++) SceneRuntime.prototype.setMediaSnapshot.call(runtime as never, { positionSeconds: i / 10, playing: true });
+  assert.equal(commits, 0); assert.equal(draws, 0);
+  const commit = (SceneRuntime.prototype as unknown as { commitMediaFrame(this: typeof runtime): void }).commitMediaFrame;
+  commit.call(runtime);
+  assert.equal(commits, 1); assert.equal(committedPosition, 1);
+  commit.call(runtime); assert.equal(commits, 1);
+  assert.equal(runtime.coalescedMediaUpdates, 10);
+});
+
+test("Windows host media updates retain immediate script and draw behavior", () => {
+  const calls: string[] = [];
+  const runtime = { macMediaCompatibility: false, playing: true, nodes: new Map(),
+    scriptCore: { setMediaSnapshot: () => { calls.push("media"); return true; } },
+    applyFrame: () => calls.push("apply"), render: () => calls.push("render"),
+  };
+  SceneRuntime.prototype.setMediaSnapshot.call(runtime as never, { positionSeconds: 1 });
+  assert.deepEqual(calls, ["media", "apply", "render"]);
+});
+
 test("Mac dropped frames preserve timeline speed while simulation and Windows keep the integration cap", () => {
   assert.deepEqual(sceneLiveFrameStep(180, true), { delta: 0.1, elapsed: 0.18 });
   assert.deepEqual(sceneLiveFrameStep(180), { delta: 0.1, elapsed: 0.1 });

@@ -50,6 +50,18 @@ test("non-Mac scheduling and pixel ratio retain original behavior", () => {
   fake.run(1000); assert.ok(count>=59 && count<=60); assert.equal(visualPixelRatio(1.35),1.35);
   stop(); assert.equal(fake.pending(),0);
 });
+
+test("a local scene budget sleeps without reducing the audio-analysis budget or Windows frames", () => {
+  const fake = fakeClock(); let visuals = 0, analysis = 0;
+  setMacVisualPolicy(resolveMacVisualPolicy(system, options));
+  const stop = startVisualAnimation(() => visuals++, "visual", fake.clock, () => 15);
+  const stopAnalysis = startVisualAnimation(() => analysis++, "analysis", fake.clock);
+  fake.run(1000); assert.ok(visuals <= 15); assert.ok(analysis >= 59);
+  stop(); stopAnalysis(); assert.equal(fake.pending(), 0);
+  setMacVisualPolicy(undefined); visuals = 0;
+  const stopWindows = startVisualAnimation(() => visuals++, "visual", fake.clock, () => 15);
+  fake.run(1000); assert.ok(visuals >= 59); stopWindows();
+});
 test("hidden visuals have zero wakeups and resume without duplicate loops", () => {
   const fake=fakeClock(); let count=0;
   const visible=resolveMacVisualPolicy(system,options);
@@ -65,7 +77,23 @@ test("energy mode sleeps between frames and stays below 30fps", () => {
   setMacVisualPolicy(resolveMacVisualPolicy(system,{...options,mode:"energy"}));
   const fake=fakeClock();let count=0;
   const stop=startVisualAnimation(()=>count++,"visual",fake.clock);
-  fake.run(1000); assert.ok(count>=20 && count<=30, String(count)); stop();
+  fake.run(1000); assert.ok(count>=29 && count<=30, String(count)); stop();
+});
+
+test("rounded 15fps deadlines do not add a second display-frame wait", () => {
+  setMacVisualPolicy(resolveMacVisualPolicy(system,{...options,playing:false}));
+  let time = 0, frame: FrameRequestCallback | undefined, timer: (() => void) | undefined, count = 0;
+  const clock: AnimationClock = {
+    request: callback => { frame = callback; return 1; }, cancel: () => { frame = undefined; },
+    later: callback => { timer = callback; return 2; }, clear: () => { timer = undefined; }, now: () => time,
+  };
+  const stop = startVisualAnimation(() => count++, "visual", clock);
+  frame?.(0); assert.equal(count, 1);
+  time = 50; timer?.();
+  time = 66; frame?.(time); assert.equal(count, 2);
+  time = 116; timer?.();
+  time = 133; frame?.(time); assert.equal(count, 3);
+  stop();
 });
 test("background audio position timer works without browser animation frames", () => {
   setMacVisualPolicy(resolveMacVisualPolicy({...system,visible:false},options));
