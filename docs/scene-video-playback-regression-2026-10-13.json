@@ -471,14 +471,44 @@
     "binarySHA256": "78ecae5cc1e0f09b29fcb9e88a6003b1ed1f1b4e65acae85ad65da3419172e92",
     "codesignStrictVerified": true,
     "log": "/private/tmp/nanomusic-video-universal-build-160.log",
-    "deployed": false,
-    "started": false,
-    "pending": "Mac locked; wait for unlock before replacing/running normal release app."
+    "deployed": true,
+    "started": true,
+    "deployedPath": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app",
+    "processId": 77790
   },
   "references": [
     {
       "title": "HTML media seeking specification",
       "url": "https://html.spec.whatwg.org/multipage/media.html#seeking"
     }
-  ]
+  ],
+  "liveReleaseAcceptance": {
+    "performedAt": "2026-10-13T21:57:37.058073+08:00",
+    "binarySHA256": "78ecae5cc1e0f09b29fcb9e88a6003b1ed1f1b4e65acae85ad65da3419172e92",
+    "sceneId": "3509806978",
+    "track": "尽头 / 赵方婧",
+    "libraryTracks": 423,
+    "queueTracks": 4,
+    "musicPlaybackObservedSeconds": [
+      0,
+      24.74753,
+      71.32092,
+      136.8897
+    ],
+    "musicPause": {
+      "positionSeconds": 71.32092,
+      "positionStayedFixed": true,
+      "videoContinued": true,
+      "evidence": "连续两次窗口截图显示相同音乐位置和播放按钮，视频分别为龙头近景、远景及人物镜头；场景未冻结。"
+    },
+    "windowRestore": {
+      "nativeMinimizeInvoked": true,
+      "restoredSceneVisible": true,
+      "note": "执行系统窗口菜单的最小化后重新选择应用，场景画面可见且继续变化。界面工具未返回单独的最小化状态标记，不据此量化后台停留时长；隐藏/恢复解码行为另有GPU预算测试。"
+    },
+    "musicResumed": true,
+    "persistentBlackScreenObserved": false,
+    "scope": "窗口图像验证只能证明帧推进和界面状态；实时seek为0的量化证据来自隔离GPU采集，不将稀疏截图当作完整连续流畅度证明。",
+    "musicResumedPositionSeconds": 136.8897
+  }
 }
