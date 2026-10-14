@@ -11,7 +11,7 @@ const root = path.resolve(import.meta.dirname, '..');
 const evidence = path.join(root, 'tests/.windows-regression');
 const library = path.join(evidence, '中文 音乐资料库', '歌曲 与歌词');
 await mkdir(library, { recursive: true });
-const report = { platform: process.platform, checks: [], startedAt: new Date().toISOString() };
+const report = { platform: process.platform, buildRef: process.env.BUILD_REF, checks: [], startedAt: new Date().toISOString() };
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 async function nativeWindow(action = 'inspect', width = 1280, height = 820) {
   const { stdout } = await promisify(execFile)('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(root, 'scripts/windows-native-window.ps1'), '-Action', action, '-Width', String(width), '-Height', String(height), '-Directory', library], { timeout: 30000 });
@@ -171,7 +171,7 @@ try {
     const chooser = nativeWindow('choose-folder');
     await click('.settings-page .library-folder-actions .primary-button');
     await chooser;
-    await waitFor(`document.querySelector('.library-status')?.textContent.includes('81')`, 'native folder import completes');
+    await waitFor(`document.querySelector('.list-page') && document.querySelectorAll('.track-row').length === 81`, 'native folder import completes');
   });
   await nav(2); await waitFor(`document.querySelectorAll('.track-row').length === 81`, 'library has all imported tracks');
   await check('List navigation uses compact controls and scrolls both ways', async () => {

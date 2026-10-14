@@ -1,0 +1,85 @@
+name: Windows native UI
+
+on:
+  push:
+    branches: ['codex/**']
+    paths:
+      - scripts/windows-native-regression.mjs
+      - scripts/windows-native-window.ps1
+      - .github/workflows/windows-native-smoke.yml
+  workflow_dispatch:
+    inputs:
+      build_ref:
+        description: Full commit SHA of a completed Windows release build
+        default: d321e28de9f92aec777f3cff5288dd672d6367e7
+        required: true
+      build_run:
+        description: Workflow run containing the matching NanoMusic-windows artifact
+        default: '38510407111'
+        required: true
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: windows-native-ui-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  native:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    env:
+      BUILD_REF: ${{ inputs.build_ref || 'd321e28de9f92aec777f3cff5288dd672d6367e7' }}
+      BUILD_RUN: ${{ inputs.build_run || '38510407111' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Require identical application source before reusing a binary
+        run: |
+          git diff --exit-code $env:BUILD_REF HEAD -- src src-tauri package.json bun.lock index.html vite.config.ts ':(glob)tsconfig*.json'
+          if ($LASTEXITCODE -ne 0) { throw 'Application source differs from this build. Run Windows regression and supply its matching build reference.' }
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: ${{ env.BUILD_RUN }}
+          name: NanoMusic-windows-${{ env.BUILD_REF }}
+          path: src-tauri/target/release
+      - name: Download the native driver matching installed WebView2
+        run: |
+          $version = $null
+          $keys = @(
+            'HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}',
+            'HKLM:\SOFTWARE\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}',
+            'HKCU:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}',
+            'HKCU:\SOFTWARE\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}'
+          )
+          foreach ($key in $keys) {
+            if (Test-Path $key) { $version = (Get-ItemProperty $key).pv; if ($version) { break } }
+          }
+          if (-not $version) { throw 'WebView2 runtime is unavailable' }
+          Invoke-WebRequest "https://msedgedriver.microsoft.com/$version/edgedriver_win64.zip" -OutFile "$env:RUNNER_TEMP/edgedriver.zip"
+          Expand-Archive "$env:RUNNER_TEMP/edgedriver.zip" -DestinationPath . -Force
+      - name: Run native regressions with CI-only debugging enabled
+        run: |
+          $debugPolicy = 'HKLM:\SOFTWARE\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments'
+          New-Item -Path $debugPolicy -Force | Out-Null
+          New-ItemProperty -Path $debugPolicy -Name 'nanomusic.exe' -Value '--remote-debugging-port=9222' -PropertyType String -Force | Out-Null
+          node scripts/windows-native-regression.mjs
+      - name: Preserve native evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-native-ui-${{ github.sha }}
+          path: |
+            tests/.windows-regression/*.json
+            tests/.windows-regression/*.png
+            tests/.windows-regression/*.log
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 14
