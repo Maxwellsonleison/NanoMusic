@@ -27,6 +27,7 @@ export type OnlineLyricSearchResult = { source: "netease" | "qq"; candidates: On
 export type DesktopPlaybackStats = {
   totalPlays: number;
   totalListeningTimeMs: number;
+  estimatedListeningTimeMs: number;
   uniqueTracks: number;
   uniqueArtists: number;
   dailyTrend: { dayKey: number; plays: number; listeningTimeMs: number }[];
@@ -144,6 +145,11 @@ export async function recordDesktopPlayback(path: string) {
   await invoke("record_playback", { path });
 }
 
-export async function getDesktopPlaybackStats(startMs: number, endMs: number) {
-  return invoke<DesktopPlaybackStats>("get_playback_stats", { startMs, endMs });
+export async function getDesktopPlaybackStats(startMs: number, endMs: number, dayBoundaries: number[]) {
+  return invoke<DesktopPlaybackStats>("get_playback_stats", { startMs, endMs, dayBoundaries });
+}
+
+export async function recordDesktopListeningSegment(path: string, startMs: number, endMs: number) {
+  await invoke("record_listening_segment", { path, startMs, endMs });
+  window.dispatchEvent(new Event("nanomusic:listening-updated"));
 }

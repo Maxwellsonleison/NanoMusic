@@ -72,6 +72,7 @@ pub struct ArtistProfile {
 pub struct PlaybackStats {
     pub total_plays: i64,
     pub total_listening_time_ms: i64,
+    pub estimated_listening_time_ms: i64,
     pub unique_tracks: i64,
     pub unique_artists: i64,
     pub daily_trend: Vec<PlaybackDailyTrend>,
@@ -198,6 +199,14 @@ pub(crate) fn database(app: &AppHandle) -> Result<Connection, String> {
           played_at_ms INTEGER NOT NULL,
           duration_ms INTEGER NOT NULL DEFAULT 0
         );
+        CREATE INDEX IF NOT EXISTS play_history_time ON play_history(played_at_ms);
+        CREATE TABLE IF NOT EXISTS listening_segments (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          track_path TEXT NOT NULL REFERENCES library_tracks(path) ON DELETE CASCADE,
+          start_ms INTEGER NOT NULL,
+          end_ms INTEGER NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS listening_segments_time ON listening_segments(end_ms);
         CREATE TABLE IF NOT EXISTS visual_libraries (
           path TEXT PRIMARY KEY NOT NULL,
           provider TEXT NOT NULL DEFAULT 'wallpaper-engine',
@@ -2155,144 +2164,24 @@ pub fn record_playback(app: AppHandle, path: String) -> Result<(), String> {
             params![path, now],
         )
         .map_err(|error| error.to_string())?;
-    let duration_ms: i64 = transaction
-        .query_row(
-            "SELECT COALESCE(duration_ms, 0) FROM library_tracks WHERE path=?1",
-            params![path],
-            |row| row.get(0),
-        )
-        .unwrap_or(0);
-    transaction
-        .execute(
-            "INSERT INTO play_history (track_path, played_at_ms, duration_ms) VALUES (?1, ?2, ?3)",
-            params![path, now, duration_ms],
-        )
-        .map_err(|error| error.to_string())?;
+    // Old rows retain their duration estimate; new plays get actual time from
+    // listening_segments, never the full song length at the moment of selection.
+    transaction.execute(
+        "INSERT INTO play_history (track_path, played_at_ms, duration_ms) VALUES (?1, ?2, 0)",
+        params![path, now],
+    ).map_err(|error| error.to_string())?;
     transaction.commit().map_err(|error| error.to_string())?;
     Ok(())
 }
 
 #[tauri::command]
-pub fn get_playback_stats(
-    app: AppHandle,
-    start_ms: i64,
-    end_ms: i64,
-) -> Result<PlaybackStats, String> {
-    let connection = database(&app)?;
+pub fn record_listening_segment(app: AppHandle, path: String, start_ms: i64, end_ms: i64) -> Result<(), String> {
+    crate::playback_stats::record_segment(&mut database(&app)?, &path, start_ms, end_ms)
+}
 
-    let (total_plays, total_listening_time_ms, unique_tracks): (i64, i64, i64) = connection
-        .query_row(
-            "SELECT COUNT(*), COALESCE(SUM(duration_ms), 0), COUNT(DISTINCT track_path)
-         FROM play_history
-         WHERE played_at_ms >= ?1 AND played_at_ms < ?2",
-            params![start_ms, end_ms],
-            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
-        )
-        .map_err(|error| error.to_string())?;
-
-    let unique_artists: i64 = connection
-        .query_row(
-            "SELECT COUNT(DISTINCT track.artist)
-         FROM play_history AS history
-         JOIN library_tracks AS track ON track.path = history.track_path
-         WHERE history.played_at_ms >= ?1 AND history.played_at_ms < ?2",
-            params![start_ms, end_ms],
-            |row| row.get(0),
-        )
-        .map_err(|error| error.to_string())?;
-
-    let mut daily_statement = connection.prepare(
-        "SELECT (played_at_ms / 86400000) * 86400000 AS day, COUNT(*) AS plays, COALESCE(SUM(duration_ms), 0) AS listening_time_ms
-         FROM play_history
-         WHERE played_at_ms >= ?1 AND played_at_ms < ?2
-         GROUP BY day
-         ORDER BY day"
-    ).map_err(|error| error.to_string())?;
-    let daily_rows = daily_statement
-        .query_map(params![start_ms, end_ms], |row| {
-            Ok((
-                row.get::<_, i64>(0)?,
-                row.get::<_, i64>(1)?,
-                row.get::<_, i64>(2)?,
-            ))
-        })
-        .map_err(|error| error.to_string())?;
-    let mut daily_map = std::collections::BTreeMap::<i64, (i64, i64)>::new();
-    for row in daily_rows {
-        let (day, plays, listening_time_ms) = row.map_err(|error| error.to_string())?;
-        daily_map.insert(day, (plays, listening_time_ms));
-    }
-    let mut daily_trend = Vec::new();
-    let mut current = (start_ms / 86400000) * 86400000;
-    while current < end_ms {
-        let (plays, listening_time_ms) = daily_map.get(&current).copied().unwrap_or((0, 0));
-        daily_trend.push(PlaybackDailyTrend {
-            day_key: current,
-            plays,
-            listening_time_ms,
-        });
-        current += 86400000;
-    }
-
-    let mut top_tracks_statement = connection
-        .prepare(
-            "SELECT track.path, track.title, track.artist, track.cover_path,
-                COUNT(*) AS plays, COALESCE(SUM(history.duration_ms), 0) AS listening_time_ms
-         FROM play_history AS history
-         JOIN library_tracks AS track ON track.path = history.track_path
-         WHERE history.played_at_ms >= ?1 AND history.played_at_ms < ?2
-         GROUP BY history.track_path
-         ORDER BY plays DESC, track.title COLLATE NOCASE
-         LIMIT 20",
-        )
-        .map_err(|error| error.to_string())?;
-    let top_tracks_rows = top_tracks_statement
-        .query_map(params![start_ms, end_ms], |row| {
-            Ok(PlaybackTopTrack {
-                path: row.get(0)?,
-                title: row.get(1)?,
-                artist: row.get(2)?,
-                cover_path: row.get(3)?,
-                plays: row.get::<_, i64>(4)?,
-                listening_time_ms: row.get::<_, i64>(5)?,
-            })
-        })
-        .map_err(|error| error.to_string())?;
-    let top_tracks = top_tracks_rows
-        .collect::<Result<Vec<_>, _>>()
-        .map_err(|error| error.to_string())?;
-
-    let mut top_artists_statement = connection.prepare(
-        "SELECT track.artist, COUNT(*) AS plays, COALESCE(SUM(history.duration_ms), 0) AS listening_time_ms
-         FROM play_history AS history
-         JOIN library_tracks AS track ON track.path = history.track_path
-         WHERE history.played_at_ms >= ?1 AND history.played_at_ms < ?2
-         GROUP BY track.artist
-         ORDER BY plays DESC, track.artist COLLATE NOCASE
-         LIMIT 20"
-    ).map_err(|error| error.to_string())?;
-    let top_artists_rows = top_artists_statement
-        .query_map(params![start_ms, end_ms], |row| {
-            Ok(PlaybackTopArtist {
-                artist: row.get(0)?,
-                plays: row.get::<_, i64>(1)?,
-                listening_time_ms: row.get::<_, i64>(2)?,
-            })
-        })
-        .map_err(|error| error.to_string())?;
-    let top_artists = top_artists_rows
-        .collect::<Result<Vec<_>, _>>()
-        .map_err(|error| error.to_string())?;
-
-    Ok(PlaybackStats {
-        total_plays,
-        total_listening_time_ms,
-        unique_tracks,
-        unique_artists,
-        daily_trend,
-        top_tracks,
-        top_artists,
-    })
+#[tauri::command]
+pub fn get_playback_stats(app: AppHandle, start_ms: i64, end_ms: i64, day_boundaries: Vec<i64>) -> Result<PlaybackStats, String> {
+    crate::playback_stats::query(&database(&app)?, start_ms, end_ms, &day_boundaries)
 }
 
 fn query_playlists(connection: &Connection) -> Result<Vec<LibraryPlaylist>, String> {

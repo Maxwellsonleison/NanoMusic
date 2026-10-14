@@ -27,6 +27,7 @@ import BrowseViews from "./BrowseViews";
 import MacBrowseViews from "./MacBrowseViews";
 import NowPlayingIcon from "./NowPlayingIcon";
 import PlayerIcon from "./PlayerIcon";
+import { ListeningTracker } from "./lib/listeningTracker";
 import { syncSystemMediaSession } from "./lib/systemMediaSession";
 import EffectPicker, { type VisualChoice } from "./EffectPicker";
 import LyricMatchDialog from "./LyricMatchDialog";
@@ -35,7 +36,7 @@ import { getDemoLyrics, lyricIndexAt, parseLrc } from "./lib/lyrics";
 import { readPreference, writePreference } from "./lib/preferences";
 import { chooseDesktopAudio, isTauriRuntime } from "./lib/nativeDialog";
 import { getLocale, useTranslation, type SupportedLanguage } from "./i18n";
-import { chooseAndScanDesktopDirectory, choosePlaylistCover, createDesktopPlaylist, deleteDesktopPlaylist, desktopMediaUrl, enrichDesktopArtistImage, enrichDesktopTrackMetadata, getDailyRecommendations, getDesktopPlaylistTracks, isDesktopTrackAccessible, listDesktopLibrary, listDesktopLibraryFolders, listDesktopPlaylists, loadDesktopTrackLyrics, persistDesktopFavorite, recordDesktopPlayback, removeDesktopLibraryFolder, removeUnavailableDesktopTrack, replaceDesktopPlaylistTracks, revealDesktopTrack, setDesktopTrackCover, syncDesktopLibrary, updateDesktopPlaylist } from "./lib/desktopLibrary";
+import { chooseAndScanDesktopDirectory, choosePlaylistCover, createDesktopPlaylist, deleteDesktopPlaylist, desktopMediaUrl, enrichDesktopArtistImage, enrichDesktopTrackMetadata, getDailyRecommendations, getDesktopPlaylistTracks, isDesktopTrackAccessible, listDesktopLibrary, listDesktopLibraryFolders, listDesktopPlaylists, loadDesktopTrackLyrics, persistDesktopFavorite, recordDesktopPlayback, recordDesktopListeningSegment, removeDesktopLibraryFolder, removeUnavailableDesktopTrack, replaceDesktopPlaylistTracks, revealDesktopTrack, setDesktopTrackCover, syncDesktopLibrary, updateDesktopPlaylist } from "./lib/desktopLibrary";
 import type { DesktopLibraryFolder, DesktopLibraryTrack, DesktopPlaylist } from "./lib/desktopLibrary";
 import { ALL_EXTERNAL_VISUAL_KINDS, chooseAndScanVisualDirectory, listExternalVisualResources, listVisualLibraries, normalizeExternalVisualKinds, removeVisualLibrary, syncVisualLibraries, visualFileUrl } from "./lib/visualLibrary";
 import type { ExternalVisualKind, ExternalVisualResource, VisualLibraryFolder } from "./lib/visualLibrary";
@@ -147,6 +148,7 @@ export default function App() {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const macAudioDurationRef = useRef(false);
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const listeningTrackerRef = useRef<ListeningTracker | null>(null);
   const audioContextRef = useRef<AudioContext | null>(null);
   const analyserRef = useRef<AnalyserNode | null>(null);
   const sourceRef = useRef<MediaElementAudioSourceNode | null>(null);
@@ -161,7 +163,7 @@ export default function App() {
   const controlsRef = useRef<HTMLElement | null>(null);
   const playerPopoverRef = useRef<HTMLDivElement | null>(null);
   const playerPopoverOpenRef = useRef(false);
-  const moveTrackRef = useRef<(direction: -1 | 1, naturalEnd?: boolean, openPlayer?: boolean) => void>(() => undefined);
+  const moveTrackRef = useRef<(direction: -1 | 1, naturalEnd?: boolean) => void>(() => undefined);
   const togglePlayRef = useRef<() => void>(() => undefined);
   const lyricRequestRef = useRef(0);
   const playbackRequestRef = useRef(0);
@@ -486,6 +488,41 @@ export default function App() {
       audioContextRef.current?.close();
       videoRef.current?.pause();
       objectUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
+    };
+  }, []);
+
+  useEffect(() => {
+    const tracker = new ListeningTracker(
+      (path, startMs, endMs) => { if (isTauriRuntime()) void recordDesktopListeningSegment(path, startMs, endMs).catch(() => undefined); },
+      (path) => {
+        if (isTauriRuntime()) void recordDesktopPlayback(path).then(() => window.dispatchEvent(new Event("nanomusic:listening-updated"))).catch(() => undefined);
+        const playedAt = Date.now();
+        setLibrary(items => items.map(item => item.nativePath === path ? { ...item, playCount: (item.playCount ?? 0) + 1, lastPlayedMs: playedAt } : item));
+      },
+    );
+    listeningTrackerRef.current = tracker;
+    const cleanups: Array<() => void> = [];
+    for (const media of [audioRef.current, videoRef.current]) {
+      if (!media) continue;
+      const resume = () => {
+        if (activeMediaElementRef.current === media && !media.paused && !media.seeking && media.readyState >= 3) tracker.resume();
+      };
+      const stop = () => { if (activeMediaElementRef.current === media) tracker.stop(); };
+      for (const event of ["playing", "seeked"]) media.addEventListener(event, resume);
+      for (const event of ["pause", "ended", "waiting", "seeking", "error", "emptied"]) media.addEventListener(event, stop);
+      cleanups.push(() => {
+        for (const event of ["playing", "seeked"]) media.removeEventListener(event, resume);
+        for (const event of ["pause", "ended", "waiting", "seeking", "error", "emptied"]) media.removeEventListener(event, stop);
+      });
+    }
+    const timer = window.setInterval(() => tracker.flush(), 5000);
+    const flush = () => tracker.flush();
+    document.addEventListener("visibilitychange", flush);
+    window.addEventListener("pagehide", flush);
+    return () => {
+      tracker.stop(); cleanups.forEach(cleanup => cleanup()); window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", flush); window.removeEventListener("pagehide", flush);
+      listeningTrackerRef.current = null;
     };
   }, []);
 
@@ -859,10 +896,14 @@ export default function App() {
   const addAudioSource = (url: string, name: string, nativePath?: string) => {
     if (!audioRef.current) return;
     const lyricRequest = ++lyricRequestRef.current;
-    audioRef.current.src = url;
-    audioRef.current.load();
+    listeningTrackerRef.current?.select(nativePath);
+    audioRef.current.pause();
     const meta = fileNameToMeta(name, t("track.unknownArtist"));
     const localTrack: LocalTrack = { id: crypto.randomUUID(), ...meta, url, nativePath, favorite: false };
+    activeMediaTrackRef.current = localTrack;
+    activeMediaElementRef.current = audioRef.current;
+    audioRef.current.src = url;
+    audioRef.current.load();
     setLibrary((items) => {
       const next = [...items, localTrack];
       setQueue(next.map((item) => item.id));
@@ -1149,7 +1190,7 @@ export default function App() {
   const onVideoSeeking = () => setPosition(videoRef.current?.currentTime ?? 0);
   const onVideoEnded = () => moveTrackRef.current(1, true);
 
-  const startTrack = async (selected: LocalTrack, openPlayer = true, recoverOnUnavailable = false) => {
+  const startTrack = async (selected: LocalTrack, recoverOnUnavailable = false) => {
     const isVideo = selected.mediaKind === "video";
     const audio = audioRef.current;
     const video = videoRef.current;
@@ -1179,6 +1220,9 @@ export default function App() {
         return false;
       }
     }
+    listeningTrackerRef.current?.select(selected.nativePath);
+    // Pause the old source before changing the identity used by media events.
+    audio?.pause(); video?.pause();
     macPlaybackPathRef.current = preparedPath;
     activeMediaTrackRef.current = selected;
     activeMediaElementRef.current = media;
@@ -1199,8 +1243,6 @@ export default function App() {
     setActiveTrackId(selected.id);
     setHasAudio(true);
     setPosition(0);
-    setEffectsOpen(false);
-    if (openPlayer) setPage("player");
     if (isVideo) setNotice(t("player.videoLoading")); else void loadMatchedLyrics(selected, lyricRequest);
     if (metadataEnrichmentTimerRef.current) window.clearTimeout(metadataEnrichmentTimerRef.current);
     if (selected.nativePath && !selected.coverUrl && isTauriRuntime()) {
@@ -1213,11 +1255,6 @@ export default function App() {
           setLibrary((items) => items.map((item) => item.id === next.id ? next : item));
         }).catch(() => undefined);
       }, 800);
-    }
-    if (selected.nativePath && isTauriRuntime()) {
-      void recordDesktopPlayback(selected.nativePath);
-      const playedAt = Date.now();
-      setLibrary((items) => items.map((item) => item.id === selected.id ? { ...item, playCount: (item.playCount ?? 0) + 1, lastPlayedMs: playedAt } : item));
     }
     if (!isVideo) ensureAudioGraph();
     try {
@@ -1326,7 +1363,7 @@ export default function App() {
     setNotice(`已从音乐库移除：${selected.title}`);
   };
 
-  const removeUnavailableTrack = (failedTrack: LocalTrack, recoverPlayback: boolean, returnHomeWhenExhausted: boolean) => {
+  const removeUnavailableTrack = (failedTrack: LocalTrack, recoverPlayback: boolean, clearPlaybackWhenExhausted: boolean) => {
     if (handledUnavailableTrackIdsRef.current.has(failedTrack.id)) return;
     handledUnavailableTrackIdsRef.current.add(failedTrack.id);
     ++playbackRequestRef.current;
@@ -1347,11 +1384,11 @@ export default function App() {
     }
 
     if (recoveryTrack) {
-      void startTrack(recoveryTrack, true, true);
+      void startTrack(recoveryTrack, true);
       return;
     }
 
-    if (!returnHomeWhenExhausted) return;
+    if (!clearPlaybackWhenExhausted) return;
     const media = activeMediaElementRef.current;
     media?.pause();
     media?.removeAttribute("src");
@@ -1362,7 +1399,6 @@ export default function App() {
     setHasAudio(false);
     setDuration(0);
     setPosition(0);
-    setPage("home");
   };
 
   const handleUnavailableMedia = (media: HTMLMediaElement) => {
@@ -1373,7 +1409,7 @@ export default function App() {
 
   mediaErrorHandlerRef.current = handleUnavailableMedia;
 
-  const moveTrack = (direction: -1 | 1, naturalEnd = false, openPlayer = true) => {
+  const moveTrack = (direction: -1 | 1, naturalEnd = false) => {
     const audio = activeMediaElement();
     if (!audio || !activeTrackId || !queueTracks.length) return;
     const currentIndex = queueTracks.findIndex((item) => item.id === activeTrackId);
@@ -1384,7 +1420,7 @@ export default function App() {
       return;
     }
     if (naturalEnd && loopMode === "single") {
-      void startTrack(queueTracks[currentIndex], openPlayer, true);
+      void startTrack(queueTracks[currentIndex], true);
       return;
     }
     let nextIndex = currentIndex + direction;
@@ -1413,7 +1449,7 @@ export default function App() {
         return;
       }
     }
-    void startTrack(queueTracks[nextIndex], openPlayer, true);
+    void startTrack(queueTracks[nextIndex], true);
   };
 
   useEffect(() => { moveTrackRef.current = moveTrack; });
@@ -1459,8 +1495,8 @@ export default function App() {
     let stopListening: (() => void) | undefined;
     void listen<string>("nanomusic://tray-control", ({ payload }) => {
       if (payload === "toggle-play") togglePlayRef.current();
-      if (payload === "previous") moveTrackRef.current(-1, false, false);
-      if (payload === "next") moveTrackRef.current(1, false, false);
+      if (payload === "previous") moveTrackRef.current(-1, false);
+      if (payload === "next") moveTrackRef.current(1, false);
     }).then((unlisten) => {
       if (disposed) unlisten();
       else stopListening = unlisten;
@@ -1693,8 +1729,8 @@ export default function App() {
       const media = activeMediaElement();
       if (!hasAudio || !media) return;
       if (action === "toggle" || action === "play" && media.paused || action === "pause" && !media.paused) void togglePlay();
-      else if (action === "next") moveTrack(1,false,false);
-      else if (action === "previous") moveTrack(-1,false,false);
+      else if (action === "next") moveTrack(1,false);
+      else if (action === "previous") moveTrack(-1,false);
       else if (action === "stop") { media.pause(); media.currentTime=0; setPosition(0); }
       else if (action === "seek" && Number.isFinite(requestedPosition) && duration > 0) {
         media.currentTime = Math.max(0,Math.min(duration,requestedPosition)); setPosition(media.currentTime);
@@ -1851,9 +1887,9 @@ export default function App() {
         {hasAudio && <div className="mini-player" role="button" tabIndex={0} onClick={restorePlayerFromDock} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); restorePlayerFromDock(); } }}>
           <CoverDot coverUrl={library.find((item) => item.id === activeTrackId)?.coverUrl} /><span className="mini-track-meta"><strong>{track.title}</strong><small>{track.artist}</small></span>
           <span className="mini-controls" onClick={(event) => event.stopPropagation()}>
-            <button title={t("controls.previous")} aria-label={t("controls.previous")} disabled={library.length < 2} onClick={() => moveTrack(-1, false, false)}>⏮</button>
+            <button title={t("controls.previous")} aria-label={t("controls.previous")} disabled={library.length < 2} onClick={() => moveTrack(-1, false)}>⏮</button>
             <button className="mini-play-toggle" title={playing ? t("controls.pause") : t("controls.play")} aria-label={playing ? t("controls.pause") : t("controls.play")} onClick={() => { void togglePlay(); }}>{playing ? "❚❚" : "▶"}</button>
-            <button title={t("controls.next")} aria-label={t("controls.next")} disabled={library.length < 2} onClick={() => moveTrack(1, false, false)}>⏭</button>
+            <button title={t("controls.next")} aria-label={t("controls.next")} disabled={library.length < 2} onClick={() => moveTrack(1, false)}>⏭</button>
           </span>
         </div>}
       </>}

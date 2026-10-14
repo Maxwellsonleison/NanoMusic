@@ -1,12 +1,13 @@
 import type { ReactNode } from "react";
 
-export type PlayerIconName = "home" | "queue" | "more" | "fullscreen" | "previous" | "next" | "order" | "all" | "single" | "shuffle" | "effects" | "offset" | "volume" | "muted" | "minus" | "plus" | "toTop" | "toBottom" | "locate" | "search" | "close" | "check";
+export type PlayerIconName = "home" | "queue" | "more" | "fullscreen" | "play" | "previous" | "next" | "order" | "all" | "single" | "shuffle" | "effects" | "offset" | "volume" | "muted" | "minus" | "plus" | "toTop" | "toBottom" | "locate" | "search" | "close" | "check";
 
 const paths: Record<PlayerIconName, ReactNode> = {
   home: <><path d="m3 10 9-7 9 7M5 9v11h14V9" /><path d="M9 20v-7h6v7" /></>,
   queue: <><path d="M4 5h16M4 10h16M4 15h7M4 20h7" /><path d="m16 14 5 3-5 3Z" /></>,
   more: <><circle cx="5" cy="12" r="1" /><circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" /></>,
   fullscreen: <path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5" />,
+  play: <path d="m8 5 11 7-11 7Z" />,
   previous: <><path d="M5 5v14m14-14L8 12l11 7Z" /></>,
   next: <><path d="M19 5v14M5 5l11 7-11 7Z" /></>,
   order: <><path d="M4 6h16M4 12h16M4 18h16m-3-3 3 3-3 3" /></>,

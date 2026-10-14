@@ -11,7 +11,7 @@ const root = path.resolve(import.meta.dirname, '..');
 const evidence = path.join(root, 'tests/.windows-regression');
 const library = path.join(evidence, '中文 音乐资料库', '歌曲 与歌词');
 await mkdir(library, { recursive: true });
-const report = { platform: process.platform, buildRef: process.env.BUILD_REF, checks: [], startedAt: new Date().toISOString() };
+const report = { platform: process.platform, buildRef: process.env.BUILD_REF || process.env.GITHUB_SHA, checks: [], startedAt: new Date().toISOString() };
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 async function nativeWindow(action = 'inspect', width = 1280, height = 820) {
   const { stdout } = await promisify(execFile)('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(root, 'scripts/windows-native-window.ps1'), '-Action', action, '-Width', String(width), '-Height', String(height), '-Directory', library], { timeout: 30000 });
@@ -27,7 +27,7 @@ function wav(seconds) {
   return buffer;
 }
 for (let i = 0; i < 80; i++) {
-  const name = `${String(i).padStart(3, '0')} 回归歌曲`;
+  const name = `回归艺术家 ${i % 3} - ${String(i).padStart(3, '0')} 回归歌曲`;
   await writeFile(path.join(library, `${name}.wav`), wav(i === 0 ? 600 : 10));
   await writeFile(path.join(library, `${name}.lrc`), '[00:00.00]Windows 歌词验证\n[00:02.00]中文路径与同步\n[00:04.00]播放继续\n');
 }
@@ -113,6 +113,9 @@ async function check(name, test) {
   await writeFile(path.join(evidence, 'report.json'), `${JSON.stringify(report, null, 2)}\n`);
   console.log(`PASS ${name}`);
 }
+const longAudio = '.track-row[data-track-id$="000 回归歌曲.wav"] .track-main';
+const shortAudio = '.track-row[data-track-id$="001 回归歌曲.wav"] .track-main';
+const fixtureVideo = '.track-row[data-track-id$="999 视频回归.mp4"] .track-main';
 const nav = index => click(`.app-nav .nav-button:nth-child(${index})`);
 const windowVisible = () => invoke('plugin:window|is_visible', { label: 'main' });
 const reveal = () => execute(`document.querySelector('.player-shell').dispatchEvent(new PointerEvent('pointermove', { bubbles: true }));`);
@@ -200,8 +203,118 @@ try {
     await click('.list-float-nav button:first-child');
     await waitFor(`document.querySelector('.browse-content').scrollTop < 2`, 'list top');
   });
-  await click('.track-row .track-main');
-  await waitFor(`document.querySelector('.player-shell.is-player-page')`, 'player opens');
+  await check('Selecting songs and manual next retain the library page', async () => {
+    await click(longAudio);
+    await waitFor(`document.querySelector('.mini-controls button[aria-label="Pause"]')`, 'browse playback starts');
+    const first = await execute(`return document.querySelector('.mini-player strong').textContent;`);
+    assert.equal(await execute(`return Boolean(document.querySelector('.list-page'));`), true);
+    await click('.mini-controls button[aria-label="Next"]');
+    await waitFor(`document.querySelector('.mini-player strong').textContent !== ${JSON.stringify(first)}`, 'manual next changes song');
+    assert.equal(await execute(`return Boolean(document.querySelector('.list-page'));`), true);
+  });
+  await check('Listening totals use real intervals rather than full song lengths', async () => {
+    if (await execute(`return Boolean(document.querySelector('.mini-controls button[aria-label="Pause"]'));`)) {
+      await click('.mini-controls button[aria-label="Pause"]');
+    }
+    // Native database fixtures are confined to this disposable Windows runner.
+    // Multiple real artists and >8 songs make filtering and expansion meaningful.
+    const tracks = (await invoke('list_library')).filter(track => track.mediaKind === 'audio')
+      .sort((a, b) => a.title.localeCompare(b.title)).slice(0, 12);
+    assert.equal(new Set(tracks.map(track => track.artist)).size, 3);
+    const now = Date.now();
+    let seededTime = 0;
+    for (const [index, track] of tracks.entries()) {
+      const startMs = now - (12 - index) * 10000;
+      const duration = (index + 1) * 600;
+      await invoke('record_playback', { path: track.path });
+      await invoke('record_listening_segment', { path: track.path, startMs, endMs: startMs + duration });
+      seededTime += duration;
+    }
+    const range = await execute(`const start=new Date();start.setHours(0,0,0,0);const end=new Date(start);end.setDate(end.getDate()+1);return {startMs:start.getTime(),endMs:end.getTime(),dayBoundaries:[start.getTime(),end.getTime()]};`);
+    const stats = await invoke('get_playback_stats', range);
+    assert.equal(stats.estimatedListeningTimeMs, 0);
+    assert.ok(stats.totalListeningTimeMs >= seededTime);
+    assert.ok(stats.totalListeningTimeMs < seededTime + 120000, 'no full 600-second song is counted on selection');
+    assert.equal(stats.topTracks.length, stats.uniqueTracks);
+    assert.equal(stats.dailyTrend.length, 1);
+    assert.equal(stats.dailyTrend[0].dayKey, range.startMs);
+    assert.equal(stats.dailyTrend[0].plays, stats.totalPlays);
+    assert.equal(stats.dailyTrend[0].listeningTimeMs, stats.totalListeningTimeMs);
+    report.listeningTotals = stats;
+  });
+  await check('Listening review filters, ranks, expands and replays without losing context', async () => {
+    await nav(4); await waitFor(`document.querySelector('.review-day.today')`, 'local listening journal');
+    assert.equal(await execute(`return document.querySelectorAll('.review-day').length;`), 7);
+    await click('.review-day.today');
+    await waitFor(`document.querySelector('.review-day.today[aria-pressed="true"]') && document.querySelectorAll('.review-track-row').length === 8`, 'today songs');
+    const selectedDay = await execute(`return [...document.querySelectorAll('.review-day')].indexOf(document.querySelector('.review-day.selected'));`);
+    await click('.review-timeline .period-toggle button:last-child');
+    await waitFor(`document.querySelector('.review-timeline .period-toggle button:last-child').getAttribute('aria-pressed') === 'true'`, 'play count metric');
+    const counts = await execute(`return [...document.querySelectorAll('.review-row-data > strong')].map(item => Number.parseInt(item.textContent));`);
+    assert.ok(counts.every((n,i) => !i || n <= counts[i-1]), 'songs rank by plays');
+    await click('.review-expand');
+    await waitFor(`document.querySelectorAll('.review-track-row').length >= 12`, 'expanded songs');
+    await click('.review-expand');
+    assert.equal(await execute(`return document.querySelectorAll('.review-track-row').length;`), 8);
+    await click('.review-rank-tabs > div > button:last-child');
+    await waitFor(`document.querySelectorAll('.review-artist-row').length === 3`, 'artist ranking');
+    const artist = await execute(`return document.querySelector('.review-artist-row .review-track-meta > strong').textContent;`);
+    await click('.review-artist-row');
+    await waitFor(`document.querySelectorAll('.review-track-row').length === 4`, 'artist filter narrows songs');
+    const artists = await execute(`return [...document.querySelectorAll('.review-track-meta > small')].map(item => item.textContent);`);
+    assert.ok(artists.every(name => name === artist));
+    await click('.review-replay');
+    await waitFor(`document.querySelector('.mini-controls button[aria-label="Pause"]')`, 'review replay starts');
+    const before = await execute(`return document.querySelector('.mini-player strong').textContent;`);
+    await click('.mini-controls button[aria-label="Next"]');
+    await waitFor(`document.querySelector('.mini-player strong').textContent !== ${JSON.stringify(before)}`, 'review manual next');
+    assert.equal(await execute(`return [...document.querySelectorAll('.review-day')].indexOf(document.querySelector('.review-day.selected'));`), selectedDay);
+    assert.equal(await execute(`return document.querySelector('.review-rankings h2').textContent;`), artist);
+    await click('.mini-controls button[aria-label="Pause"]');
+    await click('.review-rank-tabs > button');
+    await waitFor(`document.querySelectorAll('.review-track-row').length === 8`, 'clear artist filter');
+    await click('.review-day.today');
+    assert.equal(await execute(`return document.querySelectorAll('.review-day.selected').length;`), 0);
+    await screenshot('windows-listening-day-review');
+  });
+  await check('Listening calendar supports historical periods and the minimum window', async () => {
+    await click('.review-period-controls .period-toggle button:last-child');
+    await waitFor(`document.querySelectorAll('.review-day').length >= 28`, 'calendar month');
+    assert.equal(await execute(`return document.querySelectorAll('.review-day.selected').length;`), 0);
+    assert.equal(await execute(`return document.querySelector('.review-date-nav button:last-child').disabled;`), true);
+    await nativeWindow('resize', 960, 640);
+    await sleep(350);
+    const bounds = await execute(`const review=document.querySelector('.listening-review').getBoundingClientRect();const content=document.querySelector('.browse-content');return {left:review.left,right:review.right,width:innerWidth,scroll:document.documentElement.scrollWidth,days:document.querySelectorAll('.review-day').length,contentWidth:content.clientWidth,contentScrollWidth:content.scrollWidth};`);
+    assert.ok(bounds.left >= 208 && bounds.right <= bounds.width);
+    assert.equal(bounds.scroll, bounds.width);
+    assert.equal(bounds.contentScrollWidth, bounds.contentWidth);
+    await screenshot('windows-listening-journal-960');
+    await click('.review-date-nav button:first-child');
+    await waitFor(`!document.querySelector('.review-date-nav button:last-child').disabled && document.querySelector('.review-empty')`, 'empty previous month');
+    await click('.review-date-tools button:first-child');
+    await waitFor(`document.querySelector('.review-date-nav button:last-child').disabled && document.querySelector('.review-day.today')`, 'return to current month');
+    await click('.review-period-controls .period-toggle button:first-child');
+    await waitFor(`document.querySelectorAll('.review-day').length === 7`, 'return to week');
+    await nativeWindow('resize', 1280, 820);
+    await screenshot('windows-listening-journal');
+  });
+  await check('Natural audio continuation keeps settings open', async () => {
+    await nav(2); await waitFor(`document.querySelector('.list-page')`, 'library');
+    const before = '001 回归歌曲';
+    const selected = (await invoke('list_library')).find(track => track.title === before);
+    assert.equal(selected.durationMs, 10000);
+    await click(shortAudio);
+    await waitFor(`document.querySelector('.mini-player strong').textContent === ${JSON.stringify(before)} && document.querySelector('.mini-controls button[aria-label="Pause"]')`, '10-second audio starts');
+    await nav(5); await waitFor(`document.querySelector('.settings-page')`, 'settings before natural end');
+    await waitFor(`document.querySelector('.mini-player strong').textContent !== ${JSON.stringify(before)}`, '10-second audio advances naturally', 20000);
+    assert.equal(await execute(`return Boolean(document.querySelector('.settings-page'));`), true);
+    report.naturalNext = { from: before, to: await execute(`return document.querySelector('.mini-player strong').textContent;`), durationMs: selected.durationMs, settingsRetained: true };
+    await screenshot('windows-settings-natural-next');
+  });
+  await nav(2); await waitFor(`document.querySelector('.list-page')`, 'library before explicit player opening');
+  await click(longAudio);
+  await click('.mini-player');
+  await waitFor(`document.querySelector('.player-shell.is-player-page')`, 'explicit player opening');
   await check('Native WAV playback advances and exposes loaded lyrics', async () => {
     await waitFor(`Number(document.querySelector('.progress-wrap')?.getAttribute('aria-valuemax')) === 600`, 'audio metadata');
     await waitFor(`Number(document.querySelector('.progress-wrap')?.getAttribute('aria-valuenow')) > 1`, 'audio progress');
@@ -318,7 +431,8 @@ try {
   await check('Video playback retains controls and hides music-only effects', async () => {
     await click('.top-actions button[aria-label="Home"]');
     await waitFor(`document.querySelector('.app-nav')`, 'home'); await sleep(300); await nav(2);
-    await click('.track-row:last-child .track-main');
+    await click(fixtureVideo);
+    await click('.mini-player');
     await waitFor(`document.querySelector('.video-player:not(.is-hidden)')?.readyState >= 2`, 'native WebView2 video');
     assert.equal(await execute(`return Boolean(document.querySelector('.effect-control, .lyric-offset-control'));`), false);
     assert.equal(await execute(`return document.querySelector('.video-player').error?.message ?? null;`), null);

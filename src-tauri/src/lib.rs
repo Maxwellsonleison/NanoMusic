@@ -1,3 +1,4 @@
+mod playback_stats;
 #[cfg(target_os = "macos")]
 mod macos_media;
 #[cfg(target_os = "macos")]
@@ -91,6 +92,7 @@ pub fn run() {
             library::enrich_artist_image,
             library::set_favorite,
             library::record_playback,
+            library::record_listening_segment,
             library::get_playback_stats,
             library::list_playlists,
             library::create_playlist,
