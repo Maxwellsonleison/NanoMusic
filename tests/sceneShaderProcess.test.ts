@@ -5,13 +5,20 @@ import test from "node:test";
 
 import { evaluateWpePreprocessorCondition, harvestWpeCombos, processWpeShader, reconcileWpeVaryingAbi, resolveWpeComboRequirements, rewriteWpeAudioBarShapeUv, stripGlslComments, WPE_ENGINE_HEADERS, wpeActiveCodeReferencesIdentifier, wpeSamplerBindings } from "../src/lib/scene/sceneShaderProcess.ts";
 
-const FIXTURES_ROOT = path.resolve("tests/.scene-fixtures");
-const FIXTURE_INDEX = JSON.parse(fs.readFileSync(path.join(FIXTURES_ROOT, "index.json"), "utf8")) as {
+const FIXTURES_ROOT = path.resolve(process.env.NANOMUSIC_SCENE_FIXTURES ?? "tests/.scene-fixtures");
+const HAS_FIXTURES = fs.existsSync(path.join(FIXTURES_ROOT, "index.json"));
+const FIXTURE_INDEX = (HAS_FIXTURES ? JSON.parse(fs.readFileSync(path.join(FIXTURES_ROOT, "index.json"), "utf8")) : { fixtures: [] }) as {
   fixtures: Array<{ id: string; rootDir: string }>;
 };
 
+// Licensed local corpus is optional on a clean checkout; synthetic tests still run.
+function fixtureTest(name: string, body: () => void) {
+  return test(name, { skip: HAS_FIXTURES ? false : "Requires the local tests/.scene-fixtures corpus" }, body);
+}
+
 function collectFixtureShaders(): { fixture: string; relative: string; absolute: string; stage: "vertex" | "fragment" }[] {
   const results: { fixture: string; relative: string; absolute: string; stage: "vertex" | "fragment" }[] = [];
+  if (!HAS_FIXTURES) return results;
   for (const fixture of fs.readdirSync(FIXTURES_ROOT).filter((entry) => entry.startsWith("fixture-"))) {
     const shaderRoot = path.join(FIXTURES_ROOT, fixture, "shaders");
     if (!fs.existsSync(shaderRoot)) continue;
@@ -133,7 +140,7 @@ test("runtime const and reserved local identifiers lower without reserved rename
   assert.doesNotMatch(p, /\b\w*__\w*\b/);
 });
 
-test("fixture inventory covers all nine packages", () => {
+fixtureTest("fixture inventory covers all nine packages", () => {
   assert.equal(fixtureShaders.length, 178, `expected 178 fixture shaders, found ${fixtureShaders.length}`);
   assert.equal(new Set(fixtureShaders.map((shader) => shader.fixture)).size, 9);
 });
@@ -173,7 +180,7 @@ test("uses Wallpaper Engine's 2pi M_PI_2 compatibility constant", () => {
   assert.doesNotMatch(processed.source, /#define M_PI_2 1\.570796/);
 });
 
-test("every fixture shader converts to GLSL 300 es without leftover desktop syntax", () => {
+fixtureTest("every fixture shader converts to GLSL 300 es without leftover desktop syntax", () => {
   const failures: string[] = [];
   for (const shader of fixtureShaders) {
     const processed = processWpeShader(fs.readFileSync(shader.absolute, "utf8"), { stage: shader.stage });
@@ -191,7 +198,7 @@ test("every fixture shader converts to GLSL 300 es without leftover desktop synt
   assert.deepEqual(failures, []);
 });
 
-test("every fixture shader resolves all called functions after conversion", () => {
+fixtureTest("every fixture shader resolves all called functions after conversion", () => {
   const failures: string[] = [];
   for (const shader of fixtureShaders) {
     const processed = processWpeShader(fs.readFileSync(shader.absolute, "utf8"), { stage: shader.stage });
@@ -207,7 +214,7 @@ function readFixtureShader(sceneId: string, relative: string) {
   return fs.readFileSync(path.join(root, "shaders", relative), "utf8");
 }
 
-test("waterwaves: sampler combo MASK defaults to 0 and uniform ABI binds material properties", () => {
+fixtureTest("waterwaves: sampler combo MASK defaults to 0 and uniform ABI binds material properties", () => {
   const processed = processWpeShader(readFixtureShader("2645592994", "effects/waterwaves.frag"), { stage: "fragment" });
   assert.equal(processed.defines.MASK, 0);
   const speed = processed.uniforms.find((uniform) => uniform.name === "g_Speed");
@@ -231,7 +238,7 @@ vec4 masked = texture(g_Texture1, vec2(0.5));
   assert.equal(wpeActiveCodeReferencesIdentifier(enabled, "g_Texture1"), true);
 });
 
-test("localcontrast gaussian: combo defaults injected and varying arrays survive", () => {
+fixtureTest("localcontrast gaussian: combo defaults injected and varying arrays survive", () => {
   const processed = processWpeShader(readFixtureShader("3351179520", "effects/localcontrast_gaussian.vert"), { stage: "vertex" });
   assert.equal(processed.defines.KERNEL, 0);
   assert.equal(processed.defines.VERTICAL, 0);
@@ -240,7 +247,7 @@ test("localcontrast gaussian: combo defaults injected and varying arrays survive
   assert.deepEqual(kernel?.options, { "13x13": 0, "7x7": 1, "3x3": 2 });
 });
 
-test("strict WebGL2 rewrite removes legacy reserved identifiers and coercions", () => {
+fixtureTest("strict WebGL2 rewrite removes legacy reserved identifiers and coercions", () => {
   const localContrast = processWpeShader(readFixtureShader("3351179520", "effects/localcontrast_downsample4.frag"), { stage: "fragment" });
   assert.match(localContrast.source, /vec4 wpe_sample =/);
   assert.doesNotMatch(localContrast.source, /\bvec4 sample\b/);
@@ -261,7 +268,7 @@ test("strict WebGL2 rewrite removes legacy reserved identifiers and coercions", 
   assert.match(audioBars.source, /#define M_PI /);
 });
 
-test("Simple Audio Bars evaluates generated shapes in WPE's top-left UV domain", () => {
+fixtureTest("Simple Audio Bars evaluates generated shapes in WPE's top-left UV domain", () => {
   const authored = readFixtureShader("3351179520", "workshop/2084198056/effects/Simple_Audio_Bars.frag");
   const rewritten = rewriteWpeAudioBarShapeUv(authored);
   assert.match(rewritten, /vec2 shapeCoord = vec2\(v_TexCoord\.x, 1\.0 - v_TexCoord\.y\);/);
@@ -271,7 +278,7 @@ test("Simple Audio Bars evaluates generated shapes in WPE's top-left UV domain",
   assert.equal(rewriteWpeAudioBarShapeUv("vec2 shapeCoord = v_TexCoord;"), "vec2 shapeCoord = v_TexCoord;", "partial name matches are not enough to opt in");
 });
 
-test("material combos override [COMBO] metadata defaults", () => {
+fixtureTest("material combos override [COMBO] metadata defaults", () => {
   const source = readFixtureShader("3351179520", "effects/localcontrast_gaussian.vert");
   const processed = processWpeShader(source, { stage: "vertex", combos: { KERNEL: 2, VERTICAL: 1 } });
   assert.equal(processed.defines.KERNEL, 2);
@@ -279,7 +286,7 @@ test("material combos override [COMBO] metadata defaults", () => {
   assert.match(processed.source, /#define KERNEL 2\n/);
 });
 
-test("procedural noise retains exact sampler require conditions for runtime ABI gating", () => {
+fixtureTest("procedural noise retains exact sampler require conditions for runtime ABI gating", () => {
   const processed = processWpeShader(
     readFixtureShader("3351179520", "workshop/2924967132/effects/procedural_noise.frag"),
     { stage: "fragment", combos: { AB_TYPECOLOR: 3, LAYERED: 1, PERSPSWITCH: 1, WORLEYMIX: 1, WRITEALPHA: 1 } },
@@ -290,7 +297,7 @@ test("procedural noise retains exact sampler require conditions for runtime ABI 
   assert.doesNotMatch(processed.source, /\.(?:float|int)\(/, "vector swizzles remain GLSL swizzles after coercion lowering");
 });
 
-test("multi-stage-wave accepts the six-stage 335 permutation with an optional mask sampler", () => {
+fixtureTest("multi-stage-wave accepts the six-stage 335 permutation with an optional mask sampler", () => {
   const combos = { NODE_COUNT: 6, GLOBAL_ROTATION: 1, GLOBAL_STRENGTH: 1, FEATHER: 0, TIMEOFFSET: 0, MASK: 1 };
   const processed = processWpeShader(
     readFixtureShader("3351179520", "workshop/3344883766/effects/multistage_wave.frag"),
@@ -318,7 +325,7 @@ test("multi-stage-wave accepts the six-stage 335 permutation with an optional ma
   assert.doesNotMatch(elevenStage.source, /vec2 v_Direction(?:[6-9]|10) = v_Direction/);
 });
 
-test("lens flare: engine includes expand once and HLSL float suffixes are stripped", () => {
+fixtureTest("lens flare: engine includes expand once and HLSL float suffixes are stripped", () => {
   const processed = processWpeShader(
     readFixtureShader("3610728777", "workshop/2487531853/effects/lens_flare_sun.frag"),
     { stage: "fragment" },
@@ -329,7 +336,7 @@ test("lens flare: engine includes expand once and HLSL float suffixes are stripp
   assert.match(processed.source, /#define M_PI_F 3\.14159265358979323846\n/);
 });
 
-test("refract: DecompressNormal resolves through common_fragment.h", () => {
+fixtureTest("refract: DecompressNormal resolves through common_fragment.h", () => {
   const processed = processWpeShader(readFixtureShader("3351179520", "effects/refract.frag"), { stage: "fragment" });
   assert.deepEqual(unresolvedCalls(processed.source), []);
   assert.match(processed.source, /vec3 DecompressNormal\(vec4 compressed\)/);
@@ -582,7 +589,7 @@ void main() {
   assert.match(processed.source, /float cosAngle = cos\(radians\(u_hueShift\)\);/);
 });
 
-test("witnessed Workshop chromatic and iris shaders use explicit WebGL coordinate widths", () => {
+fixtureTest("witnessed Workshop chromatic and iris shaders use explicit WebGL coordinate widths", () => {
   const chromatic = processWpeShader(
     readFixtureShader("2645592994", "workshop/2423877731/effects/chromatic_aberration.frag"),
     { stage: "fragment" },
@@ -658,7 +665,7 @@ void main() {
   assert.match(processed.source, /for \(int i = int\(floor\(u_MinFreqRange\)\); i < int\(floor\(u_MaxFreqRange\)\); i\+\+\)/);
 });
 
-test("fixture shader coercions cover sampled-vector math and integer combo scales", () => {
+fixtureTest("fixture shader coercions cover sampled-vector math and integer combo scales", () => {
   const ripple = processWpeShader(readFixtureShader("3761159935", "effects/waterripple.frag"), { stage: "fragment" });
   assert.match(ripple.source, /texSample2D\(g_Texture2, rippleCoords\.xy\)\.xyz \* 2\.0 - 1\.0/);
   assert.match(ripple.source, /texSample2D\(g_Texture2, rippleCoords\.zw\)\.xyz \* 2\.0 - 1\.0/);
@@ -738,7 +745,7 @@ test("varying ABI reconciliation evaluates active combo branches and narrows pre
   assert.equal(producerNarrowed.mismatches[0]?.resolution, "vertex-narrowed");
 });
 
-test("uniforms inside simple combo guards retain their active permutation", () => {
+fixtureTest("uniforms inside simple combo guards retain their active permutation", () => {
   const godRays = processWpeShader(readFixtureShader("3761159935", "effects/godrays_combine.frag"), { stage: "fragment" });
   assert.equal(godRays.defines.COPYBG, 0);
   assert.deepEqual(godRays.uniforms.find((uniform) => uniform.name === "g_Texture2")?.requires, { COPYBG: 1 });

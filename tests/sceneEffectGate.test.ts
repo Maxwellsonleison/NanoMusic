@@ -7,12 +7,18 @@ import { parseSceneIr } from "../src/lib/scene/sceneIr.ts";
 import { compileRenderGraph } from "../src/lib/scene/sceneRenderGraph.ts";
 import type { SceneManifest } from "../src/lib/visualLibrary.ts";
 
-const FIXTURES_ROOT = path.resolve("tests/.scene-fixtures");
-const FIXTURE_INDEX = JSON.parse(fs.readFileSync(path.join(FIXTURES_ROOT, "index.json"), "utf8")) as {
+const FIXTURES_ROOT = path.resolve(process.env.NANOMUSIC_SCENE_FIXTURES ?? "tests/.scene-fixtures");
+const HAS_FIXTURES = fs.existsSync(path.join(FIXTURES_ROOT, "index.json"));
+const FIXTURE_INDEX = (HAS_FIXTURES ? JSON.parse(fs.readFileSync(path.join(FIXTURES_ROOT, "index.json"), "utf8")) : { fixtures: [] }) as {
   fixtures: Array<{ id: string; rootDir: string }>;
 };
-const FIXTURE_ROOT = FIXTURE_INDEX.fixtures.find((fixture) => fixture.id === "3351179520")?.rootDir;
-if (!FIXTURE_ROOT) throw new Error("3351179520 conformance fixture is missing");
+
+// Licensed local corpus is optional on a clean checkout; synthetic tests still run.
+function fixtureTest(name: string, body: () => void) {
+  return test(name, { skip: HAS_FIXTURES ? false : "Requires the local tests/.scene-fixtures corpus" }, body);
+}
+const FIXTURE_ROOT = FIXTURE_INDEX.fixtures.find((fixture) => fixture.id === "3351179520")?.rootDir ?? "";
+if (HAS_FIXTURES && !FIXTURE_ROOT) throw new Error("3351179520 conformance fixture is missing");
 
 function loadFixtureGraph() {
   const manifest = JSON.parse(fs.readFileSync(path.join(FIXTURE_ROOT, "scene-manifest.json"), "utf8")) as SceneManifest;
@@ -37,7 +43,7 @@ function loadFixtureGraph() {
   return compileRenderGraph(ir, manifest);
 }
 
-test("user-gated localcontrast keeps its complete four-pass FBO topology in the graph", () => {
+fixtureTest("user-gated localcontrast keeps its complete four-pass FBO topology in the graph", () => {
   const graph = loadFixtureGraph();
   const chain = graph.passes.filter((pass) => /^pass:680:effect:1:\d+:/.test(pass.id));
   assert.equal(chain.length, 4, "downsample, gaussian x, gaussian y, combine");
@@ -66,7 +72,7 @@ test("user-gated localcontrast keeps its complete four-pass FBO topology in the 
   assert.equal(buffer1v2?.allocation?.pingPongWith, "node:680:effect:1:target:_rt_QuarterCompoBuffer1:v1");
 });
 
-test("user-gated lut chain ends in a select pass that bypasses to the effect input", () => {
+fixtureTest("user-gated lut chain ends in a select pass that bypasses to the effect input", () => {
   const graph = loadFixtureGraph();
   const lutSelect = graph.passes.find((pass) => pass.id === "pass:680:effect:0:select");
   assert.equal(lutSelect?.kind, "copy");

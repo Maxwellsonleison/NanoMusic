@@ -1,6 +1,7 @@
 // Drives the release application through tauri-driver and the real Windows WebView2.
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
+import { spawn, execFile } from 'node:child_process';
+import { promisify } from 'node:util';
 import { mkdir, writeFile, copyFile } from 'node:fs/promises';
 import path from 'node:path';
 
@@ -11,6 +12,10 @@ const library = path.join(evidence, '中文 音乐资料库', '歌曲 与歌词'
 await mkdir(library, { recursive: true });
 const report = { platform: process.platform, checks: [], startedAt: new Date().toISOString() };
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+async function nativeWindow(action = 'inspect', width = 1280, height = 820) {
+  const { stdout } = await promisify(execFile)('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(root, 'scripts/windows-native-window.ps1'), '-Action', action, '-Width', String(width), '-Height', String(height)]);
+  return JSON.parse(stdout.trim());
+}
 function wav(seconds) {
   const rate = 16000, bytes = seconds * rate * 2, buffer = Buffer.alloc(44 + bytes);
   buffer.write('RIFF'); buffer.writeUInt32LE(36 + bytes, 4); buffer.write('WAVEfmt ', 8);
@@ -143,7 +148,7 @@ try {
   });
   await check('Player buttons preserve top and right margins at both window sizes', async () => {
     for (const [width, height] of [[1280, 820], [960, 640]]) {
-      await command('POST', '/window/rect', { width, height }); await sleep(400); await reveal();
+      await nativeWindow('resize', width, height); await sleep(400); await reveal();
       const metrics = await execute(`const buttons = [...document.querySelectorAll('.top-actions .icon-only')].map(el => { const r = el.getBoundingClientRect(); return { w: r.width, h: r.height, top: r.top, right: r.right }; }); const chrome = document.querySelector('.window-chrome').getBoundingClientRect(); return { buttons, chromeLeft: chrome.left, width: innerWidth, scroll: document.querySelector('.player-shell').scrollTop };`);
       assert.equal(metrics.buttons.length, 4);
       for (const button of metrics.buttons) { assert.equal(button.w, 34); assert.equal(button.h, 34); assert.ok(Math.abs(button.top - 12) <= 2); }
@@ -188,7 +193,7 @@ try {
     }
   });
   await check('H264 thumbnail decoding respects the two-player budget and releases sources', async () => {
-    await command('POST', '/window/rect', { width: 1280, height: 820 });
+    await nativeWindow('resize', 1280, 820);
     await openPicker();
     await execute(`document.querySelector('.effect-picker-scroll').scrollTop = 0;`);
     await waitFor(`(() => { const active = [...document.querySelectorAll('.effect-built-in-preview[src]')]; return active.length > 0 && active.every(v => !v.paused && v.currentTime > .2 && v.readyState >= 2); })()`, 'real H264 frames decode');
@@ -225,12 +230,12 @@ try {
     assert.equal(await invoke('plugin:window|is_maximized', { label: 'main' }), false);
   });
   await check('Dragging the empty player header moves the native window', async () => {
-    const before = await command('GET', '/window/rect');
+    const before = await nativeWindow();
     await command('POST', '/actions', { actions: [{ type: 'pointer', id: 'mouse', parameters: { pointerType: 'mouse' }, actions: [
       { type: 'pointerMove', duration: 0, x: 450, y: 15, origin: 'viewport' }, { type: 'pointerDown', button: 0 },
       { type: 'pause', duration: 150 }, { type: 'pointerMove', duration: 500, x: 490, y: 45, origin: 'viewport' }, { type: 'pointerUp', button: 0 },
     ] }] });
-    const after = await command('GET', '/window/rect');
+    const after = await nativeWindow();
     report.drag = { before, after };
     assert.ok(Math.abs(before.x - after.x) + Math.abs(before.y - after.y) > 5);
   });
@@ -255,8 +260,7 @@ try {
   await check('Minimize and close buttons hide the native window without terminating the app', async () => {
     for (const selector of ['.window-control:first-child', '.window-control.close']) {
       await click(selector); await sleep(300); assert.equal(await windowVisible(), false);
-      await invoke('plugin:window|show', { label: 'main' });
-      await invoke('plugin:window|set_focus', { label: 'main' });
+      await nativeWindow('show');
       assert.equal(await windowVisible(), true);
     }
   });
