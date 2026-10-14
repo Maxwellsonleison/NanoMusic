@@ -13,6 +13,7 @@ public class NanoWindow {
   [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindow(string cls, string title);
   // PowerShell coerces $null to an empty string for string parameters.
   public static IntPtr NamedWindow(string title) { return FindWindow(null, title); }
+  public static IntPtr TrayWindow() { return FindWindow("tray_icon_app", null); }
   [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr window, out RECT rect);
   [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr window);
   [DllImport("user32.dll")] public static extern bool IsZoomed(IntPtr window);
@@ -21,6 +22,7 @@ public class NanoWindow {
   [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr window);
   [DllImport("user32.dll")] public static extern IntPtr GetDlgItem(IntPtr window, int id);
   [DllImport("user32.dll")] public static extern IntPtr SendMessage(IntPtr window, uint message, IntPtr wParam, IntPtr lParam);
+  [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr window, uint message, IntPtr wParam, IntPtr lParam);
   [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
   [DllImport("user32.dll")] public static extern void mouse_event(uint flags, uint x, uint y, uint data, UIntPtr extra);
 }
@@ -67,9 +69,11 @@ if ($Action -eq 'resize') {
   if (-not [NanoWindow]::SetWindowPos($window, [IntPtr]::Zero, 0, 0, $Width, $Height, 16390)) { throw 'Native resize failed' }
 }
 if ($Action -eq 'show') {
-  [void][NanoWindow]::ShowWindowAsync($window, 9)
-  [void][NanoWindow]::ShowWindowAsync($window, 5)
-  [void][NanoWindow]::SetForegroundWindow($window)
+  # tray-icon 0.24.1: the native WM_USER_TRAYICON / WM_LBUTTONUP callback.
+  # Use the application's restore path so Tao's VISIBLE flag is updated too.
+  $tray = [NanoWindow]::TrayWindow()
+  if ($tray -eq [IntPtr]::Zero) { throw 'Native NanoMusic tray callback window was not found' }
+  if (-not [NanoWindow]::PostMessage($tray, 6002, [IntPtr]::Zero, [IntPtr]::new(514))) { throw 'Native tray restore notification failed' }
 }
 Start-Sleep -Milliseconds 150
 $rect = New-Object NanoWindow+RECT
