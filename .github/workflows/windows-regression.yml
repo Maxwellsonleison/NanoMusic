@@ -65,7 +65,11 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: windows-regression-${{ github.sha }}
-          path: tests/.windows-regression/
+          path: |
+            tests/.windows-regression/*.json
+            tests/.windows-regression/*.png
+            tests/.windows-regression/*.log
+          include-hidden-files: true
           if-no-files-found: ignore
           retention-days: 14
       - name: Preserve tested Windows binary
