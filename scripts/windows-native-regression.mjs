@@ -1,0 +1,280 @@
+// Drives the release application through tauri-driver and the real Windows WebView2.
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { mkdir, writeFile, copyFile } from 'node:fs/promises';
+import path from 'node:path';
+
+if (process.platform !== 'win32') throw Error('This regression must run on Windows with tauri-driver and msedgedriver installed.');
+const root = path.resolve(import.meta.dirname, '..');
+const evidence = path.join(root, 'tests/.windows-regression');
+const library = path.join(evidence, '中文 音乐资料库', '歌曲 与歌词');
+await mkdir(library, { recursive: true });
+const report = { platform: process.platform, checks: [], startedAt: new Date().toISOString() };
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+function wav(seconds) {
+  const rate = 16000, bytes = seconds * rate * 2, buffer = Buffer.alloc(44 + bytes);
+  buffer.write('RIFF'); buffer.writeUInt32LE(36 + bytes, 4); buffer.write('WAVEfmt ', 8);
+  buffer.writeUInt32LE(16, 16); buffer.writeUInt16LE(1, 20); buffer.writeUInt16LE(1, 22);
+  buffer.writeUInt32LE(rate, 24); buffer.writeUInt32LE(rate * 2, 28); buffer.writeUInt16LE(2, 32);
+  buffer.writeUInt16LE(16, 34); buffer.write('data', 36); buffer.writeUInt32LE(bytes, 40);
+  for (let i = 0; i < bytes / 2; i++) buffer.writeInt16LE(Math.round(Math.sin(i * Math.PI * 2 * 220 / rate) * 1000), 44 + i * 2);
+  return buffer;
+}
+for (let i = 0; i < 80; i++) {
+  const name = `${String(i).padStart(3, '0')} 回归歌曲`;
+  await writeFile(path.join(library, `${name}.wav`), wav(i === 0 ? 600 : 10));
+  await writeFile(path.join(library, `${name}.lrc`), '[00:00.00]Windows 歌词验证\n[00:02.00]中文路径与同步\n[00:04.00]播放继续\n');
+}
+await copyFile(path.join(root, 'src/assets/rainwindow.mp4'), path.join(library, '999 视频回归.mp4'));
+
+const driver = spawn('tauri-driver', ['--native-driver', path.join(root, 'msedgedriver.exe')], { cwd: root, stdio: ['ignore', 'pipe', 'pipe'] });
+let driverLog = '';
+for (const stream of [driver.stdout, driver.stderr]) stream.on('data', chunk => { driverLog += chunk; });
+driver.on('error', error => { driverLog += String(error); });
+let session;
+async function request(method, route, body) {
+  const response = await fetch(`http://127.0.0.1:4444${route}`, {
+    method, headers: { 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body), signal: AbortSignal.timeout(45000),
+  });
+  const data = await response.json();
+  if (!response.ok || data.value?.error) throw Error(`${route}: ${JSON.stringify(data.value)}`);
+  return data.value;
+}
+const command = (method, route, body) => request(method, `/session/${session}${route}`, body);
+const execute = (script, args = []) => command('POST', '/execute/sync', { script, args });
+const asyncExecute = (script, args = []) => command('POST', '/execute/async', { script, args });
+async function invoke(name, args = {}) {
+  const result = await asyncExecute(`const done = arguments[arguments.length - 1]; window.__TAURI_INTERNALS__.invoke(arguments[0], arguments[1]).then(value => done({ value }), error => done({ error: String(error) }));`, [name, args]);
+  if (result.error) throw Error(`${name}: ${result.error}`);
+  return result.value;
+}
+async function waitFor(script, message, timeout = 20000) {
+  const deadline = Date.now() + timeout;
+  while (Date.now() < deadline) {
+    if (await execute(`return Boolean(${script});`)) return;
+    await sleep(200);
+  }
+  throw Error(`Timed out: ${message}`);
+}
+async function click(selector) {
+  const element = await command('POST', '/element', { using: 'css selector', value: selector });
+  await command('POST', `/element/${element['element-6066-11e4-a52e-4f735466cecf']}/click`, {});
+}
+async function keys(selector, text) {
+  const element = await command('POST', '/element', { using: 'css selector', value: selector });
+  await command('POST', `/element/${element['element-6066-11e4-a52e-4f735466cecf']}/value`, { text });
+}
+async function screenshot(name) {
+  const png = await command('GET', '/screenshot');
+  await writeFile(path.join(evidence, `${name}.png`), Buffer.from(png, 'base64'));
+}
+async function check(name, test) {
+  await test(); report.checks.push({ name, passed: true }); console.log(`PASS ${name}`);
+}
+const nav = index => click(`.app-nav .nav-button:nth-child(${index})`);
+const windowVisible = () => invoke('plugin:window|is_visible', { label: 'main' });
+const reveal = () => execute(`document.querySelector('.player-shell').dispatchEvent(new PointerEvent('pointermove', { bubbles: true }));`);
+async function openPicker() {
+  await reveal(); await click('.effect-control');
+  await waitFor(`document.querySelector('.effect-picker:not(.is-closing)')`, 'effect picker opens');
+  await sleep(450);
+}
+async function previewMetrics() {
+  return execute(`return [...document.querySelectorAll('.effect-built-in-preview')].map(video => ({ src: video.getAttribute('src'), playing: !video.paused, time: video.currentTime, ready: video.readyState, muted: video.muted, width: video.videoWidth, height: video.videoHeight }));`);
+}
+
+try {
+  for (let attempt = 0; ; attempt++) {
+    try { await request('GET', '/status'); break; }
+    catch (error) { if (attempt >= 60) throw error; await sleep(500); }
+  }
+  const created = await request('POST', '/session', { capabilities: { alwaysMatch: { 'tauri:options': { application: path.join(root, 'src-tauri/target/release/nanomusic.exe') } } } });
+  session = created.sessionId;
+  await command('POST', '/timeouts', { script: 30000, implicit: 5000, pageLoad: 30000 });
+  await waitFor(`document.querySelector('.player-shell.is-windows')`, 'real Windows platform loads');
+  report.desktop = await invoke('desktop_platform');
+  assert.equal(report.desktop.platform, 'windows');
+  assert.equal(report.desktop.isWindows, true);
+
+  await check('Chinese paths, native media scan and sidecar lyrics', async () => {
+    const tracks = await invoke('scan_media_directory', { directory: library });
+    assert.equal(tracks.length, 81);
+    const first = tracks.find(track => track.path.endsWith('000 回归歌曲.wav'));
+    assert.ok(first); assert.equal(first.durationMs, 600000);
+    assert.match(await invoke('load_track_lyrics', { path: first.path }), /Windows 歌词验证/);
+  });
+  const seeded = await asyncExecute(`
+    const done = arguments[arguments.length - 1];
+    const open = indexedDB.open('nanomusic', 1);
+    open.onsuccess = () => {
+      const db = open.result, tx = db.transaction('preferences', 'readwrite'), store = tx.objectStore('preferences');
+      for (const [key, value] of Object.entries({ language: 'en', hideDelay: null, artistImageOnline: false, volume: .1, visualMode: 'spatial', theme: 'spatial' })) store.put(value, key);
+      tx.oncomplete = () => { db.close(); done(true); }; tx.onerror = () => done(false);
+    }; open.onerror = () => done(false);
+  `);
+  assert.equal(seeded, true);
+  await command('POST', '/refresh', {});
+  await waitFor(`document.querySelector('.app-nav')?.textContent.includes('Settings')`, 'preferences and library reload');
+  await execute(`window.__regressionErrors = []; window.addEventListener('error', event => window.__regressionErrors.push(event.message)); window.addEventListener('unhandledrejection', event => window.__regressionErrors.push(String(event.reason)));`);
+
+  await check('Home settings remains in the main right-hand content area', async () => {
+    await nav(5); await waitFor(`document.querySelector('.settings-page')`, 'settings page');
+    assert.equal(await execute(`return Boolean(document.querySelector('.mac-settings-window, .mac-performance-settings'));`), false);
+    assert.equal((await command('GET', '/window/handles')).length, 1);
+    const bounds = await execute(`const nav = document.querySelector('.app-nav').getBoundingClientRect(), page = document.querySelector('.settings-page').getBoundingClientRect(); return { left: page.left, navRight: nav.right };`);
+    assert.ok(bounds.left >= bounds.navRight);
+  });
+  await nav(2); await waitFor(`document.querySelectorAll('.track-row').length === 81`, 'library has all imported tracks');
+  await check('List navigation uses compact controls and scrolls both ways', async () => {
+    await waitFor(`document.querySelector('.list-float-nav')`, 'floating list controls');
+    const size = await execute(`const rect = document.querySelector('.list-float-nav button').getBoundingClientRect(); return [rect.width, rect.height];`);
+    assert.deepEqual(size, [28, 28]);
+    await click('.list-float-nav button:last-child');
+    await waitFor(`document.querySelector('.browse-content').scrollTop > 500`, 'list bottom');
+    await click('.list-float-nav button:first-child');
+    await waitFor(`document.querySelector('.browse-content').scrollTop < 2`, 'list top');
+  });
+  await click('.track-row:first-child .track-main');
+  await waitFor(`document.querySelector('.player-shell.is-player-page')`, 'player opens');
+  await check('Native WAV playback advances and exposes loaded lyrics', async () => {
+    await waitFor(`Number(document.querySelector('.progress-wrap').getAttribute('aria-valuemax')) === 600`, 'audio metadata');
+    await waitFor(`Number(document.querySelector('.progress-wrap').getAttribute('aria-valuenow')) > 1`, 'audio progress');
+    assert.equal(await execute(`return document.querySelector('.play-button').getAttribute('aria-label');`), 'Pause');
+  });
+  await check('Player buttons preserve top and right margins at both window sizes', async () => {
+    for (const [width, height] of [[1280, 820], [960, 640]]) {
+      await command('POST', '/window/rect', { width, height }); await sleep(400); await reveal();
+      const metrics = await execute(`const buttons = [...document.querySelectorAll('.top-actions .icon-only')].map(el => { const r = el.getBoundingClientRect(); return { w: r.width, h: r.height, top: r.top, right: r.right }; }); const chrome = document.querySelector('.window-chrome').getBoundingClientRect(); return { buttons, chromeLeft: chrome.left, width: innerWidth, scroll: document.querySelector('.player-shell').scrollTop };`);
+      assert.equal(metrics.buttons.length, 4);
+      for (const button of metrics.buttons) { assert.equal(button.w, 34); assert.equal(button.h, 34); assert.ok(Math.abs(button.top - 12) <= 2); }
+      assert.ok(metrics.buttons.at(-1).right < metrics.chromeLeft);
+      assert.ok(Math.abs(metrics.width - metrics.buttons.at(-1).right - 158) <= 2);
+      assert.equal(metrics.scroll, 0);
+    }
+  });
+  await check('Volume and lyric offset popovers work without persistent bars', async () => {
+    assert.equal(await execute(`return Boolean(document.querySelector('.volume-control input'));`), false);
+    await click('.volume-control > button');
+    await waitFor(`document.querySelector('#volume-popover input')`, 'volume slider opens');
+    await keys('#volume-popover input', '\uE014');
+    await keys('#volume-popover input', '\uE00C');
+    await waitFor(`!document.querySelector('#volume-popover')`, 'volume closes on Escape');
+    await click('.lyric-offset-control > button');
+    await click('#lyric-offset-popover button:last-child');
+    assert.equal(await execute(`return document.querySelector('#lyric-offset-popover output').textContent;`), '+0.5s');
+    await click('#lyric-offset-popover button:first-child');
+    assert.equal(await execute(`return document.querySelector('#lyric-offset-popover output').textContent;`), '0.0s');
+    const style = await execute(`const s = getComputedStyle(document.querySelector('#lyric-offset-popover button')); return { border: s.borderTopWidth, background: s.backgroundColor };`);
+    assert.deepEqual(style, { border: '0px', background: 'rgba(0, 0, 0, 0)' });
+    await keys('.lyric-offset-control > button', '\uE00C');
+  });
+  await check('Loop icon cycles through every mode', async () => {
+    const labels = new Set();
+    for (let i = 0; i < 4; i++) { labels.add(await execute(`return document.querySelector('.loop-control').title;`)); await click('.loop-control'); }
+    assert.equal(labels.size, 4);
+  });
+  await check('All eight real built-in effects select, close and restore highlight', async () => {
+    for (const id of ['spatial', 'ocean', 'wave', 'particles', 'spectrum', 'tunnel', 'earth', 'rain']) {
+      await openPicker();
+      const selector = `.effect-choice:has([data-built-in-effect="${id}"])`;
+      await execute(`document.querySelector(arguments[0]).scrollIntoView({ block: 'center' });`, [selector]);
+      await sleep(150); await click(selector);
+      await waitFor(`!document.querySelector('.effect-picker')`, `${id} auto-close`);
+      await sleep(700);
+      await openPicker();
+      const selected = await execute(`const el = document.querySelector('.effect-choice[aria-pressed="true"]'); const r = el.getBoundingClientRect(), parent = document.querySelector('.effect-picker-scroll').getBoundingClientRect(); return { id: el.querySelector('[data-built-in-effect]').dataset.builtInEffect, focused: document.activeElement === el, visible: r.top >= parent.top && r.bottom <= parent.bottom, shadow: getComputedStyle(el.querySelector('.effect-thumbnail')).boxShadow };`);
+      assert.equal(selected.id, id); assert.equal(selected.focused, true); assert.equal(selected.visible, true); assert.match(selected.shadow, /185, 149, 255/);
+      await click('.effect-picker-close'); await waitFor(`!document.querySelector('.effect-picker')`, 'picker close');
+    }
+  });
+  await check('H264 thumbnail decoding respects the two-player budget and releases sources', async () => {
+    await command('POST', '/window/rect', { width: 1280, height: 820 });
+    await openPicker();
+    await execute(`document.querySelector('.effect-picker-scroll').scrollTop = 0;`);
+    await waitFor(`(() => { const active = [...document.querySelectorAll('.effect-built-in-preview[src]')]; return active.length > 0 && active.every(v => !v.paused && v.currentTime > .2 && v.readyState >= 2); })()`, 'real H264 frames decode');
+    const metrics = await previewMetrics(); report.previewMetrics = metrics;
+    assert.ok(metrics.filter(x => x.src).length <= 2);
+    assert.ok(metrics.filter(x => x.playing).length <= 2);
+    assert.ok(metrics.every(x => x.muted));
+    assert.ok(metrics.filter(x => x.src).every(x => x.width === 224 && x.height === 224));
+    await screenshot('animated-effect-picker');
+    await keys('.effect-picker-search input', 'no-such-effect');
+    await waitFor(`document.querySelector('.effect-picker-empty')`, 'search empty state');
+    assert.equal((await previewMetrics()).length, 0);
+    await keys('.effect-picker-search input', '\uE00C');
+    await waitFor(`!document.querySelector('.effect-picker')`, 'Escape closes search panel');
+    assert.equal((await previewMetrics()).length, 0);
+  });
+  await check('Queue and player settings share navigation without opening a second window', async () => {
+    await click('.top-actions button[aria-label="Queue"]');
+    await waitFor(`document.querySelector('.queue-drawer')`, 'queue opens');
+    assert.match(await execute(`return document.querySelector('.queue-drawer').textContent;`), /回归歌曲/);
+    await click('.queue-drawer header button');
+    await click('.more-wrap > button'); await click('.more-menu button:first-child');
+    await waitFor(`document.querySelector('.settings-page') && !document.querySelector('.player-page-layer')`, 'player settings');
+    assert.equal((await command('GET', '/window/handles')).length, 1);
+    await click('.mini-player'); await waitFor(`document.querySelector('.player-shell.is-player-page')`, 'restore player');
+    await sleep(300);
+  });
+  await check('Windows maximize and restore preserve the player layout', async () => {
+    await click('.window-control:nth-child(2)');
+    await waitFor(`document.querySelector('.window-control:nth-child(2)').getAttribute('aria-label') === 'Restore window'`, 'maximize');
+    assert.equal(await invoke('plugin:window|is_maximized', { label: 'main' }), true);
+    await click('.window-control:nth-child(2)');
+    await waitFor(`document.querySelector('.window-control:nth-child(2)').getAttribute('aria-label') === 'Maximize'`, 'restore');
+    assert.equal(await invoke('plugin:window|is_maximized', { label: 'main' }), false);
+  });
+  await check('Dragging the empty player header moves the native window', async () => {
+    const before = await command('GET', '/window/rect');
+    await command('POST', '/actions', { actions: [{ type: 'pointer', id: 'mouse', parameters: { pointerType: 'mouse' }, actions: [
+      { type: 'pointerMove', duration: 0, x: 450, y: 15, origin: 'viewport' }, { type: 'pointerDown', button: 0 },
+      { type: 'pause', duration: 150 }, { type: 'pointerMove', duration: 500, x: 490, y: 45, origin: 'viewport' }, { type: 'pointerUp', button: 0 },
+    ] }] });
+    const after = await command('GET', '/window/rect');
+    report.drag = { before, after };
+    assert.ok(Math.abs(before.x - after.x) + Math.abs(before.y - after.y) > 5);
+  });
+  await check('Windows fullscreen remains usable with the effect picker', async () => {
+    await reveal(); await click('.top-actions button[aria-label="Fullscreen"]');
+    await waitFor(`document.fullscreenElement`, 'enter fullscreen');
+    await openPicker();
+    const right = await execute(`return innerWidth - document.querySelector('.top-actions').getBoundingClientRect().right;`);
+    assert.ok(Math.abs(right - 20) < 2);
+    await click('.effect-picker-close'); await waitFor(`!document.querySelector('.effect-picker')`, 'close fullscreen picker');
+    await click('.top-actions button[aria-label="Fullscreen"]'); await waitFor(`!document.fullscreenElement`, 'exit fullscreen');
+  });
+  await check('Video playback retains controls and hides music-only effects', async () => {
+    await click('.top-actions button[aria-label="Home"]');
+    await waitFor(`document.querySelector('.app-nav')`, 'home'); await sleep(300); await nav(2);
+    await click('.track-row:last-child .track-main');
+    await waitFor(`document.querySelector('.video-player:not(.is-hidden)')?.readyState >= 2`, 'native WebView2 video');
+    assert.equal(await execute(`return Boolean(document.querySelector('.effect-control, .lyric-offset-control'));`), false);
+    assert.equal(await execute(`return document.querySelector('.video-player').error?.message ?? null;`), null);
+    await screenshot('windows-video-player');
+  });
+  await check('Minimize and close buttons hide the native window without terminating the app', async () => {
+    for (const selector of ['.window-control:first-child', '.window-control.close']) {
+      await click(selector); await sleep(300); assert.equal(await windowVisible(), false);
+      await invoke('plugin:window|show', { label: 'main' });
+      await invoke('plugin:window|set_focus', { label: 'main' });
+      assert.equal(await windowVisible(), true);
+    }
+  });
+  report.errors = await execute(`return window.__regressionErrors;`);
+  assert.deepEqual(report.errors, []);
+  report.passed = true;
+} catch (error) {
+  report.passed = false; report.failure = error.stack; console.error(error);
+  if (session) {
+    try { await screenshot('failure'); report.failureText = await execute('return document.body.innerText;'); } catch { /* Preserve original failure. */ }
+  }
+  process.exitCode = 1;
+} finally {
+  report.finishedAt = new Date().toISOString();
+  await writeFile(path.join(evidence, 'report.json'), `${JSON.stringify(report, null, 2)}\n`);
+  await writeFile(path.join(evidence, 'tauri-driver.log'), driverLog);
+  if (session) { try { await command('DELETE', ''); } catch { /* Driver may already be gone. */ } }
+  driver.kill();
+  // Windows close-to-tray intentionally retains the process; finish the isolated CI fixture.
+  spawn('taskkill', ['/IM', 'nanomusic.exe', '/T', '/F'], { stdio: 'ignore' });
+}

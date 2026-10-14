@@ -55,6 +55,7 @@ doc/
 # extracted conformance artifacts. They are intentionally never committed.
 tests/fixtures/local-scene-registry.json
 tests/.scene-fixtures/
+tests/.windows-regression/
 
 # Wallpaper Engine Native truth images and RenderDoc captures are local, large
 # evidence. Their corpus, metadata, frame hashes, traces and comparison reports

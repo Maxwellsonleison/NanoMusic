@@ -124,7 +124,7 @@ button { color: inherit; }
 .track-meta p { margin: 0; color: rgba(255,255,255,.58); font-size: 14px; }
 .top-actions { position: absolute; top: 12px; right: 20px; display: flex; align-items: center; gap: 9px; }
 .player-shell.is-windows .top-actions { right: 158px; }
-.player-shell.is-windows:fullscreen .top-actions { right: 20px; }
+:fullscreen .player-shell.is-windows .top-actions, .player-shell.is-windows:fullscreen .top-actions { right: 20px; }
 .player-icon { display: block; width: 19px; height: 19px; flex: 0 0 auto; pointer-events: none; }
 .top-actions .icon-only { flex: 0 0 34px; width: 34px; height: 34px; padding: 0; }
 .outline-button, .theme-button, .offset-button, .icon-button { border: 1px solid rgba(255,255,255,.14); background: rgba(18,16,29,.44); backdrop-filter: blur(16px); border-radius: 999px; cursor: pointer; transition: background .16s ease, transform .16s ease, border-color .16s ease; }

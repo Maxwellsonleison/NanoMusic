@@ -1,0 +1,77 @@
+name: Windows regression
+
+on:
+  push:
+    branches: [main, 'codex/**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-regression-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    env:
+      TAURI_WEBVIEW_AUTOMATION: 'true'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.3.0'
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+          cache-on-failure: true
+      - name: Install locked frontend dependencies
+        run: bun install --frozen-lockfile
+      - name: Frontend and rendering regressions
+        run: |
+          npm run build
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm run test:mac
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm run test:scene
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm run test:previews
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Windows Rust regressions and developer tools
+        working-directory: src-tauri
+        run: cargo test --locked
+      - name: Build Windows release application
+        run: bun run tauri build --no-bundle -- --locked
+      - name: Install native WebView2 automation
+        run: |
+          cargo install tauri-driver --version 2.1.0 --locked
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cargo install --git https://github.com/chippers/msedgedriver-tool --locked
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & "$env:USERPROFILE/.cargo/bin/msedgedriver-tool.exe"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $PWD.Path >> $env:GITHUB_PATH
+      - name: Native player, settings, previews and window regressions
+        run: node scripts/windows-native-regression.mjs
+      - name: Preserve native regression evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-regression-${{ github.sha }}
+          path: tests/.windows-regression/
+          if-no-files-found: ignore
+          retention-days: 14
+      - name: Preserve tested Windows binary
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: NanoMusic-windows-${{ github.sha }}
+          path: src-tauri/target/release/nanomusic.exe
+          retention-days: 14
