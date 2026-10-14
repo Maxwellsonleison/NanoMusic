@@ -13,7 +13,7 @@ await mkdir(library, { recursive: true });
 const report = { platform: process.platform, checks: [], startedAt: new Date().toISOString() };
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 async function nativeWindow(action = 'inspect', width = 1280, height = 820) {
-  const { stdout } = await promisify(execFile)('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(root, 'scripts/windows-native-window.ps1'), '-Action', action, '-Width', String(width), '-Height', String(height)]);
+  const { stdout } = await promisify(execFile)('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(root, 'scripts/windows-native-window.ps1'), '-Action', action, '-Width', String(width), '-Height', String(height), '-Directory', library], { timeout: 30000 });
   return JSON.parse(stdout.trim());
 }
 function wav(seconds) {
@@ -128,6 +128,13 @@ try {
     assert.equal((await command('GET', '/window/handles')).length, 1);
     const bounds = await execute(`const nav = document.querySelector('.app-nav').getBoundingClientRect(), page = document.querySelector('.settings-page').getBoundingClientRect(); return { left: page.left, navRight: nav.right };`);
     assert.ok(bounds.left >= bounds.navRight);
+  });
+  await check('The native folder chooser grants access to the imported Chinese-path music', async () => {
+    // The production dialog grants asset scope; direct scan IPC alone must not bypass it.
+    const chooser = nativeWindow('choose-folder');
+    await click('.settings-page .library-folder-actions .primary-button');
+    await chooser;
+    await waitFor(`document.querySelector('.library-status')?.textContent.includes('81')`, 'native folder import completes');
   });
   await nav(2); await waitFor(`document.querySelectorAll('.track-row').length === 81`, 'library has all imported tracks');
   await check('List navigation uses compact controls and scrolls both ways', async () => {

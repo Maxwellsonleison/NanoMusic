@@ -1,7 +1,8 @@
 param(
-  [ValidateSet('inspect', 'resize', 'show')][string]$Action = 'inspect',
+  [ValidateSet('inspect', 'resize', 'show', 'choose-folder')][string]$Action = 'inspect',
   [int]$Width = 1280,
-  [int]$Height = 820
+  [int]$Height = 820,
+  [string]$Directory
 )
 $ErrorActionPreference = 'Stop'
 Add-Type @'
@@ -16,8 +17,31 @@ public class NanoWindow {
   [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr window, IntPtr after, int x, int y, int width, int height, uint flags);
   [DllImport("user32.dll")] public static extern bool ShowWindowAsync(IntPtr window, int command);
   [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr window);
+  [DllImport("user32.dll")] public static extern IntPtr GetDlgItem(IntPtr window, int id);
+  [DllImport("user32.dll")] public static extern IntPtr SendMessage(IntPtr window, uint message, IntPtr wParam, IntPtr lParam);
 }
 '@
+if ($Action -eq 'choose-folder') {
+  $dialog = [IntPtr]::Zero
+  for ($attempt = 0; $attempt -lt 40; $attempt++) {
+    $dialog = [NanoWindow]::FindWindow($null, 'Choose Music Folder')
+    if ($dialog -ne [IntPtr]::Zero) { break }
+    Start-Sleep -Milliseconds 250
+  }
+  if ($dialog -eq [IntPtr]::Zero) { throw 'Native music folder dialog was not found' }
+  [void][NanoWindow]::SetForegroundWindow($dialog)
+  Add-Type -AssemblyName System.Windows.Forms
+  [System.Windows.Forms.Clipboard]::SetText($Directory)
+  $shell = New-Object -ComObject WScript.Shell
+  $shell.SendKeys('^l')
+  Start-Sleep -Milliseconds 150
+  $shell.SendKeys('^v')
+  $shell.SendKeys('{ENTER}')
+  Start-Sleep -Milliseconds 500
+  $confirm = [NanoWindow]::GetDlgItem($dialog, 1)
+  if ($confirm -eq [IntPtr]::Zero) { throw 'Native Select Folder button was not found' }
+  [void][NanoWindow]::SendMessage($confirm, 245, [IntPtr]::Zero, [IntPtr]::Zero)
+}
 $window = [NanoWindow]::FindWindow($null, 'NanoMusic')
 if ($window -eq [IntPtr]::Zero) { throw 'NanoMusic native window was not found' }
 if ($Action -eq 'resize') {
