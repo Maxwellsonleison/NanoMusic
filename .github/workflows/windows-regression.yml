@@ -66,7 +66,13 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $PWD.Path >> $env:GITHUB_PATH
       - name: Native player, settings, previews and window regressions
-        run: node scripts/windows-native-regression.mjs
+        run: |
+          # Hosted runners are elevated; WebView2 150+ ignores environment debug flags.
+          # Use the machine policy for this disposable CI app, as documented by Microsoft.
+          $debugPolicy = 'HKLM:\SOFTWARE\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments'
+          New-Item -Path $debugPolicy -Force | Out-Null
+          New-ItemProperty -Path $debugPolicy -Name 'nanomusic.exe' -Value '--remote-debugging-port=9222' -PropertyType String -Force | Out-Null
+          node scripts/windows-native-regression.mjs
       - name: Preserve native regression evidence
         if: always()
         uses: actions/upload-artifact@v4
