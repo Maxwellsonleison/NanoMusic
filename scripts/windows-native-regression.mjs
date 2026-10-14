@@ -1,11 +1,12 @@
-// Drives the release application through tauri-driver and the real Windows WebView2.
+// Drives the release application directly through Microsoft Edge Driver's WebView2 mode.
 import assert from 'node:assert/strict';
 import { spawn, execFile } from 'node:child_process';
 import { promisify } from 'node:util';
+import http from 'node:http';
 import { mkdir, writeFile, copyFile } from 'node:fs/promises';
 import path from 'node:path';
 
-if (process.platform !== 'win32') throw Error('This regression must run on Windows with tauri-driver and msedgedriver installed.');
+if (process.platform !== 'win32') throw Error('This regression must run on Windows with msedgedriver installed.');
 const root = path.resolve(import.meta.dirname, '..');
 const evidence = path.join(root, 'tests/.windows-regression');
 const library = path.join(evidence, '中文 音乐资料库', '歌曲 与歌词');
@@ -32,18 +33,28 @@ for (let i = 0; i < 80; i++) {
 }
 await copyFile(path.join(root, 'src/assets/rainwindow.mp4'), path.join(library, '999 视频回归.mp4'));
 
-const driver = spawn('tauri-driver', ['--native-driver', path.join(root, 'msedgedriver.exe')], { cwd: root, stdio: ['ignore', 'pipe', 'pipe'] });
+const driver = spawn(path.join(root, 'msedgedriver.exe'), ['--port=4444', '--verbose', `--log-path=${path.join(evidence, 'msedgedriver.log')}`], { cwd: root, stdio: ['ignore', 'pipe', 'pipe'] });
 let driverLog = '';
 for (const stream of [driver.stdout, driver.stderr]) stream.on('data', chunk => { driverLog += chunk; });
 driver.on('error', error => { driverLog += String(error); });
 let session;
 async function request(method, route, body) {
-  const response = await fetch(`http://127.0.0.1:4444${route}`, {
-    method, headers: { 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body), signal: AbortSignal.timeout(45000),
+  report.lastRequest = `${method} ${route}`;
+  const json = body === undefined ? '' : JSON.stringify(body);
+  return new Promise((resolve, reject) => {
+    const req = http.request({ hostname: '127.0.0.1', port: 4444, path: route, method, headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(json), Connection: 'close' } }, response => {
+      let result = ''; response.setEncoding('utf8'); response.on('data', chunk => { result += chunk; });
+      response.on('end', () => {
+        try {
+          const data = JSON.parse(result);
+          if (response.statusCode >= 400 || data.value?.error) throw Error(JSON.stringify(data.value));
+          resolve(data.value);
+        } catch (error) { reject(Error(`${method} ${route}: ${error.message}`)); }
+      });
+    });
+    req.setTimeout(route === '/status' ? 2000 : 120000, () => req.destroy(Error(`${method} ${route}: native driver timed out`)));
+    req.on('error', reject); req.end(json);
   });
-  const data = await response.json();
-  if (!response.ok || data.value?.error) throw Error(`${route}: ${JSON.stringify(data.value)}`);
-  return data.value;
 }
 const command = (method, route, body) => request(method, `/session/${session}${route}`, body);
 const execute = (script, args = []) => command('POST', '/execute/sync', { script, args });
@@ -93,7 +104,8 @@ try {
     try { await request('GET', '/status'); break; }
     catch (error) { if (attempt >= 60) throw error; await sleep(500); }
   }
-  const created = await request('POST', '/session', { capabilities: { alwaysMatch: { 'tauri:options': { application: path.join(root, 'src-tauri/target/release/nanomusic.exe') } } } });
+  // Equivalent to tauri-driver's Windows capability mapping, with native logs available.
+  const created = await request('POST', '/session', { capabilities: { alwaysMatch: { browserName: 'webview2', 'ms:edgeChromium': true, 'ms:edgeOptions': { binary: path.join(root, 'src-tauri/target/release/nanomusic.exe'), args: [] } } } });
   session = created.sessionId;
   await command('POST', '/timeouts', { script: 30000, implicit: 5000, pageLoad: 30000 });
   await waitFor(`document.querySelector('.player-shell.is-windows')`, 'real Windows platform loads');
@@ -276,6 +288,7 @@ try {
   report.passed = true;
 } catch (error) {
   report.passed = false; report.failure = error.stack; console.error(error);
+  try { report.nativeWindow = await nativeWindow(); } catch (nativeError) { report.nativeWindowError = nativeError.message; }
   if (session) {
     try { await screenshot('failure'); report.failureText = await execute('return document.body.innerText;'); } catch { /* Preserve original failure. */ }
   }
