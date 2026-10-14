@@ -62,3 +62,9 @@ test("sleep gaps and backwards clocks are discarded; normal timing resumes", () 
   f.advance(-1000); f.tracker.flush(); assert.equal(f.segments.length, 0);
   f.advance(5000); f.tracker.stop(); assert.deepEqual(f.segments, [["a",599100,604100]]);
 });
+
+test("relinking an active file flushes its pending listening time under the new path", () => {
+  const f = trackerFixture(); f.tracker.select("old"); f.tracker.resume(); f.advance(1200);
+  f.tracker.relocate("other", "ignored"); f.tracker.relocate("old", "new"); f.tracker.stop();
+  assert.deepEqual(f.segments, [["new",100,1300]]); assert.deepEqual(f.plays, ["old"]);
+});

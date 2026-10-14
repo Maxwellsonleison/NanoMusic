@@ -38,7 +38,7 @@ fn plan_paths(paths: Vec<String>) -> (Vec<PathBuf>, Vec<PathBuf>, Vec<String>) {
     (roots, files, skipped)
 }
 
-fn import_file(connection: &Connection, path: &Path, cache: &Path) -> Result<(), String> {
+pub(super) fn import_file(connection: &Connection, path: &Path, cache: &Path) -> Result<(), String> {
     let filesystem = fs::metadata(path).map_err(|error| error.to_string())?;
     let size = filesystem.len() as i64;
     let modified = file_modified_ms(&filesystem);

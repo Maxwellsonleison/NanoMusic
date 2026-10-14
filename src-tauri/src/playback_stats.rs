@@ -21,6 +21,18 @@ pub fn record_segment(
         return Err("Invalid listening interval".into());
     }
     let transaction = connection.transaction().map_err(|e| e.to_string())?;
+    // A queued checkpoint may arrive after a file record was removed or relinked.
+    // Never recreate orphaned history for its old path.
+    let exists: bool = transaction
+        .query_row(
+            "SELECT EXISTS(SELECT 1 FROM library_tracks WHERE path=?1)",
+            params![path],
+            |row| row.get(0),
+        )
+        .map_err(|e| e.to_string())?;
+    if !exists {
+        return Ok(());
+    }
     // Merge consecutive checkpoints. An uninterrupted song needs one row,
     // rather than accumulating a row every five seconds for years of listening.
     let updated = transaction.execute(
@@ -217,5 +229,22 @@ mod tests {
         let s = query(&c, 1000, 5000, &[1000, 2000, 5000]).unwrap();
         assert_eq!(s.total_listening_time_ms, 1700);
         assert!(record_segment(&mut c, "b", 5000, 30000).is_err());
+    }
+    #[test]
+    fn late_checkpoint_does_not_recreate_removed_file_history() {
+        let mut c = fixture();
+        c.execute("DELETE FROM library_tracks WHERE path='b'", [])
+            .unwrap();
+        c.execute("DELETE FROM listening_segments WHERE track_path='b'", [])
+            .unwrap();
+        record_segment(&mut c, "b", 2100, 2400).unwrap();
+        let count: i64 = c
+            .query_row(
+                "SELECT COUNT(*) FROM listening_segments WHERE track_path='b'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(count, 0);
     }
 }

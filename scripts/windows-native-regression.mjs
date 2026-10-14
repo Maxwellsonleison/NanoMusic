@@ -104,6 +104,10 @@ async function keys(selector, text) {
   const element = await command('POST', '/element', { using: 'css selector', value: selector });
   await command('POST', `/element/${element['element-6066-11e4-a52e-4f735466cecf']}/value`, { text });
 }
+async function clickText(text) {
+  const element = await command('POST', '/element', { using: 'xpath', value: `//button[contains(., '${text}')]` });
+  await command('POST', `/element/${element['element-6066-11e4-a52e-4f735466cecf']}/click`, {});
+}
 async function screenshot(name) {
   const png = await command('GET', '/screenshot');
   await writeFile(path.join(evidence, `${name}.png`), Buffer.from(png, 'base64'));
@@ -211,6 +215,77 @@ try {
     await click('.mini-controls button[aria-label="Next"]');
     await waitFor(`document.querySelector('.mini-player strong').textContent !== ${JSON.stringify(first)}`, 'manual next changes song');
     assert.equal(await execute(`return Boolean(document.querySelector('.list-page'));`), true);
+  });
+  let regressionPlaylist;
+  let playlistPaths;
+  await check('Windows playlist creation persists songs and favorites in the native library', async () => {
+    if (await execute(`return Boolean(document.querySelector('.mini-controls button[aria-label="Pause"]'));`)) await click('.mini-controls button[aria-label="Pause"]');
+    await nav(1); await waitFor(`document.querySelector('.home-hero')`, 'home before playlist creation');
+    await clickText('New Playlist');
+    await waitFor(`document.querySelector('.playlist-dialog .playlist-track-list')`, 'playlist creator');
+    await keys('.playlist-dialog-body > label > input', 'Windows 歌单回归');
+    await keys('.playlist-dialog-body > label > textarea', '播放、收藏和统计保持完整');
+    const choices = await execute(`return [...document.querySelectorAll('.playlist-track-list label strong')].slice(0, 4).map(el => el.textContent);`);
+    assert.deepEqual(choices, ['000 回归歌曲', '001 回归歌曲', '002 回归歌曲', '003 回归歌曲']);
+    for (const index of [1, 2, 3]) await click(`.playlist-track-list label:nth-child(${index}) input`);
+    await click('.playlist-dialog footer .primary-button');
+    await waitFor(`!document.querySelector('.playlist-dialog') && [...document.querySelectorAll('.playlist-card strong')].some(el => el.textContent === 'Windows 歌单回归')`, 'saved playlist appears on home');
+    regressionPlaylist = (await invoke('list_playlists')).find(item => item.title === 'Windows 歌单回归');
+    assert.equal(regressionPlaylist.trackCount, 3);
+    playlistPaths = (await invoke('get_playlist_tracks', { playlistId: regressionPlaylist.id })).map(track => track.path);
+    assert.equal(playlistPaths.length, 3);
+    assert.ok(playlistPaths.every(file => file.endsWith('.wav')));
+    await clickText('Windows 歌单回归');
+    await waitFor(`document.querySelector('.playlist-hero') && document.querySelectorAll('.track-row').length === 3`, 'playlist detail loads');
+    await click('.track-row .heart');
+    await waitFor(`document.querySelector('.track-row .heart.active')`, 'favorite updated in playlist');
+    const favorites = (await invoke('get_playlist_tracks', { playlistId: regressionPlaylist.id })).filter(track => track.favorite);
+    assert.equal(favorites.length, 1);
+    assert.equal((await invoke('list_library')).find(track => track.path === favorites[0].path).favorite, true);
+    await screenshot('windows-playlist-created');
+  });
+  await check('Windows playlist editing and source queue retain the playlist page', async () => {
+    await click('.playlist-hero .list-actions > button:nth-child(2)');
+    await waitFor(`document.querySelector('.playlist-edit-dialog')`, 'playlist editor');
+    await keys('.playlist-edit-dialog input', '\uE009a\uE000Windows 歌单已编辑');
+    await click('.playlist-edit-dialog footer .primary-button');
+    await waitFor(`document.querySelector('.playlist-hero h1')?.textContent === 'Windows 歌单已编辑' && !document.querySelector('.playlist-dialog')`, 'playlist title saved');
+    await click('.playlist-hero .list-actions > button:nth-child(3)');
+    await waitFor(`document.querySelector('.playlist-tracks-dialog')`, 'playlist song picker');
+    await click('.playlist-track-list label:nth-child(2) input');
+    await click('.playlist-track-list label:nth-child(4) input');
+    await click('.playlist-tracks-dialog footer .primary-button');
+    await waitFor(`!document.querySelector('.playlist-dialog') && document.querySelectorAll('.track-row').length === 3`, 'playlist songs saved');
+    const saved = await invoke('get_playlist_tracks', { playlistId: regressionPlaylist.id });
+    assert.equal(saved.length, 3);
+    assert.ok(saved.some(track => track.title === '003 回归歌曲'));
+    assert.ok(!saved.some(track => track.title === '001 回归歌曲'));
+    await click('.playlist-hero .list-actions > .primary-button');
+    await waitFor(`document.querySelector('.mini-controls button[aria-label="Pause"]') && document.querySelector('.mini-player strong')?.textContent === '000 回归歌曲'`, 'playlist playback starts');
+    await click('.mini-controls button[aria-label="Next"]');
+    await waitFor(`document.querySelector('.mini-player strong')?.textContent === '002 回归歌曲'`, 'next follows the saved playlist');
+    assert.equal(await execute(`return document.querySelector('.playlist-hero h1').textContent;`), 'Windows 歌单已编辑');
+    await click('.mini-controls button[aria-label="Pause"]');
+    const metadata = (await invoke('list_playlists')).find(item => item.id === regressionPlaylist.id);
+    assert.equal(metadata.title, 'Windows 歌单已编辑');
+    assert.equal(metadata.description, '播放、收藏和统计保持完整');
+    await screenshot('windows-playlist-edited');
+  });
+  await check('Deleting a Windows playlist preserves music, favorites and listening statistics', async () => {
+    const libraryBefore = await invoke('list_library');
+    const range = await execute(`const start=new Date();start.setHours(0,0,0,0);const end=new Date(start);end.setDate(end.getDate()+1);return {startMs:start.getTime(),endMs:end.getTime(),dayBoundaries:[start.getTime(),end.getTime()]};`);
+    const statsBefore = await invoke('get_playback_stats', range);
+    await click('.playlist-hero .list-actions > button:nth-child(4)');
+    await waitFor(`document.querySelector('.playlist-confirm-dialog')`, 'playlist deletion confirmation');
+    await click('.playlist-delete-confirm');
+    await waitFor(`document.querySelector('.home-hero') && !document.querySelector('.playlist-confirm-dialog')`, 'playlist deletion returns home');
+    assert.ok(!(await invoke('list_playlists')).some(item => item.id === regressionPlaylist.id));
+    assert.deepEqual(await invoke('get_playlist_tracks', { playlistId: regressionPlaylist.id }), []);
+    const libraryAfter = await invoke('list_library');
+    assert.equal(libraryAfter.length, libraryBefore.length);
+    assert.deepEqual(libraryAfter.map(track => [track.path, track.favorite, track.playCount]), libraryBefore.map(track => [track.path, track.favorite, track.playCount]));
+    assert.deepEqual(await invoke('get_playback_stats', range), statsBefore);
+    assert.equal(await execute(`return Boolean(document.querySelector('.external-files-page'));`), false);
   });
   await check('Listening totals use real intervals rather than full song lengths', async () => {
     if (await execute(`return Boolean(document.querySelector('.mini-controls button[aria-label="Pause"]'));`)) {

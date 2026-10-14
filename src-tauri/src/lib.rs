@@ -20,7 +20,12 @@ use tauri::{Manager, WebviewUrl, WebviewWindowBuilder};
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
+    let builder = tauri::Builder::default();
+    // AppKit can deliver Opened before setup/Ready. Manage the inbox at builder
+    // creation so a cold document launch never loses or panics on its event.
+    #[cfg(target_os = "macos")]
+    let builder = builder.manage(library::macos_external::PendingOpens::default());
+    builder
         .register_uri_scheme_protocol("nanovisual", |context, request| {
             visuals::serve_visual_resource(context.app_handle(), request)
         })
@@ -45,6 +50,8 @@ pub fn run() {
             {
                 app.manage(macos_settings::SettingsLanguage(std::sync::Mutex::new("zh-CN".into())));
                 desktop::setup_macos_desktop(app, &window)?;
+                let paths = std::env::args().skip(1).filter(|arg| !arg.starts_with("-psn_") && arg != "--").collect();
+                library::macos_external::enqueue(app.handle(), paths);
                 macos_media::setup(app.handle());
                 macos_visual::setup(app.handle())?;
             }
@@ -72,6 +79,12 @@ pub fn run() {
             macos_audio::prepare_macos_ogg_playback,
             #[cfg(target_os = "macos")]
             library::macos_import::import_macos_media_paths,
+            #[cfg(target_os = "macos")]
+            library::macos_external::take_macos_media_opens,
+            #[cfg(target_os = "macos")]
+            library::macos_external::open_macos_media_files,
+            #[cfg(target_os = "macos")]
+            library::macos_external::relocate_macos_media_file,
             #[cfg(target_os = "macos")]
             library::macos_import::sync_macos_media_library,
             library::list_library,
@@ -126,6 +139,11 @@ pub fn run() {
         .run(|app, event| {
             #[cfg(target_os = "macos")]
             match event {
+                tauri::RunEvent::Opened { urls } => {
+                    let paths = urls.into_iter().filter_map(|url| url.to_file_path().ok()).map(|path| path.to_string_lossy().into_owned()).collect();
+                    library::macos_external::enqueue(app, paths);
+                    desktop::show_macos_main_window(app);
+                },
                 tauri::RunEvent::Reopen { .. } => desktop::show_macos_main_window(app),
                 tauri::RunEvent::ExitRequested { .. } | tauri::RunEvent::Exit => macos_video::shutdown_video_preparation(),
                 _ => {},

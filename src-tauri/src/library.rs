@@ -1,5 +1,7 @@
 #[cfg(target_os = "macos")]
 pub mod macos_import;
+#[cfg(target_os = "macos")]
+pub mod macos_external;
 
 use std::{
     collections::{HashMap, HashSet},
@@ -40,6 +42,8 @@ pub struct LibraryTrack {
     pub favorite_at_ms: Option<i64>,
     pub quality_label: Option<String>,
     pub media_kind: String,
+    pub external_opened_at_ms: Option<i64>,
+    pub available: bool,
 }
 
 #[derive(Debug, Serialize)]
@@ -230,6 +234,8 @@ pub(crate) fn database(app: &AppHandle) -> Result<Connection, String> {
         );",
         )
         .map_err(|error| error.to_string())?;
+    let _ = connection.execute("ALTER TABLE library_tracks ADD COLUMN external_opened_at_ms INTEGER", []);
+    let _ = connection.execute("ALTER TABLE library_tracks ADD COLUMN file_identity TEXT", []);
     let _ = connection.execute(
         "ALTER TABLE library_tracks ADD COLUMN progress_ms INTEGER NOT NULL DEFAULT 0",
         [],
@@ -412,7 +418,7 @@ fn supported_audio(path: &Path) -> bool {
             .and_then(|extension| extension.to_str())
             .map(|value| value.to_ascii_lowercase())
             .as_deref(),
-        Some("mp3" | "m4a" | "aac" | "flac" | "wav" | "ogg" | "opus" | "ape" | "wv")
+        Some("mp3" | "m4a" | "aac" | "flac" | "wav" | "ogg" | "opus" | "ape" | "wv" | "aiff" | "aif")
     )
 }
 
@@ -732,7 +738,7 @@ fn sync_root(
     }
     for path in known.into_keys().filter(|path| !discovered.contains(path)) {
         transaction
-            .execute("DELETE FROM library_tracks WHERE path=?1", params![path])
+            .execute("DELETE FROM library_tracks WHERE path=?1 AND external_opened_at_ms IS NULL", params![path])
             .map_err(|error| error.to_string())?;
     }
     transaction.commit().map_err(|error| error.to_string())?;
@@ -747,7 +753,7 @@ fn query_tracks(connection: &Connection) -> Result<Vec<LibraryTrack>, String> {
                   WHERE shared.artist = track.artist AND shared.album = track.album AND shared.cover_path IS NOT NULL
                   LIMIT 1
                 )) ELSE track.cover_path END AS resolved_cover_path,
-                track.duration_ms, track.lyric_path, track.favorite, track.play_count, track.progress_ms, track.last_played_ms, track.added_at_ms, track.favorite_at_ms, track.quality_label, track.media_kind
+                track.duration_ms, track.lyric_path, track.favorite, track.play_count, track.progress_ms, track.last_played_ms, track.added_at_ms, track.favorite_at_ms, track.quality_label, track.media_kind, track.external_opened_at_ms
          FROM library_tracks AS track ORDER BY track.title COLLATE NOCASE, track.artist COLLATE NOCASE, track.path COLLATE NOCASE"
     ).map_err(|error| error.to_string())?;
     let rows = statement
@@ -770,6 +776,8 @@ fn query_tracks(connection: &Connection) -> Result<Vec<LibraryTrack>, String> {
                 favorite_at_ms: row.get(12)?,
                 quality_label: row.get(13)?,
                 media_kind: row.get(14)?,
+                external_opened_at_ms: row.get(15)?,
+                available: row.get::<_, Option<i64>>(15)?.is_none() || is_media_track_accessible(row.get(0)?),
             })
         })
         .map_err(|error| error.to_string())?;
@@ -823,7 +831,12 @@ fn decode_lyric(bytes: &[u8]) -> String {
 
 #[tauri::command]
 pub fn list_library(app: AppHandle) -> Result<Vec<LibraryTrack>, String> {
-    query_tracks(&database(&app)?)
+    let tracks = query_tracks(&database(&app)?)?;
+    #[cfg(target_os = "macos")]
+    for track in &tracks {
+        if track.external_opened_at_ms.is_some() && track.available { let _ = app.asset_protocol_scope().allow_file(&track.path); }
+    }
+    Ok(tracks)
 }
 
 #[tauri::command]
@@ -872,7 +885,7 @@ pub async fn sync_media_library(app: AppHandle) -> Result<Vec<LibraryTrack>, Str
             } else {
                 connection
                     .execute(
-                        "DELETE FROM library_tracks WHERE library_root=?1",
+                        "DELETE FROM library_tracks WHERE library_root=?1 AND external_opened_at_ms IS NULL",
                         params![root_path],
                     )
                     .map_err(|error| error.to_string())?;
@@ -954,6 +967,7 @@ pub fn remove_unavailable_library_track(
             params![&path],
         )
         .map_err(|error| error.to_string())?;
+    transaction.execute("DELETE FROM listening_segments WHERE track_path=?1", params![&path]).map_err(|error| error.to_string())?;
     transaction
         .execute("DELETE FROM library_tracks WHERE path=?1", params![path])
         .map_err(|error| error.to_string())?;
@@ -2158,12 +2172,13 @@ pub fn record_playback(app: AppHandle, path: String) -> Result<(), String> {
         .transaction()
         .map_err(|error| error.to_string())?;
     let now = now_ms();
-    transaction
+    let updated = transaction
         .execute(
             "UPDATE library_tracks SET play_count=play_count+1, last_played_ms=?2 WHERE path=?1",
             params![path, now],
         )
         .map_err(|error| error.to_string())?;
+    if updated == 0 { return Ok(()); }
     // Old rows retain their duration estimate; new plays get actual time from
     // listening_segments, never the full song length at the moment of selection.
     transaction.execute(
@@ -2378,7 +2393,7 @@ pub fn get_playlist_tracks(app: AppHandle, playlist_id: i64) -> Result<Vec<Libra
                   WHERE shared.artist = track.artist AND shared.album = track.album AND shared.cover_path IS NOT NULL
                   LIMIT 1
                 )) ELSE track.cover_path END,
-                track.duration_ms, track.lyric_path, track.favorite, track.play_count, track.progress_ms, track.last_played_ms, track.added_at_ms, track.favorite_at_ms, track.quality_label, track.media_kind
+                track.duration_ms, track.lyric_path, track.favorite, track.play_count, track.progress_ms, track.last_played_ms, track.added_at_ms, track.favorite_at_ms, track.quality_label, track.media_kind, track.external_opened_at_ms
          FROM library_playlist_tracks AS member
          JOIN library_tracks AS track ON track.path = member.track_path
          WHERE member.playlist_id = ?1 ORDER BY member.position"
@@ -2403,6 +2418,8 @@ pub fn get_playlist_tracks(app: AppHandle, playlist_id: i64) -> Result<Vec<Libra
                 favorite_at_ms: row.get(12)?,
                 quality_label: row.get(13)?,
                 media_kind: row.get(14)?,
+                external_opened_at_ms: row.get(15)?,
+                available: row.get::<_, Option<i64>>(15)?.is_none() || is_media_track_accessible(row.get(0)?),
             })
         })
         .map_err(|error| error.to_string())?;

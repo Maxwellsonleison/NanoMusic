@@ -18,7 +18,10 @@
         "decorations": true,
         "titleBarStyle": "Overlay",
         "hiddenTitle": true,
-        "trafficLightPosition": { "x": 18, "y": 24 },
+        "trafficLightPosition": {
+          "x": 18,
+          "y": 24
+        },
         "theme": "Dark"
       }
     ],
@@ -28,11 +31,104 @@
   },
   "bundle": {
     "active": true,
-    "targets": ["app"],
-    "icon": ["icons/icon.icns"],
+    "targets": [
+      "app"
+    ],
+    "icon": [
+      "icons/icon.icns"
+    ],
     "macOS": {
       "minimumSystemVersion": "11.0",
       "signingIdentity": "-"
-    }
+    },
+    "fileAssociations": [
+      {
+        "ext": [
+          "mp3"
+        ],
+        "name": "MP3 audio",
+        "role": "Viewer",
+        "rank": "Alternate"
+      },
+      {
+        "ext": [
+          "m4a"
+        ],
+        "name": "M4A audio",
+        "role": "Viewer",
+        "rank": "Alternate"
+      },
+      {
+        "ext": [
+          "aac"
+        ],
+        "name": "AAC audio",
+        "role": "Viewer",
+        "rank": "Alternate"
+      },
+      {
+        "ext": [
+          "flac"
+        ],
+        "name": "FLAC audio",
+        "role": "Viewer",
+        "rank": "Alternate",
+        "contentTypes": [
+          "org.xiph.flac"
+        ]
+      },
+      {
+        "ext": [
+          "wav"
+        ],
+        "name": "WAV audio",
+        "role": "Viewer",
+        "rank": "Alternate"
+      },
+      {
+        "ext": [
+          "ogg"
+        ],
+        "name": "OGG audio",
+        "role": "Viewer",
+        "rank": "Alternate",
+        "contentTypes": [
+          "org.xiph.ogg-audio"
+        ]
+      },
+      {
+        "ext": [
+          "opus"
+        ],
+        "name": "OPUS audio",
+        "role": "Viewer",
+        "rank": "Alternate",
+        "contentTypes": [
+          "org.xiph.ogg-audio"
+        ]
+      },
+      {
+        "ext": [
+          "aiff"
+        ],
+        "name": "AIFF audio",
+        "role": "Viewer",
+        "rank": "Alternate",
+        "contentTypes": [
+          "public.aiff-audio"
+        ]
+      },
+      {
+        "ext": [
+          "aif"
+        ],
+        "name": "AIF audio",
+        "role": "Viewer",
+        "rank": "Alternate",
+        "contentTypes": [
+          "public.aiff-audio"
+        ]
+      }
+    ]
   }
 }

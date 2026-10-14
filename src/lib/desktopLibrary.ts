@@ -17,6 +17,8 @@ export type DesktopLibraryTrack = {
   favoriteAtMs?: number;
   qualityLabel?: "hq" | "hires";
   mediaKind: "audio" | "video";
+  externalOpenedAtMs?: number;
+  available?: boolean;
 };
 
 export type DesktopLibraryFolder = { path: string; available: boolean };

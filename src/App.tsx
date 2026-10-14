@@ -1,3 +1,4 @@
+import { openMacExternalFiles, takeMacExternalOpens, relocateMacExternalFile, MAC_AUDIO_EXTENSIONS, type MacExternalOpenResult } from "./lib/macExternalFiles";
 import { useMacVideoCompatibility } from "./lib/useMacVideoCompatibility";
 import type { MacSettingsCommand, MacSettingsSnapshot } from "./lib/macSettingsProtocol";
 import { useMacVisualPerformance } from "./lib/useMacVisualPerformance";
@@ -177,6 +178,9 @@ export default function App() {
   const handledUnavailableTrackIdsRef = useRef(new Set<string>());
   const mediaErrorHandlerRef = useRef<(media: HTMLMediaElement) => void>(() => undefined);
   const macDropHandlerRef = useRef<(paths: string[]) => Promise<void>>(async () => undefined);
+  const externalOpenHandlerRef = useRef<(paths: string[]) => Promise<void>>(async () => undefined);
+  const externalOpenChainRef = useRef<Promise<void>>(Promise.resolve());
+  const [desktopLibraryReady, setDesktopLibraryReady] = useState(false);
   const macImportChainRef = useRef<Promise<void>>(Promise.resolve());
   const [macDropActive, setMacDropActive] = useState(false);
   const [macImporting, setMacImporting] = useState(false);
@@ -585,6 +589,8 @@ export default function App() {
       favoriteAtMs: item.favoriteAtMs,
       qualityLabel: item.qualityLabel,
       mediaKind: item.mediaKind,
+      externalOpenedAtMs: item.externalOpenedAtMs,
+      available: item.available,
   });
 
   useEffect(() => {
@@ -749,7 +755,7 @@ export default function App() {
       setExternalVisuals(savedExternalVisuals);
       setVisualResourcesReady(true);
       if (items.length) setNotice(t("notice.libraryRestored", { count: items.length }));
-    }).catch(() => setNotice(t("notice.libraryReadFailed")));
+    }).catch(() => setNotice(t("notice.libraryReadFailed"))).finally(() => setDesktopLibraryReady(true));
   }, []);
 
   useEffect(() => {
@@ -938,7 +944,10 @@ export default function App() {
     }
     try {
       const selected = await chooseDesktopAudio(t("dialog.chooseAudio"), t("library.audioFilter"));
-      if (selected) addAudioSource(selected.url, selected.name, selected.path);
+      if (selected) {
+        if (isMac) await externalOpenHandlerRef.current([selected.path]);
+        else addAudioSource(selected.url, selected.name, selected.path);
+      }
     } catch {
       setNotice(t("dialog.chooseAudioFailed"));
     }
@@ -1203,7 +1212,7 @@ export default function App() {
       const accessible = await isDesktopTrackAccessible(selected.nativePath).catch(() => false);
       if (playbackRequest !== playbackRequestRef.current) return false;
       if (!accessible) {
-        removeUnavailableTrack(selected, recoverOnUnavailable, recoverOnUnavailable);
+        removeUnavailableTrack(selected, recoverOnUnavailable, recoverOnUnavailable || Boolean(selected.externalOpenedAtMs));
         return false;
       }
     }
@@ -1273,6 +1282,85 @@ export default function App() {
       if (started) setQueue(nextQueue.map((item) => item.id));
     });
   };
+
+  const applyExternalOpenResult = (result: MacExternalOpenResult) => {
+    const remap = (id: string) => result.relocatedPaths[id] ?? id;
+    if (Object.keys(result.relocatedPaths).length) {
+      setQueue(ids => ids.map(remap));
+      setActivePlaylistTrackIds(ids => ids.map(remap));
+      const current = activeMediaTrackRef.current;
+      if (current && result.relocatedPaths[current.id]) {
+        const moved = result.tracks.find(track => track.path === remap(current.id));
+        if (moved) { listeningTrackerRef.current?.relocate(current.nativePath ?? current.id, moved.path); activeMediaTrackRef.current = toLocalTrack(moved); setActiveTrackId(moved.path); setTrack({ title: moved.title, artist: moved.artist }); }
+      }
+    }
+    return applyDesktopLibrary(result.tracks);
+  };
+  const openExternalPaths = async (paths: string[]) => {
+    const result = await openMacExternalFiles(paths);
+    const items = applyExternalOpenResult(result);
+    const source = result.openedPaths.flatMap(path => { const item = items.find(item => item.id === path); return item ? [item] : []; });
+    if (!source.length) throw new Error(language === "en" ? "No readable music file was found. Check the path and format." : "没有找到可读取的音乐文件，请检查路径和格式。");
+    if (!hasAudio && page === "home") setPage("external");
+    setQueue(source.map(item => item.id));
+    await startTrack(source[0]);
+    if (result.skippedPaths.length) setNotice(language === "en" ? `Skipped ${result.skippedPaths.length} unsupported or unavailable files.` : `已跳过 ${result.skippedPaths.length} 个不支持或不可读取的文件。`);
+  };
+  useEffect(() => { externalOpenHandlerRef.current = openExternalPaths; });
+  useEffect(() => {
+    if (!isMac || !preferencesReady || !desktopLibraryReady) return;
+    let disposed = false;
+    let stop: (() => void) | undefined;
+    const drain = () => {
+      externalOpenChainRef.current = externalOpenChainRef.current.then(async () => {
+        if (disposed) return;
+        const batches = await takeMacExternalOpens();
+        for (const paths of batches) {
+          try { await externalOpenHandlerRef.current(paths); } catch (error) { setNotice(String(error)); }
+        }
+      }).catch(error => setNotice(String(error)));
+    };
+    void listen("nanomusic://open-local-media", drain).then(unlisten => {
+      if (disposed) unlisten(); else { stop = unlisten; drain(); }
+    }).catch(error => setNotice(String(error)));
+    return () => { disposed = true; stop?.(); };
+  }, [isMac, preferencesReady, desktopLibraryReady]);
+  const externalFileActions = isMac ? {
+    onOpen: openExternalPaths,
+    onChoose: async () => {
+      const paths = await openNativeDialog({ multiple: true, directory: false, title: language === "en" ? "Open music files" : "打开音乐文件", filters: [{ name: t("library.audioFilter"), extensions: MAC_AUDIO_EXTENSIONS }] });
+      if (paths) await openExternalPaths(Array.isArray(paths) ? paths : [paths]);
+    },
+    onRefresh: async () => {
+      const tracks = await syncMacMediaLibrary();
+      applyDesktopLibrary(tracks);
+      for (const track of tracks) if (track.available) handledUnavailableTrackIdsRef.current.delete(track.path);
+    },
+    onRelocate: async (selected: LocalTrack) => {
+      if (!selected.nativePath) return;
+      const path = await openNativeDialog({ multiple: false, directory: false, title: language === "en" ? "Locate the original music file" : "选择原歌曲的新位置", filters: [{ name: t("library.audioFilter"), extensions: MAC_AUDIO_EXTENSIONS }] });
+      if (typeof path !== "string") return;
+      const result = await relocateMacExternalFile(selected.nativePath, path);
+      applyExternalOpenResult(result);
+      handledUnavailableTrackIdsRef.current.delete(selected.id);
+      for (const relocated of Object.values(result.relocatedPaths)) handledUnavailableTrackIdsRef.current.delete(relocated);
+    },
+    onRemove: async (selected: LocalTrack) => {
+      if (!selected.nativePath) return;
+      if (activeMediaTrackRef.current?.id === selected.id) {
+        ++playbackRequestRef.current;
+        ++lyricRequestRef.current;
+        listeningTrackerRef.current?.select(undefined);
+        activeMediaElementRef.current?.pause();
+      }
+      const saved = await removeUnavailableDesktopTrack(selected.nativePath);
+      setPlaylists(saved);
+      if (activeMediaTrackRef.current?.id === selected.id) { activeMediaElementRef.current?.pause(); setHasAudio(false); setActiveTrackId(undefined); activeMediaTrackRef.current = undefined; }
+      setLibrary(items => items.filter(item => item.id !== selected.id));
+      setQueue(ids => ids.filter(id => id !== selected.id));
+      setActivePlaylistTrackIds(ids => ids.filter(id => id !== selected.id));
+    },
+  } : undefined;
 
   const toggleFavorite = (id: string) => {
     setLibrary((items) => items.map((item) => {
@@ -1374,13 +1462,13 @@ export default function App() {
     const recoveryTrack = recoverPlayback ? nextTrack ?? previousTrack : undefined;
 
     setQueue((items) => items.filter((id) => id !== failedTrack.id));
-    setLibrary((items) => items.filter((item) => item.id !== failedTrack.id));
-    setNotice(t("notice.mediaUnavailable", { title: failedTrack.title }));
-
-    if (failedTrack.nativePath && isTauriRuntime()) {
-      void removeUnavailableDesktopTrack(failedTrack.nativePath)
-        .then(setPlaylists)
-        .catch(() => undefined);
+    if (failedTrack.externalOpenedAtMs) {
+      setLibrary(items => items.map(item => item.id === failedTrack.id ? { ...item, available: false } : item));
+      setNotice(language === "en" ? `Unavailable: ${failedTrack.title}. Relink it in Opened files.` : `文件暂不可用：${failedTrack.title}，可在「外部打开」中重新定位。`);
+    } else {
+      setLibrary(items => items.filter(item => item.id !== failedTrack.id));
+      setNotice(t("notice.mediaUnavailable", { title: failedTrack.title }));
+      if (failedTrack.nativePath && isTauriRuntime()) void removeUnavailableDesktopTrack(failedTrack.nativePath).then(setPlaylists).catch(() => undefined);
     }
 
     if (recoveryTrack) {
@@ -1404,7 +1492,13 @@ export default function App() {
   const handleUnavailableMedia = (media: HTMLMediaElement) => {
     const failedTrack = activeMediaTrackRef.current;
     if (!failedTrack || media !== activeMediaElementRef.current) return;
-    removeUnavailableTrack(failedTrack, true, true);
+    if (failedTrack.externalOpenedAtMs && failedTrack.nativePath) {
+      void isDesktopTrackAccessible(failedTrack.nativePath).then(accessible => {
+        if (activeMediaTrackRef.current?.id !== failedTrack.id || activeMediaElementRef.current !== media) return;
+        if (!accessible) removeUnavailableTrack(failedTrack, true, true);
+        else { media.pause(); setPlaying(false); setNotice(language === "en" ? `Cannot decode or play ${failedTrack.title}; its file record has been kept.` : `无法解码或播放「${failedTrack.title}」，文件记录已保留。`); }
+      }).catch(() => removeUnavailableTrack(failedTrack, true, true));
+    } else removeUnavailableTrack(failedTrack, true, true);
   };
 
   mediaErrorHandlerRef.current = handleUnavailableMedia;
@@ -1883,7 +1977,7 @@ export default function App() {
       {desktopPlatform?.platform === "macos" && macImporting && <div className="mac-import-progress" role="status">{language === "en" ? "Importing Music…" : "正在导入音乐…"}</div>}
       {desktopPlatform?.platform === "macos" && macImportFeedback && <div className="mac-import-result" role="status"><span>{macImportFeedback}</span><button onClick={() => setMacImportFeedback("")} aria-label={language === "en" ? "Dismiss import status" : "关闭导入提示"}>×</button></div>}
       {page !== "player" && <>
-        <BrowseComponent macSystemSettings={isMac ? <><MacPerformanceSettings snapshot={macSettingsSnapshot} onChange={setMacRenderMode} /><MacVideoCompatibilitySettings snapshot={macSettingsSnapshot} onChange={setMacVideoCompatibilityEnabled} /></> : undefined} macTrackActions={macTrackActions} macSearchRequest={macSearchRequest} page={page} library={library} playlists={playlists} activePlaylist={activePlaylist} activePlaylistTracks={activePlaylistTracks} activeSmartCollection={activeSmartCollectionView} smartCollectionCovers={smartCollectionCovers} playlistCovers={playlistCovers} homeHeroCoverUrls={homeHeroCoverIds.flatMap((id) => { const coverUrl = library.find((track) => track.id === id)?.coverUrl; return coverUrl ? [coverUrl] : []; })} artistAvatarUrls={artistAvatarUrls} recommendedArtists={artistRecommendations} currentTrackId={activeTrackId} playing={playing} visualMode={visualMode} reduceMotion={reduceMotion} sceneAudioIntensity={sceneAudioIntensity} artistImageOnline={artistImageOnline} lastFmApiKey={lastFmApiKey} fanartApiKey={fanartApiKey} hideDelay={hideDelay} sleepTimerMinutes={sleepTimerMinutes} language={language} libraryFolders={libraryFolders} libraryStatus={libraryStatus} visualLibraries={visualLibraries} externalVisuals={externalVisuals} externalVisualKinds={externalVisualKinds} visualLibraryStatus={visualLibraryStatus} externalDisclaimerAccepted={externalDisclaimerAccepted} onNavigate={destination => { void navigateToPage(destination); }} onOpenPlaylist={(playlistId) => { void openPlaylist(playlistId); }} onOpenSmartCollection={(kind) => { void openSmartCollection(kind); }} onOpenStats={() => setPage("stats")} onOpenArtist={openArtistCollection} onImport={() => { void importMusic(); }} onPlayTrack={(selected, sourceTracks) => { void playTrack(selected, sourceTracks ?? library); }} onPlayPlaylistTrack={(selected, sourceTracks) => { void playTrack(selected, sourceTracks ?? activePlaylistTracks); }} onPlaySmartTrack={(selected, sourceTracks) => { void playTrack(selected, sourceTracks ?? activeSmartCollectionTracks); }} onToggleFavorite={toggleFavorite} onRevealTrack={revealTrack} onUpdateTrackCover={(track) => { void updateTrackCover(track); }} onRemoveLibraryTrack={removeLibraryTrack} onCreatePlaylist={(title, description, cover, trackIds) => createPlaylist(title, description, cover, trackIds)} onUpdatePlaylist={updatePlaylist} onUpdatePlaylistTracks={updatePlaylistTracks} onDeletePlaylist={removePlaylist} onChoosePlaylistCover={() => choosePlaylistCover(t("dialog.choosePlaylistCover"), t("library.imageFilter"))} onVisualMode={(mode) => switchVisualMode(mode as VisualMode)} onReduceMotion={setReduceMotion} onSceneAudioIntensity={setSceneAudioIntensity} onArtistImageOnline={setArtistImageOnline} onLastFmApiKey={setLastFmApiKey} onFanartApiKey={setFanartApiKey} onHideDelay={setHideDelay} onSleepTimer={setSleepTimerMinutes} onLanguage={setLanguage} onAddLibraryFolder={() => { void importMusic(); }} onSyncLibrary={() => { void syncLibrary(); }} onRemoveLibraryFolder={(directory) => { void removeLibraryFolder(directory); }} onAddVisualLibrary={(kinds) => { void addVisualLibrary(kinds); }} onSyncVisualLibraries={(kinds) => { void refreshVisualLibraries(kinds); }} onRemoveVisualLibrary={(directory) => { void deleteVisualLibrary(directory); }} onAcceptExternalDisclaimer={() => { setExternalDisclaimerAccepted(true); void writePreference("externalDisclaimerAccepted", true); }} />
+        <BrowseComponent externalFileActions={externalFileActions} macSystemSettings={isMac ? <><MacPerformanceSettings snapshot={macSettingsSnapshot} onChange={setMacRenderMode} /><MacVideoCompatibilitySettings snapshot={macSettingsSnapshot} onChange={setMacVideoCompatibilityEnabled} /></> : undefined} macTrackActions={macTrackActions} macSearchRequest={macSearchRequest} page={page} library={library} playlists={playlists} activePlaylist={activePlaylist} activePlaylistTracks={activePlaylistTracks} activeSmartCollection={activeSmartCollectionView} smartCollectionCovers={smartCollectionCovers} playlistCovers={playlistCovers} homeHeroCoverUrls={homeHeroCoverIds.flatMap((id) => { const coverUrl = library.find((track) => track.id === id)?.coverUrl; return coverUrl ? [coverUrl] : []; })} artistAvatarUrls={artistAvatarUrls} recommendedArtists={artistRecommendations} currentTrackId={activeTrackId} playing={playing} visualMode={visualMode} reduceMotion={reduceMotion} sceneAudioIntensity={sceneAudioIntensity} artistImageOnline={artistImageOnline} lastFmApiKey={lastFmApiKey} fanartApiKey={fanartApiKey} hideDelay={hideDelay} sleepTimerMinutes={sleepTimerMinutes} language={language} libraryFolders={libraryFolders} libraryStatus={libraryStatus} visualLibraries={visualLibraries} externalVisuals={externalVisuals} externalVisualKinds={externalVisualKinds} visualLibraryStatus={visualLibraryStatus} externalDisclaimerAccepted={externalDisclaimerAccepted} onNavigate={destination => { void navigateToPage(destination); }} onOpenPlaylist={(playlistId) => { void openPlaylist(playlistId); }} onOpenSmartCollection={(kind) => { void openSmartCollection(kind); }} onOpenStats={() => setPage("stats")} onOpenArtist={openArtistCollection} onImport={() => { void importMusic(); }} onPlayTrack={(selected, sourceTracks) => { void playTrack(selected, sourceTracks ?? library); }} onPlayPlaylistTrack={(selected, sourceTracks) => { void playTrack(selected, sourceTracks ?? activePlaylistTracks); }} onPlaySmartTrack={(selected, sourceTracks) => { void playTrack(selected, sourceTracks ?? activeSmartCollectionTracks); }} onToggleFavorite={toggleFavorite} onRevealTrack={revealTrack} onUpdateTrackCover={(track) => { void updateTrackCover(track); }} onRemoveLibraryTrack={removeLibraryTrack} onCreatePlaylist={(title, description, cover, trackIds) => createPlaylist(title, description, cover, trackIds)} onUpdatePlaylist={updatePlaylist} onUpdatePlaylistTracks={updatePlaylistTracks} onDeletePlaylist={removePlaylist} onChoosePlaylistCover={() => choosePlaylistCover(t("dialog.choosePlaylistCover"), t("library.imageFilter"))} onVisualMode={(mode) => switchVisualMode(mode as VisualMode)} onReduceMotion={setReduceMotion} onSceneAudioIntensity={setSceneAudioIntensity} onArtistImageOnline={setArtistImageOnline} onLastFmApiKey={setLastFmApiKey} onFanartApiKey={setFanartApiKey} onHideDelay={setHideDelay} onSleepTimer={setSleepTimerMinutes} onLanguage={setLanguage} onAddLibraryFolder={() => { void importMusic(); }} onSyncLibrary={() => { void syncLibrary(); }} onRemoveLibraryFolder={(directory) => { void removeLibraryFolder(directory); }} onAddVisualLibrary={(kinds) => { void addVisualLibrary(kinds); }} onSyncVisualLibraries={(kinds) => { void refreshVisualLibraries(kinds); }} onRemoveVisualLibrary={(directory) => { void deleteVisualLibrary(directory); }} onAcceptExternalDisclaimer={() => { setExternalDisclaimerAccepted(true); void writePreference("externalDisclaimerAccepted", true); }} />
         {hasAudio && <div className="mini-player" role="button" tabIndex={0} onClick={restorePlayerFromDock} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); restorePlayerFromDock(); } }}>
           <CoverDot coverUrl={library.find((item) => item.id === activeTrackId)?.coverUrl} /><span className="mini-track-meta"><strong>{track.title}</strong><small>{track.artist}</small></span>
           <span className="mini-controls" onClick={(event) => event.stopPropagation()}>

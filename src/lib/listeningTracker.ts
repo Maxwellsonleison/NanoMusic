@@ -17,6 +17,9 @@ export class ListeningTracker {
     this.path = path;
     this.started = false;
   }
+  relocate(oldPath: string, newPath: string) {
+    if (this.path === oldPath) this.path = newPath;
+  }
   resume() {
     if (!this.path || this.since !== undefined) return;
     if (!this.started) { this.started = true; this.record(this.path); }
