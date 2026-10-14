@@ -109,7 +109,9 @@ async function screenshot(name) {
   await writeFile(path.join(evidence, `${name}.png`), Buffer.from(png, 'base64'));
 }
 async function check(name, test) {
-  await test(); report.checks.push({ name, passed: true }); console.log(`PASS ${name}`);
+  await test(); report.checks.push({ name, passed: true });
+  await writeFile(path.join(evidence, 'report.json'), `${JSON.stringify(report, null, 2)}\n`);
+  console.log(`PASS ${name}`);
 }
 const nav = index => click(`.app-nav .nav-button:nth-child(${index})`);
 const windowVisible = () => invoke('plugin:window|is_visible', { label: 'main' });
@@ -117,6 +119,7 @@ const reveal = () => execute(`document.querySelector('.player-shell').dispatchEv
 async function openPicker() {
   await reveal(); await click('.effect-control');
   await waitFor(`document.querySelector('.effect-picker:not(.is-closing)')`, 'effect picker opens');
+  await waitFor(`document.activeElement?.matches('.effect-choice[aria-pressed="true"]')`, 'current effect receives focus');
   await sleep(450);
 }
 async function previewMetrics() {
@@ -157,6 +160,20 @@ try {
   assert.equal(seeded, true);
   await command('POST', '/refresh', {});
   await waitFor(`document.querySelector('.app-nav')?.textContent.includes('Settings')`, 'preferences and library reload');
+  // This VM has software graphics. Render the real themes at 5 fps for functional
+  // UI checks; native video decoding and CSS transitions retain their own clocks.
+  // This override is injected by the test only and is never part of the app bundle.
+  report.ciAnimationFps = 5;
+  await execute(`
+    const request = window.requestAnimationFrame.bind(window), cancel = window.cancelAnimationFrame.bind(window);
+    const jobs = new Map(); let sequence = 10000000;
+    window.requestAnimationFrame = callback => {
+      const id = ++sequence, job = { timer: 0, frame: 0 }; jobs.set(id, job);
+      job.timer = setTimeout(() => { job.frame = request(time => { jobs.delete(id); callback(time); }); }, 200);
+      return id;
+    };
+    window.cancelAnimationFrame = id => { const job = jobs.get(id); if (job) { clearTimeout(job.timer); if (job.frame) cancel(job.frame); jobs.delete(id); } else cancel(id); };
+  `);
   await execute(`window.__regressionErrors = []; window.addEventListener('error', event => window.__regressionErrors.push(event.message)); window.addEventListener('unhandledrejection', event => window.__regressionErrors.push(String(event.reason))); const error = console.error.bind(console); console.error = (...args) => { window.__regressionErrors.push(args.map(String).join(' ')); error(...args); };`);
 
   await check('Home settings remains in the main right-hand content area', async () => {
@@ -312,6 +329,7 @@ try {
   report.passed = true;
 } catch (error) {
   report.passed = false; report.failure = error.stack; console.error(error);
+  await writeFile(path.join(evidence, 'report.json'), `${JSON.stringify(report, null, 2)}\n`);
   try { report.nativeWindow = await nativeWindow(); } catch (nativeError) { report.nativeWindowError = nativeError.message; }
   if (session) {
     try { await screenshot('failure'); report.failureText = await execute('return document.body.innerText;'); } catch { /* Preserve original failure. */ }

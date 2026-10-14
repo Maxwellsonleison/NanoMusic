@@ -29,7 +29,7 @@ concurrency:
 jobs:
   native:
     runs-on: windows-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     env:
       BUILD_REF: ${{ inputs.build_ref || 'd321e28de9f92aec777f3cff5288dd672d6367e7' }}
       BUILD_RUN: ${{ inputs.build_run || '38510407111' }}
