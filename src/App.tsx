@@ -27,7 +27,7 @@ import BrowseViews from "./BrowseViews";
 import MacBrowseViews from "./MacBrowseViews";
 import NowPlayingIcon from "./NowPlayingIcon";
 import PlayerIcon from "./PlayerIcon";
-import { bindSystemMediaCommands } from "./lib/systemMediaSession";
+import { syncSystemMediaSession } from "./lib/systemMediaSession";
 import EffectPicker, { type VisualChoice } from "./EffectPicker";
 import LyricMatchDialog from "./LyricMatchDialog";
 import type { AppPage, LocalTrack, PlaylistCover, SmartCollectionCover } from "./BrowseViews";
@@ -1471,19 +1471,13 @@ export default function App() {
     };
   }, []);
 
-  // Let the engine that owns the audio/video also own its system media session.
-  // WKWebView creates a separate media process; registering only native macOS
-  // commands leaves its visible system entry without playlist handlers.
-  useEffect(() => {
-    if (!("mediaSession" in navigator)) return;
-    return bindSystemMediaCommands(navigator.mediaSession, () => systemMediaHandlerRef.current);
-  }, []);
-
+  // Activate playback before declaring system commands. WKWebView can accept
+  // JS handlers before its OS listener exists, losing those early capabilities.
+  // Republish on playback/track changes, after metadata and state are current.
   useEffect(() => {
     if (!("mediaSession" in navigator)) return;
     const activeTrack = library.find((item) => item.id === activeTrackId);
-    navigator.mediaSession.playbackState = hasAudio ? (playing ? "playing" : "paused") : "none";
-    navigator.mediaSession.metadata = hasAudio && typeof MediaMetadata !== "undefined"
+    const metadata = hasAudio && typeof MediaMetadata !== "undefined"
       ? new MediaMetadata({
         title: track.title,
         artist: track.artist,
@@ -1491,7 +1485,10 @@ export default function App() {
         artwork: activeTrack?.coverUrl ? [{ src: activeTrack.coverUrl }] : undefined,
       })
       : null;
-  }, [desktopPlatform?.platform, activeTrackId, hasAudio, library, playing, track]);
+    return syncSystemMediaSession(navigator.mediaSession, {
+      metadata, playbackState: hasAudio ? (playing ? "playing" : "paused") : "none",
+    }, () => systemMediaHandlerRef.current);
+  }, [activeTrackId, hasAudio, library, playing, track]);
 
   const currentTime = hasAudio ? position + lyricOffset : position % (getDemoLyrics(language).length * 3.8);
   const activeTrack = library.find((item) => item.id === activeTrackId);

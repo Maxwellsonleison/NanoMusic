@@ -1,7 +1,7 @@
 export type SystemMediaCommand = "play" | "pause" | "stop" | "next" | "previous" | "seek";
 export type SystemMediaHandler = (action: SystemMediaCommand, position: number) => void;
 
-/** Install once; system events must use the current queue and media element. */
+/** System events must use the current queue and media element. */
 export function bindSystemMediaCommands(
   session: Pick<MediaSession, "setActionHandler">,
   currentHandler: () => SystemMediaHandler,
@@ -26,4 +26,18 @@ export function bindSystemMediaCommands(
       try { session.setActionHandler(action, null); } catch { /* Webview is closing. */ }
     }
   };
+}
+
+/** WebKit creates its OS command listener only after playback activation.
+ * Registering before that can succeed in JS while losing the OS capabilities.
+ */
+export function syncSystemMediaSession(
+  session: Pick<MediaSession, "setActionHandler" | "metadata" | "playbackState">,
+  state: { metadata: MediaMetadata | null; playbackState: MediaSessionPlaybackState },
+  currentHandler: () => SystemMediaHandler,
+): () => void {
+  session.metadata = state.metadata;
+  session.playbackState = state.playbackState;
+  if (state.playbackState === "none") return () => {};
+  return bindSystemMediaCommands(session, currentHandler);
 }
