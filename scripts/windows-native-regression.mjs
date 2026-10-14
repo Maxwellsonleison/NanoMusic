@@ -203,8 +203,8 @@ try {
   await click('.track-row .track-main');
   await waitFor(`document.querySelector('.player-shell.is-player-page')`, 'player opens');
   await check('Native WAV playback advances and exposes loaded lyrics', async () => {
-    await waitFor(`Number(document.querySelector('.progress-wrap').getAttribute('aria-valuemax')) === 600`, 'audio metadata');
-    await waitFor(`Number(document.querySelector('.progress-wrap').getAttribute('aria-valuenow')) > 1`, 'audio progress');
+    await waitFor(`Number(document.querySelector('.progress-wrap')?.getAttribute('aria-valuemax')) === 600`, 'audio metadata');
+    await waitFor(`Number(document.querySelector('.progress-wrap')?.getAttribute('aria-valuenow')) > 1`, 'audio progress');
     assert.equal(await execute(`return document.querySelector('.play-button').getAttribute('aria-label');`), 'Pause');
   });
   await check('Player buttons preserve top and right margins at both window sizes', async () => {
