@@ -11,6 +11,8 @@ using System.Runtime.InteropServices;
 public class NanoWindow {
   [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left, Top, Right, Bottom; }
   [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindow(string cls, string title);
+  // PowerShell coerces $null to an empty string for string parameters.
+  public static IntPtr NamedWindow(string title) { return FindWindow(null, title); }
   [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr window, out RECT rect);
   [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr window);
   [DllImport("user32.dll")] public static extern bool IsZoomed(IntPtr window);
@@ -26,7 +28,7 @@ public class NanoWindow {
 if ($Action -eq 'choose-folder') {
   $dialog = [IntPtr]::Zero
   for ($attempt = 0; $attempt -lt 40; $attempt++) {
-    $dialog = [NanoWindow]::FindWindow($null, 'Choose Music Folder')
+    $dialog = [NanoWindow]::NamedWindow('Choose Music Folder')
     if ($dialog -ne [IntPtr]::Zero) { break }
     Start-Sleep -Milliseconds 250
   }
@@ -44,7 +46,7 @@ if ($Action -eq 'choose-folder') {
   if ($confirm -eq [IntPtr]::Zero) { throw 'Native Select Folder button was not found' }
   [void][NanoWindow]::SendMessage($confirm, 245, [IntPtr]::Zero, [IntPtr]::Zero)
 }
-$window = [NanoWindow]::FindWindow($null, 'NanoMusic')
+$window = [NanoWindow]::NamedWindow('NanoMusic')
 if ($window -eq [IntPtr]::Zero) { throw 'NanoMusic native window was not found' }
 if ($Action -eq 'drag') {
   $start = New-Object NanoWindow+RECT
