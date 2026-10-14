@@ -258,6 +258,13 @@ try {
     await nativeWindow('resize', 1280, 820);
     await openPicker();
     await execute(`document.querySelector('.effect-picker-scroll').scrollTop = 0;`);
+    report.motionPreference = await execute(`return { reduced: matchMedia('(prefers-reduced-motion: reduce)').matches, hidden: document.hidden, codec: document.createElement('video').canPlayType('video/mp4; codecs="avc1.42E01E"') };`);
+    report.beforeMotionOverride = await previewMetrics();
+    if (report.motionPreference.reduced) {
+      assert.equal(report.beforeMotionOverride.filter(video => video.src).length, 0, 'System reduced motion leaves posters without decoders');
+      await command('POST', '/ms/cdp/execute', { cmd: 'Emulation.setEmulatedMedia', params: { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] } });
+    }
+    await writeFile(path.join(evidence, 'report.json'), `${JSON.stringify(report, null, 2)}\n`);
     await waitFor(`(() => { const active = [...document.querySelectorAll('.effect-built-in-preview[src]')]; return active.length > 0 && active.every(v => !v.paused && v.currentTime > .2 && v.readyState >= 2); })()`, 'real H264 frames decode');
     const metrics = await previewMetrics(); report.previewMetrics = metrics;
     assert.ok(metrics.filter(x => x.src).length <= 2);
