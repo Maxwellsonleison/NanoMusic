@@ -38,11 +38,7 @@ extern "C" fn remote_command(action: *const c_char, position: f64) {
     });
 }
 pub fn setup(app: &AppHandle) {
-    if MEDIA_APP.set(app.clone()).is_ok() {
-        unsafe {
-            nanomusic_media_register(remote_command);
-        }
-    }
+    let _ = MEDIA_APP.set(app.clone());
 }
 
 #[derive(Deserialize, Serialize)]
@@ -86,6 +82,10 @@ pub async fn update_macos_now_playing(
     let json = CString::new(serde_json::to_string(&state).map_err(|error| error.to_string())?)
         .map_err(|error| error.to_string())?;
     app.run_on_main_thread(move || unsafe {
+        // Only legacy WebKit without Media Session needs a native session.
+        // Eager registration creates a second, competing Control Center entry
+        // beside WKWebView's media process, even when it has no track metadata.
+        nanomusic_media_register(remote_command);
         nanomusic_media_update(json.as_ptr());
     })
     .map_err(|error| error.to_string())

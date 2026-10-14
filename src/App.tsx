@@ -27,6 +27,7 @@ import BrowseViews from "./BrowseViews";
 import MacBrowseViews from "./MacBrowseViews";
 import NowPlayingIcon from "./NowPlayingIcon";
 import PlayerIcon from "./PlayerIcon";
+import { bindSystemMediaCommands } from "./lib/systemMediaSession";
 import EffectPicker, { type VisualChoice } from "./EffectPicker";
 import LyricMatchDialog from "./LyricMatchDialog";
 import type { AppPage, LocalTrack, PlaylistCover, SmartCollectionCover } from "./BrowseViews";
@@ -185,7 +186,7 @@ export default function App() {
   }, [macImportFeedback]);
   const macSettingsHandlerRef = useRef<(command: MacSettingsCommand) => Promise<void>>(async () => undefined);
   const macSettingsSnapshotRef = useRef<MacSettingsSnapshot | undefined>(undefined);
-  const macMediaHandlerRef = useRef<(action: string, position: number) => void>(() => undefined);
+  const systemMediaHandlerRef = useRef<(action: string, position: number) => void>(() => undefined);
   const menuActionsRef = useRef<(action: string) => void>(() => undefined);
 
   const [theme, setTheme] = useState<ThemeId>("spatial");
@@ -1470,32 +1471,16 @@ export default function App() {
     };
   }, []);
 
-  // WebView2 exposes this session to Windows' system media controls, so media
-  // keys continue to reach the player while the app is in the background.
+  // Let the engine that owns the audio/video also own its system media session.
+  // WKWebView creates a separate media process; registering only native macOS
+  // commands leaves its visible system entry without playlist handlers.
   useEffect(() => {
-    if (desktopPlatform?.platform === "macos" || !("mediaSession" in navigator)) return;
-    const mediaSession = navigator.mediaSession;
-    const setHandler = (action: MediaSessionAction, handler: MediaSessionActionHandler | null) => {
-      try { mediaSession.setActionHandler(action, handler); } catch { /* Unsupported action on this WebView runtime. */ }
-    };
-    setHandler("play", () => {
-      if (activeMediaElement()?.paused) void togglePlay();
-    });
-    setHandler("pause", () => {
-      if (!activeMediaElement()?.paused) void togglePlay();
-    });
-    setHandler("nexttrack", () => moveTrack(1, false, false));
-    setHandler("previoustrack", () => moveTrack(-1, false, false));
-    return () => {
-      setHandler("play", null);
-      setHandler("pause", null);
-      setHandler("nexttrack", null);
-      setHandler("previoustrack", null);
-    };
-  }, [desktopPlatform?.platform, activeIsVideo, activeTrackId, hasAudio, loopMode, queue, togglePlay]);
+    if (!("mediaSession" in navigator)) return;
+    return bindSystemMediaCommands(navigator.mediaSession, () => systemMediaHandlerRef.current);
+  }, []);
 
   useEffect(() => {
-    if (desktopPlatform?.platform === "macos" || !("mediaSession" in navigator)) return;
+    if (!("mediaSession" in navigator)) return;
     const activeTrack = library.find((item) => item.id === activeTrackId);
     navigator.mediaSession.playbackState = hasAudio ? (playing ? "playing" : "paused") : "none";
     navigator.mediaSession.metadata = hasAudio && typeof MediaMetadata !== "undefined"
@@ -1707,7 +1692,7 @@ export default function App() {
         setExternalVisuals(resources); setVisualLibraries(folders);
       }
     };
-    macMediaHandlerRef.current = (action, requestedPosition) => {
+    systemMediaHandlerRef.current = (action, requestedPosition) => {
       const media = activeMediaElement();
       if (!hasAudio || !media) return;
       if (action === "toggle" || action === "play" && media.paused || action === "pause" && !media.paused) void togglePlay();
@@ -1727,7 +1712,7 @@ export default function App() {
     void (async () => {
       add(await listen("nanomusic://settings-request", () => { const state = macSettingsSnapshotRef.current; if (state) void emitTo("mac-settings","nanomusic://settings-state",state); }));
       add(await listen<MacSettingsCommand>("nanomusic://settings-command", event => { void macSettingsHandlerRef.current(event.payload).catch(error => { void emitTo("mac-settings","nanomusic://settings-error",String(error)); }); }));
-      add(await listen<{action:string;position:number}>("nanomusic://media-command", event => macMediaHandlerRef.current(event.payload.action,event.payload.position)));
+      add(await listen<{action:string;position:number}>("nanomusic://media-command", event => systemMediaHandlerRef.current(event.payload.action,event.payload.position)));
     })().catch(error => setNotice(String(error)));
     return () => { disposed = true; stops.forEach(stop => stop()); };
   }, [desktopPlatform?.platform]);
@@ -1736,7 +1721,7 @@ export default function App() {
   }, [desktopPlatform?.platform, preferencesReady, visualMode, reduceMotion, sceneAudioIntensity, artistImageOnline, lastFmApiKey, fanartApiKey, hideDelay, sleepTimerMinutes, language, libraryFolders, libraryStatus, macImporting, visualLibraries, externalVisuals, externalVisualKinds, visualLibraryStatus, externalDisclaimerAccepted, macRenderMode, macVideoCompatibilityEnabled, macVideoCompatibility.summary, macPerformance.system.visible, macPerformance.system.reduceMotion, macPerformance.system.lowPower, macPerformance.system.scaleFactor, macPerformance.policy?.active, macPerformance.policy?.fps, macPerformance.policy?.pixelRatio, macPerformance.policy?.reducedMotion]);
   const macMediaSecond = Math.floor(position);
   useEffect(() => {
-    if (desktopPlatform?.platform !== "macos") return;
+    if (desktopPlatform?.platform !== "macos" || "mediaSession" in navigator) return;
     let coverPath: string | undefined;
     if (activeTrack?.coverUrl) {
       try { const url = new URL(activeTrack.coverUrl); if (url.protocol === "asset:" || url.hostname === "asset.localhost") coverPath = decodeURIComponent(url.pathname); } catch { /* A non-local cover is omitted. */ }
