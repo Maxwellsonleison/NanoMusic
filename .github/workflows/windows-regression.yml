@@ -3,6 +3,10 @@ name: Windows regression
 on:
   push:
     branches: [main, 'codex/**']
+    paths-ignore:
+      - scripts/windows-native-regression.mjs
+      - scripts/windows-native-window.ps1
+      - .github/workflows/windows-native-smoke.yml
   pull_request:
   workflow_dispatch:
 

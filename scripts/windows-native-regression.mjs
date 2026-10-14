@@ -183,7 +183,7 @@ try {
     await click('.list-float-nav button:first-child');
     await waitFor(`document.querySelector('.browse-content').scrollTop < 2`, 'list top');
   });
-  await click('.track-row:first-child .track-main');
+  await click('.track-row .track-main');
   await waitFor(`document.querySelector('.player-shell.is-player-page')`, 'player opens');
   await check('Native WAV playback advances and exposes loaded lyrics', async () => {
     await waitFor(`Number(document.querySelector('.progress-wrap').getAttribute('aria-valuemax')) === 600`, 'audio metadata');
