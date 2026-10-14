@@ -215,6 +215,39 @@ button { color: inherit; }
 .notice.is-hidden { transform: translate(-50%, 8px); }
 .controls.is-hidden { transform: translate(-50%, 18px); }
 .browse-shell { position: relative; z-index: 5; height: 100%; min-height: 0; overflow: hidden; background: radial-gradient(circle at 80% 5%, rgba(123, 88, 230, .18), transparent 25%), #0b0a12; color: #f8f7ff; }
+
+/* Dialogs share the viewport layer, above navigation and the mini player. */
+.browse-overlay-host { position: absolute; z-index: 40; inset: 0; }
+.browse-overlay-host > .artist-overlay,
+.browse-overlay-host > .playlist-dialog-backdrop { position: absolute; }
+.browse-overlay-host .playlist-dialog { display: flex; flex-direction: column; min-height: 0; max-height: min(780px, calc(100dvh - 48px)); }
+.browse-overlay-host .playlist-dialog > header,
+.browse-overlay-host .playlist-dialog > footer { flex: 0 0 auto; }
+.playlist-dialog-body { display: flex; flex: 1; flex-direction: column; gap: 14px; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #a480f9 transparent; }
+.playlist-dialog-body > label,
+.playlist-dialog-body > .playlist-cover-picker { flex: 0 0 auto; }
+.playlist-dialog-body > label > span { display: block; font-size: 13px; }
+.playlist-dialog-body .playlist-cover-picker > span { min-width: 0; }
+.playlist-dialog-body .playlist-cover-picker small { white-space: normal; overflow-wrap: anywhere; }
+.playlist-dialog-body .playlist-cover-picker > button { flex-shrink: 0; }
+.playlist-dialog-body .playlist-track-picker { display: flex; flex: 1; flex-direction: column; min-height: 200px; }
+.playlist-dialog-body .playlist-track-picker > div:first-child,
+.playlist-dialog-body .playlist-track-search { flex-shrink: 0; }
+.playlist-dialog-body .playlist-track-list { flex: 1; min-height: 120px; max-height: 340px; }
+.browse-overlay-host .artist-overlay-panel { grid-template-columns: minmax(0, 1fr) 44px; height: min(90dvh, 100%, 900px); }
+.browse-overlay-host .artist-overlay-panel > header { grid-column: 1 / -1; }
+.browse-overlay-host .artist-overlay-scroll { padding-right: 16px; }
+.browse-overlay-host .artist-index-bar { position: static; grid-column: 2; grid-row: 2; justify-content: flex-start; width: auto; min-height: 0; margin: 0; padding: 14px 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+.browse-overlay-host .artist-index-bar button { flex-shrink: 0; }
+@media (max-height: 720px) {
+  .browse-overlay-host .artist-overlay-panel > header { padding-top: 18px; padding-bottom: 16px; }
+  .browse-overlay-host .artist-overlay-panel h1 { font-size: 30px; }
+}
+@media (max-width: 720px) {
+  .browse-overlay-host > .playlist-dialog-backdrop { padding: 12px; }
+  .browse-overlay-host .playlist-dialog { max-height: calc(100dvh - 24px); padding: 16px; }
+  .browse-overlay-host .artist-overlay-panel { grid-template-columns: minmax(0, 1fr) 32px; }
+}
 .app-nav { position: fixed; z-index: 7; inset: 0 auto 0 0; display: flex; flex-direction: column; gap: 7px; width: 208px; padding: 26px 14px; border-right: 1px solid rgba(255,255,255,.07); background: rgba(14, 12, 23, .72); backdrop-filter: blur(22px); }
 .app-nav::before { content: "NANOMUSIC"; margin: 3px 10px 24px; color: #c9b8ff; font-size: 12px; font-weight: 800; letter-spacing: .18em; }
 .nav-button { display: flex; align-items: center; gap: 12px; width: 100%; padding: 11px 12px; border: 0; border-radius: 11px; background: transparent; color: rgba(255,255,255,.52); cursor: pointer; text-align: left; transition: background .16s ease, color .16s ease; }

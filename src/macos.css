@@ -53,6 +53,13 @@ html:has(.player-shell.is-macos), body:has(.player-shell.is-macos) {
 .player-shell.is-macos .mac-home { max-width: 1160px; margin: 0 auto; }
 .player-shell.is-macos .mac-welcome { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 24px; min-height: 196px; padding: 26px 30px; overflow: hidden; border: 1px solid #b9a0f422; border-radius: 14px; background: radial-gradient(ellipse at 84% 10%, #9a69e827, transparent 60%), linear-gradient(120deg, #252032, #1b1927); }
 .player-shell.is-macos .mac-welcome.has-library { min-height: 172px; }
+.player-shell.is-macos .mac-welcome.has-album-art { min-height: 196px; isolation: isolate; }
+.player-shell.is-macos .mac-welcome.has-album-art .mac-welcome-copy { z-index: 102; }
+.player-shell.is-macos .mac-welcome .hero-cover-collage { inset: 0; }
+.player-shell.is-macos .mac-welcome .hero-cover-collage::before { z-index: 100; background: linear-gradient(90deg, #252032fa 0%, #252032ed 30%, #25203299 56%, #1b192722 100%); }
+.player-shell.is-macos .mac-welcome .hero-cover-collage::after { z-index: 101; background: linear-gradient(180deg, #10101833, transparent 40%, #10101888); }
+.player-shell.is-macos .mac-welcome .hero-cover-collage.is-dense { display: block; padding: 0; perspective: none; }
+.player-shell.is-macos .mac-welcome .hero-cover-collage.is-dense .hero-cover { position: absolute; z-index: var(--hero-layer); top: var(--hero-y); left: var(--hero-x); width: var(--hero-size); height: var(--hero-size); border-radius: 10px; transform: rotate(var(--hero-tilt)); }
 .player-shell.is-macos .mac-welcome-copy { z-index: 1; max-width: 70%; }
 .player-shell.is-macos .mac-eyebrow { margin: 0 0 9px; color: #b6a6d7; font-size: 10px; font-weight: 550; letter-spacing: .12em; }
 .player-shell.is-macos .mac-welcome h1 { margin: 0; color: #f7f4ff; font-size: clamp(22px, 2.3vw, 30px); font-weight: 650; line-height: 1.4; letter-spacing: -.03em; }
@@ -70,6 +77,13 @@ html:has(.player-shell.is-macos), body:has(.player-shell.is-macos) {
 .player-shell.is-macos .mac-record > span { position: absolute; width: 50px; height: 50px; border: 1px solid #cfadff44; border-radius: 50%; background: linear-gradient(145deg, #8860b8, #48305c); }
 .player-shell.is-macos .mac-record > .mac-icon { z-index: 1; width: 22px; height: 22px; color: #e8d5ff; }
 .player-shell.is-macos .mac-record-caption { color: #87758f; font-size: 7px; letter-spacing: .14em; }
+
+/* Keep native window controls visible above library dialogs. */
+.player-shell.is-macos .browse-overlay-host { top: 64px; }
+.player-shell.is-macos .browse-overlay-host .playlist-dialog { max-height: min(780px, calc(100dvh - 112px)); }
+@media (max-width: 720px) {
+  .player-shell.is-macos .browse-overlay-host .playlist-dialog { max-height: calc(100dvh - 88px); }
+}
 .player-shell.is-macos .mac-shortcuts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 16px; }
 .player-shell.is-macos .mac-shortcuts:has(> :nth-child(4)) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .player-shell.is-macos .mac-shortcuts > button { display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 76px; padding: 14px; border: 1px solid #ffffff0b; border-radius: 10px; background: #191923; color: inherit; cursor: pointer; text-align: left; }

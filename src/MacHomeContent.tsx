@@ -1,9 +1,10 @@
 import type { Props, LocalTrack } from "./BrowseViews";
 import { desktopMediaUrl } from "./lib/desktopLibrary";
 import { useTranslation } from "./i18n";
+import HomeCoverCollage from "./HomeCoverCollage";
 import MacIcon, { type MacIconName } from "./MacIcon";
 
-type HomeProps = Pick<Props, "library" | "playlists" | "playlistCovers" | "artistAvatarUrls" | "recommendedArtists" | "language" | "onImport" | "onNavigate" | "onOpenPlaylist" | "onOpenSmartCollection" | "onOpenStats" | "onOpenArtist" | "onPlayTrack" | "onToggleFavorite"> & {
+type HomeProps = Pick<Props, "homeHeroCoverUrls" | "library" | "playlists" | "playlistCovers" | "artistAvatarUrls" | "recommendedArtists" | "language" | "onImport" | "onNavigate" | "onOpenPlaylist" | "onOpenSmartCollection" | "onOpenStats" | "onOpenArtist" | "onPlayTrack" | "onToggleFavorite"> & {
   onCreate: () => void;
   onAllArtists: () => void;
 };
@@ -26,14 +27,14 @@ export default function MacHomeContent(props: HomeProps) {
   ];
 
   return <div className="mac-home">
-    <section className={`mac-welcome ${props.library.length ? "has-library" : ""}`}>
+    <section className={`mac-welcome ${props.library.length ? "has-library" : ""} ${props.homeHeroCoverUrls.length >= 3 ? "has-album-art" : ""}`}>
       <div className="mac-welcome-copy">
         <p className="mac-eyebrow">{t("home.kicker")}</p>
         <h1>{props.library.length ? text("欢迎回到你的音乐世界", "Welcome back to your music") : text("好音乐，从你的收藏开始", "Great music starts with your collection")}</h1>
         <p>{props.library.length ? text(`${props.library.length} 首歌曲，每一首都有自己的画面。`, `${props.library.length} songs. A world of visuals for every track.`) : text("添加本地音乐文件夹，随音乐进入沉浸式歌词与视觉空间。", "Add a music folder. Let your songs come to life with lyrics and immersive visuals.")}</p>
         <div className="mac-welcome-actions"><button className="mac-primary" onClick={props.onImport}><MacIcon name="plus" />{text("添加音乐文件夹", "Add Music Folder")}</button>{props.library.length ? <button className="mac-secondary" onClick={() => props.onPlayTrack(added[0], props.library)}><MacIcon name="play" />{text("开始播放", "Start Listening")}</button> : <span className="mac-key-hint">⇧⌘O</span>}</div>
       </div>
-      <div className="mac-welcome-art" aria-hidden="true"><span className="mac-record"><span /><MacIcon name="music" /></span><div className="mac-record-caption">LOCAL MUSIC · YOUR SPACE</div></div>
+      {props.homeHeroCoverUrls.length >= 3 ? <HomeCoverCollage coverUrls={props.homeHeroCoverUrls} label={t("home.heroCovers", { count: props.homeHeroCoverUrls.length })} /> : <div className="mac-welcome-art" aria-hidden="true"><span className="mac-record"><span /><MacIcon name="music" /></span><div className="mac-record-caption">LOCAL MUSIC · YOUR SPACE</div></div>}
     </section>
 
     <div className="mac-shortcuts">{shortcuts.map(item => <button key={item.icon} onClick={item.action}><span className={`mac-shortcut-icon ${item.icon}`}><MacIcon name={item.icon} /></span><span><strong>{item.title}</strong><small>{item.subtitle}</small></span><MacIcon name="arrow" /></button>)}</div>
