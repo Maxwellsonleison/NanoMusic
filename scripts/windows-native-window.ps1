@@ -63,7 +63,8 @@ if ($Action -eq 'drag') {
   } finally { [NanoWindow]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero) }
 }
 if ($Action -eq 'resize') {
-  if (-not [NanoWindow]::SetWindowPos($window, [IntPtr]::Zero, 0, 0, $Width, $Height, 6)) { throw 'Native resize failed' }
+  # SWP_ASYNCWINDOWPOS keeps a cross-process resize out of synchronous input queues.
+  if (-not [NanoWindow]::SetWindowPos($window, [IntPtr]::Zero, 0, 0, $Width, $Height, 16390)) { throw 'Native resize failed' }
 }
 if ($Action -eq 'show') {
   [void][NanoWindow]::ShowWindowAsync($window, 9)

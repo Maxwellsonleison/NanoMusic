@@ -150,7 +150,7 @@ try {
     const open = indexedDB.open('nanomusic', 1);
     open.onsuccess = () => {
       const db = open.result, tx = db.transaction('preferences', 'readwrite'), store = tx.objectStore('preferences');
-      for (const [key, value] of Object.entries({ language: 'en', hideDelay: null, artistImageOnline: false, volume: .1, visualMode: 'spatial', theme: 'spatial' })) store.put(value, key);
+      for (const [key, value] of Object.entries({ language: 'en', hideDelay: null, artistImageOnline: false, volume: .1, visualMode: 'wave', theme: 'wave' })) store.put(value, key);
       tx.oncomplete = () => { db.close(); done(true); }; tx.onerror = () => done(false);
     }; open.onerror = () => done(false);
   `);
