@@ -1,5 +1,5 @@
 param(
-  [ValidateSet('inspect', 'resize', 'show', 'choose-folder')][string]$Action = 'inspect',
+  [ValidateSet('inspect', 'resize', 'show', 'choose-folder', 'drag')][string]$Action = 'inspect',
   [int]$Width = 1280,
   [int]$Height = 820,
   [string]$Directory
@@ -19,6 +19,8 @@ public class NanoWindow {
   [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr window);
   [DllImport("user32.dll")] public static extern IntPtr GetDlgItem(IntPtr window, int id);
   [DllImport("user32.dll")] public static extern IntPtr SendMessage(IntPtr window, uint message, IntPtr wParam, IntPtr lParam);
+  [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
+  [DllImport("user32.dll")] public static extern void mouse_event(uint flags, uint x, uint y, uint data, UIntPtr extra);
 }
 '@
 if ($Action -eq 'choose-folder') {
@@ -44,6 +46,20 @@ if ($Action -eq 'choose-folder') {
 }
 $window = [NanoWindow]::FindWindow($null, 'NanoMusic')
 if ($window -eq [IntPtr]::Zero) { throw 'NanoMusic native window was not found' }
+if ($Action -eq 'drag') {
+  $start = New-Object NanoWindow+RECT
+  [void][NanoWindow]::GetWindowRect($window, [ref]$start)
+  [void][NanoWindow]::SetForegroundWindow($window)
+  [void][NanoWindow]::SetCursorPos($start.Left + 450, $start.Top + 15)
+  [NanoWindow]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero)
+  try {
+    Start-Sleep -Milliseconds 300
+    for ($step = 1; $step -le 20; $step++) {
+      [void][NanoWindow]::SetCursorPos($start.Left + 450 + $step * 2, $start.Top + 15 + $step * 2)
+      Start-Sleep -Milliseconds 20
+    }
+  } finally { [NanoWindow]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero) }
+}
 if ($Action -eq 'resize') {
   if (-not [NanoWindow]::SetWindowPos($window, [IntPtr]::Zero, 0, 0, $Width, $Height, 6)) { throw 'Native resize failed' }
 }

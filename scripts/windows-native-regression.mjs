@@ -37,7 +37,31 @@ const driver = spawn(path.join(root, 'msedgedriver.exe'), ['--port=4444', '--ver
 let driverLog = '';
 for (const stream of [driver.stdout, driver.stderr]) stream.on('data', chunk => { driverLog += chunk; });
 driver.on('error', error => { driverLog += String(error); });
+let application;
+let applicationLog = '';
 let session;
+async function startApplication() {
+  application = spawn(path.join(root, 'src-tauri/target/release/nanomusic.exe'), [], {
+    cwd: root, stdio: ['ignore', 'pipe', 'pipe'],
+    env: { ...process.env, TAURI_WEBVIEW_AUTOMATION: 'true', WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: '--remote-debugging-port=9222', WEBVIEW2_USER_DATA_FOLDER: path.join(evidence, '.webview-profile') },
+  });
+  for (const stream of [application.stdout, application.stderr]) stream.on('data', chunk => { applicationLog += chunk; });
+  application.on('error', error => { applicationLog += String(error); });
+  for (let attempt = 0; attempt < 60; attempt++) {
+    if (application.exitCode !== null) throw Error(`Native application exited before WebView2 startup: ${application.exitCode}\n${applicationLog}`);
+    try {
+      const version = await new Promise((resolve, reject) => {
+        const req = http.get('http://127.0.0.1:9222/json/version', response => {
+          let body = ''; response.on('data', chunk => { body += chunk; });
+          response.on('end', () => { try { resolve(JSON.parse(body)); } catch (error) { reject(error); } });
+        });
+        req.setTimeout(1000, () => req.destroy(Error('Waiting for native WebView2 debugger'))); req.on('error', reject);
+      });
+      report.webview = version; return;
+    } catch { await sleep(500); }
+  }
+  throw Error(`Native WebView2 debugger did not open\n${applicationLog}`);
+}
 async function request(method, route, body) {
   report.lastRequest = `${method} ${route}`;
   const json = body === undefined ? '' : JSON.stringify(body);
@@ -104,8 +128,9 @@ try {
     try { await request('GET', '/status'); break; }
     catch (error) { if (attempt >= 60) throw error; await sleep(500); }
   }
-  // Equivalent to tauri-driver's Windows capability mapping, with native logs available.
-  const created = await request('POST', '/session', { capabilities: { alwaysMatch: { browserName: 'webview2', 'ms:edgeChromium': true, 'ms:edgeOptions': { binary: path.join(root, 'src-tauri/target/release/nanomusic.exe'), args: [] } } } });
+  // Attach to the actual host application without relying on DevToolsActivePort discovery.
+  await startApplication();
+  const created = await request('POST', '/session', { capabilities: { alwaysMatch: { browserName: 'webview2', 'ms:edgeChromium': true, 'ms:edgeOptions': { debuggerAddress: '127.0.0.1:9222' } } } });
   session = created.sessionId;
   await command('POST', '/timeouts', { script: 30000, implicit: 5000, pageLoad: 30000 });
   await waitFor(`document.querySelector('.player-shell.is-windows')`, 'real Windows platform loads');
@@ -132,7 +157,7 @@ try {
   assert.equal(seeded, true);
   await command('POST', '/refresh', {});
   await waitFor(`document.querySelector('.app-nav')?.textContent.includes('Settings')`, 'preferences and library reload');
-  await execute(`window.__regressionErrors = []; window.addEventListener('error', event => window.__regressionErrors.push(event.message)); window.addEventListener('unhandledrejection', event => window.__regressionErrors.push(String(event.reason)));`);
+  await execute(`window.__regressionErrors = []; window.addEventListener('error', event => window.__regressionErrors.push(event.message)); window.addEventListener('unhandledrejection', event => window.__regressionErrors.push(String(event.reason))); const error = console.error.bind(console); console.error = (...args) => { window.__regressionErrors.push(args.map(String).join(' ')); error(...args); };`);
 
   await check('Home settings remains in the main right-hand content area', async () => {
     await nav(5); await waitFor(`document.querySelector('.settings-page')`, 'settings page');
@@ -205,6 +230,7 @@ try {
       await sleep(150); await click(selector);
       await waitFor(`!document.querySelector('.effect-picker')`, `${id} auto-close`);
       await sleep(700);
+      await screenshot(`effect-${id}`);
       await openPicker();
       const selected = await execute(`const el = document.querySelector('.effect-choice[aria-pressed="true"]'); const r = el.getBoundingClientRect(), parent = document.querySelector('.effect-picker-scroll').getBoundingClientRect(); return { id: el.querySelector('[data-built-in-effect]').dataset.builtInEffect, focused: document.activeElement === el, visible: r.top >= parent.top && r.bottom <= parent.bottom, shadow: getComputedStyle(el.querySelector('.effect-thumbnail')).boxShadow };`);
       assert.equal(selected.id, id); assert.equal(selected.focused, true); assert.equal(selected.visible, true); assert.match(selected.shadow, /185, 149, 255/);
@@ -250,10 +276,8 @@ try {
   });
   await check('Dragging the empty player header moves the native window', async () => {
     const before = await nativeWindow();
-    await command('POST', '/actions', { actions: [{ type: 'pointer', id: 'mouse', parameters: { pointerType: 'mouse' }, actions: [
-      { type: 'pointerMove', duration: 0, x: 450, y: 15, origin: 'viewport' }, { type: 'pointerDown', button: 0 },
-      { type: 'pause', duration: 150 }, { type: 'pointerMove', duration: 500, x: 490, y: 45, origin: 'viewport' }, { type: 'pointerUp', button: 0 },
-    ] }] });
+    // DOM pointer actions cannot move a Windows HWND; exercise physical OS input.
+    await nativeWindow('drag');
     const after = await nativeWindow();
     report.drag = { before, after };
     assert.ok(Math.abs(before.x - after.x) + Math.abs(before.y - after.y) > 5);
@@ -297,6 +321,7 @@ try {
   report.finishedAt = new Date().toISOString();
   await writeFile(path.join(evidence, 'report.json'), `${JSON.stringify(report, null, 2)}\n`);
   await writeFile(path.join(evidence, 'tauri-driver.log'), driverLog);
+  await writeFile(path.join(evidence, 'application.log'), applicationLog);
   if (session) { try { await command('DELETE', ''); } catch { /* Driver may already be gone. */ } }
   driver.kill();
   // Windows close-to-tray intentionally retains the process; finish the isolated CI fixture.
