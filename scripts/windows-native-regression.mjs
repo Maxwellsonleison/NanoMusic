@@ -326,7 +326,11 @@ try {
   });
   await check('Minimize and close buttons hide the native window without terminating the app', async () => {
     for (const selector of ['.window-control:first-child', '.window-control.close']) {
-      await click(selector); await sleep(300); assert.equal(await windowVisible(), false);
+      // Player chrome fades in on focus; wait for that transition before clicking.
+      await execute(`document.querySelector(arguments[0]).focus({ preventScroll: true });`, [selector]);
+      await sleep(250); await click(selector);
+      const deadline = Date.now() + 10000;
+      while (await windowVisible()) { if (Date.now() >= deadline) throw Error(`${selector} did not hide the native window`); await sleep(150); }
       await nativeWindow('show');
       assert.equal(await windowVisible(), true);
     }
