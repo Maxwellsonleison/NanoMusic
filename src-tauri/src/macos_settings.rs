@@ -1,5 +1,5 @@
 use std::sync::Mutex;
-use tauri::{AppHandle, Emitter, Manager, WebviewUrl, WebviewWindowBuilder};
+use tauri::{AppHandle, Emitter, Manager};
 extern "C" {
     fn nanomusic_select_native_text() -> bool;
 }
@@ -24,30 +24,16 @@ pub fn title(language: &str) -> &'static str {
     }
 }
 pub fn show(app: &AppHandle) -> Result<(), String> {
-    if let Some(window) = app.get_webview_window("mac-settings") {
-        if window.is_minimized().unwrap_or(false) {
-            window.unminimize().map_err(|error| error.to_string())?;
-        }
-        window.show().map_err(|error| error.to_string())?;
-        return window.set_focus().map_err(|error| error.to_string());
+    let window = app
+        .get_webview_window("main")
+        .ok_or_else(|| "Main window is unavailable".to_string())?;
+    if window.is_minimized().unwrap_or(false) {
+        window.unminimize().map_err(|error| error.to_string())?;
     }
-    let state = app.state::<SettingsLanguage>();
-    let language = state.0.lock().map_err(|error| error.to_string())?;
-    WebviewWindowBuilder::new(
-        app,
-        "mac-settings",
-        WebviewUrl::App("index.html?window=settings".into()),
-    )
-    .title(title(&language))
-    .inner_size(900.0, 740.0)
-    .min_inner_size(780.0, 600.0)
-    .decorations(true)
-    .resizable(true)
-    .center()
-    .theme(Some(tauri::Theme::Dark))
-    .build()
-    .map_err(|error| error.to_string())?;
-    Ok(())
+    window.show().map_err(|error| error.to_string())?;
+    window.set_focus().map_err(|error| error.to_string())?;
+    app.emit_to("main", "nanomusic://menu-control", "settings")
+        .map_err(|error| error.to_string())
 }
 #[tauri::command]
 pub async fn open_macos_settings(app: AppHandle) -> Result<(), String> {

@@ -56,6 +56,7 @@ export default {
 
   // Generic notices
   "notice.switchedEffect": "Switched to {{name}} visual",
+  "notice.switchedLoopMode": "Switched to {{name}}",
   "notice.autoVisualEnabled": "Auto visual mode enabled · Theme changes with each track",
   "notice.timerEnded": "Sleep timer ended",
   "notice.queueFinished": "Queue finished",
@@ -143,9 +144,14 @@ export default {
   "controls.closeQueue": "Close queue",
   "controls.effects": "Effects",
   "controls.effectSwitcher": "Effect switcher (T)",
+  "effects.count": "{{count}} effects",
+  "effects.search": "Search effects",
+  "effects.close": "Close effect picker",
+  "effects.noMatches": "No matching effects",
   "controls.playback": "Playback controls",
   "controls.lyricOffset": "Offset {{value}}s",
   "controls.offsetPlus": "Lyric offset +0.5s",
+  "controls.offsetMinus": "Lyric offset -0.5s",
   "controls.switch": "Switch",
   "controls.timerTitle": "Tap to cancel sleep timer",
   "controls.timer": "⏱ {{minutes}} min",

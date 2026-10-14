@@ -1,0 +1,77 @@
+{
+  "width": 224,
+  "height": 224,
+  "fps": 12,
+  "durationSeconds": 4,
+  "codec": "H.264 Baseline / yuv420p",
+  "audio": false,
+  "maxSimultaneousPreviews": 2,
+  "source": "Actual built-in renderers; synthetic audio analysis input; rain uses the bundled source video",
+  "effects": [
+    {
+      "id": "spatial",
+      "videoBytes": 73409,
+      "posterBytes": 7990,
+      "sha256": "da4e8ce7828f6ece8cad513a7377baccd63240ae1c3eaec023c76f5a795d8e13",
+      "rendererSha256": "c3fc7ce0666618879d9de0c489938d4916c5bd1189b9f4115ceb3ebe1c7342d1",
+      "thumbnailTreatment": "Square crop and downsample"
+    },
+    {
+      "id": "ocean",
+      "videoBytes": 69923,
+      "posterBytes": 6230,
+      "sha256": "35fea362d9a9808c770d0938f57e79730e05882e3bcdd154178d4c867072d92c",
+      "rendererSha256": "34b935000a4275084ff2cdb6e8a58a3d6149a1c76d0e5ca5a98d90d1cb98b0ef",
+      "thumbnailTreatment": "Square crop and downsample"
+    },
+    {
+      "id": "wave",
+      "videoBytes": 71887,
+      "posterBytes": 4412,
+      "sha256": "b45171070573d0e9c28a9c91f34c67b979ddd653b61e162c1c9c7b28e026af33",
+      "rendererSha256": "3bacdd7a7a905a717cc50366a5b8d7d52802c9da60e81d90c632187d0f8d6a79",
+      "thumbnailTreatment": "Square crop and downsample"
+    },
+    {
+      "id": "particles",
+      "videoBytes": 102340,
+      "posterBytes": 9303,
+      "sha256": "00ea5ac9a90f792ea36e6cfaca54ff5e907a278c008d09e862f85c0cfe7fd051",
+      "rendererSha256": "098d0854e363b75fb1f22f29ee92e5e20c452a7b2631f2d9556da2a2ac6e5ee8",
+      "thumbnailTreatment": "Square crop and downsample"
+    },
+    {
+      "id": "spectrum",
+      "videoBytes": 37102,
+      "posterBytes": 2330,
+      "sha256": "c37df6108a1c9bff964c421c9f122715c0283bfec9b208aa0f9a2ca2ff0ce8e1",
+      "rendererSha256": "6fbe84c48fa25dcc541332d8e0dacea5ae2b8bf12350d098e2c7fc3f01845989",
+      "thumbnailTreatment": "Square crop and downsample"
+    },
+    {
+      "id": "tunnel",
+      "videoBytes": 139594,
+      "posterBytes": 10756,
+      "sha256": "2e8ef8e26e2cd95d53fdcab31e5e887167bed42e2e84c13904c817197ba699c6",
+      "rendererSha256": "f010067f832b1a5f5673ba144d93e68ef9a06fe2839cd485dd0b07f64dba179b",
+      "thumbnailTreatment": "Square crop and downsample"
+    },
+    {
+      "id": "earth",
+      "videoBytes": 57282,
+      "posterBytes": 3275,
+      "sha256": "bf7270f4fd9aaba8a7cf39e5a4b6caa34d823f24d67ed94697beab6e492fff73",
+      "rendererSha256": "2966ea09ec45f87f1e5a1a65ed332a0511befaeb4082546358bae2fad6072c17",
+      "thumbnailTreatment": "Center crop and gamma 1.5 for small-screen legibility"
+    },
+    {
+      "id": "rain",
+      "videoBytes": 67078,
+      "posterBytes": 15356,
+      "sha256": "b333f560105c3bdf68165a468a8d621ddd9680955fd318cdeab8a03b8f318483",
+      "rendererSha256": "2c7a136964f79849c190597f2acda87b6193ac8d68cbad8b9ce34dc11d4165a7",
+      "thumbnailTreatment": "Square crop and downsample"
+    }
+  ],
+  "totalBytes": 678267
+}

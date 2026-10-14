@@ -56,6 +56,7 @@ export default {
 
   // Generic notices
   "notice.switchedEffect": "已切换至{{name}}特效",
+  "notice.switchedLoopMode": "已切换至{{name}}",
   "notice.autoVisualEnabled": "已启用自动视觉模式 · 切歌时会随机切换特效",
   "notice.timerEnded": "定时播放已结束",
   "notice.queueFinished": "队列播放完成",
@@ -143,9 +144,14 @@ export default {
   "controls.closeQueue": "关闭队列",
   "controls.effects": "特效",
   "controls.effectSwitcher": "特效切换器 (T)",
+  "effects.count": "{{count}} 个效果",
+  "effects.search": "搜索效果",
+  "effects.close": "关闭效果选择",
+  "effects.noMatches": "没有找到匹配的效果",
   "controls.playback": "播放控制",
   "controls.lyricOffset": "偏移 {{value}}s",
   "controls.offsetPlus": "歌词偏移 +0.5s",
+  "controls.offsetMinus": "歌词偏移 -0.5s",
   "controls.switch": "切换",
   "controls.timerTitle": "点击取消定时关闭",
   "controls.timer": "⏱ {{minutes}} 分钟",
