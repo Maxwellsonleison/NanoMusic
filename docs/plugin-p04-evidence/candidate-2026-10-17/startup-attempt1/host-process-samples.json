@@ -1,0 +1,72 @@
+[
+  {
+    "at": 1792169468031,
+    "phase": "startup",
+    "phaseAt": null,
+    "phaseAfterAt": null,
+    "phaseStable": false,
+    "pid": 4065,
+    "rssKiB": 32,
+    "cpuTime": "0:00.00"
+  },
+  {
+    "at": 1792169468237,
+    "phase": "startup",
+    "phaseAt": null,
+    "phaseAfterAt": null,
+    "phaseStable": false,
+    "pid": 4065,
+    "rssKiB": 32,
+    "cpuTime": "0:00.00"
+  },
+  {
+    "at": 1792169468440,
+    "phase": "startup",
+    "phaseAt": null,
+    "phaseAfterAt": null,
+    "phaseStable": false,
+    "pid": 4065,
+    "rssKiB": 32,
+    "cpuTime": "0:00.00"
+  },
+  {
+    "at": 1792169468643,
+    "phase": "startup",
+    "phaseAt": null,
+    "phaseAfterAt": null,
+    "phaseStable": false,
+    "pid": 4065,
+    "rssKiB": 100384,
+    "cpuTime": "0:00.10"
+  },
+  {
+    "at": 1792169468846,
+    "phase": "startup",
+    "phaseAt": null,
+    "phaseAfterAt": null,
+    "phaseStable": false,
+    "pid": 4065,
+    "rssKiB": 149296,
+    "cpuTime": "0:00.25"
+  },
+  {
+    "at": 1792169469049,
+    "phase": "native-fixture-import",
+    "phaseAt": 1792169469000,
+    "phaseAfterAt": 1792169469000,
+    "phaseStable": true,
+    "pid": 4065,
+    "rssKiB": 180080,
+    "cpuTime": "0:00.35"
+  },
+  {
+    "at": 1792169469253,
+    "phase": "native-fixture-import",
+    "phaseAt": 1792169469000,
+    "phaseAfterAt": 1792169469000,
+    "phaseStable": true,
+    "pid": 4065,
+    "rssKiB": 184848,
+    "cpuTime": "0:00.39"
+  }
+]

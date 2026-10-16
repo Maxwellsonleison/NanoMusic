@@ -1,0 +1,5 @@
+{
+  "error": "Error: {\"code\":\"INVALID_PACKAGE\",\"field\":\"lyrics.json\",\"message\":\"hard linked file\"}",
+  "lastPhase": "native-fixture-import",
+  "at": 1792169590431
+}

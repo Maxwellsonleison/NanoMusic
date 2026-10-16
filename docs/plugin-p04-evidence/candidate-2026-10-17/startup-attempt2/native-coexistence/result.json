@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "startedAt": 1792169589871,
+  "scope": "Complete packaged App, production React, real native backend, explicit QA observation/fault probes; not uninstrumented performance or all Scene material corpus",
+  "thresholdsChanged": false,
+  "windows": "pending",
+  "p5Started": false,
+  "results": [],
+  "cases": [],
+  "runtime": {
+    "production": true,
+    "development": false,
+    "reactVersion": "19.2.7",
+    "viewport": {
+      "width": 1280,
+      "height": 820,
+      "dpr": 2
+    },
+    "measureEntries": 0
+  },
+  "status": "failed",
+  "error": "{\"code\":\"INVALID_PACKAGE\",\"field\":\"lyrics.json\",\"message\":\"hard linked file\"}",
+  "failure": {
+    "code": "INVALID_PACKAGE",
+    "field": "lyrics.json",
+    "message": "hard linked file"
+  },
+  "resourcesAtFailure": {
+    "timers": 5,
+    "intervals": 1,
+    "raf": 2,
+    "objectUrls": 0,
+    "activeLegacyPorts": 0,
+    "activeSessions": 0,
+    "pending": 0,
+    "assetBytes": 0,
+    "sessionObjectUrls": 0,
+    "weakLiveDisposedSessions": 0,
+    "sourcedVideos": [],
+    "videosWithSource": 0,
+    "detachedPlayingVideos": 0,
+    "retiredCanvases": [],
+    "retiredEffectCanvases": [],
+    "removedEffects": []
+  },
+  "framesAtFailure": [],
+  "receiptsAtFailure": [],
+  "nativeAtFailure": {
+    "instances": 0,
+    "staging": 0
+  },
+  "nativeBackgroundCalls": {},
+  "finalLegacyPorts": [],
+  "errors": [],
+  "endedAt": 1792169590303
+}

@@ -1,0 +1,13 @@
+{
+  "scope": "No timed long run began; failures preserved; product hardlink rejection retained",
+  "firstAttempt": "Native structured fault lost to toString",
+  "secondAttempt": {
+    "code": "INVALID_PACKAGE",
+    "field": "lyrics.json",
+    "message": "hard linked file"
+  },
+  "correction": "Materialize archive links into independent files; byte SHA unchanged; nlink1; native/frontend check passed",
+  "productChanges": false,
+  "qaFaultFormattingCommit": "e2bbd04",
+  "thresholdsChanged": false
+}

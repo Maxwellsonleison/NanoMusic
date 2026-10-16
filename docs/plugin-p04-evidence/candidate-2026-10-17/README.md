@@ -14,4 +14,6 @@ git worktree add --detach /absolute/new-review-checkout codex/p4-candidate-20261
 
 不执行 reset／clean 覆盖当前工作区。将该提交里的夹具解压到新的绝对路径，校验全部 inventory 项后再运行 `theme-native-coexistence.mjs --soak`。每个实际 QA 包继续记录二进制、前端、签名及临时配置；数字身份长测的原始阶段和 Inspector 诊断分别保存。
 
+实际启动发现直接 tar 恢复保留了归档硬链接，主题检查器正确拒绝。原字节校验及前两次启动失败记录保留；没有修改产品拒绝策略。正确恢复方式是使用后续 QA 提交中的 `scripts/extensions/restore-candidate-fixtures.py --archive ABS_ARCHIVE --inventory ABS_INVENTORY --output NEW_ABS_DIRECTORY`：按归档内容写入独立普通文件，逐项核验 SHA 和 `st_nlink == 1`。物化恢复后的包已通过真实 Rust＋前端检查。QA 错误输出另已改为保留结构化原生错误，便于失败定位；这些是单独提交，候选产品源码不变。
+
 固定版本不是 P4 已通过。32 MiB／4 MiB 每轮仅属于 Rust/UI 宿主门槛。WebContent／GPU、缓存上界、真实用户矩阵和正式无探针性能须按各自证据判定；Windows 未实测仍待验证，P5／商店／自动更新未启动。
