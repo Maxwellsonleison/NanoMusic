@@ -13,15 +13,26 @@ const exec = promisify(execFile),
   arg = (n) => process.argv[process.argv.indexOf(n) + 1],
   output = arg("--output"),
   fixtureRoot = arg("--fixtures"),
-  soak = process.argv.includes("--soak"),
+  userPaths = process.argv.includes("--user-paths"),
+  boundary = process.argv.includes("--boundary"),
+  soak = boundary || process.argv.includes("--soak"),
+  planFile = boundary ? "scripts/extensions/native-boundary-plan.v1.json" : "scripts/extensions/native-coexistence-soak-plan.v1.json",
   soakPlan = soak
     ? JSON.parse(
         await readFile(
-          "scripts/extensions/native-coexistence-soak-plan.v1.json",
+          planFile,
           "utf8",
         ),
       )
     : null;
+if(userPaths && soak) throw Error("User paths must be a separate run");
+const entry = userPaths ? "scripts/extensions/user-paths-native.html" : boundary ? "scripts/extensions/boundary-native.html" : "scripts/extensions/coexistence-native.html";
+const artifact = userPaths ? "native-userpaths" : "native-coexistence";
+let sceneInputs=[];
+if(userPaths && process.argv.includes("--scene-registry")) {
+  const registry=JSON.parse(await readFile(arg("--scene-registry"),"utf8"));
+  sceneInputs=registry.fixtures.filter(f=>["3014351069","3403771915"].includes(f.id)).map(f=>f.path);
+}
 if (
   process.platform !== "darwin" ||
   !process.argv.includes("--output") ||
@@ -34,7 +45,7 @@ if (
   );
 await mkdir(output);
 const root = await mkdtemp(path.join(os.tmpdir(), "nanomusic-native-matrix-")),
-  identifier = "com.nanomusic.p4matrix.r" + Date.now();
+  identifier = (userPaths ? "com.nanomusic.p4paths.r" : "com.nanomusic.p4matrix.r") + Date.now();
 const locked = /"IOConsoleLocked"\s*=\s*Yes/.test(
   (await exec("/usr/sbin/ioreg", ["-n", "Root", "-d", "1"])).stdout,
 );
@@ -68,6 +79,8 @@ for (const file of [
   "scripts/extensions/native-coexistence-evaluate.mjs",
   "scripts/extensions/coexistence-native.html",
   "scripts/extensions/generate-native-coexistence-fixtures.py",
+  ...(boundary ? ["src/dev/NativeBoundaryReceipts.ts","src/dev/nativeControlWitness.ts","scripts/extensions/native-boundary-plan.v1.json","scripts/extensions/boundary-native.html"] : []),
+  ...(userPaths ? ["src/dev/NativeUserPathBootstrap.ts","scripts/extensions/user-paths-native.html","scripts/extensions/seed-user-path-repository.mjs"] : []),
 ])
   await cp(file, path.join(output, "source", path.basename(file) + ".txt"));
 if (soak) {
@@ -76,7 +89,7 @@ if (soak) {
   );
   assert(inventory.functionalAudioSeconds >= soakPlan.audioSeconds);
   await cp(
-    "scripts/extensions/native-coexistence-soak-plan.v1.json",
+    planFile,
     path.join(output, "soak-plan-before-run.json"),
   );
 }
@@ -95,20 +108,23 @@ await build({
       identifier,
       fixtureRoot,
       soakPlan,
+      boundaryMode: boundary,
     }),
+    __NATIVE_BOUNDARY_RECEIPTS__: JSON.stringify(boundary),
+    __NATIVE_USER_PATH_CONFIG__: JSON.stringify({identifier,fixtureRoot,sceneInputs}),
   },
   build: {
     outDir: frontend,
     emptyOutDir: true,
     rollupOptions: {
-      input: path.resolve("scripts/extensions/coexistence-native.html"),
+      input: path.resolve(entry),
     },
   },
 });
 const mac = JSON.parse(
   await readFile("src-tauri/tauri.macos.conf.json", "utf8"),
 );
-const productName = "NanoMusic P4 Matrix " + identifier.split(".").at(-1);
+const productName = "NanoMusic P4 " + (userPaths ? "Paths " : "Matrix ") + identifier.split(".").at(-1);
 const config = {
   productName,
   identifier,
@@ -118,8 +134,8 @@ const config = {
       {
         ...mac.app.windows[0],
         title: productName,
-        ...(soak ? { devtools: true } : {}),
-        url: "scripts/extensions/coexistence-native.html",
+        ...(soak || userPaths ? { devtools: true } : {}),
+        url: entry,
       },
     ],
     security: {
@@ -156,7 +172,7 @@ const builder = spawn(
     "--",
     "--locked",
     "--no-default-features",
-    ...(soak ? ["--features", "tauri/devtools"] : []),
+    ...(soak || userPaths ? ["--features", "tauri/devtools"] : []),
   ],
   { stdio: ["ignore", "pipe", "pipe"] },
 );
@@ -191,18 +207,25 @@ await writeFile(
       root,
       productionBuild: true,
       embeddedAssets: true,
-      backendFeatures: soak
+      backendFeatures: soak || userPaths
         ? "--no-default-features --features tauri/devtools; Inspector closed during natural run"
         : "--no-default-features",
       probeScope:
         "explicit bundled full-App QA entry, no API response/state mocks",
-      temporaryWindowAlwaysOnTop: true,
+      temporaryWindowAlwaysOnTop: !userPaths,
+      mode: userPaths ? "user-paths" : boundary ? "legal-boundary" : "original-matrix",
+      sceneInputCount: sceneInputs.length,
       policySha256: sha(policyBytes),
     },
     null,
     2,
   ) + "\n",
 );
+if(userPaths) {
+  const store=path.join(os.homedir(),"Library/Application Support",identifier,"extensions/state.sqlite");
+  const seeded=await exec(process.execPath,["scripts/extensions/seed-user-path-repository.mjs","--store",store,"--fixtures",fixtureRoot,"--output",path.join(output,"historical-seed")],{timeout:60000,maxBuffer:2*1024*1024});
+  await writeFile(path.join(output,"seed-console.txt"),seeded.stdout+seeded.stderr);
+}
 const child = spawn(binary, [], {
   cwd: path.resolve("."),
   env: { ...process.env, NANOMUSIC_SCENE_ACCEPTANCE_OUTPUT: output },
@@ -213,7 +236,7 @@ for (const s of [child.stdout, child.stderr])
   s.on("data", (d) => (log = (log + d).slice(-524288)));
 const awake = spawn(
   "/usr/bin/caffeinate",
-  ["-d", "-i", "-u", "-t", String(soak ? 4200 : 1200), "-w", String(child.pid)],
+  ["-d", "-i", "-u", "-t", String(userPaths ? 1800 : soak ? 4200 : 1200), "-w", String(child.pid)],
   { stdio: "ignore" },
 );
 const samples = [];
@@ -222,7 +245,7 @@ let monitor,
   last = "",
   result;
 try {
-  const deadline = Date.now() + (soak ? 3600000 : 600000);
+  const deadline = Date.now() + (userPaths ? 1800000 : soak ? 3600000 : 600000);
   monitor = spawn(
     process.execPath,
     [
@@ -232,7 +255,7 @@ try {
       "--output",
       path.join(output, "coalition-process-samples.json"),
       "--duration-ms",
-      String(soak ? 3600000 : 600000),
+      String(userPaths ? 1800000 : soak ? 3600000 : 600000),
     ],
     { stdio: ["ignore", "pipe", "pipe"] },
   );
@@ -242,7 +265,7 @@ try {
     try {
       result = JSON.parse(
         await readFile(
-          path.join(output, "native-coexistence/result.json"),
+          path.join(output, artifact + "/result.json"),
           "utf8",
         ),
       );
@@ -252,7 +275,7 @@ try {
     try {
       phase = JSON.parse(
         await readFile(
-          path.join(output, "native-coexistence/phase.json"),
+          path.join(output, artifact + "/phase.json"),
           "utf8",
         ),
       );
@@ -268,7 +291,7 @@ try {
     try {
       phaseAfter = JSON.parse(
         await readFile(
-          path.join(output, "native-coexistence/phase.json"),
+          path.join(output, artifact + "/phase.json"),
           "utf8",
         ),
       );
@@ -300,6 +323,11 @@ try {
     sha(await readFile("scripts/extensions/acceptance-policy.v1.json")),
     sha(policyBytes),
   );
+  if(userPaths) {
+    assert.equal(result.status,"recorded native user path observation; acceptance requires artifact review",JSON.stringify(result.failure));
+    assert.equal(result.errors.length,0);
+    await writeFile(path.join(output,"evaluation.json"),JSON.stringify({status:"manual observation recorded; review checkpoints and actual native UI actions",acceptance:"pending explicit evidence review",thresholdsChanged:false,windows:"pending",p5Started:false},null,2));
+  } else {
   if (result.status !== "passed within packaged native full-App fixture matrix")
     throw Error(result.error ?? "Native assertions failed");
   assert.equal(result.cases.length, 12);
@@ -336,6 +364,7 @@ try {
       resourceRounds: 4,
     }),
   );
+  }
 } catch (error) {
   process.exitCode = 1;
   await writeFile(

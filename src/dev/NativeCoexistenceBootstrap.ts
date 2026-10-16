@@ -19,6 +19,7 @@ import type { ExternalVisualResource } from "../lib/visualLibrary";
 declare const __NATIVE_COEXISTENCE_CONFIG__: {
   identifier: string;
   fixtureRoot: string;
+  boundaryMode?: boolean;
   soakPlan: null | {
     durationMs: number;
     sampleEveryMs: number;
@@ -125,8 +126,10 @@ const install = async (version: string) => {
   await manager.configure(
     packageId,
     inspected.package.digest,
-    ["lyrics.current", "media.current"],
-    {},
+    config.boundaryMode
+      ? [...inspected.package.manifest.capabilities.required,...inspected.package.manifest.capabilities.optional]
+      : ["lyrics.current", "media.current"],
+    config.boundaryMode ? inspected.package.defaults : {},
   );
   await manager.activate(packageId, inspected.package.digest);
   return inspected.package.digest;
