@@ -1,5 +1,7 @@
 # P4 兼容、故障、恢复与性能验收
 
+2026-10-17 最新[候选固定与数字身份复验](Plugin_P4_Candidate_Validation_2026-10-17.md)：本地 Git 里程碑及自有夹具归档已固定；完整混合 30 分钟／三分钟恢复通过其功能范围，退役 Scene／renderer／session 快照为零，Inspector 前原生活动 WebGL context 为零，但 WebContent RSS 仍增长，不能判为零泄漏或缓存已达上界。合法 128 资源边界首次触发真实原生句柄未及时释放问题；独立修复后 762 项前端、106 项 Rust（5 项既有忽略）及 128 资源真实 IPC 读取／释放通过，完整媒体准备／缓存复验被 Mac 锁定阻断。普通无功能探针 `.app` 已构建，正式性能、真实 UI 及 Windows 尚未验证。以下旧轮次保留原范围，不能自动视为修复后验收。
+
 最新[earth／Scene／wave 独立发布包对照](Plugin_P4_Native_Background_Control_Validation.md)：三组各完成 600 秒稳定阶段、48 个自然检查点及 8 个原生观察点，插件始终未安装／选择。earth／Scene 每轮切离后 context 回到零，wave 全程为零；旧 QA 基线的画布强引用已定位，人工仅持有画布的同连接控制复现 context 0→1→0。QA 改为数字身份后，完整 264 组／12 次故障／100 次选择／四轮释放与原宿主 RSS 门槛通过，759 项前端（扩展 128）通过。WebContent RSS 仍增长，分配器驻留有支持证据，但缓存载荷／淘汰上界与剩余增长未全部归因；P4 发布、Windows、P5 状态不变。
 
 此前[Scene 清理修复后的完整应用 30 分钟复核](Plugin_P4_Coexistence_Fixed_Long_Run_Validation.md)：1800.040 秒／31 点／三次轮换及三分钟恢复通过，两份活堆的旧 Scene runtime／renderer／ThemeSession 均为零，无手动删除回调。该轮 WebContent 自然窗口增长 80.34 MiB，留下一个 earth 阶段出现的原生 context；其原始结果保持原范围，不因本轮 QA 干扰诊断而覆盖，也不把本轮三个独立十分钟控制冒充修订 QA 后的混合插件 30 分钟。

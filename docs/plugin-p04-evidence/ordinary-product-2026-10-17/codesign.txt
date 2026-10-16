@@ -1,0 +1,2 @@
+/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Product r1792172770904.app: valid on disk
+/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Product r1792172770904.app: satisfies its Designated Requirement

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "date": "2026-10-16",
+  "date": "2026-10-17",
   "scope": "Current format2 coexistence; historical replacement metrics are separately retained below",
   "releaseAcceptance": "pending",
   "p5Started": false,
@@ -9,37 +9,51 @@
   "thresholdsChanged": false,
   "performancePolicySha256": "d459e8d2777bb6198ca4513682f6b6009c1bf00b490bc45b2574e2e1bf99c832",
   "frontend": {
-    "passed": 759,
-    "extensions": 128,
+    "passed": 762,
+    "extensions": 131,
     "failed": 0,
     "skipped": 0,
-    "latestEvidence": "native-background-controls-2026-10-16/frontend-final.txt",
+    "latestEvidence": "legal-boundary-2026-10-17/after-fix-all-frontend.txt",
     "previousCheck": {
-      "passed": 752,
-      "extensions": 121,
+      "passed": 759,
+      "extensions": 128,
       "failed": 0,
-      "latestEvidence": "coexistence-30min-2026-10-16/frontend-final.txt",
+      "skipped": 0,
+      "latestEvidence": "native-background-controls-2026-10-16/frontend-final.txt",
+      "previousCheck": {
+        "passed": 752,
+        "extensions": 121,
+        "failed": 0,
+        "latestEvidence": "coexistence-30min-2026-10-16/frontend-final.txt",
+        "latestTargetedCheck": {
+          "evidence": "coexistence-fixed30-2026-10-16/target-tests-final.txt",
+          "passed": 8,
+          "fullSuiteRerun": false
+        }
+      },
       "latestTargetedCheck": {
-        "evidence": "coexistence-fixed30-2026-10-16/target-tests-final.txt",
-        "passed": 8,
-        "fullSuiteRerun": false
+        "passed": 6,
+        "evidence": [
+          "native-background-controls-2026-10-16/target-tests-identity-witness-control.txt",
+          "native-background-controls-2026-10-16/target-tests-context-parser.txt"
+        ],
+        "fullSuiteRerun": true
       }
-    },
-    "latestTargetedCheck": {
-      "passed": 6,
-      "evidence": [
-        "native-background-controls-2026-10-16/target-tests-identity-witness-control.txt",
-        "native-background-controls-2026-10-16/target-tests-context-parser.txt"
-      ],
-      "fullSuiteRerun": true
     }
   },
   "rust": {
-    "passed": 105,
+    "passed": 106,
     "failed": 0,
     "preexistingIgnored": 5,
-    "evidence": "coexistence-2026-10-16/rust-tests.txt",
-    "scope": "Prior105 pass/5 preexisting ignored; library/commands/repository unchanged by source hash; real native matrix additionally runs same backend"
+    "evidence": "legal-boundary-2026-10-17/after-fix-all-rust.txt",
+    "scope": "Rebuilt all library tests after explicit native owned-handle release fix; native byte/release IPC additionally passed128 assets, not WebView decode",
+    "previousCheck": {
+      "passed": 105,
+      "failed": 0,
+      "preexistingIgnored": 5,
+      "evidence": "coexistence-2026-10-16/rust-tests.txt",
+      "scope": "Prior105 pass/5 preexisting ignored; library/commands/repository unchanged by source hash; real native matrix additionally runs same backend"
+    }
   },
   "currentCoexistence": {
     "browserGroups": 129,
@@ -49,8 +63,8 @@
     "legacyPixelDifferences": 0,
     "macosPackaged": "complete production QA matrix12x22 + fixed30min/3min recovery passed within fixture scope; uninstrumented performance/worstcase remain pending",
     "windows": "pending",
-    "newLongRun": "Prior fixed minimal full-App 30min +3min recovery preserved. New independent no-plugin earth/Scene/wave controls each600s completed; old QA canvas strong retention confirmed and numeric identity correction validated. RSS attribution and mixed-plugin30min after QA correction still pending.",
-    "newWorstLoad": "pending",
+    "newLongRun": "Numeric-identity full mixed30min/3min recovery passed within fixture scope; post-recovery SceneRuntime/renderer/ThemeSession0, native active WebGL context0. WebContent RSS still grows. Bound to8f87ba7 before subsequent handle-release fix; not automatically candidate-after-fix acceptance.",
+    "newWorstLoad": "Both format2 runtime versions and settings32 inspection pass frontend/native legality. Full native preflight exposed64 retained native handles; targeted fix and128 actual native byte-read/release passed. Full WebView decode/cache/eviction rerun blocked by locked console; pending.",
     "evidence": "coexistence-2026-10-16/README.md",
     "format2TransactionPhases": 8,
     "developerPreview": {
@@ -381,7 +395,7 @@
       "onlineStore": false,
       "automaticUpdates": false
     },
-    "latestEvidence": "native-background-controls-2026-10-16/README.md",
+    "latestEvidence": "../Plugin_P4_Candidate_Validation_2026-10-17.md",
     "nativeFixedThirtyMinute": {
       "evidence": "coexistence-fixed30-2026-10-16/summary.json",
       "naturalRun": {
@@ -882,6 +896,64 @@
       "p5Started": false,
       "onlineStore": false,
       "automaticUpdates": false
+    },
+    "numericMixedThirtyMinute": {
+      "evidence": "numeric-mixed30-2026-10-17/README.md",
+      "sourceCommit": "8f87ba77d10ca594f0b37d9ddb85c8b0073a2fcb",
+      "durationMs": 1800039,
+      "naturalPoints": 31,
+      "rotations": 3,
+      "recoveryMs": 180011,
+      "recoveryPoints": 4,
+      "functional": "passed within original minimal fixture scope",
+      "nativeObservations": 18,
+      "observerErrors": [],
+      "naturalRendererRssMiB": {
+        "first": 271.8125,
+        "last": 303.375,
+        "recoveryLast": 304.125
+      },
+      "postRecoveryLiveObjects": {
+        "SceneRuntime": 0,
+        "renderer": 0,
+        "ThemeSession": 0,
+        "smallWebGLJsNode": 1,
+        "smallWebGLJsNodeBytes": 805,
+        "nativeActiveWebGLContext": 0
+      },
+      "nativeUnreachableMalloc": {
+        "blocks": 4,
+        "bytes": 1664,
+        "scope": "prior independent full-stack evidence pointed at HIServices initialization; current run lacks allocation histories so equal totals alone do not establish same source"
+      },
+      "attribution": "remaining RSS/malloc growth not fully explained; cache payload ceiling/eviction not established",
+      "inspector": "separate post-natural diagnostic; not formal performance",
+      "thresholdsChanged": false,
+      "windows": "pending"
+    },
+    "legalBoundaryFollowup": {
+      "evidence": "legal-boundary-2026-10-17/README.md",
+      "beforeFix": "resource handle limit before natural phase; failure retained",
+      "productFixTag": "codex/p4-candidate-20261017-handles-fixed",
+      "budgets": "64 simultaneous native handles and256 read-related requests/sec unchanged; cleanup only frees owned handle and does not spend data quota;5sec prepare unchanged",
+      "nativeByteLifecycle": {
+        "passed": 128,
+        "hashesMatchFixture": true,
+        "instancesAfter": 0,
+        "stagingAfter": 0,
+        "scope": "No WebView decoding/cache/UI/performance verdict"
+      },
+      "mediaPrepareCacheEviction": "pending console unlock",
+      "windows": "pending"
+    },
+    "ordinaryProductPerformance": {
+      "evidence": "ordinary-product-2026-10-17/README.md",
+      "build": "complete ordinary .app; signature passed;180 modules, no src/dev",
+      "sourceCommit": "c408fa507f4b19fea0f093ebcf00b8a7b0c07e53",
+      "binarySha256": "35c6c231cb0912e70686288fec5f96f08d7185c11ec405e4d1f0d7bb978e0e6a",
+      "runtimeMeasurement": "not run; candidate stability/UI prerequisites pending",
+      "baseline": "not built",
+      "windows": "pending"
     }
   },
   "historicalReplacementEvidence": {

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "date": "2026-10-16",
+  "date": "2026-10-17",
   "scope": "Format2 coexistence, not old replacement results",
   "releaseAcceptance": "pending",
   "p5Started": false,
@@ -251,6 +251,71 @@
       "windows": {
         "status": "待验证",
         "scope": "No Windows execution; macOS WebKit evidence does not validate WebView2"
+      }
+    },
+    {
+      "item": "numeric-identity-mixed30-and-recovery",
+      "architectureScope": "format2-coexistence",
+      "macos": {
+        "status": "通过（修复前候选、原最小夹具功能范围）",
+        "scope": "1800039ms/31points/3rotations +180011ms recovery; numeric identity; same native background/media; native contexts0 after recovery. Remaining renderer RSS attribution pending; not automatically handle-fix candidate validation",
+        "evidence": "numeric-mixed30-2026-10-17/README.md"
+      },
+      "windows": {
+        "status": "待验证",
+        "scope": "No Windows execution or device in this run"
+      }
+    },
+    {
+      "item": "owned-asset-native-handle-lifecycle",
+      "architectureScope": "format2-coexistence",
+      "macos": {
+        "status": "通过（修复专项／真实 IPC）",
+        "scope": "762frontend/106Rust,5preexistingIgnored;128 actual assets verified and released, instances0/staging0. WebView decode deadline and cache still pending",
+        "evidence": "legal-boundary-2026-10-17/README.md"
+      },
+      "windows": {
+        "status": "待验证",
+        "scope": "No Windows execution or device in this run"
+      }
+    },
+    {
+      "item": "legal-max-resources-cache-payload-eviction",
+      "architectureScope": "format2-coexistence",
+      "macos": {
+        "status": "待验证",
+        "scope": "Legal fixtures pass both inspectors; first run failed before soak due native handle accumulation. Fix recorded; full rerun stopped at locked-console preflight; no eviction ceiling claimed",
+        "evidence": "legal-boundary-2026-10-17/README.md"
+      },
+      "windows": {
+        "status": "待验证",
+        "scope": "No Windows execution or device in this run"
+      }
+    },
+    {
+      "item": "historical-repository-real-ui-and-loop-accessibility",
+      "architectureScope": "format2-coexistence",
+      "macos": {
+        "status": "待验证",
+        "scope": "Isolated historical seed/UI entry prepared. Console locked; real migration/recovery UI, two actual Scene resources, external web corpus, video loop and keyboard/accessibility not executed",
+        "evidence": "../Plugin_P4_Candidate_Validation_2026-10-17.md"
+      },
+      "windows": {
+        "status": "待验证",
+        "scope": "No Windows execution or device in this run"
+      }
+    },
+    {
+      "item": "ordinary-product-no-functional-probe-performance",
+      "architectureScope": "format2-coexistence",
+      "macos": {
+        "status": "待验证（仅构建通过）",
+        "scope": "Complete ordinary .app signed and graph excludes src/dev; not launched/measured. Baseline not built. CPU/GPU/VRAM/frame/callback coverage pending",
+        "evidence": "ordinary-product-2026-10-17/README.md"
+      },
+      "windows": {
+        "status": "待验证",
+        "scope": "No Windows execution or device in this run"
       }
     }
   ],

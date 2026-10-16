@@ -1,0 +1,46 @@
+{
+  "status": "prepared; not executed; candidate handle fix media/UI validation and unlocked desktop required first",
+  "ordinaryCandidate": {
+    "sourceCommit": "c408fa507f4b19fea0f093ebcf00b8a7b0c07e53",
+    "binarySha256": "35c6c231cb0912e70686288fec5f96f08d7185c11ec405e4d1f0d7bb978e0e6a"
+  },
+  "comparisonBaseline": {
+    "commit": "998d5c623a20eeeeaacdf562d3dc7f7bd9baba3e",
+    "title": "Support persistent macOS local file opens and relinking",
+    "built": false,
+    "scope": "Pre-milestone full product revision; any differences beyond plugins must remain attributed to whole revisions"
+  },
+  "matrix": [
+    "baseline ordinary without plugins",
+    "candidate ordinary without plugins",
+    "candidate ordinary with original minimal own skin/effect/lyrics"
+  ],
+  "themes": [
+    "wave",
+    "spatial",
+    "earth"
+  ],
+  "rounds": 3,
+  "warmupMs": 1500,
+  "sampleMs": 2500,
+  "minimumFrames": 30,
+  "policySha256": "d459e8d2777bb6198ca4513682f6b6009c1bf00b490bc45b2574e2e1bf99c832",
+  "thresholdsChanged": false,
+  "forbiddenDuringMeasurement": [
+    "Inspector",
+    "functional/fault QA entry",
+    "prototype wrappers",
+    "injected renderer timing instrumentation",
+    "cache pressure",
+    "heap/vmmap/leaks scans",
+    "parallel fixture generation/build/test loads"
+  ],
+  "measurement": "OS trace attachment and process CPU counters only; profiler overhead recorded separately; presentation frame metrics cannot replace frozen callback metrics",
+  "window": [
+    1280,
+    820
+  ],
+  "media": "Same archived one-hour own audio and minimal package settings; natural playback, existing quality/scaling recorded, not lowered",
+  "unavailableMetrics": "Keep missing callback-equivalent data,GPU utilization or exact VRAM pending rather than redefine thresholds or substitute GPU RSS",
+  "windows": "pending"
+}

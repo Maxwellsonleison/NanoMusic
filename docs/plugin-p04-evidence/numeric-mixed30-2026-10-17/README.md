@@ -16,7 +16,7 @@
 
 恢复开始退役 session 的弱引用为 1，60／120／180 秒自然检查均为 0。Inspector 关闭的 29 分钟及恢复后 context 扫描均未见原生活动 WebGL context，完整解析成功。恢复后两次快照中实际编译类 `Ri`（SceneRuntime）、`Kr`（renderer）、`Ie`（ThemeSession）均为 0。仍有同一个 805 字节 WebGL JS 节点，最短报告路径 `Window → Structure → WebGL2RenderingContext`；不能将其等同仍持有原生 context 或旧 renderer，也不能只靠最短链证明唯一持有者。旧 QA 基线不再保留 DOM。
 
-两份快照记账总量 23,166,619／25,684,700 字节，第二份主要增加 FunctionCodeBlock；两份均含约 16.79 MB 的活动 2D 画布记账。它们是诊断采样后的 JS／原生背衬记账，不是纯 JS 活堆、RSS 或无探针性能。原生 `leaks` 仍报 4 个／1,664 字节，来源未闭合，不能标成零泄漏。
+两份快照记账总量 23,166,619／25,684,700 字节，第二份主要增加 FunctionCodeBlock；两份均含约 16.79 MB 的活动 2D 画布记账。它们是诊断采样后的 JS／原生背衬记账，不是纯 JS 活堆、RSS 或无探针性能。原生 `leaks` 仍报 4 个／1,664 字节，不能标成零泄漏。此前独立 full 栈对照定位过 HIServices 初始化注册；本轮无栈记录，块数相同不能单独确认全部同源。
 
 `diagnostic-journal.json` 明确记录自然／Inspector 边界及目录命名修正。`native-inspector-before-snapshot1` 的原临时目录名含 before-inspector，但实际扫描发生在 Inspector 打开之后，不能用于无 Inspector 结论。
 

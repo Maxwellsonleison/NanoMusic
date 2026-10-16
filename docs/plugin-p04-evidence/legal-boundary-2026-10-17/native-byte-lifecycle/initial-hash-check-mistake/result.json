@@ -1,0 +1,20 @@
+{
+  "sourceCommit": "5f72b2a128ddb7603fc4c5fa2061f6f1939b8589",
+  "binarySha256": "3645b7a3009982890dc100b765a0967e8ca0706b5b2b0fa6b11fb6a200325104",
+  "readerSha256": "41da7720a91c6a619d682e6142568dd91b7c63335d23ecb9bfcd979d43b7e673",
+  "fixture": "/tmp/nanomusic-p4-boundary-restored-20261017/packages/2.0.0",
+  "fixtureManifestSha256": "85a060d435f96a7dcb3891da72c70f6e22df7fca317f6fb7c20cc2813dba5d3f",
+  "scope": "Native CLI repository and unchanged product reader, not image decode/cache/UI or performance acceptance",
+  "question": "Do128 real owned assets read and release through the new repository opcode while64 simultaneous handle budget remains unchanged?",
+  "thresholdsChanged": false,
+  "assets": [],
+  "startedAt": 1792172846767,
+  "status": "failed",
+  "packageDigest": "84e3314d10bec004b3fc7afa3585190042543b9fe7969aa7c3a7f35d4cdb077d",
+  "failure": {
+    "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ '393c4031009886e8cf516f3288b7d95f7d4ddb42f7147ba533439632da52e32e'\n- '2a810af5ea3f8f10f73926e446b0810e3031d4457581340cd139801c3d2ef831'\n",
+    "stack": "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n+ actual - expected\n\n+ '393c4031009886e8cf516f3288b7d95f7d4ddb42f7147ba533439632da52e32e'\n- '2a810af5ea3f8f10f73926e446b0810e3031d4457581340cd139801c3d2ef831'\n\n    at file:///Users/cevil/develop/NanoMusic/scripts/extensions/native-asset-lifecycle-regression.mjs:28:175\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)"
+  },
+  "endedAt": 1792172848763,
+  "stderr": ""
+}

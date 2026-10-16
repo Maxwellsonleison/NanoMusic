@@ -1,0 +1,10 @@
+{
+  "sourceCommit": "bffe7ffd97d92ee8e80dade619511d54308ef865",
+  "binarySha256": "3645b7a3009982890dc100b765a0967e8ca0706b5b2b0fa6b11fb6a200325104",
+  "readerSha256": "41da7720a91c6a619d682e6142568dd91b7c63335d23ecb9bfcd979d43b7e673",
+  "fixture": "/tmp/nanomusic-p4-boundary-restored-20261017/packages/2.0.0",
+  "fixtureManifestSha256": "85a060d435f96a7dcb3891da72c70f6e22df7fca317f6fb7c20cc2813dba5d3f",
+  "scope": "Native CLI repository and unchanged product reader, not image decode/cache/UI or performance acceptance",
+  "question": "Do128 real owned assets read and release through the new repository opcode while64 simultaneous handle budget remains unchanged?",
+  "thresholdsChanged": false
+}
