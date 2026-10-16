@@ -1,16 +1,32 @@
 // Separate boundary QA module, never imported by the ordinary application.
 import { invoke } from "@tauri-apps/api/core";
+import { WeakControlWitness } from "./nativeControlWitness";
 declare const __NATIVE_BOUNDARY_RECEIPTS__: boolean;
 if (!import.meta.env.PROD || !__NATIVE_BOUNDARY_RECEIPTS__)
   throw Error("Explicit production boundary QA build required");
 const frameIds = new WeakMap<HTMLIFrameElement, number>();
+const imageWitness = new WeakControlWitness();
+const imageDecode = HTMLImageElement.prototype.decode;
+let decodeCalls = 0, decoded = 0, decodeFailures = 0;
+const succeeded = () => { decoded++; dirty = true; if (decoded % 128 === 0) flush(); };
+const failed = () => { decodeFailures++; dirty = true; flush(); };
+HTMLImageElement.prototype.decode = function(this: HTMLImageElement) {
+  imageWitness.remember(this, {type:"host-preflight-image"});
+  decodeCalls++;
+  const promise = Reflect.apply(imageDecode,this,[]);
+  // Static callbacks retain no image or source URL; original promise returned.
+  void promise.then(succeeded,failed);
+  return promise;
+};
 let nextId = 0, pending = false, dirty = false;
 const history: Record<string, unknown>[] = [];
+window.addEventListener("nano-p4-boundary-checkpoint", () => {dirty = true; flush();});
 function flush() {
   if (pending || !dirty) return;
   pending = true; dirty = false;
   const contents = Array.from(new TextEncoder().encode(JSON.stringify({
     scope: "Owned current external frame callbacks; decoded nominal payload and weak Image witnesses, not exact cache bytes or pure JS heap",
+    hostPreflight:{decodeCalls,decoded,decodeFailures,images:imageWitness.snapshot(value=>({connected:value instanceof HTMLImageElement && value.isConnected}))},
     history,
   }, null, 2)));
   void invoke("write_acceptance_artifact", {sceneId:"native-boundary", fileName:"resource-receipts.json", contents})

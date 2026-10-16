@@ -33,6 +33,7 @@ for version in ["2.0.0", "2.1.0"]:
     for asset in assets:
         shutil.copyfile(web / "assets" / asset["file"], package / "assets" / asset["file"])
     manifest = json.loads((package / "manifest.json").read_text())
+    manifest["capabilities"]["optional"].append("assets.read-own")
     effects = []
     for index in range(61):
         identifier = "glow" if index == 0 else f"effect-{index:02d}"
@@ -61,7 +62,7 @@ manifest["settings"]["fields"] = [{"id": f"field-{n}", "label": {"en": f"Field {
 # The original web audio/media bridge proof is retained. Added content uses the
 # existing native source prefix and no network/cache-policy changes.
 script = r'''
-<div id="unique-images" style="position:fixed;inset:0;z-index:-1;opacity:.35"></div>
+<div id="unique-images" style="position:fixed;inset:0;opacity:.35;pointer-events:none"></div>
 <script>(async()=>{
  const root=document.getElementById('unique-images'), refs=new Map(), seen=new Set();
  let loaded=0,failed=0,nominal=0;const phases=[];const start=performance.now();
