@@ -8,6 +8,8 @@
 
 Manifest 使用 `schemaVersion:2`、`themeFormatVersion:2`、`hostApi:{major:1,minMinor:0}`。包版本和参数版本独立；媒体／歌词／频谱 DTO 沿用 API 1.0。新字段由版本化 Schema 封闭列举，不能透传到 DOM/CSS。
 
+2026-10-17 资源生命周期修正：宿主读取自有媒体后，通过仅主窗口可调用的仓库内部 `releaseAsset(instance, handle)` 立即释放原生句柄，成功、失败及取消均清理。释放仍校验实例、调用者、有效期、assets.read-own 与句柄归属；不能读取数据或操作其他实例，已撤销句柄不能重用。清理不消耗数据读取频率额度，原 64 个同时句柄、256 次/秒读取相关请求、分块上限和 5 秒准备期限不变。包不接触该 IPC，不新增包权限、格式字段或主背景入口。运行上界失败及修复证据见 `plugin-p04-evidence/legal-boundary-2026-10-17/`；旧候选三十分钟结果不自动升级为修复后结果。
+
 ```json
 {
   "schemaVersion": 2,

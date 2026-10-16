@@ -164,7 +164,7 @@ impl ThemeAuthority {
         );
         Ok(token)
     }
-    fn check(&mut self, caller: &str, token: &str, cap: &str) -> Result<&mut Session> {
+    fn session(&mut self, caller: &str, token: &str, cap: &str) -> Result<&mut Session> {
         let session = self
             .sessions
             .get_mut(token)
@@ -179,6 +179,10 @@ impl ThemeAuthority {
         if !session.grants.contains(cap) {
             return Err(fault("PERMISSION_DENIED", cap, "capability not granted"));
         }
+        Ok(session)
+    }
+    fn check(&mut self, caller: &str, token: &str, cap: &str) -> Result<&mut Session> {
+        let session = self.session(caller, token, cap)?;
         if session.window.elapsed() >= Duration::from_secs(1) {
             session.window = Instant::now();
             session.requests = 0;
@@ -248,6 +252,15 @@ impl ThemeAuthority {
         }
         let end = offset.saturating_add(length).min(bytes.len());
         Ok(bytes[offset..end].to_vec())
+    }
+    pub fn release_asset(&mut self, caller: &str, token: &str, handle: &str) -> Result<()> {
+        // Cleanup cannot acquire data and must remain possible after the read
+        // quota is exhausted. Caller, capability and session expiry still apply.
+        let session = self.session(caller, token, "assets.read-own")?;
+        session.handles.remove(handle).ok_or_else(|| {
+            fault("PERMISSION_DENIED", "asset", "foreign or revoked handle")
+        })?;
+        Ok(())
     }
     pub fn write_settings(&mut self, caller: &str, token: &str, value: Value) -> Result<()> {
         self.check(caller, token, "settings.own")?;

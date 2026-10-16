@@ -1,0 +1,11 @@
+✔ 128 sequential native assets release every handle while keeping at most one open (1.4665ms)
+✔ native asset read releases on chunk failure or cancellation without replacing the read error (0.229916ms)
+✔ native asset release failure is reported after an otherwise successful read (0.050167ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 46.231541

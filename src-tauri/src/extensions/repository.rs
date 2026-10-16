@@ -876,6 +876,12 @@ impl Repository {
             i.authority.read("main", &i.token, handle, offset, length)?
         )))
     }
+    pub fn release_asset(&mut self, instance: &str, handle: &str) -> Result<Value> {
+        let i = self.instances.get_mut(instance)
+            .ok_or_else(|| fault("CANCELLED", "instance", "revoked"))?;
+        i.authority.release_asset("main", &i.token, handle)?;
+        Ok(Value::Null)
+    }
     pub fn close(&mut self, instance: &str) -> Result<()> {
         if self.instances.remove(instance).is_none() {
             return Ok(());

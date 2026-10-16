@@ -11,6 +11,7 @@ import {
   type ThemeAssetBackend,
 } from "../runtime/themeSession.ts";
 import { prepareThemeMedia } from "../runtime/prepareMedia.ts";
+import { readNativeThemeAsset } from "../runtime/readNativeAsset.ts";
 import type {
   InspectedThemePackage,
   ValidatedThemePackage,
@@ -349,25 +350,7 @@ export class ThemeManager {
   backend(instance: string): ThemeAssetBackend {
     return {
       readAsset: async (path, signal) => {
-        const asset = (await this.transport({
-          op: "asset",
-          instance,
-          path,
-        })) as { handle: string; size: number };
-        const bytes = new Uint8Array(asset.size);
-        for (let offset = 0; offset < asset.size; offset += 1048576) {
-          if (signal.aborted) throw new DOMException("Aborted", "AbortError");
-          const encoded = (await this.transport({
-            op: "read",
-            instance,
-            handle: asset.handle,
-            offset,
-            length: Math.min(1048576, asset.size - offset),
-          })) as string;
-          const chunk = Uint8Array.from(atob(encoded), (c) => c.charCodeAt(0));
-          bytes.set(chunk, offset);
-        }
-        return bytes;
+        return readNativeThemeAsset(request => this.transport(request), instance, path, signal);
       },
       writeSettings: async () => {
         throw new Error("Use host configuration transaction");

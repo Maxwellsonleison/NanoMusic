@@ -88,6 +88,10 @@ pub enum Request {
     Close {
         instance: String,
     },
+    ReleaseAsset {
+        instance: String,
+        handle: String,
+    },
     Effective {
         revision: u64,
         value: Value,
@@ -201,6 +205,7 @@ impl Request {
                 offset,
                 length,
             } => r.read(&instance, &handle, offset, length),
+            Request::ReleaseAsset { instance, handle } => r.release_asset(&instance, &handle),
             Request::Close { instance } => {
                 r.close(&instance)?;
                 Ok(r.snapshot())

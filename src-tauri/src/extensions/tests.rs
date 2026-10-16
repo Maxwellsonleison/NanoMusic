@@ -267,6 +267,41 @@ fn native_authority_rate_and_session_limits() {
 }
 
 #[test]
+fn native_asset_cleanup_preserves_handle_and_read_limits() {
+    let mut package = inspect_package(&example("integrated-lyrics")).unwrap();
+    let original = package.report.files.iter().find(|f| f.path == "assets/poster.png").unwrap().clone();
+    let content = package.content[&original.path].clone();
+    for n in 0..128 {
+        let mut file = original.clone();
+        file.path = format!("assets/boundary-{n}.png");
+        package.content.insert(file.path.clone(), content.clone());
+        package.report.files.push(file);
+    }
+    let mut host = ThemeAuthority::new(package);
+    let digest = host.report().digest.clone();
+    let grants = vec!["assets.read-own".into(), "settings.own".into()];
+    let token = host.open("main", &digest, &grants).unwrap();
+    let other = host.open("main", &digest, &grants).unwrap();
+    let handles: Vec<_> = (0..64).map(|n|host.asset("main",&token,&format!("assets/boundary-{n}.png")).unwrap()).collect();
+    assert_eq!(host.asset("main",&token,"assets/boundary-64.png").err().unwrap().code,"RESOURCE_LIMIT");
+    assert!(host.release_asset("other",&token,&handles[0].handle).is_err());
+    assert!(host.release_asset("main",&other,&handles[0].handle).is_err());
+    host.release_asset("main",&token,&handles[0].handle).unwrap();
+    assert!(host.read("main",&token,&handles[0].handle,0,8).is_err());
+    assert!(host.release_asset("main",&token,&handles[0].handle).is_err());
+    host.asset("main",&token,"assets/boundary-64.png").unwrap();
+    host.revoke("main",&token).unwrap();
+    assert!(host.release_asset("main",&token,&handles[1].handle).is_err());
+    // Exactly 256 acquisition/read requests; cleanup consumes no data quota.
+    for n in 0..128 {
+        let h=host.asset("main",&other,&format!("assets/boundary-{n}.png")).unwrap();
+        assert_eq!(host.read("main",&other,&h.handle,0,8).unwrap(),b"\x89PNG\r\n\x1a\n");
+        host.release_asset("main",&other,&h.handle).unwrap();
+    }
+    assert_eq!(host.asset("main",&other,"assets/boundary-0.png").err().unwrap().code,"RESOURCE_LIMIT");
+}
+
+#[test]
 fn archive_crc_and_unix_backslash_names_are_rejected() {
     let mut writer = zip::ZipWriter::new(Cursor::new(Vec::new()));
     for (name, text) in [("manifest.json", "{}"), ("note.txt", "FIRST")] {
