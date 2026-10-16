@@ -207,8 +207,9 @@ await writeFile(
       root,
       productionBuild: true,
       embeddedAssets: true,
-      backendFeatures: soak || userPaths
-        ? "--no-default-features --features tauri/devtools; Inspector closed during natural run"
+      backendFeatures: userPaths
+        ? "--no-default-features --features tauri/devtools; isolated manual UI diagnostics"
+        : soak ? "--no-default-features --features tauri/devtools; Inspector closed during natural run"
         : "--no-default-features",
       probeScope:
         "explicit bundled full-App QA entry, no API response/state mocks",

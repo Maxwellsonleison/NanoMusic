@@ -1,0 +1,17 @@
+{
+  "id": "dev.nanomusic.examples.coexistence-minimal",
+  "version": "2.1.0",
+  "schemaVersion": 2,
+  "activation": "coexistence",
+  "digest": "34b76eb181e88e261a85261c49d9b5530acf038be2476188844882f9e4b9e9ce",
+  "files": 194,
+  "estimatedRenderBytes": 8294400,
+  "capabilities": {
+    "required": [],
+    "optional": [
+      "lyrics.current",
+      "media.current",
+      "assets.read-own"
+    ]
+  }
+}

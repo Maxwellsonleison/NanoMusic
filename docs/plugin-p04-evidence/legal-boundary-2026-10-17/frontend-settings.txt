@@ -1,0 +1,18 @@
+{
+  "id": "dev.nanomusic.p4.settings-boundary",
+  "version": "2.0.0",
+  "schemaVersion": 2,
+  "activation": "coexistence",
+  "digest": "b9620ef401eadb57b5af0ef72c1732f335fb53599b6c67284f4e945cdfa5e8bb",
+  "files": 194,
+  "estimatedRenderBytes": 8294400,
+  "capabilities": {
+    "required": [],
+    "optional": [
+      "lyrics.current",
+      "media.current",
+      "assets.read-own",
+      "settings.own"
+    ]
+  }
+}

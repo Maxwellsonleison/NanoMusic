@@ -11,6 +11,7 @@ const exec = promisify(execFile),
   arg = (n) => process.argv[process.argv.indexOf(n) + 1],
   input = arg("--input"),
   output = arg("--output");
+const boundary = process.argv.includes("--boundary");
 if (
   process.platform !== "darwin" ||
   !path.isAbsolute(input ?? "") ||
@@ -22,11 +23,11 @@ const json = async (p) => JSON.parse(await readFile(p, "utf8"));
 const result = {
   startedAt: Date.now(),
   plan: {
-    naturalFootprintAtMs: Array.from(
+    naturalFootprintAtMs: boundary ? [60000, 210000, 450000, 590000] : Array.from(
       { length: 15 },
       (_, i) => 60000 + i * 120000,
     ),
-    naturalHeapVmAtMs: [60000, 900000, 1740000],
+    naturalHeapVmAtMs: boundary ? [60000, 210000, 450000, 590000] : [60000, 900000, 1740000],
     recoveryAtMs: [1000, 60000, 170000],
     gc: "passive logging only; no forced collection",
     cache: "no relief/pressure",
@@ -174,8 +175,8 @@ try {
       }
     }
     if (!label) {
-      if (seen.size === 18) {
-        result.stopReason = "all18 planned checkpoints complete";
+      if (seen.size === result.plan.naturalFootprintAtMs.length + result.plan.recoveryAtMs.length) {
+        result.stopReason = "all planned checkpoints complete";
         break;
       }
       await new Promise((r) => setTimeout(r, 500));

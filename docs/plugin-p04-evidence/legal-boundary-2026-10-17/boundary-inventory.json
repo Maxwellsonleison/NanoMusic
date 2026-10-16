@@ -1,0 +1,1056 @@
+{
+  "version": 1,
+  "license": "project-owned / CC0",
+  "assets": [
+    {
+      "file": "image-001.png",
+      "bytes": 71632,
+      "sha256": "393c4031009886e8cf516f3288b7d95f7d4ddb42f7147ba533439632da52e32e",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-002.png",
+      "bytes": 71939,
+      "sha256": "e9f175f39479df12ac015f7fe4d0a75d11732a92adf16f98df38752b338d56a0",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-003.png",
+      "bytes": 72617,
+      "sha256": "a22aa408bdc3cea10b0be6d4f41b3ccf00ecb17f8748c11a2a79b95e62b729b6",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-004.png",
+      "bytes": 73550,
+      "sha256": "a29d3afea327424b2db6ed60b3e920d95bbdd9aff2372047af7c173b1e8d84a8",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-005.png",
+      "bytes": 74342,
+      "sha256": "eba90bd680dd8e17c136687661a1d122772c9e243a6336e77266a63a6ea04883",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-006.png",
+      "bytes": 74943,
+      "sha256": "5054de50832f0e11945f0954abcad552a263eb2d5d4203f2eea3ecbec1918d9d",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-007.png",
+      "bytes": 75156,
+      "sha256": "ca0354925cf953ea3073977a35ed7ce31d661f0eced6fea650769e6059921876",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-008.png",
+      "bytes": 74941,
+      "sha256": "989860c60d963e8840973c2eb2b9eddbb1cb567e41da177c5134056ab987ad00",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-009.png",
+      "bytes": 74410,
+      "sha256": "eef990b3d1eddf79dd2a0f8c12936af09da3a2e6e041620702551f0def1aac77",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-010.png",
+      "bytes": 73885,
+      "sha256": "a89104e81c19d4946ca56246220731574c13b8ed9bc1c11478325e0115735a1c",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-011.png",
+      "bytes": 73661,
+      "sha256": "231b2fb90f2aa6b69f6bdc3835077d6aeec659d3661a978b74b6225795d26b8c",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-012.png",
+      "bytes": 73645,
+      "sha256": "b76d36007cf4555e17664e7cb32553a3743b377ef834880c33e40f47eb3bd724",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-013.png",
+      "bytes": 73803,
+      "sha256": "2ef94308a1616451c71c5a3cdb1b5bdc5d6bf65ee91cbbe59864f7f4e0e2e647",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-014.png",
+      "bytes": 74212,
+      "sha256": "987d0aa45d4e986c295dcf383d57e9f50a59df37976cfd0baa4bf26ee528c555",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-015.png",
+      "bytes": 74796,
+      "sha256": "f557571609bf8222bf3faf0b3a21aacd979d892a7b0bf593e7a5b052c88d0637",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-016.png",
+      "bytes": 75132,
+      "sha256": "af0037a58071d5e4a780fde7efadf7dad5f2699e36a15d354d3a944026c004da",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-017.png",
+      "bytes": 75081,
+      "sha256": "47eb8c51830d10d1a0f2024233504949122e3b07b9629af7e4a1186f6cabef77",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-018.png",
+      "bytes": 74608,
+      "sha256": "0dc5af5139ea59cb6344395ea29eb60371527bb73d4342a8861d8e675b2b6f79",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-019.png",
+      "bytes": 73864,
+      "sha256": "4e9e6ca1caaad29ff1e2eb71d76bd3a1a723192a146b37a0fb620690f0cb2938",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-020.png",
+      "bytes": 72952,
+      "sha256": "16c74073376144a3adbdcf6cf614d7087f3df5cd80be96321239b93078d34920",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-021.png",
+      "bytes": 72162,
+      "sha256": "5cf95467c2daf689b6d399086c79b1eca8980a9cb9f8b73c9256f959ecfad3e4",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-022.png",
+      "bytes": 71705,
+      "sha256": "bc1baf7ee32ad544bf88dc5cb6bd975b22fcd3927f17e0197ff70664a0c80d68",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-023.png",
+      "bytes": 71780,
+      "sha256": "b7032c6492932205325da9a455e2bb9df28ecfadd2ecb0f8ef3ac2d2d76fdd55",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-024.png",
+      "bytes": 72330,
+      "sha256": "c731a8adbaa4bce13bbe55bd38350196f0b508d4fc9500fa776814a5608156b9",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-025.png",
+      "bytes": 73210,
+      "sha256": "17ed35d86c42b75cdcd6c793a9cf56a3126a4eb4abd39674e51e9ccb2bf25637",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-026.png",
+      "bytes": 74093,
+      "sha256": "868f54eaa445f6882625121def4c0d6bcb73411d67cbae722e999aaeeebcecd8",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-027.png",
+      "bytes": 74783,
+      "sha256": "57398bc343bd59781cb408ae1f53fe60f9b8346f279ec9c35c2b7cc339467817",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-028.png",
+      "bytes": 75161,
+      "sha256": "46e14e8876b741c0a4e4642244729e79071a1cb3f362d31ac79c9bdd95b0f086",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-029.png",
+      "bytes": 75060,
+      "sha256": "3d23ecc72ee6d9655121e2c4e55c43a3a1161e2079d402529c2ce7504ecb25f2",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-030.png",
+      "bytes": 74672,
+      "sha256": "7156b76d2b2b79044a3bd924e7787f5100076ed8f2d89923d5a40835ffa8bcf2",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-031.png",
+      "bytes": 74079,
+      "sha256": "6a6124bda7de77e817ed63400a6499ec0befd8f9eda6faf91c8abfdb81fdc829",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-032.png",
+      "bytes": 73714,
+      "sha256": "d6214d16b7bf87e8ffc3404c837eecb9aa565d4feb4a2f05e1a9ce18b6827498",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-033.png",
+      "bytes": 73595,
+      "sha256": "bd580a2b24a4e734650c571d5466fab4e42ce3fd9cb0235c3d45fe37da439427",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-034.png",
+      "bytes": 73667,
+      "sha256": "2614637d9948d5fda43941ec973f9e93dec528f4d315d615e8fb9903aa6b1b29",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-035.png",
+      "bytes": 74018,
+      "sha256": "6a1764e3fec23cbd99ae85351e77f287805a47f187eb3fe4df6f2b8577b1a43b",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-036.png",
+      "bytes": 74615,
+      "sha256": "1ef0b0a76c4f45bba729760965d679db0afe6562550fc9424f1cd6c3b31fc42c",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-037.png",
+      "bytes": 75088,
+      "sha256": "de570a1d851f0a830469a94c0ac4715e98fb85e28244a389f9ea048faad40c25",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-038.png",
+      "bytes": 75142,
+      "sha256": "d0f5d2a6e7cdb0a2f2122a4b030f848b92c7a0bfade12b0643d2e12dcdf6ba72",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-039.png",
+      "bytes": 74827,
+      "sha256": "b3cf0e365cf47e496619b2136daf40cb882052bc5fa26af994f081994cae8c81",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-040.png",
+      "bytes": 74158,
+      "sha256": "95b163dcb940e64b88ea7f91d36f9f9b194feeb738ab2be0e7c3c48aec07afad",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-041.png",
+      "bytes": 73253,
+      "sha256": "ff720ac9a8d160ff8742b394ffb351c18201d9c5271451b52a0507ed1c90d26f",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-042.png",
+      "bytes": 72412,
+      "sha256": "3c52072f6af1fcab047a81bce1e0d40de1ab05691d42ecf0ac97ca5b5b02f3ec",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-043.png",
+      "bytes": 71843,
+      "sha256": "ce3f743435dd43cee25a8d4007adbf92a59ffeaa455bb0b7e348771bc0cbb517",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-044.png",
+      "bytes": 71716,
+      "sha256": "e381f6f0224289442e0b106911a58146f1ef28e9f476f5f986e1a51b9b4cc5fb",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-045.png",
+      "bytes": 72106,
+      "sha256": "ea4f508f95eb8dbe8c851e845b2b2b92b4fdf431b4ff2de9befc521686b57f41",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-046.png",
+      "bytes": 72920,
+      "sha256": "8e85191aa2f526530f6c60cc8a6c9d3a4a01e7dbe1b410673cf40a29a7dbe35a",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-047.png",
+      "bytes": 73854,
+      "sha256": "f78d6b95ccf9f15669eff66f467f4547309d8d442f216700ac63011cac329a13",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-048.png",
+      "bytes": 74573,
+      "sha256": "1e89fc28ae45e944288bfcaad90e7f1d65b04c77cefb76e9e6041f1f72db3366",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-049.png",
+      "bytes": 75085,
+      "sha256": "94c2fdb86f36030b9a0b321665a67fa2d7e6d63422f679b06b7ea7058d5da0cc",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-050.png",
+      "bytes": 75119,
+      "sha256": "889c820d87d04146ea1abd41f7ce18248c2da23a238be2cdac233631f360b5ce",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-051.png",
+      "bytes": 74796,
+      "sha256": "b8fee73a19b91521f8a66d8b22226d192fdb6fa14b251778c277d48a0df321e7",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-052.png",
+      "bytes": 74204,
+      "sha256": "5fe5410ec3fc40170da9b6acc39987a4ea4f073973f0a73a1c801bac679df841",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-053.png",
+      "bytes": 73746,
+      "sha256": "880467333ebd3dd45d11f441935e762915f575dfeb8edfedb6fb67d3bf51fecc",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-054.png",
+      "bytes": 73607,
+      "sha256": "f99e9db5bd1c789f938b529ecc94cf32171f872fcd3cff3db23bd214a3a22e1c",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-055.png",
+      "bytes": 73629,
+      "sha256": "e781152c153c4351dfa551ca8eb507e87f33e98fd08154a4d65a525edfc3e843",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-056.png",
+      "bytes": 73893,
+      "sha256": "26c70df8168779726324201acaf7cf04d0721cdef87d7f2f38cf939504aa7a9c",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-057.png",
+      "bytes": 74416,
+      "sha256": "4add1345d293ff3159177f4c97bb96a6873c84d282c44e33ed7b3d9924544afd",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-058.png",
+      "bytes": 74949,
+      "sha256": "1645dc5be8c4c1d12686ea356fcca10cb70ca0c5574de1e7d7455638816e5c1d",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-059.png",
+      "bytes": 75158,
+      "sha256": "f9173bb1b33fd57e6938652998bbff2a9eb7d278f4167e77bfec64373ff8d9fc",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-060.png",
+      "bytes": 74967,
+      "sha256": "d1b0aca557627997c505a5f30ba37cc8278b94b7fb8fa7742ff366ee2ced9b36",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-061.png",
+      "bytes": 74391,
+      "sha256": "57c446d07f2868bb397c7d9a5e031f95af429132357da821ad5dd2cbccf43c4b",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-062.png",
+      "bytes": 73585,
+      "sha256": "f981d15c781225e85ff8707eefbccd161126a221c61479f3bc105013ea906ea4",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-063.png",
+      "bytes": 72659,
+      "sha256": "8318d789ae6f0a4ef2105e2703559243aca9dcd711f8e4a5ca348accb4edf43f",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-064.png",
+      "bytes": 71967,
+      "sha256": "f7698ac18cb4efc68b90d63f09e6a9404f678a7e3958e973d9ae57aece5d3374",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-065.png",
+      "bytes": 71637,
+      "sha256": "2b8646bbc493e7ad48cba5156dc7cd0150e329db79fbf0942ff510abbbdde489",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-066.png",
+      "bytes": 71939,
+      "sha256": "7c6887f1cd06ec919dd20fbeb1b3bf481437dae14197acdd1cea3c36e6673d14",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-067.png",
+      "bytes": 72600,
+      "sha256": "61cc73337b0a37610d6fc41699489983dbc46e8d06ae7d5513ed852e3a589b15",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-068.png",
+      "bytes": 73523,
+      "sha256": "40711644baca5ea780224b62f49d7c416aa75cc4826b362080c0e0463fffb687",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-069.png",
+      "bytes": 74335,
+      "sha256": "f77134f4226d024e1f05c7eb597a9244c9360a2dec2fde53f2437877626458af",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-070.png",
+      "bytes": 74947,
+      "sha256": "eae73260849540d34e4de6ebd86bf87ecdb1017a0848c4076af3bd9dfe45d0f6",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-071.png",
+      "bytes": 75159,
+      "sha256": "f9b879a4ce9cc382befbf58ada072eecb58e2bc68ab69e90804be8c0273a9f7a",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-072.png",
+      "bytes": 74943,
+      "sha256": "8a3d34046a330abadfd43663375f98fcaa1334ab8a13bc672ff6be889b0905b5",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-073.png",
+      "bytes": 74478,
+      "sha256": "90310b4c04fc55c9b71116d6aae44fa486a69c758a1ed5805d9ed0bba0ee6483",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-074.png",
+      "bytes": 73954,
+      "sha256": "cf3d38c4e1c59dcee177d8233adc1121693d37b7aa26c116b0e6157f29ab5a0c",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-075.png",
+      "bytes": 73686,
+      "sha256": "d6a329336429a90dc006ca21c5323be83fdf7df0439431955c8b1d9cfd91ea91",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-076.png",
+      "bytes": 73612,
+      "sha256": "32681de2731eeca0bd2b7e901b9add41de989cbd298a7f300d3afd218bb9052c",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-077.png",
+      "bytes": 73746,
+      "sha256": "5070ef0579f1b8aaf1df675017bac249fd72bf479bd6eaf54d537dd83bc07782",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-078.png",
+      "bytes": 74204,
+      "sha256": "22f26ee7eab7a556945b26041d6d636c2aae7efd1347451dec21314387d3f39d",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-079.png",
+      "bytes": 74801,
+      "sha256": "b803cfa6c7be590dc429ae243bfacb78407f4435881b7e3a309a5419bd0fd5a0",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-080.png",
+      "bytes": 75125,
+      "sha256": "a63da0e5382d33f1f769727f9b4e453ac9b3ec50902824042fa2176c9fdcdbe0",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-081.png",
+      "bytes": 75096,
+      "sha256": "0716fd8a09f7f2009081182fb21da3cf8f29f81dfec9605285a8c5bc02ed02f7",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-082.png",
+      "bytes": 74611,
+      "sha256": "7f1399db4dfa77971fea129c739dc95d1efc108dcb67b42f9dd369bee8f852e5",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-083.png",
+      "bytes": 73889,
+      "sha256": "9c310ec1ec058c64c62ebd6a5444f426f7de32e7aeddb0b51c41fa5dbbf770da",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-084.png",
+      "bytes": 72957,
+      "sha256": "9bf43fef25bab6e609bc48174d6c78cd74ac97401b34ff032ac35223b8c760f7",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-085.png",
+      "bytes": 72141,
+      "sha256": "705506ec158f7c0b484c5d4ae1f94d24aa9bdc657521275a1ce3c43ac32514d9",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-086.png",
+      "bytes": 71714,
+      "sha256": "e60d8aa4d4e8e06e2487313569d05d87b745525f3529ddc90ccd5923a058e7a4",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-087.png",
+      "bytes": 71782,
+      "sha256": "a3ad8a60b061a21027784f7a52c63f1191753f46f976d29cae5feaf30912384d",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-088.png",
+      "bytes": 72354,
+      "sha256": "e6ee28fc8245a987c1093bea0e9a7d0a36907d7bf63825aa79945f3eab740d04",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-089.png",
+      "bytes": 73220,
+      "sha256": "cad438f97bb38f2bb6f122f83bfded4f41ffa235d73b008932e0c8e23ef39dd8",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-090.png",
+      "bytes": 74123,
+      "sha256": "70fefcdd427eeab7f9cc45f93fa5fbe6a4a9e47f50d711fcb737dbb067d28c13",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-091.png",
+      "bytes": 74792,
+      "sha256": "fd371d62617b54484f3d633ab6d66d8db23aad5268653c9f5c8ab8d47e4c998a",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-092.png",
+      "bytes": 75143,
+      "sha256": "3173a23002ff1b35066987475d9acacd38df312e45f737adc3596bdadf9a8b26",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-093.png",
+      "bytes": 75076,
+      "sha256": "466d623bd071779bc71624e9a47ab881e5dfcd1ae5cd32fdb314634575090151",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-094.png",
+      "bytes": 74619,
+      "sha256": "27c461c659d47bcfb3ac80f13a5eb506f2af177bd00c2409f98b469f65d9334e",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-095.png",
+      "bytes": 74022,
+      "sha256": "08aaa30b4146f8911e0286fdfb2ae69fbccb718f46327a903eb83e056173baa9",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-096.png",
+      "bytes": 73661,
+      "sha256": "d91132d608aeb879713a48632171e2207457f1de954f33aa8039160bf532fb4e",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-097.png",
+      "bytes": 73594,
+      "sha256": "0b15b8ef4b69d6b50890ac01d0dd05d34115688fc5005df5639cff199d19cbe6",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-098.png",
+      "bytes": 73670,
+      "sha256": "9c205639d54b8e5782ea5517c0e22d9c42d649ff559527c27456cf0d3fc251a0",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-099.png",
+      "bytes": 74039,
+      "sha256": "1466cf59adfaf156bf17a890a881e36578ab2f95e3015155624057b401b94673",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-100.png",
+      "bytes": 74637,
+      "sha256": "d8689bf77a1656f4d758f18b47d65e822153bdd5a7a004410c9c8cdc15fba3ae",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-101.png",
+      "bytes": 75069,
+      "sha256": "103fdf12b42e7fefee81dd116ab1bc84f177dd9b9157326efe9f4dc555c44f49",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-102.png",
+      "bytes": 75159,
+      "sha256": "eaf6d16488a619add2121c6465e3002247b3fc486a02fd214c18d9ba1688ded8",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-103.png",
+      "bytes": 74815,
+      "sha256": "651d789c2715715468b5a65fc01652947036ea60c63d191e0a8a4f67508c909e",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-104.png",
+      "bytes": 74128,
+      "sha256": "b717e5f96b8a5fd6b7917bcaee5d8f73dde51eaeb8b5b07671991f0490662bcd",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-105.png",
+      "bytes": 73284,
+      "sha256": "e6293c65ac11023b2f27c17e1d5486cd470ec606029e85537745242d059eafc2",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-106.png",
+      "bytes": 72410,
+      "sha256": "eff77315067e36a948752915bbdd200c663e00d7260b74e3de97a2cf37466162",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-107.png",
+      "bytes": 71847,
+      "sha256": "40653fe538971d1474f392baf183562701be9cb8f741711f019793c2c1628c55",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-108.png",
+      "bytes": 71697,
+      "sha256": "1c90539407d4ef09b70d1966ed5a578d99229da4233e6fa24194773acd06b20a",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-109.png",
+      "bytes": 72127,
+      "sha256": "b686d8cc04302a8e98b8a8ca2839fa24c82a4c7d23aad83b085b5a791210ccfb",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-110.png",
+      "bytes": 72914,
+      "sha256": "95fb87781d7c5b3d0f888ef4abc8d9c29c85c31c831cc25db8b3cb53e7624cb2",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-111.png",
+      "bytes": 73828,
+      "sha256": "338682bb7a9aa56720b9e724c54589fb2753c3879fb989eb0d0b3eb98add0901",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-112.png",
+      "bytes": 74570,
+      "sha256": "9d4b76eedb3eea9927b839767467fd65c2568238b3efa2873734655ba68bf880",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-113.png",
+      "bytes": 75072,
+      "sha256": "718fe79fd33409c747af7884525e396507f039b1f3b0b3d94e5a4824371d113a",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-114.png",
+      "bytes": 75124,
+      "sha256": "62a1fe7c891d7c27e931e22a40616ad267b39cc69dd01d7d4d1afa8811d42790",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-115.png",
+      "bytes": 74796,
+      "sha256": "79c66c6aca88d06ec84aa21b54357880d9c4c2aa22337d7f77ae4551b482b112",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-116.png",
+      "bytes": 74210,
+      "sha256": "b93a6df3368f7b3fc9ac212f454174d6452c0e011d6eeb91634d2bdf6d5e8c9c",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-117.png",
+      "bytes": 73814,
+      "sha256": "735d5799d0e3af8bec34c9e3a0feec47bbdb4aecc0734ebfd5962032d756c540",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-118.png",
+      "bytes": 73647,
+      "sha256": "67417f389bb191a2522883533e0090ab0e64bb44feaef48ae497459bb01c952d",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-119.png",
+      "bytes": 73670,
+      "sha256": "06b68e8c84c91acdedc0800b11ccd23d38f97734a2236dfc7a3c68cede3efb53",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-120.png",
+      "bytes": 73883,
+      "sha256": "c0cdd67e429ee1b92f19bf216f5eb0a88d556f2d29fcf307b6058205f25ee2f3",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-121.png",
+      "bytes": 74405,
+      "sha256": "a60bca7957f99184e21f3ae6bcd5d3461158b0c136166434ae3497aec5ce6aee",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-122.png",
+      "bytes": 74945,
+      "sha256": "0d6aad76a557d9973844929b32708268d68c4de51e58f329caca8fcbd6f02f46",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-123.png",
+      "bytes": 75157,
+      "sha256": "2b6d282bb94067e329ad5f55ca76802be6de93cf0f43e2fcbd9795209075520c",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-124.png",
+      "bytes": 74963,
+      "sha256": "7c84a8602d9d519e72e47b505afdb4f658ae4d9c59df511c221d6015c308f828",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-125.png",
+      "bytes": 74384,
+      "sha256": "8188c696ee74db49cf9e4e6bb3b5e61a9424d6657e0b55a8cc598785a49ff8ac",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-126.png",
+      "bytes": 73581,
+      "sha256": "cc743b898190af2f204ffc9832794be04761edfd3eb5d9b4e313f38bb2729846",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-127.png",
+      "bytes": 72659,
+      "sha256": "12483b89c513e2c6a06a243563fc1ef061458ff9839e2d10bfba2baa29239cfd",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    },
+    {
+      "file": "image-128.png",
+      "bytes": 71968,
+      "sha256": "7469e0295e8affd06191c6d34f67c131fe4fbc0ea3a8a6536a7ed295f7fc8f6e",
+      "width": 1024,
+      "height": 1024,
+      "nominalRgbaBytes": 4194304
+    }
+  ],
+  "runtimeDimensions": {
+    "contributions": 64,
+    "effectLayers": 32,
+    "particlesPerLayer": 64,
+    "totalActiveParticles": 2048,
+    "hostCanvasMaximum": [
+      1920,
+      1080
+    ],
+    "unusedPackageImageDecodedBytes": 536870912,
+    "imageCount": 128,
+    "imageSide": 1024,
+    "lyricsFontSize": 80,
+    "lyricsContextLines": 2
+  },
+  "inspectionOnlyDimensions": {
+    "settingsFields": 32
+  },
+  "webLoad": {
+    "uniqueImages": 128,
+    "repeatImages": 32,
+    "naturalRetirementSeconds": 30,
+    "nominalUniqueRgbaBytes": 536870912,
+    "policy": "existing no-store native protocol; no cache relief; encodedBodySize is transfer-body, not decoded RGBA"
+  },
+  "scope": "Reachable format2 layer/contribution/inspection boundaries and separate original external-web resource load; not all CPU/video/byte-limit combinations or format2 image rendering"
+}
