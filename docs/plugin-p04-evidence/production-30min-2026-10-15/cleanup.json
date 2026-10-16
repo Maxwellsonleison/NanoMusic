@@ -1,0 +1,20 @@
+{
+  "at": "2026-10-15T12:21:17.587874+00:00",
+  "ownedPidsChecked": [
+    4169,
+    4265,
+    8612,
+    8613,
+    49099,
+    49184,
+    49716,
+    49717,
+    52628,
+    52714,
+    52743,
+    52744
+  ],
+  "remainingPids": [],
+  "listener1472Present": false,
+  "scope": "Observed after exits; no claim about exact termination latency. User application not touched."
+}

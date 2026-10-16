@@ -1,0 +1,7 @@
+{
+  "status": "pending environmental precondition",
+  "consoleLockedObserved": true,
+  "observedAt": "2026-10-15T10:21:20.811Z",
+  "reason": "Native fixture hidden; actual OS console is locked. No unlock attempted; no 30-minute acceptance claimed.",
+  "cleanup": "managed resources zero, test app/server/caffeinate stopped"
+}

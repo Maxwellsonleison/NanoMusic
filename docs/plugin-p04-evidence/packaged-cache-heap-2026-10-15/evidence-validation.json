@@ -1,0 +1,33 @@
+{
+  "timelineSanitization": [
+    {
+      "recording": "cache-memory-recording",
+      "snapshotsUnchanged": 24,
+      "sensitiveHeaderValuesAbsent": true,
+      "redactedHeaders": 544,
+      "redactedIPCBodies": 433
+    },
+    {
+      "recording": "paired-snapshot-recording",
+      "snapshotsUnchanged": 3,
+      "sensitiveHeaderValuesAbsent": true,
+      "redactedHeaders": 25,
+      "redactedIPCBodies": 10
+    }
+  ],
+  "fixtureReplayExact": true,
+  "sourceInvariantsMatched": true,
+  "frontendTests": {
+    "pass": 737,
+    "fail": 0,
+    "extensionTestsPass": 108
+  },
+  "contractsCheck": true,
+  "formatCheck": true,
+  "diffCheck": true,
+  "qaProcessesGone": true,
+  "timelineReplayMatchesSavedReport": true,
+  "pairedHeapReplayMatchesSavedReport": true,
+  "nodeSyntaxCheck": true,
+  "pythonSyntaxCheck": true
+}

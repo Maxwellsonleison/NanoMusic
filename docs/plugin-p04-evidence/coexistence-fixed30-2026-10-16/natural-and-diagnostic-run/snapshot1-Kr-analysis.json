@@ -1,0 +1,120 @@
+{
+  "nodes": 48001,
+  "edges": 162729,
+  "snapshotAccountedBytes": 175017475,
+  "selectedClasses": {
+    "HTMLImageElement": {
+      "count": 2,
+      "selfBytes": 96
+    },
+    "HTMLMediaElement": {
+      "count": 2,
+      "selfBytes": 137
+    },
+    "WebGL2RenderingContext": {
+      "count": 2,
+      "selfBytes": 134349637
+    },
+    "CanvasRenderingContext2D": {
+      "count": 3,
+      "selfBytes": 33587361
+    },
+    "Uint8Array": {
+      "count": 2,
+      "selfBytes": 96
+    },
+    "ArrayBuffer": {
+      "count": 2,
+      "selfBytes": 158
+    },
+    "Blob": {
+      "count": 0,
+      "selfBytes": 0
+    },
+    "Kr": {
+      "count": 0,
+      "selfBytes": 0
+    }
+  },
+  "largestClasses": [
+    {
+      "name": "WebGL2RenderingContext",
+      "count": 2,
+      "selfBytes": 134349637
+    },
+    {
+      "name": "CanvasRenderingContext2D",
+      "count": 3,
+      "selfBytes": 33587361
+    },
+    {
+      "name": "FunctionCodeBlock",
+      "count": 355,
+      "selfBytes": 2933542
+    },
+    {
+      "name": "Structure",
+      "count": 6337,
+      "selfBytes": 709920
+    },
+    {
+      "name": "FunctionExecutable",
+      "count": 4364,
+      "selfBytes": 558592
+    },
+    {
+      "name": "UnlinkedFunctionExecutable",
+      "count": 4424,
+      "selfBytes": 424704
+    },
+    {
+      "name": "Object",
+      "count": 6418,
+      "selfBytes": 421035
+    },
+    {
+      "name": "string",
+      "count": 7388,
+      "selfBytes": 413161
+    },
+    {
+      "name": "UnlinkedFunctionCodeBlock",
+      "count": 314,
+      "selfBytes": 392533
+    },
+    {
+      "name": "Cell Butterfly",
+      "count": 137,
+      "selfBytes": 239728
+    },
+    {
+      "name": "Function",
+      "count": 5846,
+      "selfBytes": 204683
+    },
+    {
+      "name": "StructureRareData",
+      "count": 1151,
+      "selfBytes": 128912
+    },
+    {
+      "name": "DOMAttributeGetterSetter",
+      "count": 2575,
+      "selfBytes": 123600
+    },
+    {
+      "name": "NativeExecutable",
+      "count": 1154,
+      "selfBytes": 92320
+    },
+    {
+      "name": "SymbolTable",
+      "count": 1147,
+      "selfBytes": 73408
+    }
+  ],
+  "sessionClass": "Kr",
+  "retainingPaths": [],
+  "scope": "Post-snapshot live nodes, including reported native/external backing; not pure JS bytes, RSS, GPU VRAM, or a leak pass gate",
+  "pathScope": "Shortest reported path including internal/Inspector roots; does not establish sole ownership"
+}

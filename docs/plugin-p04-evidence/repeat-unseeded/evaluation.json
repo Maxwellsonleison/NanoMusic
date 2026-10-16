@@ -1,0 +1,111 @@
+{
+  "functional": "passed",
+  "managedResources": "passed",
+  "renderComparison": "failed",
+  "comparisons": [
+    {
+      "theme": "wave",
+      "legacy": {
+        "rounds": 3,
+        "minimumFrames": 150,
+        "callbackP95Ms": 1,
+        "frameGapP95Ms": 18
+      },
+      "host": {
+        "rounds": 3,
+        "minimumFrames": 150,
+        "callbackP95Ms": 1,
+        "frameGapP95Ms": 18
+      },
+      "callbackLimitMs": 1.5,
+      "frameGapLimitMs": 22,
+      "status": "passed"
+    },
+    {
+      "theme": "spatial",
+      "legacy": {
+        "rounds": 3,
+        "minimumFrames": 150,
+        "callbackP95Ms": 1,
+        "frameGapP95Ms": 18
+      },
+      "host": {
+        "rounds": 3,
+        "minimumFrames": 150,
+        "callbackP95Ms": 1,
+        "frameGapP95Ms": 18
+      },
+      "callbackLimitMs": 1.5,
+      "frameGapLimitMs": 22,
+      "status": "passed"
+    },
+    {
+      "theme": "earth",
+      "legacy": {
+        "rounds": 3,
+        "minimumFrames": 150,
+        "callbackP95Ms": 1,
+        "frameGapP95Ms": 18
+      },
+      "host": {
+        "rounds": 3,
+        "minimumFrames": 150,
+        "callbackP95Ms": 2,
+        "frameGapP95Ms": 18
+      },
+      "callbackLimitMs": 1.5,
+      "frameGapLimitMs": 22,
+      "status": "failed"
+    }
+  ],
+  "hostRssTrend": {
+    "status": "passed",
+    "scope": "Rust host process only; not renderer or GPU",
+    "growthMiB": 0,
+    "slopeMiBPerRound": 0,
+    "samples": [
+      {
+        "label": "warm-core",
+        "pid": 91367,
+        "rssKiB": 217392,
+        "cpuTime": "0:00.84",
+        "distanceMs": 223
+      },
+      {
+        "label": "round-0",
+        "pid": 91367,
+        "rssKiB": 217344,
+        "cpuTime": "0:01.21",
+        "distanceMs": 214
+      },
+      {
+        "label": "round-1",
+        "pid": 91367,
+        "rssKiB": 217392,
+        "cpuTime": "0:01.59",
+        "distanceMs": 141
+      },
+      {
+        "label": "round-2",
+        "pid": 91367,
+        "rssKiB": 217344,
+        "cpuTime": "0:01.97",
+        "distanceMs": 40
+      },
+      {
+        "label": "round-3",
+        "pid": 91367,
+        "rssKiB": 217392,
+        "cpuTime": "0:02.31",
+        "distanceMs": 64
+      }
+    ]
+  },
+  "releaseAcceptance": "pending",
+  "pending": [
+    "Windows WebView2 native matrix",
+    "attributed renderer/GPU memory and long-duration trends",
+    "full P0 product CPU/RSS/GPU baseline comparison",
+    "full product UI/Scene corpus matrix"
+  ]
+}

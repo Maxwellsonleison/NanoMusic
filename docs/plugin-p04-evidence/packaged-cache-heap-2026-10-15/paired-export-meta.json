@@ -1,0 +1,27 @@
+{
+  "at": 1792074762479.183,
+  "originalPrivateBytes": 9937655,
+  "originalPrivateSha256": "7c494a120100cd3e9c533d9b89882c4b815ce2f5731af589a98ed313251592a0",
+  "redacted": {
+    "sensitiveHeaderValues": 25,
+    "IPCPostData": 10
+  },
+  "snapshots": [
+    {
+      "title": "Page Snapshot 1",
+      "timestamp": 31.31729529169388,
+      "purpose": "actual manual snapshot before native post-observation; full viewport"
+    },
+    {
+      "title": "Page Snapshot 2",
+      "timestamp": 120.29362804169068,
+      "purpose": "additional snapshot generated only to enable timeline export; docked320px, excluded from matched comparisons"
+    },
+    {
+      "title": "Page Snapshot 3",
+      "timestamp": 129.46125770837534,
+      "purpose": "additional snapshot generated only to enable timeline export; docked320px, excluded from matched comparisons"
+    }
+  ],
+  "firstSnapshotRawSha256": "14df97287ac421012aece0e15441670546f20e812e9d0afecf5d55ff5f9d0c89"
+}

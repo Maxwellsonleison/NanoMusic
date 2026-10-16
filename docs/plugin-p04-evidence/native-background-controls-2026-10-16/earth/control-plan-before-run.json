@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "scope": "Independent complete production QA processes; no installed/selected plugins; diagnostic comparison, not performance acceptance",
+  "arms": [
+    "earth",
+    "scene",
+    "wave"
+  ],
+  "cycles": 3,
+  "activeMs": 60000,
+  "recoveryMs": 60000,
+  "finalRecoveryMs": 180000,
+  "sampleEveryMs": 15000,
+  "nativeObserveAfterMs": 30000,
+  "finalNativeObserveAfterMs": 170000,
+  "diagnosticHoldMaximumMs": 900000,
+  "audioSeconds": 3600,
+  "inspector": "Closed until all natural cycles and recovery complete; manual snapshots afterward",
+  "gcAndCache": "No forcedGC or cache pressure during natural/recovery; passive logs only",
+  "thresholds": "Frozen acceptance-policy.v1.json unchanged; no new RSS/GPU/context-count pass gate",
+  "baselineMs": 60000
+}

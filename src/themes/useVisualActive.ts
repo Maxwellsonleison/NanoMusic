@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import { getMacVisualPolicy, subscribeMacVisualPolicy } from "../lib/macVisualPolicy";
+import { getVisualPolicy, subscribeVisualPolicy } from "../extensions/host/visualScheduling";
 export function useVisualActive() {
-  return useSyncExternalStore(subscribeMacVisualPolicy, () => getMacVisualPolicy()?.active ?? true, () => true);
+  return useSyncExternalStore(subscribeVisualPolicy, () => getVisualPolicy()?.active ?? true, () => true);
 }

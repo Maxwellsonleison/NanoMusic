@@ -1,0 +1,5210 @@
+[
+  {
+    "at": 1792084313401,
+    "phase": "startup",
+    "pid": 25374,
+    "rssKiB": 32,
+    "cpuTime": "0:00.00"
+  },
+  {
+    "at": 1792084313605,
+    "phase": "startup",
+    "pid": 25374,
+    "rssKiB": 32,
+    "cpuTime": "0:00.00"
+  },
+  {
+    "at": 1792084313811,
+    "phase": "startup",
+    "pid": 25374,
+    "rssKiB": 32,
+    "cpuTime": "0:00.00"
+  },
+  {
+    "at": 1792084314014,
+    "phase": "startup",
+    "pid": 25374,
+    "rssKiB": 64800,
+    "cpuTime": "0:00.06"
+  },
+  {
+    "at": 1792084314217,
+    "phase": "startup",
+    "pid": 25374,
+    "rssKiB": 167664,
+    "cpuTime": "0:00.22"
+  },
+  {
+    "at": 1792084314421,
+    "phase": "native-fixture-import",
+    "pid": 25374,
+    "rssKiB": 179024,
+    "cpuTime": "0:00.26"
+  },
+  {
+    "at": 1792084314624,
+    "phase": "native-fixture-import",
+    "pid": 25374,
+    "rssKiB": 182832,
+    "cpuTime": "0:00.29"
+  },
+  {
+    "at": 1792084314827,
+    "phase": "prepare-spatial",
+    "pid": 25374,
+    "rssKiB": 185952,
+    "cpuTime": "0:00.32"
+  },
+  {
+    "at": 1792084315030,
+    "phase": "prepare-spatial",
+    "pid": 25374,
+    "rssKiB": 185984,
+    "cpuTime": "0:00.32"
+  },
+  {
+    "at": 1792084315235,
+    "phase": "prepare-spatial",
+    "pid": 25374,
+    "rssKiB": 186064,
+    "cpuTime": "0:00.33"
+  },
+  {
+    "at": 1792084315440,
+    "phase": "prepare-spatial",
+    "pid": 25374,
+    "rssKiB": 186064,
+    "cpuTime": "0:00.34"
+  },
+  {
+    "at": 1792084315644,
+    "phase": "prepare-spatial",
+    "pid": 25374,
+    "rssKiB": 186064,
+    "cpuTime": "0:00.34"
+  },
+  {
+    "at": 1792084315849,
+    "phase": "prepare-spatial",
+    "pid": 25374,
+    "rssKiB": 186112,
+    "cpuTime": "0:00.35"
+  },
+  {
+    "at": 1792084316054,
+    "phase": "prepare-spatial",
+    "pid": 25374,
+    "rssKiB": 186112,
+    "cpuTime": "0:00.36"
+  },
+  {
+    "at": 1792084316260,
+    "phase": "prepare-spatial",
+    "pid": 25374,
+    "rssKiB": 186112,
+    "cpuTime": "0:00.38"
+  },
+  {
+    "at": 1792084316466,
+    "phase": "prepare-spatial",
+    "pid": 25374,
+    "rssKiB": 186112,
+    "cpuTime": "0:00.39"
+  },
+  {
+    "at": 1792084316672,
+    "phase": "prepare-spatial",
+    "pid": 25374,
+    "rssKiB": 186112,
+    "cpuTime": "0:00.40"
+  },
+  {
+    "at": 1792084316877,
+    "phase": "prepare-spatial",
+    "pid": 25374,
+    "rssKiB": 186112,
+    "cpuTime": "0:00.41"
+  },
+  {
+    "at": 1792084317084,
+    "phase": "prepare-spatial",
+    "pid": 25374,
+    "rssKiB": 186112,
+    "cpuTime": "0:00.43"
+  },
+  {
+    "at": 1792084317291,
+    "phase": "prepare-spatial",
+    "pid": 25374,
+    "rssKiB": 186112,
+    "cpuTime": "0:00.44"
+  },
+  {
+    "at": 1792084317498,
+    "phase": "spatial:select-skin",
+    "pid": 25374,
+    "rssKiB": 186176,
+    "cpuTime": "0:00.47"
+  },
+  {
+    "at": 1792084317702,
+    "phase": "spatial:select-effect",
+    "pid": 25374,
+    "rssKiB": 186192,
+    "cpuTime": "0:00.48"
+  },
+  {
+    "at": 1792084317908,
+    "phase": "spatial:select-effect",
+    "pid": 25374,
+    "rssKiB": 186192,
+    "cpuTime": "0:00.49"
+  },
+  {
+    "at": 1792084318113,
+    "phase": "spatial:select-lyrics",
+    "pid": 25374,
+    "rssKiB": 186192,
+    "cpuTime": "0:00.50"
+  },
+  {
+    "at": 1792084318319,
+    "phase": "spatial:select-skin+effect+lyrics",
+    "pid": 25374,
+    "rssKiB": 186224,
+    "cpuTime": "0:00.53"
+  },
+  {
+    "at": 1792084318525,
+    "phase": "spatial:select-skin+effect+lyrics",
+    "pid": 25374,
+    "rssKiB": 186128,
+    "cpuTime": "0:00.54"
+  },
+  {
+    "at": 1792084318730,
+    "phase": "spatial:disable-skin",
+    "pid": 25374,
+    "rssKiB": 186048,
+    "cpuTime": "0:00.56"
+  },
+  {
+    "at": 1792084318936,
+    "phase": "spatial:enable-skin",
+    "pid": 25374,
+    "rssKiB": 186000,
+    "cpuTime": "0:00.58"
+  },
+  {
+    "at": 1792084319142,
+    "phase": "spatial:enable-skin",
+    "pid": 25374,
+    "rssKiB": 185904,
+    "cpuTime": "0:00.60"
+  },
+  {
+    "at": 1792084319348,
+    "phase": "spatial:disable-effect",
+    "pid": 25374,
+    "rssKiB": 185824,
+    "cpuTime": "0:00.61"
+  },
+  {
+    "at": 1792084319554,
+    "phase": "spatial:enable-effect",
+    "pid": 25374,
+    "rssKiB": 185792,
+    "cpuTime": "0:00.64"
+  },
+  {
+    "at": 1792084319759,
+    "phase": "spatial:enable-effect",
+    "pid": 25374,
+    "rssKiB": 185744,
+    "cpuTime": "0:00.64"
+  },
+  {
+    "at": 1792084319966,
+    "phase": "spatial:disable-lyrics",
+    "pid": 25374,
+    "rssKiB": 185744,
+    "cpuTime": "0:00.66"
+  },
+  {
+    "at": 1792084320171,
+    "phase": "spatial:enable-lyrics",
+    "pid": 25374,
+    "rssKiB": 185744,
+    "cpuTime": "0:00.68"
+  },
+  {
+    "at": 1792084320377,
+    "phase": "spatial:enable-lyrics",
+    "pid": 25374,
+    "rssKiB": 185744,
+    "cpuTime": "0:00.69"
+  },
+  {
+    "at": 1792084320585,
+    "phase": "spatial:disable-package",
+    "pid": 25374,
+    "rssKiB": 185744,
+    "cpuTime": "0:00.71"
+  },
+  {
+    "at": 1792084320792,
+    "phase": "spatial:enable-package",
+    "pid": 25374,
+    "rssKiB": 185744,
+    "cpuTime": "0:00.73"
+  },
+  {
+    "at": 1792084320999,
+    "phase": "spatial:enable-package",
+    "pid": 25374,
+    "rssKiB": 185744,
+    "cpuTime": "0:00.75"
+  },
+  {
+    "at": 1792084321205,
+    "phase": "spatial:revoke-lyrics",
+    "pid": 25374,
+    "rssKiB": 185744,
+    "cpuTime": "0:00.77"
+  },
+  {
+    "at": 1792084321412,
+    "phase": "spatial:restore-grants",
+    "pid": 25374,
+    "rssKiB": 185744,
+    "cpuTime": "0:00.79"
+  },
+  {
+    "at": 1792084321621,
+    "phase": "spatial:restore-grants",
+    "pid": 25374,
+    "rssKiB": 185744,
+    "cpuTime": "0:00.80"
+  },
+  {
+    "at": 1792084321825,
+    "phase": "spatial:enter-safe",
+    "pid": 25374,
+    "rssKiB": 185744,
+    "cpuTime": "0:00.82"
+  },
+  {
+    "at": 1792084322031,
+    "phase": "spatial:leave-safe",
+    "pid": 25374,
+    "rssKiB": 185744,
+    "cpuTime": "0:00.84"
+  },
+  {
+    "at": 1792084322240,
+    "phase": "spatial:leave-safe",
+    "pid": 25374,
+    "rssKiB": 185744,
+    "cpuTime": "0:00.85"
+  },
+  {
+    "at": 1792084322446,
+    "phase": "spatial:upgrade",
+    "pid": 25374,
+    "rssKiB": 185776,
+    "cpuTime": "0:00.88"
+  },
+  {
+    "at": 1792084322654,
+    "phase": "spatial:upgrade",
+    "pid": 25374,
+    "rssKiB": 185776,
+    "cpuTime": "0:00.90"
+  },
+  {
+    "at": 1792084322862,
+    "phase": "spatial:rollback",
+    "pid": 25374,
+    "rssKiB": 185776,
+    "cpuTime": "0:00.92"
+  },
+  {
+    "at": 1792084323069,
+    "phase": "spatial:single-effect-context-fault",
+    "pid": 25374,
+    "rssKiB": 185776,
+    "cpuTime": "0:00.94"
+  },
+  {
+    "at": 1792084323277,
+    "phase": "spatial:single-effect-context-fault",
+    "pid": 25374,
+    "rssKiB": 185776,
+    "cpuTime": "0:00.95"
+  },
+  {
+    "at": 1792084323483,
+    "phase": "spatial:single-effect-context-fault",
+    "pid": 25374,
+    "rssKiB": 185776,
+    "cpuTime": "0:00.98"
+  },
+  {
+    "at": 1792084323690,
+    "phase": "spatial:manual-retry",
+    "pid": 25374,
+    "rssKiB": 185776,
+    "cpuTime": "0:01.00"
+  },
+  {
+    "at": 1792084323896,
+    "phase": "spatial:manual-retry",
+    "pid": 25374,
+    "rssKiB": 185776,
+    "cpuTime": "0:01.00"
+  },
+  {
+    "at": 1792084324105,
+    "phase": "spatial:uninstall-retain-settings",
+    "pid": 25374,
+    "rssKiB": 185776,
+    "cpuTime": "0:01.02"
+  },
+  {
+    "at": 1792084324313,
+    "phase": "spatial:uninstall-retain-settings",
+    "pid": 25374,
+    "rssKiB": 185728,
+    "cpuTime": "0:01.04"
+  },
+  {
+    "at": 1792084324518,
+    "phase": "spatial:uninstall-retain-settings",
+    "pid": 25374,
+    "rssKiB": 185728,
+    "cpuTime": "0:01.05"
+  },
+  {
+    "at": 1792084324720,
+    "phase": "prepare-ocean",
+    "pid": 25374,
+    "rssKiB": 181008,
+    "cpuTime": "0:01.06"
+  },
+  {
+    "at": 1792084324925,
+    "phase": "prepare-ocean",
+    "pid": 25374,
+    "rssKiB": 181040,
+    "cpuTime": "0:01.07"
+  },
+  {
+    "at": 1792084325130,
+    "phase": "prepare-ocean",
+    "pid": 25374,
+    "rssKiB": 181104,
+    "cpuTime": "0:01.08"
+  },
+  {
+    "at": 1792084325337,
+    "phase": "prepare-ocean",
+    "pid": 25374,
+    "rssKiB": 181168,
+    "cpuTime": "0:01.10"
+  },
+  {
+    "at": 1792084325540,
+    "phase": "prepare-ocean",
+    "pid": 25374,
+    "rssKiB": 181200,
+    "cpuTime": "0:01.11"
+  },
+  {
+    "at": 1792084325746,
+    "phase": "prepare-ocean",
+    "pid": 25374,
+    "rssKiB": 181216,
+    "cpuTime": "0:01.12"
+  },
+  {
+    "at": 1792084325952,
+    "phase": "prepare-ocean",
+    "pid": 25374,
+    "rssKiB": 181216,
+    "cpuTime": "0:01.13"
+  },
+  {
+    "at": 1792084326157,
+    "phase": "prepare-ocean",
+    "pid": 25374,
+    "rssKiB": 181232,
+    "cpuTime": "0:01.14"
+  },
+  {
+    "at": 1792084326363,
+    "phase": "prepare-ocean",
+    "pid": 25374,
+    "rssKiB": 181232,
+    "cpuTime": "0:01.16"
+  },
+  {
+    "at": 1792084326569,
+    "phase": "prepare-ocean",
+    "pid": 25374,
+    "rssKiB": 181232,
+    "cpuTime": "0:01.18"
+  },
+  {
+    "at": 1792084326775,
+    "phase": "prepare-ocean",
+    "pid": 25374,
+    "rssKiB": 181232,
+    "cpuTime": "0:01.19"
+  },
+  {
+    "at": 1792084326984,
+    "phase": "prepare-ocean",
+    "pid": 25374,
+    "rssKiB": 181232,
+    "cpuTime": "0:01.21"
+  },
+  {
+    "at": 1792084327188,
+    "phase": "ocean:select-skin",
+    "pid": 25374,
+    "rssKiB": 181232,
+    "cpuTime": "0:01.23"
+  },
+  {
+    "at": 1792084327397,
+    "phase": "ocean:select-skin",
+    "pid": 25374,
+    "rssKiB": 181232,
+    "cpuTime": "0:01.25"
+  },
+  {
+    "at": 1792084327606,
+    "phase": "ocean:select-effect",
+    "pid": 25374,
+    "rssKiB": 181232,
+    "cpuTime": "0:01.27"
+  },
+  {
+    "at": 1792084327811,
+    "phase": "ocean:select-lyrics",
+    "pid": 25374,
+    "rssKiB": 181232,
+    "cpuTime": "0:01.29"
+  },
+  {
+    "at": 1792084328017,
+    "phase": "ocean:select-lyrics",
+    "pid": 25374,
+    "rssKiB": 181232,
+    "cpuTime": "0:01.30"
+  },
+  {
+    "at": 1792084328222,
+    "phase": "ocean:select-skin+effect+lyrics",
+    "pid": 25374,
+    "rssKiB": 181232,
+    "cpuTime": "0:01.32"
+  },
+  {
+    "at": 1792084328426,
+    "phase": "ocean:disable-skin",
+    "pid": 25374,
+    "rssKiB": 181248,
+    "cpuTime": "0:01.33"
+  },
+  {
+    "at": 1792084328633,
+    "phase": "ocean:disable-skin",
+    "pid": 25374,
+    "rssKiB": 181248,
+    "cpuTime": "0:01.34"
+  },
+  {
+    "at": 1792084328840,
+    "phase": "ocean:enable-skin",
+    "pid": 25374,
+    "rssKiB": 181248,
+    "cpuTime": "0:01.37"
+  },
+  {
+    "at": 1792084329044,
+    "phase": "ocean:disable-effect",
+    "pid": 25374,
+    "rssKiB": 181248,
+    "cpuTime": "0:01.39"
+  },
+  {
+    "at": 1792084329251,
+    "phase": "ocean:disable-effect",
+    "pid": 25374,
+    "rssKiB": 181248,
+    "cpuTime": "0:01.40"
+  },
+  {
+    "at": 1792084329456,
+    "phase": "ocean:enable-effect",
+    "pid": 25374,
+    "rssKiB": 181248,
+    "cpuTime": "0:01.43"
+  },
+  {
+    "at": 1792084329664,
+    "phase": "ocean:disable-lyrics",
+    "pid": 25374,
+    "rssKiB": 181264,
+    "cpuTime": "0:01.45"
+  },
+  {
+    "at": 1792084329868,
+    "phase": "ocean:disable-lyrics",
+    "pid": 25374,
+    "rssKiB": 181248,
+    "cpuTime": "0:01.47"
+  },
+  {
+    "at": 1792084330071,
+    "phase": "ocean:enable-lyrics",
+    "pid": 25374,
+    "rssKiB": 181264,
+    "cpuTime": "0:01.48"
+  },
+  {
+    "at": 1792084330277,
+    "phase": "ocean:disable-package",
+    "pid": 25374,
+    "rssKiB": 181264,
+    "cpuTime": "0:01.49"
+  },
+  {
+    "at": 1792084330480,
+    "phase": "ocean:disable-package",
+    "pid": 25374,
+    "rssKiB": 181264,
+    "cpuTime": "0:01.50"
+  },
+  {
+    "at": 1792084330685,
+    "phase": "ocean:enable-package",
+    "pid": 25374,
+    "rssKiB": 181264,
+    "cpuTime": "0:01.52"
+  },
+  {
+    "at": 1792084330891,
+    "phase": "ocean:revoke-lyrics",
+    "pid": 25374,
+    "rssKiB": 181264,
+    "cpuTime": "0:01.53"
+  },
+  {
+    "at": 1792084331097,
+    "phase": "ocean:revoke-lyrics",
+    "pid": 25374,
+    "rssKiB": 181280,
+    "cpuTime": "0:01.54"
+  },
+  {
+    "at": 1792084331303,
+    "phase": "ocean:restore-grants",
+    "pid": 25374,
+    "rssKiB": 181280,
+    "cpuTime": "0:01.56"
+  },
+  {
+    "at": 1792084331508,
+    "phase": "ocean:enter-safe",
+    "pid": 25374,
+    "rssKiB": 181296,
+    "cpuTime": "0:01.58"
+  },
+  {
+    "at": 1792084331713,
+    "phase": "ocean:enter-safe",
+    "pid": 25374,
+    "rssKiB": 181280,
+    "cpuTime": "0:01.59"
+  },
+  {
+    "at": 1792084331921,
+    "phase": "ocean:leave-safe",
+    "pid": 25374,
+    "rssKiB": 181296,
+    "cpuTime": "0:01.61"
+  },
+  {
+    "at": 1792084332126,
+    "phase": "ocean:upgrade",
+    "pid": 25374,
+    "rssKiB": 181296,
+    "cpuTime": "0:01.63"
+  },
+  {
+    "at": 1792084332332,
+    "phase": "ocean:upgrade",
+    "pid": 25374,
+    "rssKiB": 181296,
+    "cpuTime": "0:01.64"
+  },
+  {
+    "at": 1792084332538,
+    "phase": "ocean:rollback",
+    "pid": 25374,
+    "rssKiB": 181296,
+    "cpuTime": "0:01.67"
+  },
+  {
+    "at": 1792084332743,
+    "phase": "ocean:rollback",
+    "pid": 25374,
+    "rssKiB": 181296,
+    "cpuTime": "0:01.68"
+  },
+  {
+    "at": 1792084332949,
+    "phase": "ocean:single-effect-context-fault",
+    "pid": 25374,
+    "rssKiB": 181296,
+    "cpuTime": "0:01.70"
+  },
+  {
+    "at": 1792084333156,
+    "phase": "ocean:single-effect-context-fault",
+    "pid": 25374,
+    "rssKiB": 181296,
+    "cpuTime": "0:01.73"
+  },
+  {
+    "at": 1792084333363,
+    "phase": "ocean:single-effect-context-fault",
+    "pid": 25374,
+    "rssKiB": 181296,
+    "cpuTime": "0:01.74"
+  },
+  {
+    "at": 1792084333571,
+    "phase": "ocean:manual-retry",
+    "pid": 25374,
+    "rssKiB": 181296,
+    "cpuTime": "0:01.77"
+  },
+  {
+    "at": 1792084333777,
+    "phase": "ocean:uninstall-retain-settings",
+    "pid": 25374,
+    "rssKiB": 181296,
+    "cpuTime": "0:01.79"
+  },
+  {
+    "at": 1792084333982,
+    "phase": "ocean:uninstall-retain-settings",
+    "pid": 25374,
+    "rssKiB": 181296,
+    "cpuTime": "0:01.81"
+  },
+  {
+    "at": 1792084334188,
+    "phase": "ocean:uninstall-retain-settings",
+    "pid": 25374,
+    "rssKiB": 181296,
+    "cpuTime": "0:01.82"
+  },
+  {
+    "at": 1792084334393,
+    "phase": "prepare-wave",
+    "pid": 25374,
+    "rssKiB": 182224,
+    "cpuTime": "0:01.85"
+  },
+  {
+    "at": 1792084334598,
+    "phase": "prepare-wave",
+    "pid": 25374,
+    "rssKiB": 182224,
+    "cpuTime": "0:01.86"
+  },
+  {
+    "at": 1792084334805,
+    "phase": "prepare-wave",
+    "pid": 25374,
+    "rssKiB": 182224,
+    "cpuTime": "0:01.87"
+  },
+  {
+    "at": 1792084335011,
+    "phase": "prepare-wave",
+    "pid": 25374,
+    "rssKiB": 182224,
+    "cpuTime": "0:01.89"
+  },
+  {
+    "at": 1792084335219,
+    "phase": "prepare-wave",
+    "pid": 25374,
+    "rssKiB": 182224,
+    "cpuTime": "0:01.90"
+  },
+  {
+    "at": 1792084335425,
+    "phase": "prepare-wave",
+    "pid": 25374,
+    "rssKiB": 182224,
+    "cpuTime": "0:01.91"
+  },
+  {
+    "at": 1792084335631,
+    "phase": "prepare-wave",
+    "pid": 25374,
+    "rssKiB": 182224,
+    "cpuTime": "0:01.92"
+  },
+  {
+    "at": 1792084335838,
+    "phase": "prepare-wave",
+    "pid": 25374,
+    "rssKiB": 182224,
+    "cpuTime": "0:01.93"
+  },
+  {
+    "at": 1792084336044,
+    "phase": "prepare-wave",
+    "pid": 25374,
+    "rssKiB": 182224,
+    "cpuTime": "0:01.95"
+  },
+  {
+    "at": 1792084336251,
+    "phase": "prepare-wave",
+    "pid": 25374,
+    "rssKiB": 182224,
+    "cpuTime": "0:01.95"
+  },
+  {
+    "at": 1792084336457,
+    "phase": "prepare-wave",
+    "pid": 25374,
+    "rssKiB": 182224,
+    "cpuTime": "0:01.97"
+  },
+  {
+    "at": 1792084336662,
+    "phase": "prepare-wave",
+    "pid": 25374,
+    "rssKiB": 182240,
+    "cpuTime": "0:01.99"
+  },
+  {
+    "at": 1792084336869,
+    "phase": "wave:select-skin",
+    "pid": 25374,
+    "rssKiB": 182256,
+    "cpuTime": "0:02.00"
+  },
+  {
+    "at": 1792084337075,
+    "phase": "wave:select-effect",
+    "pid": 25374,
+    "rssKiB": 182256,
+    "cpuTime": "0:02.02"
+  },
+  {
+    "at": 1792084337281,
+    "phase": "wave:select-effect",
+    "pid": 25374,
+    "rssKiB": 182256,
+    "cpuTime": "0:02.03"
+  },
+  {
+    "at": 1792084337489,
+    "phase": "wave:select-lyrics",
+    "pid": 25374,
+    "rssKiB": 182256,
+    "cpuTime": "0:02.04"
+  },
+  {
+    "at": 1792084337693,
+    "phase": "wave:select-skin+effect+lyrics",
+    "pid": 25374,
+    "rssKiB": 182256,
+    "cpuTime": "0:02.06"
+  },
+  {
+    "at": 1792084337899,
+    "phase": "wave:select-skin+effect+lyrics",
+    "pid": 25374,
+    "rssKiB": 182256,
+    "cpuTime": "0:02.07"
+  },
+  {
+    "at": 1792084338105,
+    "phase": "wave:disable-skin",
+    "pid": 25374,
+    "rssKiB": 182256,
+    "cpuTime": "0:02.09"
+  },
+  {
+    "at": 1792084338309,
+    "phase": "wave:enable-skin",
+    "pid": 25374,
+    "rssKiB": 182256,
+    "cpuTime": "0:02.11"
+  },
+  {
+    "at": 1792084338515,
+    "phase": "wave:enable-skin",
+    "pid": 25374,
+    "rssKiB": 182256,
+    "cpuTime": "0:02.11"
+  },
+  {
+    "at": 1792084338721,
+    "phase": "wave:disable-effect",
+    "pid": 25374,
+    "rssKiB": 182256,
+    "cpuTime": "0:02.13"
+  },
+  {
+    "at": 1792084338925,
+    "phase": "wave:enable-effect",
+    "pid": 25374,
+    "rssKiB": 182256,
+    "cpuTime": "0:02.15"
+  },
+  {
+    "at": 1792084339130,
+    "phase": "wave:enable-effect",
+    "pid": 25374,
+    "rssKiB": 182256,
+    "cpuTime": "0:02.16"
+  },
+  {
+    "at": 1792084339336,
+    "phase": "wave:disable-lyrics",
+    "pid": 25374,
+    "rssKiB": 182256,
+    "cpuTime": "0:02.18"
+  },
+  {
+    "at": 1792084339541,
+    "phase": "wave:enable-lyrics",
+    "pid": 25374,
+    "rssKiB": 182256,
+    "cpuTime": "0:02.20"
+  },
+  {
+    "at": 1792084339748,
+    "phase": "wave:enable-lyrics",
+    "pid": 25374,
+    "rssKiB": 182256,
+    "cpuTime": "0:02.21"
+  },
+  {
+    "at": 1792084339954,
+    "phase": "wave:disable-package",
+    "pid": 25374,
+    "rssKiB": 182272,
+    "cpuTime": "0:02.23"
+  },
+  {
+    "at": 1792084340159,
+    "phase": "wave:enable-package",
+    "pid": 25374,
+    "rssKiB": 182272,
+    "cpuTime": "0:02.24"
+  },
+  {
+    "at": 1792084340365,
+    "phase": "wave:enable-package",
+    "pid": 25374,
+    "rssKiB": 182272,
+    "cpuTime": "0:02.25"
+  },
+  {
+    "at": 1792084340570,
+    "phase": "wave:revoke-lyrics",
+    "pid": 25374,
+    "rssKiB": 182272,
+    "cpuTime": "0:02.27"
+  },
+  {
+    "at": 1792084340775,
+    "phase": "wave:restore-grants",
+    "pid": 25374,
+    "rssKiB": 182272,
+    "cpuTime": "0:02.29"
+  },
+  {
+    "at": 1792084340982,
+    "phase": "wave:restore-grants",
+    "pid": 25374,
+    "rssKiB": 182272,
+    "cpuTime": "0:02.30"
+  },
+  {
+    "at": 1792084341189,
+    "phase": "wave:enter-safe",
+    "pid": 25374,
+    "rssKiB": 182272,
+    "cpuTime": "0:02.32"
+  },
+  {
+    "at": 1792084341392,
+    "phase": "wave:leave-safe",
+    "pid": 25374,
+    "rssKiB": 182272,
+    "cpuTime": "0:02.34"
+  },
+  {
+    "at": 1792084341598,
+    "phase": "wave:leave-safe",
+    "pid": 25374,
+    "rssKiB": 182272,
+    "cpuTime": "0:02.35"
+  },
+  {
+    "at": 1792084341802,
+    "phase": "wave:upgrade",
+    "pid": 25374,
+    "rssKiB": 182288,
+    "cpuTime": "0:02.37"
+  },
+  {
+    "at": 1792084342008,
+    "phase": "wave:rollback",
+    "pid": 25374,
+    "rssKiB": 182288,
+    "cpuTime": "0:02.38"
+  },
+  {
+    "at": 1792084342213,
+    "phase": "wave:rollback",
+    "pid": 25374,
+    "rssKiB": 182288,
+    "cpuTime": "0:02.40"
+  },
+  {
+    "at": 1792084342417,
+    "phase": "wave:single-effect-context-fault",
+    "pid": 25374,
+    "rssKiB": 182288,
+    "cpuTime": "0:02.41"
+  },
+  {
+    "at": 1792084342624,
+    "phase": "wave:single-effect-context-fault",
+    "pid": 25374,
+    "rssKiB": 182288,
+    "cpuTime": "0:02.42"
+  },
+  {
+    "at": 1792084342828,
+    "phase": "wave:single-effect-context-fault",
+    "pid": 25374,
+    "rssKiB": 182288,
+    "cpuTime": "0:02.43"
+  },
+  {
+    "at": 1792084343033,
+    "phase": "wave:manual-retry",
+    "pid": 25374,
+    "rssKiB": 182288,
+    "cpuTime": "0:02.45"
+  },
+  {
+    "at": 1792084343237,
+    "phase": "wave:manual-retry",
+    "pid": 25374,
+    "rssKiB": 182288,
+    "cpuTime": "0:02.45"
+  },
+  {
+    "at": 1792084343442,
+    "phase": "wave:uninstall-retain-settings",
+    "pid": 25374,
+    "rssKiB": 182288,
+    "cpuTime": "0:02.46"
+  },
+  {
+    "at": 1792084343648,
+    "phase": "wave:uninstall-retain-settings",
+    "pid": 25374,
+    "rssKiB": 182288,
+    "cpuTime": "0:02.48"
+  },
+  {
+    "at": 1792084343852,
+    "phase": "wave:uninstall-retain-settings",
+    "pid": 25374,
+    "rssKiB": 182288,
+    "cpuTime": "0:02.49"
+  },
+  {
+    "at": 1792084344057,
+    "phase": "prepare-particles",
+    "pid": 25374,
+    "rssKiB": 185664,
+    "cpuTime": "0:02.51"
+  },
+  {
+    "at": 1792084344263,
+    "phase": "prepare-particles",
+    "pid": 25374,
+    "rssKiB": 185664,
+    "cpuTime": "0:02.52"
+  },
+  {
+    "at": 1792084344468,
+    "phase": "prepare-particles",
+    "pid": 25374,
+    "rssKiB": 185664,
+    "cpuTime": "0:02.53"
+  },
+  {
+    "at": 1792084344675,
+    "phase": "prepare-particles",
+    "pid": 25374,
+    "rssKiB": 185664,
+    "cpuTime": "0:02.54"
+  },
+  {
+    "at": 1792084344882,
+    "phase": "prepare-particles",
+    "pid": 25374,
+    "rssKiB": 185664,
+    "cpuTime": "0:02.55"
+  },
+  {
+    "at": 1792084345090,
+    "phase": "prepare-particles",
+    "pid": 25374,
+    "rssKiB": 185664,
+    "cpuTime": "0:02.56"
+  },
+  {
+    "at": 1792084345299,
+    "phase": "prepare-particles",
+    "pid": 25374,
+    "rssKiB": 185664,
+    "cpuTime": "0:02.57"
+  },
+  {
+    "at": 1792084345508,
+    "phase": "prepare-particles",
+    "pid": 25374,
+    "rssKiB": 185664,
+    "cpuTime": "0:02.59"
+  },
+  {
+    "at": 1792084345717,
+    "phase": "prepare-particles",
+    "pid": 25374,
+    "rssKiB": 185664,
+    "cpuTime": "0:02.60"
+  },
+  {
+    "at": 1792084345924,
+    "phase": "prepare-particles",
+    "pid": 25374,
+    "rssKiB": 185664,
+    "cpuTime": "0:02.61"
+  },
+  {
+    "at": 1792084346130,
+    "phase": "prepare-particles",
+    "pid": 25374,
+    "rssKiB": 185680,
+    "cpuTime": "0:02.62"
+  },
+  {
+    "at": 1792084346335,
+    "phase": "particles:select-skin",
+    "pid": 25374,
+    "rssKiB": 185696,
+    "cpuTime": "0:02.64"
+  },
+  {
+    "at": 1792084346539,
+    "phase": "particles:select-effect",
+    "pid": 25374,
+    "rssKiB": 185696,
+    "cpuTime": "0:02.66"
+  },
+  {
+    "at": 1792084346744,
+    "phase": "particles:select-effect",
+    "pid": 25374,
+    "rssKiB": 185696,
+    "cpuTime": "0:02.66"
+  },
+  {
+    "at": 1792084346951,
+    "phase": "particles:select-lyrics",
+    "pid": 25374,
+    "rssKiB": 185712,
+    "cpuTime": "0:02.68"
+  },
+  {
+    "at": 1792084347155,
+    "phase": "particles:select-lyrics",
+    "pid": 25374,
+    "rssKiB": 185712,
+    "cpuTime": "0:02.69"
+  },
+  {
+    "at": 1792084347362,
+    "phase": "particles:select-skin+effect+lyrics",
+    "pid": 25374,
+    "rssKiB": 185712,
+    "cpuTime": "0:02.71"
+  },
+  {
+    "at": 1792084347566,
+    "phase": "particles:disable-skin",
+    "pid": 25374,
+    "rssKiB": 185712,
+    "cpuTime": "0:02.73"
+  },
+  {
+    "at": 1792084347772,
+    "phase": "particles:disable-skin",
+    "pid": 25374,
+    "rssKiB": 185712,
+    "cpuTime": "0:02.74"
+  },
+  {
+    "at": 1792084347979,
+    "phase": "particles:enable-skin",
+    "pid": 25374,
+    "rssKiB": 185712,
+    "cpuTime": "0:02.76"
+  },
+  {
+    "at": 1792084348184,
+    "phase": "particles:disable-effect",
+    "pid": 25374,
+    "rssKiB": 185712,
+    "cpuTime": "0:02.78"
+  },
+  {
+    "at": 1792084348393,
+    "phase": "particles:disable-effect",
+    "pid": 25374,
+    "rssKiB": 185712,
+    "cpuTime": "0:02.78"
+  },
+  {
+    "at": 1792084348596,
+    "phase": "particles:enable-effect",
+    "pid": 25374,
+    "rssKiB": 185936,
+    "cpuTime": "0:02.81"
+  },
+  {
+    "at": 1792084348800,
+    "phase": "particles:disable-lyrics",
+    "pid": 25374,
+    "rssKiB": 185936,
+    "cpuTime": "0:02.82"
+  },
+  {
+    "at": 1792084349003,
+    "phase": "particles:disable-lyrics",
+    "pid": 25374,
+    "rssKiB": 186368,
+    "cpuTime": "0:02.84"
+  },
+  {
+    "at": 1792084349206,
+    "phase": "particles:enable-lyrics",
+    "pid": 25374,
+    "rssKiB": 186368,
+    "cpuTime": "0:02.85"
+  },
+  {
+    "at": 1792084349410,
+    "phase": "particles:disable-package",
+    "pid": 25374,
+    "rssKiB": 186368,
+    "cpuTime": "0:02.87"
+  },
+  {
+    "at": 1792084349617,
+    "phase": "particles:disable-package",
+    "pid": 25374,
+    "rssKiB": 186384,
+    "cpuTime": "0:02.89"
+  },
+  {
+    "at": 1792084349823,
+    "phase": "particles:enable-package",
+    "pid": 25374,
+    "rssKiB": 186384,
+    "cpuTime": "0:02.90"
+  },
+  {
+    "at": 1792084350027,
+    "phase": "particles:revoke-lyrics",
+    "pid": 25374,
+    "rssKiB": 186400,
+    "cpuTime": "0:02.92"
+  },
+  {
+    "at": 1792084350232,
+    "phase": "particles:revoke-lyrics",
+    "pid": 25374,
+    "rssKiB": 186400,
+    "cpuTime": "0:02.93"
+  },
+  {
+    "at": 1792084350439,
+    "phase": "particles:restore-grants",
+    "pid": 25374,
+    "rssKiB": 186400,
+    "cpuTime": "0:02.95"
+  },
+  {
+    "at": 1792084350642,
+    "phase": "particles:enter-safe",
+    "pid": 25374,
+    "rssKiB": 186400,
+    "cpuTime": "0:02.96"
+  },
+  {
+    "at": 1792084350849,
+    "phase": "particles:enter-safe",
+    "pid": 25374,
+    "rssKiB": 186400,
+    "cpuTime": "0:02.97"
+  },
+  {
+    "at": 1792084351054,
+    "phase": "particles:leave-safe",
+    "pid": 25374,
+    "rssKiB": 186400,
+    "cpuTime": "0:02.99"
+  },
+  {
+    "at": 1792084351257,
+    "phase": "particles:upgrade",
+    "pid": 25374,
+    "rssKiB": 186400,
+    "cpuTime": "0:03.01"
+  },
+  {
+    "at": 1792084351462,
+    "phase": "particles:upgrade",
+    "pid": 25374,
+    "rssKiB": 186400,
+    "cpuTime": "0:03.02"
+  },
+  {
+    "at": 1792084351669,
+    "phase": "particles:rollback",
+    "pid": 25374,
+    "rssKiB": 186400,
+    "cpuTime": "0:03.04"
+  },
+  {
+    "at": 1792084351874,
+    "phase": "particles:single-effect-context-fault",
+    "pid": 25374,
+    "rssKiB": 186400,
+    "cpuTime": "0:03.07"
+  },
+  {
+    "at": 1792084352080,
+    "phase": "particles:single-effect-context-fault",
+    "pid": 25374,
+    "rssKiB": 186400,
+    "cpuTime": "0:03.07"
+  },
+  {
+    "at": 1792084352287,
+    "phase": "particles:single-effect-context-fault",
+    "pid": 25374,
+    "rssKiB": 186400,
+    "cpuTime": "0:03.10"
+  },
+  {
+    "at": 1792084352495,
+    "phase": "particles:manual-retry",
+    "pid": 25374,
+    "rssKiB": 186400,
+    "cpuTime": "0:03.11"
+  },
+  {
+    "at": 1792084352701,
+    "phase": "particles:manual-retry",
+    "pid": 25374,
+    "rssKiB": 186400,
+    "cpuTime": "0:03.13"
+  },
+  {
+    "at": 1792084352907,
+    "phase": "particles:uninstall-retain-settings",
+    "pid": 25374,
+    "rssKiB": 186416,
+    "cpuTime": "0:03.15"
+  },
+  {
+    "at": 1792084353112,
+    "phase": "particles:uninstall-retain-settings",
+    "pid": 25374,
+    "rssKiB": 186416,
+    "cpuTime": "0:03.16"
+  },
+  {
+    "at": 1792084353320,
+    "phase": "particles:uninstall-retain-settings",
+    "pid": 25374,
+    "rssKiB": 186416,
+    "cpuTime": "0:03.18"
+  },
+  {
+    "at": 1792084353524,
+    "phase": "prepare-spectrum",
+    "pid": 25374,
+    "rssKiB": 188160,
+    "cpuTime": "0:03.20"
+  },
+  {
+    "at": 1792084353729,
+    "phase": "prepare-spectrum",
+    "pid": 25374,
+    "rssKiB": 188160,
+    "cpuTime": "0:03.21"
+  },
+  {
+    "at": 1792084353939,
+    "phase": "prepare-spectrum",
+    "pid": 25374,
+    "rssKiB": 188112,
+    "cpuTime": "0:03.22"
+  },
+  {
+    "at": 1792084354145,
+    "phase": "prepare-spectrum",
+    "pid": 25374,
+    "rssKiB": 188112,
+    "cpuTime": "0:03.23"
+  },
+  {
+    "at": 1792084354353,
+    "phase": "prepare-spectrum",
+    "pid": 25374,
+    "rssKiB": 188112,
+    "cpuTime": "0:03.24"
+  },
+  {
+    "at": 1792084354560,
+    "phase": "prepare-spectrum",
+    "pid": 25374,
+    "rssKiB": 188112,
+    "cpuTime": "0:03.26"
+  },
+  {
+    "at": 1792084354767,
+    "phase": "prepare-spectrum",
+    "pid": 25374,
+    "rssKiB": 188112,
+    "cpuTime": "0:03.26"
+  },
+  {
+    "at": 1792084354974,
+    "phase": "prepare-spectrum",
+    "pid": 25374,
+    "rssKiB": 188112,
+    "cpuTime": "0:03.27"
+  },
+  {
+    "at": 1792084355179,
+    "phase": "prepare-spectrum",
+    "pid": 25374,
+    "rssKiB": 188112,
+    "cpuTime": "0:03.28"
+  },
+  {
+    "at": 1792084355388,
+    "phase": "prepare-spectrum",
+    "pid": 25374,
+    "rssKiB": 188112,
+    "cpuTime": "0:03.29"
+  },
+  {
+    "at": 1792084355593,
+    "phase": "prepare-spectrum",
+    "pid": 25374,
+    "rssKiB": 188112,
+    "cpuTime": "0:03.30"
+  },
+  {
+    "at": 1792084355800,
+    "phase": "spectrum:select-skin",
+    "pid": 25374,
+    "rssKiB": 188112,
+    "cpuTime": "0:03.31"
+  },
+  {
+    "at": 1792084356009,
+    "phase": "spectrum:select-skin",
+    "pid": 25374,
+    "rssKiB": 188112,
+    "cpuTime": "0:03.33"
+  },
+  {
+    "at": 1792084356214,
+    "phase": "spectrum:select-effect",
+    "pid": 25374,
+    "rssKiB": 188128,
+    "cpuTime": "0:03.34"
+  },
+  {
+    "at": 1792084356423,
+    "phase": "spectrum:select-effect",
+    "pid": 25374,
+    "rssKiB": 188128,
+    "cpuTime": "0:03.36"
+  },
+  {
+    "at": 1792084356629,
+    "phase": "spectrum:select-lyrics",
+    "pid": 25374,
+    "rssKiB": 188128,
+    "cpuTime": "0:03.37"
+  },
+  {
+    "at": 1792084356834,
+    "phase": "spectrum:select-skin+effect+lyrics",
+    "pid": 25374,
+    "rssKiB": 188128,
+    "cpuTime": "0:03.38"
+  },
+  {
+    "at": 1792084357042,
+    "phase": "spectrum:select-skin+effect+lyrics",
+    "pid": 25374,
+    "rssKiB": 188128,
+    "cpuTime": "0:03.39"
+  },
+  {
+    "at": 1792084357247,
+    "phase": "spectrum:disable-skin",
+    "pid": 25374,
+    "rssKiB": 188128,
+    "cpuTime": "0:03.40"
+  },
+  {
+    "at": 1792084357453,
+    "phase": "spectrum:enable-skin",
+    "pid": 25374,
+    "rssKiB": 188128,
+    "cpuTime": "0:03.42"
+  },
+  {
+    "at": 1792084357659,
+    "phase": "spectrum:enable-skin",
+    "pid": 25374,
+    "rssKiB": 188128,
+    "cpuTime": "0:03.43"
+  },
+  {
+    "at": 1792084357868,
+    "phase": "spectrum:disable-effect",
+    "pid": 25374,
+    "rssKiB": 188128,
+    "cpuTime": "0:03.44"
+  },
+  {
+    "at": 1792084358073,
+    "phase": "spectrum:enable-effect",
+    "pid": 25374,
+    "rssKiB": 188128,
+    "cpuTime": "0:03.45"
+  },
+  {
+    "at": 1792084358280,
+    "phase": "spectrum:enable-effect",
+    "pid": 25374,
+    "rssKiB": 188128,
+    "cpuTime": "0:03.46"
+  },
+  {
+    "at": 1792084358486,
+    "phase": "spectrum:disable-lyrics",
+    "pid": 25374,
+    "rssKiB": 188080,
+    "cpuTime": "0:03.47"
+  },
+  {
+    "at": 1792084358689,
+    "phase": "spectrum:enable-lyrics",
+    "pid": 25374,
+    "rssKiB": 188080,
+    "cpuTime": "0:03.48"
+  },
+  {
+    "at": 1792084358895,
+    "phase": "spectrum:enable-lyrics",
+    "pid": 25374,
+    "rssKiB": 188080,
+    "cpuTime": "0:03.49"
+  },
+  {
+    "at": 1792084359103,
+    "phase": "spectrum:disable-package",
+    "pid": 25374,
+    "rssKiB": 188096,
+    "cpuTime": "0:03.50"
+  },
+  {
+    "at": 1792084359307,
+    "phase": "spectrum:enable-package",
+    "pid": 25374,
+    "rssKiB": 188096,
+    "cpuTime": "0:03.52"
+  },
+  {
+    "at": 1792084359512,
+    "phase": "spectrum:enable-package",
+    "pid": 25374,
+    "rssKiB": 188096,
+    "cpuTime": "0:03.53"
+  },
+  {
+    "at": 1792084359719,
+    "phase": "spectrum:revoke-lyrics",
+    "pid": 25374,
+    "rssKiB": 188096,
+    "cpuTime": "0:03.54"
+  },
+  {
+    "at": 1792084359924,
+    "phase": "spectrum:restore-grants",
+    "pid": 25374,
+    "rssKiB": 188128,
+    "cpuTime": "0:03.55"
+  },
+  {
+    "at": 1792084360131,
+    "phase": "spectrum:restore-grants",
+    "pid": 25374,
+    "rssKiB": 188128,
+    "cpuTime": "0:03.56"
+  },
+  {
+    "at": 1792084360339,
+    "phase": "spectrum:enter-safe",
+    "pid": 25374,
+    "rssKiB": 188128,
+    "cpuTime": "0:03.58"
+  },
+  {
+    "at": 1792084360543,
+    "phase": "spectrum:leave-safe",
+    "pid": 25374,
+    "rssKiB": 188128,
+    "cpuTime": "0:03.59"
+  },
+  {
+    "at": 1792084360747,
+    "phase": "spectrum:leave-safe",
+    "pid": 25374,
+    "rssKiB": 188128,
+    "cpuTime": "0:03.60"
+  },
+  {
+    "at": 1792084360953,
+    "phase": "spectrum:upgrade",
+    "pid": 25374,
+    "rssKiB": 188128,
+    "cpuTime": "0:03.61"
+  },
+  {
+    "at": 1792084361157,
+    "phase": "spectrum:rollback",
+    "pid": 25374,
+    "rssKiB": 188128,
+    "cpuTime": "0:03.63"
+  },
+  {
+    "at": 1792084361364,
+    "phase": "spectrum:rollback",
+    "pid": 25374,
+    "rssKiB": 188128,
+    "cpuTime": "0:03.63"
+  },
+  {
+    "at": 1792084361572,
+    "phase": "spectrum:single-effect-context-fault",
+    "pid": 25374,
+    "rssKiB": 188128,
+    "cpuTime": "0:03.65"
+  },
+  {
+    "at": 1792084361780,
+    "phase": "spectrum:single-effect-context-fault",
+    "pid": 25374,
+    "rssKiB": 188128,
+    "cpuTime": "0:03.67"
+  },
+  {
+    "at": 1792084361988,
+    "phase": "spectrum:single-effect-context-fault",
+    "pid": 25374,
+    "rssKiB": 188128,
+    "cpuTime": "0:03.68"
+  },
+  {
+    "at": 1792084362193,
+    "phase": "spectrum:manual-retry",
+    "pid": 25374,
+    "rssKiB": 188128,
+    "cpuTime": "0:03.69"
+  },
+  {
+    "at": 1792084362400,
+    "phase": "spectrum:uninstall-retain-settings",
+    "pid": 25374,
+    "rssKiB": 188128,
+    "cpuTime": "0:03.70"
+  },
+  {
+    "at": 1792084362607,
+    "phase": "spectrum:uninstall-retain-settings",
+    "pid": 25374,
+    "rssKiB": 188128,
+    "cpuTime": "0:03.71"
+  },
+  {
+    "at": 1792084362811,
+    "phase": "spectrum:uninstall-retain-settings",
+    "pid": 25374,
+    "rssKiB": 188128,
+    "cpuTime": "0:03.72"
+  },
+  {
+    "at": 1792084363014,
+    "phase": "prepare-tunnel",
+    "pid": 25374,
+    "rssKiB": 194512,
+    "cpuTime": "0:03.74"
+  },
+  {
+    "at": 1792084363217,
+    "phase": "prepare-tunnel",
+    "pid": 25374,
+    "rssKiB": 194576,
+    "cpuTime": "0:03.75"
+  },
+  {
+    "at": 1792084363421,
+    "phase": "prepare-tunnel",
+    "pid": 25374,
+    "rssKiB": 194592,
+    "cpuTime": "0:03.75"
+  },
+  {
+    "at": 1792084363627,
+    "phase": "prepare-tunnel",
+    "pid": 25374,
+    "rssKiB": 194608,
+    "cpuTime": "0:03.77"
+  },
+  {
+    "at": 1792084363833,
+    "phase": "prepare-tunnel",
+    "pid": 25374,
+    "rssKiB": 194608,
+    "cpuTime": "0:03.79"
+  },
+  {
+    "at": 1792084364040,
+    "phase": "prepare-tunnel",
+    "pid": 25374,
+    "rssKiB": 194608,
+    "cpuTime": "0:03.81"
+  },
+  {
+    "at": 1792084364245,
+    "phase": "prepare-tunnel",
+    "pid": 25374,
+    "rssKiB": 194608,
+    "cpuTime": "0:03.82"
+  },
+  {
+    "at": 1792084364452,
+    "phase": "prepare-tunnel",
+    "pid": 25374,
+    "rssKiB": 194608,
+    "cpuTime": "0:03.84"
+  },
+  {
+    "at": 1792084364658,
+    "phase": "prepare-tunnel",
+    "pid": 25374,
+    "rssKiB": 194608,
+    "cpuTime": "0:03.86"
+  },
+  {
+    "at": 1792084364863,
+    "phase": "prepare-tunnel",
+    "pid": 25374,
+    "rssKiB": 194608,
+    "cpuTime": "0:03.87"
+  },
+  {
+    "at": 1792084365071,
+    "phase": "prepare-tunnel",
+    "pid": 25374,
+    "rssKiB": 194608,
+    "cpuTime": "0:03.88"
+  },
+  {
+    "at": 1792084365277,
+    "phase": "prepare-tunnel",
+    "pid": 25374,
+    "rssKiB": 194608,
+    "cpuTime": "0:03.89"
+  },
+  {
+    "at": 1792084365484,
+    "phase": "prepare-tunnel",
+    "pid": 25374,
+    "rssKiB": 194608,
+    "cpuTime": "0:03.90"
+  },
+  {
+    "at": 1792084365690,
+    "phase": "tunnel:select-skin",
+    "pid": 25374,
+    "rssKiB": 194608,
+    "cpuTime": "0:03.92"
+  },
+  {
+    "at": 1792084365896,
+    "phase": "tunnel:select-effect",
+    "pid": 25374,
+    "rssKiB": 194608,
+    "cpuTime": "0:03.94"
+  },
+  {
+    "at": 1792084366104,
+    "phase": "tunnel:select-effect",
+    "pid": 25374,
+    "rssKiB": 194608,
+    "cpuTime": "0:03.95"
+  },
+  {
+    "at": 1792084366310,
+    "phase": "tunnel:select-lyrics",
+    "pid": 25374,
+    "rssKiB": 194608,
+    "cpuTime": "0:03.97"
+  },
+  {
+    "at": 1792084366515,
+    "phase": "tunnel:select-skin+effect+lyrics",
+    "pid": 25374,
+    "rssKiB": 194608,
+    "cpuTime": "0:03.99"
+  },
+  {
+    "at": 1792084366721,
+    "phase": "tunnel:select-skin+effect+lyrics",
+    "pid": 25374,
+    "rssKiB": 194608,
+    "cpuTime": "0:04.00"
+  },
+  {
+    "at": 1792084366925,
+    "phase": "tunnel:disable-skin",
+    "pid": 25374,
+    "rssKiB": 194608,
+    "cpuTime": "0:04.03"
+  },
+  {
+    "at": 1792084367129,
+    "phase": "tunnel:enable-skin",
+    "pid": 25374,
+    "rssKiB": 194608,
+    "cpuTime": "0:04.04"
+  },
+  {
+    "at": 1792084367333,
+    "phase": "tunnel:enable-skin",
+    "pid": 25374,
+    "rssKiB": 194608,
+    "cpuTime": "0:04.05"
+  },
+  {
+    "at": 1792084367538,
+    "phase": "tunnel:disable-effect",
+    "pid": 25374,
+    "rssKiB": 194608,
+    "cpuTime": "0:04.06"
+  },
+  {
+    "at": 1792084367742,
+    "phase": "tunnel:enable-effect",
+    "pid": 25374,
+    "rssKiB": 194608,
+    "cpuTime": "0:04.09"
+  },
+  {
+    "at": 1792084367949,
+    "phase": "tunnel:enable-effect",
+    "pid": 25374,
+    "rssKiB": 194608,
+    "cpuTime": "0:04.10"
+  },
+  {
+    "at": 1792084368156,
+    "phase": "tunnel:disable-lyrics",
+    "pid": 25374,
+    "rssKiB": 194608,
+    "cpuTime": "0:04.12"
+  },
+  {
+    "at": 1792084368362,
+    "phase": "tunnel:enable-lyrics",
+    "pid": 25374,
+    "rssKiB": 194608,
+    "cpuTime": "0:04.14"
+  },
+  {
+    "at": 1792084368568,
+    "phase": "tunnel:enable-lyrics",
+    "pid": 25374,
+    "rssKiB": 194608,
+    "cpuTime": "0:04.16"
+  },
+  {
+    "at": 1792084368773,
+    "phase": "tunnel:disable-package",
+    "pid": 25374,
+    "rssKiB": 194608,
+    "cpuTime": "0:04.18"
+  },
+  {
+    "at": 1792084368978,
+    "phase": "tunnel:enable-package",
+    "pid": 25374,
+    "rssKiB": 194608,
+    "cpuTime": "0:04.20"
+  },
+  {
+    "at": 1792084369185,
+    "phase": "tunnel:enable-package",
+    "pid": 25374,
+    "rssKiB": 194624,
+    "cpuTime": "0:04.21"
+  },
+  {
+    "at": 1792084369391,
+    "phase": "tunnel:revoke-lyrics",
+    "pid": 25374,
+    "rssKiB": 194624,
+    "cpuTime": "0:04.23"
+  },
+  {
+    "at": 1792084369596,
+    "phase": "tunnel:restore-grants",
+    "pid": 25374,
+    "rssKiB": 194624,
+    "cpuTime": "0:04.26"
+  },
+  {
+    "at": 1792084369803,
+    "phase": "tunnel:restore-grants",
+    "pid": 25374,
+    "rssKiB": 194624,
+    "cpuTime": "0:04.27"
+  },
+  {
+    "at": 1792084370008,
+    "phase": "tunnel:enter-safe",
+    "pid": 25374,
+    "rssKiB": 194624,
+    "cpuTime": "0:04.29"
+  },
+  {
+    "at": 1792084370216,
+    "phase": "tunnel:leave-safe",
+    "pid": 25374,
+    "rssKiB": 194624,
+    "cpuTime": "0:04.32"
+  },
+  {
+    "at": 1792084370423,
+    "phase": "tunnel:leave-safe",
+    "pid": 25374,
+    "rssKiB": 194624,
+    "cpuTime": "0:04.33"
+  },
+  {
+    "at": 1792084370626,
+    "phase": "tunnel:upgrade",
+    "pid": 25374,
+    "rssKiB": 194624,
+    "cpuTime": "0:04.36"
+  },
+  {
+    "at": 1792084370834,
+    "phase": "tunnel:rollback",
+    "pid": 25374,
+    "rssKiB": 194624,
+    "cpuTime": "0:04.37"
+  },
+  {
+    "at": 1792084371038,
+    "phase": "tunnel:rollback",
+    "pid": 25374,
+    "rssKiB": 194624,
+    "cpuTime": "0:04.39"
+  },
+  {
+    "at": 1792084371242,
+    "phase": "tunnel:single-effect-context-fault",
+    "pid": 25374,
+    "rssKiB": 194624,
+    "cpuTime": "0:04.41"
+  },
+  {
+    "at": 1792084371449,
+    "phase": "tunnel:single-effect-context-fault",
+    "pid": 25374,
+    "rssKiB": 194624,
+    "cpuTime": "0:04.42"
+  },
+  {
+    "at": 1792084371657,
+    "phase": "tunnel:single-effect-context-fault",
+    "pid": 25374,
+    "rssKiB": 194624,
+    "cpuTime": "0:04.44"
+  },
+  {
+    "at": 1792084371861,
+    "phase": "tunnel:manual-retry",
+    "pid": 25374,
+    "rssKiB": 194624,
+    "cpuTime": "0:04.46"
+  },
+  {
+    "at": 1792084372068,
+    "phase": "tunnel:manual-retry",
+    "pid": 25374,
+    "rssKiB": 194624,
+    "cpuTime": "0:04.48"
+  },
+  {
+    "at": 1792084372274,
+    "phase": "tunnel:uninstall-retain-settings",
+    "pid": 25374,
+    "rssKiB": 194624,
+    "cpuTime": "0:04.50"
+  },
+  {
+    "at": 1792084372480,
+    "phase": "tunnel:uninstall-retain-settings",
+    "pid": 25374,
+    "rssKiB": 194624,
+    "cpuTime": "0:04.52"
+  },
+  {
+    "at": 1792084372688,
+    "phase": "tunnel:uninstall-retain-settings",
+    "pid": 25374,
+    "rssKiB": 194640,
+    "cpuTime": "0:04.54"
+  },
+  {
+    "at": 1792084372891,
+    "phase": "prepare-earth",
+    "pid": 25374,
+    "rssKiB": 202240,
+    "cpuTime": "0:04.56"
+  },
+  {
+    "at": 1792084373094,
+    "phase": "prepare-earth",
+    "pid": 25374,
+    "rssKiB": 202240,
+    "cpuTime": "0:04.57"
+  },
+  {
+    "at": 1792084373299,
+    "phase": "prepare-earth",
+    "pid": 25374,
+    "rssKiB": 202240,
+    "cpuTime": "0:04.57"
+  },
+  {
+    "at": 1792084373506,
+    "phase": "prepare-earth",
+    "pid": 25374,
+    "rssKiB": 202240,
+    "cpuTime": "0:04.59"
+  },
+  {
+    "at": 1792084373713,
+    "phase": "prepare-earth",
+    "pid": 25374,
+    "rssKiB": 202240,
+    "cpuTime": "0:04.60"
+  },
+  {
+    "at": 1792084373922,
+    "phase": "prepare-earth",
+    "pid": 25374,
+    "rssKiB": 202240,
+    "cpuTime": "0:04.62"
+  },
+  {
+    "at": 1792084374130,
+    "phase": "prepare-earth",
+    "pid": 25374,
+    "rssKiB": 202240,
+    "cpuTime": "0:04.63"
+  },
+  {
+    "at": 1792084374338,
+    "phase": "prepare-earth",
+    "pid": 25374,
+    "rssKiB": 202240,
+    "cpuTime": "0:04.65"
+  },
+  {
+    "at": 1792084374545,
+    "phase": "prepare-earth",
+    "pid": 25374,
+    "rssKiB": 192144,
+    "cpuTime": "0:04.67"
+  },
+  {
+    "at": 1792084374755,
+    "phase": "prepare-earth",
+    "pid": 25374,
+    "rssKiB": 192144,
+    "cpuTime": "0:04.68"
+  },
+  {
+    "at": 1792084374963,
+    "phase": "prepare-earth",
+    "pid": 25374,
+    "rssKiB": 192144,
+    "cpuTime": "0:04.70"
+  },
+  {
+    "at": 1792084375167,
+    "phase": "prepare-earth",
+    "pid": 25374,
+    "rssKiB": 192144,
+    "cpuTime": "0:04.71"
+  },
+  {
+    "at": 1792084375372,
+    "phase": "earth:select-skin",
+    "pid": 25374,
+    "rssKiB": 192144,
+    "cpuTime": "0:04.72"
+  },
+  {
+    "at": 1792084375579,
+    "phase": "earth:select-skin",
+    "pid": 25374,
+    "rssKiB": 192144,
+    "cpuTime": "0:04.73"
+  },
+  {
+    "at": 1792084375784,
+    "phase": "earth:select-effect",
+    "pid": 25374,
+    "rssKiB": 192144,
+    "cpuTime": "0:04.75"
+  },
+  {
+    "at": 1792084375991,
+    "phase": "earth:select-lyrics",
+    "pid": 25374,
+    "rssKiB": 192144,
+    "cpuTime": "0:04.77"
+  },
+  {
+    "at": 1792084376199,
+    "phase": "earth:select-lyrics",
+    "pid": 25374,
+    "rssKiB": 192144,
+    "cpuTime": "0:04.78"
+  },
+  {
+    "at": 1792084376406,
+    "phase": "earth:select-skin+effect+lyrics",
+    "pid": 25374,
+    "rssKiB": 192144,
+    "cpuTime": "0:04.80"
+  },
+  {
+    "at": 1792084376611,
+    "phase": "earth:disable-skin",
+    "pid": 25374,
+    "rssKiB": 192144,
+    "cpuTime": "0:04.82"
+  },
+  {
+    "at": 1792084376817,
+    "phase": "earth:disable-skin",
+    "pid": 25374,
+    "rssKiB": 192144,
+    "cpuTime": "0:04.84"
+  },
+  {
+    "at": 1792084377023,
+    "phase": "earth:enable-skin",
+    "pid": 25374,
+    "rssKiB": 192144,
+    "cpuTime": "0:04.86"
+  },
+  {
+    "at": 1792084377226,
+    "phase": "earth:enable-skin",
+    "pid": 25374,
+    "rssKiB": 192144,
+    "cpuTime": "0:04.87"
+  },
+  {
+    "at": 1792084377430,
+    "phase": "earth:disable-effect",
+    "pid": 25374,
+    "rssKiB": 192144,
+    "cpuTime": "0:04.88"
+  },
+  {
+    "at": 1792084377638,
+    "phase": "earth:enable-effect",
+    "pid": 25374,
+    "rssKiB": 192144,
+    "cpuTime": "0:04.89"
+  },
+  {
+    "at": 1792084377847,
+    "phase": "earth:enable-effect",
+    "pid": 25374,
+    "rssKiB": 192144,
+    "cpuTime": "0:04.91"
+  },
+  {
+    "at": 1792084378055,
+    "phase": "earth:disable-lyrics",
+    "pid": 25374,
+    "rssKiB": 192096,
+    "cpuTime": "0:04.93"
+  },
+  {
+    "at": 1792084378261,
+    "phase": "earth:enable-lyrics",
+    "pid": 25374,
+    "rssKiB": 192096,
+    "cpuTime": "0:04.95"
+  },
+  {
+    "at": 1792084378467,
+    "phase": "earth:enable-lyrics",
+    "pid": 25374,
+    "rssKiB": 192096,
+    "cpuTime": "0:04.97"
+  },
+  {
+    "at": 1792084378674,
+    "phase": "earth:disable-package",
+    "pid": 25374,
+    "rssKiB": 192096,
+    "cpuTime": "0:04.98"
+  },
+  {
+    "at": 1792084378880,
+    "phase": "earth:enable-package",
+    "pid": 25374,
+    "rssKiB": 192096,
+    "cpuTime": "0:05.00"
+  },
+  {
+    "at": 1792084379089,
+    "phase": "earth:enable-package",
+    "pid": 25374,
+    "rssKiB": 192096,
+    "cpuTime": "0:05.02"
+  },
+  {
+    "at": 1792084379293,
+    "phase": "earth:revoke-lyrics",
+    "pid": 25374,
+    "rssKiB": 192144,
+    "cpuTime": "0:05.03"
+  },
+  {
+    "at": 1792084379497,
+    "phase": "earth:restore-grants",
+    "pid": 25374,
+    "rssKiB": 192144,
+    "cpuTime": "0:05.05"
+  },
+  {
+    "at": 1792084379706,
+    "phase": "earth:restore-grants",
+    "pid": 25374,
+    "rssKiB": 192144,
+    "cpuTime": "0:05.06"
+  },
+  {
+    "at": 1792084379912,
+    "phase": "earth:enter-safe",
+    "pid": 25374,
+    "rssKiB": 192144,
+    "cpuTime": "0:05.08"
+  },
+  {
+    "at": 1792084380118,
+    "phase": "earth:leave-safe",
+    "pid": 25374,
+    "rssKiB": 192144,
+    "cpuTime": "0:05.10"
+  },
+  {
+    "at": 1792084380327,
+    "phase": "earth:leave-safe",
+    "pid": 25374,
+    "rssKiB": 192144,
+    "cpuTime": "0:05.12"
+  },
+  {
+    "at": 1792084380533,
+    "phase": "earth:upgrade",
+    "pid": 25374,
+    "rssKiB": 192144,
+    "cpuTime": "0:05.14"
+  },
+  {
+    "at": 1792084380739,
+    "phase": "earth:rollback",
+    "pid": 25374,
+    "rssKiB": 192144,
+    "cpuTime": "0:05.17"
+  },
+  {
+    "at": 1792084380947,
+    "phase": "earth:rollback",
+    "pid": 25374,
+    "rssKiB": 192144,
+    "cpuTime": "0:05.18"
+  },
+  {
+    "at": 1792084381156,
+    "phase": "earth:single-effect-context-fault",
+    "pid": 25374,
+    "rssKiB": 192144,
+    "cpuTime": "0:05.20"
+  },
+  {
+    "at": 1792084381360,
+    "phase": "earth:single-effect-context-fault",
+    "pid": 25374,
+    "rssKiB": 192144,
+    "cpuTime": "0:05.22"
+  },
+  {
+    "at": 1792084381568,
+    "phase": "earth:single-effect-context-fault",
+    "pid": 25374,
+    "rssKiB": 192144,
+    "cpuTime": "0:05.23"
+  },
+  {
+    "at": 1792084381776,
+    "phase": "earth:manual-retry",
+    "pid": 25374,
+    "rssKiB": 192144,
+    "cpuTime": "0:05.25"
+  },
+  {
+    "at": 1792084381984,
+    "phase": "earth:uninstall-retain-settings",
+    "pid": 25374,
+    "rssKiB": 192144,
+    "cpuTime": "0:05.27"
+  },
+  {
+    "at": 1792084382189,
+    "phase": "earth:uninstall-retain-settings",
+    "pid": 25374,
+    "rssKiB": 192144,
+    "cpuTime": "0:05.28"
+  },
+  {
+    "at": 1792084382397,
+    "phase": "earth:uninstall-retain-settings",
+    "pid": 25374,
+    "rssKiB": 192144,
+    "cpuTime": "0:05.30"
+  },
+  {
+    "at": 1792084382601,
+    "phase": "prepare-rain",
+    "pid": 25374,
+    "rssKiB": 207024,
+    "cpuTime": "0:05.34"
+  },
+  {
+    "at": 1792084382804,
+    "phase": "prepare-rain",
+    "pid": 25374,
+    "rssKiB": 211712,
+    "cpuTime": "0:05.53"
+  },
+  {
+    "at": 1792084383007,
+    "phase": "prepare-rain",
+    "pid": 25374,
+    "rssKiB": 211712,
+    "cpuTime": "0:05.72"
+  },
+  {
+    "at": 1792084383210,
+    "phase": "prepare-rain",
+    "pid": 25374,
+    "rssKiB": 211712,
+    "cpuTime": "0:05.91"
+  },
+  {
+    "at": 1792084383413,
+    "phase": "prepare-rain",
+    "pid": 25374,
+    "rssKiB": 211712,
+    "cpuTime": "0:06.10"
+  },
+  {
+    "at": 1792084383616,
+    "phase": "prepare-rain",
+    "pid": 25374,
+    "rssKiB": 211712,
+    "cpuTime": "0:06.29"
+  },
+  {
+    "at": 1792084383819,
+    "phase": "prepare-rain",
+    "pid": 25374,
+    "rssKiB": 211712,
+    "cpuTime": "0:06.47"
+  },
+  {
+    "at": 1792084384022,
+    "phase": "prepare-rain",
+    "pid": 25374,
+    "rssKiB": 211712,
+    "cpuTime": "0:06.66"
+  },
+  {
+    "at": 1792084384225,
+    "phase": "prepare-rain",
+    "pid": 25374,
+    "rssKiB": 211712,
+    "cpuTime": "0:06.85"
+  },
+  {
+    "at": 1792084384428,
+    "phase": "prepare-rain",
+    "pid": 25374,
+    "rssKiB": 203744,
+    "cpuTime": "0:07.03"
+  },
+  {
+    "at": 1792084384630,
+    "phase": "prepare-rain",
+    "pid": 25374,
+    "rssKiB": 211664,
+    "cpuTime": "0:07.22"
+  },
+  {
+    "at": 1792084384833,
+    "phase": "prepare-rain",
+    "pid": 25374,
+    "rssKiB": 211664,
+    "cpuTime": "0:07.41"
+  },
+  {
+    "at": 1792084385037,
+    "phase": "rain:select-skin",
+    "pid": 25374,
+    "rssKiB": 211664,
+    "cpuTime": "0:07.48"
+  },
+  {
+    "at": 1792084385245,
+    "phase": "rain:select-skin",
+    "pid": 25374,
+    "rssKiB": 211664,
+    "cpuTime": "0:07.49"
+  },
+  {
+    "at": 1792084385449,
+    "phase": "rain:select-effect",
+    "pid": 25374,
+    "rssKiB": 211664,
+    "cpuTime": "0:07.56"
+  },
+  {
+    "at": 1792084385652,
+    "phase": "rain:select-lyrics",
+    "pid": 25374,
+    "rssKiB": 211664,
+    "cpuTime": "0:07.75"
+  },
+  {
+    "at": 1792084385856,
+    "phase": "rain:select-lyrics",
+    "pid": 25374,
+    "rssKiB": 211664,
+    "cpuTime": "0:07.84"
+  },
+  {
+    "at": 1792084386061,
+    "phase": "rain:select-skin+effect+lyrics",
+    "pid": 25374,
+    "rssKiB": 211664,
+    "cpuTime": "0:07.85"
+  },
+  {
+    "at": 1792084386264,
+    "phase": "rain:disable-skin",
+    "pid": 25374,
+    "rssKiB": 211664,
+    "cpuTime": "0:07.94"
+  },
+  {
+    "at": 1792084386468,
+    "phase": "rain:disable-skin",
+    "pid": 25374,
+    "rssKiB": 211664,
+    "cpuTime": "0:08.09"
+  },
+  {
+    "at": 1792084386672,
+    "phase": "rain:enable-skin",
+    "pid": 25374,
+    "rssKiB": 211664,
+    "cpuTime": "0:08.10"
+  },
+  {
+    "at": 1792084386876,
+    "phase": "rain:disable-effect",
+    "pid": 25374,
+    "rssKiB": 211664,
+    "cpuTime": "0:08.16"
+  },
+  {
+    "at": 1792084387078,
+    "phase": "rain:disable-effect",
+    "pid": 25374,
+    "rssKiB": 211664,
+    "cpuTime": "0:08.34"
+  },
+  {
+    "at": 1792084387283,
+    "phase": "rain:enable-effect",
+    "pid": 25374,
+    "rssKiB": 211664,
+    "cpuTime": "0:08.35"
+  },
+  {
+    "at": 1792084387486,
+    "phase": "rain:disable-lyrics",
+    "pid": 25374,
+    "rssKiB": 211664,
+    "cpuTime": "0:08.45"
+  },
+  {
+    "at": 1792084387689,
+    "phase": "rain:disable-lyrics",
+    "pid": 25374,
+    "rssKiB": 211664,
+    "cpuTime": "0:08.59"
+  },
+  {
+    "at": 1792084387892,
+    "phase": "rain:enable-lyrics",
+    "pid": 25374,
+    "rssKiB": 211664,
+    "cpuTime": "0:08.59"
+  },
+  {
+    "at": 1792084388096,
+    "phase": "rain:disable-package",
+    "pid": 25374,
+    "rssKiB": 211664,
+    "cpuTime": "0:08.73"
+  },
+  {
+    "at": 1792084388299,
+    "phase": "rain:disable-package",
+    "pid": 25374,
+    "rssKiB": 211664,
+    "cpuTime": "0:08.84"
+  },
+  {
+    "at": 1792084388504,
+    "phase": "rain:enable-package",
+    "pid": 25374,
+    "rssKiB": 211664,
+    "cpuTime": "0:08.85"
+  },
+  {
+    "at": 1792084388708,
+    "phase": "rain:revoke-lyrics",
+    "pid": 25374,
+    "rssKiB": 211664,
+    "cpuTime": "0:08.97"
+  },
+  {
+    "at": 1792084388910,
+    "phase": "rain:revoke-lyrics",
+    "pid": 25374,
+    "rssKiB": 211664,
+    "cpuTime": "0:09.15"
+  },
+  {
+    "at": 1792084389114,
+    "phase": "rain:restore-grants",
+    "pid": 25374,
+    "rssKiB": 211664,
+    "cpuTime": "0:09.21"
+  },
+  {
+    "at": 1792084389317,
+    "phase": "rain:enter-safe",
+    "pid": 25374,
+    "rssKiB": 211664,
+    "cpuTime": "0:09.22"
+  },
+  {
+    "at": 1792084389520,
+    "phase": "rain:enter-safe",
+    "pid": 25374,
+    "rssKiB": 211664,
+    "cpuTime": "0:09.32"
+  },
+  {
+    "at": 1792084389723,
+    "phase": "rain:leave-safe",
+    "pid": 25374,
+    "rssKiB": 211664,
+    "cpuTime": "0:09.45"
+  },
+  {
+    "at": 1792084389927,
+    "phase": "rain:upgrade",
+    "pid": 25374,
+    "rssKiB": 211664,
+    "cpuTime": "0:09.46"
+  },
+  {
+    "at": 1792084390131,
+    "phase": "rain:upgrade",
+    "pid": 25374,
+    "rssKiB": 211664,
+    "cpuTime": "0:09.55"
+  },
+  {
+    "at": 1792084390334,
+    "phase": "rain:rollback",
+    "pid": 25374,
+    "rssKiB": 211664,
+    "cpuTime": "0:09.73"
+  },
+  {
+    "at": 1792084390538,
+    "phase": "rain:single-effect-context-fault",
+    "pid": 25374,
+    "rssKiB": 211664,
+    "cpuTime": "0:09.73"
+  },
+  {
+    "at": 1792084390741,
+    "phase": "rain:single-effect-context-fault",
+    "pid": 25374,
+    "rssKiB": 219472,
+    "cpuTime": "0:09.82"
+  },
+  {
+    "at": 1792084390944,
+    "phase": "rain:single-effect-context-fault",
+    "pid": 25374,
+    "rssKiB": 211664,
+    "cpuTime": "0:09.97"
+  },
+  {
+    "at": 1792084391150,
+    "phase": "rain:manual-retry",
+    "pid": 25374,
+    "rssKiB": 211664,
+    "cpuTime": "0:09.98"
+  },
+  {
+    "at": 1792084391353,
+    "phase": "rain:manual-retry",
+    "pid": 25374,
+    "rssKiB": 211664,
+    "cpuTime": "0:10.11"
+  },
+  {
+    "at": 1792084391555,
+    "phase": "rain:uninstall-retain-settings",
+    "pid": 25374,
+    "rssKiB": 211664,
+    "cpuTime": "0:10.21"
+  },
+  {
+    "at": 1792084391761,
+    "phase": "rain:uninstall-retain-settings",
+    "pid": 25374,
+    "rssKiB": 211664,
+    "cpuTime": "0:10.22"
+  },
+  {
+    "at": 1792084391964,
+    "phase": "rain:uninstall-retain-settings",
+    "pid": 25374,
+    "rssKiB": 211664,
+    "cpuTime": "0:10.36"
+  },
+  {
+    "at": 1792084392168,
+    "phase": "prepare-external-video",
+    "pid": 25374,
+    "rssKiB": 223472,
+    "cpuTime": "0:10.52"
+  },
+  {
+    "at": 1792084392372,
+    "phase": "prepare-external-video",
+    "pid": 25374,
+    "rssKiB": 223472,
+    "cpuTime": "0:10.53"
+  },
+  {
+    "at": 1792084392581,
+    "phase": "prepare-external-video",
+    "pid": 25374,
+    "rssKiB": 223472,
+    "cpuTime": "0:10.53"
+  },
+  {
+    "at": 1792084392790,
+    "phase": "prepare-external-video",
+    "pid": 25374,
+    "rssKiB": 223472,
+    "cpuTime": "0:10.55"
+  },
+  {
+    "at": 1792084392997,
+    "phase": "prepare-external-video",
+    "pid": 25374,
+    "rssKiB": 223472,
+    "cpuTime": "0:10.56"
+  },
+  {
+    "at": 1792084393205,
+    "phase": "prepare-external-video",
+    "pid": 25374,
+    "rssKiB": 223472,
+    "cpuTime": "0:10.57"
+  },
+  {
+    "at": 1792084393412,
+    "phase": "prepare-external-video",
+    "pid": 25374,
+    "rssKiB": 223488,
+    "cpuTime": "0:10.58"
+  },
+  {
+    "at": 1792084393616,
+    "phase": "prepare-external-video",
+    "pid": 25374,
+    "rssKiB": 223488,
+    "cpuTime": "0:10.58"
+  },
+  {
+    "at": 1792084393824,
+    "phase": "prepare-external-video",
+    "pid": 25374,
+    "rssKiB": 223488,
+    "cpuTime": "0:10.59"
+  },
+  {
+    "at": 1792084394030,
+    "phase": "external-video:select-skin",
+    "pid": 25374,
+    "rssKiB": 223488,
+    "cpuTime": "0:10.61"
+  },
+  {
+    "at": 1792084394239,
+    "phase": "external-video:select-skin",
+    "pid": 25374,
+    "rssKiB": 223488,
+    "cpuTime": "0:10.62"
+  },
+  {
+    "at": 1792084394446,
+    "phase": "external-video:select-effect",
+    "pid": 25374,
+    "rssKiB": 214368,
+    "cpuTime": "0:10.64"
+  },
+  {
+    "at": 1792084394655,
+    "phase": "external-video:select-lyrics",
+    "pid": 25374,
+    "rssKiB": 214368,
+    "cpuTime": "0:10.65"
+  },
+  {
+    "at": 1792084394864,
+    "phase": "external-video:select-lyrics",
+    "pid": 25374,
+    "rssKiB": 214368,
+    "cpuTime": "0:10.66"
+  },
+  {
+    "at": 1792084395074,
+    "phase": "external-video:select-skin+effect+lyrics",
+    "pid": 25374,
+    "rssKiB": 214368,
+    "cpuTime": "0:10.68"
+  },
+  {
+    "at": 1792084395280,
+    "phase": "external-video:disable-skin",
+    "pid": 25374,
+    "rssKiB": 214368,
+    "cpuTime": "0:10.70"
+  },
+  {
+    "at": 1792084395485,
+    "phase": "external-video:disable-skin",
+    "pid": 25374,
+    "rssKiB": 214368,
+    "cpuTime": "0:10.70"
+  },
+  {
+    "at": 1792084395689,
+    "phase": "external-video:enable-skin",
+    "pid": 25374,
+    "rssKiB": 214368,
+    "cpuTime": "0:10.72"
+  },
+  {
+    "at": 1792084395895,
+    "phase": "external-video:disable-effect",
+    "pid": 25374,
+    "rssKiB": 214368,
+    "cpuTime": "0:10.73"
+  },
+  {
+    "at": 1792084396103,
+    "phase": "external-video:disable-effect",
+    "pid": 25374,
+    "rssKiB": 214368,
+    "cpuTime": "0:10.74"
+  },
+  {
+    "at": 1792084396311,
+    "phase": "external-video:enable-effect",
+    "pid": 25374,
+    "rssKiB": 214368,
+    "cpuTime": "0:10.76"
+  },
+  {
+    "at": 1792084396515,
+    "phase": "external-video:disable-lyrics",
+    "pid": 25374,
+    "rssKiB": 214368,
+    "cpuTime": "0:10.77"
+  },
+  {
+    "at": 1792084396720,
+    "phase": "external-video:disable-lyrics",
+    "pid": 25374,
+    "rssKiB": 214368,
+    "cpuTime": "0:10.77"
+  },
+  {
+    "at": 1792084396929,
+    "phase": "external-video:enable-lyrics",
+    "pid": 25374,
+    "rssKiB": 214368,
+    "cpuTime": "0:10.78"
+  },
+  {
+    "at": 1792084397134,
+    "phase": "external-video:disable-package",
+    "pid": 25374,
+    "rssKiB": 214368,
+    "cpuTime": "0:10.80"
+  },
+  {
+    "at": 1792084397338,
+    "phase": "external-video:disable-package",
+    "pid": 25374,
+    "rssKiB": 214368,
+    "cpuTime": "0:10.80"
+  },
+  {
+    "at": 1792084397543,
+    "phase": "external-video:enable-package",
+    "pid": 25374,
+    "rssKiB": 214368,
+    "cpuTime": "0:10.82"
+  },
+  {
+    "at": 1792084397747,
+    "phase": "external-video:revoke-lyrics",
+    "pid": 25374,
+    "rssKiB": 214368,
+    "cpuTime": "0:10.83"
+  },
+  {
+    "at": 1792084397956,
+    "phase": "external-video:revoke-lyrics",
+    "pid": 25374,
+    "rssKiB": 214368,
+    "cpuTime": "0:10.84"
+  },
+  {
+    "at": 1792084398163,
+    "phase": "external-video:restore-grants",
+    "pid": 25374,
+    "rssKiB": 214368,
+    "cpuTime": "0:10.85"
+  },
+  {
+    "at": 1792084398371,
+    "phase": "external-video:enter-safe",
+    "pid": 25374,
+    "rssKiB": 214368,
+    "cpuTime": "0:10.87"
+  },
+  {
+    "at": 1792084398576,
+    "phase": "external-video:enter-safe",
+    "pid": 25374,
+    "rssKiB": 214304,
+    "cpuTime": "0:10.88"
+  },
+  {
+    "at": 1792084398785,
+    "phase": "external-video:leave-safe",
+    "pid": 25374,
+    "rssKiB": 214304,
+    "cpuTime": "0:10.90"
+  },
+  {
+    "at": 1792084398990,
+    "phase": "external-video:upgrade",
+    "pid": 25374,
+    "rssKiB": 214320,
+    "cpuTime": "0:10.93"
+  },
+  {
+    "at": 1792084399195,
+    "phase": "external-video:upgrade",
+    "pid": 25374,
+    "rssKiB": 214320,
+    "cpuTime": "0:10.94"
+  },
+  {
+    "at": 1792084399402,
+    "phase": "external-video:rollback",
+    "pid": 25374,
+    "rssKiB": 214352,
+    "cpuTime": "0:10.95"
+  },
+  {
+    "at": 1792084399606,
+    "phase": "external-video:single-effect-context-fault",
+    "pid": 25374,
+    "rssKiB": 214352,
+    "cpuTime": "0:10.97"
+  },
+  {
+    "at": 1792084399809,
+    "phase": "external-video:single-effect-context-fault",
+    "pid": 25374,
+    "rssKiB": 214352,
+    "cpuTime": "0:10.97"
+  },
+  {
+    "at": 1792084400014,
+    "phase": "external-video:single-effect-context-fault",
+    "pid": 25374,
+    "rssKiB": 214352,
+    "cpuTime": "0:10.98"
+  },
+  {
+    "at": 1792084400218,
+    "phase": "external-video:manual-retry",
+    "pid": 25374,
+    "rssKiB": 214352,
+    "cpuTime": "0:10.99"
+  },
+  {
+    "at": 1792084400424,
+    "phase": "external-video:manual-retry",
+    "pid": 25374,
+    "rssKiB": 214352,
+    "cpuTime": "0:11.00"
+  },
+  {
+    "at": 1792084400628,
+    "phase": "external-video:uninstall-retain-settings",
+    "pid": 25374,
+    "rssKiB": 214352,
+    "cpuTime": "0:11.00"
+  },
+  {
+    "at": 1792084400837,
+    "phase": "external-video:uninstall-retain-settings",
+    "pid": 25374,
+    "rssKiB": 214352,
+    "cpuTime": "0:11.01"
+  },
+  {
+    "at": 1792084401046,
+    "phase": "external-video:uninstall-retain-settings",
+    "pid": 25374,
+    "rssKiB": 214352,
+    "cpuTime": "0:11.02"
+  },
+  {
+    "at": 1792084401250,
+    "phase": "prepare-external-web",
+    "pid": 25374,
+    "rssKiB": 224032,
+    "cpuTime": "0:11.05"
+  },
+  {
+    "at": 1792084401456,
+    "phase": "prepare-external-web",
+    "pid": 25374,
+    "rssKiB": 224032,
+    "cpuTime": "0:11.06"
+  },
+  {
+    "at": 1792084401664,
+    "phase": "prepare-external-web",
+    "pid": 25374,
+    "rssKiB": 224032,
+    "cpuTime": "0:11.07"
+  },
+  {
+    "at": 1792084401868,
+    "phase": "prepare-external-web",
+    "pid": 25374,
+    "rssKiB": 224032,
+    "cpuTime": "0:11.07"
+  },
+  {
+    "at": 1792084402077,
+    "phase": "prepare-external-web",
+    "pid": 25374,
+    "rssKiB": 224032,
+    "cpuTime": "0:11.08"
+  },
+  {
+    "at": 1792084402287,
+    "phase": "prepare-external-web",
+    "pid": 25374,
+    "rssKiB": 224032,
+    "cpuTime": "0:11.09"
+  },
+  {
+    "at": 1792084402492,
+    "phase": "prepare-external-web",
+    "pid": 25374,
+    "rssKiB": 224032,
+    "cpuTime": "0:11.10"
+  },
+  {
+    "at": 1792084402702,
+    "phase": "prepare-external-web",
+    "pid": 25374,
+    "rssKiB": 224032,
+    "cpuTime": "0:11.11"
+  },
+  {
+    "at": 1792084402910,
+    "phase": "prepare-external-web",
+    "pid": 25374,
+    "rssKiB": 224032,
+    "cpuTime": "0:11.12"
+  },
+  {
+    "at": 1792084403119,
+    "phase": "external-web:select-skin",
+    "pid": 25374,
+    "rssKiB": 224032,
+    "cpuTime": "0:11.14"
+  },
+  {
+    "at": 1792084403328,
+    "phase": "external-web:select-skin",
+    "pid": 25374,
+    "rssKiB": 224032,
+    "cpuTime": "0:11.15"
+  },
+  {
+    "at": 1792084403535,
+    "phase": "external-web:select-effect",
+    "pid": 25374,
+    "rssKiB": 224032,
+    "cpuTime": "0:11.17"
+  },
+  {
+    "at": 1792084403743,
+    "phase": "external-web:select-lyrics",
+    "pid": 25374,
+    "rssKiB": 224032,
+    "cpuTime": "0:11.19"
+  },
+  {
+    "at": 1792084403949,
+    "phase": "external-web:select-lyrics",
+    "pid": 25374,
+    "rssKiB": 224032,
+    "cpuTime": "0:11.19"
+  },
+  {
+    "at": 1792084404155,
+    "phase": "external-web:select-skin+effect+lyrics",
+    "pid": 25374,
+    "rssKiB": 224032,
+    "cpuTime": "0:11.21"
+  },
+  {
+    "at": 1792084404360,
+    "phase": "external-web:disable-skin",
+    "pid": 25374,
+    "rssKiB": 224032,
+    "cpuTime": "0:11.22"
+  },
+  {
+    "at": 1792084404569,
+    "phase": "external-web:disable-skin",
+    "pid": 25374,
+    "rssKiB": 199168,
+    "cpuTime": "0:11.23"
+  },
+  {
+    "at": 1792084404774,
+    "phase": "external-web:enable-skin",
+    "pid": 25374,
+    "rssKiB": 199168,
+    "cpuTime": "0:11.25"
+  },
+  {
+    "at": 1792084404981,
+    "phase": "external-web:disable-effect",
+    "pid": 25374,
+    "rssKiB": 199168,
+    "cpuTime": "0:11.26"
+  },
+  {
+    "at": 1792084405190,
+    "phase": "external-web:disable-effect",
+    "pid": 25374,
+    "rssKiB": 199168,
+    "cpuTime": "0:11.27"
+  },
+  {
+    "at": 1792084405396,
+    "phase": "external-web:enable-effect",
+    "pid": 25374,
+    "rssKiB": 199168,
+    "cpuTime": "0:11.29"
+  },
+  {
+    "at": 1792084405602,
+    "phase": "external-web:disable-lyrics",
+    "pid": 25374,
+    "rssKiB": 199168,
+    "cpuTime": "0:11.30"
+  },
+  {
+    "at": 1792084405807,
+    "phase": "external-web:disable-lyrics",
+    "pid": 25374,
+    "rssKiB": 199168,
+    "cpuTime": "0:11.31"
+  },
+  {
+    "at": 1792084406011,
+    "phase": "external-web:enable-lyrics",
+    "pid": 25374,
+    "rssKiB": 199168,
+    "cpuTime": "0:11.33"
+  },
+  {
+    "at": 1792084406218,
+    "phase": "external-web:disable-package",
+    "pid": 25374,
+    "rssKiB": 199168,
+    "cpuTime": "0:11.34"
+  },
+  {
+    "at": 1792084406428,
+    "phase": "external-web:disable-package",
+    "pid": 25374,
+    "rssKiB": 199168,
+    "cpuTime": "0:11.35"
+  },
+  {
+    "at": 1792084406635,
+    "phase": "external-web:enable-package",
+    "pid": 25374,
+    "rssKiB": 199136,
+    "cpuTime": "0:11.37"
+  },
+  {
+    "at": 1792084406840,
+    "phase": "external-web:revoke-lyrics",
+    "pid": 25374,
+    "rssKiB": 199136,
+    "cpuTime": "0:11.39"
+  },
+  {
+    "at": 1792084407049,
+    "phase": "external-web:revoke-lyrics",
+    "pid": 25374,
+    "rssKiB": 199136,
+    "cpuTime": "0:11.40"
+  },
+  {
+    "at": 1792084407255,
+    "phase": "external-web:restore-grants",
+    "pid": 25374,
+    "rssKiB": 199136,
+    "cpuTime": "0:11.41"
+  },
+  {
+    "at": 1792084407459,
+    "phase": "external-web:enter-safe",
+    "pid": 25374,
+    "rssKiB": 199136,
+    "cpuTime": "0:11.43"
+  },
+  {
+    "at": 1792084407668,
+    "phase": "external-web:enter-safe",
+    "pid": 25374,
+    "rssKiB": 199136,
+    "cpuTime": "0:11.44"
+  },
+  {
+    "at": 1792084407872,
+    "phase": "external-web:leave-safe",
+    "pid": 25374,
+    "rssKiB": 199136,
+    "cpuTime": "0:11.45"
+  },
+  {
+    "at": 1792084408075,
+    "phase": "external-web:upgrade",
+    "pid": 25374,
+    "rssKiB": 199152,
+    "cpuTime": "0:11.46"
+  },
+  {
+    "at": 1792084408281,
+    "phase": "external-web:upgrade",
+    "pid": 25374,
+    "rssKiB": 199152,
+    "cpuTime": "0:11.47"
+  },
+  {
+    "at": 1792084408484,
+    "phase": "external-web:rollback",
+    "pid": 25374,
+    "rssKiB": 199152,
+    "cpuTime": "0:11.48"
+  },
+  {
+    "at": 1792084408687,
+    "phase": "external-web:single-effect-context-fault",
+    "pid": 25374,
+    "rssKiB": 199184,
+    "cpuTime": "0:11.49"
+  },
+  {
+    "at": 1792084408892,
+    "phase": "external-web:single-effect-context-fault",
+    "pid": 25374,
+    "rssKiB": 199184,
+    "cpuTime": "0:11.49"
+  },
+  {
+    "at": 1792084409097,
+    "phase": "external-web:single-effect-context-fault",
+    "pid": 25374,
+    "rssKiB": 199184,
+    "cpuTime": "0:11.50"
+  },
+  {
+    "at": 1792084409303,
+    "phase": "external-web:manual-retry",
+    "pid": 25374,
+    "rssKiB": 199184,
+    "cpuTime": "0:11.51"
+  },
+  {
+    "at": 1792084409508,
+    "phase": "external-web:manual-retry",
+    "pid": 25374,
+    "rssKiB": 199184,
+    "cpuTime": "0:11.52"
+  },
+  {
+    "at": 1792084409718,
+    "phase": "external-web:uninstall-retain-settings",
+    "pid": 25374,
+    "rssKiB": 199184,
+    "cpuTime": "0:11.54"
+  },
+  {
+    "at": 1792084409925,
+    "phase": "external-web:uninstall-retain-settings",
+    "pid": 25374,
+    "rssKiB": 199184,
+    "cpuTime": "0:11.55"
+  },
+  {
+    "at": 1792084410129,
+    "phase": "external-web:uninstall-retain-settings",
+    "pid": 25374,
+    "rssKiB": 199184,
+    "cpuTime": "0:11.56"
+  },
+  {
+    "at": 1792084410332,
+    "phase": "prepare-external-scene",
+    "pid": 25374,
+    "rssKiB": 208880,
+    "cpuTime": "0:11.58"
+  },
+  {
+    "at": 1792084410535,
+    "phase": "prepare-external-scene",
+    "pid": 25374,
+    "rssKiB": 208880,
+    "cpuTime": "0:11.58"
+  },
+  {
+    "at": 1792084410738,
+    "phase": "prepare-external-scene",
+    "pid": 25374,
+    "rssKiB": 208880,
+    "cpuTime": "0:11.58"
+  },
+  {
+    "at": 1792084410940,
+    "phase": "prepare-external-scene",
+    "pid": 25374,
+    "rssKiB": 208880,
+    "cpuTime": "0:11.59"
+  },
+  {
+    "at": 1792084411147,
+    "phase": "prepare-external-scene",
+    "pid": 25374,
+    "rssKiB": 208880,
+    "cpuTime": "0:11.60"
+  },
+  {
+    "at": 1792084411357,
+    "phase": "prepare-external-scene",
+    "pid": 25374,
+    "rssKiB": 208880,
+    "cpuTime": "0:11.61"
+  },
+  {
+    "at": 1792084411562,
+    "phase": "prepare-external-scene",
+    "pid": 25374,
+    "rssKiB": 208880,
+    "cpuTime": "0:11.62"
+  },
+  {
+    "at": 1792084411770,
+    "phase": "prepare-external-scene",
+    "pid": 25374,
+    "rssKiB": 208880,
+    "cpuTime": "0:11.64"
+  },
+  {
+    "at": 1792084411978,
+    "phase": "prepare-external-scene",
+    "pid": 25374,
+    "rssKiB": 208880,
+    "cpuTime": "0:11.65"
+  },
+  {
+    "at": 1792084412183,
+    "phase": "prepare-external-scene",
+    "pid": 25374,
+    "rssKiB": 208880,
+    "cpuTime": "0:11.66"
+  },
+  {
+    "at": 1792084412390,
+    "phase": "prepare-external-scene",
+    "pid": 25374,
+    "rssKiB": 208880,
+    "cpuTime": "0:11.67"
+  },
+  {
+    "at": 1792084412594,
+    "phase": "external-scene:select-skin",
+    "pid": 25374,
+    "rssKiB": 208880,
+    "cpuTime": "0:11.68"
+  },
+  {
+    "at": 1792084412797,
+    "phase": "external-scene:select-effect",
+    "pid": 25374,
+    "rssKiB": 208896,
+    "cpuTime": "0:11.69"
+  },
+  {
+    "at": 1792084413001,
+    "phase": "external-scene:select-effect",
+    "pid": 25374,
+    "rssKiB": 208896,
+    "cpuTime": "0:11.70"
+  },
+  {
+    "at": 1792084413204,
+    "phase": "external-scene:select-lyrics",
+    "pid": 25374,
+    "rssKiB": 208896,
+    "cpuTime": "0:11.71"
+  },
+  {
+    "at": 1792084413407,
+    "phase": "external-scene:select-skin+effect+lyrics",
+    "pid": 25374,
+    "rssKiB": 208896,
+    "cpuTime": "0:11.72"
+  },
+  {
+    "at": 1792084413612,
+    "phase": "external-scene:select-skin+effect+lyrics",
+    "pid": 25374,
+    "rssKiB": 208896,
+    "cpuTime": "0:11.72"
+  },
+  {
+    "at": 1792084413819,
+    "phase": "external-scene:disable-skin",
+    "pid": 25374,
+    "rssKiB": 208896,
+    "cpuTime": "0:11.74"
+  },
+  {
+    "at": 1792084414024,
+    "phase": "external-scene:enable-skin",
+    "pid": 25374,
+    "rssKiB": 208896,
+    "cpuTime": "0:11.76"
+  },
+  {
+    "at": 1792084414228,
+    "phase": "external-scene:enable-skin",
+    "pid": 25374,
+    "rssKiB": 208896,
+    "cpuTime": "0:11.76"
+  },
+  {
+    "at": 1792084414434,
+    "phase": "external-scene:disable-effect",
+    "pid": 25374,
+    "rssKiB": 208896,
+    "cpuTime": "0:11.77"
+  },
+  {
+    "at": 1792084414640,
+    "phase": "external-scene:enable-effect",
+    "pid": 25374,
+    "rssKiB": 208896,
+    "cpuTime": "0:11.80"
+  },
+  {
+    "at": 1792084414846,
+    "phase": "external-scene:enable-effect",
+    "pid": 25374,
+    "rssKiB": 208896,
+    "cpuTime": "0:11.81"
+  },
+  {
+    "at": 1792084415052,
+    "phase": "external-scene:disable-lyrics",
+    "pid": 25374,
+    "rssKiB": 208896,
+    "cpuTime": "0:11.83"
+  },
+  {
+    "at": 1792084415259,
+    "phase": "external-scene:disable-lyrics",
+    "pid": 25374,
+    "rssKiB": 208896,
+    "cpuTime": "0:11.84"
+  },
+  {
+    "at": 1792084415466,
+    "phase": "external-scene:enable-lyrics",
+    "pid": 25374,
+    "rssKiB": 208896,
+    "cpuTime": "0:11.86"
+  },
+  {
+    "at": 1792084415672,
+    "phase": "external-scene:disable-package",
+    "pid": 25374,
+    "rssKiB": 208896,
+    "cpuTime": "0:11.87"
+  },
+  {
+    "at": 1792084415880,
+    "phase": "external-scene:disable-package",
+    "pid": 25374,
+    "rssKiB": 208896,
+    "cpuTime": "0:11.89"
+  },
+  {
+    "at": 1792084416087,
+    "phase": "external-scene:enable-package",
+    "pid": 25374,
+    "rssKiB": 208896,
+    "cpuTime": "0:11.90"
+  },
+  {
+    "at": 1792084416290,
+    "phase": "external-scene:revoke-lyrics",
+    "pid": 25374,
+    "rssKiB": 208896,
+    "cpuTime": "0:11.92"
+  },
+  {
+    "at": 1792084416496,
+    "phase": "external-scene:revoke-lyrics",
+    "pid": 25374,
+    "rssKiB": 208896,
+    "cpuTime": "0:11.93"
+  },
+  {
+    "at": 1792084416706,
+    "phase": "external-scene:restore-grants",
+    "pid": 25374,
+    "rssKiB": 208896,
+    "cpuTime": "0:11.95"
+  },
+  {
+    "at": 1792084416910,
+    "phase": "external-scene:enter-safe",
+    "pid": 25374,
+    "rssKiB": 208896,
+    "cpuTime": "0:11.96"
+  },
+  {
+    "at": 1792084417114,
+    "phase": "external-scene:enter-safe",
+    "pid": 25374,
+    "rssKiB": 208896,
+    "cpuTime": "0:11.97"
+  },
+  {
+    "at": 1792084417352,
+    "phase": "external-scene:leave-safe",
+    "pid": 25374,
+    "rssKiB": 208896,
+    "cpuTime": "0:11.98"
+  },
+  {
+    "at": 1792084417555,
+    "phase": "external-scene:upgrade",
+    "pid": 25374,
+    "rssKiB": 208896,
+    "cpuTime": "0:11.99"
+  },
+  {
+    "at": 1792084417759,
+    "phase": "external-scene:rollback",
+    "pid": 25374,
+    "rssKiB": 208896,
+    "cpuTime": "0:12.00"
+  },
+  {
+    "at": 1792084417965,
+    "phase": "external-scene:rollback",
+    "pid": 25374,
+    "rssKiB": 208896,
+    "cpuTime": "0:12.01"
+  },
+  {
+    "at": 1792084418173,
+    "phase": "external-scene:single-effect-context-fault",
+    "pid": 25374,
+    "rssKiB": 208896,
+    "cpuTime": "0:12.03"
+  },
+  {
+    "at": 1792084418377,
+    "phase": "external-scene:single-effect-context-fault",
+    "pid": 25374,
+    "rssKiB": 208896,
+    "cpuTime": "0:12.04"
+  },
+  {
+    "at": 1792084418583,
+    "phase": "external-scene:single-effect-context-fault",
+    "pid": 25374,
+    "rssKiB": 208896,
+    "cpuTime": "0:12.05"
+  },
+  {
+    "at": 1792084418789,
+    "phase": "external-scene:manual-retry",
+    "pid": 25374,
+    "rssKiB": 208896,
+    "cpuTime": "0:12.07"
+  },
+  {
+    "at": 1792084418994,
+    "phase": "external-scene:uninstall-retain-settings",
+    "pid": 25374,
+    "rssKiB": 208896,
+    "cpuTime": "0:12.08"
+  },
+  {
+    "at": 1792084419200,
+    "phase": "external-scene:uninstall-retain-settings",
+    "pid": 25374,
+    "rssKiB": 208896,
+    "cpuTime": "0:12.10"
+  },
+  {
+    "at": 1792084419406,
+    "phase": "external-scene:uninstall-retain-settings",
+    "pid": 25374,
+    "rssKiB": 208896,
+    "cpuTime": "0:12.11"
+  },
+  {
+    "at": 1792084419611,
+    "phase": "external-scene:uninstall-retain-settings",
+    "pid": 25374,
+    "rssKiB": 208896,
+    "cpuTime": "0:12.13"
+  },
+  {
+    "at": 1792084419817,
+    "phase": "prepare-song-video",
+    "pid": 25374,
+    "rssKiB": 229712,
+    "cpuTime": "0:12.15"
+  },
+  {
+    "at": 1792084420021,
+    "phase": "prepare-song-video",
+    "pid": 25374,
+    "rssKiB": 229744,
+    "cpuTime": "0:12.17"
+  },
+  {
+    "at": 1792084420226,
+    "phase": "prepare-song-video",
+    "pid": 25374,
+    "rssKiB": 229792,
+    "cpuTime": "0:12.19"
+  },
+  {
+    "at": 1792084420431,
+    "phase": "prepare-song-video",
+    "pid": 25374,
+    "rssKiB": 229792,
+    "cpuTime": "0:12.19"
+  },
+  {
+    "at": 1792084420641,
+    "phase": "prepare-song-video",
+    "pid": 25374,
+    "rssKiB": 229792,
+    "cpuTime": "0:12.20"
+  },
+  {
+    "at": 1792084420849,
+    "phase": "prepare-song-video",
+    "pid": 25374,
+    "rssKiB": 229792,
+    "cpuTime": "0:12.21"
+  },
+  {
+    "at": 1792084421056,
+    "phase": "prepare-song-video",
+    "pid": 25374,
+    "rssKiB": 229792,
+    "cpuTime": "0:12.22"
+  },
+  {
+    "at": 1792084421264,
+    "phase": "prepare-song-video",
+    "pid": 25374,
+    "rssKiB": 229792,
+    "cpuTime": "0:12.23"
+  },
+  {
+    "at": 1792084421473,
+    "phase": "prepare-song-video",
+    "pid": 25374,
+    "rssKiB": 229792,
+    "cpuTime": "0:12.24"
+  },
+  {
+    "at": 1792084421681,
+    "phase": "prepare-song-video",
+    "pid": 25374,
+    "rssKiB": 229792,
+    "cpuTime": "0:12.25"
+  },
+  {
+    "at": 1792084421888,
+    "phase": "song-video:select-skin",
+    "pid": 25374,
+    "rssKiB": 229792,
+    "cpuTime": "0:12.27"
+  },
+  {
+    "at": 1792084422098,
+    "phase": "song-video:select-skin",
+    "pid": 25374,
+    "rssKiB": 229792,
+    "cpuTime": "0:12.28"
+  },
+  {
+    "at": 1792084422304,
+    "phase": "song-video:select-effect",
+    "pid": 25374,
+    "rssKiB": 229792,
+    "cpuTime": "0:12.30"
+  },
+  {
+    "at": 1792084422509,
+    "phase": "song-video:select-effect",
+    "pid": 25374,
+    "rssKiB": 229792,
+    "cpuTime": "0:12.30"
+  },
+  {
+    "at": 1792084422719,
+    "phase": "song-video:select-lyrics",
+    "pid": 25374,
+    "rssKiB": 229792,
+    "cpuTime": "0:12.32"
+  },
+  {
+    "at": 1792084422924,
+    "phase": "song-video:select-skin+effect+lyrics",
+    "pid": 25374,
+    "rssKiB": 229792,
+    "cpuTime": "0:12.34"
+  },
+  {
+    "at": 1792084423129,
+    "phase": "song-video:select-skin+effect+lyrics",
+    "pid": 25374,
+    "rssKiB": 229792,
+    "cpuTime": "0:12.35"
+  },
+  {
+    "at": 1792084423338,
+    "phase": "song-video:disable-skin",
+    "pid": 25374,
+    "rssKiB": 229792,
+    "cpuTime": "0:12.37"
+  },
+  {
+    "at": 1792084423544,
+    "phase": "song-video:enable-skin",
+    "pid": 25374,
+    "rssKiB": 229792,
+    "cpuTime": "0:12.40"
+  },
+  {
+    "at": 1792084423751,
+    "phase": "song-video:enable-skin",
+    "pid": 25374,
+    "rssKiB": 229792,
+    "cpuTime": "0:12.41"
+  },
+  {
+    "at": 1792084423959,
+    "phase": "song-video:disable-effect",
+    "pid": 25374,
+    "rssKiB": 229792,
+    "cpuTime": "0:12.43"
+  },
+  {
+    "at": 1792084424166,
+    "phase": "song-video:enable-effect",
+    "pid": 25374,
+    "rssKiB": 229792,
+    "cpuTime": "0:12.45"
+  },
+  {
+    "at": 1792084424370,
+    "phase": "song-video:enable-effect",
+    "pid": 25374,
+    "rssKiB": 229792,
+    "cpuTime": "0:12.46"
+  },
+  {
+    "at": 1792084424572,
+    "phase": "song-video:disable-lyrics",
+    "pid": 25374,
+    "rssKiB": 213984,
+    "cpuTime": "0:12.47"
+  },
+  {
+    "at": 1792084424776,
+    "phase": "song-video:enable-lyrics",
+    "pid": 25374,
+    "rssKiB": 213984,
+    "cpuTime": "0:12.48"
+  },
+  {
+    "at": 1792084424979,
+    "phase": "song-video:enable-lyrics",
+    "pid": 25374,
+    "rssKiB": 213984,
+    "cpuTime": "0:12.48"
+  },
+  {
+    "at": 1792084425186,
+    "phase": "song-video:disable-package",
+    "pid": 25374,
+    "rssKiB": 213984,
+    "cpuTime": "0:12.49"
+  },
+  {
+    "at": 1792084425391,
+    "phase": "song-video:enable-package",
+    "pid": 25374,
+    "rssKiB": 213984,
+    "cpuTime": "0:12.51"
+  },
+  {
+    "at": 1792084425596,
+    "phase": "song-video:enable-package",
+    "pid": 25374,
+    "rssKiB": 214000,
+    "cpuTime": "0:12.52"
+  },
+  {
+    "at": 1792084425804,
+    "phase": "song-video:revoke-lyrics",
+    "pid": 25374,
+    "rssKiB": 213952,
+    "cpuTime": "0:12.53"
+  },
+  {
+    "at": 1792084426009,
+    "phase": "song-video:restore-grants",
+    "pid": 25374,
+    "rssKiB": 213952,
+    "cpuTime": "0:12.56"
+  },
+  {
+    "at": 1792084426216,
+    "phase": "song-video:restore-grants",
+    "pid": 25374,
+    "rssKiB": 213952,
+    "cpuTime": "0:12.57"
+  },
+  {
+    "at": 1792084426423,
+    "phase": "song-video:enter-safe",
+    "pid": 25374,
+    "rssKiB": 213952,
+    "cpuTime": "0:12.58"
+  },
+  {
+    "at": 1792084426628,
+    "phase": "song-video:leave-safe",
+    "pid": 25374,
+    "rssKiB": 213952,
+    "cpuTime": "0:12.59"
+  },
+  {
+    "at": 1792084426835,
+    "phase": "song-video:leave-safe",
+    "pid": 25374,
+    "rssKiB": 213952,
+    "cpuTime": "0:12.61"
+  },
+  {
+    "at": 1792084427043,
+    "phase": "song-video:upgrade",
+    "pid": 25374,
+    "rssKiB": 213952,
+    "cpuTime": "0:12.63"
+  },
+  {
+    "at": 1792084427249,
+    "phase": "song-video:rollback",
+    "pid": 25374,
+    "rssKiB": 213952,
+    "cpuTime": "0:12.66"
+  },
+  {
+    "at": 1792084427458,
+    "phase": "song-video:rollback",
+    "pid": 25374,
+    "rssKiB": 213952,
+    "cpuTime": "0:12.67"
+  },
+  {
+    "at": 1792084427667,
+    "phase": "song-video:single-effect-context-fault",
+    "pid": 25374,
+    "rssKiB": 213952,
+    "cpuTime": "0:12.68"
+  },
+  {
+    "at": 1792084427872,
+    "phase": "song-video:single-effect-context-fault",
+    "pid": 25374,
+    "rssKiB": 214016,
+    "cpuTime": "0:12.71"
+  },
+  {
+    "at": 1792084428081,
+    "phase": "song-video:single-effect-context-fault",
+    "pid": 25374,
+    "rssKiB": 214016,
+    "cpuTime": "0:12.72"
+  },
+  {
+    "at": 1792084428287,
+    "phase": "song-video:manual-retry",
+    "pid": 25374,
+    "rssKiB": 214016,
+    "cpuTime": "0:12.74"
+  },
+  {
+    "at": 1792084428492,
+    "phase": "song-video:uninstall-retain-settings",
+    "pid": 25374,
+    "rssKiB": 214016,
+    "cpuTime": "0:12.76"
+  },
+  {
+    "at": 1792084428699,
+    "phase": "song-video:uninstall-retain-settings",
+    "pid": 25374,
+    "rssKiB": 214016,
+    "cpuTime": "0:12.76"
+  },
+  {
+    "at": 1792084428903,
+    "phase": "song-video:uninstall-retain-settings",
+    "pid": 25374,
+    "rssKiB": 214016,
+    "cpuTime": "0:12.77"
+  },
+  {
+    "at": 1792084429107,
+    "phase": "song-video:uninstall-retain-settings",
+    "pid": 25374,
+    "rssKiB": 214016,
+    "cpuTime": "0:12.79"
+  },
+  {
+    "at": 1792084429310,
+    "phase": "song-video:uninstall-retain-settings",
+    "pid": 25374,
+    "rssKiB": 239296,
+    "cpuTime": "0:12.82"
+  },
+  {
+    "at": 1792084429514,
+    "phase": "song-video:uninstall-retain-settings",
+    "pid": 25374,
+    "rssKiB": 239296,
+    "cpuTime": "0:12.83"
+  },
+  {
+    "at": 1792084429721,
+    "phase": "song-video:uninstall-retain-settings",
+    "pid": 25374,
+    "rssKiB": 239296,
+    "cpuTime": "0:12.84"
+  },
+  {
+    "at": 1792084429925,
+    "phase": "song-video:uninstall-retain-settings",
+    "pid": 25374,
+    "rssKiB": 239296,
+    "cpuTime": "0:12.85"
+  },
+  {
+    "at": 1792084430131,
+    "phase": "song-video:uninstall-retain-settings",
+    "pid": 25374,
+    "rssKiB": 239296,
+    "cpuTime": "0:12.87"
+  },
+  {
+    "at": 1792084430339,
+    "phase": "song-video:uninstall-retain-settings",
+    "pid": 25374,
+    "rssKiB": 239296,
+    "cpuTime": "0:12.88"
+  },
+  {
+    "at": 1792084430544,
+    "phase": "song-video:uninstall-retain-settings",
+    "pid": 25374,
+    "rssKiB": 239296,
+    "cpuTime": "0:12.89"
+  },
+  {
+    "at": 1792084430750,
+    "phase": "song-video:uninstall-retain-settings",
+    "pid": 25374,
+    "rssKiB": 239296,
+    "cpuTime": "0:12.90"
+  },
+  {
+    "at": 1792084430955,
+    "phase": "song-video:uninstall-retain-settings",
+    "pid": 25374,
+    "rssKiB": 239296,
+    "cpuTime": "0:12.91"
+  },
+  {
+    "at": 1792084431164,
+    "phase": "song-video:uninstall-retain-settings",
+    "pid": 25374,
+    "rssKiB": 239296,
+    "cpuTime": "0:12.92"
+  },
+  {
+    "at": 1792084431372,
+    "phase": "resource-warmup",
+    "pid": 25374,
+    "rssKiB": 239296,
+    "cpuTime": "0:12.94"
+  },
+  {
+    "at": 1792084431579,
+    "phase": "resource-warmup",
+    "pid": 25374,
+    "rssKiB": 239296,
+    "cpuTime": "0:12.95"
+  },
+  {
+    "at": 1792084431787,
+    "phase": "resource-warmup",
+    "pid": 25374,
+    "rssKiB": 239296,
+    "cpuTime": "0:12.96"
+  },
+  {
+    "at": 1792084431991,
+    "phase": "resource-warmup",
+    "pid": 25374,
+    "rssKiB": 239296,
+    "cpuTime": "0:12.98"
+  },
+  {
+    "at": 1792084432195,
+    "phase": "resource-warmup",
+    "pid": 25374,
+    "rssKiB": 239296,
+    "cpuTime": "0:13.00"
+  },
+  {
+    "at": 1792084432402,
+    "phase": "resource-warmup",
+    "pid": 25374,
+    "rssKiB": 239296,
+    "cpuTime": "0:13.01"
+  },
+  {
+    "at": 1792084432607,
+    "phase": "resource-warmup",
+    "pid": 25374,
+    "rssKiB": 239296,
+    "cpuTime": "0:13.02"
+  },
+  {
+    "at": 1792084432812,
+    "phase": "resource-warmup",
+    "pid": 25374,
+    "rssKiB": 239296,
+    "cpuTime": "0:13.03"
+  },
+  {
+    "at": 1792084433018,
+    "phase": "resource-warmup",
+    "pid": 25374,
+    "rssKiB": 239312,
+    "cpuTime": "0:13.04"
+  },
+  {
+    "at": 1792084433223,
+    "phase": "resource-warmup",
+    "pid": 25374,
+    "rssKiB": 239312,
+    "cpuTime": "0:13.06"
+  },
+  {
+    "at": 1792084433428,
+    "phase": "resource-warmup",
+    "pid": 25374,
+    "rssKiB": 239312,
+    "cpuTime": "0:13.08"
+  },
+  {
+    "at": 1792084433635,
+    "phase": "resource-warmup",
+    "pid": 25374,
+    "rssKiB": 239312,
+    "cpuTime": "0:13.09"
+  },
+  {
+    "at": 1792084433841,
+    "phase": "resource-warmup",
+    "pid": 25374,
+    "rssKiB": 239312,
+    "cpuTime": "0:13.10"
+  },
+  {
+    "at": 1792084434046,
+    "phase": "resource-warmup",
+    "pid": 25374,
+    "rssKiB": 239312,
+    "cpuTime": "0:13.12"
+  },
+  {
+    "at": 1792084434253,
+    "phase": "resource-warmup",
+    "pid": 25374,
+    "rssKiB": 239312,
+    "cpuTime": "0:13.13"
+  },
+  {
+    "at": 1792084434458,
+    "phase": "resource-warmup",
+    "pid": 25374,
+    "rssKiB": 239312,
+    "cpuTime": "0:13.15"
+  },
+  {
+    "at": 1792084434662,
+    "phase": "resource-warmup",
+    "pid": 25374,
+    "rssKiB": 221104,
+    "cpuTime": "0:13.17"
+  },
+  {
+    "at": 1792084434867,
+    "phase": "resource-warmup",
+    "pid": 25374,
+    "rssKiB": 221104,
+    "cpuTime": "0:13.18"
+  },
+  {
+    "at": 1792084435073,
+    "phase": "resource-warmup",
+    "pid": 25374,
+    "rssKiB": 221104,
+    "cpuTime": "0:13.19"
+  },
+  {
+    "at": 1792084435279,
+    "phase": "resource-warmup",
+    "pid": 25374,
+    "rssKiB": 221104,
+    "cpuTime": "0:13.21"
+  },
+  {
+    "at": 1792084435486,
+    "phase": "resource-warmup",
+    "pid": 25374,
+    "rssKiB": 221104,
+    "cpuTime": "0:13.23"
+  },
+  {
+    "at": 1792084435691,
+    "phase": "resource-warmup",
+    "pid": 25374,
+    "rssKiB": 221104,
+    "cpuTime": "0:13.25"
+  },
+  {
+    "at": 1792084435898,
+    "phase": "resource-warmup",
+    "pid": 25374,
+    "rssKiB": 221104,
+    "cpuTime": "0:13.26"
+  },
+  {
+    "at": 1792084436105,
+    "phase": "resource-warmup",
+    "pid": 25374,
+    "rssKiB": 221104,
+    "cpuTime": "0:13.28"
+  },
+  {
+    "at": 1792084436311,
+    "phase": "resource-warmup",
+    "pid": 25374,
+    "rssKiB": 221104,
+    "cpuTime": "0:13.29"
+  },
+  {
+    "at": 1792084436516,
+    "phase": "resource-warmup",
+    "pid": 25374,
+    "rssKiB": 221104,
+    "cpuTime": "0:13.30"
+  },
+  {
+    "at": 1792084436720,
+    "phase": "resource-warmup",
+    "pid": 25374,
+    "rssKiB": 221104,
+    "cpuTime": "0:13.33"
+  },
+  {
+    "at": 1792084436925,
+    "phase": "resource-warmup",
+    "pid": 25374,
+    "rssKiB": 221104,
+    "cpuTime": "0:13.34"
+  },
+  {
+    "at": 1792084437129,
+    "phase": "resource-warmup",
+    "pid": 25374,
+    "rssKiB": 221104,
+    "cpuTime": "0:13.35"
+  },
+  {
+    "at": 1792084437337,
+    "phase": "resource-warmup",
+    "pid": 25374,
+    "rssKiB": 221104,
+    "cpuTime": "0:13.37"
+  },
+  {
+    "at": 1792084437542,
+    "phase": "resource-warmup",
+    "pid": 25374,
+    "rssKiB": 221104,
+    "cpuTime": "0:13.38"
+  },
+  {
+    "at": 1792084437747,
+    "phase": "resource-warmup",
+    "pid": 25374,
+    "rssKiB": 221104,
+    "cpuTime": "0:13.39"
+  },
+  {
+    "at": 1792084437954,
+    "phase": "resource-warmup",
+    "pid": 25374,
+    "rssKiB": 221104,
+    "cpuTime": "0:13.41"
+  },
+  {
+    "at": 1792084438158,
+    "phase": "resource-warmup",
+    "pid": 25374,
+    "rssKiB": 221104,
+    "cpuTime": "0:13.43"
+  },
+  {
+    "at": 1792084438363,
+    "phase": "resource-warmup",
+    "pid": 25374,
+    "rssKiB": 221104,
+    "cpuTime": "0:13.44"
+  },
+  {
+    "at": 1792084438570,
+    "phase": "resource-warmup",
+    "pid": 25374,
+    "rssKiB": 221104,
+    "cpuTime": "0:13.46"
+  },
+  {
+    "at": 1792084438773,
+    "phase": "resource-warmup",
+    "pid": 25374,
+    "rssKiB": 221104,
+    "cpuTime": "0:13.48"
+  },
+  {
+    "at": 1792084438978,
+    "phase": "resource-warmup",
+    "pid": 25374,
+    "rssKiB": 221104,
+    "cpuTime": "0:13.48"
+  },
+  {
+    "at": 1792084439185,
+    "phase": "resource-warmup",
+    "pid": 25374,
+    "rssKiB": 221104,
+    "cpuTime": "0:13.49"
+  },
+  {
+    "at": 1792084439390,
+    "phase": "resource-warmup",
+    "pid": 25374,
+    "rssKiB": 221104,
+    "cpuTime": "0:13.51"
+  },
+  {
+    "at": 1792084439596,
+    "phase": "resource-warmup",
+    "pid": 25374,
+    "rssKiB": 221104,
+    "cpuTime": "0:13.52"
+  },
+  {
+    "at": 1792084439802,
+    "phase": "resource-warmup",
+    "pid": 25374,
+    "rssKiB": 221104,
+    "cpuTime": "0:13.54"
+  },
+  {
+    "at": 1792084440008,
+    "phase": "resource-round-1",
+    "pid": 25374,
+    "rssKiB": 221424,
+    "cpuTime": "0:13.56"
+  },
+  {
+    "at": 1792084440217,
+    "phase": "resource-round-1",
+    "pid": 25374,
+    "rssKiB": 221424,
+    "cpuTime": "0:13.57"
+  },
+  {
+    "at": 1792084440423,
+    "phase": "resource-round-1",
+    "pid": 25374,
+    "rssKiB": 221424,
+    "cpuTime": "0:13.58"
+  },
+  {
+    "at": 1792084440629,
+    "phase": "resource-round-1",
+    "pid": 25374,
+    "rssKiB": 221424,
+    "cpuTime": "0:13.60"
+  },
+  {
+    "at": 1792084440832,
+    "phase": "resource-round-1",
+    "pid": 25374,
+    "rssKiB": 221424,
+    "cpuTime": "0:13.62"
+  },
+  {
+    "at": 1792084441038,
+    "phase": "resource-round-1",
+    "pid": 25374,
+    "rssKiB": 221424,
+    "cpuTime": "0:13.62"
+  },
+  {
+    "at": 1792084441244,
+    "phase": "resource-round-1",
+    "pid": 25374,
+    "rssKiB": 221424,
+    "cpuTime": "0:13.64"
+  },
+  {
+    "at": 1792084441449,
+    "phase": "resource-round-1",
+    "pid": 25374,
+    "rssKiB": 221424,
+    "cpuTime": "0:13.65"
+  },
+  {
+    "at": 1792084441656,
+    "phase": "resource-round-1",
+    "pid": 25374,
+    "rssKiB": 221424,
+    "cpuTime": "0:13.67"
+  },
+  {
+    "at": 1792084441861,
+    "phase": "resource-round-1",
+    "pid": 25374,
+    "rssKiB": 221424,
+    "cpuTime": "0:13.68"
+  },
+  {
+    "at": 1792084442066,
+    "phase": "resource-round-1",
+    "pid": 25374,
+    "rssKiB": 221424,
+    "cpuTime": "0:13.70"
+  },
+  {
+    "at": 1792084442272,
+    "phase": "resource-round-1",
+    "pid": 25374,
+    "rssKiB": 221424,
+    "cpuTime": "0:13.71"
+  },
+  {
+    "at": 1792084442478,
+    "phase": "resource-round-1",
+    "pid": 25374,
+    "rssKiB": 221424,
+    "cpuTime": "0:13.72"
+  },
+  {
+    "at": 1792084442684,
+    "phase": "resource-round-1",
+    "pid": 25374,
+    "rssKiB": 221424,
+    "cpuTime": "0:13.74"
+  },
+  {
+    "at": 1792084442888,
+    "phase": "resource-round-1",
+    "pid": 25374,
+    "rssKiB": 221424,
+    "cpuTime": "0:13.76"
+  },
+  {
+    "at": 1792084443093,
+    "phase": "resource-round-1",
+    "pid": 25374,
+    "rssKiB": 221424,
+    "cpuTime": "0:13.77"
+  },
+  {
+    "at": 1792084443299,
+    "phase": "resource-round-1",
+    "pid": 25374,
+    "rssKiB": 221424,
+    "cpuTime": "0:13.78"
+  },
+  {
+    "at": 1792084443506,
+    "phase": "resource-round-1",
+    "pid": 25374,
+    "rssKiB": 221424,
+    "cpuTime": "0:13.79"
+  },
+  {
+    "at": 1792084443712,
+    "phase": "resource-round-1",
+    "pid": 25374,
+    "rssKiB": 221424,
+    "cpuTime": "0:13.81"
+  },
+  {
+    "at": 1792084443920,
+    "phase": "resource-round-1",
+    "pid": 25374,
+    "rssKiB": 221424,
+    "cpuTime": "0:13.82"
+  },
+  {
+    "at": 1792084444126,
+    "phase": "resource-round-1",
+    "pid": 25374,
+    "rssKiB": 221424,
+    "cpuTime": "0:13.84"
+  },
+  {
+    "at": 1792084444331,
+    "phase": "resource-round-1",
+    "pid": 25374,
+    "rssKiB": 221424,
+    "cpuTime": "0:13.86"
+  },
+  {
+    "at": 1792084444537,
+    "phase": "resource-round-1",
+    "pid": 25374,
+    "rssKiB": 198560,
+    "cpuTime": "0:13.87"
+  },
+  {
+    "at": 1792084444742,
+    "phase": "resource-round-1",
+    "pid": 25374,
+    "rssKiB": 198560,
+    "cpuTime": "0:13.89"
+  },
+  {
+    "at": 1792084444946,
+    "phase": "resource-round-1",
+    "pid": 25374,
+    "rssKiB": 198560,
+    "cpuTime": "0:13.90"
+  },
+  {
+    "at": 1792084445153,
+    "phase": "resource-round-1",
+    "pid": 25374,
+    "rssKiB": 198560,
+    "cpuTime": "0:13.91"
+  },
+  {
+    "at": 1792084445359,
+    "phase": "resource-round-1",
+    "pid": 25374,
+    "rssKiB": 198560,
+    "cpuTime": "0:13.93"
+  },
+  {
+    "at": 1792084445563,
+    "phase": "resource-round-1",
+    "pid": 25374,
+    "rssKiB": 198560,
+    "cpuTime": "0:13.95"
+  },
+  {
+    "at": 1792084445770,
+    "phase": "resource-round-1",
+    "pid": 25374,
+    "rssKiB": 198560,
+    "cpuTime": "0:13.95"
+  },
+  {
+    "at": 1792084445976,
+    "phase": "resource-round-1",
+    "pid": 25374,
+    "rssKiB": 198560,
+    "cpuTime": "0:13.97"
+  },
+  {
+    "at": 1792084446180,
+    "phase": "resource-round-1",
+    "pid": 25374,
+    "rssKiB": 198560,
+    "cpuTime": "0:13.99"
+  },
+  {
+    "at": 1792084446388,
+    "phase": "resource-round-1",
+    "pid": 25374,
+    "rssKiB": 198560,
+    "cpuTime": "0:14.00"
+  },
+  {
+    "at": 1792084446594,
+    "phase": "resource-round-1",
+    "pid": 25374,
+    "rssKiB": 198560,
+    "cpuTime": "0:14.02"
+  },
+  {
+    "at": 1792084446798,
+    "phase": "resource-round-1",
+    "pid": 25374,
+    "rssKiB": 198560,
+    "cpuTime": "0:14.04"
+  },
+  {
+    "at": 1792084447004,
+    "phase": "resource-round-1",
+    "pid": 25374,
+    "rssKiB": 198560,
+    "cpuTime": "0:14.05"
+  },
+  {
+    "at": 1792084447208,
+    "phase": "resource-round-1",
+    "pid": 25374,
+    "rssKiB": 198560,
+    "cpuTime": "0:14.06"
+  },
+  {
+    "at": 1792084447413,
+    "phase": "resource-round-1",
+    "pid": 25374,
+    "rssKiB": 198560,
+    "cpuTime": "0:14.08"
+  },
+  {
+    "at": 1792084447621,
+    "phase": "resource-round-1",
+    "pid": 25374,
+    "rssKiB": 198560,
+    "cpuTime": "0:14.08"
+  },
+  {
+    "at": 1792084447827,
+    "phase": "resource-round-1",
+    "pid": 25374,
+    "rssKiB": 198560,
+    "cpuTime": "0:14.10"
+  },
+  {
+    "at": 1792084448032,
+    "phase": "resource-round-1",
+    "pid": 25374,
+    "rssKiB": 198560,
+    "cpuTime": "0:14.12"
+  },
+  {
+    "at": 1792084448239,
+    "phase": "resource-round-1",
+    "pid": 25374,
+    "rssKiB": 198560,
+    "cpuTime": "0:14.14"
+  },
+  {
+    "at": 1792084448445,
+    "phase": "resource-round-1",
+    "pid": 25374,
+    "rssKiB": 198560,
+    "cpuTime": "0:14.15"
+  },
+  {
+    "at": 1792084448650,
+    "phase": "resource-round-2",
+    "pid": 25374,
+    "rssKiB": 199680,
+    "cpuTime": "0:14.17"
+  },
+  {
+    "at": 1792084448858,
+    "phase": "resource-round-2",
+    "pid": 25374,
+    "rssKiB": 199680,
+    "cpuTime": "0:14.18"
+  },
+  {
+    "at": 1792084449063,
+    "phase": "resource-round-2",
+    "pid": 25374,
+    "rssKiB": 199680,
+    "cpuTime": "0:14.19"
+  },
+  {
+    "at": 1792084449268,
+    "phase": "resource-round-2",
+    "pid": 25374,
+    "rssKiB": 199680,
+    "cpuTime": "0:14.20"
+  },
+  {
+    "at": 1792084449471,
+    "phase": "resource-round-2",
+    "pid": 25374,
+    "rssKiB": 199680,
+    "cpuTime": "0:14.22"
+  },
+  {
+    "at": 1792084449676,
+    "phase": "resource-round-2",
+    "pid": 25374,
+    "rssKiB": 199680,
+    "cpuTime": "0:14.23"
+  },
+  {
+    "at": 1792084449883,
+    "phase": "resource-round-2",
+    "pid": 25374,
+    "rssKiB": 199680,
+    "cpuTime": "0:14.25"
+  },
+  {
+    "at": 1792084450089,
+    "phase": "resource-round-2",
+    "pid": 25374,
+    "rssKiB": 199680,
+    "cpuTime": "0:14.26"
+  },
+  {
+    "at": 1792084450296,
+    "phase": "resource-round-2",
+    "pid": 25374,
+    "rssKiB": 199680,
+    "cpuTime": "0:14.28"
+  },
+  {
+    "at": 1792084450502,
+    "phase": "resource-round-2",
+    "pid": 25374,
+    "rssKiB": 199680,
+    "cpuTime": "0:14.29"
+  },
+  {
+    "at": 1792084450710,
+    "phase": "resource-round-2",
+    "pid": 25374,
+    "rssKiB": 199680,
+    "cpuTime": "0:14.31"
+  },
+  {
+    "at": 1792084450917,
+    "phase": "resource-round-2",
+    "pid": 25374,
+    "rssKiB": 199680,
+    "cpuTime": "0:14.32"
+  },
+  {
+    "at": 1792084451121,
+    "phase": "resource-round-2",
+    "pid": 25374,
+    "rssKiB": 199680,
+    "cpuTime": "0:14.34"
+  },
+  {
+    "at": 1792084451328,
+    "phase": "resource-round-2",
+    "pid": 25374,
+    "rssKiB": 199680,
+    "cpuTime": "0:14.35"
+  },
+  {
+    "at": 1792084451535,
+    "phase": "resource-round-2",
+    "pid": 25374,
+    "rssKiB": 199680,
+    "cpuTime": "0:14.37"
+  },
+  {
+    "at": 1792084451740,
+    "phase": "resource-round-2",
+    "pid": 25374,
+    "rssKiB": 199680,
+    "cpuTime": "0:14.39"
+  },
+  {
+    "at": 1792084451946,
+    "phase": "resource-round-2",
+    "pid": 25374,
+    "rssKiB": 199680,
+    "cpuTime": "0:14.39"
+  },
+  {
+    "at": 1792084452154,
+    "phase": "resource-round-2",
+    "pid": 25374,
+    "rssKiB": 199680,
+    "cpuTime": "0:14.41"
+  },
+  {
+    "at": 1792084452357,
+    "phase": "resource-round-2",
+    "pid": 25374,
+    "rssKiB": 199680,
+    "cpuTime": "0:14.42"
+  },
+  {
+    "at": 1792084452564,
+    "phase": "resource-round-2",
+    "pid": 25374,
+    "rssKiB": 199680,
+    "cpuTime": "0:14.43"
+  },
+  {
+    "at": 1792084452772,
+    "phase": "resource-round-2",
+    "pid": 25374,
+    "rssKiB": 199680,
+    "cpuTime": "0:14.45"
+  },
+  {
+    "at": 1792084452977,
+    "phase": "resource-round-2",
+    "pid": 25374,
+    "rssKiB": 199680,
+    "cpuTime": "0:14.47"
+  },
+  {
+    "at": 1792084453180,
+    "phase": "resource-round-2",
+    "pid": 25374,
+    "rssKiB": 199680,
+    "cpuTime": "0:14.48"
+  },
+  {
+    "at": 1792084453386,
+    "phase": "resource-round-2",
+    "pid": 25374,
+    "rssKiB": 199680,
+    "cpuTime": "0:14.49"
+  },
+  {
+    "at": 1792084453590,
+    "phase": "resource-round-2",
+    "pid": 25374,
+    "rssKiB": 199680,
+    "cpuTime": "0:14.51"
+  },
+  {
+    "at": 1792084453797,
+    "phase": "resource-round-2",
+    "pid": 25374,
+    "rssKiB": 199680,
+    "cpuTime": "0:14.52"
+  },
+  {
+    "at": 1792084454002,
+    "phase": "resource-round-2",
+    "pid": 25374,
+    "rssKiB": 199680,
+    "cpuTime": "0:14.54"
+  },
+  {
+    "at": 1792084454206,
+    "phase": "resource-round-2",
+    "pid": 25374,
+    "rssKiB": 199680,
+    "cpuTime": "0:14.56"
+  },
+  {
+    "at": 1792084454412,
+    "phase": "resource-round-2",
+    "pid": 25374,
+    "rssKiB": 199680,
+    "cpuTime": "0:14.56"
+  },
+  {
+    "at": 1792084454617,
+    "phase": "resource-round-2",
+    "pid": 25374,
+    "rssKiB": 199680,
+    "cpuTime": "0:14.58"
+  },
+  {
+    "at": 1792084454822,
+    "phase": "resource-round-2",
+    "pid": 25374,
+    "rssKiB": 199680,
+    "cpuTime": "0:14.60"
+  },
+  {
+    "at": 1792084455028,
+    "phase": "resource-round-2",
+    "pid": 25374,
+    "rssKiB": 199680,
+    "cpuTime": "0:14.61"
+  },
+  {
+    "at": 1792084455232,
+    "phase": "resource-round-2",
+    "pid": 25374,
+    "rssKiB": 199680,
+    "cpuTime": "0:14.63"
+  },
+  {
+    "at": 1792084455438,
+    "phase": "resource-round-2",
+    "pid": 25374,
+    "rssKiB": 199680,
+    "cpuTime": "0:14.64"
+  },
+  {
+    "at": 1792084455643,
+    "phase": "resource-round-2",
+    "pid": 25374,
+    "rssKiB": 199680,
+    "cpuTime": "0:14.65"
+  },
+  {
+    "at": 1792084455848,
+    "phase": "resource-round-2",
+    "pid": 25374,
+    "rssKiB": 199680,
+    "cpuTime": "0:14.67"
+  },
+  {
+    "at": 1792084456054,
+    "phase": "resource-round-2",
+    "pid": 25374,
+    "rssKiB": 199680,
+    "cpuTime": "0:14.68"
+  },
+  {
+    "at": 1792084456259,
+    "phase": "resource-round-2",
+    "pid": 25374,
+    "rssKiB": 199680,
+    "cpuTime": "0:14.69"
+  },
+  {
+    "at": 1792084456464,
+    "phase": "resource-round-2",
+    "pid": 25374,
+    "rssKiB": 199680,
+    "cpuTime": "0:14.71"
+  },
+  {
+    "at": 1792084456671,
+    "phase": "resource-round-2",
+    "pid": 25374,
+    "rssKiB": 199680,
+    "cpuTime": "0:14.72"
+  },
+  {
+    "at": 1792084456878,
+    "phase": "resource-round-2",
+    "pid": 25374,
+    "rssKiB": 199680,
+    "cpuTime": "0:14.74"
+  },
+  {
+    "at": 1792084457083,
+    "phase": "resource-round-2",
+    "pid": 25374,
+    "rssKiB": 199680,
+    "cpuTime": "0:14.76"
+  },
+  {
+    "at": 1792084457287,
+    "phase": "resource-round-2",
+    "pid": 25374,
+    "rssKiB": 199680,
+    "cpuTime": "0:14.77"
+  },
+  {
+    "at": 1792084457494,
+    "phase": "resource-round-3",
+    "pid": 25374,
+    "rssKiB": 202528,
+    "cpuTime": "0:14.78"
+  },
+  {
+    "at": 1792084457701,
+    "phase": "resource-round-3",
+    "pid": 25374,
+    "rssKiB": 202528,
+    "cpuTime": "0:14.79"
+  },
+  {
+    "at": 1792084457907,
+    "phase": "resource-round-3",
+    "pid": 25374,
+    "rssKiB": 202528,
+    "cpuTime": "0:14.80"
+  },
+  {
+    "at": 1792084458113,
+    "phase": "resource-round-3",
+    "pid": 25374,
+    "rssKiB": 202528,
+    "cpuTime": "0:14.81"
+  },
+  {
+    "at": 1792084458320,
+    "phase": "resource-round-3",
+    "pid": 25374,
+    "rssKiB": 202528,
+    "cpuTime": "0:14.83"
+  },
+  {
+    "at": 1792084458526,
+    "phase": "resource-round-3",
+    "pid": 25374,
+    "rssKiB": 202528,
+    "cpuTime": "0:14.85"
+  },
+  {
+    "at": 1792084458735,
+    "phase": "resource-round-3",
+    "pid": 25374,
+    "rssKiB": 202528,
+    "cpuTime": "0:14.86"
+  },
+  {
+    "at": 1792084458940,
+    "phase": "resource-round-3",
+    "pid": 25374,
+    "rssKiB": 202528,
+    "cpuTime": "0:14.88"
+  },
+  {
+    "at": 1792084459144,
+    "phase": "resource-round-3",
+    "pid": 25374,
+    "rssKiB": 202528,
+    "cpuTime": "0:14.90"
+  },
+  {
+    "at": 1792084459347,
+    "phase": "resource-round-3",
+    "pid": 25374,
+    "rssKiB": 202528,
+    "cpuTime": "0:14.91"
+  },
+  {
+    "at": 1792084459552,
+    "phase": "resource-round-3",
+    "pid": 25374,
+    "rssKiB": 202528,
+    "cpuTime": "0:14.92"
+  },
+  {
+    "at": 1792084459756,
+    "phase": "resource-round-3",
+    "pid": 25374,
+    "rssKiB": 202528,
+    "cpuTime": "0:14.94"
+  },
+  {
+    "at": 1792084459962,
+    "phase": "resource-round-3",
+    "pid": 25374,
+    "rssKiB": 202528,
+    "cpuTime": "0:14.95"
+  },
+  {
+    "at": 1792084460170,
+    "phase": "resource-round-3",
+    "pid": 25374,
+    "rssKiB": 202528,
+    "cpuTime": "0:14.97"
+  },
+  {
+    "at": 1792084460374,
+    "phase": "resource-round-3",
+    "pid": 25374,
+    "rssKiB": 202528,
+    "cpuTime": "0:14.98"
+  },
+  {
+    "at": 1792084460579,
+    "phase": "resource-round-3",
+    "pid": 25374,
+    "rssKiB": 202528,
+    "cpuTime": "0:14.99"
+  },
+  {
+    "at": 1792084460785,
+    "phase": "resource-round-3",
+    "pid": 25374,
+    "rssKiB": 202528,
+    "cpuTime": "0:15.01"
+  },
+  {
+    "at": 1792084460989,
+    "phase": "resource-round-3",
+    "pid": 25374,
+    "rssKiB": 202528,
+    "cpuTime": "0:15.02"
+  },
+  {
+    "at": 1792084461196,
+    "phase": "resource-round-3",
+    "pid": 25374,
+    "rssKiB": 202528,
+    "cpuTime": "0:15.03"
+  },
+  {
+    "at": 1792084461399,
+    "phase": "resource-round-3",
+    "pid": 25374,
+    "rssKiB": 202528,
+    "cpuTime": "0:15.05"
+  },
+  {
+    "at": 1792084461605,
+    "phase": "resource-round-3",
+    "pid": 25374,
+    "rssKiB": 202528,
+    "cpuTime": "0:15.06"
+  },
+  {
+    "at": 1792084461811,
+    "phase": "resource-round-3",
+    "pid": 25374,
+    "rssKiB": 202528,
+    "cpuTime": "0:15.07"
+  },
+  {
+    "at": 1792084462018,
+    "phase": "resource-round-3",
+    "pid": 25374,
+    "rssKiB": 202528,
+    "cpuTime": "0:15.09"
+  },
+  {
+    "at": 1792084462222,
+    "phase": "resource-round-3",
+    "pid": 25374,
+    "rssKiB": 202528,
+    "cpuTime": "0:15.10"
+  },
+  {
+    "at": 1792084462426,
+    "phase": "resource-round-3",
+    "pid": 25374,
+    "rssKiB": 202528,
+    "cpuTime": "0:15.10"
+  },
+  {
+    "at": 1792084462631,
+    "phase": "resource-round-3",
+    "pid": 25374,
+    "rssKiB": 202528,
+    "cpuTime": "0:15.12"
+  },
+  {
+    "at": 1792084462837,
+    "phase": "resource-round-3",
+    "pid": 25374,
+    "rssKiB": 202528,
+    "cpuTime": "0:15.14"
+  },
+  {
+    "at": 1792084463042,
+    "phase": "resource-round-3",
+    "pid": 25374,
+    "rssKiB": 202528,
+    "cpuTime": "0:15.14"
+  },
+  {
+    "at": 1792084463247,
+    "phase": "resource-round-3",
+    "pid": 25374,
+    "rssKiB": 202528,
+    "cpuTime": "0:15.16"
+  },
+  {
+    "at": 1792084463451,
+    "phase": "resource-round-3",
+    "pid": 25374,
+    "rssKiB": 202528,
+    "cpuTime": "0:15.17"
+  },
+  {
+    "at": 1792084463658,
+    "phase": "resource-round-3",
+    "pid": 25374,
+    "rssKiB": 202528,
+    "cpuTime": "0:15.18"
+  },
+  {
+    "at": 1792084463864,
+    "phase": "resource-round-3",
+    "pid": 25374,
+    "rssKiB": 202528,
+    "cpuTime": "0:15.19"
+  },
+  {
+    "at": 1792084464074,
+    "phase": "resource-round-3",
+    "pid": 25374,
+    "rssKiB": 202528,
+    "cpuTime": "0:15.22"
+  },
+  {
+    "at": 1792084464279,
+    "phase": "resource-round-3",
+    "pid": 25374,
+    "rssKiB": 202544,
+    "cpuTime": "0:15.23"
+  },
+  {
+    "at": 1792084464485,
+    "phase": "resource-round-3",
+    "pid": 25374,
+    "rssKiB": 202544,
+    "cpuTime": "0:15.25"
+  },
+  {
+    "at": 1792084464691,
+    "phase": "resource-round-3",
+    "pid": 25374,
+    "rssKiB": 202544,
+    "cpuTime": "0:15.26"
+  },
+  {
+    "at": 1792084464898,
+    "phase": "resource-round-3",
+    "pid": 25374,
+    "rssKiB": 202544,
+    "cpuTime": "0:15.27"
+  },
+  {
+    "at": 1792084465105,
+    "phase": "resource-round-3",
+    "pid": 25374,
+    "rssKiB": 202544,
+    "cpuTime": "0:15.29"
+  },
+  {
+    "at": 1792084465311,
+    "phase": "resource-round-3",
+    "pid": 25374,
+    "rssKiB": 202544,
+    "cpuTime": "0:15.30"
+  },
+  {
+    "at": 1792084465514,
+    "phase": "resource-round-3",
+    "pid": 25374,
+    "rssKiB": 202544,
+    "cpuTime": "0:15.31"
+  },
+  {
+    "at": 1792084465720,
+    "phase": "resource-round-3",
+    "pid": 25374,
+    "rssKiB": 202544,
+    "cpuTime": "0:15.32"
+  },
+  {
+    "at": 1792084465926,
+    "phase": "resource-round-3",
+    "pid": 25374,
+    "rssKiB": 202544,
+    "cpuTime": "0:15.34"
+  },
+  {
+    "at": 1792084466132,
+    "phase": "resource-round-4",
+    "pid": 25374,
+    "rssKiB": 203584,
+    "cpuTime": "0:15.35"
+  },
+  {
+    "at": 1792084466339,
+    "phase": "resource-round-4",
+    "pid": 25374,
+    "rssKiB": 203584,
+    "cpuTime": "0:15.36"
+  }
+]

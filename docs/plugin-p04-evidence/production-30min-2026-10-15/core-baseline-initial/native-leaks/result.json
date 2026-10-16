@@ -1,0 +1,20 @@
+{
+  "plan": {
+    "writtenAt": 1792066484305,
+    "afterCoreMs": 85000,
+    "command": "leaks --noContent --nostacks --quiet PID",
+    "timeoutMs": 20000,
+    "scope": "OS native malloc reachability only; cannot prove absence of reachable retention or JS-cell leaks; no memory graph/content/stack logging or JSC GC API",
+    "pauseWarning": "Live process scan may suspend/touch target; run only during post-core recovery, not active soak or p95 comparisons"
+  },
+  "at": 1792066601616,
+  "pid": 49717,
+  "coalitionId": 35763,
+  "phase": "production-recovery-60s",
+  "commandError": "Command failed: /usr/bin/leaks --noContent --nostacks --quiet 49717\n",
+  "durationMs": 929,
+  "exitCode": 1,
+  "phaseAfterScan": "production-recovery-60s",
+  "status": "observed; inspect raw result and scanning limitations",
+  "endedAt": 1792066602545
+}

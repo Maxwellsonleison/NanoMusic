@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "scope": "Full packaged production QA App, existing coexistence matrix then uninspected natural 30min and separate recovery/Inspector diagnostics",
+  "durationMs": 1800000,
+  "sampleEveryMs": 60000,
+  "roleEveryMs": 120000,
+  "roles": [["skin", "effect", "lyrics"], ["effect"], ["lyrics"], []],
+  "rotations": [{"atMs":540000,"background":"earth"},{"atMs":1080000,"background":"external-web"},{"atMs":1620000,"background":"wave"}],
+  "recoveryMs": 180000,
+  "diagnosticHoldMaximumMs": 900000,
+  "audioSeconds": 3600,
+  "gcDuringNaturalRun": "none forced; Inspector remains closed",
+  "cacheRelief": "none",
+  "thresholds": "acceptance-policy.v1.json unchanged; no new WebContent or GPU gate",
+  "inspection": "VM/heap scans may pause/touch target; do not infer GC from RSS alone; no p95 claims"
+}

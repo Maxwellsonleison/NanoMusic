@@ -1,0 +1,1 @@
+{"type": "web", "title": "Coex External Web", "file": "index.html", "supportsaudioprocessing": true}

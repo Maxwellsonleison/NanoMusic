@@ -1,0 +1,15 @@
+{
+  "snapshot1": {
+    "requestedAt": 1792120138613,
+    "scope": "First manual snapshot after natural+3min recovery; no console object evaluation, no callback deletion, no recording"
+  },
+  "snapshot2": {
+    "requestedAt": 1792120494752,
+    "scope": "Second manual snapshot after Inspector reconnect/focus recovery; same page PID; no callback deletion, no console object evaluation or background/role selection; not an uninterrupted same-connection GC pair"
+  },
+  "windowEpisode": "After snapshot1 export, main-window focus was observed. Initial attempt to click snapshot was rejected by CUA. Menu/keyboard/minimize attempts did not show requested transition. Explicit Raise + inspector shortcut restored a new Inspector connection; empty snapshot list confirmed reconnect. Second actual snapshot/export completed. Main playback remained forward with original wave/queue2/volume8%.",
+  "noSceneHookDeletion": true,
+  "noConsoleObjectEvaluation": true,
+  "timelineRecordingStarted": false,
+  "diagnosticFinishReason": "explicit QA button"
+}

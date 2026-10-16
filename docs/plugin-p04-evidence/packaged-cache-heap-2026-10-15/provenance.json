@@ -1,0 +1,49 @@
+{
+  "at": 1792075345.4318788,
+  "sourceInvariants": {
+    "unchangedFromPreRun": true,
+    "sha256": {
+      "scripts/extensions/acceptance-policy.v1.json": "d459e8d2777bb6198ca4513682f6b6009c1bf00b490bc45b2574e2e1bf99c832",
+      "src/themes/MatrixEarthTheme.tsx": "2966ea09ec45f87f1e5a1a65ed332a0511befaeb4082546358bae2fad6072c17",
+      "src/themes/matrixEarth/EarthBallisticSystem.ts": "30d33b9f5732e49c045e1db6b27d9efa13187784b6dcb405ef65c76047b0b7fe",
+      "src/extensions/runtime/themeSession.ts": "3ffc365579bd2083d424bb2dabda79c4eb5b0e3ed9be6186704bf8257f29f554",
+      "src/App.tsx": "475e2bca4ff74e7e2d3e22cd538a4604778486d66003a22c070aee7dbf365bc9",
+      "src/lib/macVisualPolicy.ts": "4ef8c365fbf772a9586718e044632172ee75b3339176f8eddb716e9dca62320c",
+      "src-tauri/src/extensions/mod.rs": "1fd7119d046c1c2288355947c64f0f6262fbd63bc7d8a63e59668cb009e17ada"
+    }
+  },
+  "toolsAndTests": {
+    "scripts/extensions/theme-packaged-native-observe.mjs": "06e2fe465ef9f22e3b6898fbd4184908cc342cb521a3fce2e002ad3ebb120b48",
+    "scripts/extensions/theme-memory-analysis.mjs": "4888afa8f203193d819908c9d6dac8399e7518796ce14c42aca2f34069a09e00",
+    "scripts/extensions/theme-live-heap-analysis.mjs": "64b4cd24aad30231d7c338a4519a9794fdbec00693cc2f3567833836b0baf51a",
+    "scripts/extensions/generate-cache-fixture.py": "3db4ee3fc32bf82e742c53ca3ea676d1a6242d17e799846cd7b7bd2657d35b24",
+    "tests/extensions/themeLiveHeapAnalysis.test.ts": "899345de088c94d4d1c8b4779e0bb90cb199d54fe92da5b3d4b27701a075b035",
+    "tests/extensions/themeMemoryAnalysis.test.ts": "f9fe11803178b1f447216b78b8702ee62ba673ab4da4d80e0ee893964b82c6b6"
+  },
+  "installedInspectorSources": {
+    "/System/Library/PrivateFrameworks/WebInspectorUI.framework/Resources/Main.js": "9b5106b58f793f84c0f092197864543f0417211dab4dd90aa3948494040c2bcd",
+    "/System/Library/PrivateFrameworks/WebInspectorUI.framework/Resources/Workers/HeapSnapshot/HeapSnapshot.js": "dfe72291d4ae0b9e4a6df9487156b115451fdd7958c4addca3289ce7b431a7c2"
+  },
+  "sessionClass": {
+    "source": "src/extensions/runtime/themeSession.ts",
+    "bundle": "dist/assets/index-CLqa_XqQ.js",
+    "bundleSha256": "a599472cad7c5b814265d166448fe94d21150be0971afac27ffcf06e50c8328d",
+    "minifiedClass": "qn",
+    "evidence": "class definition followed by capability checks matches ThemeSession; build-specific, not stable API"
+  },
+  "apps": {
+    "NanoMusic P4 Packaged": {
+      "executableSha256": "29ca86263e346456f544ed0c20a94ad2d973ffc910cdd9601ed11014d6e197ec",
+      "bytes": 33819136,
+      "identifier": "com.nanomusic.p4packaged",
+      "buildAndSigningEvidence": "../packaged-macos-2026-10-15/"
+    },
+    "NanoMusic P4 Inspector": {
+      "executableSha256": "7e28853a658be1d8dad8936b3cab695cf1fd772a999a3acf1617246e0fc3f27c",
+      "bytes": 33876576,
+      "identifier": "com.nanomusic.p4inspector",
+      "buildAndSigningEvidence": "../packaged-macos-2026-10-15/"
+    }
+  },
+  "policyChanged": false
+}

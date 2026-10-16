@@ -1,0 +1,16 @@
+{
+  "at": 1792073510060.172,
+  "rendererPid": 70506,
+  "matches": 31,
+  "scope": "read-only native large purgeable block reverse paths, two samples only",
+  "0": {
+    "exitCode": 0,
+    "durationMs": 1267,
+    "outputBytes": 19552
+  },
+  "1": {
+    "exitCode": 0,
+    "durationMs": 1282,
+    "outputBytes": 18773
+  }
+}

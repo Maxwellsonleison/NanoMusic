@@ -1,0 +1,779 @@
+{
+  "plan": {
+    "writtenAt": 1792064184212,
+    "runtime": "Vite production React, optimized native fixture; verify production-build.json and production-runtime.json",
+    "activeAtMs": [
+      60000,
+      900000,
+      1740000
+    ],
+    "recoveryAtMs": [
+      1000,
+      60000,
+      110000
+    ],
+    "actions": [
+      "footprint --noCategories",
+      "vmmap -summary",
+      "heap --sortBySize --noContent --quiet"
+    ],
+    "gc": "none forced",
+    "cacheRelief": "none",
+    "pauseWarning": "Native inspection may pause/touch process. Record duration, avoid p95 timing. Recovery snapshots must finish before resources/performance phases."
+  },
+  "samples": [
+    {
+      "label": "active-60000",
+      "at": 1792064218893,
+      "elapsedMs": 60556,
+      "recoveryElapsedMs": null,
+      "phase": "long-run-60s",
+      "phaseAfterInspection": "long-run-60s",
+      "durationMs": 1457,
+      "pid": 8613,
+      "coalitionId": 35763,
+      "attributionVerified": true,
+      "rssKiB": 160576,
+      "rssAt": 1792064217268,
+      "footprintBytes": 106300424,
+      "mallocNodes": 203487,
+      "mallocBytes": 69907288,
+      "performanceMeasureObjects": 0,
+      "performanceMeasureObjectBytes": 0,
+      "topClasses": [
+        {
+          "name": "CFString",
+          "count": 1104,
+          "bytes": 57952
+        },
+        {
+          "name": "CFData",
+          "count": 210,
+          "bytes": 37088
+        },
+        {
+          "name": "OS_os_log",
+          "count": 336,
+          "bytes": 21504
+        },
+        {
+          "name": "NSMutableDictionary",
+          "count": 647,
+          "bytes": 20704
+        },
+        {
+          "name": "NSDictionary",
+          "count": 258,
+          "bytes": 18048
+        },
+        {
+          "name": "NSMutableArray",
+          "count": 323,
+          "bytes": 15504
+        },
+        {
+          "name": "NSCTFont",
+          "count": 22,
+          "bytes": 14080
+        },
+        {
+          "name": "FileIDMap",
+          "count": 1,
+          "bytes": 10240
+        },
+        {
+          "name": "NSURL",
+          "count": 96,
+          "bytes": 8224
+        },
+        {
+          "name": "NSData",
+          "count": 17,
+          "bytes": 6064
+        },
+        {
+          "name": "CGColor",
+          "count": 46,
+          "bytes": 5104
+        },
+        {
+          "name": "CGImage",
+          "count": 14,
+          "bytes": 4480
+        },
+        {
+          "name": "__NSMallocBlock__",
+          "count": 90,
+          "bytes": 4368
+        },
+        {
+          "name": "ColorSyncProfile",
+          "count": 16,
+          "bytes": 4352
+        },
+        {
+          "name": "CFDictionary",
+          "count": 66,
+          "bytes": 4224
+        },
+        {
+          "name": "CGFont",
+          "count": 31,
+          "bytes": 3968
+        },
+        {
+          "name": "CFPrefsPlistSource",
+          "count": 21,
+          "bytes": 3360
+        },
+        {
+          "name": "CGPath",
+          "count": 21,
+          "bytes": 3360
+        },
+        {
+          "name": "NSArray",
+          "count": 65,
+          "bytes": 3184
+        },
+        {
+          "name": "dispatch_source_t",
+          "count": 24,
+          "bytes": 3072
+        }
+      ],
+      "measureAbsenceMeaning": "Zero only when a complete malloc summary with parsed type rows omits the PerformanceMeasure class; not a JS live-heap measurement",
+      "footprintSource": "active-60000-footprint.json",
+      "vmmapSource": "active-60000-vmmap.txt",
+      "heapSource": "active-60000-heap.txt"
+    },
+    {
+      "label": "active-900000",
+      "at": 1792065058503,
+      "elapsedMs": 900166,
+      "recoveryElapsedMs": null,
+      "phase": "long-run-840s",
+      "phaseAfterInspection": "long-run-900s",
+      "durationMs": 1566,
+      "pid": 8613,
+      "coalitionId": 35763,
+      "attributionVerified": true,
+      "rssKiB": 202256,
+      "rssAt": 1792065057358,
+      "footprintBytes": 94028904,
+      "mallocNodes": 173581,
+      "mallocBytes": 40880456,
+      "performanceMeasureObjects": 0,
+      "performanceMeasureObjectBytes": 0,
+      "topClasses": [
+        {
+          "name": "CFString",
+          "count": 1276,
+          "bytes": 66720
+        },
+        {
+          "name": "CFData",
+          "count": 213,
+          "bytes": 37296
+        },
+        {
+          "name": "OS_os_log",
+          "count": 345,
+          "bytes": 22080
+        },
+        {
+          "name": "NSMutableDictionary",
+          "count": 671,
+          "bytes": 21472
+        },
+        {
+          "name": "FileIDMap",
+          "count": 2,
+          "bytes": 20480
+        },
+        {
+          "name": "NSDictionary",
+          "count": 259,
+          "bytes": 18176
+        },
+        {
+          "name": "NSMutableArray",
+          "count": 330,
+          "bytes": 15840
+        },
+        {
+          "name": "NSCTFont",
+          "count": 22,
+          "bytes": 14080
+        },
+        {
+          "name": "NSURL",
+          "count": 96,
+          "bytes": 8224
+        },
+        {
+          "name": "NSData",
+          "count": 18,
+          "bytes": 6096
+        },
+        {
+          "name": "CFDictionary",
+          "count": 85,
+          "bytes": 5440
+        },
+        {
+          "name": "CGImage",
+          "count": 16,
+          "bytes": 5120
+        },
+        {
+          "name": "CGColor",
+          "count": 46,
+          "bytes": 5104
+        },
+        {
+          "name": "__NSMallocBlock__",
+          "count": 103,
+          "bytes": 5008
+        },
+        {
+          "name": "ColorSyncProfile",
+          "count": 16,
+          "bytes": 4352
+        },
+        {
+          "name": "CGFont",
+          "count": 31,
+          "bytes": 3968
+        },
+        {
+          "name": "CFPrefsPlistSource",
+          "count": 21,
+          "bytes": 3360
+        },
+        {
+          "name": "CGPath",
+          "count": 21,
+          "bytes": 3360
+        },
+        {
+          "name": "NSArray",
+          "count": 67,
+          "bytes": 3264
+        },
+        {
+          "name": "dispatch_source_t",
+          "count": 25,
+          "bytes": 3200
+        }
+      ],
+      "measureAbsenceMeaning": "Zero only when a complete malloc summary with parsed type rows omits the PerformanceMeasure class; not a JS live-heap measurement",
+      "footprintSource": "active-900000-footprint.json",
+      "vmmapSource": "active-900000-vmmap.txt",
+      "heapSource": "active-900000-heap.txt"
+    },
+    {
+      "label": "active-1740000",
+      "at": 1792065898338,
+      "elapsedMs": 1740001,
+      "recoveryElapsedMs": null,
+      "phase": "long-run-1680s",
+      "phaseAfterInspection": "long-run-1740s",
+      "durationMs": 1657,
+      "pid": 8613,
+      "coalitionId": 35763,
+      "attributionVerified": true,
+      "rssKiB": 211376,
+      "rssAt": 1792065896867,
+      "footprintBytes": 92193896,
+      "mallocNodes": 183180,
+      "mallocBytes": 42149720,
+      "performanceMeasureObjects": 0,
+      "performanceMeasureObjectBytes": 0,
+      "topClasses": [
+        {
+          "name": "CFString",
+          "count": 1291,
+          "bytes": 67440
+        },
+        {
+          "name": "CFData",
+          "count": 217,
+          "bytes": 37616
+        },
+        {
+          "name": "OS_os_log",
+          "count": 345,
+          "bytes": 22080
+        },
+        {
+          "name": "NSMutableDictionary",
+          "count": 688,
+          "bytes": 22016
+        },
+        {
+          "name": "FileIDMap",
+          "count": 2,
+          "bytes": 20480
+        },
+        {
+          "name": "NSDictionary",
+          "count": 275,
+          "bytes": 19200
+        },
+        {
+          "name": "NSMutableArray",
+          "count": 336,
+          "bytes": 16128
+        },
+        {
+          "name": "NSCTFont",
+          "count": 22,
+          "bytes": 14080
+        },
+        {
+          "name": "NSURL",
+          "count": 96,
+          "bytes": 8224
+        },
+        {
+          "name": "CGImage",
+          "count": 20,
+          "bytes": 6400
+        },
+        {
+          "name": "NSData",
+          "count": 18,
+          "bytes": 6096
+        },
+        {
+          "name": "CFDictionary",
+          "count": 87,
+          "bytes": 5568
+        },
+        {
+          "name": "CGColor",
+          "count": 46,
+          "bytes": 5104
+        },
+        {
+          "name": "__NSMallocBlock__",
+          "count": 103,
+          "bytes": 5008
+        },
+        {
+          "name": "ColorSyncProfile",
+          "count": 16,
+          "bytes": 4352
+        },
+        {
+          "name": "CGFont",
+          "count": 31,
+          "bytes": 3968
+        },
+        {
+          "name": "NSArray",
+          "count": 68,
+          "bytes": 3424
+        },
+        {
+          "name": "CFPrefsPlistSource",
+          "count": 21,
+          "bytes": 3360
+        },
+        {
+          "name": "CGPath",
+          "count": 21,
+          "bytes": 3360
+        },
+        {
+          "name": "dispatch_source_t",
+          "count": 25,
+          "bytes": 3200
+        }
+      ],
+      "measureAbsenceMeaning": "Zero only when a complete malloc summary with parsed type rows omits the PerformanceMeasure class; not a JS live-heap measurement",
+      "footprintSource": "active-1740000-footprint.json",
+      "vmmapSource": "active-1740000-vmmap.txt",
+      "heapSource": "active-1740000-heap.txt"
+    },
+    {
+      "label": "recovery-1000",
+      "at": 1792065960567,
+      "elapsedMs": 1802230,
+      "recoveryElapsedMs": 1036,
+      "phase": "production-recovery-start",
+      "phaseAfterInspection": "production-recovery-start",
+      "durationMs": 1375,
+      "pid": 8613,
+      "coalitionId": 35763,
+      "attributionVerified": true,
+      "rssKiB": 211600,
+      "rssAt": 1792065960499,
+      "footprintBytes": 92718184,
+      "mallocNodes": 162949,
+      "mallocBytes": 44080824,
+      "performanceMeasureObjects": 0,
+      "performanceMeasureObjectBytes": 0,
+      "topClasses": [
+        {
+          "name": "CFString",
+          "count": 1291,
+          "bytes": 67440
+        },
+        {
+          "name": "CFData",
+          "count": 217,
+          "bytes": 37616
+        },
+        {
+          "name": "OS_os_log",
+          "count": 345,
+          "bytes": 22080
+        },
+        {
+          "name": "NSMutableDictionary",
+          "count": 688,
+          "bytes": 22016
+        },
+        {
+          "name": "FileIDMap",
+          "count": 2,
+          "bytes": 20480
+        },
+        {
+          "name": "NSDictionary",
+          "count": 275,
+          "bytes": 19200
+        },
+        {
+          "name": "NSMutableArray",
+          "count": 336,
+          "bytes": 16128
+        },
+        {
+          "name": "NSCTFont",
+          "count": 22,
+          "bytes": 14080
+        },
+        {
+          "name": "NSURL",
+          "count": 96,
+          "bytes": 8224
+        },
+        {
+          "name": "CGImage",
+          "count": 20,
+          "bytes": 6400
+        },
+        {
+          "name": "NSData",
+          "count": 18,
+          "bytes": 6096
+        },
+        {
+          "name": "CFDictionary",
+          "count": 87,
+          "bytes": 5568
+        },
+        {
+          "name": "CGColor",
+          "count": 46,
+          "bytes": 5104
+        },
+        {
+          "name": "__NSMallocBlock__",
+          "count": 103,
+          "bytes": 5008
+        },
+        {
+          "name": "ColorSyncProfile",
+          "count": 16,
+          "bytes": 4352
+        },
+        {
+          "name": "CGFont",
+          "count": 31,
+          "bytes": 3968
+        },
+        {
+          "name": "NSArray",
+          "count": 68,
+          "bytes": 3424
+        },
+        {
+          "name": "CFPrefsPlistSource",
+          "count": 21,
+          "bytes": 3360
+        },
+        {
+          "name": "CGPath",
+          "count": 21,
+          "bytes": 3360
+        },
+        {
+          "name": "dispatch_source_t",
+          "count": 25,
+          "bytes": 3200
+        }
+      ],
+      "measureAbsenceMeaning": "Zero only when a complete malloc summary with parsed type rows omits the PerformanceMeasure class; not a JS live-heap measurement",
+      "footprintSource": "recovery-1000-footprint.json",
+      "vmmapSource": "recovery-1000-vmmap.txt",
+      "heapSource": "recovery-1000-heap.txt"
+    },
+    {
+      "label": "recovery-60000",
+      "at": 1792066019702,
+      "elapsedMs": 1861365,
+      "recoveryElapsedMs": 60171,
+      "phase": "production-recovery-start",
+      "phaseAfterInspection": "production-recovery-60s",
+      "durationMs": 1368,
+      "pid": 8613,
+      "coalitionId": 35763,
+      "attributionVerified": true,
+      "rssKiB": 211376,
+      "rssAt": 1792066018200,
+      "footprintBytes": 82609256,
+      "mallocNodes": 160983,
+      "mallocBytes": 40572024,
+      "performanceMeasureObjects": 0,
+      "performanceMeasureObjectBytes": 0,
+      "topClasses": [
+        {
+          "name": "CFString",
+          "count": 1291,
+          "bytes": 67440
+        },
+        {
+          "name": "CFData",
+          "count": 217,
+          "bytes": 37616
+        },
+        {
+          "name": "OS_os_log",
+          "count": 345,
+          "bytes": 22080
+        },
+        {
+          "name": "NSMutableDictionary",
+          "count": 688,
+          "bytes": 22016
+        },
+        {
+          "name": "FileIDMap",
+          "count": 2,
+          "bytes": 20480
+        },
+        {
+          "name": "NSDictionary",
+          "count": 275,
+          "bytes": 19200
+        },
+        {
+          "name": "NSMutableArray",
+          "count": 336,
+          "bytes": 16128
+        },
+        {
+          "name": "NSCTFont",
+          "count": 22,
+          "bytes": 14080
+        },
+        {
+          "name": "NSURL",
+          "count": 96,
+          "bytes": 8224
+        },
+        {
+          "name": "CGImage",
+          "count": 20,
+          "bytes": 6400
+        },
+        {
+          "name": "NSData",
+          "count": 18,
+          "bytes": 6096
+        },
+        {
+          "name": "CFDictionary",
+          "count": 87,
+          "bytes": 5568
+        },
+        {
+          "name": "CGColor",
+          "count": 46,
+          "bytes": 5104
+        },
+        {
+          "name": "__NSMallocBlock__",
+          "count": 103,
+          "bytes": 5008
+        },
+        {
+          "name": "ColorSyncProfile",
+          "count": 16,
+          "bytes": 4352
+        },
+        {
+          "name": "CGFont",
+          "count": 31,
+          "bytes": 3968
+        },
+        {
+          "name": "NSArray",
+          "count": 68,
+          "bytes": 3424
+        },
+        {
+          "name": "CFPrefsPlistSource",
+          "count": 21,
+          "bytes": 3360
+        },
+        {
+          "name": "CGPath",
+          "count": 21,
+          "bytes": 3360
+        },
+        {
+          "name": "dispatch_source_t",
+          "count": 25,
+          "bytes": 3200
+        }
+      ],
+      "measureAbsenceMeaning": "Zero only when a complete malloc summary with parsed type rows omits the PerformanceMeasure class; not a JS live-heap measurement",
+      "footprintSource": "recovery-60000-footprint.json",
+      "vmmapSource": "recovery-60000-vmmap.txt",
+      "heapSource": "recovery-60000-heap.txt"
+    },
+    {
+      "label": "recovery-110000",
+      "at": 1792066069675,
+      "elapsedMs": 1911338,
+      "recoveryElapsedMs": 110144,
+      "phase": "production-recovery-60s",
+      "phaseAfterInspection": "production-recovery-60s",
+      "durationMs": 1360,
+      "pid": 8613,
+      "coalitionId": 35763,
+      "attributionVerified": true,
+      "rssKiB": 211456,
+      "rssAt": 1792066069480,
+      "footprintBytes": 78857320,
+      "mallocNodes": 155316,
+      "mallocBytes": 37853208,
+      "performanceMeasureObjects": 0,
+      "performanceMeasureObjectBytes": 0,
+      "topClasses": [
+        {
+          "name": "CFString",
+          "count": 1291,
+          "bytes": 67440
+        },
+        {
+          "name": "CFData",
+          "count": 217,
+          "bytes": 37616
+        },
+        {
+          "name": "OS_os_log",
+          "count": 345,
+          "bytes": 22080
+        },
+        {
+          "name": "NSMutableDictionary",
+          "count": 688,
+          "bytes": 22016
+        },
+        {
+          "name": "FileIDMap",
+          "count": 2,
+          "bytes": 20480
+        },
+        {
+          "name": "NSDictionary",
+          "count": 275,
+          "bytes": 19200
+        },
+        {
+          "name": "NSMutableArray",
+          "count": 336,
+          "bytes": 16128
+        },
+        {
+          "name": "NSCTFont",
+          "count": 22,
+          "bytes": 14080
+        },
+        {
+          "name": "NSURL",
+          "count": 96,
+          "bytes": 8224
+        },
+        {
+          "name": "CGImage",
+          "count": 20,
+          "bytes": 6400
+        },
+        {
+          "name": "NSData",
+          "count": 18,
+          "bytes": 6096
+        },
+        {
+          "name": "CFDictionary",
+          "count": 87,
+          "bytes": 5568
+        },
+        {
+          "name": "CGColor",
+          "count": 46,
+          "bytes": 5104
+        },
+        {
+          "name": "__NSMallocBlock__",
+          "count": 103,
+          "bytes": 5008
+        },
+        {
+          "name": "ColorSyncProfile",
+          "count": 16,
+          "bytes": 4352
+        },
+        {
+          "name": "CGFont",
+          "count": 31,
+          "bytes": 3968
+        },
+        {
+          "name": "NSArray",
+          "count": 68,
+          "bytes": 3424
+        },
+        {
+          "name": "CFPrefsPlistSource",
+          "count": 21,
+          "bytes": 3360
+        },
+        {
+          "name": "CGPath",
+          "count": 21,
+          "bytes": 3360
+        },
+        {
+          "name": "dispatch_source_t",
+          "count": 25,
+          "bytes": 3200
+        }
+      ],
+      "measureAbsenceMeaning": "Zero only when a complete malloc summary with parsed type rows omits the PerformanceMeasure class; not a JS live-heap measurement",
+      "footprintSource": "recovery-110000-footprint.json",
+      "vmmapSource": "recovery-110000-vmmap.txt",
+      "heapSource": "recovery-110000-heap.txt"
+    }
+  ],
+  "errors": [],
+  "stopReason": "planned snapshots complete",
+  "endedAt": 1792066071037
+}

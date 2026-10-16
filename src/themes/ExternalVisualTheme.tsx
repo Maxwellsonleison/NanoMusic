@@ -9,6 +9,7 @@ import { createSceneScriptMediaSnapshot } from "../lib/scene/sceneScriptCompatib
 import TextureInspector from "./TextureInspector";
 import StaticSceneCanvas from "./StaticSceneCanvas";
 import { SCENE_DIAGNOSTICS_ENABLED } from "../lib/scene/sceneDiagnostics";
+import { connectLegacyWebChannel } from "../extensions/runtime/legacyWebChannel";
 import { useVisualActive } from "./useVisualActive";
 
 type Props = {
@@ -65,15 +66,50 @@ export default function ExternalVisualTheme({ resource, macVideoPlayback = false
   const videoRef = useRef<HTMLVideoElement>(null);
   const active = useVisualActive();
   const iframeRef = useRef<HTMLIFrameElement>(null);
+  const [webSession,setWebSession] = useState<{resourceId:string;token:string;url:string}>();
+  const channelRef = useRef<ReturnType<typeof connectLegacyWebChannel> | undefined>(undefined);
+  const mediaRef = useRef<object>({});
+  const lastWebMedia = useRef(-Infinity);
+  const [webEpoch,setWebEpoch] = useState(0);
+  const [webError,setWebError] = useState(false);
+  mediaRef.current = { type: "media", playing,
+    properties: { title: track.title.slice(0,1024), artist: track.artist.slice(0,1024), albumTitle: "", genre: "", contentType: "music" },
+    timeline: { position, duration }, thumbnail: coverUrl && coverUrl.length < 8192 ? coverUrl : undefined };
+  useEffect(() => {
+    if (resource.kind !== "web" || !active) { setWebSession(undefined); return; }
+    setWebError(false);
+    let cancelled = false, token: string | undefined;
+    const close = () => { if(token) void invoke("close_web_visual_session",{token}).catch(() => undefined); };
+    void invoke<{token:string;url:string}>("open_web_visual_session",{resourceId:resource.id}).then(value => {
+      token=value.token;if(cancelled){close();return;}setWebSession({...value,resourceId:resource.id});
+    }).catch(error => {if(!cancelled)setWebError(true);console.warn("[NanoMusic web visual session]",error);});
+    const timer=window.setInterval(() => { if(token) void invoke("renew_web_visual_session",{token}).catch(() => {if(!cancelled){setWebSession(undefined);setWebEpoch(value=>value+1);}}); },20000);
+    return () => {cancelled=true;window.clearInterval(timer);close();};
+  },[resource.id,resource.kind,active,webEpoch]);
+  useEffect(() => {
+    const frame=iframeRef.current;if(!frame||!webSession||webSession.resourceId!==resource.id||!active)return;
+    const channel=connectLegacyWebChannel(frame,webSession.token,()=>{lastWebMedia.current=performance.now();channel.send(mediaRef.current);});channelRef.current=channel;
+    return()=>{channel.dispose();if(channelRef.current===channel)channelRef.current=undefined;};
+  },[webSession,resource.id,active]);
   const [preparedScene, setPreparedScene] = useState<PreparedSceneWallpaper>();
   const [sceneError, setSceneError] = useState<string>();
   const [sceneRuntimeNodes, setSceneRuntimeNodes] = useState(0);
   const [sceneRuntimeError, setSceneRuntimeError] = useState<string>();
   const [macVideo, setMacVideo] = useState<{ resourceId: string; sourcePath: string; path: string }>();
+  const [macStream, setMacStream] = useState<{ path: string; url: string }>();
   const originalMediaUrl = useMemo(() => resource.kind === "video" ? visualFileUrl(resource.entryPath) : undefined, [resource.entryPath, resource.kind]);
+  const macPath = resource.macCompatibleVideoPath ?? (macVideo?.resourceId === resource.id && macVideo.sourcePath === resource.entryPath ? macVideo.path : undefined);
   const mediaUrl = macVideoPlayback && resource.kind === "video"
-    ? resource.macCompatibleVideoPath ? visualFileUrl(resource.macCompatibleVideoPath) : macVideo?.resourceId === resource.id && macVideo.sourcePath === resource.entryPath ? visualFileUrl(macVideo.path) : undefined
+    ? macStream?.path === macPath ? macStream?.url : undefined
     : originalMediaUrl;
+  useEffect(() => {
+    if (!macVideoPlayback || resource.kind !== "video" || !macPath) return;
+    let cancelled = false;
+    void invoke<string>("open_macos_visual_video", { path: macPath }).then(url => {
+      if (!cancelled) setMacStream({ path: macPath, url });
+    }).catch(error => console.warn("[NanoMusic Mac video stream]", error));
+    return () => { cancelled = true; };
+  }, [macVideoPlayback, resource.kind, macPath]);
   useEffect(() => {
     if (!macVideoPlayback || resource.kind !== "video" || resource.macCompatibleVideoPath) return;
     let cancelled = false;
@@ -146,37 +182,34 @@ export default function ExternalVisualTheme({ resource, macVideoPlayback = false
   }, [playing, macVideoPlayback, mediaUrl, active]);
 
   useEffect(() => {
-    if (resource.kind !== "web") return;
+    if (resource.kind !== "web" || !active) return;
     
     let lastSent = 0;
     const send = (now: number) => {
       if (now - lastSent >= 33) {
         lastSent = now;
-        iframeRef.current?.contentWindow?.postMessage({ __nanoVisual: true, type: "audio", value: stereoSpectrum(analysisRef.current) }, "*");
+        channelRef.current?.send({type:"audio",value:stereoSpectrum(analysisRef.current)});
+        if(now-lastWebMedia.current>=250){lastWebMedia.current=now;channelRef.current?.send(mediaRef.current);}
       }
       
     };
     const stopAnimation = startVisualAnimation(send);
     return () => stopAnimation();
-  }, [analysisRef, resource.id, resource.kind]);
+  }, [analysisRef, resource.id, resource.kind, active]);
 
   useEffect(() => {
     if (resource.kind !== "web") return;
-    iframeRef.current?.contentWindow?.postMessage({
-      __nanoVisual: true,
-      type: "media",
-      playing,
-      properties: { title: track.title, artist: track.artist, albumTitle: "", genre: "", contentType: "music" },
-      timeline: { position, duration },
-      thumbnail: coverUrl,
-    }, "*");
-  }, [coverUrl, duration, playing, position, resource.id, resource.kind, track.artist, track.title]);
+    channelRef.current?.send(mediaRef.current);
+    lastWebMedia.current=performance.now();
+  }, [playing, resource.id, resource.kind, track.artist, track.title]);
 
   return <div className="external-visual-theme">
     {resource.kind === "video"
       ? <video ref={videoRef} className="external-visual-media" src={mediaUrl} muted loop playsInline preload="auto" aria-hidden="true" />
       : resource.kind === "web"
-        ? active && <iframe ref={iframeRef} className="external-visual-media" src={resource.webUrl} sandbox="allow-scripts" referrerPolicy="no-referrer" title={resource.title} />
+        ? active && (webSession?.resourceId === resource.id
+          ? <iframe ref={iframeRef} className="external-visual-media" src={webSession.url} sandbox="allow-scripts" referrerPolicy="no-referrer" title={resource.title} />
+          : <>{resource.previewPath && <img className="external-visual-media" src={visualFileUrl(resource.previewPath)} alt="" />}<div className="scene-visual-placeholder" role="status">{webError ? "网页视觉无法加载，已使用默认画面" : "正在加载网页视觉…"}</div></>)
         : <>
           {scenePreviewUrl
             ? <img className={`external-visual-media scene-visual-preview${sceneRuntimeNodes > 0 ? " is-runtime-covered" : ""}`} src={scenePreviewUrl} alt="" />

@@ -1,0 +1,28 @@
+{
+  "startedAt": 1792074302276,
+  "hostPid": 70934,
+  "plan": {
+    "histories": false,
+    "requestedRendererPid": 70506,
+    "commands": [
+      "leaks --noContent --fullStacks --quiet",
+      "heap -s",
+      "vmmap -summary"
+    ],
+    "commandTimeoutMs": 25000,
+    "scope": "native malloc only; not JS live heap/cache payload/performance gates",
+    "mutation": "none; stack logging must already be enabled in a separate diagnostic launch",
+    "pauseWarning": "Queries can suspend/touch memory; do not overlap timed gates",
+    "thresholdsChanged": false
+  },
+  "coalitionRendererCandidates": [
+    {
+      "pid": 70940,
+      "coalitionId": 40783,
+      "identifier": "com.apple.WebKit.WebContent"
+    }
+  ],
+  "status": "pending",
+  "error": "Error: Expected exactly one coalition-verified WebContent; use --renderer-pid only after separately identifying the inspected page, excluding Inspector frontend",
+  "endedAt": 1792074302342
+}

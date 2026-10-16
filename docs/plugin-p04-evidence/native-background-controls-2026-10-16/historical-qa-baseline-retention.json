@@ -1,0 +1,259 @@
+{
+  "snapshotSha256": "dbf1ac8324c1ddbe69ab066584e832e96c5914e35151798fb78dc26bc6b5f2b6",
+  "sourceSha256": "2419c1c12b56deb37c71bdfc067426ec4bf7ce67abb25ee1f99e877655878a0b",
+  "baselineSourceFields": [
+    "name",
+    "identity",
+    "main",
+    "mainInfo",
+    "backgroundVideo",
+    "backgroundInfo",
+    "queue",
+    "controls",
+    "visualMode",
+    "native",
+    "resources",
+    "scheduler",
+    "contexts",
+    "frames",
+    "receipts"
+  ],
+  "baselineCanvasChains": [
+    {
+      "baselineNode": 46095,
+      "fields": [
+        "queue",
+        "frames",
+        "identity",
+        "main",
+        "mainInfo",
+        "controls",
+        "native",
+        "resources",
+        "scheduler",
+        "visualMode",
+        "name",
+        "contexts",
+        "receipts"
+      ],
+      "chain": [
+        {
+          "from": {
+            "id": 46065,
+            "className": "JSLexicalEnvironment",
+            "selfBytes": 48
+          },
+          "edge": "Variable:e",
+          "to": {
+            "id": 46067,
+            "className": "Function",
+            "selfBytes": 32
+          }
+        },
+        {
+          "from": {
+            "id": 46067,
+            "className": "Function",
+            "selfBytes": 32
+          },
+          "edge": "Internal:0",
+          "to": {
+            "id": 46069,
+            "className": "JSLexicalEnvironment",
+            "selfBytes": 48
+          }
+        },
+        {
+          "from": {
+            "id": 46069,
+            "className": "JSLexicalEnvironment",
+            "selfBytes": 48
+          },
+          "edge": "Variable:capturedPromise",
+          "to": {
+            "id": 46075,
+            "className": "Promise",
+            "selfBytes": 32
+          }
+        },
+        {
+          "from": {
+            "id": 46075,
+            "className": "Promise",
+            "selfBytes": 32
+          },
+          "edge": "Internal:0",
+          "to": {
+            "id": 46077,
+            "className": "AsyncFunctionGenerator",
+            "selfBytes": 64
+          }
+        },
+        {
+          "from": {
+            "id": 46077,
+            "className": "AsyncFunctionGenerator",
+            "selfBytes": 64
+          },
+          "edge": "Internal:0",
+          "to": {
+            "id": 46079,
+            "className": "Promise",
+            "selfBytes": 32
+          }
+        },
+        {
+          "from": {
+            "id": 46079,
+            "className": "Promise",
+            "selfBytes": 32
+          },
+          "edge": "Internal:0",
+          "to": {
+            "id": 46081,
+            "className": "AsyncFunctionGenerator",
+            "selfBytes": 64
+          }
+        },
+        {
+          "from": {
+            "id": 46081,
+            "className": "AsyncFunctionGenerator",
+            "selfBytes": 64
+          },
+          "edge": "Internal:0",
+          "to": {
+            "id": 46093,
+            "className": "JSLexicalEnvironment",
+            "selfBytes": 160
+          }
+        },
+        {
+          "from": {
+            "id": 46093,
+            "className": "JSLexicalEnvironment",
+            "selfBytes": 160
+          },
+          "edge": "Variable:8",
+          "to": {
+            "id": 46095,
+            "className": "Object",
+            "selfBytes": 160
+          }
+        },
+        {
+          "from": {
+            "id": 46095,
+            "className": "Object",
+            "selfBytes": 160
+          },
+          "edge": "Property:identity",
+          "to": {
+            "id": 46167,
+            "className": "Object",
+            "selfBytes": 48
+          }
+        },
+        {
+          "from": {
+            "id": 46167,
+            "className": "Object",
+            "selfBytes": 48
+          },
+          "edge": "Property:nodes",
+          "to": {
+            "id": 46173,
+            "className": "Array",
+            "selfBytes": 16
+          }
+        },
+        {
+          "from": {
+            "id": 46173,
+            "className": "Array",
+            "selfBytes": 16
+          },
+          "edge": "Index:1",
+          "to": {
+            "id": 46179,
+            "className": "HTMLCanvasElement",
+            "selfBytes": 50
+          }
+        }
+      ]
+    },
+    {
+      "baselineNode": 46754,
+      "fields": [
+        "queue",
+        "name",
+        "identity",
+        "main",
+        "mainInfo",
+        "controls",
+        "visualMode",
+        "native",
+        "resources",
+        "scheduler",
+        "frames",
+        "receipts",
+        "contexts"
+      ],
+      "chain": [
+        {
+          "from": {
+            "id": 46657,
+            "className": "JSLexicalEnvironment",
+            "selfBytes": 112
+          },
+          "edge": "Variable:n",
+          "to": {
+            "id": 46754,
+            "className": "Object",
+            "selfBytes": 160
+          }
+        },
+        {
+          "from": {
+            "id": 46754,
+            "className": "Object",
+            "selfBytes": 160
+          },
+          "edge": "Property:identity",
+          "to": {
+            "id": 46889,
+            "className": "Object",
+            "selfBytes": 48
+          }
+        },
+        {
+          "from": {
+            "id": 46889,
+            "className": "Object",
+            "selfBytes": 48
+          },
+          "edge": "Property:nodes",
+          "to": {
+            "id": 46893,
+            "className": "Array",
+            "selfBytes": 16
+          }
+        },
+        {
+          "from": {
+            "id": 46893,
+            "className": "Array",
+            "selfBytes": 16
+          },
+          "edge": "Index:1",
+          "to": {
+            "id": 4196,
+            "className": "HTMLCanvasElement",
+            "selfBytes": 50
+          }
+        }
+      ]
+    }
+  ],
+  "scope": "15-field baseline source shape (null/undefined fields have no heap edges) from original compiled QA source and explicit Object.identity.nodes->Array->HTMLCanvas edges. Suspended async frame may retain baseline DOM strongly. Does not itself map a specific native GL context to a canvas; needs independent/controlled comparison. WeakRef/WeakMap paths not used."
+}

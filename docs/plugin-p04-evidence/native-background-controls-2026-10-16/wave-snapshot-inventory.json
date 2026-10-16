@@ -1,0 +1,9 @@
+[
+  {
+    "path": "wave/wave-recovered.json.gz",
+    "rawSha256": "5f240cd1c34616fc8c266b01a1f3274a747bedad238c73cfa751e76f48998c34",
+    "gzipSha256": "faacb680238a2a88bc56b42261446da90a9b8e1458f4a88cb9e71dc4858cc7a1",
+    "rawBytes": 2724726,
+    "gzipBytes": 635886
+  }
+]

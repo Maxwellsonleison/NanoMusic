@@ -1,0 +1,17 @@
+
+> nanomusic@0.1.0 theme:check
+> node --experimental-strip-types scripts/extensions/theme-tool.mjs check /tmp/nanomusic-p4-cache-boundary-20261015/fixtures/side4096
+
+{
+  "id": "dev.nanomusic.p4.side4096",
+  "version": "1.0.0",
+  "digest": "8989b03745882d0a07c983a060805582c56f1973175446080556c0d93cb31a0d",
+  "files": 14,
+  "estimatedRenderBytes": 134217728,
+  "capabilities": {
+    "required": [
+      "assets.read-own"
+    ],
+    "optional": []
+  }
+}

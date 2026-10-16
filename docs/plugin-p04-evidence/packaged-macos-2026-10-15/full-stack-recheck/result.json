@@ -1,0 +1,125 @@
+{
+  "startedAt": 1792068374351,
+  "hostPid": 63075,
+  "plan": {
+    "histories": true,
+    "commands": [
+      "leaks --noContent --fullStacks --quiet",
+      "heap -s",
+      "vmmap -summary"
+    ],
+    "commandTimeoutMs": 25000,
+    "scope": "native malloc only; not JS live heap/cache payload/performance gates",
+    "mutation": "none; stack logging must already be enabled in a separate diagnostic launch",
+    "pauseWarning": "Queries can suspend/touch memory; do not overlap timed gates",
+    "thresholdsChanged": false
+  },
+  "attributionBefore": {
+    "at": 1792068374406,
+    "host": {
+      "pid": 63075,
+      "coalitionId": 40260,
+      "identifier": "com.nanomusic.p4fullstacks"
+    },
+    "renderer": {
+      "pid": 63096,
+      "coalitionId": 40260,
+      "identifier": "com.apple.WebKit.WebContent"
+    }
+  },
+  "commands": [
+    {
+      "name": "native-leaks",
+      "command": "/usr/bin/leaks",
+      "at": 1792068374406,
+      "durationMs": 1038,
+      "exitCode": 1
+    },
+    {
+      "name": "allocation-0",
+      "command": "/usr/bin/malloc_history",
+      "at": 1792068375444,
+      "durationMs": 109,
+      "exitCode": 0
+    },
+    {
+      "name": "allocation-1",
+      "command": "/usr/bin/malloc_history",
+      "at": 1792068375553,
+      "durationMs": 106,
+      "exitCode": 0
+    },
+    {
+      "name": "allocation-2",
+      "command": "/usr/bin/malloc_history",
+      "at": 1792068375659,
+      "durationMs": 108,
+      "exitCode": 0
+    },
+    {
+      "name": "allocation-3",
+      "command": "/usr/bin/malloc_history",
+      "at": 1792068375767,
+      "durationMs": 107,
+      "exitCode": 0
+    },
+    {
+      "name": "heap",
+      "command": "/usr/bin/heap",
+      "at": 1792068375874,
+      "durationMs": 950,
+      "exitCode": 0
+    },
+    {
+      "name": "vmmap",
+      "command": "/usr/bin/vmmap",
+      "at": 1792068376824,
+      "durationMs": 453,
+      "exitCode": 0
+    }
+  ],
+  "nativeLeaks": {
+    "blocks": 4,
+    "bytes": 1664
+  },
+  "histories": {
+    "status": "captured; inspect stacks",
+    "allocations": [
+      {
+        "index": 0,
+        "type": "NSMutableDictionary",
+        "bytes": 32
+      },
+      {
+        "index": 1,
+        "type": "NSMutableDictionary (Storage)",
+        "bytes": 1280
+      },
+      {
+        "index": 2,
+        "type": "CFString",
+        "bytes": 224
+      },
+      {
+        "index": 3,
+        "type": "CFString",
+        "bytes": 128
+      }
+    ]
+  },
+  "attributionAfter": {
+    "at": 1792068377283,
+    "host": {
+      "pid": 63075,
+      "coalitionId": 40260,
+      "identifier": "com.nanomusic.p4fullstacks"
+    },
+    "renderer": {
+      "pid": 63096,
+      "coalitionId": 40260,
+      "identifier": "com.apple.WebKit.WebContent"
+    }
+  },
+  "status": "observed, diagnostic only",
+  "endedAt": 1792068377283
+}

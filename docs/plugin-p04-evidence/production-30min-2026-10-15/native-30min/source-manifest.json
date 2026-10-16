@@ -1,0 +1,24 @@
+{
+  "at": "2026-10-15T11:38:00.819725+00:00",
+  "scope": "Sources loaded by isolated production build; no HMR; later observer parsing corrections do not mutate renderer.",
+  "sha256": {
+    "scripts/extensions/theme-native-acceptance.mjs": "0122c8a11af040dc5b472c31d023ccce94d75063fde70c620e4223bad3c91f91",
+    "scripts/extensions/theme-production-build.mjs": "8feba6d3ee736da7fa91fbf70b2ce5a048edae14caddee38e8cf959ec71dbbe1",
+    "scripts/extensions/acceptance-production.v1.json": "52c748ba0a1082dcf47d631da2a720251438133f3315823d2d570a0e1ec05387",
+    "scripts/extensions/acceptance-soak.v1.json": "a0e7f587edb145bc029b9793e81987ff211f6aa90636b1527ccef757ec7dd4f3",
+    "scripts/extensions/acceptance-policy.v1.json": "d459e8d2777bb6198ca4513682f6b6009c1bf00b490bc45b2574e2e1bf99c832",
+    "src/dev/ThemeProductionAcceptanceBootstrap.ts": "0e707c8ddf2896f343179b054800f221e9deb0e403e8182f0248f295d3c9b213",
+    "src/dev/ThemeAcceptanceHarness.tsx": "da45b10e5d0cdcfce44c2cc261d1bef55c770631850cd50f11fef38edf9c6652",
+    "src/dev/themeAcceptanceFollowup.ts": "3523bc74c865702f89b1d4e6d1ea36ee9130daf4d1a8fd7069139d515568acb6",
+    "src/dev/themeAcceptanceProbe.ts": "a3fa3805202a4bb4b44a66b42de134a29d92dfb64c10bd22776de52bfa010164",
+    "src/extensions/adapters/DeclarativeTheme.tsx": "c99897bb61df5ddccf82c08d6513d1ccf8cfc0b3d327fb13dd68bc5475403260",
+    "src/extensions/runtime/themeSession.ts": "3ffc365579bd2083d424bb2dabda79c4eb5b0e3ed9be6186704bf8257f29f554",
+    "src/lib/macVisualPolicy.ts": "4ef8c365fbf772a9586718e044632172ee75b3339176f8eddb716e9dca62320c",
+    "src/themes/MatrixEarthTheme.tsx": "2966ea09ec45f87f1e5a1a65ed332a0511befaeb4082546358bae2fad6072c17"
+  },
+  "nativeBinary": {
+    "path": "src-tauri/target/release/nanomusic",
+    "sha256": "8925ae5476b9685a1eb069483c0d98c0f4558b1a6bdf5a598a118463833e7ea3"
+  },
+  "productChangesThisTurn": false
+}

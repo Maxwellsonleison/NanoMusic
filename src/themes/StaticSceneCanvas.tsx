@@ -1,3 +1,4 @@
+import { captureSceneDiagnosticHooks } from "../lib/scene/sceneDiagnosticHooks";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { RefObject } from "react";
 import { invoke } from "@tauri-apps/api/core";
@@ -274,6 +275,7 @@ export default function StaticSceneCanvas({ scene, analysisRef, playing, continu
         }, Math.max(32, Number.isFinite(settleMs) ? settleMs : 180));
       });
     };
+    const releaseDiagnosticHooks = captureSceneDiagnosticHooks(window as unknown as Record<string, unknown>);
     setScriptInspector(null);
     setPassRuntime(null);
     const audioBridge = new SceneAudioBridge();
@@ -472,6 +474,7 @@ export default function StaticSceneCanvas({ scene, analysisRef, playing, continu
     observer.observe(canvas);
     return () => {
       disposed = true;
+      releaseDiagnosticHooks();
       if (healthTimer !== undefined) window.clearInterval(healthTimer);
       if (traceTimer !== undefined) window.clearInterval(traceTimer);
       observer.disconnect();

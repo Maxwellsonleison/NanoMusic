@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 2,
+  "date": "2026-10-16",
+  "scope": "Current format2 coexistence; historical replacement metrics are separately retained below",
+  "releaseAcceptance": "pending",
+  "p5Started": false,
+  "onlineStore": false,
+  "automaticUpdates": false,
+  "thresholdsChanged": false,
+  "performancePolicySha256": "d459e8d2777bb6198ca4513682f6b6009c1bf00b490bc45b2574e2e1bf99c832",
+  "frontend": {
+    "passed": 745,
+    "extensions": 116,
+    "failed": 0,
+    "latestEvidence": "coexistence-2026-10-16/frontend-tests-final.txt"
+  },
+  "rust": {
+    "passed": 105,
+    "failed": 0,
+    "preexistingIgnored": 5,
+    "evidence": "coexistence-2026-10-16/rust-tests.txt"
+  },
+  "currentCoexistence": {
+    "browserGroups": 129,
+    "browserPageErrors": [],
+    "externalScope": "video actual HTMLMediaElement; native web session and Scene preview responses simulated; full native Scene pending",
+    "legacyPixelCases": 19,
+    "legacyPixelDifferences": 0,
+    "macosPackaged": "production WKWebView UI smoke only; full native matrix pending",
+    "windows": "pending",
+    "newLongRun": "pending",
+    "newWorstLoad": "pending",
+    "evidence": "coexistence-2026-10-16/README.md",
+    "format2TransactionPhases": 8,
+    "developerPreview": {
+      "normalNavigationRevocations": 10,
+      "instancesAfterEach": 0,
+      "forcedCloseGuarantee": false,
+      "scope": "developer CLI only; failed attempts retained"
+    }
+  }
+}

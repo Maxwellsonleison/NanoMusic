@@ -1,0 +1,13 @@
+{
+  "identifier": "com.nanomusic.p4matrix.r1792110786019",
+  "app": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Matrix r1792110786019.app",
+  "binarySha256": "d1dd114f6918a33b72863a5500080a6bf306cb652536327bc7b01504a8163d13",
+  "frontend": "/var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-native-matrix-j0pgAN/frontend",
+  "root": "/var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-native-matrix-j0pgAN",
+  "productionBuild": true,
+  "embeddedAssets": true,
+  "backendFeatures": "--no-default-features",
+  "probeScope": "explicit bundled full-App QA entry, no API response/state mocks",
+  "temporaryWindowAlwaysOnTop": true,
+  "policySha256": "d459e8d2777bb6198ca4513682f6b6009c1bf00b490bc45b2574e2e1bf99c832"
+}

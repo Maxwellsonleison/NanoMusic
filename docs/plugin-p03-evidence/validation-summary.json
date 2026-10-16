@@ -1,0 +1,74 @@
+{
+  "date": "2026-10-15",
+  "scope": "P3 local installation, authorization, version/configuration transactions and recovery; P4 release acceptance incomplete",
+  "frontend": {
+    "passed": 702,
+    "failed": 0,
+    "extensions": 81
+  },
+  "rust": {
+    "passed": 100,
+    "failed": 0,
+    "preexistingIgnored": 5
+  },
+  "managerBrowserGroups": 9,
+  "legacyPixelCases": 19,
+  "legacyChangedPixelRatio": 0,
+  "p2RendererGroups": 4,
+  "realProductPlayback": true,
+  "nativeWKWebView": {
+    "passed": true,
+    "validInvokeKeyInjected": true,
+    "blockedNativeMessages": 4,
+    "nativeLocalThemeTrial": true,
+    "readOwnResource": true,
+    "crossResourceDenied": true,
+    "legacyCallbacks": true
+  },
+  "schemasUnchanged": true,
+  "productBuild": true,
+  "macAppBundle": true,
+  "notImplemented": [
+    "online store",
+    "automatic updates",
+    "directory hot-loading"
+  ],
+  "remainingAcceptance": [
+    "Windows WebView2 native adversarial and media matrix",
+    "P4 performance thresholds and long-running process/GPU trends",
+    "full platform/Scene fixture matrix"
+  ],
+  "sourceSha256": {
+    "src/App.tsx": "475e2bca4ff74e7e2d3e22cd538a4604778486d66003a22c070aee7dbf365bc9",
+    "src/MacSettingsWindow.tsx": "bab0b280763f641e910a4cb5690122a36760c368a40cbe2813e528f1dbc0ea90",
+    "src/lib/macSettingsProtocol.ts": "77e9e9061c602f74c63e86674f778852845805b239f7eb57f915330df64cac72",
+    "src/lib/preferences.ts": "586a1cc0ae4ece3c1c034fd1b4df872c858b2dca2dde4607cfa26a6e6dd50f22",
+    "src/styles.css": "dd094c9d8d370ce0a71525aab25093992935d8195b31a25fa134ffa7414a45b8",
+    "src/extensions/host/VisualThemeHost.tsx": "00daa1cb15c31e9485ede80fa656a43fd5dabe7eaf70041c35ad357425623922",
+    "src/extensions/host/InstalledThemeHost.tsx": "3112b3d2363aaf50ef15d7f8305521d6f44ccf7ecfef1ca811f7b9dde927774d",
+    "src/extensions/adapters/DeclarativeTheme.tsx": "c99897bb61df5ddccf82c08d6513d1ccf8cfc0b3d327fb13dd68bc5475403260",
+    "src/extensions/runtime/themeSession.ts": "b6c098ac4a010ad5309c9d8a5038dd41b9775d861d74286d8719235efb2560f9",
+    "src/extensions/manager/selection.ts": "1bd9d53a5f212803f5b5080361a85c72f94013de0bd8db94612e70c97d3f6b5a",
+    "src/extensions/manager/themeManager.ts": "831975fb75d7eaec3f58c1f7abaa184a8d3a4dba3c881f507a93298c33896ba3",
+    "src/extensions/manager/ThemeManagerPanel.tsx": "a71d4dc6879d1e7270381fab0e494bb35c52d0c5a95670fd00b754d2acc8a47b",
+    "src-tauri/src/extensions/repository.rs": "bb47a284d8dc9a9f044acadc63f7d798c430843b9541e2e282ef4a1cdf54d9cd",
+    "src-tauri/src/extensions/commands.rs": "defa28ffbf38096296502aae3e9cdf01d68716aeab0fa0b5f7dec7ad9404e31a",
+    "src-tauri/src/extensions/authority.rs": "4a0aedbb31a534d58ad4c7590a5f1f6175d3ac1782027a17a3aba7f5dbd539a8",
+    "src-tauri/src/extensions/package.rs": "db034e82993a388951077ffe9551b999ade54a45f8066f3c89349316dc249ef6",
+    "src-tauri/src/lib.rs": "db678576e2c0d80d24c63e6cf296851e63473174acfeeee27106f5a7600a0378",
+    "src-tauri/app_commands.rs": "bcfc0d57eef8a7be17302bd11b15b3d9b1d18be5d4f67ac8d47034fdcdf6e27c",
+    "src-tauri/permissions/trusted-windows.toml": "db475aed732142a9acf7b08c047cc7fb196e8340b33e5bd5a0d2a5081a64f493",
+    "src-tauri/src/bin/theme_tool.rs": "f36e54ee592b12bee63f4c5f5150d13353504752b8d76c42a4cafe9e2b00dc15",
+    "src-tauri/src/extensions/tests.rs": "2e0bae3f11e7576e3c306e87da5ddba638596a6116dca87dc51d05a45e77d47e",
+    "tests/extensions/themeManager.test.ts": "08f4b346a4e477192175c05e8120b7cc27e59c397b0ce745796e1e313540dc43",
+    "tests/extensions/themeAcl.test.ts": "ab429627438600f1c2f0f7e20f3c7491c9cb4d3b1337770c9ecf2f85af7d5e8c",
+    "src/dev/ThemeManagerRegression.tsx": "84ba1e673772c0ea242fbc62291f00ff1537f019038fa75c0903766d0b509a1c",
+    "src/dev/ThemeNativeSecurityRegression.ts": "6fde8ba859215392f3fae02152c4307f815149e7dbdf421210789a19e8f9b6be",
+    "scripts/extensions/theme-manager-regression.mjs": "bf679b16669dd533bc37cfb093c4113625ce9a6b1293613a68a0cd1015c345d0",
+    "scripts/extensions/native-security-regression.mjs": "1f1ef5e6ff21fd9c2b9df8a82edc340517ef858b56b1b4a275eb8683b40ea817",
+    "package.json": "5f803a2d16d59507d78307c3c14b07b2ff00193796fb6e0636854f8e401a1d71",
+    "docs/Plugin_P3_Local_Themes.md": "79e837517ed63102a1557c1fffe16f07ba898ce199a598306fed4b82bcc7cb9e",
+    "docs/Plugin_P3_Validation.md": "6dedde810c8434ef3f7a434928fa3ea4bfd2d561bf193d4be141ef0b486cb2fd"
+  },
+  "startupGate": "Third-party packages and legacy external visuals wait for repository recovery and IndexedDB migration"
+}

@@ -1,0 +1,9 @@
+{
+  "at": "2026-10-16T14:01:08.148Z",
+  "naturalAndRecoveryEndedBeforeInspector": true,
+  "detachedImmediately": true,
+  "manualSnapshots": 1,
+  "recordingStarted": false,
+  "consoleEvaluation": false,
+  "scope": "Post-natural/recovery only; initial docking briefly resized main window; manual snapshot can cause GC."
+}

@@ -1,0 +1,65 @@
+{
+  "plan": {
+    "writtenAt": 1792062853992,
+    "mode": "control",
+    "actions": [
+      "footprint -p PID --noCategories -j FILE",
+      "heap --sortBySize --noContent --quiet PID"
+    ],
+    "gc": "none forced",
+    "pauseWarning": "Heap walking may briefly pause/touch the target; duration recorded. Not performed during timed render comparisons."
+  },
+  "samples": [
+    {
+      "label": "memory-control-before-clear",
+      "at": 1792063041310,
+      "durationMs": 774,
+      "pid": 93881,
+      "coalitionId": 35763,
+      "rssKiB": 232416,
+      "rssAt": 1792063041143,
+      "footprintBytes": 128287872,
+      "performanceMeasureObjects": 4827,
+      "performanceMeasureObjectBytes": 231696,
+      "mallocNodes": 227475,
+      "mallocBytes": 77491692,
+      "footprintSource": "memory-control-before-clear-footprint.json",
+      "heapSource": "memory-control-before-clear-heap.txt"
+    },
+    {
+      "label": "memory-control-after-clear",
+      "at": 1792063051405,
+      "durationMs": 750,
+      "pid": 93881,
+      "coalitionId": 35763,
+      "rssKiB": 233216,
+      "rssAt": 1792063049363,
+      "footprintBytes": 128812160,
+      "performanceMeasureObjects": 8,
+      "performanceMeasureObjectBytes": 384,
+      "mallocNodes": 183972,
+      "mallocBytes": 66777212,
+      "footprintSource": "memory-control-after-clear-footprint.json",
+      "heapSource": "memory-control-after-clear-heap.txt"
+    },
+    {
+      "label": "memory-control-after-natural",
+      "at": 1792063182538,
+      "durationMs": 767,
+      "pid": 93881,
+      "coalitionId": 35763,
+      "rssKiB": 234400,
+      "rssAt": 1792063181044,
+      "footprintBytes": 126731416,
+      "performanceMeasureObjects": 3369,
+      "performanceMeasureObjectBytes": 161712,
+      "mallocNodes": 218794,
+      "mallocBytes": 74296572,
+      "footprintSource": "memory-control-after-natural-footprint.json",
+      "heapSource": "memory-control-after-natural-heap.txt"
+    }
+  ],
+  "errors": [],
+  "stopReason": "planned snapshots complete",
+  "endedAt": 1792063183305
+}

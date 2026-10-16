@@ -1,0 +1,220 @@
+{
+  "at": 1792064530869,
+  "reason": "Initial class-row regex omitted C++ due to a word-boundary after ++. Raw bytes were unaffected; final analysis re-parses all raw summaries with the regression-tested parser. Online malloc totals/zero measure count at the first production sample match corrected values.",
+  "initialCheckpoint": "active-60000",
+  "original": [
+    {
+      "name": "CFString",
+      "count": 1104,
+      "bytes": 57952
+    },
+    {
+      "name": "CFData",
+      "count": 210,
+      "bytes": 37088
+    },
+    {
+      "name": "OS_os_log",
+      "count": 336,
+      "bytes": 21504
+    },
+    {
+      "name": "NSMutableDictionary",
+      "count": 647,
+      "bytes": 20704
+    },
+    {
+      "name": "NSDictionary",
+      "count": 258,
+      "bytes": 18048
+    },
+    {
+      "name": "NSMutableArray",
+      "count": 323,
+      "bytes": 15504
+    },
+    {
+      "name": "NSCTFont",
+      "count": 22,
+      "bytes": 14080
+    },
+    {
+      "name": "FileIDMap",
+      "count": 1,
+      "bytes": 10240
+    },
+    {
+      "name": "NSURL",
+      "count": 96,
+      "bytes": 8224
+    },
+    {
+      "name": "NSData",
+      "count": 17,
+      "bytes": 6064
+    },
+    {
+      "name": "CGColor",
+      "count": 46,
+      "bytes": 5104
+    },
+    {
+      "name": "CGImage",
+      "count": 14,
+      "bytes": 4480
+    },
+    {
+      "name": "__NSMallocBlock__",
+      "count": 90,
+      "bytes": 4368
+    },
+    {
+      "name": "ColorSyncProfile",
+      "count": 16,
+      "bytes": 4352
+    },
+    {
+      "name": "CFDictionary",
+      "count": 66,
+      "bytes": 4224
+    },
+    {
+      "name": "CGFont",
+      "count": 31,
+      "bytes": 3968
+    },
+    {
+      "name": "CFPrefsPlistSource",
+      "count": 21,
+      "bytes": 3360
+    },
+    {
+      "name": "CGPath",
+      "count": 21,
+      "bytes": 3360
+    },
+    {
+      "name": "NSArray",
+      "count": 65,
+      "bytes": 3184
+    },
+    {
+      "name": "dispatch_source_t",
+      "count": 24,
+      "bytes": 3072
+    }
+  ],
+  "corrected": {
+    "mallocNodes": 203487,
+    "mallocBytes": 69907288,
+    "performanceMeasureObjects": 0,
+    "performanceMeasureObjectBytes": 0,
+    "topClasses": [
+      {
+        "name": "WebCore::MessageEvent",
+        "count": 2451,
+        "bytes": 588240
+      },
+      {
+        "name": "JSC::DFG::JITCode",
+        "count": 235,
+        "bytes": 97760
+      },
+      {
+        "name": "JSC::BaselineJITCode",
+        "count": 557,
+        "bytes": 89120
+      },
+      {
+        "name": "WebKit::RemoteImageBufferSetProxy",
+        "count": 17,
+        "bytes": 69632
+      },
+      {
+        "name": "JSC::NativeJITCode",
+        "count": 2026,
+        "bytes": 64832
+      },
+      {
+        "name": "CFString",
+        "count": 1104,
+        "bytes": 57952
+      },
+      {
+        "name": "WebKit::PlatformCALayerRemote",
+        "count": 35,
+        "bytes": 37520
+      },
+      {
+        "name": "CFData",
+        "count": 210,
+        "bytes": 37088
+      },
+      {
+        "name": "JSC::StringSourceProvider",
+        "count": 192,
+        "bytes": 30720
+      },
+      {
+        "name": "JSC::IsoSubspace",
+        "count": 113,
+        "bytes": 29200
+      },
+      {
+        "name": "WebCore::Event",
+        "count": 361,
+        "bytes": 28880
+      },
+      {
+        "name": "APComponent_FromBundle_Loadable",
+        "count": 128,
+        "bytes": 28672
+      },
+      {
+        "name": "TFPFont",
+        "count": 41,
+        "bytes": 26240
+      },
+      {
+        "name": "WebCore::JSVMClientData",
+        "count": 1,
+        "bytes": 22528
+      },
+      {
+        "name": "OS_os_log",
+        "count": 336,
+        "bytes": 21504
+      },
+      {
+        "name": "NSMutableDictionary",
+        "count": 647,
+        "bytes": 20704
+      },
+      {
+        "name": "WebKit::GraphicsLayerCARemote",
+        "count": 19,
+        "bytes": 20368
+      },
+      {
+        "name": "NSDictionary",
+        "count": 258,
+        "bytes": 18048
+      },
+      {
+        "name": "TTenuousComponentFont",
+        "count": 23,
+        "bytes": 17664
+      },
+      {
+        "name": "JSC::FTL::JITCode",
+        "count": 40,
+        "bytes": 16640
+      }
+    ],
+    "measureAbsenceMeaning": "Zero only when a complete malloc summary with parsed type rows omits the PerformanceMeasure class; not a JS live-heap measurement"
+  },
+  "genericObserverScopeLabel": {
+    "original": "Native debug acceptance; diagnostic VM data only, not GPU VRAM or release baseline",
+    "correction": "Generic observer default label is stale for this mode. Actual runtime is production frontend / optimized native fixture, proven separately by production-build.json, production-runtime.json and native-profile-observation.json. Original observations are preserved; future collector label is now runtime-neutral."
+  }
+}

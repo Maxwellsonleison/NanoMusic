@@ -1,0 +1,13 @@
+{
+  "at": 1792073323822.0532,
+  "pageRendererPid": 70510,
+  "purpose": "native CachedImage reference ownership, no object content, diagnostic after normal core recovery",
+  "tool": "leaks --referenceTree=WebCore::CachedImage --noContent --nostacks --quiet --groupByType",
+  "note": "derive actual normal renderer from fresh verified coalition; no JS/cache mutation",
+  "planCorrection": {
+    "at": 1792073341446.939,
+    "declaredPidWasUnusedPlaceholder": 70510,
+    "actualToolRendererPid": 70506,
+    "selection": "command derived renderer from coalition record, never used placeholder"
+  }
+}

@@ -1,0 +1,70 @@
+Physical footprint:         101.6M
+Physical footprint (peak):  422.2M
+REGION TYPE                        SIZE     SIZE     SIZE     SIZE     SIZE     SIZE     SIZE    COUNT (non-coalesced) 
+===========                     ======= ========    =====  ======= ========   ======    =====  ======= 
+App-Specific Tag 1                  32K       0K       0K       0K       0K       0K       0K        1 
+App-Specific Tag 2                 320K      80K      80K       0K       0K       0K       0K        4 
+CG Raster Data                     480K      64K      64K       0K       0K       0K       0K        6 
+ColorSync                           32K      32K      32K       0K       0K       0K       0K        2 
+CoreServices                        16K      16K      16K       0K       0K       0K       0K        1 
+Dyld Private Memory                172K      12K      12K       0K       0K       0K       0K        5 
+Foundation                          16K      16K      16K       0K       0K       0K       0K        1 
+Guard                            385.3G       0K       0K       0K       0K       0K       0K       74 
+Image IO                          1792K       0K       0K       0K       0K       0K       0K       14 
+JS JIT Generated Code            512.0M    4992K    4960K       0K       0K       0K       0K        3 
+JS VM Reservations                 1.5G    6336K    1616K       0K       0K       0K       0K        3 
+JS VM Reservations (reserved)     66.5G       0K       0K       0K       0K       0K       0K        3         reserved VM address space (unallocated)
+Malloc                            10.0M      32K      32K       0K       0K       0K       0K        2         see MALLOC ZONE table below
+Malloc (empty)                     128K     128K     128K       0K       0K       0K       0K        8         see MALLOC ZONE table below
+Malloc Guard Page                 3968K       0K       0K       0K       0K       0K       0K        4         see MALLOC ZONE table below
+Malloc Metadata                    160K     160K     160K       0K       0K       0K       0K        4         see MALLOC ZONE table below
+Malloc Metadata metadata          1616K     336K     336K       0K       0K       0K       0K        3         see MALLOC ZONE table below
+Malloc Small                      23.0M    5216K    4096K       0K       0K       0K       0K      379         see MALLOC ZONE table below
+Malloc Small (empty)             145.0M    3376K      64K       0K       0K       0K       0K      100         see MALLOC ZONE table below
+Malloc Tiny                       4096K     224K     224K       0K       0K       0K       0K        1         see MALLOC ZONE table below
+OS Alloc Once                       32K      16K      16K       0K       0K       0K       0K        1 
+Stack                             11.2M     336K     320K       0K       0K       0K       0K        7 
+Stack Guard                       56.1M       0K       0K       0K       0K       0K       0K        7 
+Untagged                          7120K    3744K    3744K       0K       0K    2720K       0K       21 
+Untagged (graphics)                240K     240K     240K       0K       0K     240K       0K        1 
+Untagged (media)                    48K      48K      48K       0K       0K      48K       0K        1 
+WebKit Malloc                    162.8M   102.5M    75.1M       0K       0K       0K       0K        6 
+WebKit Malloc metadata           128.1M     528K     480K       0K       0K       0K       0K        2 
+__AUTH                            3156K     931K     162K       0K       0K       0K       0K      307 
+__AUTH_CONST                      53.0M    15.2M       0K       0K       0K       0K       0K      530 
+__CTF                               824      824       0K       0K       0K       0K       0K        1 
+__DATA                            15.3M    7158K     776K       0K       0K       0K       0K      536 
+__DATA_CONST                      27.3M    15.1M      96K       0K       0K       0K       0K      530 
+__DATA_DIRTY                      8261K    1809K    1265K       0K       0K       0K       0K      467 
+__FONT_DATA                        2352     2352       0K       0K       0K       0K       0K        1 
+__LINKEDIT                         1.5G   101.2M       0K       0K       0K       0K       0K        4 
+__OBJC_RO                        118.0M    77.3M       0K       0K       0K       0K       0K        1 
+__OBJC_RW                         2735K    2351K      47K       0K       0K       0K       0K        1 
+__TEXT                           782.9M   432.2M       0K       0K       0K       0K       0K      610 
+__TPRO_CONST                       132K      52K      52K       0K       0K       0K       0K        4 
+mapped file                      141.0M    9968K       0K       0K       0K       0K       0K       26 
+owned unmapped (graphics)        394.1M   394.1M    30.4M       0K       0K       0K       0K      133 
+owned unmapped (media)             240K     240K     240K       0K       0K       0K       0K       15 
+page table in kernel               705K     705K     705K       0K       0K       0K       0K        1 
+shared memory                       48K      48K      48K       0K       0K       0K       0K        2 
+shared memory (graphics)          1200K    1200K    1200K       0K       0K    1200K       0K        5 
+unused but dirty shlib __DATA      279K     279K     279K       0K       0K       0K       0K      197 
+===========                     ======= ========    =====  ======= ========   ======    =====  ======= 
+TOTAL                            457.4G     1.2G   126.6M       0K       0K    4208K       0K     4035 
+TOTAL, minus reserved VM space   390.9G     1.2G   126.6M       0K       0K    4208K       0K     4035 
+
+                                              VIRTUAL   RESIDENT      DIRTY    SWAPPED ALLOCATION      BYTES DIRTY+SWAP          REGION
+MALLOC ZONE                                      SIZE       SIZE       SIZE       SIZE      COUNT  ALLOCATED  FRAG SIZE  % FRAG   COUNT
+===========                                   =======  =========  =========  =========  =========  =========  =========  ======  ======
+WebKit Malloc_[address]                        1.0G     111.3M      82.0M         0K     188847      62.5M      19.5M     24%       9
+DefaultMallocZone_[address]                  169.5M      9120K      4688K         0K      13569      2549K      2139K     46%     465
+caulk::audio_buffer_resource_[address]       10.0M        32K        32K         0K          4         9K        23K     72%       2
+DefaultPurgeableMallocZone_[address]          4096K         0K         0K         0K          7      1680K         0K      0%      16
+caulk::global_page_cache_[address]            128K       128K       128K         0K          0         0K       128K    100%       8
+objc-class_rw_t_[address]                       32K        32K        32K         0K        970        23K         9K     29%       2
+WebKit Using System Malloc_[address]             0K         0K         0K         0K          0         0K         0K      0%       0
+caulk::realtime_safe_resource_[address]         0K         0K         0K         0K          0         0K         0K      0%       0
+===========                                   =======  =========  =========  =========  =========  =========  =========  ======  ======
+TOTAL                                            1.2G     120.4M      86.8M         0K     203397      66.6M      20.1M     24%     502
+
+

@@ -1,0 +1,46 @@
+Window: "NanoMusic P4 Matrix r1792117821197", App: NanoMusic P4 Matrix r1792117821197.
+0 standard window NanoMusic P4 Matrix r1792117821197, Secondary Actions: Raise
+	1 scroll area
+		2 HTML content Description: Native coexistence · soak-active-22, URL: tauri://localhost/scripts/extensions/coexistence-native.html
+			3 container
+				4 button Themes / parameters
+				5 container
+					6 scroll area
+						7 HTML content Description: Coex External Web, URL: nanovisual://localhost/[qa-session-redacted]
+							8 text Owned native web background
+					9 text Native coexistence line 138
+				10 container
+					11 heading Coex Audio, Value: 1
+						12 text Coex Audio
+					13 text 未知艺术家
+					14 button Home
+					15 button (expanded) Queue, Help: Queue (2), Secondary Actions: Collapse
+					16 button (collapsed) More options, Secondary Actions: Expand
+					17 button Fullscreen
+				18 container Queue
+					19 container
+						20 text Queue
+						21 button Close queue
+					22 text 2 2 songs · Loop all
+					23 button Coex Audio 未知艺术家
+					24 button 2 Coex Movie 未知艺术家
+				25 text Switched to Coex External Web visual
+				26 container Playback controls
+					27 button Previous
+					28 button Pause
+					29 button Next
+					30 slider (settable, float) 1374.769
+					31 button (collapsed) Offset 0.0s, Secondary Actions: Expand
+					32 button Switch：Loop all, Help: Loop all
+					33 button (collapsed) Effect switcher (T), Secondary Actions: Expand
+					34 button (collapsed) Volume, Help: Volume 8%, Secondary Actions: Expand
+					35 text 22:54 / 60:00
+	36 close button
+	37 zoom button
+	38 minimize button
+39 menu bar
+	40 NanoMusic P4 Matrix r1792117821197
+	41 File
+	42 Edit
+	43 Playback
+	44 Window

@@ -1,0 +1,49 @@
+======================================================================
+com.apple.WebKit.WebContent [98192]: 64-bit    Footprint: 334 MB (16384 bytes per page)
+======================================================================
+
+  Dirty      Clean  Reclaimable    Regions    Category
+    ---        ---          ---        ---    ---
+ 209 MB        0 B       240 MB        138    Owned physical footprint (unmapped) (graphics)
+  50 MB        0 B       108 MB         10    WebKit Malloc
+  29 MB        0 B          0 B        341    Untagged
+  13 MB        0 B          0 B         12    Untagged (graphics)
+  13 MB        0 B          0 B         24    CG Raster Data
+8464 KB        0 B       432 KB          3    JS JIT Generated Code
+5072 KB        0 B      8064 KB        583    Malloc Small
+1390 KB        0 B          0 B        557    __DATA_DIRTY
+1138 KB        0 B          0 B          1    page table
+1024 KB        0 B      5648 KB        546    WebAssembly Memory
+ 892 KB        0 B          0 B        632    __DATA
+ 576 KB        0 B       528 KB         14    Malloc Metadata
+ 384 KB        0 B       144 KB         26    Stack
+ 326 KB        0 B          0 B       1753    unused dyld shared cache area
+ 240 KB        0 B          0 B          1    Malloc Tiny
+ 205 KB        0 B          0 B        381    __AUTH
+  96 KB      16 KB          0 B        626    __DATA_CONST
+  80 KB        0 B          0 B          4    App-Specific Tag 2
+  52 KB        0 B          0 B          4    __TPRO_CONST
+  47 KB        0 B          0 B          1    __OBJC_RW
+  32 KB        0 B          0 B          2    ColorSync
+  16 KB        0 B          0 B          1    CoreServices
+  16 KB        0 B          0 B          1    OS Alloc Once
+  16 KB        0 B          0 B          1    Untagged (media)
+  16 KB        0 B          0 B          1    Foundation
+    0 B        0 B       129 MB         32    Malloc Large
+    0 B        0 B        32 KB          1    App-Specific Tag 1
+    0 B      13 MB          0 B         51    mapped file
+    0 B     464 KB          0 B        706    __TEXT
+    0 B      64 KB          0 B          4    __LINKEDIT
+    0 B        0 B          0 B          1    __OBJC_RO
+    0 B        0 B          0 B          1    __FONT_DATA
+    0 B        0 B          0 B          1    Dyld Private Memory
+    0 B        0 B          0 B        444    Guard
+    0 B        0 B          0 B          1    __CTF
+    0 B        0 B          0 B        625    __AUTH_CONST
+    ---        ---          ---        ---    ---
+ 334 MB      14 MB       491 MB       7532    TOTAL
+
+Auxiliary data:
+    phys_footprint: 334 MB
+    phys_footprint_peak: 949 MB
+

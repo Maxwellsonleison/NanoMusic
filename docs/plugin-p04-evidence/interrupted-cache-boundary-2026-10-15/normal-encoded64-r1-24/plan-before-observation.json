@@ -1,0 +1,14 @@
+{
+  "histories": false,
+  "requestedRendererPid": null,
+  "commands": [
+    "leaks --noContent --fullStacks --quiet",
+    "heap -s",
+    "vmmap -summary"
+  ],
+  "commandTimeoutMs": 25000,
+  "scope": "native malloc only; not JS live heap/cache payload/performance gates",
+  "mutation": "none; stack logging must already be enabled in a separate diagnostic launch",
+  "pauseWarning": "Queries can suspend/touch memory; do not overlap timed gates",
+  "thresholdsChanged": false
+}

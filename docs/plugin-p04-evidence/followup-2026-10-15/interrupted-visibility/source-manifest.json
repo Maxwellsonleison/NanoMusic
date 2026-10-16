@@ -1,0 +1,15 @@
+{
+  "capturedAt": "2026-10-15T09:39:56.665Z",
+  "note": "Runtime/harness sources unchanged since this corrected launch; post-run evaluator is recorded separately.",
+  "sha256": {
+    "scripts/extensions/acceptance-policy.v1.json": "d459e8d2777bb6198ca4513682f6b6009c1bf00b490bc45b2574e2e1bf99c832",
+    "scripts/extensions/acceptance-followup.v1.json": "518ae1e06925a560ffd2a233eb78f0d629a9b7e891f4be9960966ac1b9d238c3",
+    "src/dev/ThemeAcceptanceHarness.tsx": "6ff35b4663258b307b49a0bd574f3017084dbaeeccac13adea6494c310ebe1bb",
+    "src/dev/themeAcceptanceFollowup.ts": "8b72b505fb066f14858557e566b31a5713e4083ea28d8a703f2fc405eff5153b",
+    "src/dev/themeAcceptanceProbe.ts": "a3fa3805202a4bb4b44a66b42de134a29d92dfb64c10bd22776de52bfa010164",
+    "scripts/extensions/theme-native-acceptance.mjs": "116e7db00eefa67e3afa2440d3bb4c2a0fb17b8e294a81474c3f5a5dd9fa9e41",
+    "scripts/extensions/theme-process-monitor.mjs": "aa78f12113573f18001dfc01d4294e55cc65ba1141f740de77b668d6e688c1ae",
+    "src/themes/MatrixEarthTheme.tsx": "2966ea09ec45f87f1e5a1a65ed332a0511befaeb4082546358bae2fad6072c17",
+    "src/themes/matrixEarth/EarthBallisticSystem.ts": "30d33b9f5732e49c045e1db6b27d9efa13187784b6dcb405ef65c76047b0b7fe"
+  }
+}

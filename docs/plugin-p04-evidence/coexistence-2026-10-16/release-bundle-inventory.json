@@ -1,0 +1,29 @@
+{
+  "identifier": "com.nanomusic.p4coexistence",
+  "binarySha256": "2d552ea4ac96524fda2386464a747b683b545c1aed264a69d3a7133c1ed42274",
+  "ordinaryProductionDist": true,
+  "notarized": false,
+  "adHocSignatureVerified": true,
+  "files": [
+    {
+      "path": "Contents/Info.plist",
+      "sha256": "e4f3a83b5e4ec682423581adae94bb2929f39b58f01a6136bae56b84e3083f1a",
+      "bytes": 1005
+    },
+    {
+      "path": "Contents/MacOS/nanomusic",
+      "sha256": "2d552ea4ac96524fda2386464a747b683b545c1aed264a69d3a7133c1ed42274",
+      "bytes": 33854480
+    },
+    {
+      "path": "Contents/Resources/icon.icns",
+      "sha256": "29cbc2dc9247a6c2616d4baff65593c29c3cbb56f042032fe1bd751a2f7cc1ef",
+      "bytes": 81491
+    },
+    {
+      "path": "Contents/_CodeSignature/CodeResources",
+      "sha256": "5bad73410284d5d26c4f6d0028ab0707e6a489d8d75ab14ef53322043cb58c3b",
+      "bytes": 2440
+    }
+  ]
+}

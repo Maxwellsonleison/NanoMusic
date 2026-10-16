@@ -1,0 +1,53 @@
+{
+  "at": 1792068632.657494,
+  "checks": [
+    {
+      "command": [
+        "node",
+        "--check",
+        "scripts/extensions/theme-packaged-native-observe.mjs"
+      ],
+      "exitCode": 0,
+      "output": ""
+    },
+    {
+      "command": [
+        "node",
+        "node_modules/.bin/prettier",
+        "--check",
+        "scripts/extensions/theme-packaged-native-observe.mjs"
+      ],
+      "exitCode": 0,
+      "output": "Checking formatting...\nAll matched files use Prettier code style!\n"
+    },
+    {
+      "command": [
+        "npm",
+        "run",
+        "theme:contracts:check"
+      ],
+      "exitCode": 0,
+      "output": "\n> nanomusic@0.1.0 theme:contracts:check\n> node scripts/extensions/generate-contracts.mjs --check\n\nTheme schemas and generated types are current.\n"
+    },
+    {
+      "command": [
+        "git",
+        "diff",
+        "--check"
+      ],
+      "exitCode": 0,
+      "output": ""
+    },
+    {
+      "evidenceAssertions": "JSON parse, two actual observer runs, exact4/1664, final live allocation origin fourfold, address redaction, policy unchanged",
+      "passed": true
+    }
+  ],
+  "tests": "Existing731 not rerun; product code unchanged this followup",
+  "pending": [
+    "cache payload",
+    "natural eviction",
+    "JS live heap",
+    "Windows native matrix"
+  ]
+}

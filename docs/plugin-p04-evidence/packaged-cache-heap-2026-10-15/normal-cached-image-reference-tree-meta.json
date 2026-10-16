@@ -1,0 +1,29 @@
+{
+  "at": 1792073323823.405,
+  "durationMs": 1643,
+  "exitCode": 0,
+  "attribution": {
+    "at": 1792073294340,
+    "host": {
+      "pid": 70503,
+      "coalitionId": 40770
+    },
+    "members": [
+      {
+        "pid": 70503,
+        "coalitionId": 40770,
+        "kind": "host"
+      },
+      {
+        "pid": 70505,
+        "coalitionId": 40770,
+        "kind": "gpu"
+      },
+      {
+        "pid": 70506,
+        "coalitionId": 40770,
+        "kind": "renderer"
+      }
+    ]
+  }
+}

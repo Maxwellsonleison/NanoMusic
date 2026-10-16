@@ -1,0 +1,17 @@
+[
+  {
+    "directory": "native-coexistence-2026-10-16",
+    "verifiedFiles": 217,
+    "issues": []
+  },
+  {
+    "directory": "coexistence-30min-2026-10-16",
+    "verifiedFiles": 229,
+    "issues": []
+  },
+  {
+    "directory": "coexistence-fixed30-2026-10-16",
+    "verifiedFiles": 208,
+    "issues": []
+  }
+]

@@ -1,0 +1,12 @@
+
+> nanomusic@0.1.0 test:theme:transactions
+> node scripts/extensions/theme-transaction-acceptance.mjs --output /tmp/nanomusic-coexistence-transactions-20261016
+
+PASS crash at staged
+PASS crash at install-files
+PASS crash at migration-copy
+PASS crash at candidate-saved
+PASS crash at trial-open
+PASS crash at before-version-commit
+PASS crash at after-version-commit
+PASS crash at cleanup

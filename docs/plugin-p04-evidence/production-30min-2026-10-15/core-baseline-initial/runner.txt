@@ -1,0 +1,42 @@
+vite v8.1.5 building client environment for production...
+[2Ktransforming...✓ 117 modules transformed.
+rendering chunks...
+computing gzip size...
+../../../../var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-p4-native-oWQSKC/production-dist/scripts/extensions/theme-acceptance.html        0.21 kB │ gzip:   0.18 kB
+../../../../var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-p4-native-oWQSKC/production-dist/assets/earth-land-points-CLAE9KtE.bin         241.95 kB
+../../../../var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-p4-native-oWQSKC/production-dist/assets/rainwindow-BOhXqfws.mp4              4,541.06 kB
+../../../../var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-p4-native-oWQSKC/production-dist/assets/ThemeAcceptanceHarness-C73d6V4M.css    103.16 kB │ gzip:  21.40 kB
+../../../../var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-p4-native-oWQSKC/production-dist/assets/themeProductionBaseline-uDeW9HhB.js      1.59 kB │ gzip:   0.88 kB
+../../../../var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-p4-native-oWQSKC/production-dist/assets/core-SwWLTXZB.js                         2.70 kB │ gzip:   1.05 kB
+../../../../var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-p4-native-oWQSKC/production-dist/assets/theme-acceptance-mQXhOP6C.js             5.34 kB │ gzip:   2.39 kB
+../../../../var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-p4-native-oWQSKC/production-dist/assets/react-DxpKziDQ.js                        7.55 kB │ gzip:   2.89 kB
+../../../../var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-p4-native-oWQSKC/production-dist/assets/ThemeAcceptanceHarness-BxYQn0RB.js   1,873.98 kB │ gzip: 474.24 kB
+
+[33m[INEFFECTIVE_DYNAMIC_IMPORT] [0mnode_modules/@tauri-apps/plugin-dialog/dist-js/index.js is dynamically imported by src/lib/nativeDialog.ts but also statically imported by src/lib/visualLibrary.ts, dynamic import will not move module into another chunk.
+
+[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 173ms
+Native phase: production-recovery-start
+Native phase: production-recovery-60s
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+'failed' !== 'passed'
+
+    at file:///Users/cevil/develop/NanoMusic/scripts/extensions/theme-native-acceptance.mjs:447:12 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: 'failed',
+  expected: 'passed',
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.19.0

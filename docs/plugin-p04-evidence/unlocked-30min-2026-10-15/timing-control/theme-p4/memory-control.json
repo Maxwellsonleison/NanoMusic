@@ -1,0 +1,407 @@
+{
+  "plan": {
+    "protocol": "react-dev-user-timing-retention-control-v1",
+    "thresholdPolicy": "acceptance-policy.v1.json unchanged; this control adds no RSS/footprint pass threshold",
+    "growMs": 180000,
+    "inspectionHoldMs": 10000,
+    "observeAfterClearMs": 120000,
+    "action": "One performance.clearMeasures() on the isolated acceptance page; no clearMarks, forced GC, cache trimming, render-quality or playback changes",
+    "purpose": "Test the PerformanceMeasure retention hypothesis independently after the original untouched 30min run",
+    "runtime": "same WKWebView dev/debug and React development runtime; not a release build baseline"
+  },
+  "records": [
+    {
+      "label": "control-start",
+      "at": 1792062861223,
+      "documentHidden": false,
+      "connectedVideosWithSource": 1,
+      "playingVideos": 1,
+      "timers": 3,
+      "raf": 2,
+      "objectUrls": 3,
+      "videosWithSource": 1,
+      "detachedPlayingVideos": 0,
+      "canvases": 1,
+      "iframes": 0,
+      "subscriptions": 3,
+      "nativeInstances": 1,
+      "themeSessions": 1,
+      "themeObjectUrls": 2,
+      "themePendingReads": 0,
+      "themeAssetBytes": 24849,
+      "measureCount": 136,
+      "topMeasureNames": [
+        [
+          "​AudioNode",
+          39
+        ],
+        [
+          "Update",
+          21
+        ],
+        [
+          "Mount",
+          17
+        ],
+        [
+          "​InstalledThemeHost",
+          9
+        ],
+        [
+          "​DeclarativeTheme",
+          9
+        ],
+        [
+          "​ThemeBoundary",
+          9
+        ],
+        [
+          "​DeclarativeThemeView",
+          9
+        ],
+        [
+          "​VisualThemeHost",
+          7
+        ],
+        [
+          "​BuiltInVisualAdapter",
+          7
+        ],
+        [
+          "Cascading Update",
+          4
+        ]
+      ],
+      "audioSameSource": true,
+      "audioPaused": false
+    },
+    {
+      "label": "control-grow-1",
+      "at": 1792062921224,
+      "documentHidden": false,
+      "connectedVideosWithSource": 1,
+      "playingVideos": 1,
+      "timers": 1,
+      "raf": 2,
+      "objectUrls": 3,
+      "videosWithSource": 1,
+      "detachedPlayingVideos": 0,
+      "canvases": 1,
+      "iframes": 0,
+      "subscriptions": 3,
+      "nativeInstances": 1,
+      "themeSessions": 1,
+      "themeObjectUrls": 2,
+      "themePendingReads": 0,
+      "themeAssetBytes": 24849,
+      "measureCount": 1703,
+      "topMeasureNames": [
+        [
+          "​AudioNode",
+          1258
+        ],
+        [
+          "Update",
+          347
+        ],
+        [
+          "​VideoNode",
+          26
+        ],
+        [
+          "Mount",
+          17
+        ],
+        [
+          "​InstalledThemeHost",
+          9
+        ],
+        [
+          "​DeclarativeTheme",
+          9
+        ],
+        [
+          "​ThemeBoundary",
+          9
+        ],
+        [
+          "​DeclarativeThemeView",
+          9
+        ],
+        [
+          "​VisualThemeHost",
+          7
+        ],
+        [
+          "​BuiltInVisualAdapter",
+          7
+        ]
+      ],
+      "audioSameSource": true,
+      "audioPaused": false
+    },
+    {
+      "label": "control-grow-2",
+      "at": 1792062981226,
+      "documentHidden": false,
+      "connectedVideosWithSource": 1,
+      "playingVideos": 1,
+      "timers": 1,
+      "raf": 2,
+      "objectUrls": 3,
+      "videosWithSource": 1,
+      "detachedPlayingVideos": 0,
+      "canvases": 1,
+      "iframes": 0,
+      "subscriptions": 3,
+      "nativeInstances": 1,
+      "themeSessions": 1,
+      "themeObjectUrls": 2,
+      "themePendingReads": 0,
+      "themeAssetBytes": 24849,
+      "measureCount": 3265,
+      "topMeasureNames": [
+        [
+          "​AudioNode",
+          2497
+        ],
+        [
+          "Update",
+          654
+        ],
+        [
+          "​VideoNode",
+          42
+        ],
+        [
+          "Mount",
+          17
+        ],
+        [
+          "​InstalledThemeHost",
+          9
+        ],
+        [
+          "​DeclarativeTheme",
+          9
+        ],
+        [
+          "​ThemeBoundary",
+          9
+        ],
+        [
+          "​DeclarativeThemeView",
+          9
+        ],
+        [
+          "​VisualThemeHost",
+          7
+        ],
+        [
+          "​BuiltInVisualAdapter",
+          7
+        ]
+      ],
+      "audioSameSource": true,
+      "audioPaused": false
+    },
+    {
+      "label": "control-grow-3",
+      "at": 1792063041222,
+      "documentHidden": false,
+      "connectedVideosWithSource": 1,
+      "playingVideos": 1,
+      "timers": 1,
+      "raf": 2,
+      "objectUrls": 3,
+      "videosWithSource": 1,
+      "detachedPlayingVideos": 0,
+      "canvases": 1,
+      "iframes": 0,
+      "subscriptions": 3,
+      "nativeInstances": 1,
+      "themeSessions": 1,
+      "themeObjectUrls": 2,
+      "themePendingReads": 0,
+      "themeAssetBytes": 24849,
+      "measureCount": 4821,
+      "topMeasureNames": [
+        [
+          "​AudioNode",
+          3725
+        ],
+        [
+          "Update",
+          967
+        ],
+        [
+          "​VideoNode",
+          57
+        ],
+        [
+          "Mount",
+          17
+        ],
+        [
+          "​InstalledThemeHost",
+          9
+        ],
+        [
+          "​DeclarativeTheme",
+          9
+        ],
+        [
+          "​ThemeBoundary",
+          9
+        ],
+        [
+          "​DeclarativeThemeView",
+          9
+        ],
+        [
+          "​VisualThemeHost",
+          7
+        ],
+        [
+          "​BuiltInVisualAdapter",
+          7
+        ]
+      ],
+      "audioSameSource": true,
+      "audioPaused": false
+    },
+    {
+      "label": "control-after-clear",
+      "at": 1792063052145,
+      "documentHidden": false,
+      "connectedVideosWithSource": 1,
+      "playingVideos": 1,
+      "timers": 1,
+      "raf": 2,
+      "objectUrls": 3,
+      "videosWithSource": 1,
+      "detachedPlayingVideos": 0,
+      "canvases": 1,
+      "iframes": 0,
+      "subscriptions": 3,
+      "nativeInstances": 1,
+      "themeSessions": 1,
+      "themeObjectUrls": 2,
+      "themePendingReads": 0,
+      "themeAssetBytes": 24849,
+      "measureCount": 9,
+      "topMeasureNames": [
+        [
+          "​AudioNode",
+          7
+        ],
+        [
+          "Update",
+          2
+        ]
+      ],
+      "audioSameSource": true,
+      "audioPaused": false
+    },
+    {
+      "label": "control-natural-1",
+      "at": 1792063122454,
+      "documentHidden": false,
+      "connectedVideosWithSource": 1,
+      "playingVideos": 1,
+      "timers": 1,
+      "raf": 2,
+      "objectUrls": 3,
+      "videosWithSource": 1,
+      "detachedPlayingVideos": 0,
+      "canvases": 1,
+      "iframes": 0,
+      "subscriptions": 3,
+      "nativeInstances": 1,
+      "themeSessions": 1,
+      "themeObjectUrls": 2,
+      "themePendingReads": 0,
+      "themeAssetBytes": 24849,
+      "measureCount": 1818,
+      "topMeasureNames": [
+        [
+          "​AudioNode",
+          1442
+        ],
+        [
+          "Update",
+          353
+        ],
+        [
+          "​VideoNode",
+          23
+        ]
+      ],
+      "audioSameSource": true,
+      "audioPaused": false
+    },
+    {
+      "label": "control-natural-2",
+      "at": 1792063182455,
+      "documentHidden": false,
+      "connectedVideosWithSource": 1,
+      "playingVideos": 1,
+      "timers": 1,
+      "raf": 2,
+      "objectUrls": 3,
+      "videosWithSource": 1,
+      "detachedPlayingVideos": 0,
+      "canvases": 1,
+      "iframes": 0,
+      "subscriptions": 3,
+      "nativeInstances": 1,
+      "themeSessions": 1,
+      "themeObjectUrls": 2,
+      "themePendingReads": 0,
+      "themeAssetBytes": 24849,
+      "measureCount": 3363,
+      "topMeasureNames": [
+        [
+          "​AudioNode",
+          2677
+        ],
+        [
+          "Update",
+          651
+        ],
+        [
+          "​VideoNode",
+          35
+        ]
+      ],
+      "audioSameSource": true,
+      "audioPaused": false
+    }
+  ],
+  "startedAt": 1792062860496,
+  "beforeClearCount": 5067,
+  "clearedAt": 1792063051227,
+  "immediateAfterClearCount": 0,
+  "afterCore": {
+    "label": "control-after-core",
+    "at": 1792063193083,
+    "documentHidden": false,
+    "connectedVideosWithSource": 0,
+    "playingVideos": 0,
+    "timers": 0,
+    "raf": 0,
+    "objectUrls": 1,
+    "videosWithSource": 0,
+    "detachedPlayingVideos": 0,
+    "canvases": 0,
+    "iframes": 0,
+    "subscriptions": 0,
+    "nativeInstances": 0,
+    "themeSessions": 0,
+    "themeObjectUrls": 0,
+    "themePendingReads": 0,
+    "themeAssetBytes": 0
+  },
+  "elapsedMs": 332163,
+  "complete": true
+}

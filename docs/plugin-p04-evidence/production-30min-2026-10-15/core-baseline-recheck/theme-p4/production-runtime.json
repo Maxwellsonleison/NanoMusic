@@ -1,0 +1,8 @@
+{
+  "at": 1792066676270,
+  "production": true,
+  "development": false,
+  "reactVersion": "19.2.7",
+  "initialMeasureCount": 0,
+  "transport": "static production bundle via loopback; optimized native host"
+}

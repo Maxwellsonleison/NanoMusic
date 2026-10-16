@@ -1,0 +1,49 @@
+vite v8.1.5 building client environment for production...
+[2Ktransforming...✓ 183 modules transformed.
+rendering chunks...
+computing gzip size...
+../../../../var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-native-matrix-uoarAk/frontend/scripts/extensions/coexistence-native.html         0.60 kB │ gzip:   0.32 kB
+../../../../var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-native-matrix-uoarAk/frontend/assets/wave-_lohkpxD.jpg                           4.41 kB
+../../../../var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-native-matrix-uoarAk/frontend/assets/ocean--deaS5uM.jpg                          6.23 kB
+../../../../var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-native-matrix-uoarAk/frontend/assets/spatial-qkRP6rxe.jpg                        7.99 kB
+../../../../var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-native-matrix-uoarAk/frontend/assets/particles-XUdKccN9.jpg                      9.30 kB
+../../../../var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-native-matrix-uoarAk/frontend/assets/tunnel-Dpa6-ekf.jpg                        10.75 kB
+../../../../var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-native-matrix-uoarAk/frontend/assets/rain-C5ImIInc.jpg                          15.35 kB
+../../../../var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-native-matrix-uoarAk/frontend/assets/spectrum-Zj9Apw7p.mp4                      37.10 kB
+../../../../var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-native-matrix-uoarAk/frontend/assets/earth-BtsEOHb7.mp4                         57.28 kB
+../../../../var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-native-matrix-uoarAk/frontend/assets/rain-CeQ5bmqB.mp4                          67.07 kB
+../../../../var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-native-matrix-uoarAk/frontend/assets/ocean-Cm7BOSAN.mp4                         69.92 kB
+../../../../var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-native-matrix-uoarAk/frontend/assets/wave-DoaEBHQP.mp4                          71.88 kB
+../../../../var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-native-matrix-uoarAk/frontend/assets/spatial-CmBZiLqX.mp4                       73.40 kB
+../../../../var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-native-matrix-uoarAk/frontend/assets/particles-CW13PCL5.mp4                    102.34 kB
+../../../../var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-native-matrix-uoarAk/frontend/assets/tunnel-BtxgJyve.mp4                       139.59 kB
+../../../../var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-native-matrix-uoarAk/frontend/assets/earth-land-points-CLAE9KtE.bin            241.95 kB
+../../../../var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-native-matrix-uoarAk/frontend/assets/rainwindow-BOhXqfws.mp4                 4,541.06 kB
+../../../../var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-native-matrix-uoarAk/frontend/assets/main-pqzqrd9z.css                         128.56 kB │ gzip:  25.63 kB
+../../../../var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-native-matrix-uoarAk/frontend/assets/rolldown-runtime-QTnfLwEv.js                0.69 kB │ gzip:   0.42 kB
+../../../../var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-native-matrix-uoarAk/frontend/assets/dist-js-B4-BfU5t.js                         1.33 kB │ gzip:   0.52 kB
+../../../../var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-native-matrix-uoarAk/frontend/assets/macVisualPolicy-DhOvlSd7.js                 1.62 kB │ gzip:   0.82 kB
+../../../../var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-native-matrix-uoarAk/frontend/assets/sceneNativeMaterialWitness-Bmeiic3M.js      2.42 kB │ gzip:   1.07 kB
+../../../../var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-native-matrix-uoarAk/frontend/assets/nativeObservedCore-w7wSwtJP.js              3.24 kB │ gzip:   1.30 kB
+../../../../var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-native-matrix-uoarAk/frontend/assets/sentinelGraphCheck-MnuUU3o8.js              6.05 kB │ gzip:   2.73 kB
+../../../../var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-native-matrix-uoarAk/frontend/assets/b3cSentinel-C4LqN81c.js                     6.93 kB │ gzip:   2.35 kB
+../../../../var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-native-matrix-uoarAk/frontend/assets/react-CR1YV2jg.js                           7.55 kB │ gzip:   2.89 kB
+../../../../var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-native-matrix-uoarAk/frontend/assets/coexistence-native-DBsahXnL.js             18.87 kB │ gzip:   6.63 kB
+../../../../var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-native-matrix-uoarAk/frontend/assets/acceptanceCapture-CspLExdl.js              35.36 kB │ gzip:  12.23 kB
+../../../../var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-native-matrix-uoarAk/frontend/assets/sceneRenderGraph-C9GlBjAP.js               39.27 kB │ gzip:  11.89 kB
+../../../../var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-native-matrix-uoarAk/frontend/assets/sceneRuntime-DRgk4feL.js                  330.96 kB │ gzip:  88.86 kB
+../../../../var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-native-matrix-uoarAk/frontend/assets/sceneRenderExecutor-DbPV6dXJ.js           347.26 kB │ gzip:  84.77 kB
+../../../../var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-native-matrix-uoarAk/frontend/assets/themeManager-DXn1gbnm.js                  454.47 kB │ gzip:  42.09 kB
+../../../../var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-native-matrix-uoarAk/frontend/assets/main-C4EKR25C.js                          569.14 kB │ gzip: 175.25 kB
+../../../../var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-native-matrix-uoarAk/frontend/assets/sceneGraphBackend-CUG34I35.js             572.54 kB │ gzip: 164.56 kB
+
+✓ built in 122ms
+[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+Building complete production QA .app: com.nanomusic.p4matrix.r1792084157484
+Native phase: native-fixture-import
+Native phase: prepare-spatial
+Error: Error: case spatial resource release: {"value":{"nativeInstances":true,"staging":true,"sessions":true,"pending":true,"assetBytes":true,"sessionUrls":true,"urls":true,"timers":true,"intervals":true,"raf":true,"scheduler":true,"detachedPlayingVideos":true,"retiredEffectsCleared":false,"videoSources":true},"resources":{"timers":0,"intervals":1,"raf":2,"objectUrls":0,"activeSessions":0,"pending":0,"assetBytes":0,"sessionObjectUrls":0,"weakLiveDisposedSessions":2,"videosWithSource":0,"detachedPlayingVideos":0,"retiredCanvases":[{"id":13,"width":2821,"height":160},{"id":14,"width":1840,"height":160},{"id":15,"width":1595,"height":160},{"id":16,"width":1472,"height":160},{"id":17,"width":1595,"height":160},{"id":18,"width":1349,"height":160},{"id":59,"width":0,"height":0}],"removedEffects":[{"id":21,"width":1685,"height":1080},{"id":23,"width":1685,"height":1080},{"id":24,"width":1685,"height":1080},{"id":26,"width":1685,"height":1080},{"id":27,"width":1685,"height":1080},{"id":29,"width":1685,"height":1080},{"id":31,"width":1685,"height":1080},{"id":32,"width":1685,"height":1080},{"id":34,"width":1685,"height":1080},{"id":35,"width":1685,"height":1080},{"id":37,"width":1685,"height":1080},{"id":39,"width":1685,"height":1080},{"id":40,"width":1685,"height":1080},{"id":42,"width":1685,"height":1080},{"id":43,"width":1685,"height":1080},{"id":45,"width":1685,"height":1080},{"id":47,"width":1685,"height":1080},{"id":49,"width":1685,"height":1080},{"id":51,"width":1685,"height":1080},{"id":53,"width":1685,"height":1080},{"id":55,"width":1685,"height":1080},{"id":57,"width":300,"height":150},{"id":59,"width":1685,"height":1080}]},"baseline":{"timers":1,"intervals":1,"raf":2,"objectUrls":0,"activeSessions":0,"pending":0,"assetBytes":0,"sessionObjectUrls":0,"weakLiveDisposedSessions":0,"videosWithSource":0,"detachedPlayingVideos":0,"retiredCanvases":[{"id":13,"width":2821,"height":160},{"id":14,"width":1840,"height":160},{"id":15,"width":1595,"height":160},{"id":16,"width":1472,"height":160},{"id":17,"width":1595,"height":160},{"id":18,"width":1349,"height":160}],"removedEffects":[]}}

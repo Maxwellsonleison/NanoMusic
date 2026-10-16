@@ -1,0 +1,9 @@
+{
+  "app": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Coexistence Release.app",
+  "identifier": "com.nanomusic.p4coexistencerelease",
+  "binarySha256": "c76e8e710ef98d61a6b3dc3a5646e9b72c2544723ddd5fbd02a1347fb4892a49",
+  "productionFrontend": "ordinary dist/index.html; no new QA entry/probe/alias",
+  "codesignVerified": true,
+  "launchedThisRun": false,
+  "launchReason": "console locked; build/signature only, not UI retest"
+}

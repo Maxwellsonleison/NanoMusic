@@ -1,0 +1,2 @@
+src-tauri/target/release/bundle/macos/NanoMusic P4 Coexistence Release.app: valid on disk
+src-tauri/target/release/bundle/macos/NanoMusic P4 Coexistence Release.app: satisfies its Designated Requirement

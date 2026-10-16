@@ -1,0 +1,634 @@
+{
+  "files": [
+    {
+      "path": "README.md",
+      "bytes": 4388,
+      "sha256": "e564afaa3a5b014bddd784235d94082621b9067388ef2295a31adb84d9de31f7"
+    },
+    {
+      "path": "attempt-1/cleanup.json",
+      "bytes": 212,
+      "sha256": "452dcb6cd5c011565125f2cdc563e625ea12097b53afea7fc4197d65d44f3624"
+    },
+    {
+      "path": "attempt-1/coalition-process-samples.json",
+      "bytes": 52402,
+      "sha256": "ecab8d5e3def76147937b86d1fd1103cefec0776e126cae6fa5aa995a3ff5fe9"
+    },
+    {
+      "path": "attempt-1/codesign.txt",
+      "bytes": 253,
+      "sha256": "7aef8a6f4d7e363cadd36e88e65d9bafc5511114d98c46fbd7095baf0afc21a1"
+    },
+    {
+      "path": "attempt-1/console-preflight.json",
+      "bytes": 36,
+      "sha256": "3cf722354490306091aa984f948b701487c43f67dd0cb07f12e9023a3b31c55e"
+    },
+    {
+      "path": "attempt-1/fixture-inventory.json",
+      "bytes": 3835,
+      "sha256": "86e8616c9a6816532d6d61b589f366251a18c85f3932285de2edcd045b35b48f"
+    },
+    {
+      "path": "attempt-1/host-process-samples.json",
+      "bytes": 90649,
+      "sha256": "7d19f7a611ba31d31bd87f24bcb48b1cf3d43dd2a8541f1302ac20f71c4da9b0"
+    },
+    {
+      "path": "attempt-1/host-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "attempt-1/monitor-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "attempt-1/native-build.txt",
+      "bytes": 3314,
+      "sha256": "a4a90e5a5e0705a6eb0fa020fbcdb40b28cb913f6d1fa679e50a4e1fa995eb43"
+    },
+    {
+      "path": "attempt-1/policy-before-run.json",
+      "bytes": 1241,
+      "sha256": "d459e8d2777bb6198ca4513682f6b6009c1bf00b490bc45b2574e2e1bf99c832"
+    },
+    {
+      "path": "attempt-1/runner-error.json",
+      "bytes": 110,
+      "sha256": "49089a9a36b3afcddd2644e2182e58deb0bd56e35913adc0e841c421e6fa7f90"
+    },
+    {
+      "path": "attempt-1/runtime-manifest.json",
+      "bytes": 763,
+      "sha256": "219dd1fa0e5187e3c629189a1e2c7071c10032a347665ead2521ab4823508de9"
+    },
+    {
+      "path": "attempt-1/source/NativeCoexistenceBootstrap.ts.txt",
+      "bytes": 22311,
+      "sha256": "365df0ffd69320de36f10a5a9978b8d1cc27aca1a99e35492dbb594e8d5d0c0a"
+    },
+    {
+      "path": "attempt-1/source/coexistence-native.html.txt",
+      "bytes": 265,
+      "sha256": "82643f494e47cefddb96b63aa45605de10e6ef97a38fc0910eee767a3901274c"
+    },
+    {
+      "path": "attempt-1/source/generate-native-coexistence-fixtures.py.txt",
+      "bytes": 4645,
+      "sha256": "e30ec73da8fe88d6254b68c390b4df498c91cdbf8eb93117a37f8d7c8d17434b"
+    },
+    {
+      "path": "attempt-1/source/nativeCoexistenceProbe.ts.txt",
+      "bytes": 9655,
+      "sha256": "9dfdc4aae5f9e552a9afc95ceaa50d76739a5b01fd9d19215c07dd5d011c2d46"
+    },
+    {
+      "path": "attempt-1/source/theme-native-coexistence.mjs.txt",
+      "bytes": 9250,
+      "sha256": "5fe0e5d902220d98536ffe01c5eb15a14f5995f29e64ffeb7c7720efc859e12a"
+    },
+    {
+      "path": "attempt-1/tauri.matrix.conf.json",
+      "bytes": 1334,
+      "sha256": "98049683ff4a7ce81d2c0d6ceff364f6d021ba693338deba5963c796d8f0ec22"
+    },
+    {
+      "path": "attempt-1-console.txt",
+      "bytes": 6422,
+      "sha256": "b6a14f95eb20c569b892ea682c31579f7c0c2f61c4fc4d64251407a9abea127e"
+    },
+    {
+      "path": "attempt-2/cleanup.json",
+      "bytes": 212,
+      "sha256": "58a09d03cd1a0519fba749de81ba21a7b9831b8372d15b062ab8fdbfaf8f7606"
+    },
+    {
+      "path": "attempt-2/coalition-process-samples.json",
+      "bytes": 4240,
+      "sha256": "ea35afda36aa456d2dee2d769f10188227ef26651a7a1b4e0ccf3dd9a9e9174c"
+    },
+    {
+      "path": "attempt-2/codesign.txt",
+      "bytes": 253,
+      "sha256": "7aef8a6f4d7e363cadd36e88e65d9bafc5511114d98c46fbd7095baf0afc21a1"
+    },
+    {
+      "path": "attempt-2/console-preflight.json",
+      "bytes": 36,
+      "sha256": "d4cecb61c69645405c23b07cff5088542f0700555577adfe34739373b627da15"
+    },
+    {
+      "path": "attempt-2/fixture-inventory.json",
+      "bytes": 3835,
+      "sha256": "86e8616c9a6816532d6d61b589f366251a18c85f3932285de2edcd045b35b48f"
+    },
+    {
+      "path": "attempt-2/host-process-samples.json",
+      "bytes": 7318,
+      "sha256": "ef97756d17be2ed219c2bc901a8b1b9aed97b0a123e11d7b24e7b2d2695f5d16"
+    },
+    {
+      "path": "attempt-2/host-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "attempt-2/monitor-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "attempt-2/native-build.txt",
+      "bytes": 3314,
+      "sha256": "68193452d47f8a1cbe0c948d29c6c8ee5b63c8bddb567122b09b4c947092b5b7"
+    },
+    {
+      "path": "attempt-2/native-coexistence/phase.json",
+      "bytes": 70,
+      "sha256": "28675985805fadee5df8d190baf2520ffde758b7a249899cf4f7f3464c7029eb"
+    },
+    {
+      "path": "attempt-2/native-coexistence/result.json",
+      "bytes": 28867,
+      "sha256": "0e03b95c0d08102e8fd38f2dc2db0f14beabc51f291732d01f13ae8310890bef"
+    },
+    {
+      "path": "attempt-2/policy-before-run.json",
+      "bytes": 1241,
+      "sha256": "d459e8d2777bb6198ca4513682f6b6009c1bf00b490bc45b2574e2e1bf99c832"
+    },
+    {
+      "path": "attempt-2/runner-error.json",
+      "bytes": 2509,
+      "sha256": "e6c8b5edab4b163cad81f8b9ac70b26dece1cde2d7154ab29ec28dd6d1bbc183"
+    },
+    {
+      "path": "attempt-2/runtime-manifest.json",
+      "bytes": 763,
+      "sha256": "271c60930b55a752dcda6f5a666a429dbe3075453ddec43c0e883ab34069025c"
+    },
+    {
+      "path": "attempt-2/source/NativeCoexistenceBootstrap.ts.txt",
+      "bytes": 22827,
+      "sha256": "f88196c2156e43488479ef1223e9eaa602f05fb0c9bf9a1a6eb6848f55f7f0f1"
+    },
+    {
+      "path": "attempt-2/source/coexistence-native.html.txt",
+      "bytes": 265,
+      "sha256": "82643f494e47cefddb96b63aa45605de10e6ef97a38fc0910eee767a3901274c"
+    },
+    {
+      "path": "attempt-2/source/generate-native-coexistence-fixtures.py.txt",
+      "bytes": 4645,
+      "sha256": "e30ec73da8fe88d6254b68c390b4df498c91cdbf8eb93117a37f8d7c8d17434b"
+    },
+    {
+      "path": "attempt-2/source/nativeCoexistenceProbe.ts.txt",
+      "bytes": 8904,
+      "sha256": "e9f97d76d9b0e943d376ad9e1f064283f90efa5fc6895d00e400e3b8c8649ffa"
+    },
+    {
+      "path": "attempt-2/source/nativeObservedCore.ts.txt",
+      "bytes": 1178,
+      "sha256": "f5f848a1d3b9dd149ab9944b7c575393076d5dbbfd315a4bbd0b08347c799c18"
+    },
+    {
+      "path": "attempt-2/source/theme-native-coexistence.mjs.txt",
+      "bytes": 9446,
+      "sha256": "3869d10c9b2794365c8d98281b229ffb789c9d6ec100f899a98aefa7ae263464"
+    },
+    {
+      "path": "attempt-2/tauri.matrix.conf.json",
+      "bytes": 1334,
+      "sha256": "2627c4244acfc87cbd8b67e5d8eedd985c715de400e5ecf63a0bbf070fc13ce6"
+    },
+    {
+      "path": "attempt-2-console.txt",
+      "bytes": 8553,
+      "sha256": "dc3d49729e2662dcf311942669c232c3f7238690f4dde349839e71a12c4024ad"
+    },
+    {
+      "path": "attempt-3/cleanup.json",
+      "bytes": 212,
+      "sha256": "02ec6e5c78d3addecd6f75cf279e30295baee5756f7f6c5cf500b6c20a97c891"
+    },
+    {
+      "path": "attempt-3/coalition-process-samples.json",
+      "bytes": 52515,
+      "sha256": "db56f97ccbfac1020a64b79fb6b1b7310c576a2895f4eab770b500acdd7d82f7"
+    },
+    {
+      "path": "attempt-3/codesign.txt",
+      "bytes": 253,
+      "sha256": "7aef8a6f4d7e363cadd36e88e65d9bafc5511114d98c46fbd7095baf0afc21a1"
+    },
+    {
+      "path": "attempt-3/console-preflight.json",
+      "bytes": 36,
+      "sha256": "f4120e47d0043a765d4b28384e803ad873224d1d2fdafe1156f993c671900542"
+    },
+    {
+      "path": "attempt-3/fixture-inventory.json",
+      "bytes": 3835,
+      "sha256": "86e8616c9a6816532d6d61b589f366251a18c85f3932285de2edcd045b35b48f"
+    },
+    {
+      "path": "attempt-3/host-process-samples.json",
+      "bytes": 101758,
+      "sha256": "f0bfa0158741196080b9ac429a297595ad51489bc2cdd670ad80c36ef313580d"
+    },
+    {
+      "path": "attempt-3/host-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "attempt-3/monitor-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "attempt-3/native-build.txt",
+      "bytes": 3314,
+      "sha256": "eb6564626d7ee4a0525b8ffda6adb27ff8dac5a4c1414cacbb2e5f8184f40201"
+    },
+    {
+      "path": "attempt-3/native-coexistence/checkpoint.json",
+      "bytes": 663719,
+      "sha256": "c8576fc68f42e75de884f1c12281e76dd3354c4336f3930e5318256395b13daf"
+    },
+    {
+      "path": "attempt-3/native-coexistence/phase.json",
+      "bytes": 118,
+      "sha256": "8d286a87b25f4249a05507fe27538d5b71f9de7b632f854b29feedd418d8e248"
+    },
+    {
+      "path": "attempt-3/native-coexistence/resource-rounds.json",
+      "bytes": 123818,
+      "sha256": "04c4c3dc96985b24f19caa9022e2343f32120e4810a4c766f73ea87f264e527e"
+    },
+    {
+      "path": "attempt-3/native-coexistence/result.json",
+      "bytes": 892787,
+      "sha256": "a06074b8f04a20b458507c34ed97d46ed66ff949b96044e3446b3ce55b46fd40"
+    },
+    {
+      "path": "attempt-3/policy-before-run.json",
+      "bytes": 1241,
+      "sha256": "d459e8d2777bb6198ca4513682f6b6009c1bf00b490bc45b2574e2e1bf99c832"
+    },
+    {
+      "path": "attempt-3/runtime-manifest.json",
+      "bytes": 763,
+      "sha256": "965f9ac4624d19a54f56736b810fe71dbb32a50f10c16fc353cf736711f1ec7a"
+    },
+    {
+      "path": "attempt-3/source/NativeCoexistenceBootstrap.ts.txt",
+      "bytes": 23582,
+      "sha256": "6edf00537bc6caa4790230f9f865fa2f7df292fe17dfd8235b0c848280e3ede7"
+    },
+    {
+      "path": "attempt-3/source/coexistence-native.html.txt",
+      "bytes": 265,
+      "sha256": "82643f494e47cefddb96b63aa45605de10e6ef97a38fc0910eee767a3901274c"
+    },
+    {
+      "path": "attempt-3/source/generate-native-coexistence-fixtures.py.txt",
+      "bytes": 4645,
+      "sha256": "e30ec73da8fe88d6254b68c390b4df498c91cdbf8eb93117a37f8d7c8d17434b"
+    },
+    {
+      "path": "attempt-3/source/nativeCoexistenceProbe.ts.txt",
+      "bytes": 10001,
+      "sha256": "5dd8b6c115077cda7c6115f3c54efd3bae36d55d4a3957a472acb2b33fd5fa6c"
+    },
+    {
+      "path": "attempt-3/source/nativeObservedCore.ts.txt",
+      "bytes": 1178,
+      "sha256": "f5f848a1d3b9dd149ab9944b7c575393076d5dbbfd315a4bbd0b08347c799c18"
+    },
+    {
+      "path": "attempt-3/source/theme-native-coexistence.mjs.txt",
+      "bytes": 9446,
+      "sha256": "3869d10c9b2794365c8d98281b229ffb789c9d6ec100f899a98aefa7ae263464"
+    },
+    {
+      "path": "attempt-3/tauri.matrix.conf.json",
+      "bytes": 1334,
+      "sha256": "c8aaa1bdb2e597bb5df83d1bfb09505cc3cc5ba261274fd6c5194a6af80ce884"
+    },
+    {
+      "path": "attempt-3-console.txt",
+      "bytes": 7058,
+      "sha256": "b4a727824cd4685e12b60b24c46d9f75b2a250cc3155a7a0032d43c9dd3f170a"
+    },
+    {
+      "path": "attempt-4/cleanup.json",
+      "bytes": 212,
+      "sha256": "8d7be3166d1898db0ae63dac278dc824d3fd7f1af1506d2c3a5683a95f6ff35f"
+    },
+    {
+      "path": "attempt-4/coalition-process-samples.json",
+      "bytes": 30051,
+      "sha256": "df222e8af7dd0239e88eb138b811e08e9041218863c690ef9cd57bc5c57d63f3"
+    },
+    {
+      "path": "attempt-4/codesign.txt",
+      "bytes": 269,
+      "sha256": "0c8a3861f870b7bb9ddeb5784128163cdc0867d615153c3cbd28e618544178a2"
+    },
+    {
+      "path": "attempt-4/console-preflight.json",
+      "bytes": 36,
+      "sha256": "4ecec9bdbf0d677e12ebf92b2ebbfbdc54518df9412bfaeed4a8bd6241c7db96"
+    },
+    {
+      "path": "attempt-4/fixture-inventory.json",
+      "bytes": 3835,
+      "sha256": "86e8616c9a6816532d6d61b589f366251a18c85f3932285de2edcd045b35b48f"
+    },
+    {
+      "path": "attempt-4/host-process-samples.json",
+      "bytes": 70884,
+      "sha256": "e45ac2b7b72968f99574de1be9a13aad4890162e6e6083fb9c81b1ba3852dc1a"
+    },
+    {
+      "path": "attempt-4/host-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "attempt-4/monitor-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "attempt-4/native-build.txt",
+      "bytes": 3370,
+      "sha256": "321bf1c9b9d5c63752fc9f37ad63d8f9cf4f9facb4db177cc2dd328dadbdef2e"
+    },
+    {
+      "path": "attempt-4/native-coexistence/checkpoint.json",
+      "bytes": 371976,
+      "sha256": "9a2983da0377755a3498da06428d2f5cbbfce2e14122690d293dc3aedb099757"
+    },
+    {
+      "path": "attempt-4/native-coexistence/phase.json",
+      "bytes": 71,
+      "sha256": "ab1cd426d0052e36193583cc325b9ddedfbcb1fdb94b44f0824d1969d25e7aa3"
+    },
+    {
+      "path": "attempt-4/native-coexistence/result.json",
+      "bytes": 467680,
+      "sha256": "3bc2cbc1291731da524d760af8e4d50043e87e00ceb0893d921a45b23354535b"
+    },
+    {
+      "path": "attempt-4/policy-before-run.json",
+      "bytes": 1241,
+      "sha256": "d459e8d2777bb6198ca4513682f6b6009c1bf00b490bc45b2574e2e1bf99c832"
+    },
+    {
+      "path": "attempt-4/runner-error.json",
+      "bytes": 20126,
+      "sha256": "94a71ca4dfac4da20edbf329fdc8f3c306a9e59eee48e4af8b4c5ef4330f18cc"
+    },
+    {
+      "path": "attempt-4/runtime-manifest.json",
+      "bytes": 771,
+      "sha256": "15e9f7b784ca446fda37f4ca0dfc14e78c0776344473705086e867144460f2cd"
+    },
+    {
+      "path": "attempt-4/source/NativeCoexistenceBootstrap.ts.txt",
+      "bytes": 24503,
+      "sha256": "629fae4ae41d1a85f58d713ded83e3d6c290a4854e89f46b583ea7e9bd1881ad"
+    },
+    {
+      "path": "attempt-4/source/coexistence-native.html.txt",
+      "bytes": 265,
+      "sha256": "82643f494e47cefddb96b63aa45605de10e6ef97a38fc0910eee767a3901274c"
+    },
+    {
+      "path": "attempt-4/source/generate-native-coexistence-fixtures.py.txt",
+      "bytes": 4645,
+      "sha256": "e30ec73da8fe88d6254b68c390b4df498c91cdbf8eb93117a37f8d7c8d17434b"
+    },
+    {
+      "path": "attempt-4/source/native-coexistence-evaluate.mjs.txt",
+      "bytes": 5147,
+      "sha256": "0460858d952f67092c83974cd486ed1ccfa84249007afbce0cc274ad0f59d685"
+    },
+    {
+      "path": "attempt-4/source/nativeCoexistenceProbe.ts.txt",
+      "bytes": 12574,
+      "sha256": "392dad5236deac6322519e29e6fccf4b211388b2bcd5bbd24b732e1334a5f28c"
+    },
+    {
+      "path": "attempt-4/source/nativeObservedCore.ts.txt",
+      "bytes": 1178,
+      "sha256": "f5f848a1d3b9dd149ab9944b7c575393076d5dbbfd315a4bbd0b08347c799c18"
+    },
+    {
+      "path": "attempt-4/source/theme-native-coexistence.mjs.txt",
+      "bytes": 10079,
+      "sha256": "bc6f37a0d1e4d90a21cdc129f9a2b443e22d77a948f21c1fde137ff8f33d15e7"
+    },
+    {
+      "path": "attempt-4/tauri.matrix.conf.json",
+      "bytes": 1350,
+      "sha256": "868051ebf4aebd5ef14cb23e59cc4f512000e5d1a03985348724f2b8838e445d"
+    },
+    {
+      "path": "attempt-4-console.txt",
+      "bytes": 23950,
+      "sha256": "f6507873092ad37395a05cc4b5a8befe49d87981c6d81c716ee05afa07560ac3"
+    },
+    {
+      "path": "attempt-5/console-preflight.json",
+      "bytes": 35,
+      "sha256": "a5a9da121215166e5ed21fabe433d5fc65cadf9aec17e8bf39c49714af96599a"
+    },
+    {
+      "path": "attempt-5-console.txt",
+      "bytes": 353,
+      "sha256": "5667a17255625337646cd3c3ea9b381f67bc36aa76a19d191f6792ae1e6f0ead"
+    },
+    {
+      "path": "before-source.json",
+      "bytes": 3153,
+      "sha256": "07cbb2d7a3a5245ab5f6ee050d9e09ef102c1a5050c6980ff827a229da7ed085"
+    },
+    {
+      "path": "cleanup.json",
+      "bytes": 1276,
+      "sha256": "af67a2f1e77f323cc544049cd882dfa6a0bc37ec9038de5e49957cf1adcede29"
+    },
+    {
+      "path": "coexistence-frontend-tests.txt",
+      "bytes": 67851,
+      "sha256": "6337a4d7010edd82535200f986cc82efbe4ad27c3d495531c277a07dd440784f"
+    },
+    {
+      "path": "contracts-final.txt",
+      "bytes": 146,
+      "sha256": "1a678ae7e0a1779ae23696daf9171c6537defc38bad6ecb2d3ea4ba480792a87"
+    },
+    {
+      "path": "evaluator-tests.txt",
+      "bytes": 416,
+      "sha256": "f10f114ed90d6d888675b1aacb795c5ce3180add8b81f4fe80705e2da6341225"
+    },
+    {
+      "path": "extensions-final.txt",
+      "bytes": 10288,
+      "sha256": "56983f41a60caf27224900a9a0cccbd973ad25eb61bf1215d8a3617ab3d1502a"
+    },
+    {
+      "path": "final-source/package.json.txt",
+      "bytes": 3485,
+      "sha256": "2f61dfc2504ea12ffec7a77177969592ba6a2f1a0ed3eafedf40a52639aacd82"
+    },
+    {
+      "path": "final-source/scripts__extensions__coexistence-native.html.txt",
+      "bytes": 265,
+      "sha256": "82643f494e47cefddb96b63aa45605de10e6ef97a38fc0910eee767a3901274c"
+    },
+    {
+      "path": "final-source/scripts__extensions__generate-native-coexistence-fixtures.py.txt",
+      "bytes": 4645,
+      "sha256": "e30ec73da8fe88d6254b68c390b4df498c91cdbf8eb93117a37f8d7c8d17434b"
+    },
+    {
+      "path": "final-source/scripts__extensions__native-coexistence-evaluate.mjs.txt",
+      "bytes": 6075,
+      "sha256": "4d3fe2c657cfe851486ae8f1f4970c443f2d21c07ea02a495de01f86ba217a64"
+    },
+    {
+      "path": "final-source/scripts__extensions__theme-native-coexistence.mjs.txt",
+      "bytes": 10079,
+      "sha256": "bc6f37a0d1e4d90a21cdc129f9a2b443e22d77a948f21c1fde137ff8f33d15e7"
+    },
+    {
+      "path": "final-source/src__dev__NativeCoexistenceBootstrap.ts.txt",
+      "bytes": 24783,
+      "sha256": "79c1bd881f1fc0ddf9673283d6ac93093ca6eb716f9bdc529022ff1015341892"
+    },
+    {
+      "path": "final-source/src__dev__nativeCoexistenceProbe.ts.txt",
+      "bytes": 13003,
+      "sha256": "46d8c8a6f15a34055b921d887efd629cbd2aacce8ecb31e35fb6a6d2aeb4ae85"
+    },
+    {
+      "path": "final-source/src__dev__nativeObservedCore.ts.txt",
+      "bytes": 1178,
+      "sha256": "f5f848a1d3b9dd149ab9944b7c575393076d5dbbfd315a4bbd0b08347c799c18"
+    },
+    {
+      "path": "final-source/src__extensions__adapters__AdditiveEffect.tsx.txt",
+      "bytes": 4585,
+      "sha256": "fe794fb280c23ad2e76ed3c8ac5a096314127e5308d9b0b0638f70d693d8b13f"
+    },
+    {
+      "path": "final-source/tests__extensions__nativeCoexistence.test.ts.txt",
+      "bytes": 5100,
+      "sha256": "e7381fe4e90c908f097c4ceff964b4b3a15e5fdb55541862627bd2a6a87294e7"
+    },
+    {
+      "path": "final-source-sha256.json",
+      "bytes": 1135,
+      "sha256": "14883b2e7fe5af4a27dba53924686da51b565e8681faab1b512f5e622b693ac5"
+    },
+    {
+      "path": "fixture-compose.swift.txt",
+      "bytes": 995,
+      "sha256": "746f883f8102715311f49c8a9adeb40feeb3d3e74d017bcdfe8e4b82a85451f3"
+    },
+    {
+      "path": "fixture-inventory.json.txt",
+      "bytes": 3835,
+      "sha256": "86e8616c9a6816532d6d61b589f366251a18c85f3932285de2edcd045b35b48f"
+    },
+    {
+      "path": "fixture-video-composition.txt",
+      "bytes": 4586,
+      "sha256": "404a55e3d4124dc51315c9622d76fa45241ab5e138e8a37e5388c0ed57a21628"
+    },
+    {
+      "path": "frontend-final.txt",
+      "bytes": 67821,
+      "sha256": "9ab2e716afb56401c4ed6fdfd177dad3bd7d6e89da33935ef1f018774c7275db"
+    },
+    {
+      "path": "native-ui-tunnel.json",
+      "bytes": 922,
+      "sha256": "83d732cd450aa4adbf36b172bfc57c26c88f6de3a7c47afea0c7a036d7294caa"
+    },
+    {
+      "path": "native-ui-tunnel.png",
+      "bytes": 631921,
+      "sha256": "2e91a0776f139337b1150e140ae842e5a7dce1553f19067846ad1c80bffdf710"
+    },
+    {
+      "path": "ordinary-build.txt",
+      "bytes": 2573,
+      "sha256": "df78e6bf672f50cc1fcb1f9ba53ceb865951e1a3802b67978f7bce9fba17355f"
+    },
+    {
+      "path": "ordinary-release/codesign.txt",
+      "bytes": 203,
+      "sha256": "e58a05433ad1e87420d983dce47b36dd25eaf9ed2860ce0496741e47c91bad9b"
+    },
+    {
+      "path": "ordinary-release/dist-absence.json",
+      "bytes": 1307,
+      "sha256": "ca2d0696deeda4c34b2ca2e86ebaf9e602a2ec9f730c1a679ec50443d699da3c"
+    },
+    {
+      "path": "ordinary-release/manifest.json",
+      "bytes": 471,
+      "sha256": "e3a1b934e02e4a8bc040b12554aece4261d7431b5d3b2b4cbb54083fe19574b0"
+    },
+    {
+      "path": "ordinary-release/native-build.txt",
+      "bytes": 3356,
+      "sha256": "5abdaa8cd33b841b962361d32eeb83004d720e7a6061b855d7fa14736b9d0bba"
+    },
+    {
+      "path": "ordinary-release/tauri.release.conf.json",
+      "bytes": 715,
+      "sha256": "fabf9d287473f9a6373de539dd97b61e6f84926434606624ed99a29ff3de5e6f"
+    },
+    {
+      "path": "platform-matrix.json",
+      "bytes": 4626,
+      "sha256": "7bbc280d2f1e833cb44f4b1ffd058b330f9ff5a53a4fde4827bffa685480980b"
+    },
+    {
+      "path": "prior-platform-matrix.json.txt",
+      "bytes": 14158,
+      "sha256": "1765c0fc9bc2dc4753daf8c3509de480406fe3bbe525e7894b259bb0d84b6b12"
+    },
+    {
+      "path": "prior-validation-summary.json.txt",
+      "bytes": 18520,
+      "sha256": "9ca47ed8d8d10452564c85ab8b3286fa1b0e4c155f1f7278713e94c4e9ef7e74"
+    },
+    {
+      "path": "source-comparison.json",
+      "bytes": 3099,
+      "sha256": "50eab3af31d8b9e8ef83fe425e16055140cae140c051a7815af4920e3693876f"
+    },
+    {
+      "path": "summary.json",
+      "bytes": 1655,
+      "sha256": "2083b694131db2b60f48436e64f052d26b19da3d3026f2d9d0d26e593f72c1e7"
+    },
+    {
+      "path": "typecheck-final.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "scope": "format2 developer preview, not complete App or native platform",
+  "results": [
+    {
+      "name": "independent-toggles-preserve-host-backdrop"
+    }
+  ],
+  "pageErrors": [],
+  "status": "failed",
+  "error": "TimeoutError: page.waitForResponse: Timeout 5000ms exceeded while waiting for event \"response\""
+}

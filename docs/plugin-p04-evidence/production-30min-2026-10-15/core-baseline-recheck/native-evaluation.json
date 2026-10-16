@@ -1,0 +1,9 @@
+{
+  "functional": "passed",
+  "managedResources": "not run",
+  "renderComparison": "not run",
+  "hostRssTrend": {
+    "status": "not run"
+  },
+  "scope": "Short core baseline, not a numerical performance acceptance run"
+}

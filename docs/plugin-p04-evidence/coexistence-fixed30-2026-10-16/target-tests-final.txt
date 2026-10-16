@@ -1,0 +1,16 @@
+✔ native coexistence verdict requires all backgrounds and lifecycle operations (34.852708ms)
+✔ resource acceptance rejects missing selections, retained resources and mixed host PIDs (13.59925ms)
+✔ frozen RSS gates still reject growth and do not imply WebContent or release acceptance (3.362875ms)
+✔ a stale quiet-round label after soak activation cannot supply RSS evidence (3.961208ms)
+✔ native soak rejects shortened durations, missed rotations or interrupted media (1.448625ms)
+✔ soak resource and production failures cannot be hidden by RSS drops (0.328542ms)
+✔ Scene teardown removes its own diagnostic closures, leaving unrelated hooks intact (1.00475ms)
+✔ late old Scene cleanup cannot erase new Scene callbacks (0.105291ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 128.668625

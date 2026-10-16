@@ -1,0 +1,12 @@
+{
+  "module": "main-BC9r7jLD.js",
+  "sha256": "23b9c26e12b9b0ecb3888686293285bc94ca5f8d7f0fbd272bd336bcc452d736",
+  "constructor": "Xe",
+  "import": {
+    "module": "./sceneRenderExecutor-DbPV6dXJ.js",
+    "exportName": "n"
+  },
+  "definitionClass": "Kr",
+  "definitionSha256": "bbdc509f3be4ff48aee0aa202a1a9e6e491ac8541eccbe38591714620614e5d6",
+  "scope": "Actual production earth renderer constructor import/export resolves to same Kr checked in the controlled heaps"
+}

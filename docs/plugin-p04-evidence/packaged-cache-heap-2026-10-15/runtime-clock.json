@@ -1,0 +1,13 @@
+{
+  "observedVia": "real Inspector console; detached-window keyboard input attempts produced no evaluation, final docked paste succeeded",
+  "wall": 1792073972254,
+  "timeOrigin": 1792072060569,
+  "now": 1911684,
+  "width": 1280,
+  "height": 320,
+  "visibility": "visible",
+  "measureRecords": 0,
+  "audiosInDOM": 0,
+  "audioScope": "player audio is not attached to DOM; UI and heap establish playback and one HTMLMediaElement",
+  "queryScope": "docked read-only query; measurements/loading/snapshots use detached Inspector, original full product1280x820 restored"
+}

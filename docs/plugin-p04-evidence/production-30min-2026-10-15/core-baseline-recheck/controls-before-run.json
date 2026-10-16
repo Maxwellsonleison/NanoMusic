@@ -1,0 +1,6 @@
+{
+  "protocol": "matched-random-input-v1",
+  "randomSeed": 123456789,
+  "reason": "Reset random geometry/particle input before each legacy/host timing trial; numerical thresholds remain acceptance-policy.v1.json unchanged.",
+  "preserveEarlierRuns": "Unseeded first pass and unseeded failed repeat remain evidence; this controlled follow-up does not overwrite them."
+}

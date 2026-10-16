@@ -1,0 +1,25 @@
+{
+  "scope": "Counts, sizes and type tree only; no allocation identity or stack correlation",
+  "runs": {
+    "native-30min": {
+      "blocks": 4,
+      "bytes": 1664,
+      "toolExitCode": 1,
+      "typeTree": "4 (1.62K) ROOT LEAK: <NSMutableDictionary [address]> [32]\n       3 (1.59K) <NSMutableDictionary (Storage) [address]> [1280]\n          1 (224 bytes) <CFString [address]> [224]\n          1 (128 bytes) <CFString [address]> [128]"
+    },
+    "core-baseline-initial": {
+      "blocks": 4,
+      "bytes": 1664,
+      "toolExitCode": 1,
+      "typeTree": "4 (1.62K) ROOT LEAK: <NSMutableDictionary [address]> [32]\n       3 (1.59K) <NSMutableDictionary (Storage) [address]> [1280]\n          1 (224 bytes) <CFString [address]> [224]\n          1 (128 bytes) <CFString [address]> [128]"
+    },
+    "core-baseline-recheck": {
+      "blocks": 4,
+      "bytes": 1664,
+      "toolExitCode": 1,
+      "typeTree": "4 (1.62K) ROOT LEAK: <NSMutableDictionary [address]> [32]\n       3 (1.59K) <NSMutableDictionary (Storage) [address]> [1280]\n          1 (224 bytes) <CFString [address]> [224]\n          1 (128 bytes) <CFString [address]> [128]"
+    }
+  },
+  "ownerAttribution": "pending",
+  "sameCountSizeAndTypeTree": true
+}

@@ -1,0 +1,9 @@
+{
+  "passed": true,
+  "validInvokeKeyInjected": true,
+  "blockedNativeMessages": 4,
+  "nativeLocalThemeTrial": true,
+  "readOwnResource": true,
+  "crossResourceDenied": true,
+  "legacyCallbacks": true
+}

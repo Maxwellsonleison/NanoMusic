@@ -1,0 +1,57 @@
+owned-video-composed
+/tmp/nanomusic-native-coexistence-fixtures-20261016/compose.swift:6:21: warning: 'tracks(withMediaType:)' was deprecated in macOS 13.0: Use loadTracks(withMediaType:) instead [#DeprecatedDeclaration]
+ 4 | let composition=AVMutableComposition()
+ 5 | let track=composition.addMutableTrack(withMediaType:.video,preferredTrackID:kCMPersistentTrackID_Invalid)!
+ 6 | let original=source.tracks(withMediaType:.video)[0]
+   |                     `- warning: 'tracks(withMediaType:)' was deprecated in macOS 13.0: Use loadTracks(withMediaType:) instead [#DeprecatedDeclaration]
+ 7 | let end=CMTime(seconds:120,preferredTimescale:600)
+ 8 | var cursor=CMTime.zero
+
+/tmp/nanomusic-native-coexistence-fixtures-20261016/compose.swift:10:34: warning: 'duration' was deprecated in macOS 13.0: Use load(.duration) instead [#DeprecatedDeclaration]
+ 8 | var cursor=CMTime.zero
+ 9 | while cursor<end {
+10 |  let length=CMTimeMinimum(source.duration,end-cursor)
+   |                                  `- warning: 'duration' was deprecated in macOS 13.0: Use load(.duration) instead [#DeprecatedDeclaration]
+11 |  try track.insertTimeRange(CMTimeRange(start:.zero,duration:length),of:original,at:cursor)
+12 |  cursor=cursor+length
+
+/tmp/nanomusic-native-coexistence-fixtures-20261016/compose.swift:14:35: warning: 'preferredTransform' was deprecated in macOS 13.0: Use load(.preferredTransform) instead [#DeprecatedDeclaration]
+12 |  cursor=cursor+length
+13 | }
+14 | track.preferredTransform=original.preferredTransform
+   |                                   `- warning: 'preferredTransform' was deprecated in macOS 13.0: Use load(.preferredTransform) instead [#DeprecatedDeclaration]
+15 | let exporter=AVAssetExportSession(asset:composition,presetName:AVAssetExportPresetPassthrough)!
+16 | exporter.outputURL=URL(fileURLWithPath:CommandLine.arguments[2])
+
+/tmp/nanomusic-native-coexistence-fixtures-20261016/compose.swift:16:10: warning: 'outputURL' was deprecated in macOS 27.0: Use export(to:as:) async throws instead [#DeprecatedDeclaration]
+14 | track.preferredTransform=original.preferredTransform
+15 | let exporter=AVAssetExportSession(asset:composition,presetName:AVAssetExportPresetPassthrough)!
+16 | exporter.outputURL=URL(fileURLWithPath:CommandLine.arguments[2])
+   |          `- warning: 'outputURL' was deprecated in macOS 27.0: Use export(to:as:) async throws instead [#DeprecatedDeclaration]
+17 | exporter.outputFileType = .mp4
+18 | exporter.exportAsynchronously { if exporter.status == .completed {print("owned-video-composed");exit(0)};fputs(String(describing:exporter.error),stderr);exit(1) }
+
+/tmp/nanomusic-native-coexistence-fixtures-20261016/compose.swift:17:10: warning: 'outputFileType' was deprecated in macOS 27.0: Use export(to:as:) async throws instead [#DeprecatedDeclaration]
+15 | let exporter=AVAssetExportSession(asset:composition,presetName:AVAssetExportPresetPassthrough)!
+16 | exporter.outputURL=URL(fileURLWithPath:CommandLine.arguments[2])
+17 | exporter.outputFileType = .mp4
+   |          `- warning: 'outputFileType' was deprecated in macOS 27.0: Use export(to:as:) async throws instead [#DeprecatedDeclaration]
+18 | exporter.exportAsynchronously { if exporter.status == .completed {print("owned-video-composed");exit(0)};fputs(String(describing:exporter.error),stderr);exit(1) }
+19 | dispatchMain()
+
+/tmp/nanomusic-native-coexistence-fixtures-20261016/compose.swift:18:10: warning: 'exportAsynchronously(completionHandler:)' was deprecated in macOS 15.0 [#DeprecatedDeclaration]
+16 | exporter.outputURL=URL(fileURLWithPath:CommandLine.arguments[2])
+17 | exporter.outputFileType = .mp4
+18 | exporter.exportAsynchronously { if exporter.status == .completed {print("owned-video-composed");exit(0)};fputs(String(describing:exporter.error),stderr);exit(1) }
+   |          `- warning: 'exportAsynchronously(completionHandler:)' was deprecated in macOS 15.0 [#DeprecatedDeclaration]
+19 | dispatchMain()
+20 | 
+
+/tmp/nanomusic-native-coexistence-fixtures-20261016/compose.swift:18:45: warning: 'status' was deprecated in macOS 15.0: Use states(updateInterval:) instead [#DeprecatedDeclaration]
+16 | exporter.outputURL=URL(fileURLWithPath:CommandLine.arguments[2])
+17 | exporter.outputFileType = .mp4
+18 | exporter.exportAsynchronously { if exporter.status == .completed {print("owned-video-composed");exit(0)};fputs(String(describing:exporter.error),stderr);exit(1) }
+   |                                             `- warning: 'status' was deprecated in macOS 15.0: Use states(updateInterval:) instead [#DeprecatedDeclaration]
+19 | dispatchMain()
+20 | 
+

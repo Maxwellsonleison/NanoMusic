@@ -1,0 +1,13 @@
+{
+  "at": 1792072133.718598,
+  "runtime": "complete normal product .app and separate Inspector product .app",
+  "normalHostPid": 70503,
+  "load": "8 unique owned PNG2048x2048 RGBA; one image per visual, 16MiB nominal decoded per image; repeat same resources and cycle unique resources",
+  "scope": "diagnostic bounded cache/live heap study; not frozen full performance gate or30min retest",
+  "normalActions": "real management UI import/authorize/approve/select/return core; do not enable Inspector/GC/cache pressure",
+  "diagnosticActions": "Inspector Memory and JS Allocations snapshots; snapshot GC effects and overhead recorded separately",
+  "thresholdsChanged": false,
+  "normalNumericPassGate": "none added",
+  "windows": "pending",
+  "p5Started": false
+}

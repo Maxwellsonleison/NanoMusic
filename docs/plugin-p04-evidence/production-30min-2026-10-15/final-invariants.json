@@ -1,0 +1,35 @@
+{
+  "at": "2026-10-15T12:22:04.120313+00:00",
+  "policySha256": "d459e8d2777bb6198ca4513682f6b6009c1bf00b490bc45b2574e2e1bf99c832",
+  "productSources": {
+    "src/extensions/runtime/themeSession.ts": {
+      "sha256": "3ffc365579bd2083d424bb2dabda79c4eb5b0e3ed9be6186704bf8257f29f554",
+      "sameAsPrevious": true
+    },
+    "src/extensions/adapters/DeclarativeTheme.tsx": {
+      "sha256": "c99897bb61df5ddccf82c08d6513d1ccf8cfc0b3d327fb13dd68bc5475403260",
+      "sameAsPrevious": true
+    },
+    "src/lib/macVisualPolicy.ts": {
+      "sha256": "4ef8c365fbf772a9586718e044632172ee75b3339176f8eddb716e9dca62320c",
+      "sameAsPrevious": true
+    },
+    "src/themes/MatrixEarthTheme.tsx": {
+      "sha256": "2966ea09ec45f87f1e5a1a65ed332a0511befaeb4082546358bae2fad6072c17",
+      "sameAsPrevious": true
+    }
+  },
+  "productDistDiagnosticMarkers": {
+    "ThemeProductionAcceptanceBootstrap": [],
+    "themeProductionBaseline": [],
+    "production-renderer-30min-v1": [],
+    "production-core-native-leaks-baseline-v1": [],
+    "production-recovery-start": [],
+    "VITE_THEME_P4_PRODUCTION": []
+  },
+  "baselineRecheckScopedChecks": 10,
+  "baselineRecheckErrors": [],
+  "baselinePerformanceGates": "not run",
+  "mainOriginalSourceManifest": "native-30min/source-manifest.json",
+  "note": "Main renderer was a frozen static build. Subsequent baseline-only fixture edits did not hot-reload into it."
+}

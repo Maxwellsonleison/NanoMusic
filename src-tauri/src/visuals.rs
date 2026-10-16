@@ -822,7 +822,7 @@ pub fn remove_scene_asset_root(
     list_scene_asset_roots(app)
 }
 
-fn safe_relative_path(value: &str) -> Option<PathBuf> {
+pub(crate) fn safe_relative_path(value: &str) -> Option<PathBuf> {
     let path = Path::new(value);
     if path.is_absolute() {
         return None;
@@ -1041,7 +1041,7 @@ fn scan_root(root: &Path, allowed_kinds: &HashSet<String>) -> Vec<ScannedVisual>
         .collect()
 }
 
-fn web_url(id: &str, entry_file: &str) -> String {
+pub(crate) fn web_url(id: &str, entry_file: &str) -> String {
     let encoded = entry_file
         .split('/')
         .map(encode_uri_segment)
@@ -3688,7 +3688,7 @@ pub async fn prepare_scene_wallpaper(
         .map_err(|error| format!("场景资源准备任务失败：{error}"))?
 }
 
-const BRIDGE_SCRIPT: &str = r#"<script>(()=>{const listeners={};window.wallpaperRegisterAudioListener=fn=>listeners.audio=fn;window.wallpaperRegisterMediaStatusListener=fn=>listeners.mediaStatus=fn;window.wallpaperRegisterMediaPropertiesListener=fn=>listeners.mediaProperties=fn;window.wallpaperRegisterMediaPlaybackListener=fn=>listeners.mediaPlayback=fn;window.wallpaperRegisterMediaTimelineListener=fn=>listeners.mediaTimeline=fn;window.wallpaperRegisterMediaThumbnailListener=fn=>listeners.mediaThumbnail=fn;window.addEventListener('message',event=>{const data=event.data;if(!data||data.__nanoVisual!==true)return;try{if(data.type==='audio'&&listeners.audio)listeners.audio(data.value);else if(data.type==='media'){listeners.mediaStatus?.({enabled:true});listeners.mediaProperties?.(data.properties);listeners.mediaPlayback?.({state:data.playing?1:2});listeners.mediaTimeline?.(data.timeline);if(data.thumbnail)listeners.mediaThumbnail?.(data.thumbnail);}}catch(error){console.error('[NanoMusic wallpaper bridge]',error);}});window.parent.postMessage({__nanoVisualReady:true},'*');})();</script>"#;
+const BRIDGE_SCRIPT: &str = include_str!("../../src/extensions/runtime/legacyWebBridge.js");
 
 fn mime_type(path: &Path) -> &'static str {
     match path
@@ -3734,34 +3734,17 @@ pub fn serve_visual_resource(
     request: http::Request<Vec<u8>>,
 ) -> http::Response<Vec<u8>> {
     let path = request.uri().path().trim_start_matches('/');
-    let mut parts = path.splitn(2, '/');
-    let Some(id) = parts.next().filter(|value| !value.is_empty()) else {
-        return protocol_error(http::StatusCode::BAD_REQUEST, "missing visual id");
+    let mut parts = path.splitn(3, '/');
+    let token = parts.next().unwrap_or("");
+    let id = parts.next().unwrap_or("");
+    let project = match crate::web_visual::resolve(token, id) {
+        Ok(root) => root,
+        Err(_) => return protocol_error(http::StatusCode::FORBIDDEN, "invalid or expired visual session"),
     };
-    let Some(relative_value) = parts
-        .next()
-        .and_then(decode_uri_path)
-        .as_deref()
-        .and_then(safe_relative_path)
-    else {
+    let Some(relative_value) = parts.next().and_then(decode_uri_path).as_deref().and_then(safe_relative_path) else {
         return protocol_error(http::StatusCode::BAD_REQUEST, "invalid resource path");
     };
-    let connection = match database(app) {
-        Ok(value) => value,
-        Err(error) => return protocol_error(http::StatusCode::INTERNAL_SERVER_ERROR, &error),
-    };
-    let project_directory: String = match connection.query_row(
-        "SELECT project_directory FROM visual_resources WHERE id=?1 AND kind='web'",
-        params![id],
-        |row| row.get(0),
-    ) {
-        Ok(value) => value,
-        Err(_) => return protocol_error(http::StatusCode::NOT_FOUND, "visual resource not found"),
-    };
-    let project = match fs::canonicalize(project_directory) {
-        Ok(value) => value,
-        Err(_) => return protocol_error(http::StatusCode::NOT_FOUND, "visual directory missing"),
-    };
+    let _ = app;
     let file = match project.join(relative_value).canonicalize() {
         Ok(value) => value,
         Err(_) => return protocol_error(http::StatusCode::NOT_FOUND, "file not found"),
@@ -3776,18 +3759,23 @@ pub fn serve_visual_resource(
     let mime = mime_type(&file);
     if mime.starts_with("text/html") {
         if let Ok(mut html) = String::from_utf8(body.clone()) {
+            let bridge = format!("<script>{}</script>", BRIDGE_SCRIPT.replace("__NANO_VISUAL_NONCE__", &format!("\"{token}\"")));
             if let Some(index) = html.to_ascii_lowercase().find("<head>") {
-                html.insert_str(index + 6, BRIDGE_SCRIPT);
+                html.insert_str(index + 6, &bridge);
             } else {
-                html.insert_str(0, BRIDGE_SCRIPT);
+                html.insert_str(0, &bridge);
             }
             body = html.into_bytes();
         }
     }
+    let prefix = if cfg!(any(target_os="windows", target_os="android")) { format!("http://nanovisual.localhost/{token}/{id}/") } else { format!("nanovisual://localhost/{token}/{id}/") };
+    let csp = format!("default-src 'none'; script-src {prefix} 'unsafe-inline' blob:; style-src {prefix} 'unsafe-inline'; img-src {prefix} data: blob:; media-src {prefix} data: blob:; font-src {prefix} data:; connect-src {prefix}; worker-src {prefix} blob:; object-src 'none'; frame-src 'none'; base-uri {prefix}; form-action 'none'");
     http::Response::builder().status(http::StatusCode::OK)
         .header(http::header::CONTENT_TYPE, mime)
         .header(http::header::ACCESS_CONTROL_ALLOW_ORIGIN, "*")
-        .header("Content-Security-Policy", "default-src 'self' data: blob:; script-src 'self' 'unsafe-inline' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; frame-src 'none'")
+        .header("Cache-Control", "no-store")
+        .header("X-Content-Type-Options", "nosniff")
+        .header("Content-Security-Policy", csp)
         .body(body).unwrap()
 }
 

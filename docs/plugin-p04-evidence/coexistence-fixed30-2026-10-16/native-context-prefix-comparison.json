@@ -1,0 +1,79 @@
+{
+  "preFix": [
+    {
+      "label": "active-60000",
+      "reported": true,
+      "count": 1,
+      "mallocBytes": 1152
+    },
+    {
+      "label": "active-900000",
+      "reported": true,
+      "count": 2,
+      "mallocBytes": 2304
+    },
+    {
+      "label": "active-1740000",
+      "reported": true,
+      "count": 2,
+      "mallocBytes": 2304
+    },
+    {
+      "label": "recovery-1000",
+      "reported": true,
+      "count": 2,
+      "mallocBytes": 2304
+    },
+    {
+      "label": "recovery-60000",
+      "reported": true,
+      "count": 2,
+      "mallocBytes": 2304
+    },
+    {
+      "label": "recovery-170000",
+      "reported": true,
+      "count": 2,
+      "mallocBytes": 2304
+    }
+  ],
+  "postFix": [
+    {
+      "label": "active-60000",
+      "reported": false,
+      "count": 0,
+      "mallocBytes": 0
+    },
+    {
+      "label": "active-900000",
+      "reported": true,
+      "count": 1,
+      "mallocBytes": 1152
+    },
+    {
+      "label": "active-1740000",
+      "reported": true,
+      "count": 1,
+      "mallocBytes": 1152
+    },
+    {
+      "label": "recovery-1000",
+      "reported": true,
+      "count": 1,
+      "mallocBytes": 1152
+    },
+    {
+      "label": "recovery-60000",
+      "reported": true,
+      "count": 1,
+      "mallocBytes": 1152
+    },
+    {
+      "label": "recovery-170000",
+      "reported": true,
+      "count": 1,
+      "mallocBytes": 1152
+    }
+  ],
+  "scope": "Exact native class in complete heap-s summaries, not GL payload or all allocation ownership. Absence means not reported by this summary. Pre-fix and fixed runs are separate processes; no cross-run native address identity. Only built-in earth creates a WebGL renderer in the planned natural window; remaining owner still needs independent role-free control."
+}

@@ -1,0 +1,78 @@
+{
+  "browser": "151.0.7922.34",
+  "results": [
+    {
+      "name": "skin-minimal",
+      "passed": true,
+      "colors": {
+        "base": "rgb(16, 16, 24)",
+        "accent": "#B9A0FF",
+        "fontScale": "1"
+      },
+      "contrastRejected": true,
+      "disposed": {
+        "pending": 0,
+        "assetBytes": 0,
+        "objectUrls": 0,
+        "disposed": true,
+        "suspended": false
+      }
+    },
+    {
+      "name": "video-spectrum",
+      "passed": true,
+      "video": {
+        "muted": true,
+        "volume": 0,
+        "playing": true,
+        "time": 0.20195
+      },
+      "pauseStable": true,
+      "suspendStoppedFrames": true,
+      "reducedPoster": true,
+      "decodeFailurePoster": true,
+      "arbitraryOperationDenied": 400,
+      "disposed": {
+        "pending": 0,
+        "assetBytes": 0,
+        "objectUrls": 0,
+        "disposed": true,
+        "suspended": false
+      }
+    },
+    {
+      "name": "integrated-lyrics",
+      "passed": true,
+      "switches": 100,
+      "statistics": {
+        "pending": 0,
+        "assetBytes": 21296,
+        "objectUrls": 1,
+        "disposed": false,
+        "suspended": false
+      },
+      "integratedOwner": true,
+      "disposed": {
+        "pending": 0,
+        "assetBytes": 0,
+        "objectUrls": 0,
+        "disposed": true,
+        "suspended": false
+      }
+    },
+    {
+      "name": "permissions-denied",
+      "passed": true,
+      "deniedMedia": true,
+      "hostLyrics": true,
+      "audioZero": true,
+      "disposed": {
+        "pending": 0,
+        "assetBytes": 0,
+        "objectUrls": 0,
+        "disposed": true,
+        "suspended": false
+      }
+    }
+  ]
+}

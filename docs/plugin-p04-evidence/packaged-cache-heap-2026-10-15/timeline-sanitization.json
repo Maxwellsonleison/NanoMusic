@@ -1,0 +1,14 @@
+{
+  "at": 1792073870089.887,
+  "originalPrivateBytes": 101514866,
+  "originalPrivateSha256": "ef3b87133895f6ecd54484befaef2c9a5f5238ba071252a31f763171809005d1",
+  "sanitizedBytes": 101297983,
+  "compressedBytes": 19823384,
+  "redacted": {
+    "sensitiveHeaderValues": 544,
+    "IPCPostData": 433
+  },
+  "verifiedOriginalSensitiveValuesAbsent": true,
+  "heapSnapshotsChanged": false,
+  "scope": "all24 snapshots and all timeline events retained, only network auth/session values and IPC bodies removed"
+}

@@ -1,0 +1,15 @@
+Physical footprint:         110.0M
+Physical footprint (peak):  463.2M
+----
+ReadOnly portion of Libraries: Total=2.3G resident=528.8M(23%) swapped_out_or_unallocated=1.8G(77%)
+Writable regions: Total=69.3G written=535.0M(1%) resident=543.7M(1%) swapped_out=0K(0%) unallocated=68.8G(99%)
+REGION TYPE                        SIZE     SIZE     SIZE     SIZE     SIZE     SIZE     SIZE    COUNT (non-coalesced) 
+===========                     ======= ========    =====  ======= ========   ======    =====  ======= 
+CG Raster Data                     480K      64K      64K       0K       0K       0K       0K        6 
+===========                     ======= ========    =====  ======= ========   ======    =====  ======= 
+TOTAL                            457.3G     1.2G   127.0M       0K       0K    9536K       0K     4056 
+TOTAL, minus reserved VM space   389.7G     1.2G   127.0M       0K       0K    9536K       0K     4056 
+MALLOC ZONE                                      SIZE       SIZE       SIZE       SIZE      COUNT  ALLOCATED  FRAG SIZE  % FRAG   COUNT
+===========                                   =======  =========  =========  =========  =========  =========  =========  ======  ======
+===========                                   =======  =========  =========  =========  =========  =========  =========  ======  ======
+TOTAL                                            1.3G     129.6M      82.1M         0K     212922      67.6M      14.5M     18%     444

@@ -1,0 +1,51 @@
+ts
+✔ visual resource filters reject unknown values and preserve canonical order (0.13925ms)
+ℹ tests 709
+ℹ suites 0
+ℹ pass 709
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1540.976167
+
+rust
+test visuals::tests::scans_supported_web_and_video_projects ... ok
+test scene_tex::tests::detects_a_padded_transparent_particle_grid_without_filename_hints ... ok
+test macos_video_stream::tests::actual_http_stream_preserves_large_ranges_suffix_head_and_missing_files ... ok
+test scene_tex::tests::detects_a_regular_low_density_particle_grid_without_filename_hints ... ok
+test macos_video::tests::cancellation_terminates_and_reaps_the_converter_process ... ok
+test extensions::tests::zip_count_text_and_expansion_limits ... ok
+
+test result: ok. 100 passed; 0 failed; 5 ignored; 0 measured; 0 filtered out; finished in 0.65s
+
+
+contracts
+
+> nanomusic@0.1.0 theme:contracts:check
+> node scripts/extensions/generate-contracts.mjs --check
+
+Theme schemas and generated types are current.
+
+faults
+PASS 22 frozen compatibility and fault/authority cases
+
+transactions
+PASS crash at staged
+PASS crash at install-files
+PASS crash at migration-copy
+PASS crash at candidate-saved
+PASS crash at trial-open
+PASS crash at before-version-commit
+PASS crash at after-version-commit
+PASS crash at cleanup
+
+security-final
+WKWebView own assets and callbacks passed; cross-resource and four authenticated raw IPC attempts rejected.
+
+playback
+before: upload, play, four switches, seek, pause, paused switch, queue and legacy persistence passed
+after: upload, play, four switches, seek, pause, paused switch, queue and legacy persistence passed
+
+manager
+{"passed":9,"output":"/tmp/nanomusic-p4/manager"}

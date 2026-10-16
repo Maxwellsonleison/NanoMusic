@@ -1,0 +1,12 @@
+{
+  "source": "HAR record archiveStartTime epoch seconds, not performance.timeOrigin",
+  "medianEpochMs": 1792072063876.8445,
+  "minimumEpochMs": 1792072063876.474,
+  "maximumEpochMs": 1792072063877.1365,
+  "samples": 578,
+  "performanceTimeOriginEpochMs": 1792072060569,
+  "differenceMs": 3307.844482421875,
+  "firstCoreReturnEpochMs": 1792073057203,
+  "firstCoreReturnInspectorSeconds": 993.3261555175782,
+  "postCoreStableSnapshots": "19 through24;18 is a transition and excluded from post-core comparisons"
+}

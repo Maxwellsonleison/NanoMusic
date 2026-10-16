@@ -1,0 +1,66 @@
+--- before/src/dev/NativeCoexistenceBootstrap.ts
++++ after/src/dev/NativeCoexistenceBootstrap.ts
+@@ -556,6 +556,8 @@
+ };
+ async function runNativeSoak(external: ExternalVisualResource[]) {
+   const plan = config.soakPlan!;
++  // End the last quiet resource round before any soak setup or activation.
++  await stage("soak-preparing");
+   let base = await takeBaseline("soak-wave"),
+     background = "wave",
+     roles = plan.roles[0];
+--- before/scripts/extensions/native-coexistence-evaluate.mjs
++++ after/scripts/extensions/native-coexistence-evaluate.mjs
+@@ -159,6 +159,15 @@
+       (_, i) => "resource-round-" + (i + 1),
+     ),
+   ];
++  // Older long runs left the final quiet tag in place while enabling roles.
++  // Use the independently recorded soak boundary as an additional upper bound;
++  // an invalid claimed boundary cannot supply attributable quiet evidence.
++  const resourceWindowEnd =
++    data.soak == null
++      ? Infinity
++      : Number.isFinite(data.soak.startedAt) && data.soak.startedAt > 0
++        ? data.soak.startedAt
++        : NaN;
+   const points = phases.map((phase) => {
+     const matches = (samples ?? []).filter(
+       (s) =>
+@@ -170,6 +179,7 @@
+         s.phaseStable === true &&
+         Number.isFinite(s.phaseAt) &&
+         s.at >= s.phaseAt &&
++        s.at < resourceWindowEnd &&
+         s.phaseAfterAt === s.phaseAt,
+     );
+     return matches.at(-1);
+--- before/tests/extensions/nativeCoexistence.test.ts
++++ after/tests/extensions/nativeCoexistence.test.ts
+@@ -174,3 +174,26 @@
+     "pending",
+   );
+ });
++test("a stale quiet-round label after soak activation cannot supply RSS evidence", () => {
++  const data = { ...fixture(), soak: { startedAt: 1005 } };
++  // A genuinely over-budget quiet sample must not be replaced by a later,
++  // lower sample carrying the same label while roles are being enabled.
++  const quiet = samples(10);
++  const stale = { ...quiet[4], at: 1005, rssKiB: 1024 };
++  const result = evaluateNativeCoexistence(data, [...quiet, stale], policy);
++  assert.equal(result.hostRss.status, "failed");
++  assert.equal(result.hostRss.samples[4].at, 1004);
++  assert.equal(
++    evaluateNativeCoexistence(data, [...quiet.slice(0, 4), stale], policy)
++      .hostRss.status,
++    "pending",
++  );
++  assert.equal(
++    evaluateNativeCoexistence(
++      { ...data, soak: { startedAt: NaN } },
++      quiet,
++      policy,
++    ).hostRss.status,
++    "pending",
++  );
++});

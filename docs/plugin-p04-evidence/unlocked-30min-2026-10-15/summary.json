@@ -1,0 +1,562 @@
+{
+  "date": "2026-10-15",
+  "scope": "unlocked macOS native WKWebView dev/debug; no release memory claim",
+  "thresholdsChanged": false,
+  "releaseAcceptance": "pending",
+  "longRun": {
+    "status": "passed",
+    "activeVideoVerified": true,
+    "elapsedMs": 1800308,
+    "wallElapsedMs": 1800315,
+    "rotationDelayMs": 540009,
+    "rotationFromStartMs": 540012,
+    "rotationDelaysMs": [
+      540009,
+      540004,
+      540010
+    ],
+    "rotationFromStartsMs": [
+      540012,
+      1080016,
+      1620026
+    ],
+    "expectedRotations": 3,
+    "realDuration": true,
+    "expiry": true,
+    "rotation": true,
+    "cleaned": true,
+    "hostRssTrend": {
+      "status": "passed",
+      "scope": "Rust/UI host during sustained package video; pre-recorded 5 checkpoints, 4 intervals, excludes renderer/GPU",
+      "growthMiB": -7.421875,
+      "slopeMiBPerRound": -1.45,
+      "samples": [
+        {
+          "label": "warm-core",
+          "pid": 56699,
+          "rssKiB": 217248,
+          "cpuTime": "0:02.79",
+          "distanceMs": 246
+        },
+        {
+          "label": "round-0",
+          "pid": 56699,
+          "rssKiB": 208912,
+          "cpuTime": "0:13.66",
+          "distanceMs": 205
+        },
+        {
+          "label": "round-1",
+          "pid": 56699,
+          "rssKiB": 209184,
+          "cpuTime": "0:26.18",
+          "distanceMs": 191
+        },
+        {
+          "label": "round-2",
+          "pid": 56699,
+          "rssKiB": 209264,
+          "cpuTime": "0:38.76",
+          "distanceMs": 177
+        },
+        {
+          "label": "round-3",
+          "pid": 56699,
+          "rssKiB": 209648,
+          "cpuTime": "1:02.58",
+          "distanceMs": 82
+        }
+      ]
+    }
+  },
+  "afterLongAcceptance": {
+    "functional": "passed",
+    "managedResources": "passed",
+    "protocolConformance": {
+      "status": "passed",
+      "requiredViewport": {
+        "width": 1280,
+        "height": 820,
+        "scaleFactor": 1
+      },
+      "actualViewport": {
+        "width": 1280,
+        "height": 820,
+        "devicePixelRatio": 2
+      }
+    },
+    "renderComparison": "passed",
+    "comparisons": [
+      {
+        "theme": "wave",
+        "legacy": {
+          "rounds": 3,
+          "minimumFrames": 150,
+          "callbackP95Ms": 1,
+          "frameGapP95Ms": 19
+        },
+        "host": {
+          "rounds": 3,
+          "minimumFrames": 150,
+          "callbackP95Ms": 1,
+          "frameGapP95Ms": 19
+        },
+        "callbackLimitMs": 1.5,
+        "frameGapLimitMs": 23,
+        "status": "passed"
+      },
+      {
+        "theme": "spatial",
+        "legacy": {
+          "rounds": 3,
+          "minimumFrames": 150,
+          "callbackP95Ms": 1,
+          "frameGapP95Ms": 18
+        },
+        "host": {
+          "rounds": 3,
+          "minimumFrames": 149,
+          "callbackP95Ms": 1,
+          "frameGapP95Ms": 18
+        },
+        "callbackLimitMs": 1.5,
+        "frameGapLimitMs": 22,
+        "status": "passed"
+      },
+      {
+        "theme": "earth",
+        "legacy": {
+          "rounds": 3,
+          "minimumFrames": 150,
+          "callbackP95Ms": 1,
+          "frameGapP95Ms": 18
+        },
+        "host": {
+          "rounds": 3,
+          "minimumFrames": 150,
+          "callbackP95Ms": 1,
+          "frameGapP95Ms": 18
+        },
+        "callbackLimitMs": 1.5,
+        "frameGapLimitMs": 22,
+        "status": "passed"
+      }
+    ],
+    "hostRssTrend": {
+      "status": "passed",
+      "scope": "Rust host process only; not renderer or GPU",
+      "growthMiB": 0.203125,
+      "slopeMiBPerRound": 0.0515625,
+      "samples": [
+        {
+          "label": "warm-core",
+          "pid": 56699,
+          "rssKiB": 209904,
+          "cpuTime": "1:02.69",
+          "distanceMs": 52
+        },
+        {
+          "label": "round-0",
+          "pid": 56699,
+          "rssKiB": 209968,
+          "cpuTime": "1:03.04",
+          "distanceMs": 113
+        },
+        {
+          "label": "round-1",
+          "pid": 56699,
+          "rssKiB": 210064,
+          "cpuTime": "1:03.43",
+          "distanceMs": 250
+        },
+        {
+          "label": "round-2",
+          "pid": 56699,
+          "rssKiB": 210080,
+          "cpuTime": "1:03.83",
+          "distanceMs": 93
+        },
+        {
+          "label": "round-3",
+          "pid": 56699,
+          "rssKiB": 210112,
+          "cpuTime": "1:04.17",
+          "distanceMs": 75
+        }
+      ]
+    },
+    "releaseAcceptance": "pending",
+    "pending": [
+      "Windows WebView2 native matrix",
+      "attributed renderer/GPU memory and long-duration trends",
+      "full P0 product CPU/RSS/GPU baseline comparison",
+      "full product UI/Scene corpus matrix"
+    ]
+  },
+  "attributedProcesses": {
+    "host": {
+      "status": "measured, diagnostic only",
+      "pid": 56699,
+      "coalitionId": 35763,
+      "growthMiB": -7.421875,
+      "slopeMiBPerCheckpoint": -1.4515625,
+      "averageCpuPercent": 3.4369062898202714,
+      "tails": [
+        {
+          "pid": 56699,
+          "rssKiB": 217248,
+          "cpuTime": "0:02.79",
+          "coalitionId": 35763,
+          "kind": "host",
+          "verifiedAt": 1792060972599,
+          "at": 1792060976741,
+          "ambiguous": false,
+          "distanceMs": 649,
+          "attributionVerified": true
+        },
+        {
+          "pid": 56699,
+          "rssKiB": 208800,
+          "cpuTime": "0:13.62",
+          "coalitionId": 35763,
+          "kind": "host",
+          "verifiedAt": 1792061311091,
+          "at": 1792061335660,
+          "ambiguous": false,
+          "distanceMs": 432,
+          "attributionVerified": true
+        },
+        {
+          "pid": 56699,
+          "rssKiB": 209232,
+          "cpuTime": "0:26.21",
+          "coalitionId": 35763,
+          "kind": "host",
+          "verifiedAt": 1792061680265,
+          "at": 1792061696740,
+          "ambiguous": false,
+          "distanceMs": 648,
+          "attributionVerified": true
+        },
+        {
+          "pid": 56699,
+          "rssKiB": 209136,
+          "cpuTime": "0:38.72",
+          "coalitionId": 35763,
+          "kind": "host",
+          "verifiedAt": 1792062049381,
+          "at": 1792062055568,
+          "ambiguous": false,
+          "distanceMs": 524,
+          "attributionVerified": true
+        },
+        {
+          "pid": 56699,
+          "rssKiB": 209648,
+          "cpuTime": "1:02.56",
+          "coalitionId": 35763,
+          "kind": "host",
+          "verifiedAt": 1792062697257,
+          "at": 1792062715805,
+          "ambiguous": false,
+          "distanceMs": 287,
+          "attributionVerified": true
+        }
+      ]
+    },
+    "renderer": {
+      "status": "measured, diagnostic only",
+      "pid": 56743,
+      "coalitionId": 35763,
+      "growthMiB": 111.953125,
+      "slopeMiBPerCheckpoint": 26.4828125,
+      "averageCpuPercent": 7.108421541702893,
+      "tails": [
+        {
+          "pid": 56743,
+          "rssKiB": 216336,
+          "cpuTime": "0:05.65",
+          "coalitionId": 35763,
+          "kind": "renderer",
+          "verifiedAt": 1792060972599,
+          "at": 1792060976741,
+          "ambiguous": false,
+          "distanceMs": 649,
+          "attributionVerified": true
+        },
+        {
+          "pid": 56743,
+          "rssKiB": 243696,
+          "cpuTime": "0:28.85",
+          "coalitionId": 35763,
+          "kind": "renderer",
+          "verifiedAt": 1792061311091,
+          "at": 1792061335660,
+          "ambiguous": false,
+          "distanceMs": 432,
+          "attributionVerified": true
+        },
+        {
+          "pid": 56743,
+          "rssKiB": 264528,
+          "cpuTime": "0:54.77",
+          "coalitionId": 35763,
+          "kind": "renderer",
+          "verifiedAt": 1792061680265,
+          "at": 1792061696740,
+          "ambiguous": false,
+          "distanceMs": 648,
+          "attributionVerified": true
+        },
+        {
+          "pid": 56743,
+          "rssKiB": 285600,
+          "cpuTime": "1:20.26",
+          "coalitionId": 35763,
+          "kind": "renderer",
+          "verifiedAt": 1792062049381,
+          "at": 1792062055568,
+          "ambiguous": false,
+          "distanceMs": 524,
+          "attributionVerified": true
+        },
+        {
+          "pid": 56743,
+          "rssKiB": 330976,
+          "cpuTime": "2:09.27",
+          "coalitionId": 35763,
+          "kind": "renderer",
+          "verifiedAt": 1792062697257,
+          "at": 1792062715805,
+          "ambiguous": false,
+          "distanceMs": 287,
+          "attributionVerified": true
+        }
+      ]
+    },
+    "gpu": {
+      "status": "measured, diagnostic only",
+      "pid": 56742,
+      "coalitionId": 35763,
+      "growthMiB": -4.203125,
+      "slopeMiBPerCheckpoint": -1.1046875,
+      "averageCpuPercent": 6.175160891146041,
+      "tails": [
+        {
+          "pid": 56742,
+          "rssKiB": 80992,
+          "cpuTime": "0:04.51",
+          "coalitionId": 35763,
+          "kind": "gpu",
+          "verifiedAt": 1792060972599,
+          "at": 1792060976741,
+          "ambiguous": false,
+          "distanceMs": 649,
+          "attributionVerified": true
+        },
+        {
+          "pid": 56742,
+          "rssKiB": 76064,
+          "cpuTime": "0:24.68",
+          "coalitionId": 35763,
+          "kind": "gpu",
+          "verifiedAt": 1792061311091,
+          "at": 1792061335660,
+          "ambiguous": false,
+          "distanceMs": 432,
+          "attributionVerified": true
+        },
+        {
+          "pid": 56742,
+          "rssKiB": 76320,
+          "cpuTime": "0:47.13",
+          "coalitionId": 35763,
+          "kind": "gpu",
+          "verifiedAt": 1792061680265,
+          "at": 1792061696740,
+          "ambiguous": false,
+          "distanceMs": 648,
+          "attributionVerified": true
+        },
+        {
+          "pid": 56742,
+          "rssKiB": 76688,
+          "cpuTime": "1:09.42",
+          "coalitionId": 35763,
+          "kind": "gpu",
+          "verifiedAt": 1792062049381,
+          "at": 1792062055568,
+          "ambiguous": false,
+          "distanceMs": 524,
+          "attributionVerified": true
+        },
+        {
+          "pid": 56742,
+          "rssKiB": 75024,
+          "cpuTime": "1:51.90",
+          "coalitionId": 35763,
+          "kind": "gpu",
+          "verifiedAt": 1792062697257,
+          "at": 1792062715805,
+          "ambiguous": false,
+          "distanceMs": 287,
+          "attributionVerified": true
+        }
+      ]
+    }
+  },
+  "mainPageErrors": [],
+  "mainCallbackSamples": 2700,
+  "control": {
+    "complete": true,
+    "elapsedMs": 332163,
+    "clearedEntries": 5067,
+    "immediateAfterClearCount": 0,
+    "managedResourcesReleased": true,
+    "nativePerformanceMeasureCounts": [
+      4827,
+      8,
+      3369
+    ],
+    "mallocDropMiB": 10.218124389648438,
+    "postDiagnosticAcceptance": {
+      "functional": "passed",
+      "managedResources": "passed",
+      "protocolConformance": {
+        "status": "passed",
+        "requiredViewport": {
+          "width": 1280,
+          "height": 820,
+          "scaleFactor": 1
+        },
+        "actualViewport": {
+          "width": 1280,
+          "height": 820,
+          "devicePixelRatio": 2
+        }
+      },
+      "renderComparison": "passed",
+      "comparisons": [
+        {
+          "theme": "wave",
+          "legacy": {
+            "rounds": 3,
+            "minimumFrames": 150,
+            "callbackP95Ms": 1,
+            "frameGapP95Ms": 18
+          },
+          "host": {
+            "rounds": 3,
+            "minimumFrames": 150,
+            "callbackP95Ms": 1,
+            "frameGapP95Ms": 19
+          },
+          "callbackLimitMs": 1.5,
+          "frameGapLimitMs": 22,
+          "status": "passed"
+        },
+        {
+          "theme": "spatial",
+          "legacy": {
+            "rounds": 3,
+            "minimumFrames": 150,
+            "callbackP95Ms": 1,
+            "frameGapP95Ms": 19
+          },
+          "host": {
+            "rounds": 3,
+            "minimumFrames": 150,
+            "callbackP95Ms": 1,
+            "frameGapP95Ms": 18
+          },
+          "callbackLimitMs": 1.5,
+          "frameGapLimitMs": 23,
+          "status": "passed"
+        },
+        {
+          "theme": "earth",
+          "legacy": {
+            "rounds": 3,
+            "minimumFrames": 150,
+            "callbackP95Ms": 1,
+            "frameGapP95Ms": 18
+          },
+          "host": {
+            "rounds": 3,
+            "minimumFrames": 150,
+            "callbackP95Ms": 1,
+            "frameGapP95Ms": 18
+          },
+          "callbackLimitMs": 1.5,
+          "frameGapLimitMs": 22,
+          "status": "passed"
+        }
+      ],
+      "hostRssTrend": {
+        "status": "passed",
+        "scope": "Rust host process only; not renderer or GPU",
+        "growthMiB": 0.09375,
+        "slopeMiBPerRound": 0.021875,
+        "samples": [
+          {
+            "label": "warm-core",
+            "pid": 93835,
+            "rssKiB": 217424,
+            "cpuTime": "0:12.54",
+            "distanceMs": 15
+          },
+          {
+            "label": "round-0",
+            "pid": 93835,
+            "rssKiB": 217456,
+            "cpuTime": "0:12.91",
+            "distanceMs": 46
+          },
+          {
+            "label": "round-1",
+            "pid": 93835,
+            "rssKiB": 217520,
+            "cpuTime": "0:13.29",
+            "distanceMs": 161
+          },
+          {
+            "label": "round-2",
+            "pid": 93835,
+            "rssKiB": 217520,
+            "cpuTime": "0:13.68",
+            "distanceMs": 142
+          },
+          {
+            "label": "round-3",
+            "pid": 93835,
+            "rssKiB": 217504,
+            "cpuTime": "0:14.04",
+            "distanceMs": 19
+          }
+        ]
+      },
+      "releaseAcceptance": "pending",
+      "pending": [
+        "Windows WebView2 native matrix",
+        "attributed renderer/GPU memory and long-duration trends",
+        "full P0 product CPU/RSS/GPU baseline comparison",
+        "full product UI/Scene corpus matrix"
+      ]
+    }
+  },
+  "memory": "memory-analysis.json",
+  "checks": "checks.json",
+  "pending": [
+    "Release-equivalent renderer residual RSS, live heap, cache ownership and GC attribution",
+    "Full P0 product baseline and worst permitted package load",
+    "Full product GPU/VRAM and native UI/Scene corpus",
+    "Windows current-source CI and native WebView2 matrix"
+  ],
+  "windows": {
+    "status": "pending",
+    "executed": false
+  },
+  "p5Started": false,
+  "onlineStore": false,
+  "automaticUpdates": false
+}

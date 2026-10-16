@@ -1,0 +1,44 @@
+{
+  "at": 1792068586.143688,
+  "processes": [
+    {
+      "pid": 61757,
+      "exited": true
+    },
+    {
+      "pid": 61761,
+      "exited": true
+    },
+    {
+      "pid": 61762,
+      "exited": true
+    },
+    {
+      "pid": 62603,
+      "exited": true
+    },
+    {
+      "pid": 62611,
+      "exited": true
+    },
+    {
+      "pid": 62612,
+      "exited": true
+    },
+    {
+      "pid": 63075,
+      "exited": true
+    },
+    {
+      "pid": 63095,
+      "exited": true
+    },
+    {
+      "pid": 63096,
+      "exited": true
+    }
+  ],
+  "allExited": true,
+  "removedClonedStackApps": true,
+  "retainedApps": "normal Packaged and separate Inspector QA .app remain under ignored target/release/bundle/macos; no user application modified"
+}

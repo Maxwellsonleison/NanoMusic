@@ -1,0 +1,17 @@
+
+> nanomusic@0.1.0 theme:check
+> node --experimental-strip-types scripts/extensions/theme-tool.mjs check /tmp/nanomusic-p4-cache-unlocked-20261015/owned-cache-theme
+
+{
+  "id": "dev.nanomusic.p4.cache-images",
+  "version": "1.0.0",
+  "digest": "505fe2c952a8ea692f177f26a26b3fdb07938028c2a9c5321f662a64fab9a477",
+  "files": 18,
+  "estimatedRenderBytes": 16777216,
+  "capabilities": {
+    "required": [
+      "assets.read-own"
+    ],
+    "optional": []
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "themeFormatVersion": 1,
+  "hostApi": {
+    "major": 1,
+    "minMinor": 0
+  },
+  "note": "Frozen P2/P3-owned CC0 examples; preserve these bytes across later host versions. This is an API/format 1 compatibility fixture, not a claim that a future API major was tested.",
+  "sha256": {
+    "integrated-lyrics/LICENSE.txt": "a8316fa9da6f0fe9148a478e703602b2dc70243eefd9d092f9480a4fb74926b5",
+    "integrated-lyrics/assets/poster.png": "168c99a98edae4677e75da5fc07f1f3d39f0b56317ce6b1d4bc8f7f4406c1787",
+    "integrated-lyrics/manifest.json": "7eae9083cca971ba99dc69e15800c937ca5589c7c049851779edd7a57be18b02",
+    "integrated-lyrics/visual.json": "43e423aeb73088e12a688698c67c6f3ad703798e6db08df737a2fc3e5c422c33",
+    "skin-minimal/LICENSE.txt": "a8316fa9da6f0fe9148a478e703602b2dc70243eefd9d092f9480a4fb74926b5",
+    "skin-minimal/manifest.json": "a40fd0d0805f552a0866d59de1ca3a933d7240a65da618acc052d41a89e2fcfe",
+    "skin-minimal/skin.json": "26261046369c8c57509ca68ee33e4301dd67ab8d714938e6efac12d18c89ffc4",
+    "video-spectrum/LICENSE.txt": "a8316fa9da6f0fe9148a478e703602b2dc70243eefd9d092f9480a4fb74926b5",
+    "video-spectrum/assets/loop.mp4": "2af48f69710cd96f1e7145426ed6c3e8d492264ec4fe738976614845fbcc1de3",
+    "video-spectrum/assets/poster.png": "168c99a98edae4677e75da5fc07f1f3d39f0b56317ce6b1d4bc8f7f4406c1787",
+    "video-spectrum/lyrics.json": "633f0e7e3d0c8bc77400d316059cde9a575e1f101158f017cbed1e5bfff30829",
+    "video-spectrum/manifest.json": "48bb6ea1f6383ca803f8ddb3773872b0aa20d1ced716c3ed3d7c16cae3a1a5ce",
+    "video-spectrum/visual.json": "0b71ef6c2a4dba4463f2d5fb2c2f98c464496267d2cc61818f8fc47a6cccef37"
+  }
+}

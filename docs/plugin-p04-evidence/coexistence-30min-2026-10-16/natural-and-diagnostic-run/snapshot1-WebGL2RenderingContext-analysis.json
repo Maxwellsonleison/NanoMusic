@@ -1,0 +1,201 @@
+{
+  "nodes": 55259,
+  "edges": 183563,
+  "snapshotAccountedBytes": 292917722,
+  "selectedClasses": {
+    "HTMLImageElement": {
+      "count": 2,
+      "selfBytes": 96
+    },
+    "HTMLMediaElement": {
+      "count": 2,
+      "selfBytes": 137
+    },
+    "WebGL2RenderingContext": {
+      "count": 3,
+      "selfBytes": 268698470
+    },
+    "CanvasRenderingContext2D": {
+      "count": 3,
+      "selfBytes": 16794017
+    },
+    "Uint8Array": {
+      "count": 2,
+      "selfBytes": 96
+    },
+    "ArrayBuffer": {
+      "count": 2,
+      "selfBytes": 158
+    },
+    "Blob": {
+      "count": 0,
+      "selfBytes": 0
+    }
+  },
+  "largestClasses": [
+    {
+      "name": "WebGL2RenderingContext",
+      "count": 3,
+      "selfBytes": 268698470
+    },
+    {
+      "name": "CanvasRenderingContext2D",
+      "count": 3,
+      "selfBytes": 16794017
+    },
+    {
+      "name": "FunctionCodeBlock",
+      "count": 329,
+      "selfBytes": 2734834
+    },
+    {
+      "name": "Structure",
+      "count": 7984,
+      "selfBytes": 894384
+    },
+    {
+      "name": "FunctionExecutable",
+      "count": 4720,
+      "selfBytes": 604160
+    },
+    {
+      "name": "Object",
+      "count": 8692,
+      "selfBytes": 506995
+    },
+    {
+      "name": "UnlinkedFunctionExecutable",
+      "count": 4778,
+      "selfBytes": 458688
+    },
+    {
+      "name": "string",
+      "count": 7771,
+      "selfBytes": 445719
+    },
+    {
+      "name": "UnlinkedFunctionCodeBlock",
+      "count": 314,
+      "selfBytes": 392531
+    },
+    {
+      "name": "Cell Butterfly",
+      "count": 164,
+      "selfBytes": 243904
+    },
+    {
+      "name": "StructureRareData",
+      "count": 2009,
+      "selfBytes": 225008
+    },
+    {
+      "name": "Function",
+      "count": 6235,
+      "selfBytes": 218091
+    },
+    {
+      "name": "DOMAttributeGetterSetter",
+      "count": 2563,
+      "selfBytes": 123024
+    },
+    {
+      "name": "NativeExecutable",
+      "count": 1136,
+      "selfBytes": 90880
+    },
+    {
+      "name": "SymbolTable",
+      "count": 1296,
+      "selfBytes": 82944
+    }
+  ],
+  "sessionClass": "WebGL2RenderingContext",
+  "retainingPaths": [
+    {
+      "snapshotNodeId": 55245,
+      "foundReportedRoot": true,
+      "steps": [
+        {
+          "fromClass": "<root>",
+          "edgeType": "Internal",
+          "edgeName": "0",
+          "toClass": "WebGL2RenderingContext"
+        }
+      ]
+    },
+    {
+      "snapshotNodeId": 29204,
+      "foundReportedRoot": true,
+      "steps": [
+        {
+          "fromClass": "<root>",
+          "edgeType": "Internal",
+          "edgeName": "0",
+          "toClass": "WebGL2RenderingContext"
+        },
+        {
+          "fromClass": "WebGL2RenderingContext",
+          "edgeType": "Internal",
+          "edgeName": "0",
+          "toClass": "Structure"
+        },
+        {
+          "fromClass": "Structure",
+          "edgeType": "Internal",
+          "edgeName": "0",
+          "toClass": "WebGL2RenderingContext"
+        }
+      ]
+    },
+    {
+      "snapshotNodeId": 48395,
+      "foundReportedRoot": true,
+      "steps": [
+        {
+          "fromClass": "<root>",
+          "edgeType": "Internal",
+          "edgeName": "0",
+          "toClass": "Function"
+        },
+        {
+          "fromClass": "Function",
+          "edgeType": "Internal",
+          "edgeName": "0",
+          "toClass": "JSLexicalEnvironment"
+        },
+        {
+          "fromClass": "JSLexicalEnvironment",
+          "edgeType": "Variable",
+          "edgeName": "h",
+          "toClass": "Ri"
+        },
+        {
+          "fromClass": "Ri",
+          "edgeType": "Property",
+          "edgeName": "renderer",
+          "toClass": "Kr"
+        },
+        {
+          "fromClass": "Kr",
+          "edgeType": "Property",
+          "edgeName": "setRenderTargetFramebuffer",
+          "toClass": "Function"
+        },
+        {
+          "fromClass": "Function",
+          "edgeType": "Internal",
+          "edgeName": "0",
+          "toClass": "JSLexicalEnvironment"
+        },
+        {
+          "fromClass": "JSLexicalEnvironment",
+          "edgeType": "Variable",
+          "edgeName": "G",
+          "toClass": "WebGL2RenderingContext"
+        }
+      ]
+    }
+  ],
+  "scope": "Post-snapshot live nodes, including reported native/external backing; not pure JS bytes, RSS, GPU VRAM, or a leak pass gate",
+  "pathScope": "Shortest reported path including internal/Inspector roots; does not establish sole ownership"
+}

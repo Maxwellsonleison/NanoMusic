@@ -1,0 +1,95 @@
+{
+  "browser": "151.0.7922.34",
+  "results": [
+    {
+      "phase": "before",
+      "checks": [
+        {
+          "theme": "ocean",
+          "sourcePreserved": true,
+          "playing": true,
+          "volume": 0.55,
+          "loads": 1,
+          "previewWithinBudget": true
+        },
+        {
+          "theme": "rain",
+          "sourcePreserved": true,
+          "playing": true,
+          "volume": 0.55,
+          "loads": 1,
+          "previewWithinBudget": true
+        },
+        {
+          "theme": "earth",
+          "sourcePreserved": true,
+          "playing": true,
+          "volume": 0.55,
+          "loads": 1,
+          "previewWithinBudget": true
+        },
+        {
+          "theme": "wave",
+          "sourcePreserved": true,
+          "playing": true,
+          "volume": 0.55,
+          "loads": 1,
+          "previewWithinBudget": true
+        }
+      ],
+      "seek": true,
+      "pausedSwitch": true,
+      "queueCount": 1,
+      "preferences": {
+        "theme": "spectrum",
+        "visualMode": "spectrum"
+      },
+      "exceptions": []
+    },
+    {
+      "phase": "after",
+      "checks": [
+        {
+          "theme": "ocean",
+          "sourcePreserved": true,
+          "playing": true,
+          "volume": 0.55,
+          "loads": 1,
+          "previewWithinBudget": true
+        },
+        {
+          "theme": "rain",
+          "sourcePreserved": true,
+          "playing": true,
+          "volume": 0.55,
+          "loads": 1,
+          "previewWithinBudget": true
+        },
+        {
+          "theme": "earth",
+          "sourcePreserved": true,
+          "playing": true,
+          "volume": 0.55,
+          "loads": 1,
+          "previewWithinBudget": true
+        },
+        {
+          "theme": "wave",
+          "sourcePreserved": true,
+          "playing": true,
+          "volume": 0.55,
+          "loads": 1,
+          "previewWithinBudget": true
+        }
+      ],
+      "seek": true,
+      "pausedSwitch": true,
+      "queueCount": 1,
+      "preferences": {
+        "theme": "spectrum",
+        "visualMode": "spectrum"
+      },
+      "exceptions": []
+    }
+  ]
+}

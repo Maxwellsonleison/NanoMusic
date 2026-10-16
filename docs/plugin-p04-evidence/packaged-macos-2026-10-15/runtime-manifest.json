@@ -1,0 +1,66 @@
+{
+  "at": 1792068329.355569,
+  "apps": [
+    {
+      "path": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Packaged.app",
+      "identifier": "com.nanomusic.p4packaged",
+      "codeSigningVerifyExitCode": 0,
+      "codeSigningVerify": "src-tauri/target/release/bundle/macos/NanoMusic P4 Packaged.app: valid on disk\nsrc-tauri/target/release/bundle/macos/NanoMusic P4 Packaged.app: satisfies its Designated Requirement",
+      "binarySha256": "29ca86263e346456f544ed0c20a94ad2d973ffc910cdd9601ed11014d6e197ec",
+      "binaryBytes": 33819136
+    },
+    {
+      "path": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Inspector.app",
+      "identifier": "com.nanomusic.p4inspector",
+      "codeSigningVerifyExitCode": 0,
+      "codeSigningVerify": "src-tauri/target/release/bundle/macos/NanoMusic P4 Inspector.app: valid on disk\nsrc-tauri/target/release/bundle/macos/NanoMusic P4 Inspector.app: satisfies its Designated Requirement",
+      "binarySha256": "7e28853a658be1d8dad8936b3cab695cf1fd772a999a3acf1617246e0fc3f27c",
+      "binaryBytes": 33876576
+    },
+    {
+      "path": "/tmp/NanoMusic P4 Stacks.app",
+      "identifier": "com.nanomusic.p4stacks",
+      "codeSigningVerifyExitCode": 0,
+      "codeSigningVerify": "/tmp/NanoMusic P4 Stacks.app: valid on disk\n/tmp/NanoMusic P4 Stacks.app: satisfies its Designated Requirement",
+      "binarySha256": "3cec0fa67b9f85a2f8e0ee925bb405885e35cfbf374bdf2964bda3fffca5212f",
+      "binaryBytes": 33819120
+    },
+    {
+      "path": "/tmp/NanoMusic P4 FullStacks.app",
+      "identifier": "com.nanomusic.p4fullstacks",
+      "codeSigningVerifyExitCode": 0,
+      "codeSigningVerify": "/tmp/NanoMusic P4 FullStacks.app: valid on disk\n/tmp/NanoMusic P4 FullStacks.app: satisfies its Designated Requirement",
+      "binarySha256": "17392b76a901ebabc1931d674c74936e4622c8719d3b82effc94579d1cebaacd",
+      "binaryBytes": 33819136
+    }
+  ],
+  "sourceSha256": {
+    "scripts/extensions/acceptance-policy.v1.json": "d459e8d2777bb6198ca4513682f6b6009c1bf00b490bc45b2574e2e1bf99c832",
+    "src/themes/MatrixEarthTheme.tsx": "2966ea09ec45f87f1e5a1a65ed332a0511befaeb4082546358bae2fad6072c17",
+    "src/themes/matrixEarth/EarthBallisticSystem.ts": "30d33b9f5732e49c045e1db6b27d9efa13187784b6dcb405ef65c76047b0b7fe",
+    "src/extensions/runtime/themeSession.ts": "3ffc365579bd2083d424bb2dabda79c4eb5b0e3ed9be6186704bf8257f29f554",
+    "src/App.tsx": "475e2bca4ff74e7e2d3e22cd538a4604778486d66003a22c070aee7dbf365bc9",
+    "src/lib/macVisualPolicy.ts": "4ef8c365fbf772a9586718e044632172ee75b3339176f8eddb716e9dca62320c",
+    "src-tauri/src/extensions/mod.rs": "1fd7119d046c1c2288355947c64f0f6262fbd63bc7d8a63e59668cb009e17ada"
+  },
+  "entry": "normal src/main.tsx -> App; embedded dist; no fixture bootstrap",
+  "normalBuildCommand": "node node_modules/.bin/tauri build --config tauri.packaged.conf.json -- --locked --no-default-features",
+  "inspectorBuildCommand": "node node_modules/.bin/tauri build --config tauri.inspector.conf.json -- --locked --no-default-features --features tauri/devtools",
+  "buildStatus": "normal and Inspector complete; ad-hoc signed, not notarized",
+  "uiPreflightAttempts": [
+    {
+      "result": "locked; automatic unlock failed",
+      "atApprox": "2026-10-15T20:42+08:00"
+    },
+    {
+      "result": "locked; automatic unlock failed",
+      "atApprox": "2026-10-15T20:45+08:00"
+    }
+  ],
+  "cachePayload": "pending desktop unlock",
+  "cacheEviction": "pending desktop unlock",
+  "jsLiveHeap": "pending desktop unlock; Inspector build only, no snapshot collected",
+  "p5Started": false,
+  "windows": "pending",
+  "stackCopyDataScope": "Info.plist identifiers changed, compiled Tauri identifier remains com.nanomusic.p4packaged; stack copies may share normal QA data, isolated from user product data. Native initialization source diagnosis only."
+}

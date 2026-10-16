@@ -1,0 +1,315 @@
+{
+  "scope": "full App in Chromium + real Rust repository, loopback test entry; not native platform or full external corpus",
+  "thresholdsChanged": false,
+  "p5Started": false,
+  "windows": "pending",
+  "results": [
+    {
+      "name": "install-authorize-approve-format2",
+      "at": 1792080198567
+    },
+    {
+      "name": "retain-refuse-format1",
+      "at": 1792080198647
+    },
+    {
+      "name": "spatial:select:skin",
+      "at": 1792080199563
+    },
+    {
+      "name": "spatial:select:effect",
+      "at": 1792080199634
+    },
+    {
+      "name": "spatial:select:lyrics",
+      "at": 1792080199671
+    },
+    {
+      "name": "spatial:select:skin+effect+lyrics",
+      "at": 1792080199775
+    },
+    {
+      "name": "spatial:disable-effect-keep-choice",
+      "at": 1792080199810
+    },
+    {
+      "name": "spatial:revoke-lyrics",
+      "at": 1792080199846
+    },
+    {
+      "name": "spatial:safe-mode",
+      "at": 1792080199869
+    },
+    {
+      "name": "spatial:leave-safe-and-restore",
+      "at": 1792080199911
+    },
+    {
+      "name": "ocean:select:skin",
+      "at": 1792080200909
+    },
+    {
+      "name": "ocean:select:effect",
+      "at": 1792080200997
+    },
+    {
+      "name": "ocean:select:lyrics",
+      "at": 1792080201145
+    },
+    {
+      "name": "ocean:select:skin+effect+lyrics",
+      "at": 1792080201350
+    },
+    {
+      "name": "ocean:disable-effect-keep-choice",
+      "at": 1792080201578
+    },
+    {
+      "name": "ocean:revoke-lyrics",
+      "at": 1792080201645
+    },
+    {
+      "name": "ocean:safe-mode",
+      "at": 1792080201676
+    },
+    {
+      "name": "ocean:leave-safe-and-restore",
+      "at": 1792080201825
+    },
+    {
+      "name": "wave:select:skin",
+      "at": 1792080202912
+    },
+    {
+      "name": "wave:select:effect",
+      "at": 1792080202948
+    },
+    {
+      "name": "wave:select:lyrics",
+      "at": 1792080202996
+    },
+    {
+      "name": "wave:select:skin+effect+lyrics",
+      "at": 1792080203038
+    },
+    {
+      "name": "wave:disable-effect-keep-choice",
+      "at": 1792080203068
+    },
+    {
+      "name": "wave:revoke-lyrics",
+      "at": 1792080203111
+    },
+    {
+      "name": "wave:safe-mode",
+      "at": 1792080203137
+    },
+    {
+      "name": "wave:leave-safe-and-restore",
+      "at": 1792080203196
+    },
+    {
+      "name": "particles:select:skin",
+      "at": 1792080204566
+    },
+    {
+      "name": "particles:select:effect",
+      "at": 1792080204598
+    },
+    {
+      "name": "particles:select:lyrics",
+      "at": 1792080204662
+    },
+    {
+      "name": "particles:select:skin+effect+lyrics",
+      "at": 1792080204696
+    },
+    {
+      "name": "particles:disable-effect-keep-choice",
+      "at": 1792080204744
+    },
+    {
+      "name": "particles:revoke-lyrics",
+      "at": 1792080204772
+    },
+    {
+      "name": "particles:safe-mode",
+      "at": 1792080204796
+    },
+    {
+      "name": "particles:leave-safe-and-restore",
+      "at": 1792080204838
+    },
+    {
+      "name": "spectrum:select:skin",
+      "at": 1792080206172
+    },
+    {
+      "name": "spectrum:select:effect",
+      "at": 1792080206223
+    },
+    {
+      "name": "spectrum:select:lyrics",
+      "at": 1792080206266
+    },
+    {
+      "name": "spectrum:select:skin+effect+lyrics",
+      "at": 1792080206315
+    },
+    {
+      "name": "spectrum:disable-effect-keep-choice",
+      "at": 1792080206363
+    },
+    {
+      "name": "spectrum:revoke-lyrics",
+      "at": 1792080206389
+    },
+    {
+      "name": "spectrum:safe-mode",
+      "at": 1792080206423
+    },
+    {
+      "name": "spectrum:leave-safe-and-restore",
+      "at": 1792080206465
+    },
+    {
+      "name": "tunnel:select:skin",
+      "at": 1792080207370
+    },
+    {
+      "name": "tunnel:select:effect",
+      "at": 1792080207728
+    },
+    {
+      "name": "tunnel:select:lyrics",
+      "at": 1792080208193
+    },
+    {
+      "name": "tunnel:select:skin+effect+lyrics",
+      "at": 1792080208590
+    },
+    {
+      "name": "tunnel:disable-effect-keep-choice",
+      "at": 1792080208864
+    },
+    {
+      "name": "tunnel:revoke-lyrics",
+      "at": 1792080209079
+    },
+    {
+      "name": "tunnel:safe-mode",
+      "at": 1792080209217
+    },
+    {
+      "name": "tunnel:leave-safe-and-restore",
+      "at": 1792080209487
+    },
+    {
+      "name": "earth:select:skin",
+      "at": 1792080211310
+    },
+    {
+      "name": "earth:select:effect",
+      "at": 1792080211862
+    },
+    {
+      "name": "earth:select:lyrics",
+      "at": 1792080212122
+    },
+    {
+      "name": "earth:select:skin+effect+lyrics",
+      "at": 1792080212297
+    },
+    {
+      "name": "earth:disable-effect-keep-choice",
+      "at": 1792080212629
+    },
+    {
+      "name": "earth:revoke-lyrics",
+      "at": 1792080212699
+    },
+    {
+      "name": "earth:safe-mode",
+      "at": 1792080212828
+    },
+    {
+      "name": "earth:leave-safe-and-restore",
+      "at": 1792080213027
+    },
+    {
+      "name": "rain:select:skin",
+      "at": 1792080214458
+    },
+    {
+      "name": "rain:select:effect",
+      "at": 1792080214487
+    },
+    {
+      "name": "rain:select:lyrics",
+      "at": 1792080214510
+    },
+    {
+      "name": "rain:select:skin+effect+lyrics",
+      "at": 1792080214546
+    },
+    {
+      "name": "rain:disable-effect-keep-choice",
+      "at": 1792080214579
+    },
+    {
+      "name": "rain:revoke-lyrics",
+      "at": 1792080214597
+    },
+    {
+      "name": "rain:safe-mode",
+      "at": 1792080214628
+    },
+    {
+      "name": "rain:leave-safe-and-restore",
+      "at": 1792080214666
+    },
+    {
+      "name": "manual-upgrade2.1",
+      "at": 1792080214751
+    },
+    {
+      "name": "rollback2.0",
+      "at": 1792080214786
+    },
+    {
+      "name": "single-effect-context-fault",
+      "at": 1792080214827
+    },
+    {
+      "name": "uninstall-retains-playback",
+      "at": 1792080214870
+    },
+    {
+      "name": "host-keyboard-play-pause",
+      "passed": true
+    },
+    {
+      "name": "external:install-authorize",
+      "at": 1792080214962
+    },
+    {
+      "name": "external-video:select:skin",
+      "at": 1792080215094
+    },
+    {
+      "name": "external-video:select:effect",
+      "at": 1792080215127
+    },
+    {
+      "name": "external-video:select:lyrics",
+      "at": 1792080215145
+    },
+    {
+      "name": "external-video:select:skin+effect+lyrics",
+      "at": 1792080215164
+    }
+  ],
+  "errors": [],
+  "status": "failed",
+  "error": "AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n+ actual - expected\n\n  {\n    clipped: 'hidden',\n+   hit: false,\n-   hit: true,\n    opacity: '0.18',\n    pointer: 'none'\n  }\n"
+}

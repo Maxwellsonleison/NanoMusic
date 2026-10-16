@@ -1,0 +1,5 @@
+{
+  "status": "aborted",
+  "reason": "Actual viewport remained 960x640 after fullscreen; prior media probe lacked live-video positive control. Supplemental same-size earth diagnostics only; no frozen-protocol pass. Explicitly stopped own acceptance process, not a product crash.",
+  "note": "Exact last completed phase timestamps are preserved in followup/coalition samples. External stack sample at 17:24:37.305 for about 1s and footprint at 17:27:11.306 for about 31ms are diagnostic disturbances; no trials were deleted."
+}

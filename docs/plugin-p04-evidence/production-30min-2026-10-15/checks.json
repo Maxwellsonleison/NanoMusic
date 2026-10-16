@@ -1,0 +1,43 @@
+{
+  "frontend": {
+    "passed": 731,
+    "failed": 0
+  },
+  "extensions": {
+    "passed": 102,
+    "failed": 0
+  },
+  "ordinaryFrontendBuild": {
+    "exitCode": 0,
+    "existingWarnings": [
+      "large chunks",
+      "ineffective dynamic import"
+    ]
+  },
+  "contracts": {
+    "exitCode": 0
+  },
+  "format": "passed",
+  "mainRunnerExitCode": 0,
+  "observersExitCodes": {
+    "productionMemory": 0,
+    "vm": 0,
+    "gc": 0,
+    "leaksDriver": 0
+  },
+  "nativeLeaksToolExitCodes": [
+    1,
+    1,
+    1
+  ],
+  "initialBaselineRunnerExitCode": 1,
+  "initialBaselineRunnerError": "Diagnostic check count expected>=11 but short baseline has10; original evidence retained",
+  "baselineRecheckRunnerExitCode": 0,
+  "baselinePerformanceGates": "not run",
+  "cleanup": "cleanup.json",
+  "rustTestsRerun": false,
+  "optimizedNativeBinaryBuilt": true,
+  "fullProductAppBundleRebuilt": false,
+  "windowsExecuted": false,
+  "p5Started": false
+}

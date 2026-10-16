@@ -1,0 +1,136 @@
+--- NativeCoexistenceBootstrap before identity fix
++++ NativeCoexistenceBootstrap numeric identity
+@@ -3,6 +3,7 @@
+ // real Tauri IPC, asset protocol, web sessions, video streams and Scene runtime.
+ // This entry is absent from the ordinary product build.
+ import { installNativeCoexistenceProbe } from "./nativeCoexistenceProbe";
++import { nativeIdentitySnapshot } from "./nativeIdentitySnapshot";
+ import { invoke } from "@tauri-apps/api/core";
+ import { getIdentifier } from "@tauri-apps/api/app";
+ import { getCurrentWindow } from "@tauri-apps/api/window";
+@@ -166,6 +167,8 @@
+   ensureQueue();
+   await probe.delay(1500);
+   await manager.mutate("snapshot");
++  const visualMode = await readPreference("visualMode");
++  // Capture DOM only after the last await; persist numeric identity, never DOM.
+   const identity = probe.identity(),
+     main = identity.main;
+   assert(identity.root && main, "Missing active background/media: " + name);
+@@ -178,14 +181,14 @@
+   );
+   const baseline = {
+     name,
+-    identity,
+-    main,
++    identity: nativeIdentitySnapshot<object>(identity, probe.id),
++    main: probe.id(main),
+     mainInfo: probe.mediaInfo(main),
+-    backgroundVideo,
++    backgroundVideo: backgroundVideo ? probe.id(backgroundVideo) : null,
+     backgroundInfo: backgroundVideo ? probe.mediaInfo(backgroundVideo) : null,
+     queue: queue(),
+     controls: controls(),
+-    visualMode: await readPreference("visualMode"),
++    visualMode,
+     native: nativeIdentityCalls(),
+     resources: probe.resources(),
+     scheduler: visualSchedulerDiagnostics(),
+@@ -201,13 +204,18 @@
+ };
+ type Baseline = Awaited<ReturnType<typeof takeBaseline>>;
+ const invariant = async (base: Baseline, label: string) => {
++  const visualMode = await readPreference("visualMode");
+   const identity = probe.identity();
+-  const main = probe.mediaInfo(base.main),
+-    background = base.backgroundVideo
+-      ? probe.mediaInfo(base.backgroundVideo)
++  assert(identity.main, "Missing active media: " + label);
++  const backgroundVideo = document.querySelector<HTMLVideoElement>(
++    ".visual-layer video",
++  );
++  const main = probe.mediaInfo(identity.main),
++    background = backgroundVideo
++      ? probe.mediaInfo(backgroundVideo)
+       : null;
+   const value = {
+-    sameRoot: identity.root === base.identity.root,
++    sameRoot: !!identity.root && probe.id(identity.root) === base.identity.root,
+     sameWebFrameLifecycle:
+       JSON.stringify(probe.frameStatistics()) === JSON.stringify(base.frames),
+     webDeliveryContinuous: base.receipts.every((before) =>
+@@ -227,11 +235,14 @@
+     sameBackgroundContexts:
+       JSON.stringify(probe.contextRequestsFor(identity.nodes)) ===
+       JSON.stringify(base.contexts),
+-    originalNodesConnected: base.identity.nodes.every((n) => n.isConnected),
++    originalNodesConnected:
++      base.identity.ids.every((id) => identity.ids.includes(id)) &&
++      identity.nodes.every((node) => node.isConnected),
+     sameNodes:
+       JSON.stringify(identity.ids) === JSON.stringify(base.identity.ids),
+     sameMedia:
+-      identity.main === base.main && main.source === base.mainInfo.source,
++      probe.id(identity.main) === base.main &&
++      main.source === base.mainInfo.source,
+     sameVolume:
+       main.volume === base.mainInfo.volume &&
+       main.muted === base.mainInfo.muted,
+@@ -251,32 +262,34 @@
+     ].every((k) => (main.events[k] ?? 0) === (base.mainInfo.events[k] ?? 0)),
+     sameQueue: JSON.stringify(queue()) === JSON.stringify(base.queue),
+     sameControls: JSON.stringify(controls()) === JSON.stringify(base.controls),
+-    sameVisualPreference:
+-      (await readPreference("visualMode")) === base.visualMode,
++    sameVisualPreference: visualMode === base.visualMode,
+     sameNativeBackgroundCalls:
+       JSON.stringify(nativeIdentityCalls()) === JSON.stringify(base.native),
+     externalVideoContinuous:
+-      !background ||
+-      (!!base.backgroundInfo &&
+-        background.id === base.backgroundInfo.id &&
+-        background.source === base.backgroundInfo.source &&
+-        !background.paused &&
+-        background.time >= base.backgroundInfo.time &&
+-        [
+-          "explicitLoad",
+-          "loadstart",
+-          "emptied",
+-          "seeking",
+-          "seeked",
+-          "pause",
+-          "play",
+-          "ended",
+-          "error",
+-        ].every(
+-          (k) =>
+-            (background.events[k] ?? 0) ===
+-            (base.backgroundInfo!.events[k] ?? 0),
+-        )),
++      base.backgroundVideo === null
++        ? background === null
++        : !!background &&
++          !!base.backgroundInfo &&
++          background.id === base.backgroundVideo &&
++          background.id === base.backgroundInfo.id &&
++          background.source === base.backgroundInfo.source &&
++          !background.paused &&
++          background.time >= base.backgroundInfo.time &&
++          [
++            "explicitLoad",
++            "loadstart",
++            "emptied",
++            "seeking",
++            "seeked",
++            "pause",
++            "play",
++            "ended",
++            "error",
++          ].every(
++            (k) =>
++              (background.events[k] ?? 0) ===
++              (base.backgroundInfo!.events[k] ?? 0),
++          ),
+     visible: !document.hidden,
+   };
+   assert(

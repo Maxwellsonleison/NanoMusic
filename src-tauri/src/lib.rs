@@ -1,6 +1,9 @@
+pub mod extensions;
 mod playback_stats;
 #[cfg(target_os = "macos")]
 mod macos_media;
+#[cfg(target_os = "macos")]
+mod macos_ipc_guard;
 #[cfg(target_os = "macos")]
 mod macos_settings;
 #[cfg(target_os = "macos")]
@@ -9,12 +12,15 @@ mod macos_visual;
 mod macos_audio;
 #[cfg(target_os = "macos")]
 mod macos_video;
+#[cfg(target_os = "macos")]
+mod macos_video_stream;
 mod bilibili;
 mod desktop;
 mod library;
 mod scene_pkg;
 mod scene_tex;
 mod visuals;
+mod web_visual;
 
 use tauri::{Manager, WebviewUrl, WebviewWindowBuilder};
 
@@ -48,7 +54,9 @@ pub fn run() {
             desktop::setup_windows_desktop(app, &window)?;
             #[cfg(target_os = "macos")]
             {
+                macos_ipc_guard::install();
                 app.manage(macos_settings::SettingsLanguage(std::sync::Mutex::new("zh-CN".into())));
+                app.manage(macos_video_stream::VideoStreams::default());
                 desktop::setup_macos_desktop(app, &window)?;
                 let paths = std::env::args().skip(1).filter(|arg| !arg.starts_with("-psn_") && arg != "--").collect();
                 library::macos_external::enqueue(app.handle(), paths);
@@ -60,6 +68,7 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            extensions::commands::theme_repository,
             desktop::desktop_platform,
             #[cfg(target_os = "macos")]
             macos_settings::open_macos_settings,
@@ -69,6 +78,8 @@ pub fn run() {
             macos_visual::macos_visual_system_state,
             #[cfg(target_os = "macos")]
             macos_video::prepare_macos_visual_video,
+            #[cfg(target_os = "macos")]
+            macos_video_stream::open_macos_visual_video,
             #[cfg(target_os = "macos")]
             macos_video::inspect_macos_visual_videos,
             #[cfg(target_os = "macos")]
@@ -114,6 +125,9 @@ pub fn run() {
             library::delete_playlist,
             library::get_playlist_tracks,
             library::get_daily_recommendations,
+            web_visual::open_web_visual_session,
+            web_visual::renew_web_visual_session,
+            web_visual::close_web_visual_session,
             visuals::list_visual_libraries,
             visuals::list_visual_resources,
             visuals::scan_visual_directory,
@@ -137,8 +151,10 @@ pub fn run() {
         .build(tauri::generate_context!())
         .expect("error while building NanoMusic")
         .run(|app, event| {
+            if matches!(event, tauri::RunEvent::Exit) { extensions::commands::shutdown(); }
             #[cfg(target_os = "macos")]
             match event {
+
                 tauri::RunEvent::Opened { urls } => {
                     let paths = urls.into_iter().filter_map(|url| url.to_file_path().ok()).map(|path| path.to_string_lossy().into_owned()).collect();
                     library::macos_external::enqueue(app, paths);

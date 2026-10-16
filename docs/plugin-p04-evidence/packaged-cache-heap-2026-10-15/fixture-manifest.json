@@ -1,0 +1,57 @@
+{
+  "packageId": "dev.nanomusic.p4.cache-images",
+  "license": "CC0-1.0",
+  "generation": "2048RGBA; R=(x//8+i*29)%256 G=(y//8+i*41)%256 B=((x+y)//16+i*53)%256 A=255; PNG zlib6",
+  "assets": [
+    {
+      "file": "assets/image-01.png",
+      "encodedBytes": 1123426,
+      "nominalRgbaBytes": 16777216,
+      "sha256": "317fbde0c7cee8907a5195b876fa51db15eda06c45fd41e68afd7816fb1a21f6"
+    },
+    {
+      "file": "assets/image-02.png",
+      "encodedBytes": 1123697,
+      "nominalRgbaBytes": 16777216,
+      "sha256": "2c94dd1da09c557e2152ba84e42dcf03adc5d8f3f8cfef23c79e10b161659cb7"
+    },
+    {
+      "file": "assets/image-03.png",
+      "encodedBytes": 1124114,
+      "nominalRgbaBytes": 16777216,
+      "sha256": "fb5ae34958396bc6cf78fd89bd8f8c587540448309b7aa30de107830811ed045"
+    },
+    {
+      "file": "assets/image-04.png",
+      "encodedBytes": 1124158,
+      "nominalRgbaBytes": 16777216,
+      "sha256": "a3902240910b35cc53ed72ec0a695bc9bfeda9b73416bdfddaffbe6468d6309e"
+    },
+    {
+      "file": "assets/image-05.png",
+      "encodedBytes": 1124520,
+      "nominalRgbaBytes": 16777216,
+      "sha256": "b1c8805d0953baecbb9c04cd6daba121462f43ebbaba1e0d3dcf58bcf94b3b0e"
+    },
+    {
+      "file": "assets/image-06.png",
+      "encodedBytes": 1124874,
+      "nominalRgbaBytes": 16777216,
+      "sha256": "419cb87f24f651681da7d649b12d8d52afc8b06b3f0c5591af66ce7a55f3e9e0"
+    },
+    {
+      "file": "assets/image-07.png",
+      "encodedBytes": 1125518,
+      "nominalRgbaBytes": 16777216,
+      "sha256": "745fcb928b5f6195d61a1685893b97833e8649b33e4743fbc93fa344521388ec"
+    },
+    {
+      "file": "assets/image-08.png",
+      "encodedBytes": 1125572,
+      "nominalRgbaBytes": 16777216,
+      "sha256": "e033fa5cdb13445b86a06bb474fc7193f7e40c660a140d76c4431327430db9d6"
+    }
+  ],
+  "encodedBytes": 8995879,
+  "nominalDecodedBytes": 134217728
+}

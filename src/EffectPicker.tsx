@@ -1,11 +1,8 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useTranslation, type SupportedLanguage } from "./i18n";
 import PlayerIcon from "./PlayerIcon";
-import type { ThemeId } from "./types";
-import { builtInEffectPreviews } from "./lib/builtInEffectPreviews";
+import type { VisualChoice, VisualPreview } from "./extensions/contracts/visuals";
 import { chooseAnimatedPreviews, EFFECT_PREVIEW_ROTATION_MS } from "./lib/effectPreviewPolicy";
-
-export type VisualChoice = { id: ThemeId | `external:${string}`; label: string; detail: string; previewUrl?: string };
 
 export default function EffectPicker({ open, themes, theme, reduceMotion, previewsActive = true, language, onSelect, onClose }: {
   open: boolean;
@@ -20,7 +17,7 @@ export default function EffectPicker({ open, themes, theme, reduceMotion, previe
   const { t } = useTranslation(language);
   const [mounted, setMounted] = useState(open);
   const [query, setQuery] = useState("");
-  const [visibleBuiltIns, setVisibleBuiltIns] = useState<ThemeId[]>([]);
+  const [visibleAnimatedIds, setVisibleAnimatedIds] = useState<string[]>([]);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [focusedId, setFocusedId] = useState<string | null>(null);
   const [phase, setPhase] = useState(0);
@@ -35,9 +32,9 @@ export default function EffectPicker({ open, themes, theme, reduceMotion, previe
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
   const visibleThemes = themes.filter(item => item.label.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()));
-  const builtInKey = visibleThemes.filter(item => !item.id.startsWith("external:")).map(item => item.id).join("|");
+  const animatedKey = visibleThemes.filter(item => item.preview?.video).map(item => item.id).join("|");
   const motionEnabled = open && previewsActive && documentVisible && !reduceMotion && !systemReduceMotion;
-  const animatedIds = chooseAnimatedPreviews(visibleBuiltIns, [focusedId, hoveredId, theme], phase, motionEnabled);
+  const animatedIds = chooseAnimatedPreviews(visibleAnimatedIds, [focusedId, hoveredId, theme], phase, motionEnabled);
 
   useEffect(() => {
     const visibility = () => setDocumentVisible(!document.hidden);
@@ -50,26 +47,26 @@ export default function EffectPicker({ open, themes, theme, reduceMotion, previe
 
   useEffect(() => {
     const root = gridRef.current;
-    if (!open || !root) { setVisibleBuiltIns([]); return; }
-    const inView = new Set<ThemeId>();
+    if (!open || !root) { setVisibleAnimatedIds([]); return; }
+    const inView = new Set<string>();
     const observer = new IntersectionObserver(entries => {
       for (const entry of entries) {
-        const id = (entry.target as HTMLElement).dataset.builtInEffect as ThemeId;
+        const id = (entry.target as HTMLElement).dataset.animatedEffect!;
         if (entry.isIntersecting && entry.intersectionRatio >= .25) inView.add(id);
         else inView.delete(id);
       }
-      const ids = builtInKey.split("|").filter(id => inView.has(id as ThemeId)) as ThemeId[];
-      setVisibleBuiltIns(previous => previous.join("|") === ids.join("|") ? previous : ids);
+      const ids = animatedKey.split("|").filter(id => inView.has(id));
+      setVisibleAnimatedIds(previous => previous.join("|") === ids.join("|") ? previous : ids);
     }, { root, threshold: .25 });
-    root.querySelectorAll("[data-built-in-effect]").forEach(element => observer.observe(element));
+    root.querySelectorAll("[data-animated-effect]").forEach(element => observer.observe(element));
     return () => observer.disconnect();
-  }, [open, builtInKey]);
+  }, [open, animatedKey]);
 
   useEffect(() => {
-    if (!motionEnabled || visibleBuiltIns.length < 3) return;
+    if (!motionEnabled || visibleAnimatedIds.length < 3) return;
     const timer = window.setInterval(() => setPhase(value => value + 1), EFFECT_PREVIEW_ROTATION_MS);
     return () => window.clearInterval(timer);
-  }, [motionEnabled, visibleBuiltIns.length]);
+  }, [motionEnabled, visibleAnimatedIds.length]);
 
   useEffect(() => {
     if (open) {
@@ -135,7 +132,7 @@ export default function EffectPicker({ open, themes, theme, reduceMotion, previe
     <div ref={gridRef} className="effect-picker-scroll" onKeyDown={moveFocus}>
       <div className="effect-picker-grid">
         {visibleThemes.map(item => <button key={item.id} className={`effect-choice${item.id === theme ? " is-selected" : ""}`} aria-label={item.label} aria-pressed={item.id === theme} title={item.label} onPointerEnter={() => setHoveredId(item.id)} onPointerLeave={() => setHoveredId(null)} onFocus={() => setFocusedId(item.id)} onBlur={() => setFocusedId(null)} onClick={() => { onSelect(item.id); restoreFocusRef.current = true; onClose(); }}>
-          <EffectThumbnail item={item} animate={animatedIds.includes(item.id as ThemeId)} />
+          <EffectThumbnail item={item} animate={animatedIds.includes(item.id)} />
           {item.id === theme && <span className="effect-selected-mark" aria-hidden="true"><PlayerIcon name="check" /></span>}
           <span className="effect-choice-name">{item.label}</span>
         </button>)}
@@ -147,18 +144,18 @@ export default function EffectPicker({ open, themes, theme, reduceMotion, previe
 
 function EffectThumbnail({ item, animate }: { item: VisualChoice; animate: boolean }) {
   const [failedUrl, setFailedUrl] = useState<string>();
-  const external = item.id.startsWith("external:");
-  return <span className={`effect-thumbnail ${external ? "external" : item.id}`} data-built-in-effect={external ? undefined : item.id}>
-    {item.previewUrl && failedUrl !== item.previewUrl
-      ? <img src={item.previewUrl} alt="" loading="lazy" decoding="async" onError={() => setFailedUrl(item.previewUrl)} />
-      : external ? <PlayerIcon name="effects" /> : <BuiltInPreview theme={item.id as ThemeId} animate={animate} />}
+  const preview = item.preview;
+  return <span className={`effect-thumbnail ${item.thumbnailClass}`} data-animated-effect={preview?.video ? item.id : undefined}>
+    {preview?.video ? <AnimatedPreview preview={preview} animate={animate} />
+      : preview?.poster && failedUrl !== preview.poster
+        ? <img src={preview.poster} alt="" loading="lazy" decoding="async" onError={() => setFailedUrl(preview.poster)} />
+        : <PlayerIcon name="effects" />}
   </span>;
 }
 
-function BuiltInPreview({ theme, animate }: { theme: ThemeId; animate: boolean }) {
+function AnimatedPreview({ preview, animate }: { preview: VisualPreview; animate: boolean }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [failed, setFailed] = useState(false);
-  const preview = builtInEffectPreviews[theme];
   useEffect(() => {
     const video = videoRef.current;
     if (!video) return;

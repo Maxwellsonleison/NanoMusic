@@ -1,0 +1,14 @@
+Tracing: <WebCore::CachedImage [address]> [800]
+
+Found 2 roots referencing: <WebCore::CachedImage [address]> [800]
+
+This is a reverse reference tree showing how the specified block is referenced.
+The top node is the specified block, the next level down are blocks that reference that, and so on.
+The number at the start of each line is the number of paths-to-roots going through that node.
+
+    2 <WebCore::CachedImage [address]> [800]
+      1 [address] [16]     +8:  [address]
+      + 1 [address] [32]    +16:  [address]
+      +   1 [address] [32]    +16:  [address]
+      +     1 Region __DATA_DIRTY /System/Library/Frameworks/WebKit.framework/Versions/A/Frameworks/WebCore.framework/Versions/A/WebCore __DATA_DIRTY __common: 'WebCore::MemoryCache::singleton()::memoryCache' + 224 [address]
+      1 <WebKit Owned>     +0: __strong  [address]

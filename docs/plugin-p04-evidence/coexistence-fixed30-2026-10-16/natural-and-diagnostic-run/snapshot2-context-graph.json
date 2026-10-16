@@ -1,0 +1,2564 @@
+{
+  "source": "/tmp/nanomusic-native-soak-fixed30-20261016-attempt1/coexistence-fixed30-snapshot-2.json",
+  "sha256": "7d6fe5433f839566636227912925d9b3bd9d90545ac4afbc48ebf4a72f9dab64",
+  "contexts": [
+    {
+      "node": {
+        "id": 30041,
+        "class": "WebGL2RenderingContext",
+        "selfBytes": 805,
+        "flags": 0
+      },
+      "incoming": [
+        {
+          "node": {
+            "id": 30026,
+            "class": "Structure",
+            "selfBytes": 112,
+            "flags": 1
+          },
+          "edgeType": "Internal",
+          "edgeName": "0"
+        }
+      ],
+      "outgoing": [
+        {
+          "node": {
+            "id": 31108,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "getError"
+        },
+        {
+          "node": {
+            "id": 31111,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "getSupportedExtensions"
+        },
+        {
+          "node": {
+            "id": 30535,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "bindBufferBase"
+        },
+        {
+          "node": {
+            "id": 30526,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "pauseTransformFeedback"
+        },
+        {
+          "node": {
+            "id": 31141,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "getParameter"
+        },
+        {
+          "node": {
+            "id": 31143,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "getProgramParameter"
+        },
+        {
+          "node": {
+            "id": 31153,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "getProgramInfoLog"
+        },
+        {
+          "node": {
+            "id": 31156,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "getRenderbufferParameter"
+        },
+        {
+          "node": {
+            "id": 31166,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "getShaderParameter"
+        },
+        {
+          "node": {
+            "id": 31168,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "getShaderInfoLog"
+        },
+        {
+          "node": {
+            "id": 31177,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "getShaderPrecisionFormat"
+        },
+        {
+          "node": {
+            "id": 31194,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "getShaderSource"
+        },
+        {
+          "node": {
+            "id": 31203,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "getTexParameter"
+        },
+        {
+          "node": {
+            "id": 31210,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "getUniform"
+        },
+        {
+          "node": {
+            "id": 31220,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "getUniformLocation"
+        },
+        {
+          "node": {
+            "id": 31232,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "getVertexAttrib"
+        },
+        {
+          "node": {
+            "id": 31248,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "getVertexAttribOffset"
+        },
+        {
+          "node": {
+            "id": 31250,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "hint"
+        },
+        {
+          "node": {
+            "id": 31255,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "isBuffer"
+        },
+        {
+          "node": {
+            "id": 31257,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "isContextLost"
+        },
+        {
+          "node": {
+            "id": 31263,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "isEnabled"
+        },
+        {
+          "node": {
+            "id": 31268,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "isFramebuffer"
+        },
+        {
+          "node": {
+            "id": 31275,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "isProgram"
+        },
+        {
+          "node": {
+            "id": 31277,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "isRenderbuffer"
+        },
+        {
+          "node": {
+            "id": 31288,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "isShader"
+        },
+        {
+          "node": {
+            "id": 31297,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "isTexture"
+        },
+        {
+          "node": {
+            "id": 31311,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "lineWidth"
+        },
+        {
+          "node": {
+            "id": 31315,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "linkProgram"
+        },
+        {
+          "node": {
+            "id": 31321,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "pixelStorei"
+        },
+        {
+          "node": {
+            "id": 31326,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "polygonOffset"
+        },
+        {
+          "node": {
+            "id": 31331,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "renderbufferStorage"
+        },
+        {
+          "node": {
+            "id": 31335,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "sampleCoverage"
+        },
+        {
+          "node": {
+            "id": 31345,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "scissor"
+        },
+        {
+          "node": {
+            "id": 31347,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "shaderSource"
+        },
+        {
+          "node": {
+            "id": 31363,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "stencilFunc"
+        },
+        {
+          "node": {
+            "id": 31366,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "stencilFuncSeparate"
+        },
+        {
+          "node": {
+            "id": 31372,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "stencilMask"
+        },
+        {
+          "node": {
+            "id": 31373,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "stencilMaskSeparate"
+        },
+        {
+          "node": {
+            "id": 31377,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "stencilOp"
+        },
+        {
+          "node": {
+            "id": 31380,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "stencilOpSeparate"
+        },
+        {
+          "node": {
+            "id": 31393,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "texParameterf"
+        },
+        {
+          "node": {
+            "id": 31398,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "texParameteri"
+        },
+        {
+          "node": {
+            "id": 31402,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "uniform1f"
+        },
+        {
+          "node": {
+            "id": 31403,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "uniform2f"
+        },
+        {
+          "node": {
+            "id": 31408,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "uniform3f"
+        },
+        {
+          "node": {
+            "id": 31409,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "uniform4f"
+        },
+        {
+          "node": {
+            "id": 31416,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "uniform1i"
+        },
+        {
+          "node": {
+            "id": 31418,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "uniform2i"
+        },
+        {
+          "node": {
+            "id": 31423,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "uniform3i"
+        },
+        {
+          "node": {
+            "id": 31425,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "uniform4i"
+        },
+        {
+          "node": {
+            "id": 31432,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "useProgram"
+        },
+        {
+          "node": {
+            "id": 31433,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "validateProgram"
+        },
+        {
+          "node": {
+            "id": 31445,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "vertexAttrib1f"
+        },
+        {
+          "node": {
+            "id": 31447,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "vertexAttrib2f"
+        },
+        {
+          "node": {
+            "id": 31453,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "vertexAttrib3f"
+        },
+        {
+          "node": {
+            "id": 31454,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "vertexAttrib4f"
+        },
+        {
+          "node": {
+            "id": 31462,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "vertexAttrib1fv"
+        },
+        {
+          "node": {
+            "id": 31466,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "vertexAttrib2fv"
+        },
+        {
+          "node": {
+            "id": 31473,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "vertexAttrib3fv"
+        },
+        {
+          "node": {
+            "id": 31475,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "vertexAttrib4fv"
+        },
+        {
+          "node": {
+            "id": 31485,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "vertexAttribPointer"
+        },
+        {
+          "node": {
+            "id": 31486,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "viewport"
+        },
+        {
+          "node": {
+            "id": 31495,
+            "class": "string",
+            "selfBytes": 38,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "Symbol.toStringTag"
+        },
+        {
+          "node": {
+            "id": 31090,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "getContextAttributes"
+        },
+        {
+          "node": {
+            "id": 31088,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "getBufferParameter"
+        },
+        {
+          "node": {
+            "id": 31072,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "getAttribLocation"
+        },
+        {
+          "node": {
+            "id": 31070,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "getAttachedShaders"
+        },
+        {
+          "node": {
+            "id": 31067,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "getActiveUniform"
+        },
+        {
+          "node": {
+            "id": 31065,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "getActiveAttrib"
+        },
+        {
+          "node": {
+            "id": 31055,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "generateMipmap"
+        },
+        {
+          "node": {
+            "id": 31052,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "frontFace"
+        },
+        {
+          "node": {
+            "id": 31044,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "framebufferTexture2D"
+        },
+        {
+          "node": {
+            "id": 31040,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "framebufferRenderbuffer"
+        },
+        {
+          "node": {
+            "id": 31030,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "flush"
+        },
+        {
+          "node": {
+            "id": 31028,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "finish"
+        },
+        {
+          "node": {
+            "id": 31018,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "enableVertexAttribArray"
+        },
+        {
+          "node": {
+            "id": 31009,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "enable"
+        },
+        {
+          "node": {
+            "id": 31000,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "drawElements"
+        },
+        {
+          "node": {
+            "id": 30990,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "drawArrays"
+        },
+        {
+          "node": {
+            "id": 30977,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "disableVertexAttribArray"
+        },
+        {
+          "node": {
+            "id": 30975,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "disable"
+        },
+        {
+          "node": {
+            "id": 30966,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "detachShader"
+        },
+        {
+          "node": {
+            "id": 30960,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "depthRange"
+        },
+        {
+          "node": {
+            "id": 30947,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "depthMask"
+        },
+        {
+          "node": {
+            "id": 30943,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "depthFunc"
+        },
+        {
+          "node": {
+            "id": 30932,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "deleteTexture"
+        },
+        {
+          "node": {
+            "id": 30929,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "deleteShader"
+        },
+        {
+          "node": {
+            "id": 30916,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "deleteRenderbuffer"
+        },
+        {
+          "node": {
+            "id": 30913,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "deleteProgram"
+        },
+        {
+          "node": {
+            "id": 30902,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "deleteFramebuffer"
+        },
+        {
+          "node": {
+            "id": 30900,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "deleteBuffer"
+        },
+        {
+          "node": {
+            "id": 30891,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "cullFace"
+        },
+        {
+          "node": {
+            "id": 30888,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "createTexture"
+        },
+        {
+          "node": {
+            "id": 30880,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "createShader"
+        },
+        {
+          "node": {
+            "id": 30879,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "createRenderbuffer"
+        },
+        {
+          "node": {
+            "id": 30874,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "createProgram"
+        },
+        {
+          "node": {
+            "id": 30872,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "createFramebuffer"
+        },
+        {
+          "node": {
+            "id": 30861,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "createBuffer"
+        },
+        {
+          "node": {
+            "id": 30858,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "copyTexSubImage2D"
+        },
+        {
+          "node": {
+            "id": 30849,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "copyTexImage2D"
+        },
+        {
+          "node": {
+            "id": 30848,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "compileShader"
+        },
+        {
+          "node": {
+            "id": 30839,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "colorMask"
+        },
+        {
+          "node": {
+            "id": 30833,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "clearStencil"
+        },
+        {
+          "node": {
+            "id": 30825,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "clearDepth"
+        },
+        {
+          "node": {
+            "id": 30823,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "clearColor"
+        },
+        {
+          "node": {
+            "id": 30817,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "clear"
+        },
+        {
+          "node": {
+            "id": 30811,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "checkFramebufferStatus"
+        },
+        {
+          "node": {
+            "id": 30806,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "blendFuncSeparate"
+        },
+        {
+          "node": {
+            "id": 30804,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "blendFunc"
+        },
+        {
+          "node": {
+            "id": 30796,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "blendEquationSeparate"
+        },
+        {
+          "node": {
+            "id": 30790,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "blendEquation"
+        },
+        {
+          "node": {
+            "id": 30780,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "blendColor"
+        },
+        {
+          "node": {
+            "id": 30775,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "bindTexture"
+        },
+        {
+          "node": {
+            "id": 30759,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "bindRenderbuffer"
+        },
+        {
+          "node": {
+            "id": 30756,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "bindFramebuffer"
+        },
+        {
+          "node": {
+            "id": 30745,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "bindBuffer"
+        },
+        {
+          "node": {
+            "id": 30741,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "bindAttribLocation"
+        },
+        {
+          "node": {
+            "id": 30733,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "attachShader"
+        },
+        {
+          "node": {
+            "id": 30732,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "activeTexture"
+        },
+        {
+          "node": {
+            "id": 30718,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "readPixels"
+        },
+        {
+          "node": {
+            "id": 30716,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "uniformMatrix4fv"
+        },
+        {
+          "node": {
+            "id": 30711,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "uniformMatrix3fv"
+        },
+        {
+          "node": {
+            "id": 30709,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "uniformMatrix2fv"
+        },
+        {
+          "node": {
+            "id": 30692,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "uniform4iv"
+        },
+        {
+          "node": {
+            "id": 30690,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "uniform3iv"
+        },
+        {
+          "node": {
+            "id": 30686,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "uniform2iv"
+        },
+        {
+          "node": {
+            "id": 30683,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "uniform1iv"
+        },
+        {
+          "node": {
+            "id": 30672,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "uniform4fv"
+        },
+        {
+          "node": {
+            "id": 30665,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "uniform3fv"
+        },
+        {
+          "node": {
+            "id": 30656,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "uniform2fv"
+        },
+        {
+          "node": {
+            "id": 30641,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "uniform1fv"
+        },
+        {
+          "node": {
+            "id": 30634,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "compressedTexSubImage2D"
+        },
+        {
+          "node": {
+            "id": 30631,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "compressedTexImage2D"
+        },
+        {
+          "node": {
+            "id": 30621,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "texSubImage2D"
+        },
+        {
+          "node": {
+            "id": 30620,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "texImage2D"
+        },
+        {
+          "node": {
+            "id": 30611,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "bindVertexArray"
+        },
+        {
+          "node": {
+            "id": 30608,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "isVertexArray"
+        },
+        {
+          "node": {
+            "id": 30599,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "deleteVertexArray"
+        },
+        {
+          "node": {
+            "id": 30591,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "createVertexArray"
+        },
+        {
+          "node": {
+            "id": 30584,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "uniformBlockBinding"
+        },
+        {
+          "node": {
+            "id": 30581,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "getActiveUniformBlockName"
+        },
+        {
+          "node": {
+            "id": 30574,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "getActiveUniformBlockParameter"
+        },
+        {
+          "node": {
+            "id": 30568,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "getUniformBlockIndex"
+        },
+        {
+          "node": {
+            "id": 30558,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "getActiveUniforms"
+        },
+        {
+          "node": {
+            "id": 30555,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "getUniformIndices"
+        },
+        {
+          "node": {
+            "id": 30547,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "getIndexedParameter"
+        },
+        {
+          "node": {
+            "id": 30544,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "bindBufferRange"
+        },
+        {
+          "node": {
+            "id": 30047,
+            "class": "DOMAttributeGetterSetter",
+            "selfBytes": 48,
+            "flags": 1
+          },
+          "edgeType": "Property",
+          "edgeName": "canvas"
+        },
+        {
+          "node": {
+            "id": 30055,
+            "class": "DOMAttributeGetterSetter",
+            "selfBytes": 48,
+            "flags": 1
+          },
+          "edgeType": "Property",
+          "edgeName": "drawingBufferHeight"
+        },
+        {
+          "node": {
+            "id": 30044,
+            "class": "CustomGetterSetter",
+            "selfBytes": 32,
+            "flags": 1
+          },
+          "edgeType": "Property",
+          "edgeName": "constructor"
+        },
+        {
+          "node": {
+            "id": 30522,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "getTransformFeedbackVarying"
+        },
+        {
+          "node": {
+            "id": 30514,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "transformFeedbackVaryings"
+        },
+        {
+          "node": {
+            "id": 30506,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "endTransformFeedback"
+        },
+        {
+          "node": {
+            "id": 30497,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "beginTransformFeedback"
+        },
+        {
+          "node": {
+            "id": 30493,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "bindTransformFeedback"
+        },
+        {
+          "node": {
+            "id": 30480,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "isTransformFeedback"
+        },
+        {
+          "node": {
+            "id": 30478,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "deleteTransformFeedback"
+        },
+        {
+          "node": {
+            "id": 30471,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "createTransformFeedback"
+        },
+        {
+          "node": {
+            "id": 30467,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "getSyncParameter"
+        },
+        {
+          "node": {
+            "id": 30459,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "waitSync"
+        },
+        {
+          "node": {
+            "id": 30457,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "clientWaitSync"
+        },
+        {
+          "node": {
+            "id": 30451,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "deleteSync"
+        },
+        {
+          "node": {
+            "id": 30449,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "isSync"
+        },
+        {
+          "node": {
+            "id": 30442,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "fenceSync"
+        },
+        {
+          "node": {
+            "id": 30435,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "getSamplerParameter"
+        },
+        {
+          "node": {
+            "id": 30428,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "samplerParameterf"
+        },
+        {
+          "node": {
+            "id": 30425,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "samplerParameteri"
+        },
+        {
+          "node": {
+            "id": 30419,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "bindSampler"
+        },
+        {
+          "node": {
+            "id": 30417,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "isSampler"
+        },
+        {
+          "node": {
+            "id": 30411,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "deleteSampler"
+        },
+        {
+          "node": {
+            "id": 30409,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "createSampler"
+        },
+        {
+          "node": {
+            "id": 30402,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "getQueryParameter"
+        },
+        {
+          "node": {
+            "id": 30401,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "getQuery"
+        },
+        {
+          "node": {
+            "id": 30394,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "endQuery"
+        },
+        {
+          "node": {
+            "id": 30391,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "beginQuery"
+        },
+        {
+          "node": {
+            "id": 30383,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "isQuery"
+        },
+        {
+          "node": {
+            "id": 30371,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "deleteQuery"
+        },
+        {
+          "node": {
+            "id": 30365,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "createQuery"
+        },
+        {
+          "node": {
+            "id": 30362,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "clearBufferfi"
+        },
+        {
+          "node": {
+            "id": 30342,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "clearBufferfv"
+        },
+        {
+          "node": {
+            "id": 30337,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "clearBufferuiv"
+        },
+        {
+          "node": {
+            "id": 30327,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "clearBufferiv"
+        },
+        {
+          "node": {
+            "id": 30322,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "drawBuffers"
+        },
+        {
+          "node": {
+            "id": 30294,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "drawRangeElements"
+        },
+        {
+          "node": {
+            "id": 30291,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "drawElementsInstanced"
+        },
+        {
+          "node": {
+            "id": 30285,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "drawArraysInstanced"
+        },
+        {
+          "node": {
+            "id": 30283,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "vertexAttribDivisor"
+        },
+        {
+          "node": {
+            "id": 30272,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "vertexAttribIPointer"
+        },
+        {
+          "node": {
+            "id": 30268,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "vertexAttribI4uiv"
+        },
+        {
+          "node": {
+            "id": 30262,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "vertexAttribI4ui"
+        },
+        {
+          "node": {
+            "id": 30260,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "vertexAttribI4iv"
+        },
+        {
+          "node": {
+            "id": 30239,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "vertexAttribI4i"
+        },
+        {
+          "node": {
+            "id": 30235,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "uniformMatrix4x3fv"
+        },
+        {
+          "node": {
+            "id": 30216,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "uniformMatrix3x4fv"
+        },
+        {
+          "node": {
+            "id": 30213,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "uniformMatrix4x2fv"
+        },
+        {
+          "node": {
+            "id": 30200,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "uniformMatrix2x4fv"
+        },
+        {
+          "node": {
+            "id": 30198,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "uniformMatrix3x2fv"
+        },
+        {
+          "node": {
+            "id": 30186,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "uniformMatrix2x3fv"
+        },
+        {
+          "node": {
+            "id": 30181,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "uniform4uiv"
+        },
+        {
+          "node": {
+            "id": 30173,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "uniform3uiv"
+        },
+        {
+          "node": {
+            "id": 30171,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "uniform2uiv"
+        },
+        {
+          "node": {
+            "id": 30158,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "uniform1uiv"
+        },
+        {
+          "node": {
+            "id": 30153,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "uniform4ui"
+        },
+        {
+          "node": {
+            "id": 30144,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "uniform3ui"
+        },
+        {
+          "node": {
+            "id": 30140,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "uniform2ui"
+        },
+        {
+          "node": {
+            "id": 30131,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "uniform1ui"
+        },
+        {
+          "node": {
+            "id": 30124,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "getFragDataLocation"
+        },
+        {
+          "node": {
+            "id": 30118,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "compressedTexSubImage3D"
+        },
+        {
+          "node": {
+            "id": 30116,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "compressedTexImage3D"
+        },
+        {
+          "node": {
+            "id": 30111,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "copyTexSubImage3D"
+        },
+        {
+          "node": {
+            "id": 30109,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "texSubImage3D"
+        },
+        {
+          "node": {
+            "id": 30106,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "texImage3D"
+        },
+        {
+          "node": {
+            "id": 30105,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "texStorage3D"
+        },
+        {
+          "node": {
+            "id": 30050,
+            "class": "DOMAttributeGetterSetter",
+            "selfBytes": 48,
+            "flags": 1
+          },
+          "edgeType": "Property",
+          "edgeName": "drawingBufferWidth"
+        },
+        {
+          "node": {
+            "id": 30060,
+            "class": "DOMAttributeGetterSetter",
+            "selfBytes": 48,
+            "flags": 1
+          },
+          "edgeType": "Property",
+          "edgeName": "drawingBufferColorSpace"
+        },
+        {
+          "node": {
+            "id": 30063,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "bufferData"
+        },
+        {
+          "node": {
+            "id": 30067,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "bufferSubData"
+        },
+        {
+          "node": {
+            "id": 30075,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "copyBufferSubData"
+        },
+        {
+          "node": {
+            "id": 30102,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "texStorage2D"
+        },
+        {
+          "node": {
+            "id": 30100,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "renderbufferStorageMultisample"
+        },
+        {
+          "node": {
+            "id": 30097,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "getInternalformatParameter"
+        },
+        {
+          "node": {
+            "id": 30078,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "getBufferSubData"
+        },
+        {
+          "node": {
+            "id": 30084,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "blitFramebuffer"
+        },
+        {
+          "node": {
+            "id": 30085,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "framebufferTextureLayer"
+        },
+        {
+          "node": {
+            "id": 30089,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "invalidateFramebuffer"
+        },
+        {
+          "node": {
+            "id": 30090,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "invalidateSubFramebuffer"
+        },
+        {
+          "node": {
+            "id": 31127,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "getExtension"
+        },
+        {
+          "node": {
+            "id": 31131,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "getFramebufferAttachmentParameter"
+        },
+        {
+          "node": {
+            "id": 31500,
+            "class": "Structure",
+            "selfBytes": 112,
+            "flags": 1
+          },
+          "edgeType": "Internal",
+          "edgeName": "0"
+        },
+        {
+          "node": {
+            "id": 30094,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "readBuffer"
+        },
+        {
+          "node": {
+            "id": 30533,
+            "class": "Function",
+            "selfBytes": 32,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "resumeTransformFeedback"
+        }
+      ]
+    },
+    {
+      "node": {
+        "id": 47042,
+        "class": "WebGL2RenderingContext",
+        "selfBytes": 134348832,
+        "flags": 0
+      },
+      "incoming": [
+        {
+          "node": {
+            "id": 0,
+            "class": "<root>",
+            "selfBytes": 0,
+            "flags": 0
+          },
+          "edgeType": "Internal",
+          "edgeName": "0"
+        }
+      ],
+      "outgoing": [
+        {
+          "node": {
+            "id": 30026,
+            "class": "Structure",
+            "selfBytes": 112,
+            "flags": 1
+          },
+          "edgeType": "Internal",
+          "edgeName": "0"
+        }
+      ]
+    }
+  ],
+  "sceneDiagnosticWindowProperties": [],
+  "canvases": [
+    {
+      "node": {
+        "id": 10736,
+        "class": "HTMLCanvasElement",
+        "selfBytes": 25,
+        "flags": 0
+      },
+      "incoming": [
+        {
+          "node": {
+            "id": 10722,
+            "class": "Structure",
+            "selfBytes": 112,
+            "flags": 1
+          },
+          "edgeType": "Internal",
+          "edgeName": "0"
+        },
+        {
+          "node": {
+            "id": 10748,
+            "class": "Structure",
+            "selfBytes": 112,
+            "flags": 1
+          },
+          "edgeType": "Internal",
+          "edgeName": "0"
+        },
+        {
+          "node": {
+            "id": 18246,
+            "class": "Structure",
+            "selfBytes": 112,
+            "flags": 1
+          },
+          "edgeType": "Internal",
+          "edgeName": "0"
+        },
+        {
+          "node": {
+            "id": 18256,
+            "class": "Structure",
+            "selfBytes": 112,
+            "flags": 1
+          },
+          "edgeType": "Internal",
+          "edgeName": "0"
+        },
+        {
+          "node": {
+            "id": 32468,
+            "class": "Structure",
+            "selfBytes": 112,
+            "flags": 1
+          },
+          "edgeType": "Internal",
+          "edgeName": "0"
+        },
+        {
+          "node": {
+            "id": 34482,
+            "class": "HTMLCanvasElement",
+            "selfBytes": 51,
+            "flags": 0
+          },
+          "edgeType": "Property",
+          "edgeName": "prototype"
+        }
+      ]
+    },
+    {
+      "node": {
+        "id": 34482,
+        "class": "HTMLCanvasElement",
+        "selfBytes": 51,
+        "flags": 0
+      },
+      "incoming": [
+        {
+          "node": {
+            "id": 567,
+            "class": "Window",
+            "selfBytes": 4290,
+            "flags": 0
+          },
+          "edgeType": "Internal",
+          "edgeName": "0"
+        }
+      ]
+    },
+    {
+      "node": {
+        "id": 10378,
+        "class": "HTMLCanvasElement",
+        "selfBytes": 50,
+        "flags": 4
+      },
+      "incoming": [
+        {
+          "node": {
+            "id": 9406,
+            "class": "JSLexicalEnvironment",
+            "selfBytes": 112,
+            "flags": 0
+          },
+          "edgeType": "Variable",
+          "edgeName": "n"
+        },
+        {
+          "node": {
+            "id": 10976,
+            "class": "Object",
+            "selfBytes": 32,
+            "flags": 2
+          },
+          "edgeType": "Property",
+          "edgeName": "current"
+        },
+        {
+          "node": {
+            "id": 10995,
+            "class": "Yr",
+            "selfBytes": 224,
+            "flags": 2
+          },
+          "edgeType": "Property",
+          "edgeName": "stateNode"
+        },
+        {
+          "node": {
+            "id": 11021,
+            "class": "Yr",
+            "selfBytes": 224,
+            "flags": 2
+          },
+          "edgeType": "Property",
+          "edgeName": "stateNode"
+        },
+        {
+          "node": {
+            "id": 21646,
+            "class": "Array",
+            "selfBytes": 16,
+            "flags": 0
+          },
+          "edgeType": "Index",
+          "edgeName": "1"
+        }
+      ]
+    },
+    {
+      "node": {
+        "id": 18235,
+        "class": "HTMLCanvasElement",
+        "selfBytes": 50,
+        "flags": 4
+      },
+      "incoming": [
+        {
+          "node": {
+            "id": 18231,
+            "class": "Array",
+            "selfBytes": 16,
+            "flags": 0
+          },
+          "edgeType": "Index",
+          "edgeName": "1"
+        }
+      ]
+    },
+    {
+      "node": {
+        "id": 47037,
+        "class": "HTMLCanvasElement",
+        "selfBytes": 50,
+        "flags": 4
+      },
+      "incoming": [
+        {
+          "node": {
+            "id": 0,
+            "class": "<root>",
+            "selfBytes": 0,
+            "flags": 0
+          },
+          "edgeType": "Internal",
+          "edgeName": "0"
+        }
+      ]
+    }
+  ],
+  "scope": "All directly reported incoming edges, including internal roots; absent JS owner does not establish native lifetime or memory payload. Class includes prototype. Snapshot node IDs only compare within same target sequence."
+}

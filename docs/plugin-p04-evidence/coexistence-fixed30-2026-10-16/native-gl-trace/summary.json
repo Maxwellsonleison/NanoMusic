@@ -1,0 +1,31 @@
+{
+  "before": {
+    "pid": 18799,
+    "host": 18761,
+    "coalition": 35763,
+    "at": 1792120027932
+  },
+  "after": {
+    "pid": 18799,
+    "host": 18761,
+    "coalition": 35763,
+    "at": 1792120030106
+  },
+  "addressesFound": 1,
+  "records": [
+    {
+      "label": "webgl-context-addresses",
+      "at": 1792120027932,
+      "endedAt": 1792120028855,
+      "exitCode": 0
+    },
+    {
+      "label": "context-1-trace",
+      "target": "[block-2]",
+      "at": 1792120028855,
+      "endedAt": 1792120030099,
+      "exitCode": 0
+    }
+  ],
+  "scope": "Post-natural/recovery only; read-only malloc reverse references may pause/touch target. Pseudonymous block labels preserve pointer equality within this scan only. No content descriptions, no forcedGC/cache pressure. Root chain does not prove JS owner or actualGL payload."
+}

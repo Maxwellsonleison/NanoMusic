@@ -1,0 +1,5 @@
+{
+  "scope": "Temporary process-bound display/system idle prevention, no persistent settings",
+  "command": "caffeinate -d -i -u -t 2400 -w acceptance-launcher-pid",
+  "pid": 49099
+}

@@ -1,0 +1,431 @@
+{
+  "date": "2026-10-15",
+  "releaseAcceptance": "pending",
+  "p5Started": false,
+  "thresholdsChanged": false,
+  "environment": {
+    "os": "macOS 27.0.1 build26A434",
+    "model": "Mac18,5",
+    "memoryGiB": 32,
+    "node": "v24.19.0",
+    "nativeRuntime": "Tauri dev/debug with system WKWebView; React development runtime",
+    "screenDpr": 2,
+    "renderPolicyPixelRatio": 1
+  },
+  "earth": {
+    "status": "passed within dispatch comparison scope",
+    "protocol": "1280x820, matched RNG, 3 batches each AB / legacy-AA / host-AA",
+    "trials": 54,
+    "callbacks": 8100,
+    "allTrialP95Ms": 1,
+    "clockStepMs": 1,
+    "matchedRandomDraws": true,
+    "conclusion": "No repeatable host dispatch regression observed. Quantization and protocol deviations confirmed; historical failure not uniquely attributed to noise."
+  },
+  "longRun11min": {
+    "status": "passed",
+    "activeVideoVerified": true,
+    "elapsedMs": 660397,
+    "wallElapsedMs": 660397,
+    "rotationDelayMs": 540010,
+    "rotationFromStartMs": 540013,
+    "rotationDelaysMs": [
+      540010
+    ],
+    "rotationFromStartsMs": [
+      540013
+    ],
+    "expectedRotations": 1,
+    "realDuration": true,
+    "expiry": true,
+    "rotation": true,
+    "cleaned": true,
+    "hostRssTrend": {
+      "status": "passed",
+      "scope": "Rust/UI host during sustained package video; pre-recorded 5 checkpoints, 4 intervals, excludes renderer/GPU",
+      "growthMiB": 12.5,
+      "slopeMiBPerRound": 2.53125,
+      "samples": [
+        {
+          "label": "warm-core",
+          "pid": 13766,
+          "rssKiB": 233200,
+          "cpuTime": "0:12.63",
+          "distanceMs": 43
+        },
+        {
+          "label": "round-0",
+          "pid": 13766,
+          "rssKiB": 245648,
+          "cpuTime": "0:15.48",
+          "distanceMs": 193
+        },
+        {
+          "label": "round-1",
+          "pid": 13766,
+          "rssKiB": 235584,
+          "cpuTime": "0:18.79",
+          "distanceMs": 81
+        },
+        {
+          "label": "round-2",
+          "pid": 13766,
+          "rssKiB": 246000,
+          "cpuTime": "0:22.14",
+          "distanceMs": 76
+        },
+        {
+          "label": "round-3",
+          "pid": 13766,
+          "rssKiB": 245984,
+          "cpuTime": "0:29.82",
+          "distanceMs": 39
+        }
+      ]
+    }
+  },
+  "postLongRun": {
+    "switches": 100,
+    "callbackSamples": 2700,
+    "protocol": {
+      "status": "passed",
+      "requiredViewport": {
+        "width": 1280,
+        "height": 820,
+        "scaleFactor": 1
+      },
+      "actualViewport": {
+        "width": 1280,
+        "height": 820,
+        "devicePixelRatio": 2
+      }
+    },
+    "managedResources": "passed",
+    "renderComparison": "passed",
+    "comparisons": [
+      {
+        "theme": "wave",
+        "legacy": {
+          "rounds": 3,
+          "minimumFrames": 150,
+          "callbackP95Ms": 1,
+          "frameGapP95Ms": 18
+        },
+        "host": {
+          "rounds": 3,
+          "minimumFrames": 150,
+          "callbackP95Ms": 1,
+          "frameGapP95Ms": 18
+        },
+        "callbackLimitMs": 1.5,
+        "frameGapLimitMs": 22,
+        "status": "passed"
+      },
+      {
+        "theme": "spatial",
+        "legacy": {
+          "rounds": 3,
+          "minimumFrames": 150,
+          "callbackP95Ms": 1,
+          "frameGapP95Ms": 18
+        },
+        "host": {
+          "rounds": 3,
+          "minimumFrames": 150,
+          "callbackP95Ms": 1,
+          "frameGapP95Ms": 18
+        },
+        "callbackLimitMs": 1.5,
+        "frameGapLimitMs": 22,
+        "status": "passed"
+      },
+      {
+        "theme": "earth",
+        "legacy": {
+          "rounds": 3,
+          "minimumFrames": 150,
+          "callbackP95Ms": 1,
+          "frameGapP95Ms": 18
+        },
+        "host": {
+          "rounds": 3,
+          "minimumFrames": 150,
+          "callbackP95Ms": 1,
+          "frameGapP95Ms": 18
+        },
+        "callbackLimitMs": 1.5,
+        "frameGapLimitMs": 22,
+        "status": "passed"
+      }
+    ],
+    "final": {
+      "documentHidden": false,
+      "connectedVideosWithSource": 0,
+      "playingVideos": 0,
+      "timers": 0,
+      "raf": 0,
+      "objectUrls": 0,
+      "videosWithSource": 0,
+      "detachedPlayingVideos": 0,
+      "canvases": 0,
+      "iframes": 0
+    },
+    "pageErrors": []
+  },
+  "processDiagnostics": {
+    "status": "measured, release gates pending",
+    "scope": "OS LaunchServices coalition matched to separately ancestry-verified acceptance host; RSS is process residency, GPU service RSS is not total VRAM",
+    "roles": {
+      "host": {
+        "status": "measured, diagnostic only",
+        "pid": 13766,
+        "coalitionId": 35763,
+        "growthMiB": 12.5,
+        "slopeMiBPerCheckpoint": 2.53125,
+        "averageCpuPercent": 2.8640475544992325,
+        "tails": [
+          {
+            "pid": 13766,
+            "rssKiB": 233200,
+            "cpuTime": "0:12.60",
+            "coalitionId": 35763,
+            "kind": "host",
+            "verifiedAt": 1792057547680,
+            "at": 1792057568189,
+            "ambiguous": false,
+            "distanceMs": 902,
+            "attributionVerified": true
+          },
+          {
+            "pid": 13766,
+            "rssKiB": 245648,
+            "cpuTime": "0:15.48",
+            "coalitionId": 35763,
+            "kind": "host",
+            "verifiedAt": 1792057670707,
+            "at": 1792057689145,
+            "ambiguous": false,
+            "distanceMs": 54,
+            "attributionVerified": true
+          },
+          {
+            "pid": 13766,
+            "rssKiB": 245776,
+            "cpuTime": "0:18.74",
+            "coalitionId": 35763,
+            "kind": "host",
+            "verifiedAt": 1792057793817,
+            "at": 1792057808170,
+            "ambiguous": false,
+            "distanceMs": 921,
+            "attributionVerified": true
+          },
+          {
+            "pid": 13766,
+            "rssKiB": 246000,
+            "cpuTime": "0:22.13",
+            "coalitionId": 35763,
+            "kind": "host",
+            "verifiedAt": 1792057916787,
+            "at": 1792057929193,
+            "ambiguous": false,
+            "distanceMs": 102,
+            "attributionVerified": true
+          },
+          {
+            "pid": 13766,
+            "rssKiB": 245984,
+            "cpuTime": "0:29.82",
+            "coalitionId": 35763,
+            "kind": "host",
+            "verifiedAt": 1792058163212,
+            "at": 1792058169436,
+            "ambiguous": false,
+            "distanceMs": 345,
+            "attributionVerified": true
+          }
+        ]
+      },
+      "renderer": {
+        "status": "measured, diagnostic only",
+        "pid": 13984,
+        "coalitionId": 35763,
+        "growthMiB": 24,
+        "slopeMiBPerCheckpoint": 6.2,
+        "averageCpuPercent": 5.4969089242856946,
+        "tails": [
+          {
+            "pid": 13984,
+            "rssKiB": 263280,
+            "cpuTime": "0:27.58",
+            "coalitionId": 35763,
+            "kind": "renderer",
+            "verifiedAt": 1792057547680,
+            "at": 1792057568189,
+            "ambiguous": false,
+            "distanceMs": 902,
+            "attributionVerified": true
+          },
+          {
+            "pid": 13984,
+            "rssKiB": 259312,
+            "cpuTime": "0:33.30",
+            "coalitionId": 35763,
+            "kind": "renderer",
+            "verifiedAt": 1792057670707,
+            "at": 1792057689145,
+            "ambiguous": false,
+            "distanceMs": 54,
+            "attributionVerified": true
+          },
+          {
+            "pid": 13984,
+            "rssKiB": 264736,
+            "cpuTime": "0:39.36",
+            "coalitionId": 35763,
+            "kind": "renderer",
+            "verifiedAt": 1792057793817,
+            "at": 1792057808170,
+            "ambiguous": false,
+            "distanceMs": 921,
+            "attributionVerified": true
+          },
+          {
+            "pid": 13984,
+            "rssKiB": 273648,
+            "cpuTime": "0:45.63",
+            "coalitionId": 35763,
+            "kind": "renderer",
+            "verifiedAt": 1792057916787,
+            "at": 1792057929193,
+            "ambiguous": false,
+            "distanceMs": 102,
+            "attributionVerified": true
+          },
+          {
+            "pid": 13984,
+            "rssKiB": 287856,
+            "cpuTime": "1:00.63",
+            "coalitionId": 35763,
+            "kind": "renderer",
+            "verifiedAt": 1792058163212,
+            "at": 1792058169436,
+            "ambiguous": false,
+            "distanceMs": 345,
+            "attributionVerified": true
+          }
+        ]
+      },
+      "gpu": {
+        "status": "measured, diagnostic only",
+        "pid": 13983,
+        "coalitionId": 35763,
+        "growthMiB": -6.515625,
+        "slopeMiBPerCheckpoint": -1.3078125,
+        "averageCpuPercent": 5.066137544137435,
+        "tails": [
+          {
+            "pid": 13983,
+            "rssKiB": 76560,
+            "cpuTime": "0:17.08",
+            "coalitionId": 35763,
+            "kind": "gpu",
+            "verifiedAt": 1792057547680,
+            "at": 1792057568189,
+            "ambiguous": false,
+            "distanceMs": 902,
+            "attributionVerified": true
+          },
+          {
+            "pid": 13983,
+            "rssKiB": 68896,
+            "cpuTime": "0:22.43",
+            "coalitionId": 35763,
+            "kind": "gpu",
+            "verifiedAt": 1792057670707,
+            "at": 1792057689145,
+            "ambiguous": false,
+            "distanceMs": 54,
+            "attributionVerified": true
+          },
+          {
+            "pid": 13983,
+            "rssKiB": 68624,
+            "cpuTime": "0:27.99",
+            "coalitionId": 35763,
+            "kind": "gpu",
+            "verifiedAt": 1792057793817,
+            "at": 1792057808170,
+            "ambiguous": false,
+            "distanceMs": 921,
+            "attributionVerified": true
+          },
+          {
+            "pid": 13983,
+            "rssKiB": 68848,
+            "cpuTime": "0:33.81",
+            "coalitionId": 35763,
+            "kind": "gpu",
+            "verifiedAt": 1792057916787,
+            "at": 1792057929193,
+            "ambiguous": false,
+            "distanceMs": 102,
+            "attributionVerified": true
+          },
+          {
+            "pid": 13983,
+            "rssKiB": 69888,
+            "cpuTime": "0:47.54",
+            "coalitionId": 35763,
+            "kind": "gpu",
+            "verifiedAt": 1792058163212,
+            "at": 1792058169436,
+            "ambiguous": false,
+            "distanceMs": 345,
+            "attributionVerified": true
+          }
+        ]
+      }
+    },
+    "thresholdsAdded": false,
+    "gpuMemoryMeaning": "GPU service process RSS only; not total VRAM",
+    "cpuMeaning": "CPU time per process; GPU service CPU is not GPU utilization"
+  },
+  "longRun30min": {
+    "status": "pending",
+    "completed": false,
+    "lastCompletedCheckpointSeconds": 900,
+    "interrupted": "WebView hidden; OS console locked subsequently confirmed",
+    "boundedAwakeRetry": "failed before long-run startup while console was locked",
+    "preflight": "new locked-console guard exits2, no app/server/awake process started",
+    "productRegressionConclusion": "none from interrupted run"
+  },
+  "frontEndTests": {
+    "passed": 717,
+    "failed": 0,
+    "extensions": 96
+  },
+  "build": {
+    "frontEnd": true,
+    "contracts": true,
+    "formatting": true,
+    "diffCheck": true,
+    "macReleaseBuild": "prior P4 evidence retained; product runtime sources unchanged"
+  },
+  "guiValidationVersion": {
+    "completedRun": "controlled-11min/launch-source-manifest.json",
+    "afterRunChanges": "generic multi-rotation soak plus locked-console preflight, temporary caffeinate and early visibility guards; full latest GUI run pending unlocked visible desktop"
+  },
+  "windows": {
+    "status": "pending",
+    "ciExecuted": false,
+    "nativeExecuted": false
+  },
+  "pending": [
+    "unlocked visible macOS desktop for complete 30min soak and multi-rotation run",
+    "renderer RSS/private footprint/cache/GC attribution in release-equivalent workload",
+    "full P0 product CPU/RSS/GPU/VRAM and worst allowed package load",
+    "Windows WebView2 native matrix and current-source CI",
+    "full native product UI and Scene corpus"
+  ]
+}

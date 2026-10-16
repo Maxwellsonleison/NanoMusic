@@ -1,0 +1,10 @@
+12:20:15 AM [vite] (client) [Unhandled error] Error: Instance limit
+ > rpc src/dev/DeclarativeThemePreview.tsx:30:39
+    28 |    });
+    29 |    const value = await response.json();
+    30 |    if (value.error) throw Object.assign(Error(value.error.message), value.error);
+       |                                         ^
+    31 |    return value.result;
+    32 |  }
+ > src/dev/DeclarativeThemePreview.tsx:66:12
+

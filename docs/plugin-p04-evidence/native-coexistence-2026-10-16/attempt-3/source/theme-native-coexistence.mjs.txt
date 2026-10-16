@@ -1,0 +1,314 @@
+// Packaged native full-App functional matrix. Uses the normal release renderer
+// and backend plus an explicit test entry/probe; no HTTP frontend or API mocks.
+import assert from "node:assert/strict";
+import { spawn, execFile } from "node:child_process";
+import { promisify } from "node:util";
+import { mkdir, mkdtemp, readFile, writeFile, cp } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import { createHash } from "node:crypto";
+import { build } from "vite";
+const exec = promisify(execFile),
+  arg = (n) => process.argv[process.argv.indexOf(n) + 1],
+  output = arg("--output"),
+  fixtureRoot = arg("--fixtures");
+if (
+  process.platform !== "darwin" ||
+  !process.argv.includes("--output") ||
+  !path.isAbsolute(output) ||
+  !process.argv.includes("--fixtures") ||
+  !path.isAbsolute(fixtureRoot)
+)
+  throw Error(
+    "macOS --output NEW_ABSOLUTE_DIRECTORY --fixtures OWNED_ABSOLUTE_DIRECTORY required",
+  );
+await mkdir(output);
+const root = await mkdtemp(path.join(os.tmpdir(), "nanomusic-native-matrix-")),
+  identifier = "com.nanomusic.p4matrix.r" + Date.now();
+const locked = /"IOConsoleLocked"\s*=\s*Yes/.test(
+  (await exec("/usr/sbin/ioreg", ["-n", "Root", "-d", "1"])).stdout,
+);
+await writeFile(
+  path.join(output, "console-preflight.json"),
+  JSON.stringify({ locked, at: Date.now() }) + "\n",
+);
+if (locked)
+  throw Error("Console locked; native visible matrix is pending unlock");
+const sha = (b) => createHash("sha256").update(b).digest("hex");
+const policyBytes = await readFile(
+    "scripts/extensions/acceptance-policy.v1.json",
+  ),
+  policy = JSON.parse(policyBytes);
+assert.equal(
+  sha(policyBytes),
+  "d459e8d2777bb6198ca4513682f6b6009c1bf00b490bc45b2574e2e1bf99c832",
+);
+await writeFile(path.join(output, "policy-before-run.json"), policyBytes);
+await cp(
+  path.join(fixtureRoot, "inventory.json"),
+  path.join(output, "fixture-inventory.json"),
+);
+await mkdir(path.join(output, "source"));
+for (const file of [
+  "src/dev/NativeCoexistenceBootstrap.ts",
+  "src/dev/nativeCoexistenceProbe.ts",
+  "src/dev/nativeObservedCore.ts",
+  "scripts/extensions/theme-native-coexistence.mjs",
+  "scripts/extensions/coexistence-native.html",
+  "scripts/extensions/generate-native-coexistence-fixtures.py",
+])
+  await cp(file, path.join(output, "source", path.basename(file) + ".txt"));
+const frontend = path.join(root, "frontend");
+await build({
+  resolve: {
+    alias: [
+      {
+        find: "@tauri-apps/api/core",
+        replacement: path.resolve("src/dev/nativeObservedCore.ts"),
+      },
+    ],
+  },
+  define: {
+    __NATIVE_COEXISTENCE_CONFIG__: JSON.stringify({ identifier, fixtureRoot }),
+  },
+  build: {
+    outDir: frontend,
+    emptyOutDir: true,
+    rollupOptions: {
+      input: path.resolve("scripts/extensions/coexistence-native.html"),
+    },
+  },
+});
+const mac = JSON.parse(
+  await readFile("src-tauri/tauri.macos.conf.json", "utf8"),
+);
+const config = {
+  productName: "NanoMusic P4 Native Matrix",
+  identifier,
+  build: { beforeBuildCommand: "", frontendDist: frontend },
+  app: {
+    windows: [
+      {
+        ...mac.app.windows[0],
+        title: "NanoMusic P4 Native Matrix",
+        url: "scripts/extensions/coexistence-native.html",
+      },
+    ],
+    security: {
+      capabilities: [
+        "default",
+        "macos",
+        "macos-settings-commands",
+        {
+          identifier: "native-matrix-window",
+          windows: ["main"],
+          permissions: [
+            "core:window:allow-show",
+            "core:window:allow-set-focus",
+            "core:window:allow-set-always-on-top",
+          ],
+        },
+      ],
+    },
+  },
+  bundle: { active: true, targets: ["app"], fileAssociations: [] },
+};
+const configFile = path.join(root, "tauri.matrix.conf.json");
+await writeFile(configFile, JSON.stringify(config, null, 2) + "\n");
+await cp(configFile, path.join(output, "tauri.matrix.conf.json"));
+console.log("Building complete production QA .app: " + identifier);
+let buildLog = "";
+const builder = spawn(
+  process.execPath,
+  [
+    "node_modules/.bin/tauri",
+    "build",
+    "--config",
+    configFile,
+    "--",
+    "--locked",
+    "--no-default-features",
+  ],
+  { stdio: ["ignore", "pipe", "pipe"] },
+);
+for (const s of [builder.stdout, builder.stderr])
+  s.on("data", (d) => (buildLog += d));
+const code = await new Promise((r) => builder.on("exit", r));
+await writeFile(path.join(output, "native-build.txt"), buildLog);
+if (code !== 0) throw Error("Packaged build failed: " + buildLog.slice(-2000));
+const app = path.resolve(
+    "src-tauri/target/release/bundle/macos/NanoMusic P4 Native Matrix.app",
+  ),
+  binary = path.join(app, "Contents/MacOS/nanomusic");
+const signature = await exec("codesign", [
+  "--verify",
+  "--deep",
+  "--strict",
+  "--verbose=2",
+  app,
+]);
+await writeFile(
+  path.join(output, "codesign.txt"),
+  signature.stdout + signature.stderr,
+);
+await writeFile(
+  path.join(output, "runtime-manifest.json"),
+  JSON.stringify(
+    {
+      identifier,
+      app,
+      binarySha256: sha(await readFile(binary)),
+      frontend,
+      root,
+      productionBuild: true,
+      embeddedAssets: true,
+      backendFeatures: "--no-default-features",
+      probeScope:
+        "explicit bundled full-App QA entry, no API response/state mocks",
+      temporaryWindowAlwaysOnTop: true,
+      policySha256: sha(policyBytes),
+    },
+    null,
+    2,
+  ) + "\n",
+);
+const child = spawn(binary, [], {
+  cwd: path.resolve("."),
+  env: { ...process.env, NANOMUSIC_SCENE_ACCEPTANCE_OUTPUT: output },
+  stdio: ["ignore", "pipe", "pipe"],
+});
+let log = "";
+for (const s of [child.stdout, child.stderr])
+  s.on("data", (d) => (log = (log + d).slice(-524288)));
+const awake = spawn(
+  "/usr/bin/caffeinate",
+  ["-d", "-i", "-u", "-t", "1200", "-w", String(child.pid)],
+  { stdio: "ignore" },
+);
+const samples = [];
+let monitor,
+  monitorLog = "",
+  last = "",
+  result;
+try {
+  const deadline = Date.now() + 600000;
+  monitor = spawn(
+    process.execPath,
+    [
+      "scripts/extensions/theme-process-monitor.mjs",
+      "--host-pid",
+      String(child.pid),
+      "--output",
+      path.join(output, "coalition-process-samples.json"),
+      "--duration-ms",
+      "600000",
+    ],
+    { stdio: ["ignore", "pipe", "pipe"] },
+  );
+  for (const s of [monitor.stdout, monitor.stderr])
+    s.on("data", (d) => (monitorLog += d));
+  while (!result) {
+    try {
+      result = JSON.parse(
+        await readFile(
+          path.join(output, "native-coexistence/result.json"),
+          "utf8",
+        ),
+      );
+      break;
+    } catch {}
+    let phase;
+    try {
+      phase = JSON.parse(
+        await readFile(
+          path.join(output, "native-coexistence/phase.json"),
+          "utf8",
+        ),
+      );
+    } catch {}
+    if (phase && phase.name !== last) {
+      last = phase.name;
+      if (!last.includes(":")) console.log("Native phase: " + last);
+    }
+    const raw = await exec("ps", ["-o", "rss=,time=", "-p", String(child.pid)]);
+    const values = raw.stdout.trim().split(/\s+/);
+    samples.push({
+      at: Date.now(),
+      phase: phase?.name ?? "startup",
+      pid: child.pid,
+      rssKiB: Number(values[0]),
+      cpuTime: values[1],
+    });
+    if (child.exitCode !== null || child.signalCode !== null)
+      throw Error("Native app exited before result: " + log.slice(-1500));
+    if (Date.now() > deadline)
+      throw Error("Native matrix deadline exceeded at " + last);
+    await new Promise((r) => setTimeout(r, 200));
+  }
+  assert.equal(
+    sha(await readFile("scripts/extensions/acceptance-policy.v1.json")),
+    sha(policyBytes),
+  );
+  if (result.status !== "passed within packaged native full-App fixture matrix")
+    throw Error(result.error ?? "Native assertions failed");
+  assert.equal(result.cases.length, 12);
+  assert.equal(result.resourceRounds.length, 4);
+  console.log(
+    JSON.stringify({
+      status: result.status,
+      cases: result.cases.length,
+      groups: result.results.length,
+      faults: result.injectedEffectContextFailures,
+      resourceRounds: 4,
+    }),
+  );
+} catch (error) {
+  process.exitCode = 1;
+  await writeFile(
+    path.join(output, "runner-error.json"),
+    JSON.stringify(
+      { error: String(error), lastPhase: last, at: Date.now() },
+      null,
+      2,
+    ) + "\n",
+  );
+  console.error(String(error));
+} finally {
+  child.kill("SIGTERM");
+  await new Promise((r) =>
+    child.exitCode !== null || child.signalCode !== null
+      ? r()
+      : child.once("exit", r),
+  );
+  awake.kill("SIGTERM");
+  monitor?.kill("SIGTERM");
+  if (monitor)
+    await new Promise((r) =>
+      monitor.exitCode !== null || monitor.signalCode !== null
+        ? r()
+        : monitor.once("exit", r),
+    );
+  await writeFile(
+    path.join(output, "host-process-samples.json"),
+    JSON.stringify(samples, null, 2) + "\n",
+  );
+  await writeFile(path.join(output, "host-stderr.txt"), log);
+  await writeFile(path.join(output, "monitor-stderr.txt"), monitorLog);
+  await writeFile(
+    path.join(output, "cleanup.json"),
+    JSON.stringify(
+      {
+        hostPid: child.pid,
+        hostExited: child.exitCode !== null || child.signalCode !== null,
+        monitorExited:
+          !monitor || monitor.exitCode !== null || monitor.signalCode !== null,
+        temporaryAwakeProcessStopped: true,
+        fixtureRootRetained: true,
+        qaStoreRetained: true,
+        ordinaryApplicationStoreTouched: false,
+      },
+      null,
+      2,
+    ) + "\n",
+  );
+}

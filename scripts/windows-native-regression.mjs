@@ -430,14 +430,14 @@ try {
   await check('All eight real built-in effects select, close and restore highlight', async () => {
     for (const id of ['spatial', 'ocean', 'wave', 'particles', 'spectrum', 'tunnel', 'earth', 'rain']) {
       await openPicker();
-      const selector = `.effect-choice:has([data-built-in-effect="${id}"])`;
+      const selector = `.effect-choice:has([data-animated-effect="pkg/org.nanomusic.builtin/visual/${id}"])`;
       await execute(`document.querySelector(arguments[0]).scrollIntoView({ block: 'center' });`, [selector]);
       await sleep(150); await click(selector);
       await waitFor(`!document.querySelector('.effect-picker')`, `${id} auto-close`);
       await sleep(700);
       await screenshot(`effect-${id}`);
       await openPicker();
-      const selected = await execute(`const el = document.querySelector('.effect-choice[aria-pressed="true"]'); const r = el.getBoundingClientRect(), parent = document.querySelector('.effect-picker-scroll').getBoundingClientRect(); return { id: el.querySelector('[data-built-in-effect]').dataset.builtInEffect, focused: document.activeElement === el, visible: r.top >= parent.top && r.bottom <= parent.bottom, shadow: getComputedStyle(el.querySelector('.effect-thumbnail')).boxShadow };`);
+      const selected = await execute(`const el = document.querySelector('.effect-choice[aria-pressed="true"]'); const r = el.getBoundingClientRect(), parent = document.querySelector('.effect-picker-scroll').getBoundingClientRect(); return { id: el.querySelector('[data-animated-effect]').dataset.animatedEffect.split('/').pop(), focused: document.activeElement === el, visible: r.top >= parent.top && r.bottom <= parent.bottom, shadow: getComputedStyle(el.querySelector('.effect-thumbnail')).boxShadow };`);
       assert.equal(selected.id, id); assert.equal(selected.focused, true); assert.equal(selected.visible, true); assert.match(selected.shadow, /185, 149, 255/);
       await click('.effect-picker-close'); await waitFor(`!document.querySelector('.effect-picker')`, 'picker close');
     }

@@ -1,0 +1,38 @@
+[
+  {
+    "windowProperty": "__nanomusicDownloadGraphPassEvidence",
+    "toClass": "Function",
+    "pathToRuntime": [
+      {
+        "fromClass": "Function",
+        "edgeType": "Internal",
+        "edgeName": "0",
+        "toClass": "JSLexicalEnvironment"
+      },
+      {
+        "fromClass": "JSLexicalEnvironment",
+        "edgeType": "Variable",
+        "edgeName": "h",
+        "toClass": "Ri"
+      }
+    ]
+  },
+  {
+    "windowProperty": "__nanomusicSceneTrace",
+    "toClass": "Function",
+    "pathToRuntime": [
+      {
+        "fromClass": "Function",
+        "edgeType": "Internal",
+        "edgeName": "0",
+        "toClass": "JSLexicalEnvironment"
+      },
+      {
+        "fromClass": "JSLexicalEnvironment",
+        "edgeType": "Variable",
+        "edgeName": "h",
+        "toClass": "Ri"
+      }
+    ]
+  }
+]

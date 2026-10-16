@@ -1,0 +1,37 @@
+{
+  "historicalInventories": [
+    {
+      "directory": "coexistence-30min-2026-10-16",
+      "files": 229,
+      "unchanged": true
+    },
+    {
+      "directory": "native-coexistence-2026-10-16",
+      "files": 217,
+      "unchanged": true
+    }
+  ],
+  "historicalAggregateObjectsUnchanged": true,
+  "preFixLongAggregateUnchanged": true,
+  "windowsRowsAllPending": 17,
+  "policySha256": "d459e8d2777bb6198ca4513682f6b6009c1bf00b490bc45b2574e2e1bf99c832",
+  "protectedSourceUnchanged": 28,
+  "extraSourceChecks": 8,
+  "snapshotsRawShaVerified": 2,
+  "artifactLinksChecked": 40,
+  "ownedPidCheck": {
+    "pids": [
+      18761,
+      18799,
+      18798
+    ],
+    "psExit": 1,
+    "output": "",
+    "allAbsent": true
+  },
+  "ordinaryStoreTouched": false,
+  "p5Started": false,
+  "onlineStore": false,
+  "automaticUpdates": false,
+  "thresholdsChanged": false
+}

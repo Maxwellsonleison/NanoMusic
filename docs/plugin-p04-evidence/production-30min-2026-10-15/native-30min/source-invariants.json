@@ -1,0 +1,33 @@
+{
+  "at": "2026-10-15T11:42:10.952768+00:00",
+  "productSources": {
+    "src/extensions/runtime/themeSession.ts": {
+      "sha256": "3ffc365579bd2083d424bb2dabda79c4eb5b0e3ed9be6186704bf8257f29f554",
+      "sameAsPrevious": true
+    },
+    "src/lib/macVisualPolicy.ts": {
+      "sha256": "4ef8c365fbf772a9586718e044632172ee75b3339176f8eddb716e9dca62320c",
+      "sameAsPrevious": true
+    },
+    "src/themes/MatrixEarthTheme.tsx": {
+      "sha256": "2966ea09ec45f87f1e5a1a65ed332a0511befaeb4082546358bae2fad6072c17",
+      "sameAsPrevious": true
+    },
+    "src/themes/matrixEarth/EarthBallisticSystem.ts": {
+      "sha256": "30d33b9f5732e49c045e1db6b27d9efa13187784b6dcb405ef65c76047b0b7fe",
+      "sameAsPrevious": true
+    },
+    "src/extensions/adapters/DeclarativeTheme.tsx": {
+      "sha256": "c99897bb61df5ddccf82c08d6513d1ccf8cfc0b3d327fb13dd68bc5475403260",
+      "sameAsPrevious": null
+    }
+  },
+  "productDistDiagnosticMarkers": {
+    "ThemeProductionAcceptanceBootstrap": [],
+    "production-recovery-start": [],
+    "production-renderer-30min-v1": [],
+    "ThemeAcceptanceHarness": [],
+    "VITE_THEME_P4_PRODUCTION": []
+  },
+  "scope": "Source invariants and ordinary frontend build, not full native release .app UI acceptance"
+}

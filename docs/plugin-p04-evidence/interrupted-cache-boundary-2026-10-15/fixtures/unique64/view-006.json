@@ -1,0 +1,11 @@
+{
+  "formatVersion": 1,
+  "layers": [
+    {
+      "id": "image-1",
+      "type": "image",
+      "asset": "assets/image-006.png",
+      "opacity": 1
+    }
+  ]
+}

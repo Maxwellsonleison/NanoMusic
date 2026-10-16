@@ -1,0 +1,17 @@
+{
+  "status": "passed within packaged native coexistence soak",
+  "issues": [],
+  "durationMs": 1800037,
+  "wallDurationMs": 1800045,
+  "samples": 31,
+  "rotations": 3,
+  "recovery": 4,
+  "thresholdsChanged": false,
+  "scope": "functional/resource/production-measure gates only; VM diagnostics do not prove GC/cache/leak attribution",
+  "webContentRss": "diagnostic; no new threshold",
+  "jsLiveHeap": "separate post-natural Inspector investigation",
+  "performance": "not run; instrumented functional soak",
+  "windows": "pending",
+  "releaseAcceptance": "pending",
+  "p5Started": false
+}

@@ -734,3 +734,35 @@ button { color: inherit; }
 .external-path-dialog textarea { resize: vertical; min-height: 120px; padding: 14px; border: 1px solid rgba(255,255,255,.15); border-radius: 12px; color: #f5f0ff; background: rgba(255,255,255,.045); font: inherit; }
 .external-path-dialog p { color: #a59bb2; font-size: 13px; line-height: 1.7; }
 @media(max-width: 1050px) { .external-file-row { gap: 12px; padding: 14px; } .external-file-play { flex-basis: 48px; width: 48px; height: 48px; } }
+
+/* Host-owned theme management; no package CSS or arbitrary selector injection. */
+.theme-manager-launcher { position:fixed; right:18px; top:42px; z-index:39; padding:7px 11px; border:1px solid #ffffff30; border-radius:9px; background:#151321e8; color:#eeeaf9; cursor:pointer; }
+.is-cursor-hidden .theme-manager-launcher { opacity:0; pointer-events:none; }
+.theme-manager-backdrop { position:fixed; inset:0; z-index:1100; display:grid; place-items:center; background:#0009; padding:24px; }
+.theme-manager { width:min(900px,100%); max-height:90vh; overflow:auto; padding:24px; border:1px solid #ffffff30; border-radius:16px; background:#15131f; color:#f5f0ff; user-select:text; }
+.theme-manager header,.theme-actions { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; }
+.theme-manager h2 { margin:0; }.theme-manager p { overflow-wrap:anywhere; color:#d0c8df; line-height:1.6; }
+.theme-manager fieldset { min-width:0; border:1px solid #ffffff25; border-radius:8px; padding:14px; }
+.theme-manager fieldset:disabled { opacity:.65; }.theme-manager fieldset label,.theme-manager section>label { display:flex; align-items:center; flex-wrap:wrap; gap:10px; margin:10px 0; }
+.theme-manager article { padding:18px 0; border-top:1px solid #ffffff25; }.theme-version { padding:12px; margin:12px 0; border:1px solid #ffffff20; border-radius:10px; }
+.theme-manager button,.theme-manager select,.theme-manager input:not([type=checkbox]) { border:1px solid #ffffff35; border-radius:7px; background:#30283e; color:#fff; padding:7px 10px; max-width:100%; }
+.theme-manager button { cursor:pointer; }.theme-manager button:disabled { opacity:.45; cursor:default; }.theme-manager button:focus-visible { outline:2px solid #c5b0ff; outline-offset:2px; }
+.theme-manager [role=alert] { padding:12px; border:1px solid #ffa2b7; border-radius:8px; }.theme-fields label { display:flex; justify-content:space-between; gap:16px; margin:10px 0; }.theme-fields input { max-width:170px; }
+.installed-theme-layer { position:absolute; inset:0; z-index:1; pointer-events:none; }
+.player-shell[data-theme-skin=active] .browse-shell { background:var(--theme-surface-base); color:var(--theme-text-primary); font-size:calc(14px * var(--theme-font-scale)); }
+.player-shell[data-theme-skin=active] :is(.settings-group,.track-table,.playlist-card) { background:var(--theme-surface-raised); color:var(--theme-text-primary); border-color:var(--theme-border-subtle); border-radius:var(--theme-radius); padding:var(--theme-spacing); }
+.player-shell[data-theme-skin=active] :is(.settings-note,.setting-row small,.track-subtitle) { color:var(--theme-text-secondary); }
+.player-shell[data-theme-skin=active] :is(.nav-button.active,.text-button) { color:var(--theme-accent-primary); }
+
+/* Host-owned plugin slots. Packages cannot set placement, hit-testing or stacking. */
+.plugin-effect-group { position:absolute; inset:0; z-index:1; overflow:hidden; pointer-events:none; contain:layout paint style; isolation:isolate; }
+.plugin-effect-group * { pointer-events:none; }
+.plugin-lyrics-region { position:absolute; z-index:2; left:10%; width:80%; height:35%; max-height:320px; overflow:hidden; pointer-events:none; contain:layout paint style; }
+.plugin-lyrics-region.is-centered { top:27.5%; }
+.plugin-lyrics-region.is-bottom { bottom:130px; }
+[data-theme-control]:focus-visible { outline:2px solid var(--plugin-control-focus, #c5b0ff); outline-offset:2px; }
+[data-theme-motion=fade],[data-theme-motion=glow] { transition:color .15s ease, background-color .15s ease, border-color .15s ease, box-shadow .15s ease; }
+[data-theme-motion=glow]:is(:hover,:active,:focus-visible):not(:disabled) { box-shadow:0 0 10px var(--plugin-control-accent,currentColor); }
+.progress-wrap[data-plugin-accent] :is(.progress-fill,.progress-thumb) { background:var(--plugin-control-accent); }
+.progress-wrap[data-plugin-track] .progress-track { background:var(--plugin-control-track); }
+@media (prefers-reduced-motion:reduce) { [data-theme-motion] { transition:none; } }

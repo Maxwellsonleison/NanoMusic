@@ -1,0 +1,85 @@
+{
+  "startedAt": 1792120077271,
+  "hostPid": 18761,
+  "plan": {
+    "histories": false,
+    "requestedRendererPid": 18799,
+    "commands": [
+      "leaks --noContent --fullStacks --quiet",
+      "heap -s",
+      "vmmap -summary"
+    ],
+    "commandTimeoutMs": 25000,
+    "scope": "native malloc only; not JS live heap/cache payload/performance gates",
+    "mutation": "none; stack logging must already be enabled in a separate diagnostic launch",
+    "pauseWarning": "Queries can suspend/touch memory; do not overlap timed gates",
+    "thresholdsChanged": false
+  },
+  "coalitionRendererCandidates": [
+    {
+      "pid": 18799,
+      "coalitionId": 35763,
+      "identifier": "com.apple.WebKit.WebContent"
+    },
+    {
+      "pid": 50255,
+      "coalitionId": 35763,
+      "identifier": "com.apple.WebKit.WebContent"
+    }
+  ],
+  "attributionBefore": {
+    "at": 1792120077353,
+    "host": {
+      "pid": 18761,
+      "coalitionId": 35763,
+      "identifier": "com.nanomusic.p4matrix.r1792117821197"
+    },
+    "renderer": {
+      "pid": 18799,
+      "coalitionId": 35763,
+      "identifier": "com.apple.WebKit.WebContent"
+    }
+  },
+  "commands": [
+    {
+      "name": "native-leaks",
+      "command": "/usr/bin/leaks",
+      "at": 1792120077353,
+      "durationMs": 1166,
+      "exitCode": 1
+    },
+    {
+      "name": "heap",
+      "command": "/usr/bin/heap",
+      "at": 1792120078520,
+      "durationMs": 852,
+      "exitCode": 0
+    },
+    {
+      "name": "vmmap",
+      "command": "/usr/bin/vmmap",
+      "at": 1792120079372,
+      "durationMs": 555,
+      "exitCode": 0
+    }
+  ],
+  "nativeLeaks": {
+    "blocks": 4,
+    "bytes": 1664
+  },
+  "attributionAfter": {
+    "at": 1792120079935,
+    "host": {
+      "pid": 18761,
+      "coalitionId": 35763,
+      "identifier": "com.nanomusic.p4matrix.r1792117821197"
+    },
+    "renderer": {
+      "pid": 18799,
+      "coalitionId": 35763,
+      "identifier": "com.apple.WebKit.WebContent"
+    }
+  },
+  "status": "observed, diagnostic only",
+  "endedAt": 1792120079935
+}

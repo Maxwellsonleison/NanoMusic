@@ -1,0 +1,19 @@
+{
+  "protocol": "production-renderer-30min-v1",
+  "soakPlan": "acceptance-soak.v1.json unchanged",
+  "thresholdPolicy": "acceptance-policy.v1.json unchanged",
+  "runtime": "Vite production build, unmodified production React, Tauri --release optimized host; static loopback transport and explicit acceptance fixture",
+  "forbiddenInterventions": [
+    "clearMeasures",
+    "forced GC",
+    "memory pressure",
+    "cache trimming",
+    "allocator pressure relief",
+    "quality or playback changes"
+  ],
+  "requireMeasuresAtCheckpoints": 0,
+  "afterCoreObserveMs": 120000,
+  "afterCoreCheckpointsMs": [60000, 120000],
+  "retentionCheckpointsMs": [60000, 900000, 1740000],
+  "purpose": "Observe residual allocations/residency without development User Timing; keep post-core recovery separate from the unmodified 30min workload and p95 comparisons"
+}

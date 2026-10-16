@@ -32,6 +32,8 @@ export function resolveMacVisualPolicy(system: MacSystemVisualState, options: {
 // Undefined keeps every non-Mac renderer on its original timing and resolution.
 let policy: MacVisualPolicy | undefined;
 const subscribers = new Set<() => void>();
+// Read-only internal diagnostics, used by development acceptance harnesses.
+export function visualSchedulerDiagnostics() { return Object.freeze({subscribers:subscribers.size}); }
 export function getMacVisualPolicy() { return policy; }
 export function setMacVisualPolicy(next: MacVisualPolicy | undefined) {
   if (JSON.stringify(next) === JSON.stringify(policy)) return;

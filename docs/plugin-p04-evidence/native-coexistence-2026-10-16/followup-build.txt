@@ -1,0 +1,43 @@
+
+> nanomusic@0.1.0 build
+> tsc -b && vite build
+
+vite v8.1.5 building client environment for production...
+[2Ktransforming...✓ 180 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                  0.77 kB │ gzip:   0.37 kB
+dist/assets/wave-_lohkpxD.jpg                    4.41 kB
+dist/assets/ocean--deaS5uM.jpg                   6.23 kB
+dist/assets/spatial-qkRP6rxe.jpg                 7.99 kB
+dist/assets/particles-XUdKccN9.jpg               9.30 kB
+dist/assets/tunnel-Dpa6-ekf.jpg                 10.75 kB
+dist/assets/rain-C5ImIInc.jpg                   15.35 kB
+dist/assets/spectrum-Zj9Apw7p.mp4               37.10 kB
+dist/assets/earth-BtsEOHb7.mp4                  57.28 kB
+dist/assets/rain-CeQ5bmqB.mp4                   67.07 kB
+dist/assets/ocean-Cm7BOSAN.mp4                  69.92 kB
+dist/assets/wave-DoaEBHQP.mp4                   71.88 kB
+dist/assets/spatial-CmBZiLqX.mp4                73.40 kB
+dist/assets/particles-CW13PCL5.mp4             102.34 kB
+dist/assets/tunnel-BtxgJyve.mp4                139.59 kB
+dist/assets/earth-land-points-CLAE9KtE.bin     241.95 kB
+dist/assets/rainwindow-BOhXqfws.mp4          4,541.06 kB
+dist/assets/index-pqzqrd9z.css                 128.56 kB │ gzip:  25.63 kB
+dist/assets/dist-js-B5XyVyC9.js                  1.28 kB │ gzip:   0.49 kB
+dist/assets/core-4szGmq9_.js                     3.47 kB │ gzip:   1.43 kB
+dist/assets/sentinelGraphCheck-CcMTS_-Y.js       6.02 kB │ gzip:   2.73 kB
+dist/assets/b3cSentinel-CMZ9TpRu.js              6.91 kB │ gzip:   2.34 kB
+dist/assets/acceptanceCapture-CUMW_7fg.js       35.20 kB │ gzip:  12.17 kB
+dist/assets/sceneRenderExecutor-DR8RGLLM.js    347.29 kB │ gzip:  84.79 kB
+dist/assets/sceneGraphBackend-CEtXkz_S.js      572.53 kB │ gzip: 164.23 kB
+dist/assets/index-D38wY7Vl.js                1,404.99 kB │ gzip: 320.28 kB
+
+[33m[INEFFECTIVE_DYNAMIC_IMPORT] [0msrc/lib/scene/sceneNativeMaterialWitness.ts is dynamically imported by src/main.tsx but also statically imported by src/lib/scene/acceptanceCapture.ts, src/lib/scene/sceneRuntime.ts, src/themes/StaticSceneCanvas.tsx, dynamic import will not move module into another chunk.
+
+[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 167ms

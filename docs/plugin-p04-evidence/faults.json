@@ -1,0 +1,111 @@
+{
+  "platform": "darwin",
+  "scope": "actual native inspector + shared JS validator + native Repository/authority; native decoder fault covered separately",
+  "results": [
+    {
+      "name": "frozen-format-api-1/skin-minimal",
+      "passed": true
+    },
+    {
+      "name": "frozen-format-api-1/video-spectrum",
+      "passed": true
+    },
+    {
+      "name": "frozen-format-api-1/integrated-lyrics",
+      "passed": true
+    },
+    {
+      "name": "damaged-json",
+      "passed": true,
+      "code": "INVALID_PACKAGE"
+    },
+    {
+      "name": "unknown-required-capability",
+      "passed": true,
+      "code": "CAPABILITY_UNAVAILABLE"
+    },
+    {
+      "name": "unknown-schema",
+      "passed": true,
+      "code": "INCOMPATIBLE"
+    },
+    {
+      "name": "unknown-format",
+      "passed": true,
+      "code": "INCOMPATIBLE"
+    },
+    {
+      "name": "unknown-api-major",
+      "passed": true,
+      "code": "INCOMPATIBLE"
+    },
+    {
+      "name": "unknown-api-minor",
+      "passed": true,
+      "code": "INCOMPATIBLE"
+    },
+    {
+      "name": "unbounded-json",
+      "passed": true,
+      "code": "RESOURCE_LIMIT"
+    },
+    {
+      "name": "image-beyond-frozen-side-limit",
+      "passed": true,
+      "code": "RESOURCE_LIMIT"
+    },
+    {
+      "name": "damaged-image-signature",
+      "passed": true,
+      "code": "INVALID_PACKAGE"
+    },
+    {
+      "name": "missing-own-asset",
+      "passed": true,
+      "code": "INVALID_REFERENCE"
+    },
+    {
+      "name": "cross-package-reference",
+      "passed": true,
+      "code": "INVALID_PACKAGE"
+    },
+    {
+      "name": "cross-package-handle",
+      "passed": true,
+      "code": "PERMISSION_DENIED"
+    },
+    {
+      "name": "forged-instance",
+      "passed": true,
+      "code": "CANCELLED"
+    },
+    {
+      "name": "oversized-read",
+      "passed": true,
+      "code": "RESOURCE_LIMIT"
+    },
+    {
+      "name": "arbitrary-command",
+      "passed": true,
+      "code": "INVALID_PACKAGE"
+    },
+    {
+      "name": "forged-authority-fields",
+      "passed": true,
+      "code": "INVALID_PACKAGE"
+    },
+    {
+      "name": "native-authority-rate-limit",
+      "passed": true
+    },
+    {
+      "name": "revoked-handle",
+      "passed": true
+    },
+    {
+      "name": "developer-ipc-oversize-message",
+      "passed": true,
+      "code": "RESOURCE_LIMIT"
+    }
+  ]
+}

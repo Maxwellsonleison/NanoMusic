@@ -1,0 +1,92 @@
+{
+  "protocol": "real-duration-30min-soak-v1",
+  "thresholdsChanged": false,
+  "protocolConformance": "passed",
+  "earth": {
+    "status": "not run (long-only)",
+    "failedAbBatches": 0,
+    "failedAaBatches": 0,
+    "classification": "No repeatable dispatch regression observed in these controlled batches",
+    "clock": {
+      "positiveSteps": 100,
+      "minimumPositiveMs": 1,
+      "uniquePositiveMs": [
+        1
+      ]
+    },
+    "comparisons": []
+  },
+  "longRun": {
+    "status": "passed",
+    "activeVideoVerified": true,
+    "elapsedMs": 1800308,
+    "wallElapsedMs": 1800315,
+    "rotationDelayMs": 540009,
+    "rotationFromStartMs": 540012,
+    "rotationDelaysMs": [
+      540009,
+      540004,
+      540010
+    ],
+    "rotationFromStartsMs": [
+      540012,
+      1080016,
+      1620026
+    ],
+    "expectedRotations": 3,
+    "realDuration": true,
+    "expiry": true,
+    "rotation": true,
+    "cleaned": true,
+    "hostRssTrend": {
+      "status": "passed",
+      "scope": "Rust/UI host during sustained package video; pre-recorded 5 checkpoints, 4 intervals, excludes renderer/GPU",
+      "growthMiB": -7.421875,
+      "slopeMiBPerRound": -1.45,
+      "samples": [
+        {
+          "label": "warm-core",
+          "pid": 56699,
+          "rssKiB": 217248,
+          "cpuTime": "0:02.79",
+          "distanceMs": 246
+        },
+        {
+          "label": "round-0",
+          "pid": 56699,
+          "rssKiB": 208912,
+          "cpuTime": "0:13.66",
+          "distanceMs": 205
+        },
+        {
+          "label": "round-1",
+          "pid": 56699,
+          "rssKiB": 209184,
+          "cpuTime": "0:26.18",
+          "distanceMs": 191
+        },
+        {
+          "label": "round-2",
+          "pid": 56699,
+          "rssKiB": 209264,
+          "cpuTime": "0:38.76",
+          "distanceMs": 177
+        },
+        {
+          "label": "round-3",
+          "pid": 56699,
+          "rssKiB": 209648,
+          "cpuTime": "1:02.58",
+          "distanceMs": 82
+        }
+      ]
+    }
+  },
+  "releaseAcceptance": "pending",
+  "pending": [
+    "Windows native matrix",
+    "attributed renderer/GPU memory",
+    "full product P0 baseline and worst permitted package load",
+    "full product UI/Scene corpus"
+  ]
+}

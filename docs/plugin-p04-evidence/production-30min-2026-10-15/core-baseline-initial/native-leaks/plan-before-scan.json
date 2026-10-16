@@ -1,0 +1,8 @@
+{
+  "writtenAt": 1792066484305,
+  "afterCoreMs": 85000,
+  "command": "leaks --noContent --nostacks --quiet PID",
+  "timeoutMs": 20000,
+  "scope": "OS native malloc reachability only; cannot prove absence of reachable retention or JS-cell leaks; no memory graph/content/stack logging or JSC GC API",
+  "pauseWarning": "Live process scan may suspend/touch target; run only during post-core recovery, not active soak or p95 comparisons"
+}

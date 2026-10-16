@@ -1,0 +1,78 @@
+{
+  "policyVersion": 1,
+  "controls": {
+    "protocol": "matched-random-input-v1",
+    "randomSeed": 123456789,
+    "reason": "Reset random geometry/particle input before each legacy/host timing trial; numerical thresholds remain acceptance-policy.v1.json unchanged.",
+    "preserveEarlierRuns": "Unseeded first pass and unseeded failed repeat remain evidence; this controlled follow-up does not overwrite them."
+  },
+  "platform": "MacIntel",
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko)",
+  "checks": [
+    {
+      "name": "three frozen format/API 1 examples installed, authorized and trial-decoded",
+      "passed": true,
+      "detail": true
+    },
+    {
+      "name": "real fixed 220Hz WAV playing with native WebView audio analysis",
+      "passed": true,
+      "detail": {
+        "rate": 8000,
+        "duration": 180,
+        "volume": 0.02
+      }
+    },
+    {
+      "name": "all eight builtin host contributions mount without changing audio source",
+      "passed": true,
+      "detail": true
+    },
+    {
+      "name": "pause, seek and resume do not reload source or queue",
+      "passed": true,
+      "detail": true
+    },
+    {
+      "name": "native reduced motion uses decoded poster",
+      "passed": true,
+      "detail": true
+    },
+    {
+      "name": "English/Chinese host fixture, native minimum window and fullscreen round trip",
+      "passed": true,
+      "detail": true
+    },
+    {
+      "name": "native hide/show with host policy suspension releases and restores video",
+      "passed": true,
+      "detail": true
+    },
+    {
+      "name": "runtime media error → recorded failure and host fallback, playback source preserved",
+      "passed": true,
+      "detail": true
+    },
+    {
+      "name": "oversize lyric snapshot denied without losing host controls",
+      "passed": true,
+      "detail": true
+    }
+  ],
+  "performance": [],
+  "resources": [],
+  "failure": "Error: long-run video not actively decoding",
+  "complete": false,
+  "final": {
+    "documentHidden": true,
+    "connectedVideosWithSource": 0,
+    "playingVideos": 0,
+    "timers": 0,
+    "raf": 0,
+    "objectUrls": 0,
+    "videosWithSource": 0,
+    "detachedPlayingVideos": 0,
+    "canvases": 0,
+    "iframes": 0
+  }
+}

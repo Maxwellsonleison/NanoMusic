@@ -1,3 +1,7 @@
+import { themeManager } from "./extensions/manager/themeManager";
+import ThemeManagerPanel from "./extensions/manager/ThemeManagerPanel";
+import { controlAppearance } from "./extensions/adapters/controlAppearance";
+import { InstalledThemeHost } from "./extensions/host/InstalledThemeHost";
 import { openMacExternalFiles, takeMacExternalOpens, relocateMacExternalFile, MAC_AUDIO_EXTENSIONS, type MacExternalOpenResult } from "./lib/macExternalFiles";
 import { useMacVideoCompatibility } from "./lib/useMacVideoCompatibility";
 import type { MacSettingsCommand, MacSettingsSnapshot } from "./lib/macSettingsProtocol";
@@ -5,7 +9,6 @@ import { useMacVisualPerformance } from "./lib/useMacVisualPerformance";
 import { startVisualAnimation, type MacRenderMode } from "./lib/macVisualPolicy";
 import { macAudioDuration } from "./lib/macAudioDuration";
 import { normalizeMacLyrics } from "./lib/macLyrics";
-import MacReducedMotionTheme from "./themes/MacReducedMotionTheme";
 import { MacPerformanceSettings, MacVideoCompatibilitySettings } from "./MacSystemSettings";
 import { open as openNativeDialog } from "@tauri-apps/plugin-dialog";
 import { importMacMediaPaths, syncMacMediaLibrary } from "./lib/macosLibrary";
@@ -15,22 +18,18 @@ import { invoke } from "@tauri-apps/api/core";
 import { emit, emitTo, listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
-import SpatialLyricsTheme from "./themes/SpatialLyricsTheme";
-import OceanGridTheme from "./themes/OceanGridTheme";
-import ParticlesTheme from "./themes/ParticlesTheme";
-import WaveTheme from "./themes/WaveTheme";
-import SpectrumRingTheme from "./themes/SpectrumRingTheme";
-import TunnelGridTheme from "./themes/TunnelGridTheme";
-import MatrixEarthTheme from "./themes/MatrixEarthTheme";
-import RainWindowTheme from "./themes/RainWindowTheme";
-import ExternalVisualTheme from "./themes/ExternalVisualTheme";
 import BrowseViews from "./BrowseViews";
 import MacBrowseViews from "./MacBrowseViews";
 import NowPlayingIcon from "./NowPlayingIcon";
 import PlayerIcon from "./PlayerIcon";
 import { ListeningTracker } from "./lib/listeningTracker";
 import { syncSystemMediaSession } from "./lib/systemMediaSession";
-import EffectPicker, { type VisualChoice } from "./EffectPicker";
+import EffectPicker from "./EffectPicker";
+import VisualThemeHost from "./extensions/host/VisualThemeHost";
+import { createVisualRegistry, findVisual, visualChoices as createVisualChoices } from "./extensions/registry/visualRegistry";
+import { resolveVisualSelection, restoreLegacyVisualPreferences } from "./extensions/registry/visualSelection";
+import type { LegacyVisualMode } from "./extensions/contracts/visuals";
+import { builtInEffectPreviews } from "./lib/builtInEffectPreviews";
 import LyricMatchDialog from "./LyricMatchDialog";
 import type { AppPage, LocalTrack, PlaylistCover, SmartCollectionCover } from "./BrowseViews";
 import { getDemoLyrics, lyricIndexAt, parseLrc } from "./lib/lyrics";
@@ -42,17 +41,6 @@ import type { DesktopLibraryFolder, DesktopLibraryTrack, DesktopPlaylist } from 
 import { ALL_EXTERNAL_VISUAL_KINDS, chooseAndScanVisualDirectory, listExternalVisualResources, listVisualLibraries, normalizeExternalVisualKinds, removeVisualLibrary, syncVisualLibraries, visualFileUrl } from "./lib/visualLibrary";
 import type { ExternalVisualKind, ExternalVisualResource, VisualLibraryFolder } from "./lib/visualLibrary";
 import type { AnalysisFrame, LyricLine, SceneAudioIntensity, ThemeId } from "./types";
-
-const themes: Array<{ id: ThemeId; detail: string }> = [
-  { id: "spatial", detail: "Three.js" },
-  { id: "ocean", detail: "Canvas" },
-  { id: "wave", detail: "Canvas" },
-  { id: "particles", detail: "Canvas" },
-  { id: "spectrum", detail: "Canvas" },
-  { id: "tunnel", detail: "Three.js" },
-  { id: "earth", detail: "Three.js" },
-  { id: "rain", detail: "Video" },
-];
 
 const createFrame = (): AnalysisFrame => ({
   source: "none",
@@ -67,8 +55,7 @@ const createFrame = (): AnalysisFrame => ({
 });
 
 type LoopMode = "order" | "all" | "single" | "shuffle";
-type ExternalVisualMode = `external:${string}`;
-type VisualMode = ThemeId | "auto" | ExternalVisualMode;
+type VisualMode = LegacyVisualMode;
 type DesktopPlatform = {
   platform: string;
   version: string;
@@ -195,6 +182,17 @@ export default function App() {
   const systemMediaHandlerRef = useRef<(action: string, position: number) => void>(() => undefined);
   const menuActionsRef = useRef<(action: string) => void>(() => undefined);
 
+  const [, setThemeRevision] = useState(0);
+  const [themeManagerOpen, setThemeManagerOpen] = useState(false);
+  const [installedEffectReady, setInstalledEffectReady] = useState<string | null>(null);
+  const [installedLyricsReady, setInstalledLyricsReady] = useState<string | null>(null);
+  useEffect(() => themeManager.subscribe(() => setThemeRevision(v => v + 1)), []);
+  useEffect(() => { void themeManager.initialize(); }, []);
+  const themeSnapshot = themeManager.snapshot;
+  const desiredTheme = themeManager.selection;
+  const installedEffect = desiredTheme.enabled.effect && themeManager.available(desiredTheme.effect);
+  const installedSkin = desiredTheme.enabled.skin && themeManager.available(desiredTheme.skin);
+  const installedLyrics = desiredTheme.enabled.lyrics && themeManager.available(desiredTheme.lyrics);
   const [theme, setTheme] = useState<ThemeId>("spatial");
   const [visualMode, setVisualMode] = useState<VisualMode>("spatial");
   const [language, setLanguage] = useState<SupportedLanguage>("zh-CN");
@@ -326,18 +324,12 @@ export default function App() {
   }, [externalVisualKinds, indexedExternalVisuals]);
   const macVideoCompatibility = useMacVideoCompatibility(filteredExternalVisuals, isMac, macVideoCompatibilityEnabled, macVideoPreferenceReady);
   const externalVisuals = macVideoCompatibility.visuals;
-  const visualChoices = useMemo<VisualChoice[]>(() => [
-    ...themes.map((theme) => ({ id: theme.id, label: t(`theme.${theme.id}`), detail: theme.detail })),
-    ...externalVisuals.map((resource) => ({
-      id: `external:${resource.id}` as ExternalVisualMode,
-      label: resource.title,
-      detail: resource.kind === "web" ? "Wallpaper Web" : resource.kind === "scene" ? "Wallpaper Scene · Preview" : "Wallpaper Video",
-      previewUrl: visualFileUrl(resource.previewPath),
-    })),
-  ], [externalVisuals, t]);
+  const visualRegistry = useMemo(() => createVisualRegistry(externalVisuals, {
+    previews: builtInEffectPreviews, fileUrl: visualFileUrl,
+  }), [externalVisuals]);
+  const visualChoices = createVisualChoices(visualRegistry, t);
   const artistRecommendations = useMemo(() => recommendedArtists(library, t("track.unknownArtist")), [library, t]);
-  const activeVisualChoiceId: ThemeId | ExternalVisualMode = activeExternalVisualId ? `external:${activeExternalVisualId}` : theme;
-  const activeExternalVisual = externalVisuals.find((resource) => resource.id === activeExternalVisualId);
+  const activeVisualChoiceId = findVisual(visualRegistry, activeExternalVisualId ? `external:${activeExternalVisualId}` : theme)?.id ?? findVisual(visualRegistry, "spatial")!.id;
 
   const activeIsVideo = library.find((item) => item.id === activeTrackId)?.mediaKind === "video";
   const activeMediaElement = () => activeIsVideo ? videoRef.current : audioRef.current;
@@ -766,9 +758,9 @@ export default function App() {
           readPreference<ThemeId>("theme"), readPreference<VisualMode>("visualMode"), readPreference<boolean>("reduceMotion"), readPreference<SceneAudioIntensity>("sceneAudioIntensity"), readPreference<number | null>("hideDelay"), readPreference<LoopMode>("loopMode"), readPreference<boolean>("externalDisclaimerAccepted"), readPreference<string[]>("homeHeroCoverIds"), readPreference<boolean>("artistImageOnline"), readPreference<string>("lastFmApiKey"), readPreference<string>("fanartApiKey"), readPreference<SupportedLanguage>("language"), readPreference<number>("volume"), readPreference<boolean>("muted"), readPreference<ExternalVisualKind[]>("externalVisualKinds"),
         ]);
         if (disposed) return;
-        if (savedTheme) setTheme(savedTheme);
-        if (savedVisualMode === "auto") setVisualMode("auto");
-        else if (savedVisualMode && (themes.some((item) => item.id === savedVisualMode) || savedVisualMode.startsWith("external:"))) setVisualMode(savedVisualMode);
+        const restored = restoreLegacyVisualPreferences(savedTheme, savedVisualMode);
+        setTheme(restored.theme);
+        setVisualMode(restored.mode);
         if (typeof savedReduceMotion === "boolean") setReduceMotion(savedReduceMotion);
         if (savedSceneAudioIntensity && ["off", "subtle", "balanced", "strong"].includes(savedSceneAudioIntensity)) setSceneAudioIntensity(savedSceneAudioIntensity);
         if (savedHideDelay === null || typeof savedHideDelay === "number") setHideDelay(savedHideDelay);
@@ -802,7 +794,6 @@ export default function App() {
     else if (preferencesReady && visualResourcesReady && macVideoCompatibility.inspectionReady) {
       setActiveExternalVisualId(undefined);
       setTheme("spatial");
-      setVisualMode("spatial");
     }
   }, [externalVisuals, preferencesReady, visualMode, visualResourcesReady, macVideoCompatibility.inspectionReady]);
 
@@ -1236,11 +1227,12 @@ export default function App() {
     activeMediaTrackRef.current = selected;
     activeMediaElementRef.current = media;
     if (visualMode === "auto" && activeTrackId && activeTrackId !== selected.id && !isVideo) {
-      const candidates = visualChoices.filter((item) => item.id !== activeVisualChoiceId);
-      const source = candidates.length ? candidates : visualChoices;
-      const next = source[Math.floor(Math.random() * source.length)];
-      if (next.id.startsWith("external:")) setActiveExternalVisualId(next.id.slice(9));
-      else { setActiveExternalVisualId(undefined); setTheme(next.id as ThemeId); }
+      const candidates = visualRegistry.map(v => ({ref:v.ref,id:v.id}));
+      const pool = candidates.filter(v => v.id !== activeVisualChoiceId);
+      const chosen = pool[Math.floor(Math.random() * pool.length)];
+      const next = chosen && findVisual(visualRegistry, chosen.id);
+      if (next?.source === "external") setActiveExternalVisualId(next.resource.id);
+      else if (next?.source === "builtin") { setActiveExternalVisualId(undefined); setTheme(next.builtinId); }
     }
     if (isVideo) audio?.pause(); else video?.pause();
     setLyrics([]);
@@ -1626,38 +1618,39 @@ export default function App() {
   const lyricIndex = lyricIndexAt(lyrics, currentTime);
   const currentLyric = lyrics[lyricIndex]?.text ?? (hasAudio ? lyricState === "loading" ? t("player.lyricLoading") : lyricState === "missing" && showMissingLyricNotice ? t("player.lyricMissing") : "" : "");
   const progress = duration ? Math.min(position / duration, 1) : 0;
-  const effectiveTheme = reduceMotion ? "wave" : theme;
-  const showTheme = () => {
-    if (isMac && macPerformance.policy?.reducedMotion) return <MacReducedMotionTheme text={currentLyric} title={track.title} />;
-    if (!reduceMotion && activeExternalVisual) return <ExternalVisualTheme resource={activeExternalVisual} macVideoPlayback={desktopPlatform?.platform === "macos"} analysisRef={analysisRef} text={currentLyric} playing={playing} sceneAudioIntensity={sceneAudioIntensity} track={track} position={position} duration={duration} lyrics={lyrics} coverUrl={library.find((item) => item.id === activeTrackId)?.coverUrl} />;
-    if (effectiveTheme === "spatial") return <SpatialLyricsTheme analysisRef={analysisRef} lyrics={lyrics} lyricIndex={lyricIndex} />;
-    if (effectiveTheme === "ocean") return <OceanGridTheme analysisRef={analysisRef} playing={playing} />;
-    if (effectiveTheme === "wave") return <WaveTheme analysisRef={analysisRef} playing={playing} />;
-    if (effectiveTheme === "particles") return <ParticlesTheme analysisRef={analysisRef} playing={playing} />;
-    if (effectiveTheme === "spectrum") return <SpectrumRingTheme analysisRef={analysisRef} text={currentLyric} />;
-    if (effectiveTheme === "tunnel") return <TunnelGridTheme analysisRef={analysisRef} playing={playing} />;
-    if (effectiveTheme === "earth") return <MatrixEarthTheme analysisRef={analysisRef} lyrics={lyrics} lyricIndex={lyricIndex} playing={playing} />;
-    return <RainWindowTheme text={currentLyric} playing={playing} />;
-  };
+  const visualSelection = resolveVisualSelection(visualRegistry, {
+    theme,
+    externalId: activeExternalVisualId, reduceMotion,
+    macReducedMotion: Boolean(isMac && macPerformance.policy?.reducedMotion),
+    viewportVersion: visualViewportVersion,
+  });
 
+  const themeFrame = { analysisRef, lyrics, lyricIndex, text:currentLyric, track, playing, position, duration, sceneAudioIntensity, coverUrl:library.find(item => item.id === activeTrackId)?.coverUrl, macVideoPlayback:desktopPlatform?.platform === "macos" };
+  const themeReducedMotion = reduceMotion || Boolean(isMac && macPerformance.policy?.reducedMotion);
+  const controlSkin = installedSkin ? installedSkin.package.coexistence?.skins.get(desiredTheme.skin!.id) : undefined;
+  const control = (slot: import("./extensions/adapters/controlAppearance").ControlSlot) => controlAppearance(controlSkin,slot,themeReducedMotion);
+  const effectRunKey=installedEffect ? JSON.stringify([desiredTheme.effect,installedEffect.version.digest,installedEffect.version.grants,installedEffect.version.settings,themeSnapshot.state.generation]) : null;
+  const lyricsRunKey=installedLyrics ? JSON.stringify([desiredTheme.lyrics,installedLyrics.version.digest,installedLyrics.version.grants,installedLyrics.version.settings,themeSnapshot.state.generation]) : null;
+  const pluginLyricsAllowed = !visualSelection.staticLyrics && visualSelection.visual.lyricMode !== "integrated";
+  const effectiveThemeKey = JSON.stringify({skin:installedSkin ? desiredTheme.skin : null,effect:installedEffect && installedEffectReady===effectRunKey ? desiredTheme.effect : null,lyrics:installedLyrics && pluginLyricsAllowed && installedLyricsReady===lyricsRunKey ? desiredTheme.lyrics : null,safeMode:themeSnapshot.state.safeMode});
+  useEffect(() => { if (!isTauriRuntime() || themeSnapshot.readOnly) return; void themeManager.mutate("effective",{value:JSON.parse(effectiveThemeKey)}).catch(() => undefined); }, [effectiveThemeKey]);
   const switchTheme = (nextTheme: ThemeId) => {
-    const item = themes.find((candidate) => candidate.id === nextTheme);
+    const item = findVisual(visualRegistry, nextTheme);
     setActiveExternalVisualId(undefined);
     setTheme(nextTheme);
     setVisualMode(nextTheme);
     setReduceMotion(false);
-    setNotice(t("notice.switchedEffect", { name: item ? t(`theme.${item.id}`) : t("theme.spatial") }));
+    setNotice(t("notice.switchedEffect", { name: item?.source === "builtin" ? t(item.labelKey) : t("theme.spatial") }));
   };
 
-  const switchVisualChoice = (nextVisual: ThemeId | ExternalVisualMode) => {
-    if (!nextVisual.startsWith("external:")) { switchTheme(nextVisual as ThemeId); return; }
-    const resourceId = nextVisual.slice(9);
-    const resource = externalVisuals.find((item) => item.id === resourceId);
-    if (!resource) return;
-    setActiveExternalVisualId(resourceId);
-    setVisualMode(nextVisual);
+  const switchVisualChoice = (nextVisual: string) => {
+    const visual = findVisual(visualRegistry, nextVisual);
+    if (!visual) return;
+    if (visual.source === "builtin") { switchTheme(visual.builtinId); return; }
+    setActiveExternalVisualId(visual.resource.id);
+    setVisualMode(visual.legacyId);
     setReduceMotion(false);
-    setNotice(t("notice.switchedEffect", { name: resource.title }));
+    setNotice(t("notice.switchedEffect", { name: visual.resource.title }));
   };
 
   const switchVisualMode = (nextMode: VisualMode) => {
@@ -1787,10 +1780,21 @@ export default function App() {
     void emit("nanomusic://playback-state", { hasAudio, canPrevious: macCanPrevious, canNext: macCanNext }).catch(() => undefined);
   }, [desktopPlatform?.platform, hasAudio, macCanPrevious, macCanNext]);
 
-  const macSettingsSnapshot: MacSettingsSnapshot = { visualMode, reduceMotion, sceneAudioIntensity, artistImageOnline, lastFmApiKey, fanartApiKey, hideDelay, sleepTimerMinutes, language, libraryFolders, libraryStatus: macImporting ? t("library.scanning") : libraryStatus, visualLibraries, externalVisuals, externalVisualKinds, visualLibraryStatus, externalDisclaimerAccepted, macRenderMode, macVideoCompatibilityEnabled, macVideoCompatibilitySummary: macVideoCompatibility.summary, macVisualSystem: macPerformance.system, macVisualPolicy: macPerformance.policy };
+  const macSettingsSnapshot: MacSettingsSnapshot = { themeManager:{revision:themeSnapshot.state.revision,safeMode:themeSnapshot.state.safeMode,packages:themeSnapshot.state.packages.map(p=>({id:p.id,enabled:p.enabled,quarantined:p.quarantined}))}, visualMode, reduceMotion, sceneAudioIntensity, artistImageOnline, lastFmApiKey, fanartApiKey, hideDelay, sleepTimerMinutes, language, libraryFolders, libraryStatus: macImporting ? t("library.scanning") : libraryStatus, visualLibraries, externalVisuals, externalVisualKinds, visualLibraryStatus, externalDisclaimerAccepted, macRenderMode, macVideoCompatibilityEnabled, macVideoCompatibilitySummary: macVideoCompatibility.summary, macVisualSystem: macPerformance.system, macVisualPolicy: macPerformance.policy };
   useEffect(() => {
     macSettingsSnapshotRef.current = preferencesReady ? macSettingsSnapshot : undefined;
     macSettingsHandlerRef.current = async command => {
+      if (command.action === "theme-manager") {
+        await themeManager.run(async () => {
+          if (command.revision !== themeManager.snapshot.state.revision) throw new Error("REVISION_CONFLICT: refresh theme settings");
+          if (command.operation === "open") { setThemeManagerOpen(true); await getCurrentWindow().show(); await getCurrentWindow().setFocus(); }
+          else if (command.operation === "safe") await themeManager.request("safe",{enabled:command.enabled});
+          else if (command.operation === "toggle") await themeManager.request("toggle",{id:command.id,enabled:command.enabled});
+        });
+        const current=macSettingsSnapshotRef.current;
+        if(current) await emitTo("mac-settings","nanomusic://settings-state",{...current,themeManager:{revision:themeManager.snapshot.state.revision,safeMode:themeManager.snapshot.state.safeMode,packages:themeManager.snapshot.state.packages.map(p=>({id:p.id,enabled:p.enabled,quarantined:p.quarantined}))}});
+        return;
+      }
       if (command.action === "preference") {
         const value = command.value;
         switch (command.key) {
@@ -1838,14 +1842,14 @@ export default function App() {
     const add = (stop: () => void) => { if (disposed) stop(); else stops.push(stop); };
     void (async () => {
       add(await listen("nanomusic://settings-request", () => { const state = macSettingsSnapshotRef.current; if (state) void emitTo("mac-settings","nanomusic://settings-state",state); }));
-      add(await listen<MacSettingsCommand>("nanomusic://settings-command", event => { void macSettingsHandlerRef.current(event.payload).catch(error => { void emitTo("mac-settings","nanomusic://settings-error",String(error)); }); }));
+      add(await listen<MacSettingsCommand>("nanomusic://settings-command", event => { void macSettingsHandlerRef.current(event.payload).catch(error => { void emitTo("mac-settings","nanomusic://settings-error",String(error)); if(macSettingsSnapshotRef.current) void emitTo("mac-settings","nanomusic://settings-state",macSettingsSnapshotRef.current); }); }));
       add(await listen<{action:string;position:number}>("nanomusic://media-command", event => systemMediaHandlerRef.current(event.payload.action,event.payload.position)));
     })().catch(error => setNotice(String(error)));
     return () => { disposed = true; stops.forEach(stop => stop()); };
   }, [desktopPlatform?.platform]);
   useEffect(() => {
     if (desktopPlatform?.platform === "macos" && preferencesReady) void emitTo("mac-settings","nanomusic://settings-state",macSettingsSnapshot).catch(() => undefined);
-  }, [desktopPlatform?.platform, preferencesReady, visualMode, reduceMotion, sceneAudioIntensity, artistImageOnline, lastFmApiKey, fanartApiKey, hideDelay, sleepTimerMinutes, language, libraryFolders, libraryStatus, macImporting, visualLibraries, externalVisuals, externalVisualKinds, visualLibraryStatus, externalDisclaimerAccepted, macRenderMode, macVideoCompatibilityEnabled, macVideoCompatibility.summary, macPerformance.system.visible, macPerformance.system.reduceMotion, macPerformance.system.lowPower, macPerformance.system.scaleFactor, macPerformance.policy?.active, macPerformance.policy?.fps, macPerformance.policy?.pixelRatio, macPerformance.policy?.reducedMotion]);
+  }, [themeSnapshot, desktopPlatform?.platform, preferencesReady, visualMode, reduceMotion, sceneAudioIntensity, artistImageOnline, lastFmApiKey, fanartApiKey, hideDelay, sleepTimerMinutes, language, libraryFolders, libraryStatus, macImporting, visualLibraries, externalVisuals, externalVisualKinds, visualLibraryStatus, externalDisclaimerAccepted, macRenderMode, macVideoCompatibilityEnabled, macVideoCompatibility.summary, macPerformance.system.visible, macPerformance.system.reduceMotion, macPerformance.system.lowPower, macPerformance.system.scaleFactor, macPerformance.policy?.active, macPerformance.policy?.fps, macPerformance.policy?.pixelRatio, macPerformance.policy?.reducedMotion]);
   const macMediaSecond = Math.floor(position);
   useEffect(() => {
     if (desktopPlatform?.platform !== "macos" || "mediaSession" in navigator) return;
@@ -1910,12 +1914,17 @@ export default function App() {
   ].filter(Boolean).join(" ");
 
   return (
-    <main className={shellClassName} data-platform={desktopPlatform?.platform} data-windows-version={desktopPlatform?.version} onContextMenu={(event) => event.preventDefault()} onMouseDown={handleWindowDragStart} onPointerMove={revealPointerActivity} onPointerDown={revealPointerActivity}>
+    <main className={shellClassName} data-plugin-controls-active={controlSkin ? true : undefined} data-platform={desktopPlatform?.platform} data-windows-version={desktopPlatform?.version} onContextMenu={(event) => event.preventDefault()} onMouseDown={handleWindowDragStart} onPointerMove={revealPointerActivity} onPointerDown={revealPointerActivity}>
       {desktopPlatform?.isWindows && <WindowControls platform={desktopPlatform} language={language} />}
+      {isTauriRuntime() && <button className="theme-manager-launcher" onClick={() => setThemeManagerOpen(true)}>{language === "en" ? "Themes / parameters" : "主题 / 参数"}{themeSnapshot.state.safeMode ? " · Safe" : ""}</button>}
+      {themeManagerOpen && <ThemeManagerPanel language={language} lyricsBlocked={!pluginLyricsAllowed} onClose={() => setThemeManagerOpen(false)}/>}
       <video ref={videoRef} className={(page === "player" || playerTransition === "minimizing") && activeIsVideo ? `video-player ${playerTransition === "idle" ? "" : `is-${playerTransition}`}` : "video-player is-hidden"} preload="metadata" playsInline onPlay={onVideoPlay} onPause={onVideoPause} onError={() => { if (videoRef.current) mediaErrorHandlerRef.current(videoRef.current); }} onLoadedMetadata={onVideoMetadata} onEnded={onVideoEnded} onSeeking={onVideoSeeking} onSeeked={onVideoSeeking} />
       {(page === "player" || playerTransition === "minimizing") && <section className={`player-page-layer ${playerTransition === "idle" ? "" : `is-${playerTransition}`}`}>
         {isMac && !fullscreenActive && <div className="player-drag-region" aria-hidden="true" />}
-        {!activeIsVideo && <><div className="ambient ambient-one" /><div className="ambient ambient-two" /><section className="visual-layer" key={activeExternalVisual ? "external" : `builtin-${visualViewportVersion}`}>{showTheme()}</section>{!macPerformance.policy?.reducedMotion && !activeExternalVisual && effectiveTheme !== "spatial" && effectiveTheme !== "spectrum" && effectiveTheme !== "earth" && effectiveTheme !== "rain" && <LyricGather key={currentLyric} text={currentLyric} />}</>}
+        {!activeIsVideo && <><div className="ambient ambient-one" /><div className="ambient ambient-two" /><VisualThemeHost selection={{...visualSelection,standaloneLyrics:visualSelection.standaloneLyrics && !(installedLyrics && pluginLyricsAllowed && installedLyricsReady===lyricsRunKey)}} frame={themeFrame}/></>}
+        {installedEffect && desiredTheme.effect && <InstalledThemeHost reference={desiredTheme.effect} frame={themeFrame} reducedMotion={themeReducedMotion} onReady={ready=>setInstalledEffectReady(current=>ready?effectRunKey:current===effectRunKey?null:current)}/>}
+        {installedLyrics && desiredTheme.lyrics && pluginLyricsAllowed && <InstalledThemeHost reference={desiredTheme.lyrics} frame={themeFrame} reducedMotion={themeReducedMotion} onReady={ready=>setInstalledLyricsReady(current=>ready?lyricsRunKey:current===lyricsRunKey?null:current)}/>}
+
 
         <header className={`topbar ${controlsVisible ? "" : "is-hidden"}${effectsOpen ? " has-effect-picker" : ""}`}>
           <div className="track-meta">
@@ -1943,10 +1952,10 @@ export default function App() {
 
         <p className={`notice ${controlsVisible ? "" : "is-hidden"}`}>{notice}</p>
         <section ref={controlsRef} inert={effectsOpen || undefined} className={`controls ${controlsVisible ? "" : "is-hidden"}`} aria-label={t("controls.playback")} onPointerEnter={() => { overlayHoverRef.current = true; revealControls(); }} onPointerLeave={() => { overlayHoverRef.current = false; revealControls(); }} onFocusCapture={revealControls} onBlurCapture={revealControls}>
-          <button className="player-control-button" title={t("controls.previous")} aria-label={t("controls.previous")} onClick={() => moveTrack(-1)} disabled={library.length < 2}><PlayerIcon name="previous" /></button>
-          <button className="play-button" onClick={togglePlay} aria-label={playing ? t("controls.pause") : t("controls.play")}>{playing ? "❚❚" : "▶"}</button>
-          <button className="player-control-button" title={t("controls.next")} aria-label={t("controls.next")} onClick={() => moveTrack(1)} disabled={library.length < 2}><PlayerIcon name="next" /></button>
-          <div className="progress-wrap" role="slider" aria-valuemin={0} aria-valuemax={duration} aria-valuenow={position} onClick={seek}>
+          <button {...control("previous")} className="player-control-button" title={t("controls.previous")} aria-label={t("controls.previous")} onClick={() => moveTrack(-1)} disabled={library.length < 2}><PlayerIcon name="previous" /></button>
+          <button {...control(playing ? "pause" : "play")} className="play-button" onClick={togglePlay} aria-label={playing ? t("controls.pause") : t("controls.play")}>{playing ? "❚❚" : "▶"}</button>
+          <button {...control("next")} className="player-control-button" title={t("controls.next")} aria-label={t("controls.next")} onClick={() => moveTrack(1)} disabled={library.length < 2}><PlayerIcon name="next" /></button>
+          <div {...control("progress")} className="progress-wrap" role="slider" aria-valuemin={0} aria-valuemax={duration} aria-valuenow={position} onClick={seek}>
             <div className="progress-track"><div className="progress-fill" style={{ width: `${progress * 100}%` }} /><div className="progress-thumb" style={{ left: `${progress * 100}%` }} /></div>
           </div>
           {!activeIsVideo && <div className="player-control-popover lyric-offset-control" ref={playerPopover === "offset" ? playerPopoverRef : undefined}>
@@ -1960,10 +1969,10 @@ export default function App() {
           <button className="player-control-button loop-control" onClick={() => { const order: LoopMode[] = ["order", "all", "single", "shuffle"]; const next = order[(order.indexOf(loopMode) + 1) % order.length]; setLoopMode(next); setNotice(t("notice.switchedLoopMode", { name: t(`loopMode.${next}`) })); }} aria-label={`${t("controls.switch")}：${t(`loopMode.${loopMode}`)}`} title={t(`loopMode.${loopMode}`)}><PlayerIcon name={loopMode} /></button>
           {!activeIsVideo && <button className={`player-control-button effect-control ${effectsOpen ? "is-active" : ""}`} onClick={() => { setPlayerPopover(null); setQueueOpen(false); setMoreOpen(false); setEffectsOpen((open) => !open); }} aria-label={t("controls.effectSwitcher")} aria-expanded={effectsOpen} aria-controls="effect-picker" title={t("controls.effectSwitcher")}><PlayerIcon name="effects" /></button>}
           <div className="player-control-popover volume-control" ref={playerPopover === "volume" ? playerPopoverRef : undefined} onWheel={(event) => { const next = Math.max(0, Math.min(1, volume + (event.deltaY < 0 ? .05 : -.05))); setVolume(next); setMuted(next === 0); revealControls(); }}>
-            <button className="player-control-button" onClick={() => setPlayerPopover((open) => open === "volume" ? null : "volume")} aria-label={t("controls.volume")} title={`${t("controls.volume")} ${Math.round((muted ? 0 : volume) * 100)}%`} aria-expanded={playerPopover === "volume"} aria-controls="volume-popover"><PlayerIcon name={muted || volume === 0 ? "muted" : "volume"} /></button>
+            <button {...control("volume")} className="player-control-button" onClick={() => setPlayerPopover((open) => open === "volume" ? null : "volume")} aria-label={t("controls.volume")} title={`${t("controls.volume")} ${Math.round((muted ? 0 : volume) * 100)}%`} aria-expanded={playerPopover === "volume"} aria-controls="volume-popover"><PlayerIcon name={muted || volume === 0 ? "muted" : "volume"} /></button>
             {playerPopover === "volume" && <div id="volume-popover" className="player-popover volume-popover" role="group" aria-label={t("controls.volume")}>
               <button className="player-control-button" onClick={() => setMuted((value) => !value)} aria-label={muted ? t("controls.unmute") : t("controls.mute")} title={muted ? t("controls.unmute") : t("controls.mute")}><PlayerIcon name={muted || volume === 0 ? "muted" : "volume"} /></button>
-              <input aria-label={t("controls.volume")} aria-valuetext={`${Math.round((muted ? 0 : volume) * 100)}%`} type="range" min="0" max="1" step="0.01" value={muted ? 0 : volume} onChange={(event) => { const next = Number(event.target.value); setVolume(next); setMuted(next === 0); revealControls(); }} />
+              <input {...control("volume")} aria-label={t("controls.volume")} aria-valuetext={`${Math.round((muted ? 0 : volume) * 100)}%`} type="range" min="0" max="1" step="0.01" value={muted ? 0 : volume} onChange={(event) => { const next = Number(event.target.value); setVolume(next); setMuted(next === 0); revealControls(); }} />
               <output>{Math.round((muted ? 0 : volume) * 100)}%</output>
             </div>}
           </div>
@@ -1981,9 +1990,9 @@ export default function App() {
         {hasAudio && <div className="mini-player" role="button" tabIndex={0} onClick={restorePlayerFromDock} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); restorePlayerFromDock(); } }}>
           <CoverDot coverUrl={library.find((item) => item.id === activeTrackId)?.coverUrl} /><span className="mini-track-meta"><strong>{track.title}</strong><small>{track.artist}</small></span>
           <span className="mini-controls" onClick={(event) => event.stopPropagation()}>
-            <button title={t("controls.previous")} aria-label={t("controls.previous")} disabled={library.length < 2} onClick={() => moveTrack(-1, false)}>⏮</button>
-            <button className="mini-play-toggle" title={playing ? t("controls.pause") : t("controls.play")} aria-label={playing ? t("controls.pause") : t("controls.play")} onClick={() => { void togglePlay(); }}>{playing ? "❚❚" : "▶"}</button>
-            <button title={t("controls.next")} aria-label={t("controls.next")} disabled={library.length < 2} onClick={() => moveTrack(1, false)}>⏭</button>
+            <button {...control("previous")} title={t("controls.previous")} aria-label={t("controls.previous")} disabled={library.length < 2} onClick={() => moveTrack(-1, false)}>⏮</button>
+            <button {...control(playing ? "pause" : "play")} className="mini-play-toggle" title={playing ? t("controls.pause") : t("controls.play")} aria-label={playing ? t("controls.pause") : t("controls.play")} onClick={() => { void togglePlay(); }}>{playing ? "❚❚" : "▶"}</button>
+            <button {...control("next")} title={t("controls.next")} aria-label={t("controls.next")} disabled={library.length < 2} onClick={() => moveTrack(1, false)}>⏭</button>
           </span>
         </div>}
       </>}
@@ -2025,15 +2034,3 @@ function WindowControls({ platform, language }: { platform: DesktopPlatform; lan
 }
 
 function CoverDot({ coverUrl }: { coverUrl?: string }) { return <span className="mini-cover">{coverUrl ? <img src={coverUrl} alt="" /> : "♫"}</span>; }
-
-
-function LyricGather({ text }: { text: string }) {
-  const characters = useMemo(() => [...text].map((character, index) => {
-    if (character === " ") return { character, index, space: true, tx: 0, ty: 0, rotation: 0 };
-    const angle = Math.random() * Math.PI * 2;
-    const distance = 120 + Math.random() * 180;
-    return { character, index, space: false, tx: Math.cos(angle) * distance, ty: Math.sin(angle) * distance, rotation: (Math.random() - 0.5) * 90 };
-  }), [text]);
-  if (!text) return null;
-  return <div className="lyric-overlay lyric-gather" aria-live="polite">{characters.map((item) => item.space ? <span key={item.index}> </span> : <span key={item.index} className="lyric-char" style={{ "--tx": `${item.tx}px`, "--ty": `${item.ty}px`, "--rot": `${item.rotation}deg`, animationDelay: `${item.index * 0.03}s` } as React.CSSProperties}>{item.character}</span>)}</div>;
-}

@@ -1,0 +1,17 @@
+{
+  "protocol": "read-only-webcontent-vm-v1",
+  "writtenAt": 1792064185399,
+  "intervalMs": 120000,
+  "vmmapAtOrAfterMs": [
+    0,
+    900000,
+    1740000
+  ],
+  "endMs": 1802000,
+  "thresholdsAdded": false,
+  "actions": [
+    "footprint -p attributed-renderer --noCategories -j FILE",
+    "vmmap -summary attributed-renderer at selected checkpoints"
+  ],
+  "gcPolicy": "No forced GC, heap dump, memory-pressure command or cache trimming. GC attribution requires actual heap/GC evidence; VM/RSS drops alone are not proof."
+}

@@ -1,0 +1,8 @@
+Process 70940: 198873 nodes malloced for 582796 KB
+Process 70940: 4 leaks for 1664 total leaked bytes.
+
+    4 (1.62K) ROOT LEAK: <NSMutableDictionary [address]> [32]
+       3 (1.59K) <NSMutableDictionary (Storage) [address]> [1280]
+          1 (224 bytes) <CFString [address]> [224]
+          1 (128 bytes) <CFString [address]> [128]
+

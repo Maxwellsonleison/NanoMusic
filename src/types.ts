@@ -1,4 +1,4 @@
-export type ThemeId = "spatial" | "ocean" | "wave" | "particles" | "spectrum" | "tunnel" | "earth" | "rain";
+export type ThemeId = import("./extensions/registry/builtInThemes").BuiltInThemeId;
 
 export type SceneAudioIntensity = "off" | "subtle" | "balanced" | "strong";
 

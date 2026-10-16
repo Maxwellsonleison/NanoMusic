@@ -1,0 +1,57 @@
+{
+  "date": "2026-10-15",
+  "frontend": {
+    "command": "node --experimental-strip-types --test tests/*.test.ts tests/extensions/*.test.ts",
+    "passed": 730,
+    "failed": 0,
+    "exitCode": 0
+  },
+  "extensions": {
+    "passed": 101,
+    "failed": 0,
+    "exitCode": 0
+  },
+  "build": {
+    "command": "npm run build",
+    "exitCode": 0,
+    "existingWarnings": [
+      "large chunks",
+      "ineffective dynamic import"
+    ],
+    "macReleaseBundleRebuiltThisRun": false
+  },
+  "contracts": {
+    "command": "npm run theme:contracts:check",
+    "exitCode": 0
+  },
+  "format": {
+    "newDiagnosticTools": "passed"
+  },
+  "rust": {
+    "rerunThisTurn": false,
+    "reason": "No Rust/product changes this turn; prior P4 evidence retained"
+  },
+  "mainNativeExitCode": 0,
+  "mainObserversExitCodes": {
+    "memory": 0,
+    "details": 0,
+    "retention": 0
+  },
+  "windows": {
+    "status": "pending",
+    "executed": false
+  },
+  "p5Started": false,
+  "controlNativeExitCode": 0,
+  "controlRetentionExitCode": 0,
+  "cleanup": "cleanup.json",
+  "finalInvariants": {
+    "policySha256Unchanged": true,
+    "controlSourcesMatchPreRunManifest": true,
+    "bothNativeRunsPassedOriginalGates": true,
+    "bothNativePageErrors": [],
+    "allWindowsRowsPending": true,
+    "gitDiffCheck": "passed",
+    "productSourcesUnchanged": "source-invariants.json"
+  }
+}

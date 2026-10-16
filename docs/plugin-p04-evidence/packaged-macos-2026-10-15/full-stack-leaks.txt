@@ -1,0 +1,38 @@
+Process 63096: 88016 nodes malloced for 22997 KB
+Process 63096: 4 leaks for 1664 total leaked bytes.
+
+STACK OF 1 INSTANCE OF 'ROOT LEAK: <NSMutableDictionary>':
+27  dyld                                  [address] start + 6688
+26  com.apple.WebKit                      [address] WebKit::XPCServiceMain(int, char const**) + 48
+25  libxpc.dylib                          [address] _xpc_copy_xpcservice_dictionary + 0
+24  libxpc.dylib                          [address] _xpc_main + 40
+23  libxpc.dylib                          [address] _xpc_objc_main + 780
+22  com.apple.Foundation                  [address] -[NSRunLoop(NSRunLoop) run] + 64
+21  com.apple.Foundation                  [address] -[NSRunLoop(NSRunLoop) runMode:beforeDate:] + 212
+20  com.apple.CoreFoundation              [address] _CFRunLoopRunSpecificWithOptions + 536
+19  com.apple.CoreFoundation              [address] __CFRunLoopRun + 832
+18  com.apple.CoreFoundation              [address] __CFRunLoopDoSources0 + 232
+17  com.apple.CoreFoundation              [address] __CFRunLoopDoSource0 + 204
+16  com.apple.CoreFoundation              [address] __CFRUNLOOP_IS_CALLING_OUT_TO_A_SOURCE0_PERFORM_FUNCTION__ + 28
+15  com.apple.JavaScriptCore              [address] WTF::RunLoop::performWork(void*) + 336
+14  com.apple.WebKit                      [address] WTF::Detail::CallableWrapper<IPC::Connection::enqueueIncomingMessage(WTF::UniqueRef<IPC::Decoder>)::$_1, void>::call() + 132
+13  com.apple.WebKit                      [address] IPC::Connection::dispatchMessage(WTF::UniqueRef<IPC::Decoder>) + 360
+12  com.apple.WebKit                      [address] WebKit::WebProcess::didReceiveMessage(IPC::Connection&, IPC::Decoder&) + 836
+11  com.apple.WebKit                      [address] WebKit::WebProcess::initializeWebProcess(WebKit::WebProcessCreationParameters&&, WTF::CompletionHandler<void (WebCore::ProcessIdentity)>&&) + 260
+10  com.apple.WebKit                      [address] WebKit::WebProcess::platformInitializeWebProcess(WebKit::WebProcessCreationParameters&) + 1536
+9   com.apple.HIServices                  [address] _RegisterApplication + 164
+8   libdispatch.dylib                     [address] _dispatch_once_callout + 32
+7   libdispatch.dylib                     [address] _dispatch_client_callout + 16
+6   com.apple.HIServices                  [address] ___RegisterApplication_block_invoke + 228
+5   com.apple.CoreFoundation              [address] CFDictionaryCreateMutable + 44
+4   com.apple.CoreFoundation              [address] __NSDictionaryM_new + 204
+3   com.apple.CoreFoundation              [address] __CFAllocateObject + 20
+2   libobjc.A.dylib                       [address] class_createInstance + 76
+1   libsystem_malloc.dylib                [address] _calloc + 88
+0   libsystem_malloc.dylib                [address] _malloc_zone_calloc_instrumented_or_legacy + 244 
+====
+    4 (1.62K) ROOT LEAK: <NSMutableDictionary [address]> [32]
+       3 (1.59K) <NSMutableDictionary (Storage) [address]> [1280]
+          1 (224 bytes) <CFString [address]> [224]
+          1 (128 bytes) <CFString [address]> [128]
+

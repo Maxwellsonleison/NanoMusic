@@ -1,0 +1,9 @@
+
+> nanomusic@0.1.0 theme:check
+> node --experimental-strip-types scripts/extensions/theme-tool.mjs check /tmp/nanomusic-p4-cache-boundary-20261015/negative-fixtures/render-plus4
+
+{
+  "code": "RESOURCE_LIMIT",
+  "field": "resources",
+  "message": "resources: estimated render resource budget exceeded"
+}

@@ -1,0 +1,380 @@
+[
+  {
+    "at": 1792084181116,
+    "phase": "startup",
+    "pid": 24510,
+    "rssKiB": 32,
+    "cpuTime": "0:00.00"
+  },
+  {
+    "at": 1792084181320,
+    "phase": "startup",
+    "pid": 24510,
+    "rssKiB": 32,
+    "cpuTime": "0:00.00"
+  },
+  {
+    "at": 1792084181526,
+    "phase": "startup",
+    "pid": 24510,
+    "rssKiB": 32,
+    "cpuTime": "0:00.00"
+  },
+  {
+    "at": 1792084181729,
+    "phase": "startup",
+    "pid": 24510,
+    "rssKiB": 92720,
+    "cpuTime": "0:00.10"
+  },
+  {
+    "at": 1792084181932,
+    "phase": "native-fixture-import",
+    "pid": 24510,
+    "rssKiB": 173920,
+    "cpuTime": "0:00.20"
+  },
+  {
+    "at": 1792084182135,
+    "phase": "native-fixture-import",
+    "pid": 24510,
+    "rssKiB": 184096,
+    "cpuTime": "0:00.26"
+  },
+  {
+    "at": 1792084182338,
+    "phase": "prepare-spatial",
+    "pid": 24510,
+    "rssKiB": 187584,
+    "cpuTime": "0:00.28"
+  },
+  {
+    "at": 1792084182542,
+    "phase": "prepare-spatial",
+    "pid": 24510,
+    "rssKiB": 187584,
+    "cpuTime": "0:00.28"
+  },
+  {
+    "at": 1792084182745,
+    "phase": "prepare-spatial",
+    "pid": 24510,
+    "rssKiB": 187616,
+    "cpuTime": "0:00.29"
+  },
+  {
+    "at": 1792084182950,
+    "phase": "prepare-spatial",
+    "pid": 24510,
+    "rssKiB": 187680,
+    "cpuTime": "0:00.30"
+  },
+  {
+    "at": 1792084183157,
+    "phase": "prepare-spatial",
+    "pid": 24510,
+    "rssKiB": 187776,
+    "cpuTime": "0:00.31"
+  },
+  {
+    "at": 1792084183360,
+    "phase": "prepare-spatial",
+    "pid": 24510,
+    "rssKiB": 187776,
+    "cpuTime": "0:00.32"
+  },
+  {
+    "at": 1792084183565,
+    "phase": "prepare-spatial",
+    "pid": 24510,
+    "rssKiB": 187776,
+    "cpuTime": "0:00.33"
+  },
+  {
+    "at": 1792084183773,
+    "phase": "prepare-spatial",
+    "pid": 24510,
+    "rssKiB": 187776,
+    "cpuTime": "0:00.34"
+  },
+  {
+    "at": 1792084183981,
+    "phase": "prepare-spatial",
+    "pid": 24510,
+    "rssKiB": 187776,
+    "cpuTime": "0:00.36"
+  },
+  {
+    "at": 1792084184190,
+    "phase": "prepare-spatial",
+    "pid": 24510,
+    "rssKiB": 187776,
+    "cpuTime": "0:00.37"
+  },
+  {
+    "at": 1792084184399,
+    "phase": "prepare-spatial",
+    "pid": 24510,
+    "rssKiB": 187776,
+    "cpuTime": "0:00.39"
+  },
+  {
+    "at": 1792084184601,
+    "phase": "prepare-spatial",
+    "pid": 24510,
+    "rssKiB": 187776,
+    "cpuTime": "0:00.40"
+  },
+  {
+    "at": 1792084184805,
+    "phase": "prepare-spatial",
+    "pid": 24510,
+    "rssKiB": 187776,
+    "cpuTime": "0:00.40"
+  },
+  {
+    "at": 1792084185010,
+    "phase": "spatial:select-skin",
+    "pid": 24510,
+    "rssKiB": 187792,
+    "cpuTime": "0:00.42"
+  },
+  {
+    "at": 1792084185215,
+    "phase": "spatial:select-skin",
+    "pid": 24510,
+    "rssKiB": 187792,
+    "cpuTime": "0:00.44"
+  },
+  {
+    "at": 1792084185419,
+    "phase": "spatial:select-effect",
+    "pid": 24510,
+    "rssKiB": 187808,
+    "cpuTime": "0:00.45"
+  },
+  {
+    "at": 1792084185624,
+    "phase": "spatial:select-lyrics",
+    "pid": 24510,
+    "rssKiB": 187808,
+    "cpuTime": "0:00.46"
+  },
+  {
+    "at": 1792084185831,
+    "phase": "spatial:select-lyrics",
+    "pid": 24510,
+    "rssKiB": 187808,
+    "cpuTime": "0:00.47"
+  },
+  {
+    "at": 1792084186039,
+    "phase": "spatial:select-skin+effect+lyrics",
+    "pid": 24510,
+    "rssKiB": 187840,
+    "cpuTime": "0:00.49"
+  },
+  {
+    "at": 1792084186245,
+    "phase": "spatial:disable-skin",
+    "pid": 24510,
+    "rssKiB": 187840,
+    "cpuTime": "0:00.51"
+  },
+  {
+    "at": 1792084186453,
+    "phase": "spatial:disable-skin",
+    "pid": 24510,
+    "rssKiB": 187696,
+    "cpuTime": "0:00.53"
+  },
+  {
+    "at": 1792084186659,
+    "phase": "spatial:enable-skin",
+    "pid": 24510,
+    "rssKiB": 187744,
+    "cpuTime": "0:00.55"
+  },
+  {
+    "at": 1792084186868,
+    "phase": "spatial:disable-effect",
+    "pid": 24510,
+    "rssKiB": 187600,
+    "cpuTime": "0:00.57"
+  },
+  {
+    "at": 1792084187075,
+    "phase": "spatial:disable-effect",
+    "pid": 24510,
+    "rssKiB": 187616,
+    "cpuTime": "0:00.59"
+  },
+  {
+    "at": 1792084187283,
+    "phase": "spatial:enable-effect",
+    "pid": 24510,
+    "rssKiB": 187488,
+    "cpuTime": "0:00.61"
+  },
+  {
+    "at": 1792084187487,
+    "phase": "spatial:disable-lyrics",
+    "pid": 24510,
+    "rssKiB": 187440,
+    "cpuTime": "0:00.62"
+  },
+  {
+    "at": 1792084187694,
+    "phase": "spatial:disable-lyrics",
+    "pid": 24510,
+    "rssKiB": 187440,
+    "cpuTime": "0:00.63"
+  },
+  {
+    "at": 1792084187901,
+    "phase": "spatial:enable-lyrics",
+    "pid": 24510,
+    "rssKiB": 187440,
+    "cpuTime": "0:00.65"
+  },
+  {
+    "at": 1792084188108,
+    "phase": "spatial:disable-package",
+    "pid": 24510,
+    "rssKiB": 187440,
+    "cpuTime": "0:00.67"
+  },
+  {
+    "at": 1792084188317,
+    "phase": "spatial:disable-package",
+    "pid": 24510,
+    "rssKiB": 187440,
+    "cpuTime": "0:00.68"
+  },
+  {
+    "at": 1792084188523,
+    "phase": "spatial:enable-package",
+    "pid": 24510,
+    "rssKiB": 187440,
+    "cpuTime": "0:00.70"
+  },
+  {
+    "at": 1792084188726,
+    "phase": "spatial:revoke-lyrics",
+    "pid": 24510,
+    "rssKiB": 187440,
+    "cpuTime": "0:00.72"
+  },
+  {
+    "at": 1792084188929,
+    "phase": "spatial:revoke-lyrics",
+    "pid": 24510,
+    "rssKiB": 187440,
+    "cpuTime": "0:00.72"
+  },
+  {
+    "at": 1792084189136,
+    "phase": "spatial:restore-grants",
+    "pid": 24510,
+    "rssKiB": 187440,
+    "cpuTime": "0:00.73"
+  },
+  {
+    "at": 1792084189340,
+    "phase": "spatial:enter-safe",
+    "pid": 24510,
+    "rssKiB": 187440,
+    "cpuTime": "0:00.75"
+  },
+  {
+    "at": 1792084189545,
+    "phase": "spatial:enter-safe",
+    "pid": 24510,
+    "rssKiB": 187440,
+    "cpuTime": "0:00.75"
+  },
+  {
+    "at": 1792084189752,
+    "phase": "spatial:leave-safe",
+    "pid": 24510,
+    "rssKiB": 187440,
+    "cpuTime": "0:00.77"
+  },
+  {
+    "at": 1792084189955,
+    "phase": "spatial:upgrade",
+    "pid": 24510,
+    "rssKiB": 187472,
+    "cpuTime": "0:00.80"
+  },
+  {
+    "at": 1792084190162,
+    "phase": "spatial:upgrade",
+    "pid": 24510,
+    "rssKiB": 187472,
+    "cpuTime": "0:00.81"
+  },
+  {
+    "at": 1792084190370,
+    "phase": "spatial:rollback",
+    "pid": 24510,
+    "rssKiB": 187472,
+    "cpuTime": "0:00.83"
+  },
+  {
+    "at": 1792084190578,
+    "phase": "spatial:single-effect-context-fault",
+    "pid": 24510,
+    "rssKiB": 187472,
+    "cpuTime": "0:00.85"
+  },
+  {
+    "at": 1792084190782,
+    "phase": "spatial:single-effect-context-fault",
+    "pid": 24510,
+    "rssKiB": 187472,
+    "cpuTime": "0:00.86"
+  },
+  {
+    "at": 1792084190989,
+    "phase": "spatial:single-effect-context-fault",
+    "pid": 24510,
+    "rssKiB": 187472,
+    "cpuTime": "0:00.88"
+  },
+  {
+    "at": 1792084191195,
+    "phase": "spatial:manual-retry",
+    "pid": 24510,
+    "rssKiB": 187472,
+    "cpuTime": "0:00.90"
+  },
+  {
+    "at": 1792084191403,
+    "phase": "spatial:manual-retry",
+    "pid": 24510,
+    "rssKiB": 187472,
+    "cpuTime": "0:00.91"
+  },
+  {
+    "at": 1792084191607,
+    "phase": "spatial:uninstall-retain-settings",
+    "pid": 24510,
+    "rssKiB": 187472,
+    "cpuTime": "0:00.92"
+  },
+  {
+    "at": 1792084191813,
+    "phase": "spatial:uninstall-retain-settings",
+    "pid": 24510,
+    "rssKiB": 187472,
+    "cpuTime": "0:00.93"
+  },
+  {
+    "at": 1792084192021,
+    "phase": "spatial:uninstall-retain-settings",
+    "pid": 24510,
+    "rssKiB": 187472,
+    "cpuTime": "0:00.95"
+  }
+]

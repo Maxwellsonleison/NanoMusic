@@ -1,0 +1,140 @@
+[
+  {
+    "label": "active-60000",
+    "counts": {
+      "WebCore::WebGL2RenderingContext": null,
+      "WebKit::(anonymous namespace)::RemoteGraphicsContextGLProxyCocoa": null,
+      "WebCore::HTMLCanvasElement": {
+        "count": 2,
+        "mallocBytes": 608
+      },
+      "WebCore::WebGLProgram": null,
+      "WebCore::WebGLTexture": null
+    }
+  },
+  {
+    "label": "active-900000",
+    "counts": {
+      "WebCore::WebGL2RenderingContext": {
+        "count": 1,
+        "mallocBytes": 1152
+      },
+      "WebKit::(anonymous namespace)::RemoteGraphicsContextGLProxyCocoa": {
+        "count": 1,
+        "mallocBytes": 304
+      },
+      "WebCore::HTMLCanvasElement": {
+        "count": 5,
+        "mallocBytes": 1520
+      },
+      "WebCore::WebGLProgram": {
+        "count": 5,
+        "mallocBytes": 1120
+      },
+      "WebCore::WebGLTexture": {
+        "count": 5,
+        "mallocBytes": 240
+      }
+    }
+  },
+  {
+    "label": "active-1740000",
+    "counts": {
+      "WebCore::WebGL2RenderingContext": {
+        "count": 1,
+        "mallocBytes": 1152
+      },
+      "WebKit::(anonymous namespace)::RemoteGraphicsContextGLProxyCocoa": {
+        "count": 1,
+        "mallocBytes": 304
+      },
+      "WebCore::HTMLCanvasElement": {
+        "count": 3,
+        "mallocBytes": 912
+      },
+      "WebCore::WebGLProgram": {
+        "count": 1,
+        "mallocBytes": 224
+      },
+      "WebCore::WebGLTexture": {
+        "count": 3,
+        "mallocBytes": 144
+      }
+    }
+  },
+  {
+    "label": "recovery-1000",
+    "counts": {
+      "WebCore::WebGL2RenderingContext": {
+        "count": 1,
+        "mallocBytes": 1152
+      },
+      "WebKit::(anonymous namespace)::RemoteGraphicsContextGLProxyCocoa": {
+        "count": 1,
+        "mallocBytes": 304
+      },
+      "WebCore::HTMLCanvasElement": {
+        "count": 3,
+        "mallocBytes": 912
+      },
+      "WebCore::WebGLProgram": {
+        "count": 1,
+        "mallocBytes": 224
+      },
+      "WebCore::WebGLTexture": {
+        "count": 3,
+        "mallocBytes": 144
+      }
+    }
+  },
+  {
+    "label": "recovery-60000",
+    "counts": {
+      "WebCore::WebGL2RenderingContext": {
+        "count": 1,
+        "mallocBytes": 1152
+      },
+      "WebKit::(anonymous namespace)::RemoteGraphicsContextGLProxyCocoa": {
+        "count": 1,
+        "mallocBytes": 304
+      },
+      "WebCore::HTMLCanvasElement": {
+        "count": 3,
+        "mallocBytes": 912
+      },
+      "WebCore::WebGLProgram": {
+        "count": 1,
+        "mallocBytes": 224
+      },
+      "WebCore::WebGLTexture": {
+        "count": 3,
+        "mallocBytes": 144
+      }
+    }
+  },
+  {
+    "label": "recovery-170000",
+    "counts": {
+      "WebCore::WebGL2RenderingContext": {
+        "count": 1,
+        "mallocBytes": 1152
+      },
+      "WebKit::(anonymous namespace)::RemoteGraphicsContextGLProxyCocoa": {
+        "count": 1,
+        "mallocBytes": 304
+      },
+      "WebCore::HTMLCanvasElement": {
+        "count": 3,
+        "mallocBytes": 912
+      },
+      "WebCore::WebGLProgram": {
+        "count": 1,
+        "mallocBytes": 224
+      },
+      "WebCore::WebGLTexture": {
+        "count": 3,
+        "mallocBytes": 144
+      }
+    }
+  }
+]

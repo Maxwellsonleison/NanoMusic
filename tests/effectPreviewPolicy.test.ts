@@ -31,3 +31,9 @@ test("removed and duplicate tiles do not consume stale decoder slots", () => {
   assert.deepEqual(chooseAnimatedPreviews([], ["wave"], 4, true), []);
   assert.deepEqual(chooseAnimatedPreviews(["ocean", "ocean"], ["ocean", "ocean"], 0, true), ["ocean"]);
 });
+
+test("canonical contribution IDs share the existing preview budget without builtin-name casts", () => {
+  const ids = ["pkg/org.nanomusic.builtin/visual/wave", "pkg/org.nanomusic.builtin/visual/ocean", "pkg/org.nanomusic.external/visual/we-video"];
+  assert.deepEqual(chooseAnimatedPreviews(ids, [ids[2]], 0, true), [ids[2], ids[0]]);
+  assert.deepEqual(chooseAnimatedPreviews(ids.slice(0, 2), [ids[2]], 0, true), ids.slice(0, 2));
+});

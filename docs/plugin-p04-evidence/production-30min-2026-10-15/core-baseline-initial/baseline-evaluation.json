@@ -1,0 +1,7 @@
+{
+  "status": "diagnostic completed",
+  "scope": "Short core baseline only; no 30min, switching or p95 gate run",
+  "complete": true,
+  "performanceGates": "not run",
+  "releaseAcceptance": "pending"
+}

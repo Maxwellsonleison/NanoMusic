@@ -1,0 +1,12 @@
+{
+  "src/dev/NativeCoexistenceBootstrap.ts": "79c1bd881f1fc0ddf9673283d6ac93093ca6eb716f9bdc529022ff1015341892",
+  "src/dev/nativeCoexistenceProbe.ts": "46d8c8a6f15a34055b921d887efd629cbd2aacce8ecb31e35fb6a6d2aeb4ae85",
+  "src/dev/nativeObservedCore.ts": "f5f848a1d3b9dd149ab9944b7c575393076d5dbbfd315a4bbd0b08347c799c18",
+  "src/extensions/adapters/AdditiveEffect.tsx": "fe794fb280c23ad2e76ed3c8ac5a096314127e5308d9b0b0638f70d693d8b13f",
+  "scripts/extensions/theme-native-coexistence.mjs": "bc6f37a0d1e4d90a21cdc129f9a2b443e22d77a948f21c1fde137ff8f33d15e7",
+  "scripts/extensions/native-coexistence-evaluate.mjs": "4d3fe2c657cfe851486ae8f1f4970c443f2d21c07ea02a495de01f86ba217a64",
+  "scripts/extensions/coexistence-native.html": "82643f494e47cefddb96b63aa45605de10e6ef97a38fc0910eee767a3901274c",
+  "scripts/extensions/generate-native-coexistence-fixtures.py": "e30ec73da8fe88d6254b68c390b4df498c91cdbf8eb93117a37f8d7c8d17434b",
+  "tests/extensions/nativeCoexistence.test.ts": "e7381fe4e90c908f097c4ceff964b4b3a15e5fdb55541862627bd2a6a87294e7",
+  "package.json": "2f61dfc2504ea12ffec7a77177969592ba6a2f1a0ed3eafedf40a52639aacd82"
+}

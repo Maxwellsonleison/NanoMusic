@@ -1,0 +1,13 @@
+{
+  "at": "2026-10-15T12:19:39.930920+00:00",
+  "scope": "Baseline correction only:10 scoped startup checks and explicit pageErrors; main production bundle unchanged since its own launch",
+  "sha256": {
+    "scripts/extensions/theme-native-acceptance.mjs": "103cf0973b48837cb390bbdb3732f2f73f97dcb1045a71467153ca542d135d6e",
+    "scripts/extensions/theme-production-build.mjs": "8feba6d3ee736da7fa91fbf70b2ce5a048edae14caddee38e8cf959ec71dbbe1",
+    "scripts/extensions/acceptance-production-baseline.v1.json": "05039bec8b89391e1d4a0bc26571a7961ef1a783f2c78429cc1cb64c40587fd9",
+    "src/dev/ThemeProductionAcceptanceBootstrap.ts": "0e707c8ddf2896f343179b054800f221e9deb0e403e8182f0248f295d3c9b213",
+    "src/dev/ThemeAcceptanceHarness.tsx": "fa857b914d0530cec2d9ace6fe5fa22f17a4ae7ae87f09dc2aabfce1a2f500d2",
+    "src/dev/themeAcceptanceFollowup.ts": "ca988a7adb83786c67175b1e05b6afb377e7d770317ffc6a382df57ae643a2f5",
+    "src/dev/themeProductionBaseline.ts": "5dd5fb1cedd22c1d17ba67d313f7adefa61b936bee8aeb023eee01fa2ddcb16a"
+  }
+}

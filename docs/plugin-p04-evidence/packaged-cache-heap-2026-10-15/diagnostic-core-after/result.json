@@ -1,0 +1,85 @@
+{
+  "startedAt": 1792073072297,
+  "hostPid": 70934,
+  "plan": {
+    "histories": false,
+    "requestedRendererPid": 70940,
+    "commands": [
+      "leaks --noContent --fullStacks --quiet",
+      "heap -s",
+      "vmmap -summary"
+    ],
+    "commandTimeoutMs": 25000,
+    "scope": "native malloc only; not JS live heap/cache payload/performance gates",
+    "mutation": "none; stack logging must already be enabled in a separate diagnostic launch",
+    "pauseWarning": "Queries can suspend/touch memory; do not overlap timed gates",
+    "thresholdsChanged": false
+  },
+  "coalitionRendererCandidates": [
+    {
+      "pid": 70940,
+      "coalitionId": 40783,
+      "identifier": "com.apple.WebKit.WebContent"
+    },
+    {
+      "pid": 70967,
+      "coalitionId": 40783,
+      "identifier": "com.apple.WebKit.WebContent"
+    }
+  ],
+  "attributionBefore": {
+    "at": 1792073072371,
+    "host": {
+      "pid": 70934,
+      "coalitionId": 40783,
+      "identifier": "com.nanomusic.p4inspector"
+    },
+    "renderer": {
+      "pid": 70940,
+      "coalitionId": 40783,
+      "identifier": "com.apple.WebKit.WebContent"
+    }
+  },
+  "commands": [
+    {
+      "name": "native-leaks",
+      "command": "/usr/bin/leaks",
+      "at": 1792073072371,
+      "durationMs": 2183,
+      "exitCode": 1
+    },
+    {
+      "name": "heap",
+      "command": "/usr/bin/heap",
+      "at": 1792073074554,
+      "durationMs": 933,
+      "exitCode": 0
+    },
+    {
+      "name": "vmmap",
+      "command": "/usr/bin/vmmap",
+      "at": 1792073075487,
+      "durationMs": 634,
+      "exitCode": 0
+    }
+  ],
+  "nativeLeaks": {
+    "blocks": 4,
+    "bytes": 1664
+  },
+  "attributionAfter": {
+    "at": 1792073076129,
+    "host": {
+      "pid": 70934,
+      "coalitionId": 40783,
+      "identifier": "com.nanomusic.p4inspector"
+    },
+    "renderer": {
+      "pid": 70940,
+      "coalitionId": 40783,
+      "identifier": "com.apple.WebKit.WebContent"
+    }
+  },
+  "status": "observed, diagnostic only",
+  "endedAt": 1792073076129
+}

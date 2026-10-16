@@ -1,0 +1,36 @@
+{
+  "productName": "NanoMusic P4 Inspector",
+  "identifier": "com.nanomusic.p4inspector",
+  "build": {
+    "beforeBuildCommand": "npm run build"
+  },
+  "bundle": {
+    "active": true,
+    "targets": [
+      "app"
+    ]
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "NanoMusic P4 Inspector",
+        "width": 1280,
+        "height": 820,
+        "minWidth": 960,
+        "minHeight": 640,
+        "resizable": true,
+        "dragDropEnabled": true,
+        "decorations": true,
+        "titleBarStyle": "Overlay",
+        "hiddenTitle": true,
+        "trafficLightPosition": {
+          "x": 18,
+          "y": 24
+        },
+        "theme": "Dark",
+        "devtools": true
+      }
+    ]
+  }
+}

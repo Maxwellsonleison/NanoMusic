@@ -1,0 +1,46 @@
+{
+  "main": {
+    "platform": "macos",
+    "version": "macOS 27.0.1",
+    "major": 27,
+    "minor": 0,
+    "build": 1,
+    "revision": 0,
+    "isWindows": false,
+    "traySupported": false
+  },
+  "resourceCount": 4,
+  "invokeKeyCaptured": true,
+  "handshake": true,
+  "web": {
+    "own": {
+      "allowed": true,
+      "value": "OWN-one"
+    },
+    "cross": {
+      "allowed": false,
+      "error": "TypeError: Load failed"
+    },
+    "parent": {
+      "allowed": false,
+      "error": "SecurityError: Sandbox access violation: Blocked a frame at \"nanovisual://localhost\" from accessing a cross-origin frame.  The frame requesting access is sandboxed and lacks the \"allow-same-origin\" flag."
+    },
+    "ipcApi": "absent",
+    "audio": 1,
+    "media": 1
+  },
+  "rawIpc": {
+    "main": {
+      "allowed": false,
+      "error": "No callback after native subframe transport rejection"
+    },
+    "macSettings": {
+      "allowed": false,
+      "error": "No callback after native subframe transport rejection"
+    },
+    "webSession": {
+      "allowed": false,
+      "error": "No callback after native subframe transport rejection"
+    }
+  }
+}

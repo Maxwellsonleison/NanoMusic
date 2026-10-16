@@ -51,11 +51,23 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           npm run test:scene
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm run test:extensions
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm run theme:contracts:check
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           npm run test:previews
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Windows Rust regressions and developer tools
         working-directory: src-tauri
         run: cargo test --release --locked
+      - name: Theme format, native authority and process-crash transactions
+        run: |
+          npm run theme:tool:build
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm run test:theme:faults -- --output "$PWD/tests/.windows-regression/theme-faults"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm run test:theme:transactions -- --output "$PWD/tests/.windows-regression/theme-transactions"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Build Windows release application
         run: bun run tauri build --no-bundle -- --locked
       - name: Preserve Windows build
@@ -85,6 +97,7 @@ jobs:
         with:
           name: windows-regression-${{ github.sha }}
           path: |
+            tests/.windows-regression/**/*.json
             tests/.windows-regression/*.json
             tests/.windows-regression/*.png
             tests/.windows-regression/*.log

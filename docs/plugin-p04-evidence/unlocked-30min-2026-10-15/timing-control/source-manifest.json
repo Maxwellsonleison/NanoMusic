@@ -1,0 +1,19 @@
+{
+  "at": "2026-10-15T11:07:44.930438+00:00",
+  "scope": "Independent control sources frozen before launch. Original soak source manifest is separate.",
+  "sha256": {
+    "scripts/extensions/theme-native-acceptance.mjs": "e6b7b52b0c3eac46f155f10f28aa450798c25350d85d5d392c55c143a8a2944d",
+    "scripts/extensions/theme-process-monitor.mjs": "aa78f12113573f18001dfc01d4294e55cc65ba1141f740de77b668d6e688c1ae",
+    "scripts/extensions/memory-control-plan.v1.json": "a290cdd9acc4cd634d3f3b7e4bdc0f0c8ffc0a8c5b91ed3f095840a82e54b561",
+    "scripts/extensions/acceptance-policy.v1.json": "d459e8d2777bb6198ca4513682f6b6009c1bf00b490bc45b2574e2e1bf99c832",
+    "scripts/extensions/theme-retention-observe.mjs": "c696ee132f22f197e69b463ed637eab2033ff08329ab7f307461f4c22858cc26",
+    "src/dev/ThemeAcceptanceHarness.tsx": "d588a372e29e4c8733bf0105ee9c657c51e18b50eed56eb8c013430c47555616",
+    "src/dev/themeAcceptanceFollowup.ts": "86904b450723acd9e1dbe8016c8f14f04aed266b380553c161f9665f7a8e6082",
+    "src/dev/themeMemoryControl.ts": "f300ee3698642d2a0e3b13462b08d71916fda801e4d6345ca7ac04eb0470e177",
+    "src/dev/themeAcceptanceProbe.ts": "a3fa3805202a4bb4b44a66b42de134a29d92dfb64c10bd22776de52bfa010164",
+    "src/extensions/runtime/themeSession.ts": "3ffc365579bd2083d424bb2dabda79c4eb5b0e3ed9be6186704bf8257f29f554",
+    "src/extensions/adapters/DeclarativeTheme.tsx": "c99897bb61df5ddccf82c08d6513d1ccf8cfc0b3d327fb13dd68bc5475403260",
+    "src/themes/MatrixEarthTheme.tsx": "2966ea09ec45f87f1e5a1a65ed332a0511befaeb4082546358bae2fad6072c17",
+    "src/lib/macVisualPolicy.ts": "4ef8c365fbf772a9586718e044632172ee75b3339176f8eddb716e9dca62320c"
+  }
+}

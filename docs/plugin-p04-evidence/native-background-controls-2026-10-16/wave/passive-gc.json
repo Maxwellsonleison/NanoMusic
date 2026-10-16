@@ -1,0 +1,4 @@
+{
+  "events": [],
+  "scope": "passive after first native observation; no events does not prove no GC"
+}

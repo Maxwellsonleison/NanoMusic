@@ -1,0 +1,36 @@
+{
+  "changed": [
+    "src/themes/StaticSceneCanvas.tsx"
+  ],
+  "sha256": {
+    "scripts/extensions/acceptance-policy.v1.json": "d459e8d2777bb6198ca4513682f6b6009c1bf00b490bc45b2574e2e1bf99c832",
+    "src-tauri/src/extensions/commands.rs": "548bfb3db8fc0bac08509d4aa5c5119d2288284a7bbb719a28a0de93f2a2077c",
+    "src-tauri/src/extensions/repository.rs": "705b7f3e930c6b23c1aecf6932f0e27cab9a060ee449a97da07658d85f700e1a",
+    "src-tauri/src/lib.rs": "db678576e2c0d80d24c63e6cf296851e63473174acfeeee27106f5a7600a0378",
+    "src/App.tsx": "87be032305a389d01ae0c89d56d48b8c66959b8390b683ddbb7cdce6930bac50",
+    "src/extensions/adapters/AdditiveEffect.tsx": "fe794fb280c23ad2e76ed3c8ac5a096314127e5308d9b0b0638f70d693d8b13f",
+    "src/extensions/contracts/limits.json": "5f78a2994a3eab701b5fa531afa24d9cbbbf3125d202aec745643fa0da87a194",
+    "src/extensions/host/InstalledThemeHost.tsx": "9015900307f75e980487c5e9a56be825607cced513df36f6c0ed671c56c3c494",
+    "src/extensions/host/VisualThemeHost.tsx": "79ebe913111b46de5f1b0f7a042e21e186e1aeb381c1a5bc7d29102a361854f0",
+    "src/extensions/runtime/themeSession.ts": "3ffc365579bd2083d424bb2dabda79c4eb5b0e3ed9be6186704bf8257f29f554",
+    "src/lib/macVisualPolicy.ts": "4ef8c365fbf772a9586718e044632172ee75b3339176f8eddb716e9dca62320c",
+    "src/main.tsx": "5ffcc7e1771420d5a6b1e315a547ba3f45326664723acd2de50a6143277a1c56",
+    "src/styles.css": "e5e8876f3f02514dc37e8de84bff11638ba5cda8cefa97fffdd60ec6dcc13207",
+    "src/themes/DemoCanvasTheme.tsx": "9366b876e6af2e909e11a421aaed96e11357a1cc12633e588eb0f1bf4f666ea9",
+    "src/themes/ExternalVisualTheme.tsx": "d937833ae017334410cf7d0f150bab0e1d45f16fad55cce83eccee090c841a63",
+    "src/themes/MacReducedMotionTheme.tsx": "faf32b50eeb1672b2f02cf7be022989131624fbcf988299a6f951a1b44ab5bf1",
+    "src/themes/MatrixEarthTheme.tsx": "2966ea09ec45f87f1e5a1a65ed332a0511befaeb4082546358bae2fad6072c17",
+    "src/themes/OceanGridTheme.tsx": "34b935000a4275084ff2cdb6e8a58a3d6149a1c76d0e5ca5a98d90d1cb98b0ef",
+    "src/themes/ParticlesTheme.tsx": "098d0854e363b75fb1f22f29ee92e5e20c452a7b2631f2d9556da2a2ac6e5ee8",
+    "src/themes/RainWindowTheme.tsx": "2c7a136964f79849c190597f2acda87b6193ac8d68cbad8b9ce34dc11d4165a7",
+    "src/themes/ScenePassInspector.tsx": "285007d71e578db65071837e9e92fd566f5874f95ab743234229e9b5b10cf070",
+    "src/themes/SceneScriptInspector.tsx": "596aa6056252310c3f093ea76b5e3aa43f2abe8afa25d8c9779d557d9c09f27c",
+    "src/themes/SpatialLyricsTheme.tsx": "c3fc7ce0666618879d9de0c489938d4916c5bd1189b9f4115ceb3ebe1c7342d1",
+    "src/themes/SpectrumRingTheme.tsx": "6fbe84c48fa25dcc541332d8e0dacea5ae2b8bf12350d098e2c7fc3f01845989",
+    "src/themes/StaticSceneCanvas.tsx": "9439ccf6d1b1dcc0d8e32719174db783bd2a987dcf1ffeba298d7578f38f5222",
+    "src/themes/TextureInspector.tsx": "6fc9fac9024e16709493a56236dbf5ccf5742f0f96c9b44b245e275e5ffe5a6b",
+    "src/themes/TunnelGridTheme.tsx": "f010067f832b1a5f5673ba144d93e68ef9a06fe2839cd485dd0b07f64dba179b",
+    "src/themes/WaveTheme.tsx": "3bacdd7a7a905a717cc50366a5b8d7d52802c9da60e81d90c632187d0f8d6a79"
+  },
+  "scope": "only expired Scene diagnostic callbacks cleanup; new helper tracked separately, original draw/playback/App/CSS/limits/policy/Rust unchanged"
+}

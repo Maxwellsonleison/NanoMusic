@@ -1,0 +1,64 @@
+{
+  "plan": {
+    "protocol": "production-core-native-leaks-baseline-v1",
+    "runtime": "same production renderer and optimized native fixture, same startup functional checks",
+    "durationMs": 120000,
+    "checkpointsMs": [
+      60000,
+      120000
+    ],
+    "nativeScanAfterMs": 85000,
+    "workload": "core view and original looped test audio; no sustained package playback",
+    "performanceGates": "not run; not counted as 30min or P4 acceptance",
+    "purpose": "Compare the 4 native unreachable allocations / 1664 bytes seen after the production 30min soak with a short startup/core baseline"
+  },
+  "scope": "Short production core baseline for native malloc scan; not a 30min or performance acceptance run",
+  "productionRecovery": {
+    "startedAt": 1792066516349,
+    "samples": [
+      {
+        "label": "baseline-core-60s",
+        "at": 1792066576659,
+        "performanceMeasureCount": 0,
+        "documentHidden": false,
+        "connectedVideosWithSource": 0,
+        "playingVideos": 0,
+        "timers": 0,
+        "raf": 0,
+        "objectUrls": 1,
+        "videosWithSource": 0,
+        "detachedPlayingVideos": 0,
+        "canvases": 0,
+        "iframes": 0,
+        "subscriptions": 0,
+        "nativeInstances": 0,
+        "themeSessions": 0,
+        "themeObjectUrls": 0,
+        "themePendingReads": 0,
+        "themeAssetBytes": 0
+      },
+      {
+        "label": "baseline-core-120s",
+        "at": 1792066636658,
+        "performanceMeasureCount": 0,
+        "documentHidden": false,
+        "connectedVideosWithSource": 0,
+        "playingVideos": 0,
+        "timers": 0,
+        "raf": 0,
+        "objectUrls": 1,
+        "videosWithSource": 0,
+        "detachedPlayingVideos": 0,
+        "canvases": 0,
+        "iframes": 0,
+        "subscriptions": 0,
+        "nativeInstances": 0,
+        "themeSessions": 0,
+        "themeObjectUrls": 0,
+        "themePendingReads": 0,
+        "themeAssetBytes": 0
+      }
+    ]
+  },
+  "complete": true
+}

@@ -1,0 +1,31 @@
+
+
+Load Address:    [block-1]
+
+Version:         22625 (22625.1.29.11.28)
+Code Type:       ARM64E.X1
+Platform:        macOS
+
+Target Type:     live task (MTE Enabled, Roots Present)
+
+
+Launch Time:     2026-10-16 10:30:47.086 +0800
+OS Version:      macOS 27.0.1 (26A434)
+Report Version:  7
+Analysis Tool:   /usr/bin/heap
+
+Physical footprint:         466.1M
+Physical footprint (peak):  720.5M
+Idle exit:                  clean
+----
+
+Process 18799: 8 zones
+
+All zones: 286106 nodes malloced - Sizes: 935.062KB[2] 559.125KB[1] 555.844KB[1] 544.016KB[1] 532.969KB[1] 444.375KB[1] 384.016KB[1] 340KB[1] 324KB[2] 256KB[1] 176KB[1] 160KB[1] 144KB[1] 137.719KB[1] 128KB[1] 124KB[2] 105.938KB[1] 84KB[2] 77.3828KB[1] 68KB[2] 64KB[1] 60.9688KB[1] 56KB[3] 55KB[1] 52KB[1] 51.25KB[1] 50.75KB[1] 48KB[3] 44KB[3] 42.25KB[1] 40KB[2] 37.5KB[1] 36KB[11] 32KB[2] 31.75KB[1] 31.5KB[1] 30.5KB[1] 27.5KB[1] 27KB[1] 24.5KB[3] 24KB[8] 23.5KB[1] 22.5KB[1] 22KB[1] 21.5KB[2] 21KB[3] 20.5KB[3] 20KB[3] 19KB[2] 18.5KB[1] 18.25KB[1] 18KB[2] 17.75KB[1] 17.5KB[2] 17KB[1] 16.5KB[14] 16KB[1885] 15.75KB[1] 15KB[2] 14.5KB[2] 14.25KB[1] 14KB[5] 13.5KB[3] 13KB[3] 12.5KB[5] 12KB[18] 11.5KB[1] 11.25KB[1] 11KB[25] 10.75KB[1] 10.5KB[12] 10.25KB[3] 10KB[23] 9.5KB[4] 9KB[9] 8.75KB[1] 8.5KB[26] 8.25KB[1] 8KB[115] 7.75KB[3] 7.5KB[2] 7.25KB[2] 7KB[18] 6.75KB[2] 6.5KB[4] 6.25KB[4] 6KB[97] 5.75KB[6] 5.5KB[6] 5.25KB[1] 5KB[27] 4.75KB[5] 4.51562KB[2] 4.5KB[70] 4.25KB[3] 4KB[136] 3.75KB[4] 3.5KB[1074] 3.25KB[8] 3KB[128] 2.75KB[14] 2.5KB[166] 2.25KB[12] 2KB[346] 1.75KB[37] 1.5KB[341] 1.45312KB[12] 1.4375KB[5] 1.32812KB[27] 1.3125KB[16] 1.25KB[35] 1.125KB[100] 1.0625KB[63] 1.04688KB[193] 1KB[1502] 944[3] 896[79] 848[29] 816[26] 800[217] 768[144] 736[16] 704[35] 672[372] 640[886] 624[57] 592[20] 576[3] 528[266] 512[827] 496[2] 480[22] 464[1] 448[255] 432[60] 416[634] 400[52] 384[328] 368[5] 352[518] 336[4] 320[543] 304[1537] 288[59] 272[70] 256[1184] 240[10] 224[1416] 208[24] 192[989] 176[522] 160[4438] 144[195] 128[7535] 112[2352] 96[9244] 80[10086] 64[18619] 48[45366] 32[106021] 16[64306] 
+
+Found:  548 ObjC classes  107 Swift classes  1113 C++ classes  151 CFTypes
+Type names for non-objects could be derived from allocation backtraces if the process used MallocStackLogging
+
+Active blocks in all zones that match pattern 'WebCore::WebGL2RenderingContext':
+[block-2]: WebCore::WebGL2RenderingContext (1152 bytes)
+

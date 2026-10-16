@@ -1,0 +1,13 @@
+{
+  "at": "2026-10-15T12:15:02.526964+00:00",
+  "scope": "Separate short core baseline; added after main production bundle was frozen. Never hot-reloaded into main run.",
+  "sha256": {
+    "scripts/extensions/theme-native-acceptance.mjs": "b153f050318a38988d6b0bdf5856f4b660c9642d07c4256ceb7780d3fe81d4b3",
+    "scripts/extensions/theme-production-build.mjs": "8feba6d3ee736da7fa91fbf70b2ce5a048edae14caddee38e8cf959ec71dbbe1",
+    "scripts/extensions/acceptance-production-baseline.v1.json": "05039bec8b89391e1d4a0bc26571a7961ef1a783f2c78429cc1cb64c40587fd9",
+    "src/dev/ThemeProductionAcceptanceBootstrap.ts": "0e707c8ddf2896f343179b054800f221e9deb0e403e8182f0248f295d3c9b213",
+    "src/dev/ThemeAcceptanceHarness.tsx": "9c08446c48bae8f3a02834d8350e6a673b5e98a1aee2c70af2d75415dd5e9e74",
+    "src/dev/themeAcceptanceFollowup.ts": "ca988a7adb83786c67175b1e05b6afb377e7d770317ffc6a382df57ae643a2f5",
+    "src/dev/themeProductionBaseline.ts": "5dd5fb1cedd22c1d17ba67d313f7adefa61b936bee8aeb023eee01fa2ddcb16a"
+  }
+}

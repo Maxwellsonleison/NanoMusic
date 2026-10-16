@@ -1,0 +1,465 @@
+{
+  "date": "2026-10-16",
+  "scope": "Independent no-plugin complete production QA apps plus numeric-baseline full native short matrix; original historical evidence unchanged",
+  "environment": {
+    "os": "macOS 27.0.1 (26A434)",
+    "cpu": "Apple M6",
+    "memoryGiB": 32
+  },
+  "diagnosticControls": {
+    "earth": {
+      "status": "valid bounded diagnostic control",
+      "stableSeconds": 600.134,
+      "naturalCheckpoints": 48,
+      "nativeObservations": 8,
+      "connectedCanvasContinuous": true,
+      "nativeWebGLCounts": [
+        0,
+        1,
+        0,
+        1,
+        0,
+        1,
+        0,
+        0
+      ],
+      "finalRetiredContexts": [
+        {
+          "id": 7,
+          "type": "context",
+          "kind": "webgl2",
+          "canvasId": 6,
+          "createdPhase": "transition-earth",
+          "alive": false
+        },
+        {
+          "id": 13,
+          "type": "context",
+          "kind": "webgl2",
+          "canvasId": 12,
+          "createdPhase": "transition-earth",
+          "alive": false
+        },
+        {
+          "id": 19,
+          "type": "context",
+          "kind": "webgl2",
+          "canvasId": 18,
+          "createdPhase": "transition-earth",
+          "alive": false
+        }
+      ],
+      "rss": {
+        "host": {
+          "count": 575,
+          "firstAt": 1792156675023,
+          "lastAt": 1792157277657,
+          "firstMiB": 183,
+          "lastMiB": 184.671875,
+          "minMiB": 178.1875,
+          "maxMiB": 194.40625,
+          "growthMiB": 1.671875
+        },
+        "renderer": {
+          "count": 294,
+          "firstAt": 1792156676153,
+          "lastAt": 1792157277151,
+          "firstMiB": 109.234375,
+          "lastMiB": 201.484375,
+          "minMiB": 109.234375,
+          "maxMiB": 201.484375,
+          "growthMiB": 92.25
+        },
+        "gpu": {
+          "count": 294,
+          "firstAt": 1792156676153,
+          "lastAt": 1792157277151,
+          "firstMiB": 82.359375,
+          "lastMiB": 88.046875,
+          "minMiB": 82.359375,
+          "maxMiB": 93.859375,
+          "growthMiB": 5.6875
+        }
+      },
+      "snapshots": [
+        {
+          "file": "earth-recovered-baseline.json.gz",
+          "accountedBytes": 23023840,
+          "largeGL": 0,
+          "productClasses": {
+            "yt": {
+              "count": 0,
+              "selfBytes": 0
+            },
+            "Ri": {
+              "count": 0,
+              "selfBytes": 0
+            },
+            "Kr": {
+              "count": 0,
+              "selfBytes": 0
+            }
+          }
+        },
+        {
+          "file": "earth-held-canvas.json.gz",
+          "accountedBytes": 161370900,
+          "largeGL": 1,
+          "productClasses": {
+            "yt": {
+              "count": 0,
+              "selfBytes": 0
+            },
+            "Ri": {
+              "count": 0,
+              "selfBytes": 0
+            },
+            "Kr": {
+              "count": 0,
+              "selfBytes": 0
+            }
+          }
+        },
+        {
+          "file": "earth-released-canvas.json.gz",
+          "accountedBytes": 27049113,
+          "largeGL": 0,
+          "productClasses": {
+            "yt": {
+              "count": 0,
+              "selfBytes": 0
+            },
+            "Ri": {
+              "count": 0,
+              "selfBytes": 0
+            },
+            "Kr": {
+              "count": 0,
+              "selfBytes": 0
+            }
+          }
+        }
+      ]
+    },
+    "scene": {
+      "status": "valid bounded diagnostic control",
+      "stableSeconds": 600.138,
+      "naturalCheckpoints": 48,
+      "nativeObservations": 8,
+      "connectedCanvasContinuous": true,
+      "nativeWebGLCounts": [
+        0,
+        1,
+        0,
+        1,
+        0,
+        1,
+        0,
+        0
+      ],
+      "finalRetiredContexts": [
+        {
+          "id": 7,
+          "type": "context",
+          "kind": "webgl2",
+          "canvasId": 6,
+          "createdPhase": "transition-external",
+          "alive": false
+        },
+        {
+          "id": 11,
+          "type": "context",
+          "kind": "webgl2",
+          "canvasId": 10,
+          "createdPhase": "transition-external",
+          "alive": false
+        },
+        {
+          "id": 15,
+          "type": "context",
+          "kind": "webgl2",
+          "canvasId": 14,
+          "createdPhase": "transition-external",
+          "alive": false
+        }
+      ],
+      "rss": {
+        "host": {
+          "count": 577,
+          "firstAt": 1792157829386,
+          "lastAt": 1792158432037,
+          "firstMiB": 183.015625,
+          "lastMiB": 187.609375,
+          "minMiB": 178,
+          "maxMiB": 191.578125,
+          "growthMiB": 4.59375
+        },
+        "renderer": {
+          "count": 294,
+          "firstAt": 1792157830539,
+          "lastAt": 1792158431222,
+          "firstMiB": 109.171875,
+          "lastMiB": 208.03125,
+          "minMiB": 109.171875,
+          "maxMiB": 208.03125,
+          "growthMiB": 98.859375
+        },
+        "gpu": {
+          "count": 294,
+          "firstAt": 1792157830539,
+          "lastAt": 1792158431222,
+          "firstMiB": 82.96875,
+          "lastMiB": 88.484375,
+          "minMiB": 82.40625,
+          "maxMiB": 93.1875,
+          "growthMiB": 5.515625
+        }
+      },
+      "snapshots": [
+        {
+          "file": "scene-recovered.json",
+          "accountedBytes": 22918707,
+          "largeGL": 0,
+          "productClasses": {
+            "yt": {
+              "count": 0,
+              "selfBytes": 0
+            },
+            "Ri": {
+              "count": 0,
+              "selfBytes": 0
+            },
+            "Kr": {
+              "count": 0,
+              "selfBytes": 0
+            }
+          }
+        }
+      ]
+    },
+    "wave": {
+      "status": "valid bounded diagnostic control",
+      "stableSeconds": 600.097,
+      "naturalCheckpoints": 48,
+      "nativeObservations": 8,
+      "connectedCanvasContinuous": true,
+      "nativeWebGLCounts": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "finalRetiredContexts": [],
+      "rss": {
+        "host": {
+          "count": 579,
+          "firstAt": 1792158568867,
+          "lastAt": 1792159170409,
+          "firstMiB": 182.796875,
+          "lastMiB": 183.53125,
+          "minMiB": 177.984375,
+          "maxMiB": 183.53125,
+          "growthMiB": 0.734375
+        },
+        "renderer": {
+          "count": 291,
+          "firstAt": 1792158570018,
+          "lastAt": 1792159170599,
+          "firstMiB": 109,
+          "lastMiB": 190.0625,
+          "minMiB": 109,
+          "maxMiB": 190.0625,
+          "growthMiB": 81.0625
+        },
+        "gpu": {
+          "count": 291,
+          "firstAt": 1792158570018,
+          "lastAt": 1792159170599,
+          "firstMiB": 82.8125,
+          "lastMiB": 80.28125,
+          "minMiB": 78.421875,
+          "maxMiB": 84.890625,
+          "growthMiB": -2.53125
+        }
+      },
+      "snapshots": [
+        {
+          "file": "wave-recovered.json",
+          "accountedBytes": 22688271,
+          "largeGL": 0,
+          "productClasses": {
+            "yt": {
+              "count": 0,
+              "selfBytes": 0
+            },
+            "Ri": {
+              "count": 0,
+              "selfBytes": 0
+            },
+            "Kr": {
+              "count": 0,
+              "selfBytes": 0
+            }
+          }
+        }
+      ]
+    }
+  },
+  "ownership": {
+    "historicalQaStrongCanvasPath": "confirmed; exact historical native GL pointer not mapped to that canvas",
+    "positiveControlNativeContexts": [
+      0,
+      1,
+      0
+    ],
+    "positiveControlLargeWebGLNodes": [
+      0,
+      1,
+      0
+    ],
+    "controlledLargeContextAccountedBytes": 134348832,
+    "sameInspectorConnection": true,
+    "oldNativeContextSoleOwnerProven": false,
+    "qaBaselineFix": "Only non-reused WeakMap numeric IDs persisted; DOM capture after last await; strict identity/media/lifecycle assertions retained"
+  },
+  "nativeLeaks": {
+    "completeScans": 28,
+    "blocksEach": 4,
+    "bytesEach": 1664,
+    "exitCodeEach": 1,
+    "suppressed": false,
+    "allocationStacksReRecorded": false
+  },
+  "shortNative": {
+    "paths": 12,
+    "groups": 264,
+    "faults": 12,
+    "selections": 100,
+    "resourceRounds": 4,
+    "evaluation": {
+      "functional": "passed within owned native fixture matrix",
+      "missing": [],
+      "faultCleanup": "passed",
+      "nativeWebDocumentAndBridge": "passed",
+      "resourceCycles": "passed",
+      "hostRss": {
+        "status": "passed",
+        "scope": "native Rust/UI host only; not WebContent/GPU",
+        "growthMiB": -15.15625,
+        "slopeMiBPerRound": -8.603125,
+        "samples": [
+          {
+            "at": 1792159434812,
+            "phase": "resource-warmup",
+            "phaseAt": 1792159434350,
+            "phaseAfterAt": 1792159434350,
+            "phaseStable": true,
+            "pid": 31897,
+            "rssKiB": 243568,
+            "cpuTime": "0:13.23"
+          },
+          {
+            "at": 1792159443466,
+            "phase": "resource-round-1",
+            "phaseAt": 1792159443013,
+            "phaseAfterAt": 1792159443013,
+            "phaseStable": true,
+            "pid": 31897,
+            "rssKiB": 228048,
+            "cpuTime": "0:13.87"
+          },
+          {
+            "at": 1792159452107,
+            "phase": "resource-round-2",
+            "phaseAt": 1792159451670,
+            "phaseAfterAt": 1792159451670,
+            "phaseStable": true,
+            "pid": 31897,
+            "rssKiB": 205504,
+            "cpuTime": "0:14.50"
+          },
+          {
+            "at": 1792159460759,
+            "phase": "resource-round-3",
+            "phaseAt": 1792159460331,
+            "phaseAfterAt": 1792159460331,
+            "phaseStable": true,
+            "pid": 31897,
+            "rssKiB": 208336,
+            "cpuTime": "0:15.12"
+          },
+          {
+            "at": 1792159469425,
+            "phase": "resource-round-4",
+            "phaseAt": 1792159469023,
+            "phaseAfterAt": 1792159469023,
+            "phaseStable": true,
+            "pid": 31897,
+            "rssKiB": 209376,
+            "cpuTime": "0:15.76"
+          }
+        ],
+        "thresholds": {
+          "growthMiB": 32,
+          "slopeMiBPerRound": 4
+        }
+      },
+      "production": true,
+      "windows": "pending",
+      "sceneCorpus": "pending beyond owned native fixture",
+      "longRun": "not run",
+      "performance": "not run; instrumented functional run",
+      "releaseAcceptance": "pending",
+      "thresholdsChanged": false
+    },
+    "evidence": "identity-fixed-short-native/evaluation.json"
+  },
+  "frontend": {
+    "passed": 759,
+    "extensions": 128,
+    "failed": 0,
+    "skipped": 0,
+    "contracts": "passed",
+    "build": "passed after QA helper undefined type correction; failed typecheck retained"
+  },
+  "preservation": {
+    "protectedFilesUnchanged": 28,
+    "independentDriverSourceIdenticalAcrossArms": true,
+    "policySha256": "d459e8d2777bb6198ca4513682f6b6009c1bf00b490bc45b2574e2e1bf99c832",
+    "historicalInventoriesVerified": [
+      {
+        "directory": "native-coexistence-2026-10-16",
+        "verifiedFiles": 217,
+        "issues": []
+      },
+      {
+        "directory": "coexistence-30min-2026-10-16",
+        "verifiedFiles": 229,
+        "issues": []
+      },
+      {
+        "directory": "coexistence-fixed30-2026-10-16",
+        "verifiedFiles": 208,
+        "issues": []
+      }
+    ]
+  },
+  "remaining": [
+    "WebContent RSS not stable or fully quantitatively attributed; no per-arm repeat distribution",
+    "More unique assets, worst legal format2 cache payload and natural eviction upper bounds",
+    "Full mixed-plugin 30-minute run after numeric-baseline QA correction not rerun",
+    "Uninstrumented full product CPU/frame/GPU/VRAM and external corpus/Windows matrix",
+    "Earlier short-matrix one-point RAF variation remains historical pending investigation",
+    "Four native baseline unreachable allocations retained as nonzero original evidence"
+  ],
+  "thresholdsChanged": false,
+  "releaseAcceptance": "pending",
+  "windows": "pending",
+  "p5Started": false,
+  "onlineStore": false,
+  "automaticUpdates": false
+}

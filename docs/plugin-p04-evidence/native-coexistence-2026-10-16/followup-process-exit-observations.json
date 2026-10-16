@@ -1,0 +1,29 @@
+{
+  "checks": [
+    {
+      "attempt": 6,
+      "pids": [
+        51863,
+        51900,
+        51908
+      ],
+      "psExitCode": 1,
+      "stdout": "",
+      "stderr": "",
+      "at": 1792111275.5140219
+    },
+    {
+      "attempt": 7,
+      "pids": [
+        58214,
+        58254,
+        58255
+      ],
+      "psExitCode": 1,
+      "stdout": "",
+      "stderr": "",
+      "at": 1792111275.5192199
+    }
+  ],
+  "method": "read-only ps after own runner cleanup; no shared WebKit services killed"
+}

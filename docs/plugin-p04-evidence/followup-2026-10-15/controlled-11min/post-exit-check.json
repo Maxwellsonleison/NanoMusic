@@ -1,0 +1,11 @@
+{
+  "at": "2026-10-15T10:01:26.260Z",
+  "hostExitObservedAt": 1792058288187,
+  "checkedPids": [
+    13766,
+    13983,
+    13984
+  ],
+  "remainingPids": [],
+  "method": "ps -p 13766,13983,13984 -o pid=,rss=,comm=; observed no remaining processes at 18:00:27 local; not an immediate-exit latency guarantee"
+}

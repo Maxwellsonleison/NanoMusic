@@ -1,0 +1,5 @@
+
+> nanomusic@0.1.0 theme:contracts:check
+> node scripts/extensions/generate-contracts.mjs --check
+
+Theme schemas and generated types are current.

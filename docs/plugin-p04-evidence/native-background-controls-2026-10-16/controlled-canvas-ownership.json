@@ -1,0 +1,64 @@
+{
+  "scope": "Same-page post-natural/recovery positive ownership control. Manual snapshots can induce GC. Explicit canvas path and reversible native context counts establish this controlled holder; not an exact pointer mapping to the historical native object or all RSS.",
+  "snapshots": [
+    {
+      "snapshot": "earth-recovered-baseline.json",
+      "sha256": "ab173abc9a6de5d9f6897747a06fe147a6424eba611c292de1e755be6e303064",
+      "explicitHeldCanvasPaths": [],
+      "largeWebGLNodes": []
+    },
+    {
+      "snapshot": "earth-held-canvas.json",
+      "sha256": "b8ac0781c0178e5c23a02f2b12b86574c6c8a7758fa61b82d685cb12835872ab",
+      "explicitHeldCanvasPaths": [
+        [
+          {
+            "from": 450,
+            "to": 46628,
+            "kind": "Property",
+            "label": "__p4HeldBaseline",
+            "fromClass": "Window",
+            "toClass": "Object"
+          },
+          {
+            "from": 46628,
+            "to": 46629,
+            "kind": "Property",
+            "label": "identity",
+            "fromClass": "Object",
+            "toClass": "Object"
+          },
+          {
+            "from": 46629,
+            "to": 46631,
+            "kind": "Property",
+            "label": "nodes",
+            "fromClass": "Object",
+            "toClass": "Array"
+          },
+          {
+            "from": 46631,
+            "to": 46635,
+            "kind": "Index",
+            "label": 0,
+            "fromClass": "Array",
+            "toClass": "HTMLCanvasElement"
+          }
+        ]
+      ],
+      "largeWebGLNodes": [
+        {
+          "id": 49688,
+          "class": "WebGL2RenderingContext",
+          "bytes": 134348832
+        }
+      ]
+    },
+    {
+      "snapshot": "earth-released-canvas.json",
+      "sha256": "b71ac9c620f81c3831bac5658a064b478a8326325ed6b731b46f9e52e59f272b",
+      "explicitHeldCanvasPaths": [],
+      "largeWebGLNodes": []
+    }
+  ]
+}

@@ -1,0 +1,131 @@
+# P2 声明式主题开发规范
+
+实现日期：2026 年 10 月 15 日。当前契约为 Schema 1、贡献格式 1、Host API 1.0。本文记录 P2 的格式与开发工具；本地安装、授权、配置和偏好迁移已由 [P3 本地主题管理](Plugin_P3_Local_Themes.md) 接入。没有在线商店、自动更新、自动发现或目录热加载。后续阶段见 [实施计划](Plugin_Implementation_Plan.md)，验证与平台限制见 [P2 验证记录](Plugin_P2_Validation.md)。
+
+## 开始开发
+
+环境需要 Node 24、项目依赖、Rust 和当前平台的 Tauri 构建依赖。先构建一次开发工具，修改 Rust 校验逻辑后重新构建。`theme_tool` 需要独立且默认关闭的 `theme-tools` feature，不注册为产品 Tauri 命令：
+
+```bash
+npm run theme:tool:build
+npm run theme:check -- examples/themes/skin-minimal
+npm run theme:check -- examples/themes/video-spectrum
+npm run theme:check -- examples/themes/integrated-lyrics
+npm run theme:preview -- examples/themes/video-spectrum
+npm run theme:preview -- examples/themes/video-spectrum --deny=media.current,audio.analysis,lyrics.current
+```
+
+预览工具打印含随机路径的 `127.0.0.1` 地址，浏览器打开该地址。它使用人工构造的曲目、歌词与频谱，不读取用户曲库，不生成音频播放服务。参数仅保存在本次实例内存中，关闭或刷新后重新创建实例。包文件在启动时形成只读内容快照；编辑文件后重启工具，不通过 Vite 热更新重新授权包。预览的资源、参数请求经过独立 Rust 子进程的同一能力代理。
+
+从三个样例之一复制目录，修改 manifest 与 JSON 即可开发，不修改 App 或选择器。样例目录自身只包含允许的包文件；说明文件在 [样例总览](../examples/themes/README.md)。可用 ZIP 的 Stored 或 Deflate 编码打包为 `.nmtheme`，manifest 位于归档根部，再用相同命令校验和预览归档。校验器不将 ZIP 解压到磁盘，也不写入应用安装目录。
+
+## 契约来源与升级
+
+源定义为 [generate-contracts.mjs](../scripts/extensions/generate-contracts.mjs)，共享限额在 [limits.json](../src/extensions/contracts/limits.json)。以下文件一并生成并提交：
+
+| 文档 | JSON Schema | 生成类型 |
+| --- | --- | --- |
+| 包 | [manifest](../src/extensions/contracts/schemas/manifest.schema.json) | `ThemeManifestV1` |
+| 皮肤 | [skin](../src/extensions/contracts/schemas/skin.schema.json) | `ThemeSkinV1` |
+| 视觉 | [visual](../src/extensions/contracts/schemas/visual.schema.json) | `ThemeVisualV1` |
+| 歌词 | [lyrics](../src/extensions/contracts/schemas/lyrics.schema.json) | `ThemeLyricsV1` |
+| 参数迁移 | [migration](../src/extensions/contracts/schemas/migration.schema.json) | `ThemeMigrationV1` |
+
+`npm run theme:contracts` 生成 Schema、TypeScript 和离线编译的校验函数；`npm run theme:contracts:check` 检查漂移。运行时不动态编译 Schema，不需要 `eval`。单个 JSON 的编辑器校验不能替代 `theme:check`：跨文件引用、能力、绑定范围、媒体实际内容、歌词位置归属和颜色对比度需要整体校验。
+
+不支持的结构／贡献格式、Host API 主版本或最低次版本返回 `INCOMPATIBLE`；未知能力返回 `CAPABILITY_UNAVAILABLE`。本轮没有放宽未知字段，也没有把应用内部 Scene IR 纳入公开格式。以后新增语义必须经版本或能力协商；旧文件用保留的版本适配器解释，不依赖 React 组件名。参数迁移只在副本上执行，最终重新校验；迁移失败保留原值。安装版本事务、持久化配置和授权变更属于 P3。
+
+## 包内容
+
+manifest 的完整字段以 Schema 和三个样例为准。必须提供稳定的反向域名 ID、三段数字版本、至少一种平台、locale 名称／描述、作者自述、许可证名及包内许可证文本、能力声明、参数定义和贡献目录。`org.nanomusic` 及其子命名空间保留给宿主；示例使用 `dev.nanomusic.examples.*`。
+
+locale 按当前语言、英文、首项文本显示，所有名称与描述作为纯文本。各类贡献使用自己的局部 ID；视觉、皮肤、歌词和 preset 不相互冒充。preset 只能引用同包贡献与已定义参数。集成歌词的视觉不能再绑定独立歌词贡献。
+
+包中只接受 UTF-8 JSON／TXT、静态 PNG／JPEG／WebP，以及 AVC `avc1` MP4。图片检查签名并真实解码，APNG 和动态 WebP 不属于格式 1。视频检查容器、轨道、尺寸、编码与样本时间表，浏览器再检查实际解码；结构校验通过不代表全部视频码流已被解码验证。没有 HTML、JS、CSS、SVG、shader、嵌套包、远程 URL 或递归场景入口。
+
+路径必须是 NFC 的包内相对路径，使用 `/`；禁止绝对路径、反斜杠、盘符、`.`／`..`、空路径段、控制字符、Windows 无效字符和设备名、末尾点或空格。路径最多 512 UTF-8 字节，单段最多 255 字节。目录与归档检查大小写冲突，包括隐含父目录。目录拒绝符号链接、硬链接文件与特殊文件；ZIP 拒绝链接、特殊条目、重复文件、损坏数据和未支持的压缩／加密。不能把 `.DS_Store` 或开发脚本一起放入包内。
+
+Rust 保存校验时的资源字节和内容摘要，实例必须匹配摘要；后续资源读取从该快照取得，不重新打开包原始路径。开发者在两次检查之间替换文件时，摘要不一致会拒绝激活。该机制不是对同一系统用户恶意修改宿主进程的防护。
+
+## 皮肤、视觉与歌词
+
+皮肤只映射下列变量，由宿主决定使用位置，不提供 CSS 文本、选择器或 DOM 访问：
+
+| token | 值与宿主映射 |
+| --- | --- |
+| `surface.base` / `surface.raised` | 十六进制颜色，`--theme-surface-base/raised` |
+| `text.primary` / `text.secondary` | 文字色，`--theme-text-primary/secondary` |
+| `accent.primary` / `border.subtle` | 强调色／边界色，`--theme-accent-primary`、`--theme-border-subtle` |
+| `radius.scale` | 0–24，映射为宿主圆角 px |
+| `spacing.scale` | compact／normal／relaxed，对应宿主 8／12／16 px 档位 |
+| `font.family` | system／sans／serif／mono，不读取包外字体 |
+| `font.scale` | 0.9–1.2，由宿主在允许的文本位置使用 |
+
+`surface.base` 与 `surface.raised` 必须不透明；主次文字与这两种表面对比度均至少 4.5，强调色均至少 3。默认值、preset 和每次参数更新均重新校验，包括透明前景色与背景合成。预览通过局部宿主界面展示变量；不会将包样式写入整个文档。产品全局皮肤的选择与管理入口待 P3 接入。
+
+视觉是最多 32 层的扁平有序列表。每层 `rect` 为 `[x,y,width,height]`，默认 `[0,0,1,1]`，正尺寸且不能超出画布；`opacity` 为 0–1。所有层裁剪到宿主视觉区域，不接收全局输入。
+
+| 节点 | 格式 1 行为 |
+| --- | --- |
+| `solid` | 固定十六进制颜色 |
+| `image` | 同包静态图片，cover／contain |
+| `video` | 同包 AVC MP4，强制静音、循环、内联播放；随媒体播放／暂停，挂起时卸载解码元素 |
+| `waveform` | 宿主固定 64 段频谱的交错包络线；不是原始 PCM 波形，线宽 1–8 |
+| `spectrum-bars` | 8–64 根柱，消费同一频谱 |
+| `lyrics-template` | 一个受控歌词模板，仅允许在 `lyricMode: integrated` 的视觉中出现一次 |
+
+独立歌词和集成歌词均使用 `centered-v1` 或 `bottom-v1`。只允许颜色、字体档位、16–80 字号、400／500／600／700 字重、1–2 行高、0–2 上下文行、none／fade／slide 过渡与 0–0.85 背景不透明度。fade 使用颜色与透明度过渡，slide 额外使用宿主固定的 4 px 位移，不提供任意位移或动画曲线；减少动态效果时关闭过渡。当前行由宿主快照或宿主单调时钟位置推进。
+
+颜色限 `#RRGGBB`／`#RRGGBBAA`。允许绑定的数值或颜色使用 `{ "setting": "字段ID" }`，参数类型必须匹配，数值参数的整个范围必须落在属性允许范围内。没有表达式、模板执行或条件脚本。参数类型仅 boolean、number、enum、color；number 的 step 用于宿主控件步进，安全边界采用有限值与 min／max，不把浮点取模作为授权条件。
+
+视频权限缺失、减少动态效果或加载／解码失败时，按贡献声明使用海报或核心静态画面；图片失败同样对整个视觉贡献回退。拒绝音频权限后显示零输入的静态节点。拒绝歌词权限后由预览宿主使用自己的独立歌词层，包无法取得这些歌词。切换视觉撤销旧资源 URL 并取消旧准备任务；过期结果不能覆盖新贡献。旧内置主题不重写成这些节点。
+
+## 接口与能力代理
+
+包只提供数据，不获得可执行 SDK。`ThemeSession`、React 渲染器、资源后端与快照构造器均属于受信任宿主代码。实例只开放资源、已定义参数与获准快照，没有通用 invoke、网络、系统文件、数据库、播放控制、队列修改或全局 DOM 接口。
+
+| 能力 | 当前执行 |
+| --- | --- |
+| `assets.read-own` | Rust 会话中的同包图片／视频，随机资源句柄、分块只读；manifest 和许可证不作为可读取媒体 |
+| `settings.own` | 已声明字段、类型、范围、枚举及容量；Rust 再次核验；仅会话内存 |
+| `media.current` | 重建的歌曲、艺术家、专辑、播放状态、时间与不透明 trackToken；无原始路径、库 ID 或私有设置 |
+| `lyrics.current` | 重建并冻结的当前歌词 DTO，有行数／字符／字节上限 |
+| `audio.analysis` | 64 个 `[0,1]` 值与能量，无左右声道承诺、PCM、麦克风或系统音频 |
+| `artwork.current` | 仅可选；P2 六个节点不消费封面，快照仍返回 null，未来由宿主签发短期资源句柄 |
+
+必需能力未获准不能创建实例；不能申请 manifest 未声明的能力。可选能力拒绝后必须使用上述降级。撤销通过 dispose 停止当前实例、取消读取、撤销全部 URL／句柄和后端授权，然后按剩余能力重建，不在旧实例中偷偷扩大权限。
+
+Rust authority 将随机会话绑定调用者、包摘要、授权、有效期和资源句柄。请求体中的 packageId 不参与身份判定；猜测、跨实例、跨包和撤销后的句柄均拒绝。操作只有 open、asset、read、settings、revoke；开发 HTTP 层不暴露原生 open 或任意命令，activate 仅能为当前已检查包按固定授权创建实例。后端会话令牌保留在工具进程中。预览检查 Origin／Host、消息大小、并发和短期实例 ID，不监听公网。
+
+数据服务版本与包格式分开。媒体通常最多 4 Hz，切歌／seek／播放状态变化即时更新；单调时钟在读取时插值。音频最多 30 Hz，缺失或拒绝权限返回零值。歌词不得通过 64 KiB 的通用命令通道夹带大对象；P2 在受信任宿主内直接消费有总量上限的 DTO，未来跨容器传输必须分块。参数迁移操作仅 rename、remove、set-default，每份最多 32 个操作，版本链最多 16 段，不执行代码，不覆盖冲突值。
+
+## 资源初值与观察范围
+
+单一限额来源为共享 JSON；Rust 与 TypeScript 均使用这些值，包不能提高。
+
+| 限额 | P2 执行 |
+| --- | --- |
+| 包与文件 | 100 MiB ZIP、256 MiB 展开、1024 文件、单文件 64 MiB；累计读取时终止 |
+| JSON／文本 | JSON 256 KiB、深度 16；许可证 TXT 64 KiB |
+| 内容规模 | 64 贡献、32 层／视觉、1 视频／视觉；32 参数、16 枚举项 |
+| 媒体 | 图片单边 4096，包内图片累计解码估算 512 MiB；MP4 1920×1080、60 fps |
+| 活动资源 | 活动视觉估算最多 128 MiB，计入图片、音频画布及三帧视频；Canvas 后备存储最多 1080p／层；资源原始字节另受实例 128 MiB 限制 |
+| 数据 | 设置 64 KiB；歌词 4096 行、每行 2048 字符、合计 512 KiB |
+| 请求 | 64 KiB 命令、8 在途、1 MiB 资源读取块、Rust 每实例 256 请求／秒、64 个资源句柄 |
+| 时限 | 贡献整体准备（含浏览器解码）5 秒、运行视频就绪 5 秒、开发实例 10 分钟；页面挂起取消绘制，销毁幂等 |
+
+预览显示在途请求、持有资源字节和对象 URL 数；浏览器回归另外记录 rAF 停止、100 次切换和释放结果。新渲染器复用现有平台调度，输出最多 30 Hz；减少动态效果时音频节点使用零输入。没有宣称实现进程总内存硬隔离或根据 CPU 自动调优。解码器、合成器、驱动缓存及真实设备性能阈值仍需 P4 测量。
+
+## 现有内容兼容与原生边界
+
+八个内置主题、旧 theme／visualMode、自动候选、外部 video／web／scene ID 和目录沿用 P1，Scene 解释器及缓存不进入公开格式。不会自动将历史目录视为新主题包，也不移动或删除源文件。原有 Mac 视频转换和本地媒体流修复保留。
+
+外部 web 保留 `wallpaperRegisterAudioListener` 和各个 `wallpaperRegisterMedia*Listener` 回调。现在由主窗口申请 90 秒空闲期限的资源会话，每 20 秒续期；隐藏／卸载撤销，失效后重新申请。资源 URL 含随机会话令牌并绑定单个已索引资源，不再通过可预测的旧 ID 直接读取文件。CSP 限定该会话的目录，保留包内脚本、样式、字体、媒体和 worker；拒绝其他资源和远程连接。sandbox 仍为 allow-scripts，没有 allow-same-origin。
+
+桥接检查来源窗口、随机握手值、协议版本、序号、消息大小和频率，随后使用 MessageChannel，不接收播放／设置命令。保留音频 128 值兼容数组与原媒体字段；歌曲文本有长度上限，桥接消息最多 64 KiB，过大的缩略图 URL 不发送。新格式的 DTO 不继承这些历史 URL。
+
+Tauri 的 [显式应用命令清单](../src-tauri/app_commands.rs) 通过 AppManifest 生成 ACL：本地主窗口允许现有操作；Mac 设置窗口只获直接使用的少量命令；无 remote 能力授权。新命令必须同时更新清单、角色权限与同步测试。
+
+原生攻击测试发现，当前 WKWebView 的底层 script-message 入口不能仅靠 JavaScript API 是否存在或窗口标签来证明子 frame 隔离。因此增加私有 macOS 原生适配器，在 Wry 接收之前检查 `WKScriptMessage.frameInfo.isMainFrame`，即使测试主动提供有效 invoke key，也拒绝子 frame 消息。该小型适配器依赖已锁定运行时的 delegate 方法；若将来运行时变更使保护无法安装，仅停用外部 web 视觉并回退，播放器、video 与 Scene 继续可用。升级 Tauri／Wry 时必须重跑真实容器测试。它不构成任意网页脚本 CPU／GPU 可被可靠中断的承诺。
+
+Windows WebView2 的等价原生攻击与兼容矩阵尚未在本机执行，继续作为正式发布门槛。P3 已将管理、事务、授权和持久化接到本契约／校验器／适配器，未另建包格式或复用旧 Scene VM 充当公开 SDK。

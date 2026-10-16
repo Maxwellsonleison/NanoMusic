@@ -1,0 +1,23 @@
+{
+  "scope": "ordinary production dist, no new native matrix entry/probe/alias",
+  "markers": [
+    "NativeCoexistenceBootstrap",
+    "nativeObservedCore",
+    "p4matrix.r",
+    "Fault canvas not explicitly released",
+    "resource-running-round-",
+    "native-coexistence/result"
+  ],
+  "hits": [],
+  "files": {
+    "dist/assets/dist-js-B5XyVyC9.js": "f313f1997605ee6482a0a2e606c7f5dbd1d9b828478d0de746adbfc267352906",
+    "dist/assets/core-4szGmq9_.js": "32b275ff4bae5f01bb852ce17c3054832f6200830db9320458b768abc932dfd0",
+    "dist/assets/sentinelGraphCheck-CcMTS_-Y.js": "7edfa8da0f0b9bf4331b78c73e02e316e45f3deeb141802a258be36cacbdc8ce",
+    "dist/assets/sceneRenderExecutor-DR8RGLLM.js": "43b2822d0d7c99e0001ae42a38b8fcac6289681928893907233594c30bbc5744",
+    "dist/assets/acceptanceCapture-CUMW_7fg.js": "17af655420c57b3a41caf6ee02924de83cce947c1428b64a8bc7ca291c2cf5f0",
+    "dist/assets/b3cSentinel-CMZ9TpRu.js": "87bf84857d82d93a76ffc1c3d6818f9d43ef0d8a1e28c92c51cb751f48963433",
+    "dist/assets/sceneGraphBackend-CEtXkz_S.js": "e2b5c92d430fcba8d37906810bc894cd3e3704b3973f3c5aa3b81b0429d24d5c",
+    "dist/assets/index-D38wY7Vl.js": "c9c342197a0b2e0a6e82886fdc74bdb6a2c2664cae8b9a9bf3913df682f471bc",
+    "dist/index.html": "f07f606556ecc4450a58a41a51a96790f026e1ff2c4be872b61ec622d195ad49"
+  }
+}

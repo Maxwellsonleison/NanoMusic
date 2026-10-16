@@ -1,0 +1,70 @@
+{
+  "scope": "format2 developer preview, not complete App or native platform",
+  "results": [
+    {
+      "name": "independent-toggles-preserve-host-backdrop"
+    },
+    {
+      "name": "normal-navigation-revokes-session",
+      "iteration": 1,
+      "nativeRevocations": 1,
+      "instances": 0
+    },
+    {
+      "name": "normal-navigation-revokes-session",
+      "iteration": 2,
+      "nativeRevocations": 2,
+      "instances": 0
+    },
+    {
+      "name": "normal-navigation-revokes-session",
+      "iteration": 3,
+      "nativeRevocations": 3,
+      "instances": 0
+    },
+    {
+      "name": "normal-navigation-revokes-session",
+      "iteration": 4,
+      "nativeRevocations": 4,
+      "instances": 0
+    },
+    {
+      "name": "normal-navigation-revokes-session",
+      "iteration": 5,
+      "nativeRevocations": 5,
+      "instances": 0
+    },
+    {
+      "name": "normal-navigation-revokes-session",
+      "iteration": 6,
+      "nativeRevocations": 6,
+      "instances": 0
+    },
+    {
+      "name": "normal-navigation-revokes-session",
+      "iteration": 7,
+      "nativeRevocations": 7,
+      "instances": 0
+    },
+    {
+      "name": "normal-navigation-revokes-session",
+      "iteration": 8,
+      "nativeRevocations": 8,
+      "instances": 0
+    },
+    {
+      "name": "normal-navigation-revokes-session",
+      "iteration": 9,
+      "nativeRevocations": 9,
+      "instances": 0
+    },
+    {
+      "name": "normal-navigation-revokes-session",
+      "iteration": 10,
+      "nativeRevocations": 10,
+      "instances": 0
+    }
+  ],
+  "pageErrors": [],
+  "status": "passed within developer preview scope"
+}

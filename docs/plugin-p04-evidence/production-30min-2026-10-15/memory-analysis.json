@@ -1,0 +1,1648 @@
+{
+  "runtime": {
+    "at": 1792064151816,
+    "production": true,
+    "development": false,
+    "reactVersion": "19.2.7",
+    "initialMeasureCount": 0,
+    "transport": "static production bundle via loopback; optimized native host"
+  },
+  "scope": "Tauri dev launcher with --release and static loopback preview; not an embedded/signed product app",
+  "thresholdsAdded": false,
+  "active": {
+    "status": "measured, diagnostic only",
+    "observations": 15,
+    "firstElapsedMs": 60503,
+    "lastElapsedMs": 1680247,
+    "pid": 8613,
+    "rss": {
+      "firstMiB": 156.8125,
+      "lastMiB": 206.265625,
+      "netGrowthMiB": 49.453125,
+      "sampledMinimumMiB": 156.8125,
+      "sampledPeakMiB": 206.265625,
+      "decreaseIntervals": [
+        {
+          "fromElapsedMs": 600235,
+          "toElapsedMs": 720409,
+          "dropMiB": 0.390625
+        }
+      ]
+    },
+    "footprint": {
+      "firstMiB": 101.37598419189453,
+      "lastMiB": 87.6260757446289,
+      "netGrowthMiB": -13.749908447265625,
+      "sampledMinimumMiB": 84.29792785644531,
+      "sampledPeakMiB": 127.6729507446289,
+      "decreaseIntervals": [
+        {
+          "fromElapsedMs": 60503,
+          "toElapsedMs": 120479,
+          "dropMiB": 13.734352111816406
+        },
+        {
+          "fromElapsedMs": 120479,
+          "toElapsedMs": 240516,
+          "dropMiB": 0.328125
+        },
+        {
+          "fromElapsedMs": 480144,
+          "toElapsedMs": 600235,
+          "dropMiB": 4.171875
+        },
+        {
+          "fromElapsedMs": 840081,
+          "toElapsedMs": 960310,
+          "dropMiB": 3.578125
+        },
+        {
+          "fromElapsedMs": 1080144,
+          "toElapsedMs": 1200438,
+          "dropMiB": 41.453125
+        },
+        {
+          "fromElapsedMs": 1320161,
+          "toElapsedMs": 1440465,
+          "dropMiB": 0.03125
+        }
+      ]
+    },
+    "thresholdsAdded": false,
+    "cacheConclusion": "RSS/reclaimable/VM-region differences can support a cache or residency hypothesis; they do not identify a cache owner.",
+    "gcConclusion": "A downward step alone is not proof of GC. Require an actual GC event or equivalent live-heap evidence.",
+    "leakConclusion": "No retained-object or allocation-stack evidence is supplied by these metrics alone; cannot prove or exclude a leak.",
+    "errors": []
+  },
+  "afterFirstTwoMinutes": {
+    "status": "measured, diagnostic only",
+    "observations": 14,
+    "firstElapsedMs": 120479,
+    "lastElapsedMs": 1680247,
+    "pid": 8613,
+    "rss": {
+      "firstMiB": 190.03125,
+      "lastMiB": 206.265625,
+      "netGrowthMiB": 16.234375,
+      "sampledMinimumMiB": 190.03125,
+      "sampledPeakMiB": 206.265625,
+      "decreaseIntervals": [
+        {
+          "fromElapsedMs": 600235,
+          "toElapsedMs": 720409,
+          "dropMiB": 0.390625
+        }
+      ]
+    },
+    "footprint": {
+      "firstMiB": 87.64163208007812,
+      "lastMiB": 87.6260757446289,
+      "netGrowthMiB": -0.01555633544921875,
+      "sampledMinimumMiB": 84.29792785644531,
+      "sampledPeakMiB": 127.6729507446289,
+      "decreaseIntervals": [
+        {
+          "fromElapsedMs": 120479,
+          "toElapsedMs": 240516,
+          "dropMiB": 0.328125
+        },
+        {
+          "fromElapsedMs": 480144,
+          "toElapsedMs": 600235,
+          "dropMiB": 4.171875
+        },
+        {
+          "fromElapsedMs": 840081,
+          "toElapsedMs": 960310,
+          "dropMiB": 3.578125
+        },
+        {
+          "fromElapsedMs": 1080144,
+          "toElapsedMs": 1200438,
+          "dropMiB": 41.453125
+        },
+        {
+          "fromElapsedMs": 1320161,
+          "toElapsedMs": 1440465,
+          "dropMiB": 0.03125
+        }
+      ]
+    },
+    "thresholdsAdded": false,
+    "cacheConclusion": "RSS/reclaimable/VM-region differences can support a cache or residency hypothesis; they do not identify a cache owner.",
+    "gcConclusion": "A downward step alone is not proof of GC. Require an actual GC event or equivalent live-heap evidence.",
+    "leakConclusion": "No retained-object or allocation-stack evidence is supplied by these metrics alone; cannot prove or exclude a leak.",
+    "errors": []
+  },
+  "postActiveBoundary": [
+    {
+      "at": 1792065958657,
+      "elapsedMs": 1800320,
+      "pid": 8613,
+      "coalitionId": 35763,
+      "attributionVerified": true,
+      "rssKiB": 211440,
+      "rssSampleAt": 1792065958447,
+      "footprintBytes": 109462632,
+      "reclaimableBytes": 136773632,
+      "dirtyBytes": 109462632,
+      "cleanBytes": 10764288,
+      "source": "footprint-15.json",
+      "vmmapSource": "vmmap-15.txt",
+      "observationDurationMs": 573
+    },
+    {
+      "at": 1792065960754,
+      "elapsedMs": 1802417,
+      "pid": 8613,
+      "coalitionId": 35763,
+      "attributionVerified": true,
+      "rssKiB": 211600,
+      "rssSampleAt": 1792065960499,
+      "footprintBytes": 83051624,
+      "reclaimableBytes": 163315712,
+      "dirtyBytes": 83051624,
+      "cleanBytes": 10764288,
+      "source": "footprint-16.json",
+      "observationDurationMs": 23
+    }
+  ],
+  "allocations": [
+    {
+      "label": "active-60000",
+      "at": 1792064218893,
+      "elapsedMs": 60556,
+      "recoveryElapsedMs": null,
+      "phase": "long-run-60s",
+      "phaseAfterInspection": "long-run-60s",
+      "durationMs": 1457,
+      "pid": 8613,
+      "coalitionId": 35763,
+      "attributionVerified": true,
+      "rssKiB": 160576,
+      "rssAt": 1792064217268,
+      "footprintBytes": 106300424,
+      "mallocNodes": 203487,
+      "mallocBytes": 69907288,
+      "performanceMeasureObjects": 0,
+      "performanceMeasureObjectBytes": 0,
+      "topClasses": [
+        {
+          "name": "WebCore::MessageEvent",
+          "count": 2451,
+          "bytes": 588240
+        },
+        {
+          "name": "JSC::DFG::JITCode",
+          "count": 235,
+          "bytes": 97760
+        },
+        {
+          "name": "JSC::BaselineJITCode",
+          "count": 557,
+          "bytes": 89120
+        },
+        {
+          "name": "WebKit::RemoteImageBufferSetProxy",
+          "count": 17,
+          "bytes": 69632
+        },
+        {
+          "name": "JSC::NativeJITCode",
+          "count": 2026,
+          "bytes": 64832
+        },
+        {
+          "name": "CFString",
+          "count": 1104,
+          "bytes": 57952
+        },
+        {
+          "name": "WebKit::PlatformCALayerRemote",
+          "count": 35,
+          "bytes": 37520
+        },
+        {
+          "name": "CFData",
+          "count": 210,
+          "bytes": 37088
+        },
+        {
+          "name": "JSC::StringSourceProvider",
+          "count": 192,
+          "bytes": 30720
+        },
+        {
+          "name": "JSC::IsoSubspace",
+          "count": 113,
+          "bytes": 29200
+        },
+        {
+          "name": "WebCore::Event",
+          "count": 361,
+          "bytes": 28880
+        },
+        {
+          "name": "APComponent_FromBundle_Loadable",
+          "count": 128,
+          "bytes": 28672
+        },
+        {
+          "name": "TFPFont",
+          "count": 41,
+          "bytes": 26240
+        },
+        {
+          "name": "WebCore::JSVMClientData",
+          "count": 1,
+          "bytes": 22528
+        },
+        {
+          "name": "OS_os_log",
+          "count": 336,
+          "bytes": 21504
+        },
+        {
+          "name": "NSMutableDictionary",
+          "count": 647,
+          "bytes": 20704
+        },
+        {
+          "name": "WebKit::GraphicsLayerCARemote",
+          "count": 19,
+          "bytes": 20368
+        },
+        {
+          "name": "NSDictionary",
+          "count": 258,
+          "bytes": 18048
+        },
+        {
+          "name": "TTenuousComponentFont",
+          "count": 23,
+          "bytes": 17664
+        },
+        {
+          "name": "JSC::FTL::JITCode",
+          "count": 40,
+          "bytes": 16640
+        }
+      ],
+      "measureAbsenceMeaning": "Zero only when a complete malloc summary with parsed type rows omits the PerformanceMeasure class; not a JS live-heap measurement",
+      "footprintSource": "active-60000-footprint.json",
+      "vmmapSource": "active-60000-vmmap.txt",
+      "heapSource": "active-60000-heap.txt",
+      "selectedClasses": {
+        "WebCore::PerformanceMeasure": {
+          "count": 0,
+          "bytes": 0
+        },
+        "WebCore::PerformanceResourceTiming": {
+          "count": 11,
+          "bytes": 3872
+        },
+        "WebCore::MessageEvent": {
+          "count": 2451,
+          "bytes": 588240
+        },
+        "WebCore::HTMLDocument": {
+          "count": 1,
+          "bytes": 4096
+        },
+        "WebCore::CachedImage": {
+          "count": 9,
+          "bytes": 7200
+        },
+        "WebCore::CachedScript": {
+          "count": 6,
+          "bytes": 4800
+        },
+        "WebCore::CachedRawResource": {
+          "count": 2,
+          "bytes": 1600
+        },
+        "WebCore::CachedCSSStyleSheet": {
+          "count": 1,
+          "bytes": 800
+        },
+        "WebKit::RemoteImageBufferSetProxy": {
+          "count": 17,
+          "bytes": 69632
+        },
+        "WebKit::MediaPlayerPrivateRemote": {
+          "count": 2,
+          "bytes": 2048
+        },
+        "JSC::BaselineJITCode": {
+          "count": 557,
+          "bytes": 89120
+        },
+        "JSC::DFG::JITCode": {
+          "count": 235,
+          "bytes": 97760
+        },
+        "JSC::FTL::JITCode": {
+          "count": 40,
+          "bytes": 16640
+        }
+      },
+      "allocator": {
+        "residentBytes": 116706508.8,
+        "dirtyBytes": 85983232,
+        "allocationCount": 188847,
+        "allocatedBytes": 65536000,
+        "fragmentBytes": 20447232,
+        "precision": "rounded vmmap display, diagnostic only"
+      },
+      "inspectionWindow": [
+        {
+          "deltaMs": -11993,
+          "rssKiB": 156800
+        },
+        {
+          "deltaMs": -9935,
+          "rssKiB": 157568
+        },
+        {
+          "deltaMs": -7868,
+          "rssKiB": 158560
+        },
+        {
+          "deltaMs": -5790,
+          "rssKiB": 159232
+        },
+        {
+          "deltaMs": -3723,
+          "rssKiB": 159936
+        },
+        {
+          "deltaMs": -1625,
+          "rssKiB": 160576
+        },
+        {
+          "deltaMs": 405,
+          "rssKiB": 161584
+        },
+        {
+          "deltaMs": 2456,
+          "rssKiB": 162128
+        },
+        {
+          "deltaMs": 4496,
+          "rssKiB": 162848
+        },
+        {
+          "deltaMs": 6533,
+          "rssKiB": 163520
+        },
+        {
+          "deltaMs": 8580,
+          "rssKiB": 164352
+        },
+        {
+          "deltaMs": 10631,
+          "rssKiB": 165072
+        }
+      ]
+    },
+    {
+      "label": "active-900000",
+      "at": 1792065058503,
+      "elapsedMs": 900166,
+      "recoveryElapsedMs": null,
+      "phase": "long-run-840s",
+      "phaseAfterInspection": "long-run-900s",
+      "durationMs": 1566,
+      "pid": 8613,
+      "coalitionId": 35763,
+      "attributionVerified": true,
+      "rssKiB": 202256,
+      "rssAt": 1792065057358,
+      "footprintBytes": 94028904,
+      "mallocNodes": 173581,
+      "mallocBytes": 40880456,
+      "performanceMeasureObjects": 0,
+      "performanceMeasureObjectBytes": 0,
+      "topClasses": [
+        {
+          "name": "JSC::BaselineJITCode",
+          "count": 571,
+          "bytes": 91360
+        },
+        {
+          "name": "WebKit::RemoteImageBufferSetProxy",
+          "count": 17,
+          "bytes": 69632
+        },
+        {
+          "name": "CFString",
+          "count": 1276,
+          "bytes": 66720
+        },
+        {
+          "name": "JSC::NativeJITCode",
+          "count": 2026,
+          "bytes": 64832
+        },
+        {
+          "name": "JSC::FTL::JITCode",
+          "count": 141,
+          "bytes": 58656
+        },
+        {
+          "name": "JSC::DFG::JITCode",
+          "count": 119,
+          "bytes": 49504
+        },
+        {
+          "name": "WebKit::PlatformCALayerRemote",
+          "count": 35,
+          "bytes": 37520
+        },
+        {
+          "name": "CFData",
+          "count": 213,
+          "bytes": 37296
+        },
+        {
+          "name": "JSC::StringSourceProvider",
+          "count": 192,
+          "bytes": 30720
+        },
+        {
+          "name": "JSC::IsoSubspace",
+          "count": 113,
+          "bytes": 29200
+        },
+        {
+          "name": "APComponent_FromBundle_Loadable",
+          "count": 128,
+          "bytes": 28672
+        },
+        {
+          "name": "WebCore::MessageEvent",
+          "count": 112,
+          "bytes": 26880
+        },
+        {
+          "name": "TFPFont",
+          "count": 41,
+          "bytes": 26240
+        },
+        {
+          "name": "WebCore::JSVMClientData",
+          "count": 1,
+          "bytes": 22528
+        },
+        {
+          "name": "OS_os_log",
+          "count": 345,
+          "bytes": 22080
+        },
+        {
+          "name": "NSMutableDictionary",
+          "count": 671,
+          "bytes": 21472
+        },
+        {
+          "name": "FileIDMap",
+          "count": 2,
+          "bytes": 20480
+        },
+        {
+          "name": "WebKit::GraphicsLayerCARemote",
+          "count": 19,
+          "bytes": 20368
+        },
+        {
+          "name": "NSDictionary",
+          "count": 259,
+          "bytes": 18176
+        },
+        {
+          "name": "TTenuousComponentFont",
+          "count": 23,
+          "bytes": 17664
+        }
+      ],
+      "measureAbsenceMeaning": "Zero only when a complete malloc summary with parsed type rows omits the PerformanceMeasure class; not a JS live-heap measurement",
+      "footprintSource": "active-900000-footprint.json",
+      "vmmapSource": "active-900000-vmmap.txt",
+      "heapSource": "active-900000-heap.txt",
+      "selectedClasses": {
+        "WebCore::PerformanceMeasure": {
+          "count": 0,
+          "bytes": 0
+        },
+        "WebCore::PerformanceResourceTiming": {
+          "count": 11,
+          "bytes": 3872
+        },
+        "WebCore::MessageEvent": {
+          "count": 112,
+          "bytes": 26880
+        },
+        "WebCore::HTMLDocument": {
+          "count": 1,
+          "bytes": 4096
+        },
+        "WebCore::CachedImage": {
+          "count": 10,
+          "bytes": 8000
+        },
+        "WebCore::CachedScript": {
+          "count": 6,
+          "bytes": 4800
+        },
+        "WebCore::CachedRawResource": {
+          "count": 2,
+          "bytes": 1600
+        },
+        "WebCore::CachedCSSStyleSheet": {
+          "count": 1,
+          "bytes": 800
+        },
+        "WebKit::RemoteImageBufferSetProxy": {
+          "count": 17,
+          "bytes": 69632
+        },
+        "WebKit::MediaPlayerPrivateRemote": {
+          "count": 2,
+          "bytes": 2048
+        },
+        "JSC::BaselineJITCode": {
+          "count": 571,
+          "bytes": 91360
+        },
+        "JSC::DFG::JITCode": {
+          "count": 119,
+          "bytes": 49504
+        },
+        "JSC::FTL::JITCode": {
+          "count": 141,
+          "bytes": 58656
+        }
+      },
+      "allocator": {
+        "residentBytes": 151099801.6,
+        "dirtyBytes": 51799654.4,
+        "allocationCount": 158035,
+        "allocatedBytes": 36071014.4,
+        "fragmentBytes": 15623782.4,
+        "precision": "rounded vmmap display, diagnostic only"
+      },
+      "inspectionWindow": [
+        {
+          "deltaMs": -11542,
+          "rssKiB": 202352
+        },
+        {
+          "deltaMs": -9487,
+          "rssKiB": 202352
+        },
+        {
+          "deltaMs": -7359,
+          "rssKiB": 202352
+        },
+        {
+          "deltaMs": -5282,
+          "rssKiB": 202320
+        },
+        {
+          "deltaMs": -3216,
+          "rssKiB": 202320
+        },
+        {
+          "deltaMs": -1145,
+          "rssKiB": 202256
+        },
+        {
+          "deltaMs": 885,
+          "rssKiB": 202288
+        },
+        {
+          "deltaMs": 2928,
+          "rssKiB": 202288
+        },
+        {
+          "deltaMs": 4968,
+          "rssKiB": 202288
+        },
+        {
+          "deltaMs": 7004,
+          "rssKiB": 202288
+        },
+        {
+          "deltaMs": 9042,
+          "rssKiB": 202288
+        },
+        {
+          "deltaMs": 11089,
+          "rssKiB": 202272
+        }
+      ]
+    },
+    {
+      "label": "active-1740000",
+      "at": 1792065898338,
+      "elapsedMs": 1740001,
+      "recoveryElapsedMs": null,
+      "phase": "long-run-1680s",
+      "phaseAfterInspection": "long-run-1740s",
+      "durationMs": 1657,
+      "pid": 8613,
+      "coalitionId": 35763,
+      "attributionVerified": true,
+      "rssKiB": 211376,
+      "rssAt": 1792065896867,
+      "footprintBytes": 92193896,
+      "mallocNodes": 183180,
+      "mallocBytes": 42149720,
+      "performanceMeasureObjects": 0,
+      "performanceMeasureObjectBytes": 0,
+      "topClasses": [
+        {
+          "name": "JSC::BaselineJITCode",
+          "count": 592,
+          "bytes": 94720
+        },
+        {
+          "name": "WebKit::RemoteImageBufferSetProxy",
+          "count": 17,
+          "bytes": 69632
+        },
+        {
+          "name": "CFString",
+          "count": 1291,
+          "bytes": 67440
+        },
+        {
+          "name": "JSC::NativeJITCode",
+          "count": 2026,
+          "bytes": 64832
+        },
+        {
+          "name": "JSC::FTL::JITCode",
+          "count": 147,
+          "bytes": 61152
+        },
+        {
+          "name": "JSC::DFG::JITCode",
+          "count": 111,
+          "bytes": 46176
+        },
+        {
+          "name": "CFData",
+          "count": 217,
+          "bytes": 37616
+        },
+        {
+          "name": "WebKit::PlatformCALayerRemote",
+          "count": 35,
+          "bytes": 37520
+        },
+        {
+          "name": "JSC::StringSourceProvider",
+          "count": 192,
+          "bytes": 30720
+        },
+        {
+          "name": "JSC::IsoSubspace",
+          "count": 113,
+          "bytes": 29200
+        },
+        {
+          "name": "APComponent_FromBundle_Loadable",
+          "count": 128,
+          "bytes": 28672
+        },
+        {
+          "name": "TFPFont",
+          "count": 41,
+          "bytes": 26240
+        },
+        {
+          "name": "WebCore::JSVMClientData",
+          "count": 1,
+          "bytes": 22528
+        },
+        {
+          "name": "OS_os_log",
+          "count": 345,
+          "bytes": 22080
+        },
+        {
+          "name": "NSMutableDictionary",
+          "count": 688,
+          "bytes": 22016
+        },
+        {
+          "name": "FileIDMap",
+          "count": 2,
+          "bytes": 20480
+        },
+        {
+          "name": "WebKit::GraphicsLayerCARemote",
+          "count": 19,
+          "bytes": 20368
+        },
+        {
+          "name": "NSDictionary",
+          "count": 275,
+          "bytes": 19200
+        },
+        {
+          "name": "TTenuousComponentFont",
+          "count": 23,
+          "bytes": 17664
+        },
+        {
+          "name": "NSMutableArray",
+          "count": 336,
+          "bytes": 16128
+        }
+      ],
+      "measureAbsenceMeaning": "Zero only when a complete malloc summary with parsed type rows omits the PerformanceMeasure class; not a JS live-heap measurement",
+      "footprintSource": "active-1740000-footprint.json",
+      "vmmapSource": "active-1740000-vmmap.txt",
+      "heapSource": "active-1740000-heap.txt",
+      "selectedClasses": {
+        "WebCore::PerformanceMeasure": {
+          "count": 0,
+          "bytes": 0
+        },
+        "WebCore::PerformanceResourceTiming": {
+          "count": 11,
+          "bytes": 3872
+        },
+        "WebCore::MessageEvent": {
+          "count": 28,
+          "bytes": 6720
+        },
+        "WebCore::HTMLDocument": {
+          "count": 1,
+          "bytes": 4096
+        },
+        "WebCore::CachedImage": {
+          "count": 12,
+          "bytes": 9600
+        },
+        "WebCore::CachedScript": {
+          "count": 6,
+          "bytes": 4800
+        },
+        "WebCore::CachedRawResource": {
+          "count": 2,
+          "bytes": 1600
+        },
+        "WebCore::CachedCSSStyleSheet": {
+          "count": 1,
+          "bytes": 800
+        },
+        "WebKit::RemoteImageBufferSetProxy": {
+          "count": 17,
+          "bytes": 69632
+        },
+        "WebKit::MediaPlayerPrivateRemote": {
+          "count": 2,
+          "bytes": 2048
+        },
+        "JSC::BaselineJITCode": {
+          "count": 592,
+          "bytes": 94720
+        },
+        "JSC::DFG::JITCode": {
+          "count": 111,
+          "bytes": 46176
+        },
+        "JSC::FTL::JITCode": {
+          "count": 147,
+          "bytes": 61152
+        }
+      },
+      "allocator": {
+        "residentBytes": 157496115.2,
+        "dirtyBytes": 51380224,
+        "allocationCount": 144334,
+        "allocatedBytes": 34707865.6,
+        "fragmentBytes": 16672358.4,
+        "precision": "rounded vmmap display, diagnostic only"
+      },
+      "inspectionWindow": [
+        {
+          "deltaMs": -11787,
+          "rssKiB": 211376
+        },
+        {
+          "deltaMs": -9744,
+          "rssKiB": 211376
+        },
+        {
+          "deltaMs": -7690,
+          "rssKiB": 211376
+        },
+        {
+          "deltaMs": -5618,
+          "rssKiB": 211376
+        },
+        {
+          "deltaMs": -3542,
+          "rssKiB": 211376
+        },
+        {
+          "deltaMs": -1471,
+          "rssKiB": 211376
+        },
+        {
+          "deltaMs": 570,
+          "rssKiB": 211408
+        },
+        {
+          "deltaMs": 2612,
+          "rssKiB": 211456
+        },
+        {
+          "deltaMs": 4649,
+          "rssKiB": 211456
+        },
+        {
+          "deltaMs": 6690,
+          "rssKiB": 211472
+        },
+        {
+          "deltaMs": 8742,
+          "rssKiB": 211472
+        },
+        {
+          "deltaMs": 10804,
+          "rssKiB": 211472
+        }
+      ]
+    },
+    {
+      "label": "recovery-1000",
+      "at": 1792065960567,
+      "elapsedMs": 1802230,
+      "recoveryElapsedMs": 1036,
+      "phase": "production-recovery-start",
+      "phaseAfterInspection": "production-recovery-start",
+      "durationMs": 1375,
+      "pid": 8613,
+      "coalitionId": 35763,
+      "attributionVerified": true,
+      "rssKiB": 211600,
+      "rssAt": 1792065960499,
+      "footprintBytes": 92718184,
+      "mallocNodes": 162949,
+      "mallocBytes": 44080824,
+      "performanceMeasureObjects": 0,
+      "performanceMeasureObjectBytes": 0,
+      "topClasses": [
+        {
+          "name": "JSC::BaselineJITCode",
+          "count": 593,
+          "bytes": 94880
+        },
+        {
+          "name": "CFString",
+          "count": 1291,
+          "bytes": 67440
+        },
+        {
+          "name": "JSC::NativeJITCode",
+          "count": 2026,
+          "bytes": 64832
+        },
+        {
+          "name": "WebKit::RemoteImageBufferSetProxy",
+          "count": 15,
+          "bytes": 61440
+        },
+        {
+          "name": "JSC::FTL::JITCode",
+          "count": 147,
+          "bytes": 61152
+        },
+        {
+          "name": "JSC::DFG::JITCode",
+          "count": 110,
+          "bytes": 45760
+        },
+        {
+          "name": "CFData",
+          "count": 217,
+          "bytes": 37616
+        },
+        {
+          "name": "JSC::StringSourceProvider",
+          "count": 192,
+          "bytes": 30720
+        },
+        {
+          "name": "JSC::IsoSubspace",
+          "count": 113,
+          "bytes": 29200
+        },
+        {
+          "name": "APComponent_FromBundle_Loadable",
+          "count": 128,
+          "bytes": 28672
+        },
+        {
+          "name": "WebKit::PlatformCALayerRemote",
+          "count": 25,
+          "bytes": 26800
+        },
+        {
+          "name": "TFPFont",
+          "count": 41,
+          "bytes": 26240
+        },
+        {
+          "name": "WebCore::JSVMClientData",
+          "count": 1,
+          "bytes": 22528
+        },
+        {
+          "name": "OS_os_log",
+          "count": 345,
+          "bytes": 22080
+        },
+        {
+          "name": "NSMutableDictionary",
+          "count": 688,
+          "bytes": 22016
+        },
+        {
+          "name": "FileIDMap",
+          "count": 2,
+          "bytes": 20480
+        },
+        {
+          "name": "NSDictionary",
+          "count": 275,
+          "bytes": 19200
+        },
+        {
+          "name": "TTenuousComponentFont",
+          "count": 23,
+          "bytes": 17664
+        },
+        {
+          "name": "NSMutableArray",
+          "count": 336,
+          "bytes": 16128
+        },
+        {
+          "name": "NSCTFont",
+          "count": 22,
+          "bytes": 14080
+        }
+      ],
+      "measureAbsenceMeaning": "Zero only when a complete malloc summary with parsed type rows omits the PerformanceMeasure class; not a JS live-heap measurement",
+      "footprintSource": "recovery-1000-footprint.json",
+      "vmmapSource": "recovery-1000-vmmap.txt",
+      "heapSource": "recovery-1000-heap.txt",
+      "selectedClasses": {
+        "WebCore::PerformanceMeasure": {
+          "count": 0,
+          "bytes": 0
+        },
+        "WebCore::PerformanceResourceTiming": {
+          "count": 11,
+          "bytes": 3872
+        },
+        "WebCore::MessageEvent": {
+          "count": 0,
+          "bytes": 0
+        },
+        "WebCore::HTMLDocument": {
+          "count": 1,
+          "bytes": 4096
+        },
+        "WebCore::CachedImage": {
+          "count": 12,
+          "bytes": 9600
+        },
+        "WebCore::CachedScript": {
+          "count": 6,
+          "bytes": 4800
+        },
+        "WebCore::CachedRawResource": {
+          "count": 2,
+          "bytes": 1600
+        },
+        "WebCore::CachedCSSStyleSheet": {
+          "count": 1,
+          "bytes": 800
+        },
+        "WebKit::RemoteImageBufferSetProxy": {
+          "count": 15,
+          "bytes": 61440
+        },
+        "WebKit::MediaPlayerPrivateRemote": {
+          "count": 1,
+          "bytes": 1024
+        },
+        "JSC::BaselineJITCode": {
+          "count": 593,
+          "bytes": 94880
+        },
+        "JSC::DFG::JITCode": {
+          "count": 110,
+          "bytes": 45760
+        },
+        "JSC::FTL::JITCode": {
+          "count": 147,
+          "bytes": 61152
+        }
+      },
+      "allocator": {
+        "residentBytes": 157600972.8,
+        "dirtyBytes": 63333990.4,
+        "allocationCount": 145844,
+        "allocatedBytes": 38692454.4,
+        "fragmentBytes": 24641536,
+        "precision": "rounded vmmap display, diagnostic only"
+      },
+      "inspectionWindow": [
+        {
+          "deltaMs": -10310,
+          "rssKiB": 211440
+        },
+        {
+          "deltaMs": -8265,
+          "rssKiB": 211440
+        },
+        {
+          "deltaMs": -6213,
+          "rssKiB": 211440
+        },
+        {
+          "deltaMs": -4166,
+          "rssKiB": 211440
+        },
+        {
+          "deltaMs": -2120,
+          "rssKiB": 211440
+        },
+        {
+          "deltaMs": -68,
+          "rssKiB": 211600
+        },
+        {
+          "deltaMs": 1981,
+          "rssKiB": 211600
+        },
+        {
+          "deltaMs": 4028,
+          "rssKiB": 211552
+        },
+        {
+          "deltaMs": 6083,
+          "rssKiB": 211552
+        },
+        {
+          "deltaMs": 8132,
+          "rssKiB": 211536
+        },
+        {
+          "deltaMs": 10204,
+          "rssKiB": 211440
+        }
+      ]
+    },
+    {
+      "label": "recovery-60000",
+      "at": 1792066019702,
+      "elapsedMs": 1861365,
+      "recoveryElapsedMs": 60171,
+      "phase": "production-recovery-start",
+      "phaseAfterInspection": "production-recovery-60s",
+      "durationMs": 1368,
+      "pid": 8613,
+      "coalitionId": 35763,
+      "attributionVerified": true,
+      "rssKiB": 211376,
+      "rssAt": 1792066018200,
+      "footprintBytes": 82609256,
+      "mallocNodes": 160983,
+      "mallocBytes": 40572024,
+      "performanceMeasureObjects": 0,
+      "performanceMeasureObjectBytes": 0,
+      "topClasses": [
+        {
+          "name": "JSC::BaselineJITCode",
+          "count": 593,
+          "bytes": 94880
+        },
+        {
+          "name": "CFString",
+          "count": 1291,
+          "bytes": 67440
+        },
+        {
+          "name": "JSC::NativeJITCode",
+          "count": 2026,
+          "bytes": 64832
+        },
+        {
+          "name": "WebKit::RemoteImageBufferSetProxy",
+          "count": 15,
+          "bytes": 61440
+        },
+        {
+          "name": "JSC::FTL::JITCode",
+          "count": 147,
+          "bytes": 61152
+        },
+        {
+          "name": "JSC::DFG::JITCode",
+          "count": 110,
+          "bytes": 45760
+        },
+        {
+          "name": "CFData",
+          "count": 217,
+          "bytes": 37616
+        },
+        {
+          "name": "JSC::StringSourceProvider",
+          "count": 192,
+          "bytes": 30720
+        },
+        {
+          "name": "JSC::IsoSubspace",
+          "count": 113,
+          "bytes": 29200
+        },
+        {
+          "name": "APComponent_FromBundle_Loadable",
+          "count": 128,
+          "bytes": 28672
+        },
+        {
+          "name": "WebKit::PlatformCALayerRemote",
+          "count": 25,
+          "bytes": 26800
+        },
+        {
+          "name": "TFPFont",
+          "count": 41,
+          "bytes": 26240
+        },
+        {
+          "name": "WebCore::JSVMClientData",
+          "count": 1,
+          "bytes": 22528
+        },
+        {
+          "name": "OS_os_log",
+          "count": 345,
+          "bytes": 22080
+        },
+        {
+          "name": "NSMutableDictionary",
+          "count": 688,
+          "bytes": 22016
+        },
+        {
+          "name": "FileIDMap",
+          "count": 2,
+          "bytes": 20480
+        },
+        {
+          "name": "NSDictionary",
+          "count": 275,
+          "bytes": 19200
+        },
+        {
+          "name": "TTenuousComponentFont",
+          "count": 23,
+          "bytes": 17664
+        },
+        {
+          "name": "NSMutableArray",
+          "count": 336,
+          "bytes": 16128
+        },
+        {
+          "name": "NSCTFont",
+          "count": 22,
+          "bytes": 14080
+        }
+      ],
+      "measureAbsenceMeaning": "Zero only when a complete malloc summary with parsed type rows omits the PerformanceMeasure class; not a JS live-heap measurement",
+      "footprintSource": "recovery-60000-footprint.json",
+      "vmmapSource": "recovery-60000-vmmap.txt",
+      "heapSource": "recovery-60000-heap.txt",
+      "selectedClasses": {
+        "WebCore::PerformanceMeasure": {
+          "count": 0,
+          "bytes": 0
+        },
+        "WebCore::PerformanceResourceTiming": {
+          "count": 11,
+          "bytes": 3872
+        },
+        "WebCore::MessageEvent": {
+          "count": 0,
+          "bytes": 0
+        },
+        "WebCore::HTMLDocument": {
+          "count": 1,
+          "bytes": 4096
+        },
+        "WebCore::CachedImage": {
+          "count": 12,
+          "bytes": 9600
+        },
+        "WebCore::CachedScript": {
+          "count": 6,
+          "bytes": 4800
+        },
+        "WebCore::CachedRawResource": {
+          "count": 2,
+          "bytes": 1600
+        },
+        "WebCore::CachedCSSStyleSheet": {
+          "count": 1,
+          "bytes": 800
+        },
+        "WebKit::RemoteImageBufferSetProxy": {
+          "count": 15,
+          "bytes": 61440
+        },
+        "WebKit::MediaPlayerPrivateRemote": {
+          "count": 1,
+          "bytes": 1024
+        },
+        "JSC::BaselineJITCode": {
+          "count": 593,
+          "bytes": 94880
+        },
+        "JSC::DFG::JITCode": {
+          "count": 110,
+          "bytes": 45760
+        },
+        "JSC::FTL::JITCode": {
+          "count": 147,
+          "bytes": 61152
+        }
+      },
+      "allocator": {
+        "residentBytes": 157600972.8,
+        "dirtyBytes": 61551411.2,
+        "allocationCount": 170261,
+        "allocatedBytes": 37329305.6,
+        "fragmentBytes": 24326963.2,
+        "precision": "rounded vmmap display, diagnostic only"
+      },
+      "inspectionWindow": [
+        {
+          "deltaMs": -11728,
+          "rssKiB": 211376
+        },
+        {
+          "deltaMs": -9686,
+          "rssKiB": 211376
+        },
+        {
+          "deltaMs": -7649,
+          "rssKiB": 211376
+        },
+        {
+          "deltaMs": -5604,
+          "rssKiB": 211376
+        },
+        {
+          "deltaMs": -3562,
+          "rssKiB": 211376
+        },
+        {
+          "deltaMs": -1502,
+          "rssKiB": 211376
+        },
+        {
+          "deltaMs": 530,
+          "rssKiB": 211424
+        },
+        {
+          "deltaMs": 2570,
+          "rssKiB": 211424
+        },
+        {
+          "deltaMs": 4607,
+          "rssKiB": 211456
+        },
+        {
+          "deltaMs": 6652,
+          "rssKiB": 211456
+        },
+        {
+          "deltaMs": 8701,
+          "rssKiB": 211456
+        },
+        {
+          "deltaMs": 10755,
+          "rssKiB": 211456
+        }
+      ]
+    },
+    {
+      "label": "recovery-110000",
+      "at": 1792066069675,
+      "elapsedMs": 1911338,
+      "recoveryElapsedMs": 110144,
+      "phase": "production-recovery-60s",
+      "phaseAfterInspection": "production-recovery-60s",
+      "durationMs": 1360,
+      "pid": 8613,
+      "coalitionId": 35763,
+      "attributionVerified": true,
+      "rssKiB": 211456,
+      "rssAt": 1792066069480,
+      "footprintBytes": 78857320,
+      "mallocNodes": 155316,
+      "mallocBytes": 37853208,
+      "performanceMeasureObjects": 0,
+      "performanceMeasureObjectBytes": 0,
+      "topClasses": [
+        {
+          "name": "JSC::BaselineJITCode",
+          "count": 593,
+          "bytes": 94880
+        },
+        {
+          "name": "CFString",
+          "count": 1291,
+          "bytes": 67440
+        },
+        {
+          "name": "JSC::NativeJITCode",
+          "count": 2026,
+          "bytes": 64832
+        },
+        {
+          "name": "WebKit::RemoteImageBufferSetProxy",
+          "count": 15,
+          "bytes": 61440
+        },
+        {
+          "name": "JSC::FTL::JITCode",
+          "count": 135,
+          "bytes": 56160
+        },
+        {
+          "name": "JSC::DFG::JITCode",
+          "count": 106,
+          "bytes": 44096
+        },
+        {
+          "name": "CFData",
+          "count": 217,
+          "bytes": 37616
+        },
+        {
+          "name": "JSC::StringSourceProvider",
+          "count": 192,
+          "bytes": 30720
+        },
+        {
+          "name": "JSC::IsoSubspace",
+          "count": 113,
+          "bytes": 29200
+        },
+        {
+          "name": "APComponent_FromBundle_Loadable",
+          "count": 128,
+          "bytes": 28672
+        },
+        {
+          "name": "WebKit::PlatformCALayerRemote",
+          "count": 25,
+          "bytes": 26800
+        },
+        {
+          "name": "TFPFont",
+          "count": 41,
+          "bytes": 26240
+        },
+        {
+          "name": "WebCore::JSVMClientData",
+          "count": 1,
+          "bytes": 22528
+        },
+        {
+          "name": "OS_os_log",
+          "count": 345,
+          "bytes": 22080
+        },
+        {
+          "name": "NSMutableDictionary",
+          "count": 688,
+          "bytes": 22016
+        },
+        {
+          "name": "FileIDMap",
+          "count": 2,
+          "bytes": 20480
+        },
+        {
+          "name": "NSDictionary",
+          "count": 275,
+          "bytes": 19200
+        },
+        {
+          "name": "TTenuousComponentFont",
+          "count": 23,
+          "bytes": 17664
+        },
+        {
+          "name": "NSMutableArray",
+          "count": 336,
+          "bytes": 16128
+        },
+        {
+          "name": "NSCTFont",
+          "count": 22,
+          "bytes": 14080
+        }
+      ],
+      "measureAbsenceMeaning": "Zero only when a complete malloc summary with parsed type rows omits the PerformanceMeasure class; not a JS live-heap measurement",
+      "footprintSource": "recovery-110000-footprint.json",
+      "vmmapSource": "recovery-110000-vmmap.txt",
+      "heapSource": "recovery-110000-heap.txt",
+      "selectedClasses": {
+        "WebCore::PerformanceMeasure": {
+          "count": 0,
+          "bytes": 0
+        },
+        "WebCore::PerformanceResourceTiming": {
+          "count": 11,
+          "bytes": 3872
+        },
+        "WebCore::MessageEvent": {
+          "count": 0,
+          "bytes": 0
+        },
+        "WebCore::HTMLDocument": {
+          "count": 1,
+          "bytes": 4096
+        },
+        "WebCore::CachedImage": {
+          "count": 12,
+          "bytes": 9600
+        },
+        "WebCore::CachedScript": {
+          "count": 6,
+          "bytes": 4800
+        },
+        "WebCore::CachedRawResource": {
+          "count": 2,
+          "bytes": 1600
+        },
+        "WebCore::CachedCSSStyleSheet": {
+          "count": 1,
+          "bytes": 800
+        },
+        "WebKit::RemoteImageBufferSetProxy": {
+          "count": 15,
+          "bytes": 61440
+        },
+        "WebKit::MediaPlayerPrivateRemote": {
+          "count": 1,
+          "bytes": 1024
+        },
+        "JSC::BaselineJITCode": {
+          "count": 593,
+          "bytes": 94880
+        },
+        "JSC::DFG::JITCode": {
+          "count": 106,
+          "bytes": 44096
+        },
+        "JSC::FTL::JITCode": {
+          "count": 135,
+          "bytes": 56160
+        }
+      },
+      "allocator": {
+        "residentBytes": 157600972.8,
+        "dirtyBytes": 57671680,
+        "allocationCount": 140219,
+        "allocatedBytes": 32610713.6,
+        "fragmentBytes": 25060966.4,
+        "precision": "rounded vmmap display, diagnostic only"
+      },
+      "inspectionWindow": [
+        {
+          "deltaMs": -10500,
+          "rssKiB": 211376
+        },
+        {
+          "deltaMs": -8455,
+          "rssKiB": 211424
+        },
+        {
+          "deltaMs": -6403,
+          "rssKiB": 211488
+        },
+        {
+          "deltaMs": -4353,
+          "rssKiB": 211488
+        },
+        {
+          "deltaMs": -2253,
+          "rssKiB": 211456
+        },
+        {
+          "deltaMs": -195,
+          "rssKiB": 211456
+        },
+        {
+          "deltaMs": 1844,
+          "rssKiB": 211456
+        },
+        {
+          "deltaMs": 3881,
+          "rssKiB": 211360
+        },
+        {
+          "deltaMs": 5952,
+          "rssKiB": 211360
+        },
+        {
+          "deltaMs": 8021,
+          "rssKiB": 211376
+        },
+        {
+          "deltaMs": 10070,
+          "rssKiB": 211408
+        }
+      ]
+    }
+  ],
+  "passiveGc": {
+    "events": 0,
+    "errors": [],
+    "stderr": "",
+    "meaning": "Zero emitted events does not mean zero GC. Drops are not attributed to GC without direct evidence."
+  },
+  "nativeLeaks": {
+    "plan": {
+      "writtenAt": 1792064395148,
+      "afterCoreMs": 85000,
+      "command": "leaks --noContent --nostacks --quiet PID",
+      "timeoutMs": 20000,
+      "scope": "OS native malloc reachability only; cannot prove absence of reachable retention or JS-cell leaks; no memory graph/content/stack logging or JSC GC API",
+      "pauseWarning": "Live process scan may suspend/touch target; run only during post-core recovery, not active soak or p95 comparisons"
+    },
+    "at": 1792066044836,
+    "pid": 8613,
+    "coalitionId": 35763,
+    "phase": "production-recovery-60s",
+    "commandError": "Command failed: /usr/bin/leaks --noContent --nostacks --quiet 8613\n",
+    "durationMs": 955,
+    "exitCode": 1,
+    "phaseAfterScan": "production-recovery-60s",
+    "status": "observed; inspect raw result and scanning limitations",
+    "endedAt": 1792066045791,
+    "detectedBlocks": 4,
+    "detectedBytes": 1664,
+    "interpretation": "Native unreachable allocations reported; attribution and baseline comparison required",
+    "scope": "Native malloc reachability, not complete JS live heap or product leak guarantee"
+  },
+  "interpretationLimits": [
+    "RSS, footprint, allocated bytes and zone residency are separate views; do not subtract them into one cache size",
+    "Cache class body sizes exclude associated decoded/media/script payloads",
+    "Final recovery snapshot follows the read-only leaks scan and can be affected by its page touching",
+    "Runtime is production renderer/optimized native fixture, not complete embedded/signed product acceptance"
+  ],
+  "releaseAcceptance": "pending",
+  "nativeLeakBaselineComparison": {
+    "scope": "Counts, sizes and type tree only; no allocation identity or stack correlation",
+    "runs": {
+      "native-30min": {
+        "blocks": 4,
+        "bytes": 1664,
+        "toolExitCode": 1,
+        "typeTree": "4 (1.62K) ROOT LEAK: <NSMutableDictionary [address]> [32]\n       3 (1.59K) <NSMutableDictionary (Storage) [address]> [1280]\n          1 (224 bytes) <CFString [address]> [224]\n          1 (128 bytes) <CFString [address]> [128]"
+      },
+      "core-baseline-initial": {
+        "blocks": 4,
+        "bytes": 1664,
+        "toolExitCode": 1,
+        "typeTree": "4 (1.62K) ROOT LEAK: <NSMutableDictionary [address]> [32]\n       3 (1.59K) <NSMutableDictionary (Storage) [address]> [1280]\n          1 (224 bytes) <CFString [address]> [224]\n          1 (128 bytes) <CFString [address]> [128]"
+      },
+      "core-baseline-recheck": {
+        "blocks": 4,
+        "bytes": 1664,
+        "toolExitCode": 1,
+        "typeTree": "4 (1.62K) ROOT LEAK: <NSMutableDictionary [address]> [32]\n       3 (1.59K) <NSMutableDictionary (Storage) [address]> [1280]\n          1 (224 bytes) <CFString [address]> [224]\n          1 (128 bytes) <CFString [address]> [128]"
+      }
+    },
+    "ownerAttribution": "pending",
+    "sameCountSizeAndTypeTree": true
+  }
+}

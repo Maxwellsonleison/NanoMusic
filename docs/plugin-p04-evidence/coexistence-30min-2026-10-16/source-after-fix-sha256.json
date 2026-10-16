@@ -1,0 +1,9 @@
+{
+  "src/themes/StaticSceneCanvas.tsx": "9439ccf6d1b1dcc0d8e32719174db783bd2a987dcf1ffeba298d7578f38f5222",
+  "src/lib/scene/sceneDiagnosticHooks.ts": "3dabfd6b389828af34e677ab4bec050acc64846ed21fe503d61b75ff8cf4c3c6",
+  "tests/sceneDiagnosticHooks.test.ts": "aac636191fe1f98b7a1c406edb808e93463d252f6fe7b1088656d80eeb050a8b",
+  "src/dev/NativeCoexistenceBootstrap.ts": "2419c1c12b56deb37c71bdfc067426ec4bf7ce67abb25ee1f99e877655878a0b",
+  "scripts/extensions/native-coexistence-soak-evaluate.mjs": "f9f547309185bf95fc0f484e1ffdc2f562db4d854bbf96d6e5e005778f95760b",
+  "scripts/extensions/native-coexistence-soak-analysis.mjs": "a084a8e91adef81f4d1b120d048ff029751eb11ebbf5e762e4258d7fe8a350f4",
+  "scripts/extensions/native-coexistence-evaluate.mjs": "66a81ae17e477a5b259e34bf80dba1771fe7b72011a656c5b1b0d01a878d174a"
+}

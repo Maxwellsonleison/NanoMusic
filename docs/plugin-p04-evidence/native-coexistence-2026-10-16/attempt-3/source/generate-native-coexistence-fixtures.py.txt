@@ -1,0 +1,55 @@
+"""Owned bounded native matrix fixtures. No user media or external downloads."""
+import argparse, hashlib, importlib.util, json, math, shutil, struct, subprocess, wave
+from pathlib import Path
+p=argparse.ArgumentParser();p.add_argument('--out',required=True,type=Path);root=p.parse_args().out
+if not root.is_absolute():p.error('--out must be absolute')
+root.mkdir() # never overwrite a prior run
+repo=Path(__file__).resolve().parents[2]
+media=root/'media';media.mkdir()
+with wave.open(str(media/'Coex Audio.wav'),'wb') as f:
+    f.setparams((1,2,8000,0,'NONE','not compressed'))
+    second=b''.join(struct.pack('<h',int(1000*math.sin(2*math.pi*220*i/8000))) for i in range(8000))
+    for _ in range(600):f.writeframesraw(second)
+(media/'Coex Audio.lrc').write_text('\n'.join(f'[{n//60:02}:{n%60:02}.00]Native coexistence line {n//10+1}' for n in range(0,600,10))+'\n')
+# Reuse the project's owned video; compose 120 seconds through macOS AVFoundation.
+swift=root/'compose.swift'
+swift.write_text('''import Foundation
+import AVFoundation
+let source=AVURLAsset(url: URL(fileURLWithPath:CommandLine.arguments[1]))
+let composition=AVMutableComposition()
+let track=composition.addMutableTrack(withMediaType:.video,preferredTrackID:kCMPersistentTrackID_Invalid)!
+let original=source.tracks(withMediaType:.video)[0]
+let end=CMTime(seconds:120,preferredTimescale:600)
+var cursor=CMTime.zero
+while cursor<end {
+ let length=CMTimeMinimum(source.duration,end-cursor)
+ try track.insertTimeRange(CMTimeRange(start:.zero,duration:length),of:original,at:cursor)
+ cursor=cursor+length
+}
+track.preferredTransform=original.preferredTransform
+let exporter=AVAssetExportSession(asset:composition,presetName:AVAssetExportPresetPassthrough)!
+exporter.outputURL=URL(fileURLWithPath:CommandLine.arguments[2])
+exporter.outputFileType = .mp4
+exporter.exportAsynchronously { if exporter.status == .completed {print("owned-video-composed");exit(0)};fputs(String(describing:exporter.error),stderr);exit(1) }
+dispatchMain()
+''')
+r=subprocess.run(['swift',str(swift),str(repo/'src/assets/rainwindow.mp4'),str(media/'Coex Movie.mp4')],capture_output=True,text=True,timeout=90)
+(root/'video-composition.txt').write_text(r.stdout+r.stderr)
+if r.returncode:raise RuntimeError('AVFoundation fixture export failed; inspect video-composition.txt')
+visuals=root/'visuals';visuals.mkdir()
+video=visuals/'video';video.mkdir();shutil.copyfile(media/'Coex Movie.mp4',video/'loop.mp4')
+(video/'project.json').write_text(json.dumps({'type':'video','title':'Coex External Video','file':'loop.mp4'}))
+web=visuals/'web';web.mkdir();(web/'project.json').write_text(json.dumps({'type':'web','title':'Coex External Web','file':'index.html','supportsaudioprocessing':True}))
+(web/'index.html').write_text('''<!doctype html><meta charset="utf-8"><style>html,body{margin:0;height:100%;background:#182d42;color:#dbe7fa;font:24px system-ui}body{display:grid;place-items:center}i{display:block;width:60px;height:60px;border-radius:50%;background:#7457a0;animation:fade 3s infinite alternate}@keyframes fade{to{opacity:.3}}</style><main>Owned native web background<i></i></main><script>window.wallpaperRegisterAudioListener?.(function(values){document.body.dataset.audio=String(values.length)});</script>''')
+# This owned two-node PKG traverses the real extractor, decoder and Scene runtime.
+spec=importlib.util.spec_from_file_location('owned_scene',repo/'scripts/scene-particle-lifecycle-fixtures.py');module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
+module.fixture(visuals,'no-movement');scene=visuals/'no-movement';manifest=json.loads((scene/'project.json').read_text());manifest['title']='Coex Native Scene';(scene/'project.json').write_text(json.dumps(manifest))
+packages=root/'packages';packages.mkdir()
+for version in ['2.0.0','2.1.0']:
+    d=packages/version;shutil.copytree(repo/'examples/themes/coexistence-minimal',d)
+    m=json.loads((d/'manifest.json').read_text());m['version']=version;(d/'manifest.json').write_text(json.dumps(m,ensure_ascii=False,indent=2)+'\n')
+    if version=='2.1.0':
+        s=json.loads((d/'skin.json').read_text());s['controls']['play']['background']='#4C3895';(d/'skin.json').write_text(json.dumps(s,ensure_ascii=False,indent=2)+'\n')
+files=[{'path':str(f.relative_to(root)),'bytes':f.stat().st_size,'sha256':hashlib.sha256(f.read_bytes()).hexdigest()} for f in sorted(root.rglob('*')) if f.is_file()]
+(root/'inventory.json').write_text(json.dumps({'license':'project-owned / CC0 fixtures, no user media','functionalAudioSeconds':600,'functionalVideoSeconds':120,'notPerformanceFixture':True,'files':files},indent=2)+'\n')
+print(root)

@@ -1,0 +1,16 @@
+{
+  "at": 1792078154.964552,
+  "reason": "user explicitly redirects architecture: plugins must coexist with original background; bounded cache experiment stopped before layers32 runtime and side4096 tests",
+  "normalHost": 98188,
+  "terminationRequested": true,
+  "completed": [
+    "unique64 3x64 confirmed selector commits and120s natural core",
+    "encoded64 3x64 confirmed selector commits",
+    "legal boundary validators and+4byte refusals"
+  ],
+  "finding": "layers32 legal package trial failed once PREPARE_FAILED; possible64 native handle cap, not diagnosed to completion; do not count as passing",
+  "scope": "historical replacement architecture, not new coexistence acceptance",
+  "thresholdsChanged": false,
+  "windows": "pending",
+  "p5Started": false
+}

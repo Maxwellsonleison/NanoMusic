@@ -1,0 +1,19 @@
+
+> nanomusic@0.1.0 theme:check
+> node --experimental-strip-types scripts/extensions/theme-tool.mjs check examples/themes/skin-minimal
+
+{
+  "id": "dev.nanomusic.examples.skin-minimal",
+  "version": "1.0.0",
+  "schemaVersion": 1,
+  "activation": "legacy-inspection-only; migration required",
+  "digest": "dc64dce2c9120e7518333c4da2de19ec7700f0f36f80943691be1d6935d737d5",
+  "files": 3,
+  "estimatedRenderBytes": 0,
+  "capabilities": {
+    "required": [
+      "settings.own"
+    ],
+    "optional": []
+  }
+}

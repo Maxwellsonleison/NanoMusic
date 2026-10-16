@@ -1,0 +1,23 @@
+{
+  "scope": "Reparse original sanitized evidence; pseudonyms substituted only to satisfy address syntax, not raw address or new observation",
+  "results": [
+    {
+      "source": "earth-pre-inspector/context-addresses.txt",
+      "count": 0,
+      "matchingPagePid": 2822,
+      "complete": true
+    },
+    {
+      "source": "earth-held-canvas/context-addresses.txt",
+      "count": 1,
+      "matchingPagePid": 2822,
+      "complete": true
+    },
+    {
+      "source": "earth-released-canvas/context-addresses.txt",
+      "count": 0,
+      "matchingPagePid": 2822,
+      "complete": true
+    }
+  ]
+}

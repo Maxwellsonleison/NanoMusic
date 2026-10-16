@@ -1,0 +1,11 @@
+{
+  "at": "2026-10-15T11:45:43.835206+00:00",
+  "hostPid": 4265,
+  "observedCommand": "4265 target/release/nanomusic",
+  "loadedExecutablePaths": [
+    "/Users/cevil/develop/NanoMusic/src-tauri/target/release/nanomusic"
+  ],
+  "optimizedBinaryPathConfirmed": true,
+  "note": "ps command is relative; resolved loaded executable checked with lsof. An initial absolute-path string assertion was corrected, not an application failure.",
+  "scope": "Process path proof plus binary hash/source-manifest; build log reviewed at completion. Tauri dev URL transport remains explicit."
+}

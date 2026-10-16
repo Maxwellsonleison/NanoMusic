@@ -1,0 +1,13 @@
+{
+  "productName": "NanoMusic P4 Packaged",
+  "identifier": "com.nanomusic.p4packaged",
+  "build": {
+    "beforeBuildCommand": "npm run build"
+  },
+  "bundle": {
+    "active": true,
+    "targets": [
+      "app"
+    ]
+  }
+}
