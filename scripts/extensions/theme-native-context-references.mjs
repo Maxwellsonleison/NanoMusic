@@ -9,8 +9,22 @@ const exec = promisify(execFile), arg = (n) => process.argv[process.argv.indexOf
 const input = arg("--input"), output = arg("--output");
 if (process.platform !== "darwin" || !path.isAbsolute(input ?? "") || !path.isAbsolute(output ?? "")) throw Error("macOS absolute --input RUN --output NEW_DIRECTORY required");
 const json = async (p) => JSON.parse(await readFile(p, "utf8"));
-const manifest = await json(path.join(input, "runtime-manifest.json")), ids = await json(path.join(input, "page-identity.json")), state = await json(path.join(input, "background-control/state.json")), phase = await json(path.join(input, "background-control/phase.json"));
-if (phase.name !== "control-diagnostic-hold" || !state.naturalEndedAt || state.errors.length || !manifest.identifier.startsWith("com.nanomusic.p4control.")) throw Error("Require completed natural/recovery and explicit isolated control app");
+const manifest = await json(path.join(input, "runtime-manifest.json"));
+const soakMode=process.argv.includes("--soak");
+let ids,state,phase;
+if(soakMode){
+ const observationRoot=arg("--observations");
+ if(!path.isAbsolute(observationRoot??""))throw Error("Soak requires absolute --observations");
+ const observed=await json(path.join(observationRoot,"observations.json"));
+ const monitor=await json(path.join(input,"coalition-process-samples.json"));
+ ids={hostPid:monitor.hostPid,rendererPid:observed.rendererPid,coalitionId:observed.coalition};
+ state=await json(path.join(input,"native-coexistence/soak.json"));
+ phase=await json(path.join(input,"native-coexistence/phase.json"));
+ if(!manifest.identifier.startsWith("com.nanomusic.p4matrix.")||phase.name!=="soak-diagnostic-hold"||!state.endedAt||state.errors.length||state.recovery?.length!==4||state.recovery.at(-1).at-state.afterRelease.at<state.plan.recoveryMs)throw Error("Require isolated soak with complete natural/recovery");
+}else{
+ ids=await json(path.join(input,"page-identity.json"));state=await json(path.join(input,"background-control/state.json"));phase=await json(path.join(input,"background-control/phase.json"));
+ if(phase.name!=="control-diagnostic-hold"||!state.naturalEndedAt||state.errors.length||!manifest.identifier.startsWith("com.nanomusic.p4control."))throw Error("Require completed natural/recovery and explicit isolated control app");
+}
 await mkdir(output);
 async function identity(pid) {
   const { stdout } = await exec("/usr/bin/lsappinfo", ["info", "-long", "-app", String(pid)], { timeout: 5000 });
@@ -39,7 +53,7 @@ for (const [index, address] of addresses.slice(0, 8).entries()) {
   const trace = await capture("context-" + (index + 1) + "-reverse", "/usr/bin/leaks", ["--noContent", "--quiet", "--traceTree=" + address, String(ids.rendererPid)]);
   objects.push({ label: blocks.get(address), token: createHash("sha256").update(manifest.identifier + ":" + ids.rendererPid + ":" + address).digest("hex"), reportedCandidateRoots: +(trace.match(/Found (\d+) roots/)?.[1] ?? NaN) });
 }
-const result = { before, after: await verify(), arm: state.arm, count: addresses.length, objects, commands, complete: addresses.length <= 8 && commands.every((c) => c.exitCode === 0), scope: "Post-natural/recovery; pointer candidates, not reference-count strong ownership or leak count. Pseudonyms preserve pointer equality within scan; hashed tokens compare same-process scans only. Raw addresses/content not persisted. Queries can pause/touch memory.", thresholdsChanged: false };
+const result = { before, after: await verify(), arm: state.arm??"mixed-soak", count: addresses.length, objects, commands, complete: addresses.length <= 8 && commands.every((c) => c.exitCode === 0), scope: "Post-natural/recovery; pointer candidates, not reference-count strong ownership or leak count. Pseudonyms preserve pointer equality within scan; hashed tokens compare same-process scans only. Raw addresses/content not persisted. Queries can pause/touch memory.", thresholdsChanged: false };
 await writeFile(path.join(output, "summary.json"), JSON.stringify(result, null, 2) + "\n");
 console.log(JSON.stringify({ count: result.count, complete: result.complete, roots: objects.map((o) => o.reportedCandidateRoots) }));
 if (!result.complete) process.exitCode = 1;
