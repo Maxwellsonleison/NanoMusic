@@ -1,0 +1,10 @@
+{
+  "src-tauri/src/extensions/commands.rs": {
+    "before": "548bfb3db8fc0bac08509d4aa5c5119d2288284a7bbb719a28a0de93f2a2077c",
+    "after": "644a044b8dfabe7cfbf671af78fa06827166cf018991998483b3e12f7646c287"
+  },
+  "src-tauri/src/extensions/repository.rs": {
+    "before": "705b7f3e930c6b23c1aecf6932f0e27cab9a060ee449a97da07658d85f700e1a",
+    "after": "4737e3866347f208b6c6a26e0da7ab3c493749a8653da0e079fb29d7394d9838"
+  }
+}
