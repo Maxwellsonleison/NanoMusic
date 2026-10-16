@@ -1056,7 +1056,12 @@ async function run() {
 void run()
   .catch((error) => {
     report.status = "failed";
-    report.error = String(error);
+    // Native IPC rejects with structured fault objects, not always Error.
+    // Preserve their code/field/message instead of losing the cause to toString.
+    report.error = error instanceof Error ? error.message : JSON.stringify(error);
+    report.failure = error instanceof Error
+      ? { name: error.name, message: error.message, stack: error.stack }
+      : error;
     report.stack = error instanceof Error ? error.stack : undefined;
     report.resourcesAtFailure = probe.resources();
     report.framesAtFailure = probe.frameStatistics();
