@@ -39,8 +39,8 @@ async function run(){
  if((manager.snapshot.state.desired as any)?.schemaVersion!==1)throw Error("Old desired selection was not retained");
  document.title="NanoMusic native user-path QA ready";
  await save("phase.json",{name:"user-paths-ready",at:Date.now()});
- document.addEventListener("keydown",event=>record({kind:"native-key",key:event.key,shift:event.shiftKey,meta:event.metaKey,alt:event.altKey}));
- document.addEventListener("click",event=>{const target=(event.target as Element)?.closest("button,input,select");if(target)record({kind:"native-click",tag:target.tagName,text:target.textContent?.slice(0,120),label:target.getAttribute("aria-label")});});
+ document.addEventListener("keydown",event=>record({kind:"native-key",key:event.key,shift:event.shiftKey,meta:event.metaKey,alt:event.altKey}),true);
+ document.addEventListener("click",event=>{const target=(event.target as Element)?.closest("button,input,select");if(target)record({kind:"native-click",tag:target.tagName,text:target.textContent?.slice(0,120),label:target.getAttribute("aria-label")});},true);
  const finish=document.createElement("button");finish.textContent="Finish user path observation";finish.style.cssText="position:fixed;right:8px;top:8px;z-index:99999";document.body.append(finish);
  await save("ready.json",report);
  await new Promise<void>(resolve=>{finish.onclick=()=>resolve();});
