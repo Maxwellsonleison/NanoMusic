@@ -17,9 +17,18 @@ const exec = promisify(execFile),
   soak = true,
   shortFixedWave = process.argv.includes("--fixed-wave-short"),
   strictFixedWave = process.argv.includes("--strict-fixed-wave"),
+  allocationStacks = process.argv.includes("--allocation-stack-diagnostic"),
+  stackLogDirectory = allocationStacks ? arg("--stack-log-directory") : undefined,
   planFile = strictFixedWave ? "scripts/extensions/native-fixed-wave-short-plan.v2.json" : shortFixedWave ? "scripts/extensions/native-fixed-wave-short-plan.v1.json" : "scripts/extensions/native-background-control-plan.v1.json",
   soakPlan = JSON.parse(await readFile(planFile, "utf8"));
 if (strictFixedWave && !shortFixedWave) throw Error("Strict wave assertions require --fixed-wave-short");
+if (allocationStacks && (!shortFixedWave || !strictFixedWave || !path.isAbsolute(stackLogDirectory ?? "")))
+  throw Error("Allocation stack diagnostic requires strict short wave and NEW absolute --stack-log-directory");
+const allocationEnvironment = allocationStacks ? {
+  MallocStackLogging: "full", __XPC_MallocStackLogging: "full",
+  MallocStackLoggingDirectory: stackLogDirectory,
+  __XPC_MallocStackLoggingDirectory: stackLogDirectory,
+} : {};
 if (!soakPlan.arms.includes(arm)) throw Error("--arm earth|scene|wave required");
 if (
   process.platform !== "darwin" ||
@@ -43,6 +52,7 @@ await writeFile(
 );
 if (locked)
   throw Error("Console locked; native visible matrix is pending unlock");
+if (allocationStacks) await mkdir(stackLogDirectory);
 const sha = (b) => createHash("sha256").update(b).digest("hex");
 const policyBytes = await readFile(
     "scripts/extensions/acceptance-policy.v1.json",
@@ -191,6 +201,8 @@ await writeFile(
       probeScope:
         "explicit bundled full-App QA entry, no API response/state mocks",
       temporaryWindowAlwaysOnTop: true,
+      allocationStackDiagnostic: allocationStacks,
+      allocationEnvironment,
       policySha256: sha(policyBytes),
     },
     null,
@@ -199,7 +211,7 @@ await writeFile(
 );
 const child = spawn(binary, [], {
   cwd: path.resolve("."),
-  env: { ...process.env, NANOMUSIC_SCENE_ACCEPTANCE_OUTPUT: output },
+  env: { ...process.env, ...allocationEnvironment, NANOMUSIC_SCENE_ACCEPTANCE_OUTPUT: output },
   stdio: ["ignore", "pipe", "pipe"],
 });
 let log = "";

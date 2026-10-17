@@ -1,0 +1,52 @@
+{
+  "at": 1792218240812,
+  "initialCommit": "4c694e7df973284ddbbadbef23573a45b96a63eb",
+  "productSource": "04721827c8bcba4312af8fe685666bc3307ba1a5",
+  "qaSource": "98d2b297e2b0202f230bd9351340feda1bd51f9a",
+  "difference": "Only explicit local full stack-logging launch option; no compiled product or QA renderer changes",
+  "files": [
+    {
+      "path": "src/App.tsx",
+      "sha256": "87be032305a389d01ae0c89d56d48b8c66959b8390b683ddbb7cdce6930bac50"
+    },
+    {
+      "path": "src/dev/NativeBackgroundControl.ts",
+      "sha256": "cd3a4ddeb4cee77d44ec17d0f250792892b4766243dc4ac8a97d0f83a4bfcd3c"
+    },
+    {
+      "path": "src/dev/nativeControlWitness.ts",
+      "sha256": "1330bbeaa74535e6620bcbc3ce5c250d7421a1dc2da39881f81fb9a9207abe62"
+    },
+    {
+      "path": "scripts/extensions/theme-native-background-control.mjs",
+      "sha256": "94c83dfe3a887d3bf79ff8b48b926945b5fbc0dcfa041396746a53dd3ba654c6"
+    },
+    {
+      "path": "scripts/extensions/theme-process-births.py",
+      "sha256": "814f5c6bc6024d3609fb1593882af650600b679bb4ce94d65094585c03e20a2b"
+    },
+    {
+      "path": "scripts/extensions/native-fixed-wave-short-plan.v2.json",
+      "sha256": "0c5be2e7f58135c075eebe3822736967b8d4439f54e6d82d218d8118d4850882"
+    },
+    {
+      "path": "scripts/extensions/acceptance-policy.v1.json",
+      "sha256": "d459e8d2777bb6198ca4513682f6b6009c1bf00b490bc45b2574e2e1bf99c832"
+    },
+    {
+      "path": "bun.lock",
+      "sha256": "87de61b2f58f8de3fd3b7be585685038e5f7a5fa203e9d56c4cc9eabc7ddb75d"
+    },
+    {
+      "path": "src-tauri/Cargo.lock",
+      "sha256": "86fb111d37da9abafeb5fa18455292e295e85f0366a9ffdc0b177d5e020234c7"
+    }
+  ],
+  "fixturesRoot": "/tmp/nanomusic-p4-materialized-fixtures-20261017",
+  "fixtureInventorySha256": "d1af9bb6c07f2cc0c54a32c28fc41b3105b4300309692e89b133b1da86d0e340",
+  "dependencyAndToolchainEvidence": "../short-ownership-wave-2026-10-17/allocation-candidate-lock.json",
+  "environmentScope": "Only owned diagnostic host/XPC; no global launchd changes",
+  "windows": "pending",
+  "thresholdsChanged": false,
+  "p5Started": false
+}
