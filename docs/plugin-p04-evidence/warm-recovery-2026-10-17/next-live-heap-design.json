@@ -1,0 +1,24 @@
+{
+  "status": "design only; not executed",
+  "question": "After equal original load and disabled recovery, what reachable live-heap roots account for B additional native allocation: QA history/serialization, JSC code/strings/free pages, or product caches?",
+  "referenceCandidateBuild": "eb18ff36127084ad226d606e31ff1bfb91e15977",
+  "productSource": "04721827c8bcba4312af8fe685666bc3307ba1a5",
+  "qaChangeRequired": "Current QA exits immediately; add post-window diagnostic hold only, freeze a new diagnostic source/binary. Do not relabel current evidence as that candidate.",
+  "design": [
+    "Matched fresh A no-plugin / B frozen2.0.0, current quality/media/viewport, original660s load and same7native points. No Inspector/AX/GC/cache pressure during those windows.",
+    "After completed disabled recovery, take native before-Inspector baseline, open Inspector as a separately identified process, detach and restore1280x820 DPR2, establish separate diagnostic baseline.",
+    "Take a live-heap snapshot for each matched final state; capture exact native allocation/residency before/after; snapshot may GC/allocate. Keep its data separate from natural curves.",
+    "Inspect additional JSC code/Structure/string/backing and paths through QA report.samples/history/IPC arrays versus manager/renderer/business caches. Compare classes/retaining paths, not cross-process object IDs.",
+    "Only if owner chain points to product make minimal product change, then bind affected verification to new candidate. If QA or engine roots dominate, choose one controlled reporter/allocator followup instead."
+  ],
+  "limits": [
+    "Single snapshots/GC perturbation cannot measure natural retained size or global cache bound",
+    "System/GC/order/variable-size QA reporting still confound current numbers; no statistical equivalence",
+    "Cache payload bounds, more unique resources and platforms remain separate work"
+  ],
+  "thresholdsChanged": false,
+  "windows": "pending",
+  "p5Started": false,
+  "onlineStore": false,
+  "automaticUpdates": false
+}

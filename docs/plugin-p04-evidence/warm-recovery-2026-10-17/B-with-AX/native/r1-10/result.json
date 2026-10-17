@@ -1,0 +1,50 @@
+{
+  "label": "r1-10",
+  "requestedPhase": {
+    "name": "recovery-1",
+    "at": 1792226996065
+  },
+  "offsetMs": 10000,
+  "at": 1792227006138,
+  "endedAt": 1792227007504,
+  "delayFromRequestedMs": 73,
+  "phaseBefore": {
+    "name": "recovery-1",
+    "at": 1792226996065
+  },
+  "phaseAfter": {
+    "name": "recovery-1",
+    "at": 1792226996065
+  },
+  "phaseStable": true,
+  "identitiesStillMatch": true,
+  "commands": [
+    {
+      "name": "heap",
+      "command": [
+        "/usr/bin/heap",
+        "-s",
+        "--noContent",
+        "--quiet",
+        "76433"
+      ],
+      "at": 1792227006138,
+      "endedAt": 1792227006968,
+      "exitCode": 0,
+      "rawStdoutSha256": "ac0b294f38c7f045d6083a7f26d1c13f0f7c22efe7f42b71c269a293bb708222"
+    },
+    {
+      "name": "vmmap",
+      "command": [
+        "/usr/bin/vmmap",
+        "-summary",
+        "76433"
+      ],
+      "at": 1792227006968,
+      "endedAt": 1792227007504,
+      "exitCode": 0,
+      "rawStdoutSha256": "39db9e8f3e14c18befbe3197063e1d49d2a393c159fb5b15650f0b2ddf4c8808"
+    }
+  ],
+  "scope": "Read-only native queries may pause/touch process; not quiet natural or performance samples; no Inspector/GC/pressure"
+}

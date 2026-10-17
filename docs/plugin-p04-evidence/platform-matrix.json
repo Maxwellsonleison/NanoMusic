@@ -8,6 +8,17 @@
   "automaticUpdates": false,
   "rows": [
     {
+      "item": "warm-recovery-two-arm-20261017",
+      "macos": {
+        "status": "诊断完成；内存归因待验证",
+        "scope": "Same corrected QA/product A688086ms and BnoAX688106ms,7 native points each, instances2->0 and weak sessions0, backgrounds/playback/controls continuous, all bound exits. B corrected final malloc+18.20MiB/zone resident+33.5/pageRSS+28.55, no global bound. BwithAX688111ms separate; AX unnecessary for growth. Prior tool and environment failures retained."
+      },
+      "windows": {
+        "status": "待验证",
+        "scope": "No Windows hardware run; cannot infer from macOS"
+      }
+    },
+    {
       "item": "in-place-evidence-preservation-20261017",
       "macos": {
         "status": "通过（保全限定范围）",

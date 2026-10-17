@@ -402,7 +402,7 @@
       "onlineStore": false,
       "automaticUpdates": false
     },
-    "latestEvidence": "stack16-wave-2026-10-17/summary.json",
+    "latestEvidence": "warm-recovery-2026-10-17/summary.json",
     "nativeFixedThirtyMinute": {
       "evidence": "coexistence-fixed30-2026-10-16/summary.json",
       "naturalRun": {
@@ -2175,6 +2175,22 @@
       "p5Started": false,
       "onlineStore": false,
       "automaticUpdates": false
+    },
+    "warmRecoveryComparison": {
+      "path": "warm-recovery-2026-10-17/summary.json",
+      "sourceCommit": "eb18ff36127084ad226d606e31ff1bfb91e15977",
+      "primaryArmsWallMs": [
+        688086,
+        688106
+      ],
+      "extraAXArmWallMs": 688111,
+      "registeredSessionsAndInstancesReleased": true,
+      "remainingGrowth": "B-A corrected final malloc+18.20MiB, zone resident+33.5MiB, pageRSS+28.55MiB; not a leak attribution or memory stability pass",
+      "AXNotNecessaryForGrowth": true,
+      "next": "Separate matched-state live-heap/retainer diagnostic; no product change",
+      "thresholdsChanged": false,
+      "windows": "pending",
+      "releaseAcceptance": "pending"
     }
   },
   "historicalReplacementEvidence": {

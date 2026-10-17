@@ -1,0 +1,11 @@
+{
+  "status": "independent arithmetic and strict sampling checks pass",
+  "nativePointsVerified": 28,
+  "syntheticRejectedCases": [
+    "PID birth reuse",
+    "forged phaseStable with changed phaseAfter",
+    "phase-crossing query row"
+  ],
+  "bothConditionReplaysMatch": true,
+  "rawInputsUntouched": true
+}

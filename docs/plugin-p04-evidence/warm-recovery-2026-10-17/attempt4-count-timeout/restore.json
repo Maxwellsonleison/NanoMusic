@@ -1,0 +1,269 @@
+{
+  "startedAt": 1792225245306,
+  "candidateBuildCommit": "3d80030edeab72d7afcba5e90e142234c481a51e",
+  "currentEvidenceHead": "368f042aa2464ecf3d4cab4816e81702fd3b1e26",
+  "wrapperSha256": "5910d6be87dff86450ae035da23775e2e04c27b79df16ff2855cb71e92987dd7",
+  "binarySha256": "f3523af8a9db49ae805158bceddd00eb425ec58b3060c9106d4c0a278d9416ab",
+  "reusedA": "/tmp/nanomusic-warm-recovery-20261017-run3/A",
+  "sourceAndDependencyHashesMatch": true,
+  "mutationScope": "Only closed isolated B QA namespace temporarily held; no raw deletion, no natural-window cache reset or ordinary app state",
+  "paths": [
+    {
+      "original": "/Users/cevil/Library/Application Support/com.nanomusic.p4warm.br1792223868137",
+      "held": "/Users/cevil/Library/Application Support/com.nanomusic.p4warm.br1792223868137.p4-held-1792225245306",
+      "category": "Application Support",
+      "files": [
+        {
+          "path": ".persisted-scope-asset",
+          "bytes": 776,
+          "sha256": "d95808f06412a52d5d951bf94bfa513257570828f5daa3019f009ca701d2518e"
+        },
+        {
+          "path": "extensions/state.sqlite",
+          "bytes": 4096,
+          "sha256": "da63a52bdf62b3fc863995d79f497584be3ba97c1de4c55d1d301afbafab6cfc"
+        },
+        {
+          "path": "extensions/state.sqlite-shm",
+          "bytes": 32768,
+          "sha256": "d5c711c2b0f82da6186aeb0299b178ff04bf589f3d9c5f0675d9217f3c6b366b"
+        },
+        {
+          "path": "extensions/state.sqlite-wal",
+          "bytes": 123632,
+          "sha256": "3e7d18093cfb4f5c3fe2ce36d1b407c1f821c11808e8c433ce1c506494536e11"
+        },
+        {
+          "path": "library.sqlite3",
+          "bytes": 159744,
+          "sha256": "c6ff8ff5fe21496c075ec909689fe89c784c0ba61a1214f4da12dd0ec7f16d9d"
+        }
+      ],
+      "moved": true,
+      "restored": true,
+      "completedStore": "/tmp/nanomusic-warm-recovery-20261017-run4/completed-qa-store/Application Support",
+      "completedFiles": [
+        {
+          "path": ".persisted-scope-asset",
+          "bytes": 776,
+          "sha256": "d3333d488891c125346b5edde716e9d490e95d15c2f8a1544fe637a0134b9e34"
+        },
+        {
+          "path": "extensions/state.sqlite",
+          "bytes": 4096,
+          "sha256": "da63a52bdf62b3fc863995d79f497584be3ba97c1de4c55d1d301afbafab6cfc"
+        },
+        {
+          "path": "extensions/state.sqlite-shm",
+          "bytes": 32768,
+          "sha256": "9151dbad7e95bd1694315315f6b668f7fd20e7a0aaf1b65cf00ebd4f52e8bd39"
+        },
+        {
+          "path": "extensions/state.sqlite-wal",
+          "bytes": 148352,
+          "sha256": "3d883edbf79eef1ff86ef4e745dd2abaafca89a0b6919f9b97de593d64841e16"
+        },
+        {
+          "path": "library.sqlite3",
+          "bytes": 159744,
+          "sha256": "01b31ba59364f5896d6901d6bb067ca5d9b576859b0b689a2bf8f1e78f810410"
+        }
+      ]
+    },
+    {
+      "original": "/Users/cevil/Library/Caches/com.nanomusic.p4warm.br1792223868137",
+      "held": "/Users/cevil/Library/Caches/com.nanomusic.p4warm.br1792223868137.p4-held-1792225245306",
+      "category": "Caches",
+      "files": [
+        {
+          "path": "WebKit/CacheStorage/salt",
+          "bytes": 8,
+          "sha256": "1f10e359324bf9d723ec9fc1a461bfef4de8f3cc6f397f2fed3cbf29c921dade"
+        },
+        {
+          "path": "WebKit/NetworkCache/Version 17/salt",
+          "bytes": 8,
+          "sha256": "997bb8d0b5567bd736eae2f9d4d6fbe8bdf4b81bbb48f1ae3890954851f421b6"
+        }
+      ],
+      "moved": true,
+      "restored": true,
+      "completedStore": "/tmp/nanomusic-warm-recovery-20261017-run4/completed-qa-store/Caches",
+      "completedFiles": [
+        {
+          "path": "WebKit/CacheStorage/salt",
+          "bytes": 8,
+          "sha256": "fb22b643b6603c88e9e25fd2f9ab0996259fc10ce1f974a090095804a2c1c7cf"
+        },
+        {
+          "path": "WebKit/NetworkCache/Version 17/salt",
+          "bytes": 8,
+          "sha256": "5a52baedcfa3801e4cf263f19d5e206e61eca7864ed11f1252e82f6c98d0454f"
+        }
+      ]
+    },
+    {
+      "original": "/Users/cevil/Library/WebKit/com.nanomusic.p4warm.br1792223868137",
+      "held": "/Users/cevil/Library/WebKit/com.nanomusic.p4warm.br1792223868137.p4-held-1792225245306",
+      "category": "WebKit",
+      "files": [
+        {
+          "path": "WebsiteData/Default/5u43FdKnPDA20prLEWwkXps4s2s2tJ9XAEnrmmo4pG8/5u43FdKnPDA20prLEWwkXps4s2s2tJ9XAEnrmmo4pG8/IndexedDB/C99FA309982C2F30F5D07778FCC627E60B76B508B9FCA77046FEEC970821E7F8/IndexedDB.sqlite3",
+          "bytes": 77824,
+          "sha256": "71d049d5aaa1eb1db8445a179a59cf6a45e74e7d0c25a5d9a4236f45aaf91cc6"
+        },
+        {
+          "path": "WebsiteData/Default/5u43FdKnPDA20prLEWwkXps4s2s2tJ9XAEnrmmo4pG8/5u43FdKnPDA20prLEWwkXps4s2s2tJ9XAEnrmmo4pG8/IndexedDB/C99FA309982C2F30F5D07778FCC627E60B76B508B9FCA77046FEEC970821E7F8/IndexedDB.sqlite3-shm",
+          "bytes": 32768,
+          "sha256": "7a42746a485da5b37be4c28cd859cdb27839f5b49f2e30b1ebc7fe092a11870c"
+        },
+        {
+          "path": "WebsiteData/Default/5u43FdKnPDA20prLEWwkXps4s2s2tJ9XAEnrmmo4pG8/5u43FdKnPDA20prLEWwkXps4s2s2tJ9XAEnrmmo4pG8/IndexedDB/C99FA309982C2F30F5D07778FCC627E60B76B508B9FCA77046FEEC970821E7F8/IndexedDB.sqlite3-wal",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "WebsiteData/Default/5u43FdKnPDA20prLEWwkXps4s2s2tJ9XAEnrmmo4pG8/5u43FdKnPDA20prLEWwkXps4s2s2tJ9XAEnrmmo4pG8/origin",
+          "bytes": 50,
+          "sha256": "6cfb2ed92f8d214273755c6245f76e9123ff919440ce8fc474293522ecd7772d"
+        },
+        {
+          "path": "WebsiteData/Default/salt",
+          "bytes": 8,
+          "sha256": "cb6f3eb0a0613039099d9e8213ab3bd014d9471180c11bd4b0dd01cb8f364c7c"
+        },
+        {
+          "path": "WebsiteData/EnhancedSecurity/EnhancedSecuritySites.db",
+          "bytes": 4096,
+          "sha256": "2e96884c16791c7d4bde90a6db2c9da33c2a2aab3e52088adc148c368552a423"
+        },
+        {
+          "path": "WebsiteData/EnhancedSecurity/EnhancedSecuritySites.db-shm",
+          "bytes": 32768,
+          "sha256": "eac10e896a12eaf1d92b1a8532c68d1060f24977231c84f10acd4856a09ec0fa"
+        },
+        {
+          "path": "WebsiteData/EnhancedSecurity/EnhancedSecuritySites.db-wal",
+          "bytes": 53592,
+          "sha256": "540b1ab0e3afe68c1e33ff7aa27cdc9f402402f109b38af1e5d3893dc0accbe3"
+        },
+        {
+          "path": "WebsiteData/MediaKeys/v1/salt",
+          "bytes": 8,
+          "sha256": "14602dd30bafd64375e28d9d4fb0f9f0c9bd6889e379ac76d94118339f9496cd"
+        },
+        {
+          "path": "WebsiteData/ResourceLoadStatistics/observations.db",
+          "bytes": 4096,
+          "sha256": "2e96884c16791c7d4bde90a6db2c9da33c2a2aab3e52088adc148c368552a423"
+        },
+        {
+          "path": "WebsiteData/ResourceLoadStatistics/observations.db-shm",
+          "bytes": 32768,
+          "sha256": "9b2178c5f55412d7a0de1eab15a0ea4495423f8809394d8ae9142f8a44271802"
+        },
+        {
+          "path": "WebsiteData/ResourceLoadStatistics/observations.db-wal",
+          "bytes": 407912,
+          "sha256": "781ce48dae17a7c0fa12c986fefeb27ac83e76276c27cd4c0c96a1f5ce55db71"
+        },
+        {
+          "path": "WebsiteData/ResourceLoadStatistics/pcm.db",
+          "bytes": 4096,
+          "sha256": "2e96884c16791c7d4bde90a6db2c9da33c2a2aab3e52088adc148c368552a423"
+        },
+        {
+          "path": "WebsiteData/ResourceLoadStatistics/pcm.db-shm",
+          "bytes": 32768,
+          "sha256": "1b2da5366cbd0b28c749204063a2bc036e9dc930a88bd335d5a88136661069bd"
+        },
+        {
+          "path": "WebsiteData/ResourceLoadStatistics/pcm.db-wal",
+          "bytes": 45352,
+          "sha256": "89873d25ad7d973e253f7baf2d06c00bd8d32c9368da25bba8d6cf7195841c90"
+        }
+      ],
+      "moved": true,
+      "restored": true,
+      "completedStore": "/tmp/nanomusic-warm-recovery-20261017-run4/completed-qa-store/WebKit",
+      "completedFiles": [
+        {
+          "path": "WebsiteData/Default/TqFrmRTOreZQQ0iXEGu6rcaUZtc04NG8xiV0LiDAV3Q/TqFrmRTOreZQQ0iXEGu6rcaUZtc04NG8xiV0LiDAV3Q/IndexedDB/C99FA309982C2F30F5D07778FCC627E60B76B508B9FCA77046FEEC970821E7F8/IndexedDB.sqlite3",
+          "bytes": 77824,
+          "sha256": "85abc3c6aff8b7dce555758e7e97ed1322776072aad95f618a2550836b07d0e6"
+        },
+        {
+          "path": "WebsiteData/Default/TqFrmRTOreZQQ0iXEGu6rcaUZtc04NG8xiV0LiDAV3Q/TqFrmRTOreZQQ0iXEGu6rcaUZtc04NG8xiV0LiDAV3Q/IndexedDB/C99FA309982C2F30F5D07778FCC627E60B76B508B9FCA77046FEEC970821E7F8/IndexedDB.sqlite3-shm",
+          "bytes": 32768,
+          "sha256": "6f61bc7d51fd1ea06b5c8587fd241691dbe731d8e2e6ac550e211744986c147a"
+        },
+        {
+          "path": "WebsiteData/Default/TqFrmRTOreZQQ0iXEGu6rcaUZtc04NG8xiV0LiDAV3Q/TqFrmRTOreZQQ0iXEGu6rcaUZtc04NG8xiV0LiDAV3Q/IndexedDB/C99FA309982C2F30F5D07778FCC627E60B76B508B9FCA77046FEEC970821E7F8/IndexedDB.sqlite3-wal",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "WebsiteData/Default/TqFrmRTOreZQQ0iXEGu6rcaUZtc04NG8xiV0LiDAV3Q/TqFrmRTOreZQQ0iXEGu6rcaUZtc04NG8xiV0LiDAV3Q/origin",
+          "bytes": 50,
+          "sha256": "6cfb2ed92f8d214273755c6245f76e9123ff919440ce8fc474293522ecd7772d"
+        },
+        {
+          "path": "WebsiteData/Default/salt",
+          "bytes": 8,
+          "sha256": "6eac39204be588f8449ffa2a3521241577ad047ed7a71223fb492994d45c9034"
+        },
+        {
+          "path": "WebsiteData/EnhancedSecurity/EnhancedSecuritySites.db",
+          "bytes": 4096,
+          "sha256": "2e96884c16791c7d4bde90a6db2c9da33c2a2aab3e52088adc148c368552a423"
+        },
+        {
+          "path": "WebsiteData/EnhancedSecurity/EnhancedSecuritySites.db-shm",
+          "bytes": 32768,
+          "sha256": "c8d88b8655fa81accec30c503fdf952fc1f3195c29c8f855d1d3c5219b0d3c32"
+        },
+        {
+          "path": "WebsiteData/EnhancedSecurity/EnhancedSecuritySites.db-wal",
+          "bytes": 53592,
+          "sha256": "4cd79805e94daca47659a6fc99aa761613fba74560c39c9d71d58a95823ef145"
+        },
+        {
+          "path": "WebsiteData/MediaKeys/v1/salt",
+          "bytes": 8,
+          "sha256": "fc6fe20ed69e8dd3c5d2d49093a76f9c6be0557ac056ab2a174024186f3dc895"
+        },
+        {
+          "path": "WebsiteData/ResourceLoadStatistics/observations.db",
+          "bytes": 4096,
+          "sha256": "2e96884c16791c7d4bde90a6db2c9da33c2a2aab3e52088adc148c368552a423"
+        },
+        {
+          "path": "WebsiteData/ResourceLoadStatistics/observations.db-shm",
+          "bytes": 32768,
+          "sha256": "7e6df9fc0f346fbb20f97a7bc34dacbc18bf3214a13afc55f8edf346d0f84c7f"
+        },
+        {
+          "path": "WebsiteData/ResourceLoadStatistics/observations.db-wal",
+          "bytes": 399672,
+          "sha256": "da5fb112877010ba0d8494741bd54af8de4141ad5b1c2cc6b67e5b0d04a0b32a"
+        },
+        {
+          "path": "WebsiteData/ResourceLoadStatistics/pcm.db",
+          "bytes": 4096,
+          "sha256": "2e96884c16791c7d4bde90a6db2c9da33c2a2aab3e52088adc148c368552a423"
+        },
+        {
+          "path": "WebsiteData/ResourceLoadStatistics/pcm.db-shm",
+          "bytes": 32768,
+          "sha256": "70a54c717fd594e80f80db05cb707f0c48aba1e45ef2ef0d63c3cf6c6bd38736"
+        },
+        {
+          "path": "WebsiteData/ResourceLoadStatistics/pcm.db-wal",
+          "bytes": 45352,
+          "sha256": "f4da95aa346c5ca43e0ca44bd85fb66930ca6273d777f31d11c997587484a70e"
+        }
+      ]
+    }
+  ],
+  "endedAt": 1792225581274
+}

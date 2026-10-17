@@ -1,84 +1,280 @@
 {
-  "at": 1792225179509,
-  "scope": "Two-arm diagnostic implementation; A completed, B invalid before warm baseline. No valid paired difference.",
-  "candidateBuildSource": "3d80030edeab72d7afcba5e90e142234c481a51e",
+  "at": 1792228706439,
+  "scope": "Complete same-product corrected-QA warm recovery diagnostics; primary A vs noAX B; extra withAX B separately retained",
+  "candidateBuildSource": "eb18ff36127084ad226d606e31ff1bfb91e15977",
   "productSource": "04721827c8bcba4312af8fe685666bc3307ba1a5",
   "handleFix": "94096bc",
   "productChanged": false,
   "binaries": {
-    "A": "3010967aa0c5db0ffffad1ce08f451d0bbcba0d6405a847c722d3564cfd919db",
-    "B": "f3523af8a9db49ae805158bceddd00eb425ec58b3060c9106d4c0a278d9416ab"
+    "A": "83e35b0a62e70d51158106ddc1c4236c033ed73724cae93518e546c28a3b1e0d",
+    "B": "575c1f84f9e0c60ffdfc43ad39580a11df08308785f8ca3b08c75435602f039a"
   },
   "fixtureSha256": "d1af9bb6c07f2cc0c54a32c28fc41b3105b4300309692e89b133b1da86d0e340",
   "policySha256": "d459e8d2777bb6198ca4513682f6b6009c1bf00b490bc45b2574e2e1bf99c832",
   "A": {
-    "status": "valid bounded diagnostic control; not release acceptance",
-    "wallMs": 688081,
-    "loadWindowTotalMs": 660000,
-    "samples": 50,
-    "validNativePoints": 7,
+    "wallMs": 688086,
+    "loadMs": 660000,
+    "nativePoints": 7,
+    "statusPoints": 50,
     "strictRows": {
-      "total": 2735,
-      "eligible": 2716,
-      "quiet": 2674,
-      "rejected": 19,
-      "probeOverlap": 42
+      "total": 2756,
+      "eligible": 2738,
+      "quiet": 2705,
+      "rejected": 18,
+      "probeOverlap": 33
+    },
+    "pids": {
+      "host": 67232,
+      "renderer": 67257,
+      "gpu": 67256
     },
     "mallocMiB": [
-      43.426273345947266,
-      43.83072280883789
+      45.61122512817383,
+      50.80246353149414
     ],
     "allocatorAllocatedMiB": [
-      38.1,
-      38.5
+      40.5,
+      45.7
     ],
     "allocatorResidentMiB": [
-      98.8,
-      104.9
+      98.9,
+      111.3
     ],
-    "rssBeforeNativeMiB": {
+    "rssMiB": {
       "host": [
-        188.46875,
-        192.765625
+        186.078125,
+        185.3125
       ],
       "renderer": [
-        147,
-        156.859375
+        139.84375,
+        151.75
       ],
       "gpu": [
-        76.578125,
-        71.0546875
+        77.7890625,
+        77.5625
       ]
     },
-    "sixteenKiBBlocks": [
-      708,
-      486
+    "blocks16KiB": [
+      932,
+      1124
     ],
-    "allNativeGLContextCountsZero": true,
-    "remainingOwnedProcesses": []
+    "finalAliveRegisteredSessions": 0,
+    "finalNativeInstances": 0,
+    "allNativeGlContextsZero": true,
+    "ownedProcessesRemaining": []
   },
-  "B": {
-    "status": "failed warm-baseline at195s; no plugin activation or native warm query",
-    "observedWallMs": 195002,
-    "successfulSamples": 13,
-    "lastSuccessfulOffsetMs": 180000,
-    "errors": [
-      "Error: Fixed-wave viewport/visibility changed"
+  "BnoAX": {
+    "wallMs": 688106,
+    "loadMs": 660000,
+    "nativePoints": 7,
+    "statusPoints": 50,
+    "strictRows": {
+      "total": 2798,
+      "eligible": 2776,
+      "quiet": 2740,
+      "rejected": 22,
+      "probeOverlap": 36
+    },
+    "pids": {
+      "host": 85509,
+      "renderer": 85515,
+      "gpu": 85514
+    },
+    "mallocMiB": [
+      47.40764236450195,
+      70.79603958129883
     ],
-    "actualFailingViewport": "not captured; assertion combined dimension/DPR/visibility; cannot identify which",
-    "startupAndPostFailureConsoleLocked": false,
-    "logEvidence": "No selected loginwindow/ScreenSaverEngine lines near failure; does not prove no occlusion/visibility change",
-    "remainingOwnedProcesses": []
+    "allocatorAllocatedMiB": [
+      41.2,
+      62.6
+    ],
+    "allocatorResidentMiB": [
+      103.2,
+      149.1
+    ],
+    "rssMiB": {
+      "host": [
+        188.921875,
+        195.984375
+      ],
+      "renderer": [
+        139.375,
+        179.828125
+      ],
+      "gpu": [
+        72.84375,
+        73.84375
+      ]
+    },
+    "blocks16KiB": [
+      961,
+      2033
+    ],
+    "finalAliveRegisteredSessions": 0,
+    "finalNativeInstances": 0,
+    "allNativeGlContextsZero": true,
+    "ownedProcessesRemaining": []
   },
-  "pairDifference": "unavailable; B failed before warmed baseline",
-  "attribution": "A alone separates mostly recovered allocation from increased resident/RSS; no B-specific owner/GC event/live-heap proof. No product fix justified.",
-  "rawCache": "/Users/cevil/develop/NanoMusic/.p4-warm-recovery-evidence.local/20261017-run3",
-  "rawCacheNotGitOrOffDeviceBackup": true,
-  "next": "Resolve external window condition; reuse valid same-candidate A and resume same B binary with reversible fresh QA isolation only if appropriate. If unexplained, short viewport/visibility failure telemetry diagnostic before another full B; do not blindly repeat A/B.",
+  "BwithAX": {
+    "wallMs": 688111,
+    "loadMs": 660000,
+    "nativePoints": 7,
+    "statusPoints": 50,
+    "strictRows": {
+      "total": 2745,
+      "eligible": 2727,
+      "quiet": 2688,
+      "rejected": 18,
+      "probeOverlap": 39
+    },
+    "pids": {
+      "host": 76408,
+      "renderer": 76433,
+      "gpu": 76432
+    },
+    "mallocMiB": [
+      48.24472427368164,
+      59.90828323364258
+    ],
+    "allocatorAllocatedMiB": [
+      43.0,
+      54.4
+    ],
+    "allocatorResidentMiB": [
+      106.2,
+      135.1
+    ],
+    "rssMiB": {
+      "host": [
+        188.1875,
+        188.75
+      ],
+      "renderer": [
+        145.859375,
+        178.453125
+      ],
+      "gpu": [
+        77.7109375,
+        78.0546875
+      ]
+    },
+    "blocks16KiB": [
+      1025,
+      1473
+    ],
+    "finalAliveRegisteredSessions": 0,
+    "finalNativeInstances": 0,
+    "allNativeGlContextsZero": true,
+    "ownedProcessesRemaining": []
+  },
+  "deltaBMinusAAtRecovery1": {
+    "mallocBytes": 15019552,
+    "mallocNodes": 7021,
+    "sixteenKiBBlocks": 801,
+    "nonObjectBytes": 14990544,
+    "allocatorAllocatedBytes": 16043212.799999997,
+    "allocatorResidentBytes": 24641536,
+    "allocatorFragmentBytes": -1363148.8000000007,
+    "hostRssBytes": 1589248,
+    "rendererRssBytes": 30408704,
+    "gpuRssBytes": 1531904
+  },
+  "deltaBMinusAAtRecovery2": {
+    "mallocBytes": 19081104,
+    "mallocNodes": 9341,
+    "sixteenKiBBlocks": 880,
+    "nonObjectBytes": 19032272,
+    "allocatorAllocatedBytes": 16986931.199999996,
+    "allocatorResidentBytes": 35127296,
+    "allocatorFragmentBytes": 8493465.599999998,
+    "hostRssBytes": 8208384,
+    "rendererRssBytes": 29933568,
+    "gpuRssBytes": 1286144
+  },
+  "secondRecoveryDeltaBMinusA": {
+    "mallocBytes": 4061552,
+    "mallocNodes": 2320,
+    "sixteenKiBBlocks": 79,
+    "nonObjectBytes": 4041728,
+    "allocatorAllocatedBytes": 943718.3999999985,
+    "allocatorResidentBytes": 10485760,
+    "allocatorFragmentBytes": 9856614.399999999,
+    "hostRssBytes": 6619136,
+    "rendererRssBytes": -475136,
+    "gpuRssBytes": -245760
+  },
+  "mediaPhaseOffsetsBMinusA": [
+    {
+      "name": "warm-baseline",
+      "firstSeconds": -0.0003053580008600676,
+      "lastSeconds": -0.0013294009964397446
+    },
+    {
+      "name": "active-1",
+      "firstSeconds": 0.001579055998718104,
+      "lastSeconds": 0.0005903913377096615
+    },
+    {
+      "name": "recovery-1",
+      "firstSeconds": 0.002730140671303616,
+      "lastSeconds": 0.002171808001946829
+    },
+    {
+      "name": "active-2",
+      "firstSeconds": 0.0070714723334504015,
+      "lastSeconds": 0.007833141333208005
+    },
+    {
+      "name": "recovery-2",
+      "firstSeconds": 0.011238682670750677,
+      "lastSeconds": 0.011198724668020077
+    }
+  ],
+  "nativeAXWrapperBytes": {
+    "A": [
+      384,
+      384,
+      384
+    ],
+    "BnoAX": [
+      384,
+      384,
+      384
+    ],
+    "BwithAX": [
+      384,
+      40480,
+      40480
+    ]
+  },
+  "diagnosticPerturbations": "Seven heap/vmmap pulses each, exact windows retained. BwithAX additionally one getApp AX read in active1. Primary noAX comparison no CUA reads during either arm. No Inspector/stack logging/forced GC/cache relief or pressure. Queries can influence later state; not no-probe performance.",
+  "cachePayloadLimit": "No owned image/video assets in this minimal pack; ThemeSession pending/assetBytes/objectUrls0 is not a global cache bound. Engine payload and JS live heap unmeasured.",
+  "extraGrowthAttribution": "No registered retired sessions, but allocation/residency remain larger in B. AX read not necessary. Native non-object/16KiB increases do not identify JS roots; possible QA report serialization/IPC and engine cache/free pages not distinguished from product owners. No product fix justified.",
+  "hostGate": "32MiB/4MiB-per-round only original four-round Rust/UI check; not applied here",
+  "historicalAttempts": [
+    "Two prepared pairs never launched",
+    "Observer mkdir preflight aborted before launch",
+    "OldQA A688081ms complete; B195002ms failed viewport/visibility; user confirmed external operation",
+    "Same-binary B failed incorrect QA3-session assumption; private states restored",
+    "CorrectedQA smoke48078ms positive; no full-memory claim"
+  ],
+  "next": "Separate post-natural matched-state live heap/retainer diagnostic, native before/after snapshots; inspect JSC blocks/code/strings, QA history/serialization and business caches. Keep snapshot/GC effects separate; no repeated same long soak.",
+  "rawCaches": [
+    "run3-local-raw-inventory.json",
+    "run4-smoke5-local-raw-inventory.json",
+    "final-local-raw-inventory.json"
+  ],
+  "rawNotGitOrOffDeviceBackup": true,
   "thresholdsChanged": false,
-  "windows": "pending",
   "releaseAcceptance": "pending",
+  "windows": "pending",
   "p5Started": false,
   "onlineStore": false,
-  "automaticUpdates": false
+  "automaticUpdates": false,
+  "measurementCoverage": {
+    "host": "RSS/CPU counters captured; host malloc/allocator not queried",
+    "WebContent": "RSS, native malloc bins and rounded WebKit zone allocated/resident; no JS live heap or full cache payload",
+    "GPU": "Service RSS only, not VRAM or formal GPU performance"
+  },
+  "exitMethod": "Controlled SIGTERM after timed window; all registered session release verified before termination; not a new CmdQ/window-close acceptance"
 }
