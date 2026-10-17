@@ -1,0 +1,37 @@
+{
+  "heapAt": 1792218584479,
+  "heapEndedAt": 1792218586700,
+  "finishedAt": 1792218587737,
+  "before": {
+    "pid": 15971,
+    "ppid": 1,
+    "status": 2,
+    "flags": 2906669104,
+    "birthSec": 1792218351,
+    "birthUsec": 733634,
+    "birthKey": "15971:1792218351:733634",
+    "executable": "/System/Volumes/Preboot/Cryptexes/OS/System/Library/Frameworks/WebKit.framework/Versions/A/XPCServices/com.apple.WebKit.WebContent.xpc/Contents/MacOS/com.apple.WebKit.WebContent"
+  },
+  "after": {
+    "pid": 15971,
+    "ppid": 1,
+    "status": 2,
+    "flags": 2906669104,
+    "birthSec": 1792218351,
+    "birthUsec": 733634,
+    "birthKey": "15971:1792218351:733634",
+    "executable": "/System/Volumes/Preboot/Cryptexes/OS/System/Library/Frameworks/WebKit.framework/Versions/A/XPCServices/com.apple.WebKit.WebContent.xpc/Contents/MacOS/com.apple.WebKit.WebContent"
+  },
+  "command": [
+    "/usr/bin/heap",
+    "--addresses=[16k]",
+    "--noContent",
+    "--quiet",
+    "15971"
+  ],
+  "filteredExitCode": 0,
+  "filteredStdout": "calibration-address-filtered 0 528 997\n",
+  "filteredStderr": "",
+  "sourceSha256": "68ddf8a966aa84b796a80fe2cae7b8dd1a277a3773f8ab04094bda15305b981c",
+  "scope": "Explicit supplementary fresh serial enumeration then current-live history; calibrates stale-address/filter-size coverage. Not original60s point or no-probe curve."
+}

@@ -1,0 +1,32 @@
+{
+  "status": "design only; not executed or accepted",
+  "question": "After equal prewarming, does repeated three-slot enable/disable leave an allocation/residency difference from a time-matched plugin-free wave control?",
+  "reason": "Current live16KiB stacks predominantly enter JSC LocalAllocator, but full logging reverses the earlier block-count trend and does not identify a JS retaining chain. Preserve product; remove stack-log perturbation in the next comparison.",
+  "productSource": "04721827c8bcba4312af8fe685666bc3307ba1a5",
+  "qaImplementation": "Future explicit two-arm QA adaptation required; existing fixed-wave QA forbids plugins. Do not claim this design already ran.",
+  "arms": [
+    "wave-no-plugin, time-matched no-op windows",
+    "same wave with same frozen minimal2.0.0 skin/effect/lyrics, independent slot enable then disable"
+  ],
+  "prewarmMs": 300000,
+  "cycles": 2,
+  "activeMsEach": 60000,
+  "recoveryMsEach": 120000,
+  "perArmMs": 660000,
+  "load": "Existing owned1h WAV and two-song queue/loop-all, volume0.08, quality,1280x820,DPR2; same media-time/lyric phase across fresh isolated arms; original main background never changes",
+  "fixtures": "Materialized frozen23-file fixture inventory d1af9bb6c07f2cc0c54a32c28fc41b3105b4300309692e89b133b1da86d0e340; packages/2.0.0 only, no unique-image expansion in this comparison",
+  "stackLogging": false,
+  "inspectorOrForcedGc": false,
+  "cacheReliefOrPressure": false,
+  "measurements": "Exact birth/LS-bound host,page,GPU RSS; checkpoints of media/canvas/slot/session/resource invariants. Identically timed read-only heap+vmmap at warm baseline and each recovery10/60/120s. Record all probe windows; not no-probe performance.",
+  "comparison": "At matched media times and identical per-arm disabled recovery state compare delta from own warm baseline, then between-arm differences: malloc actual16KiB bucket/allocated vs allocator resident, cache payload/retired objects. Two cycles do not establish global upper bound.",
+  "decision": "Target product only if repeated retained-object/owner evidence points there. Similar allocation/residency behavior in both arms supports shared engine component; RSS difference alone stays unresolved. Any followup live-heap or stack launch separately bound.",
+  "thresholdsChanged": false,
+  "host32MiBAnd4MiBPerRound": "Only existing four-round Rust/UI gate; not a new page/GPU threshold",
+  "nextAfterThis": "Independent more-unique-resource cycles and matched recovery payload/eviction; keyboard/accessibility and Windows candidates separate",
+  "windows": "pending",
+  "p5Started": false,
+  "onlineStore": false,
+  "automaticUpdates": false,
+  "seedBeforeTiming": "Arm B installs/authorizes/configures frozen2.0.0 with all three slots disabled before media/prewarm timing; package metadata/config remains fixed. Arm A no packages. Compare delta from each arm own disabled warm baseline, then between-arm deltas; do not label fixed installation metadata as leak."
+}

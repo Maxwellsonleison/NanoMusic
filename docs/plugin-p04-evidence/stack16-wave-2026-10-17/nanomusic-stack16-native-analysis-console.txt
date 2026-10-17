@@ -1,0 +1,71 @@
+{
+  "rss": {
+    "host": {
+      "pid": 15938,
+      "birthKey": "15938:1792218351:21246",
+      "samples": 2856,
+      "firstAt": 1792218354646,
+      "lastAt": 1792218654625,
+      "firstMiB": 231.15625,
+      "lastMiB": 227.75,
+      "peakMiB": 231.296875,
+      "growthMiB": -3.40625
+    },
+    "renderer": {
+      "pid": 15971,
+      "birthKey": "15971:1792218351:733634",
+      "samples": 2856,
+      "firstAt": 1792218354646,
+      "lastAt": 1792218654625,
+      "firstMiB": 284.578125,
+      "lastMiB": 330.4375,
+      "peakMiB": 330.515625,
+      "growthMiB": 45.859375
+    },
+    "gpu": {
+      "pid": 15969,
+      "birthKey": "15969:1792218351:722301",
+      "samples": 2856,
+      "firstAt": 1792218354646,
+      "lastAt": 1792218654625,
+      "firstMiB": 134.953125,
+      "lastMiB": 126.046875,
+      "peakMiB": 136.3125,
+      "growthMiB": -8.90625
+    }
+  },
+  "native": [
+    {
+      "label": "anchor60",
+      "mallocMiB": 41.0177001953125,
+      "allocator": {
+        "residentBytes": 82732646.4,
+        "dirtyBytes": 46032486.4,
+        "allocationCount": 150970,
+        "allocatedBytes": 37329305.6,
+        "fragmentBytes": 8635392,
+        "precision": "rounded vmmap display, diagnostic only"
+      },
+      "leaks": {
+        "blocks": 4,
+        "bytes": 1664
+      }
+    },
+    {
+      "label": "endpoint300",
+      "mallocMiB": 39.201385498046875,
+      "allocator": {
+        "residentBytes": 92169830.4,
+        "dirtyBytes": 45508198.4,
+        "allocationCount": 151356,
+        "allocatedBytes": 35337011.2,
+        "fragmentBytes": 10083328,
+        "precision": "rounded vmmap display, diagnostic only"
+      },
+      "leaks": {
+        "blocks": 4,
+        "bytes": 1664
+      }
+    }
+  ]
+}

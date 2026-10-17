@@ -1,0 +1,27 @@
+import pathlib,shutil,json,gzip,hashlib,time
+repo=pathlib.Path('/Users/cevil/develop/NanoMusic');root=pathlib.Path('/tmp/nanomusic-stack16-wave-20261017-run1');out=repo/'docs/plugin-p04-evidence/stack16-wave-2026-10-17';local=repo/'.p4-stack16-evidence.local/20261017-run1';m=json.loads((root/'run/runtime-manifest.json').read_text())
+shutil.copytree(root/'run',local/'run');shutil.copytree(root/'births',local/'births');shutil.copytree(pathlib.Path(m['app']),local/'candidate.app',symlinks=True);shutil.copytree(pathlib.Path(m['frontend']),local/'frontend');assert hashlib.sha256((local/'candidate.app/Contents/MacOS/nanomusic').read_bytes()).hexdigest()==m['binarySha256'];compressed=[];transformed=[]
+def save(p,target,compress=False):
+ target.parent.mkdir(parents=True,exist_ok=True);raw=p.read_bytes()
+ if compress:
+  gz=gzip.compress(raw,mtime=0);assert gzip.decompress(gz)==raw;target=target.with_suffix(target.suffix+'.gz');target.write_bytes(gz);compressed.append({'path':str(target.relative_to(out)),'uncompressedBytes':len(raw),'uncompressedSha256':hashlib.sha256(raw).hexdigest(),'gzipSha256':hashlib.sha256(gz).hexdigest()})
+ else:target.write_bytes(raw)
+for p in(root/'run').rglob('*'):
+ if p.is_file():save(p,out/'run'/p.relative_to(root/'run'))
+save(root/'births/process-births.json',out/'process-births.json',True)
+for p in root.iterdir():
+ if p.is_file():save(p,out/p.name,p.name in['stack-analysis.json','stack-analysis-final.json'])
+for p in pathlib.Path('/tmp').glob('nanomusic-stack16-*.txt'):
+ if p.is_file():save(p,out/p.name)
+for p in ['scripts/extensions/theme-stack16-observe.py','scripts/extensions/theme-stack16-filtered.py','scripts/extensions/theme-stack16-preserve-logs.py','scripts/extensions/stack16-analysis.py','scripts/extensions/stack16-native-analysis.mjs']:
+ save(repo/p,out/'analysis-sources'/(pathlib.Path(p).name+'.txt'))
+save(pathlib.Path('/tmp/nanomusic-stack16-fresh-pair.py'),out/'fresh-pair-source.py.txt');save(pathlib.Path(__file__),out/'archive-source.py.txt')
+(out/'compressed-raw-verification.json').write_text(json.dumps({'files':compressed,'roundTripVerified':True},indent=2))
+files=[]
+for p in sorted(local.rglob('*')):
+ if p.is_file():
+  h=hashlib.sha256()
+  with p.open('rb')as f:
+   for chunk in iter(lambda:f.read(1048576),b''):h.update(chunk)
+  files.append({'path':str(p.relative_to(local)),'bytes':p.stat().st_size,'sha256':h.hexdigest()})
+(out/'local-raw-inventory.json').write_text(json.dumps({'at':int(time.time()*1000),'localRoot':str(local),'originalRoot':str(root),'scope':'Final stable OS stack logs, raw capture addresses, complete App/frontend and raw run. Existing *.local ignore. Not Git/off-device backup.','files':files},indent=2));print(json.dumps({'files':len(files),'bytes':sum(x['bytes']for x in files),'compressed':len(compressed)}))

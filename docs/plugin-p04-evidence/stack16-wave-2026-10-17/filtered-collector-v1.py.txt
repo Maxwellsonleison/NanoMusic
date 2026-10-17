@@ -1,0 +1,12 @@
+"""Supplement: live stack groups filtered to a previously enumerated actual heap block set."""
+import pathlib,json,re,subprocess,time,hashlib,importlib.util,sys
+repo=pathlib.Path(__file__).resolve().parents[2];root=pathlib.Path(sys.argv[1]);point=sys.argv[2];run=root/'run';raw=repo/'.p4-stack16-evidence.local/20261017-run1/raw-captures';binding=json.loads((run/'stack-candidate-binding.json').read_text());pid=binding['rendererPid'];page=next(x for x in binding['ownedIdentities']if x['pid']==pid);spec=importlib.util.spec_from_file_location('births',repo/'scripts/extensions/theme-process-births.py');api=importlib.util.module_from_spec(spec);spec.loader.exec_module(api)
+def verify():
+ x=api.process_identity(pid)
+ if not x or x['birthKey']!=page['birthKey']:raise RuntimeError('page absent or reused')
+ return x
+source=raw/(point+'-addresses16k-stdout.txt');text=source.read_text();addresses=re.findall(r'^(0x[0-9a-f]+): .*? \(16384 bytes\)',text,re.M|re.I)
+if len(addresses)<1 or len(set(addresses))!=len(addresses):raise RuntimeError('No unique actual16KiB address set')
+label=point+'-address-filtered';target=run/(label+'.txt')
+if target.exists():raise FileExistsError(target)
+before=verify();at=round(time.time()*1000);args=['/usr/bin/malloc_history',str(pid),'-allBySize','-fullStacks',*addresses];p=subprocess.run(args,cwd=repo,capture_output=True,text=True,timeout=45);after=verify();ended=round(time.time()*1000);(raw/(label+'-stdout.txt')).write_text(p.stdout);(raw/(label+'-stderr.txt')).write_text(p.stderr);target.write_text(re.sub(r'0x[0-9a-f]+','[address]',p.stdout,flags=re.I));(run/(label+'-stderr.txt')).write_text(re.sub(r'0x[0-9a-f]+','[address]',p.stderr,flags=re.I));(run/(label+'-metadata.json')).write_text(json.dumps({'at':at,'endedAt':ended,'command':['/usr/bin/malloc_history',str(pid),'-allBySize','-fullStacks',str(len(addresses))+' addresses from source SHA'],'inputFile':str(source),'inputSha256':hashlib.sha256(source.read_bytes()).hexdigest(),'requestedAddressCount':len(addresses),'exitCode':p.returncode,'before':before,'after':after,'sourceSha256':hashlib.sha256(pathlib.Path(__file__).read_bytes()).hexdigest(),'scope':'Supplementary current-live query of earlier enumerated heap blocks; enumeration/query serial, sizes may refer to logged requests or contained blocks. Not simultaneous or cross-time object identity. No content.'},indent=2));print(label,p.returncode,len(addresses),ended-at)

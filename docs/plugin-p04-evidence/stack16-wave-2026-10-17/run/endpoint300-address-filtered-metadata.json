@@ -1,0 +1,37 @@
+{
+  "at": 1792218687671,
+  "endedAt": 1792218688970,
+  "command": [
+    "/usr/bin/malloc_history",
+    "15971",
+    "-allBySize",
+    "-fullStacks",
+    "503 addresses from source SHA"
+  ],
+  "inputFile": "/Users/cevil/develop/NanoMusic/.p4-stack16-evidence.local/20261017-run1/raw-captures/endpoint300-addresses16k-stdout.txt",
+  "inputSha256": "e848035cf14b44f7dfad21dd56596a585fa6af318c3f6486689485346e466470",
+  "requestedAddressCount": 503,
+  "exitCode": 0,
+  "before": {
+    "pid": 15971,
+    "ppid": 1,
+    "status": 2,
+    "flags": 2906669104,
+    "birthSec": 1792218351,
+    "birthUsec": 733634,
+    "birthKey": "15971:1792218351:733634",
+    "executable": "/System/Volumes/Preboot/Cryptexes/OS/System/Library/Frameworks/WebKit.framework/Versions/A/XPCServices/com.apple.WebKit.WebContent.xpc/Contents/MacOS/com.apple.WebKit.WebContent"
+  },
+  "after": {
+    "pid": 15971,
+    "ppid": 1,
+    "status": 2,
+    "flags": 2906669104,
+    "birthSec": 1792218351,
+    "birthUsec": 733634,
+    "birthKey": "15971:1792218351:733634",
+    "executable": "/System/Volumes/Preboot/Cryptexes/OS/System/Library/Frameworks/WebKit.framework/Versions/A/XPCServices/com.apple.WebKit.WebContent.xpc/Contents/MacOS/com.apple.WebKit.WebContent"
+  },
+  "sourceSha256": "f7a915045e4816efdf535b87dcc3656c2e5098ba3903727b6d8408b5c01762bd",
+  "scope": "Supplementary current-live query of earlier enumerated heap blocks; enumeration/query serial, sizes may refer to logged requests or contained blocks. Not simultaneous or cross-time object identity. No content."
+}

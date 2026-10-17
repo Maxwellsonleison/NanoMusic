@@ -1,0 +1,1 @@
+First inline documentation edit failed before executing with Python stdin Non-UTF-8 SyntaxError. Retried using ASCII Unicode escapes; design metadata and README updated. No build, candidate or experimental result affected.

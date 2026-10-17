@@ -1,0 +1,7 @@
+{
+  "draftIssue": "Early interactive count regex matched only 'N calls' and omitted singular '1 call' groups; preliminary191/631 and143/528 were incomplete counts, not product retirement evidence.",
+  "correction": "Final parser accepts calls?, requires sequential frames, reconciles actual heap distribution and retains original stack-group ordinals. Corrected counts629/631 for stale anchor set and528/528 for fresh calibration.",
+  "extraQueries": "Address-filtered anchor at124.573s, calibration enumeration229.874s, original endpoint-filtered333.066s and fresh endpoint enumeration334.399s are supplementary. They are not backfilled as60s or300s simultaneous samples.",
+  "newTests": "Six parser cases cover singular/plural, unavailable output, truncated frames, size reconciliation, reused-address last ALLOC/FREE, and allocator-module override.",
+  "scope": "Offline analysis/tool correction only; no product change, QA threshold change or overwritten run. Complete original groups/raw queries retained."
+}

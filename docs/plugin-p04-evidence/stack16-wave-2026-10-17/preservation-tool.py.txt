@@ -1,0 +1,19 @@
+import pathlib,json,hashlib,time
+repo=pathlib.Path('/Users/cevil/develop/NanoMusic');base=repo/'docs/plugin-p04-evidence';out=base/'stack16-wave-2026-10-17'
+def sha(p):
+ h=hashlib.sha256()
+ with p.open('rb')as f:
+  for chunk in iter(lambda:f.read(1048576),b''):h.update(chunk)
+ return h.hexdigest()
+def verify(root,rows):
+ for row in rows:
+  p=root/row['path'];assert p.is_file()and p.stat().st_size==row['bytes']and sha(p)==row['sha256'],p
+ return {'root':str(root),'filesVerified':len(rows),'bytes':sum(x['bytes']for x in rows),'allHashesMatch':True}
+old=json.loads((base/'short-ownership-wave-2026-10-17/preservation-verification.json').read_text());records=[]
+for item in old['historicalEvidence']:
+ root=pathlib.Path(item['root']);inv=root/item['inventoryFile'];assert sha(inv)==item['inventorySha256'];records.append(verify(root,json.loads(inv.read_text())['files'])|{'inventorySha256':sha(inv)})
+root=base/'short-ownership-wave-2026-10-17';records.append(verify(root,json.loads((root/'inventory.json').read_text())['files'])|{'inventorySha256':sha(root/'inventory.json')})
+raw=[]
+for name in ['ordinary-matrix-2026-10-17','handle-fixed-mixed30-2026-10-17','short-ownership-wave-2026-10-17','stack16-wave-2026-10-17']:
+ p=base/name/'local-raw-inventory.json';d=json.loads(p.read_text());raw.append(verify(pathlib.Path(d['localRoot']),d['files'])|{'gitBackup':False,'offDeviceBackup':'not established'})
+(out/'preservation-verification.json').write_text(json.dumps({'at':int(time.time()*1000),'historical':records,'rawCaches':raw},indent=2));print(json.dumps({'historicalFiles':sum(x['filesVerified']for x in records),'raw':raw}))

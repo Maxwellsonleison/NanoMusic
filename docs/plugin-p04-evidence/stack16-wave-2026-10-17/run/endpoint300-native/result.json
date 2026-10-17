@@ -1,0 +1,133 @@
+{
+  "startedAt": 1792218660378,
+  "hostPid": 15938,
+  "plan": {
+    "histories": true,
+    "requestedRendererPid": 15971,
+    "commands": [
+      "leaks --noContent --fullStacks --quiet",
+      "heap -s",
+      "vmmap -summary"
+    ],
+    "commandTimeoutMs": 25000,
+    "scope": "native malloc only; not JS live heap/cache payload/performance gates",
+    "mutation": "none; stack logging must already be enabled in a separate diagnostic launch",
+    "pauseWarning": "Queries can suspend/touch memory; do not overlap timed gates",
+    "thresholdsChanged": false
+  },
+  "coalitionRendererCandidates": [
+    {
+      "pid": 15971,
+      "coalitionId": 771,
+      "identifier": "com.apple.WebKit.WebContent"
+    }
+  ],
+  "attributionBefore": {
+    "at": 1792218660424,
+    "host": {
+      "pid": 15938,
+      "coalitionId": 771,
+      "identifier": "com.nanomusic.p4control.waver1792218311368"
+    },
+    "renderer": {
+      "pid": 15971,
+      "coalitionId": 771,
+      "identifier": "com.apple.WebKit.WebContent"
+    }
+  },
+  "commands": [
+    {
+      "name": "native-leaks",
+      "command": "/usr/bin/leaks",
+      "at": 1792218660424,
+      "durationMs": 3073,
+      "exitCode": 1
+    },
+    {
+      "name": "allocation-0",
+      "command": "/usr/bin/malloc_history",
+      "at": 1792218663497,
+      "durationMs": 869,
+      "exitCode": 0
+    },
+    {
+      "name": "allocation-1",
+      "command": "/usr/bin/malloc_history",
+      "at": 1792218664366,
+      "durationMs": 865,
+      "exitCode": 0
+    },
+    {
+      "name": "allocation-2",
+      "command": "/usr/bin/malloc_history",
+      "at": 1792218665231,
+      "durationMs": 869,
+      "exitCode": 0
+    },
+    {
+      "name": "allocation-3",
+      "command": "/usr/bin/malloc_history",
+      "at": 1792218666100,
+      "durationMs": 884,
+      "exitCode": 0
+    },
+    {
+      "name": "heap",
+      "command": "/usr/bin/heap",
+      "at": 1792218666984,
+      "durationMs": 2640,
+      "exitCode": 0
+    },
+    {
+      "name": "vmmap",
+      "command": "/usr/bin/vmmap",
+      "at": 1792218669624,
+      "durationMs": 661,
+      "exitCode": 0
+    }
+  ],
+  "nativeLeaks": {
+    "blocks": 4,
+    "bytes": 1664
+  },
+  "histories": {
+    "status": "captured; inspect stacks",
+    "allocations": [
+      {
+        "index": 0,
+        "type": "NSMutableDictionary",
+        "bytes": 32
+      },
+      {
+        "index": 1,
+        "type": "NSMutableDictionary (Storage)",
+        "bytes": 1280
+      },
+      {
+        "index": 2,
+        "type": "CFString",
+        "bytes": 224
+      },
+      {
+        "index": 3,
+        "type": "CFString",
+        "bytes": 128
+      }
+    ]
+  },
+  "attributionAfter": {
+    "at": 1792218670293,
+    "host": {
+      "pid": 15938,
+      "coalitionId": 771,
+      "identifier": "com.nanomusic.p4control.waver1792218311368"
+    },
+    "renderer": {
+      "pid": 15971,
+      "coalitionId": 771,
+      "identifier": "com.apple.WebKit.WebContent"
+    }
+  },
+  "status": "observed, diagnostic only",
+  "endedAt": 1792218670293
+}

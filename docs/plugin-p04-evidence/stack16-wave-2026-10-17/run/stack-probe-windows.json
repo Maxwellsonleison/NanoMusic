@@ -1,0 +1,314 @@
+[
+  {
+    "label": "capability16k",
+    "command": [
+      "/usr/bin/malloc_history",
+      "15971",
+      "-callTree",
+      "-noContent",
+      "-ignoreThreads",
+      "[16k]"
+    ],
+    "at": 1792218369652,
+    "endedAt": 1792218371228,
+    "exitCode": 0,
+    "before": {
+      "pid": 15971,
+      "ppid": 1,
+      "status": 2,
+      "flags": 2906669104,
+      "birthSec": 1792218351,
+      "birthUsec": 733634,
+      "birthKey": "15971:1792218351:733634",
+      "executable": "/System/Volumes/Preboot/Cryptexes/OS/System/Library/Frameworks/WebKit.framework/Versions/A/XPCServices/com.apple.WebKit.WebContent.xpc/Contents/MacOS/com.apple.WebKit.WebContent"
+    },
+    "after": {
+      "pid": 15971,
+      "ppid": 1,
+      "status": 2,
+      "flags": 2906669104,
+      "birthSec": 1792218351,
+      "birthUsec": 733634,
+      "birthKey": "15971:1792218351:733634",
+      "executable": "/System/Volumes/Preboot/Cryptexes/OS/System/Library/Frameworks/WebKit.framework/Versions/A/XPCServices/com.apple.WebKit.WebContent.xpc/Contents/MacOS/com.apple.WebKit.WebContent"
+    },
+    "phaseBefore": {
+      "name": "control-baseline",
+      "at": 1792218354605
+    },
+    "phaseAfter": {
+      "name": "control-baseline",
+      "at": 1792218354605
+    },
+    "rawStdoutSha256": "c12333855e1190ed54741733f80a757d81d90a86db6b9fd86a67ede3972ea760",
+    "scope": "Read-only query may pause/touch stack-logged process; serial, not atomic. No object content."
+  },
+  {
+    "label": "anchor60-calltree16k",
+    "command": [
+      "/usr/bin/malloc_history",
+      "15971",
+      "-callTree",
+      "-noContent",
+      "-ignoreThreads",
+      "[16k]"
+    ],
+    "at": 1792218414647,
+    "endedAt": 1792218416432,
+    "exitCode": 0,
+    "before": {
+      "pid": 15971,
+      "ppid": 1,
+      "status": 2,
+      "flags": 2906669104,
+      "birthSec": 1792218351,
+      "birthUsec": 733634,
+      "birthKey": "15971:1792218351:733634",
+      "executable": "/System/Volumes/Preboot/Cryptexes/OS/System/Library/Frameworks/WebKit.framework/Versions/A/XPCServices/com.apple.WebKit.WebContent.xpc/Contents/MacOS/com.apple.WebKit.WebContent"
+    },
+    "after": {
+      "pid": 15971,
+      "ppid": 1,
+      "status": 2,
+      "flags": 2906669104,
+      "birthSec": 1792218351,
+      "birthUsec": 733634,
+      "birthKey": "15971:1792218351:733634",
+      "executable": "/System/Volumes/Preboot/Cryptexes/OS/System/Library/Frameworks/WebKit.framework/Versions/A/XPCServices/com.apple.WebKit.WebContent.xpc/Contents/MacOS/com.apple.WebKit.WebContent"
+    },
+    "phaseBefore": {
+      "name": "control-baseline",
+      "at": 1792218354605
+    },
+    "phaseAfter": {
+      "name": "control-baseline",
+      "at": 1792218354605
+    },
+    "rawStdoutSha256": "aaa47612bd5f4b084c2e590879a94d55c0ed70052f4e4cde56fd88b052c7185e",
+    "scope": "Read-only query may pause/touch stack-logged process; serial, not atomic. No object content."
+  },
+  {
+    "label": "anchor60-addresses16k",
+    "command": [
+      "/usr/bin/heap",
+      "--addresses=[16k]",
+      "--noContent",
+      "--quiet",
+      "15971"
+    ],
+    "at": 1792218416436,
+    "endedAt": 1792218418085,
+    "exitCode": 0,
+    "before": {
+      "pid": 15971,
+      "ppid": 1,
+      "status": 2,
+      "flags": 2906669104,
+      "birthSec": 1792218351,
+      "birthUsec": 733634,
+      "birthKey": "15971:1792218351:733634",
+      "executable": "/System/Volumes/Preboot/Cryptexes/OS/System/Library/Frameworks/WebKit.framework/Versions/A/XPCServices/com.apple.WebKit.WebContent.xpc/Contents/MacOS/com.apple.WebKit.WebContent"
+    },
+    "after": {
+      "pid": 15971,
+      "ppid": 1,
+      "status": 2,
+      "flags": 2906669104,
+      "birthSec": 1792218351,
+      "birthUsec": 733634,
+      "birthKey": "15971:1792218351:733634",
+      "executable": "/System/Volumes/Preboot/Cryptexes/OS/System/Library/Frameworks/WebKit.framework/Versions/A/XPCServices/com.apple.WebKit.WebContent.xpc/Contents/MacOS/com.apple.WebKit.WebContent"
+    },
+    "phaseBefore": {
+      "name": "control-baseline",
+      "at": 1792218354605
+    },
+    "phaseAfter": {
+      "name": "control-baseline",
+      "at": 1792218354605
+    },
+    "rawStdoutSha256": "9acc3c8b5cec05888f502f18ff90c35b654f643a8fd98667cbdca95a9edf8aa5",
+    "scope": "Read-only query may pause/touch stack-logged process; serial, not atomic. No object content."
+  },
+  {
+    "label": "anchor60-native",
+    "command": [
+      "node",
+      "scripts/extensions/theme-packaged-native-observe.mjs",
+      "--host-pid",
+      "15938",
+      "--renderer-pid",
+      "15971",
+      "--histories",
+      "--output",
+      "/tmp/nanomusic-stack16-wave-20261017-run1/run/anchor60-native"
+    ],
+    "at": 1792218418087,
+    "endedAt": 1792218423298,
+    "exitCode": 0,
+    "before": {
+      "pid": 15971,
+      "ppid": 1,
+      "status": 2,
+      "flags": 2906669104,
+      "birthSec": 1792218351,
+      "birthUsec": 733634,
+      "birthKey": "15971:1792218351:733634",
+      "executable": "/System/Volumes/Preboot/Cryptexes/OS/System/Library/Frameworks/WebKit.framework/Versions/A/XPCServices/com.apple.WebKit.WebContent.xpc/Contents/MacOS/com.apple.WebKit.WebContent"
+    },
+    "after": {
+      "pid": 15971,
+      "ppid": 1,
+      "status": 2,
+      "flags": 2906669104,
+      "birthSec": 1792218351,
+      "birthUsec": 733634,
+      "birthKey": "15971:1792218351:733634",
+      "executable": "/System/Volumes/Preboot/Cryptexes/OS/System/Library/Frameworks/WebKit.framework/Versions/A/XPCServices/com.apple.WebKit.WebContent.xpc/Contents/MacOS/com.apple.WebKit.WebContent"
+    },
+    "phaseBefore": {
+      "name": "control-baseline",
+      "at": 1792218354605
+    },
+    "phaseAfter": {
+      "name": "control-baseline",
+      "at": 1792218354605
+    },
+    "rawStdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "scope": "Read-only query may pause/touch stack-logged process; serial, not atomic. No object content."
+  },
+  {
+    "label": "endpoint300-calltree16k",
+    "command": [
+      "/usr/bin/malloc_history",
+      "15971",
+      "-callTree",
+      "-noContent",
+      "-ignoreThreads",
+      "[16k]"
+    ],
+    "at": 1792218654634,
+    "endedAt": 1792218657748,
+    "exitCode": 0,
+    "before": {
+      "pid": 15971,
+      "ppid": 1,
+      "status": 2,
+      "flags": 2906669104,
+      "birthSec": 1792218351,
+      "birthUsec": 733634,
+      "birthKey": "15971:1792218351:733634",
+      "executable": "/System/Volumes/Preboot/Cryptexes/OS/System/Library/Frameworks/WebKit.framework/Versions/A/XPCServices/com.apple.WebKit.WebContent.xpc/Contents/MacOS/com.apple.WebKit.WebContent"
+    },
+    "after": {
+      "pid": 15971,
+      "ppid": 1,
+      "status": 2,
+      "flags": 2906669104,
+      "birthSec": 1792218351,
+      "birthUsec": 733634,
+      "birthKey": "15971:1792218351:733634",
+      "executable": "/System/Volumes/Preboot/Cryptexes/OS/System/Library/Frameworks/WebKit.framework/Versions/A/XPCServices/com.apple.WebKit.WebContent.xpc/Contents/MacOS/com.apple.WebKit.WebContent"
+    },
+    "phaseBefore": {
+      "name": "control-final-recovery",
+      "at": 1792218474618
+    },
+    "phaseAfter": {
+      "name": "control-diagnostic-hold",
+      "at": 1792218654639
+    },
+    "rawStdoutSha256": "3a863597c5b4a5a9d272c66f51234da6c982419007fa7efc1a205aa53224e807",
+    "scope": "Read-only query may pause/touch stack-logged process; serial, not atomic. No object content."
+  },
+  {
+    "label": "endpoint300-addresses16k",
+    "command": [
+      "/usr/bin/heap",
+      "--addresses=[16k]",
+      "--noContent",
+      "--quiet",
+      "15971"
+    ],
+    "at": 1792218657751,
+    "endedAt": 1792218660354,
+    "exitCode": 0,
+    "before": {
+      "pid": 15971,
+      "ppid": 1,
+      "status": 2,
+      "flags": 2906669104,
+      "birthSec": 1792218351,
+      "birthUsec": 733634,
+      "birthKey": "15971:1792218351:733634",
+      "executable": "/System/Volumes/Preboot/Cryptexes/OS/System/Library/Frameworks/WebKit.framework/Versions/A/XPCServices/com.apple.WebKit.WebContent.xpc/Contents/MacOS/com.apple.WebKit.WebContent"
+    },
+    "after": {
+      "pid": 15971,
+      "ppid": 1,
+      "status": 2,
+      "flags": 2906669104,
+      "birthSec": 1792218351,
+      "birthUsec": 733634,
+      "birthKey": "15971:1792218351:733634",
+      "executable": "/System/Volumes/Preboot/Cryptexes/OS/System/Library/Frameworks/WebKit.framework/Versions/A/XPCServices/com.apple.WebKit.WebContent.xpc/Contents/MacOS/com.apple.WebKit.WebContent"
+    },
+    "phaseBefore": {
+      "name": "control-diagnostic-hold",
+      "at": 1792218654639
+    },
+    "phaseAfter": {
+      "name": "control-diagnostic-hold",
+      "at": 1792218654639
+    },
+    "rawStdoutSha256": "e848035cf14b44f7dfad21dd56596a585fa6af318c3f6486689485346e466470",
+    "scope": "Read-only query may pause/touch stack-logged process; serial, not atomic. No object content."
+  },
+  {
+    "label": "endpoint300-native",
+    "command": [
+      "node",
+      "scripts/extensions/theme-packaged-native-observe.mjs",
+      "--host-pid",
+      "15938",
+      "--renderer-pid",
+      "15971",
+      "--histories",
+      "--output",
+      "/tmp/nanomusic-stack16-wave-20261017-run1/run/endpoint300-native"
+    ],
+    "at": 1792218660356,
+    "endedAt": 1792218670296,
+    "exitCode": 0,
+    "before": {
+      "pid": 15971,
+      "ppid": 1,
+      "status": 2,
+      "flags": 2906669104,
+      "birthSec": 1792218351,
+      "birthUsec": 733634,
+      "birthKey": "15971:1792218351:733634",
+      "executable": "/System/Volumes/Preboot/Cryptexes/OS/System/Library/Frameworks/WebKit.framework/Versions/A/XPCServices/com.apple.WebKit.WebContent.xpc/Contents/MacOS/com.apple.WebKit.WebContent"
+    },
+    "after": {
+      "pid": 15971,
+      "ppid": 1,
+      "status": 2,
+      "flags": 2906669104,
+      "birthSec": 1792218351,
+      "birthUsec": 733634,
+      "birthKey": "15971:1792218351:733634",
+      "executable": "/System/Volumes/Preboot/Cryptexes/OS/System/Library/Frameworks/WebKit.framework/Versions/A/XPCServices/com.apple.WebKit.WebContent.xpc/Contents/MacOS/com.apple.WebKit.WebContent"
+    },
+    "phaseBefore": {
+      "name": "control-diagnostic-hold",
+      "at": 1792218654639
+    },
+    "phaseAfter": {
+      "name": "control-diagnostic-hold",
+      "at": 1792218654639
+    },
+    "rawStdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "scope": "Read-only query may pause/touch stack-logged process; serial, not atomic. No object content."
+  }
+]

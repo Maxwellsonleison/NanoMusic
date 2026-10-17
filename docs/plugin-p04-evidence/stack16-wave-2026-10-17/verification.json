@@ -1,0 +1,44 @@
+{
+  "at": 1792219358702,
+  "sourceChecks": [
+    {
+      "path": "src/App.tsx",
+      "builtCommitSha256": "87be032305a389d01ae0c89d56d48b8c66959b8390b683ddbb7cdce6930bac50",
+      "currentSha256": "87be032305a389d01ae0c89d56d48b8c66959b8390b683ddbb7cdce6930bac50",
+      "unchanged": true
+    },
+    {
+      "path": "src/dev/NativeBackgroundControl.ts",
+      "builtCommitSha256": "cd3a4ddeb4cee77d44ec17d0f250792892b4766243dc4ac8a97d0f83a4bfcd3c",
+      "currentSha256": "cd3a4ddeb4cee77d44ec17d0f250792892b4766243dc4ac8a97d0f83a4bfcd3c",
+      "unchanged": true
+    },
+    {
+      "path": "scripts/extensions/theme-native-background-control.mjs",
+      "builtCommitSha256": "94c83dfe3a887d3bf79ff8b48b926945b5fbc0dcfa041396746a53dd3ba654c6",
+      "currentSha256": "94c83dfe3a887d3bf79ff8b48b926945b5fbc0dcfa041396746a53dd3ba654c6",
+      "unchanged": true
+    },
+    {
+      "path": "scripts/extensions/theme-stack16-observe.py",
+      "builtCommitSha256": "6c1d3ff3920bfec414e26f2db566c6e8bd2ed797dd869da4312382618f2bb990",
+      "currentSha256": "6c1d3ff3920bfec414e26f2db566c6e8bd2ed797dd869da4312382618f2bb990",
+      "unchanged": true
+    }
+  ],
+  "productDiffFrom0472182": [],
+  "policySha256": "d459e8d2777bb6198ca4513682f6b6009c1bf00b490bc45b2574e2e1bf99c832",
+  "controlledFiveMinuteChecks": 22,
+  "boundProcessesExited": true,
+  "native4OriginsConfirmedWithinCurrentProcess": true,
+  "stackLogsPreservedStable": true,
+  "offlineReplay": "exact",
+  "newParserTests": 6,
+  "windows": "pending",
+  "p5Started": false,
+  "fixturesAfterRun": {
+    "filesVerified": 23,
+    "inventorySha256": "d1af9bb6c07f2cc0c54a32c28fc41b3105b4300309692e89b133b1da86d0e340",
+    "allBytesMatchFrozenInventory": true
+  }
+}

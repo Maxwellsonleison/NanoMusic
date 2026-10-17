@@ -1,0 +1,36 @@
+{
+  "at": 1792218722639,
+  "alive": [],
+  "opened": [
+    {
+      "pid": 15938,
+      "path": "/private/tmp/nanomusic-stack16-wave-20261017-run1/stack-logs/stack-logs.15938.105470000.qBvA4B.index",
+      "openedAt": 1792218652443,
+      "inode": 4082231,
+      "openedSize": 213682272
+    },
+    {
+      "pid": 15969,
+      "path": "/private/tmp/stack-logs.15969.100b90000.9xfi6T.index",
+      "openedAt": 1792218652474,
+      "inode": 4082288,
+      "openedSize": 854175296
+    },
+    {
+      "pid": 15971,
+      "path": "/private/tmp/stack-logs.15971.1009b8000.MiK0Ha.index",
+      "openedAt": 1792218652505,
+      "inode": 4082289,
+      "openedSize": 1157229824
+    },
+    {
+      "pid": 15974,
+      "path": "/private/tmp/stack-logs.15974.10228c000.Y5Om51.index",
+      "openedAt": 1792218652538,
+      "inode": 4082297,
+      "openedSize": 5668224
+    }
+  ],
+  "errors": [],
+  "scope": "Read-only FDs, no target pause. No log bytes read/copied until all exact birth-bound processes exit."
+}

@@ -1,0 +1,21 @@
+{
+  "version": 2,
+  "scope": "Short diagnostic controls, same candidate product and frozen quality/media; not a replacement long-run or performance acceptance protocol; per-check fixed viewport/visibility/quality/background assertions",
+  "arms": [
+    "wave"
+  ],
+  "cycles": 0,
+  "baselineMs": 120000,
+  "activeMs": 0,
+  "recoveryMs": 0,
+  "finalRecoveryMs": 180000,
+  "sampleEveryMs": 15000,
+  "diagnosticHoldMaximumMs": 900000,
+  "audioSeconds": 3600,
+  "automaticNativeObservations": false,
+  "ownership": "Separate process-birth observer: quiet baseline, isolated heap pulse150s and footprint pulse240s, no Inspector; distinguish each probe from quiet intervals",
+  "allocation": "Fresh isolated same-product process: native allocation at60s and after300s natural window, then separate detached-Inspector baseline and paired snapshots at restored original viewport",
+  "natural": "No Inspector, forced GC, cache relief or memory pressure; native queries individually timestamped, not no-probe performance",
+  "thresholds": "acceptance-policy.v1.json unchanged; no WebContent/GPU RSS gate",
+  "fixedWaveDiagnostic": true
+}

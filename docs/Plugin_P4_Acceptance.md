@@ -1,5 +1,7 @@
 # P4 兼容、故障、恢复与性能验收
 
+2026-10-17 最新[16KiB存活分配栈](plugin-p04-evidence/stack16-wave-2026-10-17/README.md)：完整发布QA固定wave300024ms／22点，系统栈能力及限定归组完成，产品未改。当前调用主要经JSC LocalAllocator；栈日志下631→503与旧无日志趋势相反，不能归因全部自然增长或宣布稳定。两次当前4／1664的八份最后ALLOC确认HIServices启动注册，仍保留非零发现，不追认全部旧无栈报告。原生大日志约2.60GB已稳定保全但不属Git备份。下一项两臂同态恢复对照仅设计未执行；原阈值／画质／播放不变，正式性能、缓存全局上界和Windows仍待验证，不推进P5／商店／自动更新。
+
 2026-10-17 追加[短时归属／固定wave分配对照](plugin-p04-evidence/short-ownership-wave-2026-10-17/README.md)：Q1／Q2完整发布QA各300010／300011ms、22点、正常退出，产品未改。heap／footprint短窗口未重现额外WebKit出生，责任根与coalition不足以归属；自然后Inspector新生已按LS名称和出生身份分开。固定wave页面RSS仍增，60→300秒16KiB桶+242块与主要净分配差相近，尚无栈归属；配对活堆只支持回收与驻留可分离，不能算自然GC或内存通过。新鲜wave明确prototype节点与旧805字节WebGL节点231条出边匹配，六原生context扫描0、4／1664不可达保留。旧未知进程、剩余RSS及全部既有平台／性能缺口不据此关闭；Windows待验证，原门槛、画质及播放行为不变，P5未启动。
 
 2026-10-17 最新[候选验收](Plugin_P4_Candidate_Validation_2026-10-17.md)：资源句柄修复后的完整发布QA候选0472182／binary56f1bff8…0211已独立完成1800040ms混合自然窗口及180007ms恢复，264组／12路径、12故障、100选择、四轮原宿主门槛及18原生观察通过。自然／恢复无Inspector、强制GC或缓存压力；恢复弱session0，原生context0、实际runtime／renderer／ThemeSession0，绑定进程退出。主页面RSS275.27→321.84→322.88MiB，剩余增长未全归因。额外同coalition WebKit PID被旧聚合误混入，固定PID与双侧阶段复核已分开；额外进程完整归属、全部GPU服务／精确显存仍待验证。首轮Scene前检RAF失败及独立诊断保留。旧证据、普通CPU／Metal观测不改范围；帧／回调、更多资源／语料、键盘／VoiceOver和Windows待验证，P4未关闭，P5／商店／自动更新未启动。详情见[本轮完整记录](plugin-p04-evidence/handle-fixed-mixed30-2026-10-17/README.md)。

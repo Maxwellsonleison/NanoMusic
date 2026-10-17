@@ -1,0 +1,9 @@
+BOUND 15938 15971 15969 1792218354605
+PROBE capability16k 0 1576
+PROBE anchor60-calltree16k 0 1785
+PROBE anchor60-addresses16k 0 1649
+PROBE anchor60-native 0 5211
+PROBE endpoint300-calltree16k 0 3114
+PROBE endpoint300-addresses16k 0 2603
+PROBE endpoint300-native 0 9940
+READY_FOR_UI 1792218670297

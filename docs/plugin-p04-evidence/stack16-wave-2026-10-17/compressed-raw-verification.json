@@ -1,0 +1,23 @@
+{
+  "files": [
+    {
+      "path": "process-births.json.gz",
+      "uncompressedBytes": 11365598,
+      "uncompressedSha256": "1dde502091add58eec4e7e5086707544b615f75c215d6c781ecbc57e0e40e7bf",
+      "gzipSha256": "c84a863e24b244eff2956807289f003caca0d6ad3cac91c6b5c128f0be7e7898"
+    },
+    {
+      "path": "stack-analysis.json.gz",
+      "uncompressedBytes": 15541878,
+      "uncompressedSha256": "764ad9cb5a5a504f7b339210eadadc6a35b91cbb0bd8c6e7b202816132eb58cb",
+      "gzipSha256": "3079967907d4aca1f3b49e74a8cd8c372cfbb16587bc05e368d4d9babf9ac4c1"
+    },
+    {
+      "path": "stack-analysis-final.json.gz",
+      "uncompressedBytes": 15586738,
+      "uncompressedSha256": "7143c48bfe9ef8cafb925d1b7158b23f12cbad287cbaad9b4d625d947781a48a",
+      "gzipSha256": "d91dc7dce9710b34da99aca11feffb042d262b3d7c7e16f1c5fd65d43849d895"
+    }
+  ],
+  "roundTripVerified": true
+}

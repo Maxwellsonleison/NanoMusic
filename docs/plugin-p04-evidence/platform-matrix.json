@@ -397,6 +397,45 @@
         "status": "待验证",
         "scope": "No Windows memory/ownership test"
       }
+    },
+    {
+      "item": "fixed-wave-live16KiB-stack-origin",
+      "architectureScope": "format2-coexistence",
+      "macos": {
+        "status": "限定归组完成；自然增长与JS持有仍未闭环",
+        "scope": "da970fb/d5b27c9c…bf6e,300024ms/22checks,fullMSL; actual631→503 vs prior no-log654→896. Filtered sources94–96%JSC; fresh528/528 and501/501. No product fix or natural/performance pass.",
+        "evidence": "stack16-wave-2026-10-17/README.md"
+      },
+      "windows": {
+        "status": "待验证",
+        "scope": "No Windows hardware stack/allocation run"
+      }
+    },
+    {
+      "item": "current-four-native-unreachable-allocation-origin",
+      "architectureScope": "format2-coexistence",
+      "macos": {
+        "status": "本轮来源已确认；非零发现保留",
+        "scope": "Two scans4/1664;8currentlastALLOC stacks pass WebContent initialization/HIServices RegisterApplication. Earlier reused-address localization events excluded. Current process scope; older no-stack scans not retrospectively assigned.",
+        "evidence": "stack16-wave-2026-10-17/README.md"
+      },
+      "windows": {
+        "status": "待验证",
+        "scope": "No Windows native-allocation source test"
+      }
+    },
+    {
+      "item": "time-matched-prewarm-repeated-recovery-control",
+      "architectureScope": "format2-coexistence",
+      "macos": {
+        "status": "已设计，待执行",
+        "scope": "Two11min arms with equal300s prewarm and2x60s activity/120s recovery; fixedwave-none vs samewave minimal frozen3slots; noMSL/Inspector. Future explicitQA adaptation required; not executed.",
+        "evidence": "stack16-wave-2026-10-17/next-control-design.json"
+      },
+      "windows": {
+        "status": "待验证",
+        "scope": "No Windows execution"
+      }
     }
   ],
   "historicalReplacementMatrix": {
