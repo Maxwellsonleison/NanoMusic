@@ -1,0 +1,11 @@
+{
+  "status": "B invalid: QA incorrectly expected3 sessions",
+  "productBehavior": "skin read declaratively by App; only effect/lyrics mount InstalledThemeHost =>2 sessions",
+  "candidateBuildSource": "3d80030",
+  "productChanged": false,
+  "nativeWarmQueryCompleted": true,
+  "noCompletePairedDifference": true,
+  "qaStateRestored": true,
+  "originalRoot": "/tmp/nanomusic-warm-recovery-20261017-run4",
+  "next": "short positive B with corrected2-session QA, then freshly bound full A/B; originalA retained"
+}

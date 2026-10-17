@@ -8,11 +8,11 @@ import path from 'node:path';
 import os from 'node:os';
 import { build } from 'vite';
 const exec = promisify(execFile), arg = n => process.argv[process.argv.indexOf(n)+1];
-const output=arg('--output'),fixtureRoot=arg('--fixtures');
+const output=arg('--output'),fixtureRoot=arg('--fixtures'),smoke=process.argv.includes('--smoke');
 assert(process.platform==='darwin'&&path.isAbsolute(output??'')&&path.isAbsolute(fixtureRoot??''));
 await mkdir(output);
 const sha=b=>createHash('sha256').update(b).digest('hex');
-const planPath='scripts/extensions/native-warm-recovery-plan.v1.json',plan=JSON.parse(await readFile(planPath,'utf8'));
+const planPath=smoke?'scripts/extensions/native-warm-recovery-smoke-plan.v1.json':'scripts/extensions/native-warm-recovery-plan.v1.json',plan=JSON.parse(await readFile(planPath,'utf8'));
 const policy=await readFile('scripts/extensions/acceptance-policy.v1.json');
 assert.equal(sha(policy),'d459e8d2777bb6198ca4513682f6b6009c1bf00b490bc45b2574e2e1bf99c832');
 const fixture=await readFile(path.join(fixtureRoot,'inventory.json'));
@@ -33,7 +33,7 @@ const versions={node:process.version,rust:(await exec('rustc',['--version'])).st
 for(const p of ['react','react-dom','three','vite','typescript','@tauri-apps/api','@tauri-apps/cli'])versions[p]=JSON.parse(await readFile('node_modules/'+p+'/package.json','utf8')).version;
 const pair={sourceCommit,productSource:'04721827c8bcba4312af8fe685666bc3307ba1a5',handleFix:'94096bc',sources,dependencies,versions,fixtureRoot,fixtureSha256:sha(fixture),policySha256:sha(policy),planSha256:sha(await readFile(planPath)),arms:[],productUnchanged:true,thresholdsChanged:false,windows:'pending',p5Started:false};
 await writeFile(path.join(output,'pair-manifest.json'),JSON.stringify(pair,null,2)+'\n');
-for(const arm of ['A','B']){
+for(const arm of smoke?['B']:['A','B']){
  const root=await mkdtemp(path.join(os.tmpdir(),'nanomusic-warm-recovery-')),frontend=path.join(root,'frontend');
  const identifier='com.nanomusic.p4warm.'+arm.toLowerCase()+'r'+Date.now(),productName='NanoMusic P4 Warm '+identifier.split('.').at(-1);
  await build({resolve:{alias:[{find:'@tauri-apps/api/core',replacement:path.resolve('src/dev/nativeWarmObservedCore.ts')}]},define:{__NATIVE_WARM_RECOVERY_CONFIG__:JSON.stringify({identifier,fixtureRoot,arm,plan})},build:{outDir:frontend,emptyOutDir:true,rollupOptions:{input:path.resolve('scripts/extensions/warm-recovery-native.html')}}});

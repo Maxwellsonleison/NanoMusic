@@ -83,7 +83,7 @@ function snapshot() {
   assert(media.id === baseline.id && media.source === baseline.source && media.volume === baseline.volume && media.time >= baseline.time, "Audio identity/source/volume/progress changed");
   assert(JSON.stringify(mediaEvents) === baseline.events, "Audio lifecycle changed");
   assert(manager.snapshot.state.packages.length === (config.arm === "B" ? 1 : 0), "Package count changed");
-  assert(manager.snapshot.runtime?.instances === (slotsActive ? 3 : 0) && manager.snapshot.runtime.staging === 0, "Native instance/staging lifetime");
+  assert(manager.snapshot.runtime?.instances === (slotsActive ? 2 : 0) && manager.snapshot.runtime.staging === 0, "Native instance/staging lifetime");
   assert(JSON.stringify(manager.selection) === baseline.selection, "Slot refs/config changed unexpectedly");
   for (const kind of ["skin", "effect", "lyrics"] as const) {
     const ref = manager.selection[kind];
@@ -110,7 +110,7 @@ function snapshot() {
   assert(hooks.length === (visualMode.startsWith("external:") ? 11 : 0), "Scene hook lifetime");
   if (phase.includes("recovery")) assert(visualSchedulerDiagnostics().subscribers === baseline.subscribers, "Wave scheduler did not return to baseline");
   const weak = weakSummary() as Array<Record<string, string | number | boolean | null>>;
-  assert(weak.filter(x => x.type === "session" && x.alive && !x.disposed).length === (slotsActive ? 3 : 0), "Active JS session lifetime");
+  assert(weak.filter(x => x.type === "session" && x.alive && !x.disposed).length === (slotsActive ? 2 : 0), "Active JS session lifetime");
   assert(weak.filter(x => x.type === "session" && x.alive && x.disposed).every(x => !x.pending && !x.assetBytes && !x.objectUrls), "Disposed session payload retained");
   const sample = { slotsActive, selection: structuredClone(manager.selection), repository: structuredClone(manager.snapshot.runtime), at: Date.now(), phase, phaseAt, visualMode, media: { ...media, source: "same-owned-audio" }, events: { ...mediaEvents }, weak, hooks, native: structuredClone(nativeCommandObservations), subscribers: visualSchedulerDiagnostics().subscribers, pluginPackages: manager.snapshot.state.packages.length, pluginInstances: manager.snapshot.runtime?.instances ?? -1, measureEntries, ...(config.plan.fixedWaveDiagnostic ? { viewport, renderPolicy } : {}) };
   report.samples.push(sample); return sample;
@@ -145,7 +145,7 @@ async function toggle(enabled: boolean) {
   if (config.arm === "B") await manager.select(selected(enabled));
   slotsActive = config.arm === "B" && enabled;
   baseline.selection = JSON.stringify(manager.selection);
-  await wait(() => manager.snapshot.runtime?.instances === (slotsActive ? 3 : 0) &&
+  await wait(() => manager.snapshot.runtime?.instances === (slotsActive ? 2 : 0) &&
     !!document.querySelector("[data-plugin-effect]") === slotsActive &&
     document.querySelectorAll("[data-plugin-lyrics]").length === (slotsActive ? 1 : 0), "slot transition");
   // Equal minimum transition allowance in A/B; actual completion is recorded.
