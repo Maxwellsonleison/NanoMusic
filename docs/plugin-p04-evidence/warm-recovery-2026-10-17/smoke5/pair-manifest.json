@@ -1,0 +1,104 @@
+{
+  "sourceCommit": "c93362e7f5ecae9bc3aa27685d4e181bb4ce5b97",
+  "productSource": "04721827c8bcba4312af8fe685666bc3307ba1a5",
+  "handleFix": "94096bc",
+  "sources": [
+    {
+      "path": "src/dev/NativeWarmRecoveryControl.ts",
+      "sha256": "6301843340c122e5622bc8569a38c6651293a32c24b40ab93dda873a85221b42"
+    },
+    {
+      "path": "src/dev/nativeWarmObservedCore.ts",
+      "sha256": "067ff5f3c12c69658c38b0fe92c9a85ef88fb1d6bf29607d34079dfcf0226fe7"
+    },
+    {
+      "path": "src/dev/nativeControlWitness.ts",
+      "sha256": "1330bbeaa74535e6620bcbc3ce5c250d7421a1dc2da39881f81fb9a9207abe62"
+    },
+    {
+      "path": "scripts/extensions/native-warm-recovery-smoke-plan.v1.json",
+      "sha256": "48a5da9f05ef52f8cd9504698153aba82daa65289888a406e9456c9cc30ec6cb"
+    },
+    {
+      "path": "scripts/extensions/warm-recovery-native.html",
+      "sha256": "37e751598dd69da6285fcb0b88d4be296c3bcf7cf3f4de55305171b5afb47f7d"
+    },
+    {
+      "path": "scripts/extensions/theme-warm-recovery-build.mjs",
+      "sha256": "478962a0634826414a9dc1d908f935025c20d761f633ff243d74fc0a95c9076d"
+    },
+    {
+      "path": "scripts/extensions/theme-warm-recovery-run.py",
+      "sha256": "3cbd52365ab728fb1779ee00a2377e2ee8eec4266f16692342214de3df99e6a6"
+    },
+    {
+      "path": "scripts/extensions/theme-process-births.py",
+      "sha256": "814f5c6bc6024d3609fb1593882af650600b679bb4ce94d65094585c03e20a2b"
+    }
+  ],
+  "dependencies": [
+    {
+      "path": "package.json",
+      "sha256": "2f61dfc2504ea12ffec7a77177969592ba6a2f1a0ed3eafedf40a52639aacd82"
+    },
+    {
+      "path": "bun.lock",
+      "sha256": "87de61b2f58f8de3fd3b7be585685038e5f7a5fa203e9d56c4cc9eabc7ddb75d"
+    },
+    {
+      "path": "src-tauri/Cargo.lock",
+      "sha256": "86fb111d37da9abafeb5fa18455292e295e85f0366a9ffdc0b177d5e020234c7"
+    },
+    {
+      "path": "src-tauri/Cargo.toml",
+      "sha256": "9e66d43e8d5e1b4b6f81dbc354e52e72556b869f928c6f241b0f9422bc08fedc"
+    },
+    {
+      "path": "src-tauri/tauri.conf.json",
+      "sha256": "c305e9554b37f582e0726e7ac6417933900ec1a384c3408a166e9b67db1a2928"
+    },
+    {
+      "path": "src-tauri/tauri.macos.conf.json",
+      "sha256": "956dd2cdcd66a5cf7fbe99e9a51577406d859ac4db0f2befdb6eb3c7bb76a484"
+    }
+  ],
+  "versions": {
+    "node": "v24.19.0",
+    "rust": "rustc 1.99.0 (b940084d7 2026-09-28)",
+    "cargo": "cargo 1.99.0 (5f94df478 2026-08-27)",
+    "os": "ProductName:\t\tmacOS\nProductVersion:\t\t27.0.1\nBuildVersion:\t\t26A434\n",
+    "react": "19.2.7",
+    "react-dom": "19.2.7",
+    "three": "0.185.1",
+    "vite": "8.1.5",
+    "typescript": "7.0.2",
+    "@tauri-apps/api": "2.11.1",
+    "@tauri-apps/cli": "2.11.4"
+  },
+  "fixtureRoot": "/tmp/nanomusic-p4-materialized-fixtures-20261017",
+  "fixtureSha256": "d1af9bb6c07f2cc0c54a32c28fc41b3105b4300309692e89b133b1da86d0e340",
+  "policySha256": "d459e8d2777bb6198ca4513682f6b6009c1bf00b490bc45b2574e2e1bf99c832",
+  "planSha256": "48a5da9f05ef52f8cd9504698153aba82daa65289888a406e9456c9cc30ec6cb",
+  "arms": [
+    {
+      "arm": "B",
+      "identifier": "com.nanomusic.p4warm.br1792225728668",
+      "productName": "NanoMusic P4 Warm br1792225728668",
+      "app": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Warm br1792225728668.app",
+      "binary": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Warm br1792225728668.app/Contents/MacOS/nanomusic",
+      "binarySha256": "7d5b41de1fbc2a23caae39727d78fdd2a40a87a99b1988bc15631a74ccaa6624",
+      "frontend": "/var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-warm-recovery-Rme4rO/frontend",
+      "configFile": "/var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-warm-recovery-Rme4rO/tauri.warm.conf.json",
+      "sourceCommit": "c93362e7f5ecae9bc3aa27685d4e181bb4ce5b97",
+      "productionBuild": true,
+      "embeddedAssets": true,
+      "backendFeatures": "--no-default-features --features tauri/devtools; Inspector never opened",
+      "allocationStackLogging": false,
+      "policySha256": "d459e8d2777bb6198ca4513682f6b6009c1bf00b490bc45b2574e2e1bf99c832"
+    }
+  ],
+  "productUnchanged": true,
+  "thresholdsChanged": false,
+  "windows": "pending",
+  "p5Started": false
+}

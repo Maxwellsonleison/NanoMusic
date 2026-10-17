@@ -1,5 +1,5 @@
 {
-  "at": 1792223844339,
+  "at": 1792225863769,
   "status": "frozen implementation; not yet executed",
   "auditHead": "c29424e80cac23456947d029fe172c167e664113",
   "productSource": "04721827c8bcba4312af8fe685666bc3307ba1a5",
@@ -8,7 +8,7 @@
   "sources": [
     {
       "path": "src/dev/NativeWarmRecoveryControl.ts",
-      "sha256": "fd3d0648f0cba55462d602d4a072a8922ccfb083a3ce266bd5dafe3ee73e2943"
+      "sha256": "6301843340c122e5622bc8569a38c6651293a32c24b40ab93dda873a85221b42"
     },
     {
       "path": "src/dev/nativeWarmObservedCore.ts",
@@ -16,7 +16,7 @@
     },
     {
       "path": "scripts/extensions/theme-warm-recovery-build.mjs",
-      "sha256": "8e0a4292684269870eb0595f4fb6af0eb8def069735511a3880b66b9e1a6038b"
+      "sha256": "478962a0634826414a9dc1d908f935025c20d761f633ff243d74fc0a95c9076d"
     },
     {
       "path": "scripts/extensions/theme-warm-recovery-run.py",
@@ -49,5 +49,6 @@
   "p5Started": false,
   "onlineStore": false,
   "automaticUpdates": false,
-  "preTimingReview": "Prepared pairs7573c02/f44ccad preserved; run2 aborted before launching any app because controller precreated observer-owned births directory. Remove only redundant mkdir; no product/rendering/load change. Build/freeze new pair; original failure retained."
+  "preTimingReview": "Expected active sessions corrected3->2: skin direct host declaration, effect/lyrics only session owners. Short positive smoke48078ms passed before full launch. Full A/B newly bound; originalA remains prior QA scope.",
+  "expectedNativeAndJsActiveSessions": 2
 }
