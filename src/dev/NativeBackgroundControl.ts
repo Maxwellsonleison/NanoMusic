@@ -5,14 +5,14 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { emitTo } from "@tauri-apps/api/event";
 import { writePreference, readPreference } from "../lib/preferences";
 import { themeManager as manager } from "../extensions/manager/themeManager";
-import { visualSchedulerDiagnostics } from "../lib/macVisualPolicy";
+import { visualSchedulerDiagnostics, getMacVisualPolicy } from "../lib/macVisualPolicy";
 import { SCENE_RUNTIME_DIAGNOSTIC_HOOKS } from "../lib/scene/sceneDiagnosticHooks";
 import { nativeCommandObservations } from "./nativeObservedCore";
 import { WeakControlWitness } from "./nativeControlWitness";
 import type { ExternalVisualResource } from "../lib/visualLibrary";
 declare const __NATIVE_BACKGROUND_CONTROL_CONFIG__: {
   identifier: string; fixtureRoot: string; arm: "earth" | "scene" | "wave";
-  plan: { baselineMs: number; cycles: number; activeMs: number; recoveryMs: number; finalRecoveryMs: number; sampleEveryMs: number; diagnosticHoldMaximumMs: number };
+  plan: { baselineMs: number; cycles: number; activeMs: number; recoveryMs: number; finalRecoveryMs: number; sampleEveryMs: number; diagnosticHoldMaximumMs: number; fixedWaveDiagnostic?: boolean };
 };
 const config = __NATIVE_BACKGROUND_CONTROL_CONFIG__;
 if (!import.meta.env.PROD || import.meta.env.DEV || !config.identifier.startsWith("com.nanomusic.p4control."))
@@ -76,11 +76,18 @@ function snapshot() {
   assert(!document.querySelector("[data-plugin-effect],[data-plugin-lyrics],[data-theme-control]"), "Plugin DOM appeared");
   const queue = [...document.querySelectorAll(".queue-item")].map((n) => n.textContent);
   assert(JSON.stringify(queue) === baseline.queue, "Queue changed");
+  const viewport = { width: innerWidth, height: innerHeight, dpr: devicePixelRatio, hidden: document.hidden };
+  const renderPolicy = getMacVisualPolicy();
+  if (config.plan.fixedWaveDiagnostic) {
+    assert(JSON.stringify(viewport) === baseline.viewport && !viewport.hidden, "Fixed-wave viewport/visibility changed");
+    assert(JSON.stringify(renderPolicy) === baseline.renderPolicy && renderPolicy?.active, "Fixed-wave quality policy changed");
+    assert(visualMode === "wave" && document.querySelector('.visual-layer canvas[aria-label="波形特效"]'), "Fixed-wave background changed");
+  }
   const measureEntries = performance.getEntriesByType("measure").length; assert(measureEntries === 0, "Production measure entries grew");
   const hooks = SCENE_RUNTIME_DIAGNOSTIC_HOOKS.filter((key) => typeof (window as any)[key] === "function");
   assert(hooks.length === (visualMode.startsWith("external:") ? 11 : 0), "Scene hook lifetime");
   if (phase.includes("recovery")) assert(visualSchedulerDiagnostics().subscribers === baseline.subscribers, "Wave scheduler did not return to baseline");
-  const sample = { at: Date.now(), phase, phaseAt, visualMode, media: { ...media, source: "same-owned-audio" }, events: { ...mediaEvents }, weak: weakSummary(), hooks, native: structuredClone(nativeCommandObservations), subscribers: visualSchedulerDiagnostics().subscribers, pluginPackages: manager.snapshot.state.packages.length, pluginInstances: manager.snapshot.runtime?.instances ?? -1, measureEntries };
+  const sample = { at: Date.now(), phase, phaseAt, visualMode, media: { ...media, source: "same-owned-audio" }, events: { ...mediaEvents }, weak: weakSummary(), hooks, native: structuredClone(nativeCommandObservations), subscribers: visualSchedulerDiagnostics().subscribers, pluginPackages: manager.snapshot.state.packages.length, pluginInstances: manager.snapshot.runtime?.instances ?? -1, measureEntries, ...(config.plan.fixedWaveDiagnostic ? { viewport, renderPolicy } : {}) };
   report.samples.push(sample); return sample;
 }
 async function observeFor(name: string, ms: number) {
@@ -115,7 +122,9 @@ async function run() {
   await wait(() => document.querySelector(".mini-player"), "audio selected"); document.querySelector<HTMLElement>(".mini-player")!.click();
   await wait(() => mainInfo() && mainInfo()!.time > 0 && document.querySelector(".visual-layer canvas"), "audio/wave positive control");
   document.querySelector<HTMLButtonElement>('.top-actions button[title*="("]')?.click(); await delay(1000);
-  baseline = { ...mainInfo()!, events: JSON.stringify(mediaEvents), queue: JSON.stringify([...document.querySelectorAll(".queue-item")].map((n) => n.textContent)), subscribers: visualSchedulerDiagnostics().subscribers };
+  if (config.plan.fixedWaveDiagnostic) await wait(() => getMacVisualPolicy()?.active && document.querySelector('.visual-layer canvas[aria-label="波形特效"]'), "fixed-wave policy and canvas ready");
+  baseline = { ...mainInfo()!, events: JSON.stringify(mediaEvents), queue: JSON.stringify([...document.querySelectorAll(".queue-item")].map((n) => n.textContent)), subscribers: visualSchedulerDiagnostics().subscribers,
+    viewport: JSON.stringify({ width: innerWidth, height: innerHeight, dpr: devicePixelRatio, hidden: document.hidden }), renderPolicy: JSON.stringify(getMacVisualPolicy()) };
   report.runtime = { production: import.meta.env.PROD, development: import.meta.env.DEV, reactVersion: (await import("react")).version, width: innerWidth, height: innerHeight, dpr: devicePixelRatio, probe: "weak references only; context/play forwarding; no timer/RAF/ThemeSession instrumentation or API mocks" };
   await observeFor("control-baseline", config.plan.baselineMs);
   report.naturalStartedAt = Date.now();

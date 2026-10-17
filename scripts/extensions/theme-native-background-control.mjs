@@ -16,8 +16,10 @@ const exec = promisify(execFile),
   arm = arg("--arm"),
   soak = true,
   shortFixedWave = process.argv.includes("--fixed-wave-short"),
-  planFile = shortFixedWave ? "scripts/extensions/native-fixed-wave-short-plan.v1.json" : "scripts/extensions/native-background-control-plan.v1.json",
+  strictFixedWave = process.argv.includes("--strict-fixed-wave"),
+  planFile = strictFixedWave ? "scripts/extensions/native-fixed-wave-short-plan.v2.json" : shortFixedWave ? "scripts/extensions/native-fixed-wave-short-plan.v1.json" : "scripts/extensions/native-background-control-plan.v1.json",
   soakPlan = JSON.parse(await readFile(planFile, "utf8"));
+if (strictFixedWave && !shortFixedWave) throw Error("Strict wave assertions require --fixed-wave-short");
 if (!soakPlan.arms.includes(arm)) throw Error("--arm earth|scene|wave required");
 if (
   process.platform !== "darwin" ||
