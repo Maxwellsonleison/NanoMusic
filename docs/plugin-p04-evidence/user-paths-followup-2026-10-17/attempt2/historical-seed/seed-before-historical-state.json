@@ -1,0 +1,261 @@
+{
+  "readOnly": false,
+  "reports": {
+    "263175580c89a0453cac3f4d886a9a417ef1a6256aff8dc6350b06c2bd7e15c4": {
+      "digest": "263175580c89a0453cac3f4d886a9a417ef1a6256aff8dc6350b06c2bd7e15c4",
+      "files": [
+        {
+          "hash": "39aa16691164947873ac6f50b349f270cd27a0c148c3421ad254db58eec8cec5",
+          "mime": "text/plain",
+          "path": "LICENSE.txt",
+          "size": 92,
+          "text": "CC0 1.0 Universal. NanoMusic contributors dedicate this owned example to the public domain.\n"
+        },
+        {
+          "hash": "a1ff9fd93bc54014308ad924296806bed89efa8fc96531f25abf2b5dcf1bd712",
+          "mime": "text/plain",
+          "path": "README.txt",
+          "size": 238,
+          "text": "# 格式 2 共存示例\n\n控件皮肤、附加柔光和宿主歌词可分别选择／启停。背景由原选择器负责；原背景集成歌词时，本包歌词暂挂。使用包内 LICENSE；无外部素材、脚本或任意样式。\n"
+        },
+        {
+          "hash": "6a1bb641df5e150b32a8f147567c1e2868ee1e4d23c9b80be8346243ff39312c",
+          "mime": "application/json",
+          "path": "effect.json",
+          "size": 367,
+          "text": "{\n  \"formatVersion\": 2,\n  \"layers\": [\n    {\n      \"id\": \"halo\",\n      \"type\": \"glow\",\n      \"color\": \"#A78BFA\",\n      \"rect\": [\n        0.2,\n        0.1,\n        0.5,\n        0.5\n      ],\n      \"opacity\": 0.6\n    },\n    {\n      \"id\": \"dust\",\n      \"type\": \"particles\",\n      \"color\": \"#FFFFFF\",\n      \"count\": 24,\n      \"speed\": 0.4,\n      \"opacity\": 0.5\n    }\n  ]\n}\n"
+        },
+        {
+          "hash": "62cd00d02eecfe7e717c1e9628ac3a2ccbf4348587f186bcfda691e5de2305fe",
+          "mime": "application/json",
+          "path": "lyrics.json",
+          "size": 193,
+          "text": "{\n  \"formatVersion\": 2,\n  \"template\": \"bottom-v1\",\n  \"style\": {\n    \"color\": \"#FFFFFF\",\n    \"contextColor\": \"#D5C8ED\",\n    \"fontSize\": 36,\n    \"contextLines\": 1,\n    \"transition\": \"fade\"\n  }\n}\n"
+        },
+        {
+          "hash": "f6707b9591465632e9182c915d192a94595c8aa6204e25b188cb79e0cd33a37f",
+          "mime": "application/json",
+          "path": "manifest.json",
+          "size": 1437,
+          "text": "{\n  \"schemaVersion\": 2,\n  \"themeFormatVersion\": 2,\n  \"id\": \"dev.nanomusic.examples.coexistence-minimal\",\n  \"version\": \"2.1.0\",\n  \"name\": {\n    \"zh-CN\": \"控件与附加效果\",\n    \"en\": \"Controls and additive effects\"\n  },\n  \"description\": {\n    \"zh-CN\": \"不接替主背景的格式 2 最小示例\"\n  },\n  \"author\": {\n    \"name\": \"NanoMusic contributors\"\n  },\n  \"license\": \"CC0-1.0\",\n  \"licenseFile\": \"LICENSE.txt\",\n  \"platforms\": [\n    \"macos\",\n    \"windows\"\n  ],\n  \"hostApi\": {\n    \"major\": 1,\n    \"minMinor\": 0\n  },\n  \"capabilities\": {\n    \"required\": [],\n    \"optional\": [\n      \"lyrics.current\",\n      \"media.current\"\n    ]\n  },\n  \"settings\": {\n    \"version\": 1,\n    \"fields\": []\n  },\n  \"contributions\": {\n    \"skins\": [\n      {\n        \"id\": \"controls\",\n        \"name\": {\n          \"zh-CN\": \"柔光控件\"\n        },\n        \"file\": \"skin.json\"\n      }\n    ],\n    \"effects\": [\n      {\n        \"id\": \"glow\",\n        \"name\": {\n          \"zh-CN\": \"附加柔光\"\n        },\n        \"file\": \"effect.json\"\n      }\n    ],\n    \"lyrics\": [\n      {\n        \"id\": \"fade\",\n        \"name\": {\n          \"zh-CN\": \"宿主歌词淡入\"\n        },\n        \"file\": \"lyrics.json\"\n      }\n    ],\n    \"presets\": [\n      {\n        \"id\": \"default\",\n        \"name\": {\n          \"zh-CN\": \"插件组合（不改背景）\"\n        },\n        \"skin\": \"controls\",\n        \"effect\": \"glow\",\n        \"lyrics\": \"fade\",\n        \"settings\": {}\n      }\n    ]\n  }\n}\n"
+        },
+        {
+          "hash": "02914cf7de815a7efca861f6544cafbec92a2c0fe3683acfc3bb9243d40bbfe1",
+          "mime": "application/json",
+          "path": "skin.json",
+          "size": 622,
+          "text": "{\n  \"formatVersion\": 2,\n  \"controls\": {\n    \"play\": {\n      \"foreground\": \"#FFFFFF\",\n      \"background\": \"#4C3895\",\n      \"border\": \"#C5B0FF\",\n      \"focus\": \"#FFFFFF\",\n      \"motion\": \"glow\"\n    },\n    \"pause\": {\n      \"foreground\": \"#FFFFFF\",\n      \"background\": \"#5B36A8\",\n      \"motion\": \"fade\"\n    },\n    \"previous\": {\n      \"foreground\": \"#FFFFFF\",\n      \"motion\": \"fade\"\n    },\n    \"next\": {\n      \"foreground\": \"#FFFFFF\",\n      \"motion\": \"fade\"\n    },\n    \"progress\": {\n      \"accent\": \"#C5B0FF\",\n      \"track\": \"#544966\"\n    },\n    \"volume\": {\n      \"accent\": \"#C5B0FF\",\n      \"foreground\": \"#FFFFFF\"\n    }\n  }\n}\n"
+        }
+      ]
+    },
+    "943e3e1d9a463e898408f426ea2d0ca8b72372ee679cdba9b8297c6c401de33d": {
+      "digest": "943e3e1d9a463e898408f426ea2d0ca8b72372ee679cdba9b8297c6c401de33d",
+      "files": [
+        {
+          "hash": "39aa16691164947873ac6f50b349f270cd27a0c148c3421ad254db58eec8cec5",
+          "mime": "text/plain",
+          "path": "LICENSE.txt",
+          "size": 92,
+          "text": "CC0 1.0 Universal. NanoMusic contributors dedicate this owned example to the public domain.\n"
+        },
+        {
+          "hash": "a1ff9fd93bc54014308ad924296806bed89efa8fc96531f25abf2b5dcf1bd712",
+          "mime": "text/plain",
+          "path": "README.txt",
+          "size": 238,
+          "text": "# 格式 2 共存示例\n\n控件皮肤、附加柔光和宿主歌词可分别选择／启停。背景由原选择器负责；原背景集成歌词时，本包歌词暂挂。使用包内 LICENSE；无外部素材、脚本或任意样式。\n"
+        },
+        {
+          "hash": "6a1bb641df5e150b32a8f147567c1e2868ee1e4d23c9b80be8346243ff39312c",
+          "mime": "application/json",
+          "path": "effect.json",
+          "size": 367,
+          "text": "{\n  \"formatVersion\": 2,\n  \"layers\": [\n    {\n      \"id\": \"halo\",\n      \"type\": \"glow\",\n      \"color\": \"#A78BFA\",\n      \"rect\": [\n        0.2,\n        0.1,\n        0.5,\n        0.5\n      ],\n      \"opacity\": 0.6\n    },\n    {\n      \"id\": \"dust\",\n      \"type\": \"particles\",\n      \"color\": \"#FFFFFF\",\n      \"count\": 24,\n      \"speed\": 0.4,\n      \"opacity\": 0.5\n    }\n  ]\n}\n"
+        },
+        {
+          "hash": "62cd00d02eecfe7e717c1e9628ac3a2ccbf4348587f186bcfda691e5de2305fe",
+          "mime": "application/json",
+          "path": "lyrics.json",
+          "size": 193,
+          "text": "{\n  \"formatVersion\": 2,\n  \"template\": \"bottom-v1\",\n  \"style\": {\n    \"color\": \"#FFFFFF\",\n    \"contextColor\": \"#D5C8ED\",\n    \"fontSize\": 36,\n    \"contextLines\": 1,\n    \"transition\": \"fade\"\n  }\n}\n"
+        },
+        {
+          "hash": "9d0d956103eb6078087d913d0fa2ab98ead9af66989fbad3c51d13e28f80f453",
+          "mime": "application/json",
+          "path": "manifest.json",
+          "size": 1437,
+          "text": "{\n  \"schemaVersion\": 2,\n  \"themeFormatVersion\": 2,\n  \"id\": \"dev.nanomusic.examples.coexistence-minimal\",\n  \"version\": \"2.0.0\",\n  \"name\": {\n    \"zh-CN\": \"控件与附加效果\",\n    \"en\": \"Controls and additive effects\"\n  },\n  \"description\": {\n    \"zh-CN\": \"不接替主背景的格式 2 最小示例\"\n  },\n  \"author\": {\n    \"name\": \"NanoMusic contributors\"\n  },\n  \"license\": \"CC0-1.0\",\n  \"licenseFile\": \"LICENSE.txt\",\n  \"platforms\": [\n    \"macos\",\n    \"windows\"\n  ],\n  \"hostApi\": {\n    \"major\": 1,\n    \"minMinor\": 0\n  },\n  \"capabilities\": {\n    \"required\": [],\n    \"optional\": [\n      \"lyrics.current\",\n      \"media.current\"\n    ]\n  },\n  \"settings\": {\n    \"version\": 1,\n    \"fields\": []\n  },\n  \"contributions\": {\n    \"skins\": [\n      {\n        \"id\": \"controls\",\n        \"name\": {\n          \"zh-CN\": \"柔光控件\"\n        },\n        \"file\": \"skin.json\"\n      }\n    ],\n    \"effects\": [\n      {\n        \"id\": \"glow\",\n        \"name\": {\n          \"zh-CN\": \"附加柔光\"\n        },\n        \"file\": \"effect.json\"\n      }\n    ],\n    \"lyrics\": [\n      {\n        \"id\": \"fade\",\n        \"name\": {\n          \"zh-CN\": \"宿主歌词淡入\"\n        },\n        \"file\": \"lyrics.json\"\n      }\n    ],\n    \"presets\": [\n      {\n        \"id\": \"default\",\n        \"name\": {\n          \"zh-CN\": \"插件组合（不改背景）\"\n        },\n        \"skin\": \"controls\",\n        \"effect\": \"glow\",\n        \"lyrics\": \"fade\",\n        \"settings\": {}\n      }\n    ]\n  }\n}\n"
+        },
+        {
+          "hash": "76d4ba8bf87d2b3a2278de201beeaaa16359b16a581e893290f4de4663a9a5fc",
+          "mime": "application/json",
+          "path": "skin.json",
+          "size": 622,
+          "text": "{\n  \"formatVersion\": 2,\n  \"controls\": {\n    \"play\": {\n      \"foreground\": \"#FFFFFF\",\n      \"background\": \"#5B36A8\",\n      \"border\": \"#C5B0FF\",\n      \"focus\": \"#FFFFFF\",\n      \"motion\": \"glow\"\n    },\n    \"pause\": {\n      \"foreground\": \"#FFFFFF\",\n      \"background\": \"#5B36A8\",\n      \"motion\": \"fade\"\n    },\n    \"previous\": {\n      \"foreground\": \"#FFFFFF\",\n      \"motion\": \"fade\"\n    },\n    \"next\": {\n      \"foreground\": \"#FFFFFF\",\n      \"motion\": \"fade\"\n    },\n    \"progress\": {\n      \"accent\": \"#C5B0FF\",\n      \"track\": \"#544966\"\n    },\n    \"volume\": {\n      \"accent\": \"#C5B0FF\",\n      \"foreground\": \"#FFFFFF\"\n    }\n  }\n}\n"
+        }
+      ]
+    },
+    "cae7cbaa732efa7592f3aed485068021886519a8a5f713c1ceb0b5a03333f149": {
+      "digest": "cae7cbaa732efa7592f3aed485068021886519a8a5f713c1ceb0b5a03333f149",
+      "files": [
+        {
+          "hash": "b364123bb0c2fa21beb052fe97a27c86a6cb9eda7de01ca1ce487e5f6338da29",
+          "mime": "text/plain",
+          "path": "LICENSE.txt",
+          "size": 176,
+          "text": "CC0 1.0 Universal\nThe example JSON, generated poster and video are dedicated to the public domain by NanoMusic contributors.\nhttps://creativecommons.org/publicdomain/zero/1.0/\n"
+        },
+        {
+          "hash": "c13f91a0a1815c5433eb6a005c28b8fcc7c754c3af719c16dbe7521d3684db39",
+          "height": 180,
+          "mime": "image/png",
+          "path": "assets/poster.png",
+          "size": 21296,
+          "width": 320
+        },
+        {
+          "hash": "e6e61855ac8d1e2587d2ca5a08e0da042b12becdc410ab451bcc558d5c6d64d7",
+          "mime": "application/json",
+          "path": "manifest.json",
+          "size": 1391,
+          "text": "{\n  \"schemaVersion\": 1,\n  \"themeFormatVersion\": 1,\n  \"id\": \"dev.nanomusic.examples.integrated-lyrics\",\n  \"version\": \"1.0.0\",\n  \"name\": {\n    \"zh-CN\": \"集成歌词\"\n  },\n  \"description\": {\n    \"zh-CN\": \"NanoMusic 自有最小声明式主题示例\"\n  },\n  \"author\": {\n    \"name\": \"NanoMusic contributors\"\n  },\n  \"license\": \"CC0-1.0\",\n  \"licenseFile\": \"LICENSE.txt\",\n  \"platforms\": [\n    \"macos\",\n    \"windows\"\n  ],\n  \"hostApi\": {\n    \"major\": 1,\n    \"minMinor\": 0\n  },\n  \"capabilities\": {\n    \"required\": [\n      \"assets.read-own\",\n      \"settings.own\"\n    ],\n    \"optional\": [\n      \"media.current\",\n      \"audio.analysis\",\n      \"lyrics.current\"\n    ]\n  },\n  \"settings\": {\n    \"version\": 1,\n    \"fields\": [\n      {\n        \"id\": \"text-size\",\n        \"label\": {\n          \"zh-CN\": \"歌词大小\"\n        },\n        \"type\": \"number\",\n        \"default\": 36,\n        \"min\": 24,\n        \"max\": 60,\n        \"step\": 2\n      }\n    ]\n  },\n  \"contributions\": {\n    \"visuals\": [\n      {\n        \"id\": \"lyrics\",\n        \"name\": {\n          \"zh-CN\": \"集成歌词\"\n        },\n        \"file\": \"visual.json\",\n        \"poster\": \"assets/poster.png\",\n        \"lyricMode\": \"integrated\",\n        \"fallback\": \"poster\"\n      }\n    ],\n    \"presets\": [\n      {\n        \"id\": \"default\",\n        \"name\": {\n          \"zh-CN\": \"默认\"\n        },\n        \"visual\": \"lyrics\",\n        \"settings\": {}\n      }\n    ]\n  }\n}\n"
+        },
+        {
+          "hash": "4f661c3a2cf3f3cf092ddc587b6227a3b8fdd465f91ec760ea4ae852e5152e4a",
+          "mime": "application/json",
+          "path": "visual.json",
+          "size": 733,
+          "text": "{\n  \"formatVersion\": 1,\n  \"layers\": [\n    {\n      \"id\": \"base\",\n      \"type\": \"solid\",\n      \"color\": \"#111124\"\n    },\n    {\n      \"id\": \"image\",\n      \"type\": \"image\",\n      \"asset\": \"assets/poster.png\",\n      \"opacity\": 0.6\n    },\n    {\n      \"id\": \"wave\",\n      \"type\": \"waveform\",\n      \"rect\": [\n        0.05,\n        0.65,\n        0.9,\n        0.3\n      ],\n      \"color\": \"#9187BB\",\n      \"lineWidth\": 2\n    },\n    {\n      \"id\": \"lyrics\",\n      \"type\": \"lyrics-template\",\n      \"template\": \"centered-v1\",\n      \"style\": {\n        \"color\": \"#F9F7FF\",\n        \"contextColor\": \"#D2CBE5\",\n        \"fontSize\": {\n          \"setting\": \"text-size\"\n        },\n        \"contextLines\": 1,\n        \"transition\": \"fade\"\n      }\n    }\n  ]\n}\n"
+        }
+      ]
+    },
+    "cc41f2a04a2ff9aa38305903896406005539fe0945de14eed16f6adbc7b1dd89": {
+      "digest": "cc41f2a04a2ff9aa38305903896406005539fe0945de14eed16f6adbc7b1dd89",
+      "files": [
+        {
+          "hash": "39aa16691164947873ac6f50b349f270cd27a0c148c3421ad254db58eec8cec5",
+          "mime": "text/plain",
+          "path": "LICENSE.txt",
+          "size": 92,
+          "text": "CC0 1.0 Universal. NanoMusic contributors dedicate this owned example to the public domain.\n"
+        },
+        {
+          "hash": "a1ff9fd93bc54014308ad924296806bed89efa8fc96531f25abf2b5dcf1bd712",
+          "mime": "text/plain",
+          "path": "README.txt",
+          "size": 238,
+          "text": "# 格式 2 共存示例\n\n控件皮肤、附加柔光和宿主歌词可分别选择／启停。背景由原选择器负责；原背景集成歌词时，本包歌词暂挂。使用包内 LICENSE；无外部素材、脚本或任意样式。\n"
+        },
+        {
+          "hash": "6a1bb641df5e150b32a8f147567c1e2868ee1e4d23c9b80be8346243ff39312c",
+          "mime": "application/json",
+          "path": "effect.json",
+          "size": 367,
+          "text": "{\n  \"formatVersion\": 2,\n  \"layers\": [\n    {\n      \"id\": \"halo\",\n      \"type\": \"glow\",\n      \"color\": \"#A78BFA\",\n      \"rect\": [\n        0.2,\n        0.1,\n        0.5,\n        0.5\n      ],\n      \"opacity\": 0.6\n    },\n    {\n      \"id\": \"dust\",\n      \"type\": \"particles\",\n      \"color\": \"#FFFFFF\",\n      \"count\": 24,\n      \"speed\": 0.4,\n      \"opacity\": 0.5\n    }\n  ]\n}\n"
+        },
+        {
+          "hash": "62cd00d02eecfe7e717c1e9628ac3a2ccbf4348587f186bcfda691e5de2305fe",
+          "mime": "application/json",
+          "path": "lyrics.json",
+          "size": 193,
+          "text": "{\n  \"formatVersion\": 2,\n  \"template\": \"bottom-v1\",\n  \"style\": {\n    \"color\": \"#FFFFFF\",\n    \"contextColor\": \"#D5C8ED\",\n    \"fontSize\": 36,\n    \"contextLines\": 1,\n    \"transition\": \"fade\"\n  }\n}\n"
+        },
+        {
+          "hash": "f9a1905d955f828d42e431a5c39dc385a30bfa327eb7d35924958586143f352d",
+          "mime": "application/json",
+          "path": "manifest.json",
+          "size": 1434,
+          "text": "{\n  \"schemaVersion\": 2,\n  \"themeFormatVersion\": 2,\n  \"id\": \"dev.nanomusic.examples.integrated-lyrics\",\n  \"version\": \"2.0.0\",\n  \"name\": {\n    \"zh-CN\": \"控件与附加效果\",\n    \"en\": \"Controls and additive effects\"\n  },\n  \"description\": {\n    \"zh-CN\": \"不接替主背景的格式 2 最小示例\"\n  },\n  \"author\": {\n    \"name\": \"NanoMusic contributors\"\n  },\n  \"license\": \"CC0-1.0\",\n  \"licenseFile\": \"LICENSE.txt\",\n  \"platforms\": [\n    \"macos\",\n    \"windows\"\n  ],\n  \"hostApi\": {\n    \"major\": 1,\n    \"minMinor\": 0\n  },\n  \"capabilities\": {\n    \"required\": [],\n    \"optional\": [\n      \"lyrics.current\",\n      \"media.current\"\n    ]\n  },\n  \"settings\": {\n    \"version\": 2,\n    \"fields\": []\n  },\n  \"contributions\": {\n    \"skins\": [\n      {\n        \"id\": \"controls\",\n        \"name\": {\n          \"zh-CN\": \"柔光控件\"\n        },\n        \"file\": \"skin.json\"\n      }\n    ],\n    \"effects\": [\n      {\n        \"id\": \"glow\",\n        \"name\": {\n          \"zh-CN\": \"附加柔光\"\n        },\n        \"file\": \"effect.json\"\n      }\n    ],\n    \"lyrics\": [\n      {\n        \"id\": \"fade\",\n        \"name\": {\n          \"zh-CN\": \"宿主歌词淡入\"\n        },\n        \"file\": \"lyrics.json\"\n      }\n    ],\n    \"presets\": [\n      {\n        \"id\": \"default\",\n        \"name\": {\n          \"zh-CN\": \"插件组合（不改背景）\"\n        },\n        \"skin\": \"controls\",\n        \"effect\": \"glow\",\n        \"lyrics\": \"fade\",\n        \"settings\": {}\n      }\n    ]\n  }\n}"
+        },
+        {
+          "hash": "76d4ba8bf87d2b3a2278de201beeaaa16359b16a581e893290f4de4663a9a5fc",
+          "mime": "application/json",
+          "path": "skin.json",
+          "size": 622,
+          "text": "{\n  \"formatVersion\": 2,\n  \"controls\": {\n    \"play\": {\n      \"foreground\": \"#FFFFFF\",\n      \"background\": \"#5B36A8\",\n      \"border\": \"#C5B0FF\",\n      \"focus\": \"#FFFFFF\",\n      \"motion\": \"glow\"\n    },\n    \"pause\": {\n      \"foreground\": \"#FFFFFF\",\n      \"background\": \"#5B36A8\",\n      \"motion\": \"fade\"\n    },\n    \"previous\": {\n      \"foreground\": \"#FFFFFF\",\n      \"motion\": \"fade\"\n    },\n    \"next\": {\n      \"foreground\": \"#FFFFFF\",\n      \"motion\": \"fade\"\n    },\n    \"progress\": {\n      \"accent\": \"#C5B0FF\",\n      \"track\": \"#544966\"\n    },\n    \"volume\": {\n      \"accent\": \"#C5B0FF\",\n      \"foreground\": \"#FFFFFF\"\n    }\n  }\n}\n"
+        }
+      ]
+    }
+  },
+  "runtime": {
+    "instances": 0,
+    "staging": 0
+  },
+  "state": {
+    "desired": null,
+    "effective": null,
+    "generation": 1,
+    "journal": null,
+    "packages": [
+      {
+        "candidate": "cc41f2a04a2ff9aa38305903896406005539fe0945de14eed16f6adbc7b1dd89",
+        "current": "cae7cbaa732efa7592f3aed485068021886519a8a5f713c1ceb0b5a03333f149",
+        "enabled": true,
+        "failures": 0,
+        "id": "dev.nanomusic.examples.integrated-lyrics",
+        "lastError": null,
+        "previous": null,
+        "quarantined": false,
+        "versions": [
+          {
+            "digest": "cae7cbaa732efa7592f3aed485068021886519a8a5f713c1ceb0b5a03333f149",
+            "grants": [
+              "assets.read-own",
+              "settings.own",
+              "lyrics.current"
+            ],
+            "prepared": true,
+            "settings": {
+              "text-size": 40
+            },
+            "settingsVersion": 1,
+            "version": "1.0.0"
+          },
+          {
+            "digest": "cc41f2a04a2ff9aa38305903896406005539fe0945de14eed16f6adbc7b1dd89",
+            "grants": [],
+            "prepared": false,
+            "settings": {},
+            "settingsVersion": 2,
+            "version": "2.0.0"
+          }
+        ]
+      },
+      {
+        "candidate": "263175580c89a0453cac3f4d886a9a417ef1a6256aff8dc6350b06c2bd7e15c4",
+        "current": "943e3e1d9a463e898408f426ea2d0ca8b72372ee679cdba9b8297c6c401de33d",
+        "enabled": true,
+        "failures": 0,
+        "id": "dev.nanomusic.examples.coexistence-minimal",
+        "lastError": null,
+        "previous": null,
+        "quarantined": false,
+        "versions": [
+          {
+            "digest": "943e3e1d9a463e898408f426ea2d0ca8b72372ee679cdba9b8297c6c401de33d",
+            "grants": [
+              "lyrics.current",
+              "media.current"
+            ],
+            "prepared": true,
+            "settings": {},
+            "settingsVersion": 1,
+            "version": "2.0.0"
+          },
+          {
+            "digest": "263175580c89a0453cac3f4d886a9a417ef1a6256aff8dc6350b06c2bd7e15c4",
+            "grants": [],
+            "prepared": false,
+            "settings": {},
+            "settingsVersion": 1,
+            "version": "2.1.0"
+          }
+        ]
+      }
+    ],
+    "recovery": null,
+    "revision": 9,
+    "safeMode": false,
+    "schemaVersion": 1
+  }
+}

@@ -1,0 +1,681 @@
+{
+  "scope": "Rounded sequential vmmap region displays; not exact RSS accounting or unique cache ownership",
+  "parsedRegionCounts": [
+    48,
+    48
+  ],
+  "delta": [
+    {
+      "region": "owned unmapped (graphics)",
+      "before": {
+        "virtualBytes": 425407283.2,
+        "residentBytes": 196922572.8,
+        "dirtyBytes": 109576192.0
+      },
+      "after": {
+        "virtualBytes": 408630067.2,
+        "residentBytes": 210449203.2,
+        "dirtyBytes": 122054246.4
+      },
+      "residentDeltaMiB": 12.899999999999977
+    },
+    {
+      "region": "WebKit Malloc",
+      "before": {
+        "virtualBytes": 419954688.0,
+        "residentBytes": 366057881.6,
+        "dirtyBytes": 121005670.4
+      },
+      "after": {
+        "virtualBytes": 419954688.0,
+        "residentBytes": 370252185.6,
+        "dirtyBytes": 121005670.4
+      },
+      "residentDeltaMiB": 4.0
+    },
+    {
+      "region": "__TEXT",
+      "before": {
+        "virtualBytes": 936902656.0,
+        "residentBytes": 500485324.8,
+        "dirtyBytes": 0.0
+      },
+      "after": {
+        "virtualBytes": 936902656.0,
+        "residentBytes": 504155340.8,
+        "dirtyBytes": 0.0
+      },
+      "residentDeltaMiB": 3.5
+    },
+    {
+      "region": "JS VM Reservations",
+      "before": {
+        "virtualBytes": 859832320.0,
+        "residentBytes": 31037849.6,
+        "dirtyBytes": 1785856.0
+      },
+      "after": {
+        "virtualBytes": 859832320.0,
+        "residentBytes": 32610713.6,
+        "dirtyBytes": 1310720.0
+      },
+      "residentDeltaMiB": 1.5
+    },
+    {
+      "region": "__LINKEDIT",
+      "before": {
+        "virtualBytes": 1610612736.0,
+        "residentBytes": 90701824.0,
+        "dirtyBytes": 0.0
+      },
+      "after": {
+        "virtualBytes": 1610612736.0,
+        "residentBytes": 92169830.4,
+        "dirtyBytes": 0.0
+      },
+      "residentDeltaMiB": 1.4000000000000057
+    },
+    {
+      "region": "Untagged",
+      "before": {
+        "virtualBytes": 41209036.8,
+        "residentBytes": 29674700.8,
+        "dirtyBytes": 29674700.8
+      },
+      "after": {
+        "virtualBytes": 50121932.8,
+        "residentBytes": 30723276.8,
+        "dirtyBytes": 30723276.8
+      },
+      "residentDeltaMiB": 1.0
+    },
+    {
+      "region": "page table in kernel",
+      "before": {
+        "virtualBytes": 2494464.0,
+        "residentBytes": 2494464.0,
+        "dirtyBytes": 2494464.0
+      },
+      "after": {
+        "virtualBytes": 2510848.0,
+        "residentBytes": 2510848.0,
+        "dirtyBytes": 2510848.0
+      },
+      "residentDeltaMiB": 0.015625
+    },
+    {
+      "region": "Stack",
+      "before": {
+        "virtualBytes": 14470348.8,
+        "residentBytes": 540672.0,
+        "dirtyBytes": 540672.0
+      },
+      "after": {
+        "virtualBytes": 13946060.8,
+        "residentBytes": 524288.0,
+        "dirtyBytes": 425984.0
+      },
+      "residentDeltaMiB": -0.015625
+    },
+    {
+      "region": "WebKit Malloc metadata",
+      "before": {
+        "virtualBytes": 167877017.6,
+        "residentBytes": 32820428.8,
+        "dirtyBytes": 819200.0
+      },
+      "after": {
+        "virtualBytes": 167877017.6,
+        "residentBytes": 32820428.8,
+        "dirtyBytes": 819200.0
+      },
+      "residentDeltaMiB": 0.0
+    },
+    {
+      "region": "JS VM Reservations (reserved)",
+      "before": {
+        "virtualBytes": 72155450572.8,
+        "residentBytes": 0.0,
+        "dirtyBytes": 0.0
+      },
+      "after": {
+        "virtualBytes": 72155450572.8,
+        "residentBytes": 0.0,
+        "dirtyBytes": 0.0
+      },
+      "residentDeltaMiB": 0.0
+    },
+    {
+      "region": "__DATA",
+      "before": {
+        "virtualBytes": 22754099.2,
+        "residentBytes": 10172416.0,
+        "dirtyBytes": 911360.0
+      },
+      "after": {
+        "virtualBytes": 22754099.2,
+        "residentBytes": 10172416.0,
+        "dirtyBytes": 911360.0
+      },
+      "residentDeltaMiB": 0.0
+    },
+    {
+      "region": "CoreServices",
+      "before": {
+        "virtualBytes": 16384.0,
+        "residentBytes": 16384.0,
+        "dirtyBytes": 16384.0
+      },
+      "after": {
+        "virtualBytes": 16384.0,
+        "residentBytes": 16384.0,
+        "dirtyBytes": 16384.0
+      },
+      "residentDeltaMiB": 0.0
+    },
+    {
+      "region": "owned unmapped (media)",
+      "before": {
+        "virtualBytes": 491520.0,
+        "residentBytes": 491520.0,
+        "dirtyBytes": 491520.0
+      },
+      "after": {
+        "virtualBytes": 491520.0,
+        "residentBytes": 491520.0,
+        "dirtyBytes": 491520.0
+      },
+      "residentDeltaMiB": 0.0
+    },
+    {
+      "region": "shared memory",
+      "before": {
+        "virtualBytes": 49152.0,
+        "residentBytes": 49152.0,
+        "dirtyBytes": 49152.0
+      },
+      "after": {
+        "virtualBytes": 49152.0,
+        "residentBytes": 49152.0,
+        "dirtyBytes": 49152.0
+      },
+      "residentDeltaMiB": 0.0
+    },
+    {
+      "region": "shared memory (graphics)",
+      "before": {
+        "virtualBytes": 671088640.0,
+        "residentBytes": 671088640.0,
+        "dirtyBytes": 671088640.0
+      },
+      "after": {
+        "virtualBytes": 671088640.0,
+        "residentBytes": 671088640.0,
+        "dirtyBytes": 671088640.0
+      },
+      "residentDeltaMiB": 0.0
+    },
+    {
+      "region": "Malloc (empty)",
+      "before": {
+        "virtualBytes": 131072.0,
+        "residentBytes": 131072.0,
+        "dirtyBytes": 131072.0
+      },
+      "after": {
+        "virtualBytes": 131072.0,
+        "residentBytes": 131072.0,
+        "dirtyBytes": 131072.0
+      },
+      "residentDeltaMiB": 0.0
+    },
+    {
+      "region": "OS Alloc Once",
+      "before": {
+        "virtualBytes": 32768.0,
+        "residentBytes": 16384.0,
+        "dirtyBytes": 16384.0
+      },
+      "after": {
+        "virtualBytes": 32768.0,
+        "residentBytes": 16384.0,
+        "dirtyBytes": 16384.0
+      },
+      "residentDeltaMiB": 0.0
+    },
+    {
+      "region": "Malloc Metadata",
+      "before": {
+        "virtualBytes": 212992.0,
+        "residentBytes": 212992.0,
+        "dirtyBytes": 212992.0
+      },
+      "after": {
+        "virtualBytes": 212992.0,
+        "residentBytes": 212992.0,
+        "dirtyBytes": 212992.0
+      },
+      "residentDeltaMiB": 0.0
+    },
+    {
+      "region": "Malloc Small (empty)",
+      "before": {
+        "virtualBytes": 149946368.0,
+        "residentBytes": 4014080.0,
+        "dirtyBytes": 65536.0
+      },
+      "after": {
+        "virtualBytes": 149736652.8,
+        "residentBytes": 4014080.0,
+        "dirtyBytes": 65536.0
+      },
+      "residentDeltaMiB": 0.0
+    },
+    {
+      "region": "Dyld Private Memory",
+      "before": {
+        "virtualBytes": 176128.0,
+        "residentBytes": 12288.0,
+        "dirtyBytes": 12288.0
+      },
+      "after": {
+        "virtualBytes": 176128.0,
+        "residentBytes": 12288.0,
+        "dirtyBytes": 12288.0
+      },
+      "residentDeltaMiB": 0.0
+    },
+    {
+      "region": "Malloc Tiny",
+      "before": {
+        "virtualBytes": 4194304.0,
+        "residentBytes": 262144.0,
+        "dirtyBytes": 262144.0
+      },
+      "after": {
+        "virtualBytes": 4194304.0,
+        "residentBytes": 262144.0,
+        "dirtyBytes": 262144.0
+      },
+      "residentDeltaMiB": 0.0
+    },
+    {
+      "region": "Malloc Large",
+      "before": {
+        "virtualBytes": 134742016.0,
+        "residentBytes": 0.0,
+        "dirtyBytes": 0.0
+      },
+      "after": {
+        "virtualBytes": 134742016.0,
+        "residentBytes": 0.0,
+        "dirtyBytes": 0.0
+      },
+      "residentDeltaMiB": 0.0
+    },
+    {
+      "region": "Stack Guard",
+      "before": {
+        "virtualBytes": 58929971.2,
+        "residentBytes": 0.0,
+        "dirtyBytes": 0.0
+      },
+      "after": {
+        "virtualBytes": 58929971.2,
+        "residentBytes": 0.0,
+        "dirtyBytes": 0.0
+      },
+      "residentDeltaMiB": 0.0
+    },
+    {
+      "region": "__DATA_CONST",
+      "before": {
+        "virtualBytes": 30828134.4,
+        "residentBytes": 19503513.6,
+        "dirtyBytes": 98304.0
+      },
+      "after": {
+        "virtualBytes": 30828134.4,
+        "residentBytes": 19503513.6,
+        "dirtyBytes": 98304.0
+      },
+      "residentDeltaMiB": 0.0
+    },
+    {
+      "region": "Guard",
+      "before": {
+        "virtualBytes": 415323337523.2,
+        "residentBytes": 0.0,
+        "dirtyBytes": 0.0
+      },
+      "after": {
+        "virtualBytes": 415323337523.2,
+        "residentBytes": 0.0,
+        "dirtyBytes": 0.0
+      },
+      "residentDeltaMiB": 0.0
+    },
+    {
+      "region": "Malloc Metadata metadata",
+      "before": {
+        "virtualBytes": 2179072.0,
+        "residentBytes": 884736.0,
+        "dirtyBytes": 884736.0
+      },
+      "after": {
+        "virtualBytes": 2179072.0,
+        "residentBytes": 884736.0,
+        "dirtyBytes": 884736.0
+      },
+      "residentDeltaMiB": 0.0
+    },
+    {
+      "region": "Malloc Small",
+      "before": {
+        "virtualBytes": 30408704.0,
+        "residentBytes": 10485760.0,
+        "dirtyBytes": 9338880.0
+      },
+      "after": {
+        "virtualBytes": 30618419.2,
+        "residentBytes": 10485760.0,
+        "dirtyBytes": 9371648.0
+      },
+      "residentDeltaMiB": 0.0
+    },
+    {
+      "region": "Malloc Guard Page",
+      "before": {
+        "virtualBytes": 3473408.0,
+        "residentBytes": 0.0,
+        "dirtyBytes": 0.0
+      },
+      "after": {
+        "virtualBytes": 3473408.0,
+        "residentBytes": 0.0,
+        "dirtyBytes": 0.0
+      },
+      "residentDeltaMiB": 0.0
+    },
+    {
+      "region": "Stack (reserved)",
+      "before": {
+        "virtualBytes": 557056.0,
+        "residentBytes": 0.0,
+        "dirtyBytes": 0.0
+      },
+      "after": {
+        "virtualBytes": 557056.0,
+        "residentBytes": 0.0,
+        "dirtyBytes": 0.0
+      },
+      "residentDeltaMiB": 0.0
+    },
+    {
+      "region": "Image IO",
+      "before": {
+        "virtualBytes": 673710080.0,
+        "residentBytes": 0.0,
+        "dirtyBytes": 0.0
+      },
+      "after": {
+        "virtualBytes": 673710080.0,
+        "residentBytes": 0.0,
+        "dirtyBytes": 0.0
+      },
+      "residentDeltaMiB": 0.0
+    },
+    {
+      "region": "JS JIT Generated Code",
+      "before": {
+        "virtualBytes": 536870912.0,
+        "residentBytes": 12897484.8,
+        "dirtyBytes": 12687769.6
+      },
+      "after": {
+        "virtualBytes": 536870912.0,
+        "residentBytes": 12897484.8,
+        "dirtyBytes": 12792627.2
+      },
+      "residentDeltaMiB": 0.0
+    },
+    {
+      "region": "Untagged (media)",
+      "before": {
+        "virtualBytes": 49152.0,
+        "residentBytes": 49152.0,
+        "dirtyBytes": 49152.0
+      },
+      "after": {
+        "virtualBytes": 49152.0,
+        "residentBytes": 49152.0,
+        "dirtyBytes": 49152.0
+      },
+      "residentDeltaMiB": 0.0
+    },
+    {
+      "region": "mapped file",
+      "before": {
+        "virtualBytes": 222507827.2,
+        "residentBytes": 13002342.4,
+        "dirtyBytes": 0.0
+      },
+      "after": {
+        "virtualBytes": 222507827.2,
+        "residentBytes": 13002342.4,
+        "dirtyBytes": 0.0
+      },
+      "residentDeltaMiB": 0.0
+    },
+    {
+      "region": "__AUTH",
+      "before": {
+        "virtualBytes": 4030464.0,
+        "residentBytes": 1141760.0,
+        "dirtyBytes": 209920.0
+      },
+      "after": {
+        "virtualBytes": 4030464.0,
+        "residentBytes": 1141760.0,
+        "dirtyBytes": 209920.0
+      },
+      "residentDeltaMiB": 0.0
+    },
+    {
+      "region": "__TPRO_CONST",
+      "before": {
+        "virtualBytes": 135168.0,
+        "residentBytes": 53248.0,
+        "dirtyBytes": 53248.0
+      },
+      "after": {
+        "virtualBytes": 135168.0,
+        "residentBytes": 53248.0,
+        "dirtyBytes": 53248.0
+      },
+      "residentDeltaMiB": 0.0
+    },
+    {
+      "region": "__OBJC_RO",
+      "before": {
+        "virtualBytes": 123731968.0,
+        "residentBytes": 83990937.6,
+        "dirtyBytes": 0.0
+      },
+      "after": {
+        "virtualBytes": 123731968.0,
+        "residentBytes": 83990937.6,
+        "dirtyBytes": 0.0
+      },
+      "residentDeltaMiB": 0.0
+    },
+    {
+      "region": "__CTF",
+      "before": {
+        "virtualBytes": 824.0,
+        "residentBytes": 824.0,
+        "dirtyBytes": 0.0
+      },
+      "after": {
+        "virtualBytes": 824.0,
+        "residentBytes": 824.0,
+        "dirtyBytes": 0.0
+      },
+      "residentDeltaMiB": 0.0
+    },
+    {
+      "region": "Malloc",
+      "before": {
+        "virtualBytes": 10485760.0,
+        "residentBytes": 32768.0,
+        "dirtyBytes": 32768.0
+      },
+      "after": {
+        "virtualBytes": 10485760.0,
+        "residentBytes": 32768.0,
+        "dirtyBytes": 32768.0
+      },
+      "residentDeltaMiB": 0.0
+    },
+    {
+      "region": "__DATA_DIRTY",
+      "before": {
+        "virtualBytes": 9700352.0,
+        "residentBytes": 2204672.0,
+        "dirtyBytes": 1439744.0
+      },
+      "after": {
+        "virtualBytes": 9700352.0,
+        "residentBytes": 2204672.0,
+        "dirtyBytes": 1439744.0
+      },
+      "residentDeltaMiB": 0.0
+    },
+    {
+      "region": "Untagged (graphics)",
+      "before": {
+        "virtualBytes": 245760.0,
+        "residentBytes": 245760.0,
+        "dirtyBytes": 245760.0
+      },
+      "after": {
+        "virtualBytes": 245760.0,
+        "residentBytes": 245760.0,
+        "dirtyBytes": 245760.0
+      },
+      "residentDeltaMiB": 0.0
+    },
+    {
+      "region": "App-Specific Tag 1",
+      "before": {
+        "virtualBytes": 32768.0,
+        "residentBytes": 0.0,
+        "dirtyBytes": 0.0
+      },
+      "after": {
+        "virtualBytes": 32768.0,
+        "residentBytes": 0.0,
+        "dirtyBytes": 0.0
+      },
+      "residentDeltaMiB": 0.0
+    },
+    {
+      "region": "__AUTH_CONST",
+      "before": {
+        "virtualBytes": 66270003.2,
+        "residentBytes": 17616076.8,
+        "dirtyBytes": 0.0
+      },
+      "after": {
+        "virtualBytes": 66270003.2,
+        "residentBytes": 17616076.8,
+        "dirtyBytes": 0.0
+      },
+      "residentDeltaMiB": 0.0
+    },
+    {
+      "region": "App-Specific Tag 2",
+      "before": {
+        "virtualBytes": 327680.0,
+        "residentBytes": 81920.0,
+        "dirtyBytes": 81920.0
+      },
+      "after": {
+        "virtualBytes": 327680.0,
+        "residentBytes": 81920.0,
+        "dirtyBytes": 81920.0
+      },
+      "residentDeltaMiB": 0.0
+    },
+    {
+      "region": "Foundation",
+      "before": {
+        "virtualBytes": 16384.0,
+        "residentBytes": 16384.0,
+        "dirtyBytes": 16384.0
+      },
+      "after": {
+        "virtualBytes": 16384.0,
+        "residentBytes": 16384.0,
+        "dirtyBytes": 16384.0
+      },
+      "residentDeltaMiB": 0.0
+    },
+    {
+      "region": "ColorSync",
+      "before": {
+        "virtualBytes": 32768.0,
+        "residentBytes": 32768.0,
+        "dirtyBytes": 32768.0
+      },
+      "after": {
+        "virtualBytes": 32768.0,
+        "residentBytes": 32768.0,
+        "dirtyBytes": 32768.0
+      },
+      "residentDeltaMiB": 0.0
+    },
+    {
+      "region": "__OBJC_RW",
+      "before": {
+        "virtualBytes": 2800640.0,
+        "residentBytes": 2358272.0,
+        "dirtyBytes": 48128.0
+      },
+      "after": {
+        "virtualBytes": 2800640.0,
+        "residentBytes": 2358272.0,
+        "dirtyBytes": 48128.0
+      },
+      "residentDeltaMiB": 0.0
+    },
+    {
+      "region": "__FONT_DATA",
+      "before": {
+        "virtualBytes": 2352.0,
+        "residentBytes": 2352.0,
+        "dirtyBytes": 0.0
+      },
+      "after": {
+        "virtualBytes": 2352.0,
+        "residentBytes": 2352.0,
+        "dirtyBytes": 0.0
+      },
+      "residentDeltaMiB": 0.0
+    },
+    {
+      "region": "unused but dirty shlib __DATA",
+      "before": {
+        "virtualBytes": 339968.0,
+        "residentBytes": 339968.0,
+        "dirtyBytes": 339968.0
+      },
+      "after": {
+        "virtualBytes": 339968.0,
+        "residentBytes": 339968.0,
+        "dirtyBytes": 339968.0
+      },
+      "residentDeltaMiB": 0.0
+    }
+  ]
+}

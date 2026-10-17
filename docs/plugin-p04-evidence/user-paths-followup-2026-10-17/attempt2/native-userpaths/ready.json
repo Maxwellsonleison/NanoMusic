@@ -1,0 +1,143 @@
+{
+  "scope": "Real isolated historical repository fixture and native UI actions; functional observation, not performance",
+  "history": [],
+  "errors": [],
+  "windows": "pending",
+  "thresholdsChanged": false,
+  "p5Started": false,
+  "initial": {
+    "at": 1792202620868,
+    "action": {
+      "kind": "first-product-open-after-historical-seed"
+    },
+    "visualMode": "wave",
+    "state": {
+      "desired": {
+        "automatic": false,
+        "lyrics": null,
+        "preset": null,
+        "schemaVersion": 1,
+        "skin": null,
+        "visual": {
+          "id": "lyrics",
+          "kind": "visual",
+          "packageId": "dev.nanomusic.examples.integrated-lyrics"
+        }
+      },
+      "effective": {
+        "effect": null,
+        "lyrics": null,
+        "safeMode": true,
+        "skin": null
+      },
+      "generation": 1,
+      "journal": null,
+      "packages": [
+        {
+          "candidate": "cc41f2a04a2ff9aa38305903896406005539fe0945de14eed16f6adbc7b1dd89",
+          "current": "cae7cbaa732efa7592f3aed485068021886519a8a5f713c1ceb0b5a03333f149",
+          "enabled": true,
+          "failures": 0,
+          "id": "dev.nanomusic.examples.integrated-lyrics",
+          "lastError": null,
+          "previous": null,
+          "quarantined": false,
+          "versions": [
+            {
+              "digest": "cae7cbaa732efa7592f3aed485068021886519a8a5f713c1ceb0b5a03333f149",
+              "grants": [
+                "assets.read-own",
+                "settings.own",
+                "lyrics.current"
+              ],
+              "prepared": true,
+              "settings": {
+                "text-size": 40
+              },
+              "settingsVersion": 1,
+              "version": "1.0.0"
+            },
+            {
+              "digest": "cc41f2a04a2ff9aa38305903896406005539fe0945de14eed16f6adbc7b1dd89",
+              "grants": [],
+              "prepared": false,
+              "settings": {},
+              "settingsVersion": 2,
+              "version": "2.0.0"
+            }
+          ]
+        },
+        {
+          "candidate": "263175580c89a0453cac3f4d886a9a417ef1a6256aff8dc6350b06c2bd7e15c4",
+          "current": "943e3e1d9a463e898408f426ea2d0ca8b72372ee679cdba9b8297c6c401de33d",
+          "enabled": true,
+          "failures": 0,
+          "id": "dev.nanomusic.examples.coexistence-minimal",
+          "lastError": null,
+          "previous": null,
+          "quarantined": false,
+          "versions": [
+            {
+              "digest": "943e3e1d9a463e898408f426ea2d0ca8b72372ee679cdba9b8297c6c401de33d",
+              "grants": [
+                "lyrics.current",
+                "media.current"
+              ],
+              "prepared": true,
+              "settings": {},
+              "settingsVersion": 1,
+              "version": "2.0.0"
+            },
+            {
+              "digest": "263175580c89a0453cac3f4d886a9a417ef1a6256aff8dc6350b06c2bd7e15c4",
+              "grants": [],
+              "prepared": false,
+              "settings": {},
+              "settingsVersion": 1,
+              "version": "2.1.0"
+            }
+          ]
+        }
+      ],
+      "recovery": null,
+      "revision": 13,
+      "safeMode": true,
+      "schemaVersion": 1
+    },
+    "runtime": {
+      "instances": 0,
+      "staging": 0
+    },
+    "background": {
+      "root": null,
+      "ids": [],
+      "main": null
+    },
+    "main": null,
+    "resources": {
+      "timers": 3,
+      "intervals": 1,
+      "raf": 0,
+      "objectUrls": 0,
+      "activeLegacyPorts": 0,
+      "activeSessions": 0,
+      "pending": 0,
+      "assetBytes": 0,
+      "sessionObjectUrls": 0,
+      "weakLiveDisposedSessions": 0,
+      "sourcedVideos": [],
+      "videosWithSource": 0,
+      "detachedPlayingVideos": 0,
+      "retiredCanvases": [],
+      "retiredEffectCanvases": [],
+      "removedEffects": []
+    },
+    "focus": {
+      "tag": "BODY",
+      "label": null,
+      "text": "Themes / parameters · SafeNanoMusicHome2 songs⌘FLibraryHomeSongs2PlaylistsYour playlists will appear hereToolsDownloadsS"
+    },
+    "alerts": [],
+    "measureEntries": 0
+  }
+}

@@ -1,0 +1,62 @@
+{
+  "appSourceCommit": "e7d2fd7b71b734b5cae41074997f3defe894411a",
+  "files": [
+    {
+      "path": "scripts/extensions/theme-native-coexistence.mjs",
+      "sha256": "02e3adacd126b3c32d9c81461c66e707a6e0c04fb7d50008704c696c6abc6b8a",
+      "matchesLaunchCommit": true
+    },
+    {
+      "path": "src/dev/nativeObservedCore.ts",
+      "sha256": "f5f848a1d3b9dd149ab9944b7c575393076d5dbbfd315a4bbd0b08347c799c18",
+      "matchesLaunchCommit": true
+    },
+    {
+      "path": "scripts/extensions/generate-native-coexistence-fixtures.py",
+      "sha256": "f5e34589890e46b609c28a4909138a48c4e828c1edeecf126162ebe7072f9df2",
+      "matchesLaunchCommit": true
+    },
+    {
+      "path": "scripts/extensions/seed-user-path-repository.mjs",
+      "sha256": "7e595bd484a81c3b92f26f1741fd1f59f99ebe1982f1d7276208e17be7aa1175",
+      "matchesLaunchCommit": true
+    },
+    {
+      "path": "src/dev/NativeCoexistenceBootstrap.ts",
+      "sha256": "83bd6f997ea2bdb5d3e1cbcfd19834eabbbfa9a07b23a58cd10fa1c5a4d7a40d",
+      "matchesLaunchCommit": true
+    },
+    {
+      "path": "src/dev/nativeCoexistenceProbe.ts",
+      "sha256": "81f8eb33090b18b910c580758842c37f4e03dd733eef749be2a0689812514bc6",
+      "matchesLaunchCommit": true
+    },
+    {
+      "path": "scripts/extensions/native-coexistence-evaluate.mjs",
+      "sha256": "017a9b54912742a1a3019f1cbd45a5f257114daf48a1fa78558e9d0f3cfa7583",
+      "matchesLaunchCommit": true
+    },
+    {
+      "path": "src/dev/nativeIdentitySnapshot.ts",
+      "sha256": "b1c33078f3b9cff28fea5aa32b11d2eeacf45f0144ba2b808dea0986f8d6b414",
+      "matchesLaunchCommit": true
+    },
+    {
+      "path": "scripts/extensions/user-paths-native.html",
+      "sha256": "ea023f1c7395ad13ed1ebbdcbb87de235fc520d48ef9712e888331026a647c67",
+      "matchesLaunchCommit": true
+    },
+    {
+      "path": "scripts/extensions/coexistence-native.html",
+      "sha256": "82643f494e47cefddb96b63aa45605de10e6ef97a38fc0910eee767a3901274c",
+      "matchesLaunchCommit": true
+    },
+    {
+      "path": "src/dev/NativeUserPathBootstrap.ts",
+      "sha256": "a02d2104eb83d4d813c126ba77297c39087d6973f62d1eed571c049e019ba82d",
+      "matchesLaunchCommit": true
+    }
+  ],
+  "productChangeSince4269b16": "Only two QA capture listeners in src/dev/NativeUserPathBootstrap.ts; no production source changes",
+  "binarySha256": "11c7ca3a5696c1f047fa3d5a6c7bdf524bb769cda325ea14f33658822c18c672"
+}

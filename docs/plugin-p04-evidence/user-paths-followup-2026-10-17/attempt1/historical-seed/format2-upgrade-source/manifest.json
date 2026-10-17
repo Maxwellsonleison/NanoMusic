@@ -1,0 +1,78 @@
+{
+  "schemaVersion": 2,
+  "themeFormatVersion": 2,
+  "id": "dev.nanomusic.examples.integrated-lyrics",
+  "version": "2.0.0",
+  "name": {
+    "zh-CN": "控件与附加效果",
+    "en": "Controls and additive effects"
+  },
+  "description": {
+    "zh-CN": "不接替主背景的格式 2 最小示例"
+  },
+  "author": {
+    "name": "NanoMusic contributors"
+  },
+  "license": "CC0-1.0",
+  "licenseFile": "LICENSE.txt",
+  "platforms": [
+    "macos",
+    "windows"
+  ],
+  "hostApi": {
+    "major": 1,
+    "minMinor": 0
+  },
+  "capabilities": {
+    "required": [],
+    "optional": [
+      "lyrics.current",
+      "media.current"
+    ]
+  },
+  "settings": {
+    "version": 2,
+    "fields": []
+  },
+  "contributions": {
+    "skins": [
+      {
+        "id": "controls",
+        "name": {
+          "zh-CN": "柔光控件"
+        },
+        "file": "skin.json"
+      }
+    ],
+    "effects": [
+      {
+        "id": "glow",
+        "name": {
+          "zh-CN": "附加柔光"
+        },
+        "file": "effect.json"
+      }
+    ],
+    "lyrics": [
+      {
+        "id": "fade",
+        "name": {
+          "zh-CN": "宿主歌词淡入"
+        },
+        "file": "lyrics.json"
+      }
+    ],
+    "presets": [
+      {
+        "id": "default",
+        "name": {
+          "zh-CN": "插件组合（不改背景）"
+        },
+        "skin": "controls",
+        "effect": "glow",
+        "lyrics": "fade",
+        "settings": {}
+      }
+    ]
+  }
+}

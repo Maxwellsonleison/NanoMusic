@@ -1,0 +1,23 @@
+{
+  "legacy": {
+    "id": "dev.nanomusic.examples.integrated-lyrics",
+    "digest": "cae7cbaa732efa7592f3aed485068021886519a8a5f713c1ceb0b5a03333f149"
+  },
+  "legacyUpgrade": {
+    "id": "dev.nanomusic.examples.integrated-lyrics",
+    "digest": "cc41f2a04a2ff9aa38305903896406005539fe0945de14eed16f6adbc7b1dd89"
+  },
+  "desired": {
+    "schemaVersion": 1,
+    "visual": {
+      "packageId": "dev.nanomusic.examples.integrated-lyrics",
+      "kind": "visual",
+      "id": "lyrics"
+    },
+    "skin": null,
+    "lyrics": null,
+    "automatic": false,
+    "preset": null
+  },
+  "scope": "Owned fixture of retained approved format1 selection plus same-ID format2 with no configuration migration and interrupted transaction marker; not a real user database"
+}

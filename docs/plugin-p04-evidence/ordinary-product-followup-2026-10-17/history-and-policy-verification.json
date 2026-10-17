@@ -1,0 +1,24 @@
+{
+  "againstCommit": "4269b16",
+  "historicalInventoriesVerified": {
+    "native-coexistence-2026-10-16": 217,
+    "coexistence-30min-2026-10-16": 229,
+    "coexistence-fixed30-2026-10-16": 208,
+    "native-background-controls-2026-10-16": 434,
+    "numeric-mixed30-2026-10-17": 127,
+    "legal-boundary-2026-10-17": 64,
+    "ordinary-product-2026-10-17": 13
+  },
+  "historicalObjectEquality": true,
+  "allWindowsRowsPending": true,
+  "policySha256": "d459e8d2777bb6198ca4513682f6b6009c1bf00b490bc45b2574e2e1bf99c832",
+  "productionRustDiff": false,
+  "srcDiffSinceLaunch": [
+    "src/dev/NativeUserPathBootstrap.ts"
+  ],
+  "scope": "Only QA listener capture-phase change in src; no rendering/playback or threshold changes",
+  "releaseAcceptance": "pending",
+  "p5Started": false,
+  "onlineStore": false,
+  "automaticUpdates": false
+}

@@ -1,0 +1,30 @@
+Process:         com.apple.WebKit.WebContent [67470]
+Path:            /System/Volumes/Preboot/Cryptexes/OS/System/Library/Frameworks/WebKit.framework/Versions/A/XPCServices/com.apple.WebKit.WebContent.xpc/Contents/MacOS/com.apple.WebKit.WebContent
+Load Address:    [address]
+Identifier:      com.apple.WebKit.WebContent
+Version:         22625 (22625.1.29.11.28)
+Code Type:       ARM64E.X1
+Platform:        macOS
+Parent Process:  launchd [1]
+Target Type:     live task (MTE Enabled, Roots Present)
+
+Date/Time:       2026-10-17 10:32:25.876 +0800
+Launch Time:     2026-10-17 10:03:40.574 +0800
+OS Version:      macOS 27.0.1 (26A434)
+Report Version:  7
+Analysis Tool:   /usr/bin/heap
+
+Physical footprint:         359.8M
+Physical footprint (peak):  2.3G
+Idle exit:                  clean
+----
+
+Process 67470: 9 zones
+
+All zones: 327064 nodes malloced - Sizes: 10622.2KB[1] 1017.23KB[1] 563.531KB[1] 559.125KB[1] 532.906KB[1] 444KB[1] 417.75KB[2] 384.016KB[1] 340KB[1] 328KB[1] 276KB[1] 256KB[1] 208KB[33] 176KB[1] 164KB[1] 160KB[1] 158.617KB[1] 144KB[1] 137.719KB[1] 128KB[1] 105.938KB[1] 100KB[1] 92KB[1] 88KB[1] 84KB[1] 77.3828KB[1] 76KB[1] 74.7227KB[1] 72KB[1] 68KB[3] 64KB[5] 60.9688KB[1] 56KB[2] 55.25KB[1] 52.25KB[1] 52KB[3] 51.25KB[1] 50.75KB[2] 48KB[7] 44KB[1] 42.5KB[1] 41.5KB[1] 40KB[1] 38KB[1] 36KB[9] 34.5KB[1] 32.25KB[1] 32KB[6] 30.5KB[2] 30KB[1] 29KB[1] 28.75KB[1] 28KB[1] 27.5KB[1] 27KB[1] 26.5KB[2] 26KB[1] 25.25KB[1] 24.5KB[7] 24.25KB[2] 24KB[9] 23.5KB[1] 22.5KB[1] 22KB[2] 21.75KB[1] 21.5KB[4] 21KB[5] 20.75KB[1] 20.5KB[3] 20KB[4] 19KB[4] 18.5KB[1] 18.25KB[1] 18KB[5] 17.75KB[2] 17.5KB[4] 17KB[2] 16.5KB[19] 16KB[1897] 15.75KB[1] 15.5KB[1] 15KB[5] 14.5KB[7] 14KB[14] 13.5KB[4] 13KB[6] 12.5KB[14] 12.25KB[3] 12KB[23] 11.5KB[2] 11.25KB[1] 11KB[35] 10.75KB[3] 10.5KB[18] 10.25KB[4] 10KB[27] 9.75KB[1] 9.5KB[9] 9.25KB[5] 9KB[17] 8.75KB[2] 8.5KB[31] 8.25KB[3] 8KB[156] 7.75KB[6] 7.5KB[6] 7.25KB[3] 7KB[21] 6.75KB[2] 6.5KB[6] 6.25KB[11] 6KB[157] 5.75KB[9] 5.5KB[9] 5.25KB[5] 5KB[62] 4.75KB[5] 4.51562KB[2] 4.5KB[116] 4.25KB[14] 4KB[225] 3.75KB[13] 3.5KB[846] 3.25KB[15] 3KB[206] 2.75KB[22] 2.5KB[253] 2.25KB[28] 2KB[463] 1.75KB[48] 1.5KB[541] 1.45312KB[24] 1.4375KB[5] 1.32812KB[60] 1.3125KB[27] 1.25KB[40] 1.20312KB[8] 1.125KB[146] 1.0625KB[109] 1.04688KB[230] 1KB[1881] 944[2] 896[87] 848[57] 816[59] 800[649] 768[182] 736[15] 704[49] 672[1599] 640[902] 624[81] 592[29] 576[3] 528[410] 512[2161] 496[2] 480[35] 464[1] 448[314] 432[60] 416[2238] 400[87] 384[479] 368[5] 352[1627] 336[5] 320[756] 304[2605] 288[84] 272[106] 256[2056] 240[44] 224[2285] 208[37] 192[1838] 176[580] 160[6610] 144[208] 128[11804] 112[3341] 96[15121] 80[13319] 64[25117] 48[48014] 32[105700] 16[68188] 
+
+Found:  550 ObjC classes  108 Swift classes  1113 C++ classes  164 CFTypes
+Type names for non-objects could be derived from allocation backtraces if the process used MallocStackLogging
+
+Active blocks in all zones that match pattern 'WebCore::WebGL2RenderingContext':
+

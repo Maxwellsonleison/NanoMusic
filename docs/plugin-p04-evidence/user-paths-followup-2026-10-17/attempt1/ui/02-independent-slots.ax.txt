@@ -1,0 +1,142 @@
+Window: "NanoMusic P4 Paths r1792202352418", App: NanoMusic P4 Paths r1792202352418.
+0 standard window NanoMusic P4 Paths r1792202352418, Secondary Actions: Raise
+	1 scroll area
+		2 HTML content Description: NanoMusic native user-path QA ready, URL: tauri://localhost/scripts/extensions/user-paths-native.html
+			3 container
+				4 button Themes / parameters
+				5 container Local themes
+					6 container
+						7 heading Local themes & appearance, Value: 2
+							8 text Local themes & appearance
+						9 button Close
+					10 text Local packages only. Imports stay inactive until approved and selected. Authors and package IDs are not verified identities.
+					11 container
+						12 button Import package
+						13 button Import folder
+						14 button Enter safe mode
+						15 text Original background owns integrated lyrics. Your plugin lyrics choice is retained and suspended.
+						16 heading Appearance & current combination, Value: 3
+							17 text Appearance & current combination
+						18 text Controls
+						19 pop up button (collapsed) Controls Enabled, Value: 柔光控件 · dev.nanomusic.examples.coexistence-minimal, Secondary Actions: Expand
+						20 checkbox Controls enabled, Value: 1
+						21 text Enabled Additive effects
+						22 pop up button (collapsed) Additive effects Enabled, Value: 附加柔光 · dev.nanomusic.examples.coexistence-minimal, Secondary Actions: Expand
+						23 checkbox Additive effects enabled, Value: 1
+						24 text Enabled Lyrics
+						25 pop up button (collapsed) Lyrics Enabled, Value: 宿主歌词淡入 · dev.nanomusic.examples.coexistence-minimal, Secondary Actions: Expand
+						26 checkbox Lyrics enabled, Value: 1
+						27 text Enabled Presets change plugin slots only; original background and playback stay unchanged.
+						28 button 插件组合（不改背景） · Controls and additive effects
+						29 container dev.nanomusic.examples.integrated-lyrics
+							30 heading dev.nanomusic.examples.integrated-lyrics, Value: 3
+								31 text dev.nanomusic.examples.integrated-lyrics
+							32 text Source: local managed copy · Enabled · Failures 0
+							33 container
+								34 checkbox Retain current parameters on uninstall (permissions are removed), Value: 0
+								35 text Retain current parameters on uninstall (permissions are removed)
+							36 button Disable
+							37 button Uninstall managed copy
+							38 heading 1.0.0 · Legacy format — migration required, Value: 4
+								39 text 1.0.0 · Legacy format — migration required
+							40 text Installation, permissions and settings are retained. Format 1 cannot run or restore a background replacement.
+							41 text {
+  "grants": [
+    "assets.read-own",
+    "settings.own",
+    "lyrics.current"
+  ],
+  "settings": {
+    "text-size": 40
+  }
+}
+							42 heading 2.0.0 · Pending authorization / trial, Value: 4
+								43 text 2.0.0 · Pending authorization / trial
+							44 text Author (self reported)：NanoMusic contributors · CC0-1.0
+							45 container Data access (per version)
+								46 text Data access (per version)
+								47 container
+									48 checkbox lyrics.current (optional), Value: 0
+									49 text lyrics.current (optional)
+								50 container
+									51 checkbox media.current (optional), Value: 0
+									52 text media.current (optional)
+							53 button (disabled) Save permissions & parameters
+							54 button Reset fields
+							55 text No configuration migration is available. Choose new defaults explicitly or keep the current version.
+							56 container
+								57 checkbox Use new defaults if migration is unavailable (old snapshot retained), Value: 0
+								58 text Use new defaults if migration is unavailable (old snapshot retained)
+							59 button (disabled) Trial & approve version
+						60 container dev.nanomusic.examples.coexistence-minimal
+							61 heading dev.nanomusic.examples.coexistence-minimal, Value: 3
+								62 text dev.nanomusic.examples.coexistence-minimal
+							63 text Source: local managed copy · Enabled · Failures 0
+							64 container
+								65 checkbox Retain current parameters on uninstall (permissions are removed), Value: 0
+								66 text Retain current parameters on uninstall (permissions are removed)
+							67 button Disable
+							68 button Uninstall managed copy
+							69 heading 2.0.0 · Approved current, Value: 4
+								70 text 2.0.0 · Approved current
+							71 text Author (self reported)：NanoMusic contributors · CC0-1.0
+							72 container Data access (per version)
+								73 text Data access (per version)
+								74 container
+									75 checkbox lyrics.current (optional), Value: 1
+									76 text lyrics.current (optional)
+								77 container
+									78 checkbox media.current (optional), Value: 1
+									79 text media.current (optional)
+							80 button Save permissions & parameters
+							81 button Reset fields
+							82 heading 2.1.0 · Pending authorization / trial, Value: 4
+								83 text 2.1.0 · Pending authorization / trial
+							84 text Author (self reported)：NanoMusic contributors · CC0-1.0
+							85 container Data access (per version)
+								86 text Data access (per version)
+								87 container
+									88 checkbox lyrics.current (optional), Value: 0
+									89 text lyrics.current (optional)
+								90 container
+									91 checkbox media.current (optional), Value: 0
+									92 text media.current (optional)
+							93 button Save permissions & parameters
+							94 button Reset fields
+							95 container
+								96 checkbox Use new defaults if migration is unavailable (old snapshot retained), Value: 0
+								97 text Use new defaults if migration is unavailable (old snapshot retained)
+							98 button Trial & approve version
+				99 container
+					100 text Native coexistence line 14 Native coexistence line 15
+				101 container
+					102 heading Coex Audio, Value: 1
+						103 text Coex Audio
+					104 text 未知艺术家
+					105 button Home
+					106 button (collapsed) Queue, Help: Queue (2), Secondary Actions: Expand
+					107 button (collapsed) More options, Secondary Actions: Expand
+					108 button Fullscreen
+				109 text Auto-matched lyrics · 360 lines
+				110 container Playback controls
+					111 button Previous
+					112 button Pause
+					113 button Next
+					114 slider (settable, float) 147.0032
+					115 button (collapsed) Offset 0.0s, Secondary Actions: Expand
+					116 button Switch：Loop all, Help: Loop all
+					117 button (collapsed) Effect switcher (T), Secondary Actions: Expand
+					118 button (collapsed) Volume, Help: Volume 8%, Secondary Actions: Expand
+					119 text 02:27 / 60:00
+			120 button Finish user path observation
+	121 close button
+	122 full screen button Help: this button also has an action to zoom the window, Secondary Actions: zoom the window
+	123 minimize button
+124 menu bar
+	125 NanoMusic P4 Paths r1792202352418
+	126 File
+	127 Edit
+	128 Playback
+	129 Window
+
+The focused UI element is 2 HTML content Description: NanoMusic native user-path QA ready, URL: tauri://localhost/scripts/extensions/user-paths-native.html

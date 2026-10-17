@@ -1,0 +1,25 @@
+{
+  "formatVersion": 2,
+  "layers": [
+    {
+      "id": "halo",
+      "type": "glow",
+      "color": "#A78BFA",
+      "rect": [
+        0.2,
+        0.1,
+        0.5,
+        0.5
+      ],
+      "opacity": 0.6
+    },
+    {
+      "id": "dust",
+      "type": "particles",
+      "color": "#FFFFFF",
+      "count": 24,
+      "speed": 0.4,
+      "opacity": 0.5
+    }
+  ]
+}

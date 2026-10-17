@@ -1,0 +1,958 @@
+{
+  "Ri": {
+    "nodes": 66095,
+    "edges": 196684,
+    "snapshotAccountedBytes": 27984566,
+    "selectedClasses": {
+      "HTMLImageElement": {
+        "count": 2,
+        "selfBytes": 96
+      },
+      "HTMLMediaElement": {
+        "count": 2,
+        "selfBytes": 137
+      },
+      "WebGL2RenderingContext": {
+        "count": 1,
+        "selfBytes": 805
+      },
+      "CanvasRenderingContext2D": {
+        "count": 2,
+        "selfBytes": 16793729
+      },
+      "Uint8Array": {
+        "count": 2,
+        "selfBytes": 96
+      },
+      "ArrayBuffer": {
+        "count": 2,
+        "selfBytes": 158
+      },
+      "Blob": {
+        "count": 2,
+        "selfBytes": 76
+      },
+      "Ri": {
+        "count": 0,
+        "selfBytes": 0
+      }
+    },
+    "largestClasses": [
+      {
+        "name": "CanvasRenderingContext2D",
+        "count": 2,
+        "selfBytes": 16793729
+      },
+      {
+        "name": "FunctionCodeBlock",
+        "count": 340,
+        "selfBytes": 4279818
+      },
+      {
+        "name": "string",
+        "count": 10666,
+        "selfBytes": 2358808
+      },
+      {
+        "name": "Object",
+        "count": 17592,
+        "selfBytes": 931855
+      },
+      {
+        "name": "Structure",
+        "count": 6376,
+        "selfBytes": 714288
+      },
+      {
+        "name": "FunctionExecutable",
+        "count": 4491,
+        "selfBytes": 574848
+      },
+      {
+        "name": "UnlinkedFunctionExecutable",
+        "count": 4477,
+        "selfBytes": 429792
+      },
+      {
+        "name": "Cell Butterfly",
+        "count": 138,
+        "selfBytes": 418672
+      },
+      {
+        "name": "UnlinkedFunctionCodeBlock",
+        "count": 313,
+        "selfBytes": 391609
+      },
+      {
+        "name": "Function",
+        "count": 5844,
+        "selfBytes": 204625
+      },
+      {
+        "name": "StructureRareData",
+        "count": 1167,
+        "selfBytes": 130704
+      },
+      {
+        "name": "WeakRef",
+        "count": 4010,
+        "selfBytes": 128307
+      },
+      {
+        "name": "DOMAttributeGetterSetter",
+        "count": 2577,
+        "selfBytes": 123696
+      },
+      {
+        "name": "NativeExecutable",
+        "count": 1147,
+        "selfBytes": 91760
+      },
+      {
+        "name": "SymbolTable",
+        "count": 1249,
+        "selfBytes": 79936
+      }
+    ],
+    "sessionClass": "Ri",
+    "retainingPaths": [],
+    "scope": "Post-snapshot live nodes, including reported native/external backing; not pure JS bytes, RSS, GPU VRAM, or a leak pass gate",
+    "pathScope": "Shortest reported path including internal/Inspector roots; does not establish sole ownership"
+  },
+  "Kr": {
+    "nodes": 66095,
+    "edges": 196684,
+    "snapshotAccountedBytes": 27984566,
+    "selectedClasses": {
+      "HTMLImageElement": {
+        "count": 2,
+        "selfBytes": 96
+      },
+      "HTMLMediaElement": {
+        "count": 2,
+        "selfBytes": 137
+      },
+      "WebGL2RenderingContext": {
+        "count": 1,
+        "selfBytes": 805
+      },
+      "CanvasRenderingContext2D": {
+        "count": 2,
+        "selfBytes": 16793729
+      },
+      "Uint8Array": {
+        "count": 2,
+        "selfBytes": 96
+      },
+      "ArrayBuffer": {
+        "count": 2,
+        "selfBytes": 158
+      },
+      "Blob": {
+        "count": 2,
+        "selfBytes": 76
+      },
+      "Kr": {
+        "count": 0,
+        "selfBytes": 0
+      }
+    },
+    "largestClasses": [
+      {
+        "name": "CanvasRenderingContext2D",
+        "count": 2,
+        "selfBytes": 16793729
+      },
+      {
+        "name": "FunctionCodeBlock",
+        "count": 340,
+        "selfBytes": 4279818
+      },
+      {
+        "name": "string",
+        "count": 10666,
+        "selfBytes": 2358808
+      },
+      {
+        "name": "Object",
+        "count": 17592,
+        "selfBytes": 931855
+      },
+      {
+        "name": "Structure",
+        "count": 6376,
+        "selfBytes": 714288
+      },
+      {
+        "name": "FunctionExecutable",
+        "count": 4491,
+        "selfBytes": 574848
+      },
+      {
+        "name": "UnlinkedFunctionExecutable",
+        "count": 4477,
+        "selfBytes": 429792
+      },
+      {
+        "name": "Cell Butterfly",
+        "count": 138,
+        "selfBytes": 418672
+      },
+      {
+        "name": "UnlinkedFunctionCodeBlock",
+        "count": 313,
+        "selfBytes": 391609
+      },
+      {
+        "name": "Function",
+        "count": 5844,
+        "selfBytes": 204625
+      },
+      {
+        "name": "StructureRareData",
+        "count": 1167,
+        "selfBytes": 130704
+      },
+      {
+        "name": "WeakRef",
+        "count": 4010,
+        "selfBytes": 128307
+      },
+      {
+        "name": "DOMAttributeGetterSetter",
+        "count": 2577,
+        "selfBytes": 123696
+      },
+      {
+        "name": "NativeExecutable",
+        "count": 1147,
+        "selfBytes": 91760
+      },
+      {
+        "name": "SymbolTable",
+        "count": 1249,
+        "selfBytes": 79936
+      }
+    ],
+    "sessionClass": "Kr",
+    "retainingPaths": [],
+    "scope": "Post-snapshot live nodes, including reported native/external backing; not pure JS bytes, RSS, GPU VRAM, or a leak pass gate",
+    "pathScope": "Shortest reported path including internal/Inspector roots; does not establish sole ownership"
+  },
+  "Ie": {
+    "nodes": 66095,
+    "edges": 196684,
+    "snapshotAccountedBytes": 27984566,
+    "selectedClasses": {
+      "HTMLImageElement": {
+        "count": 2,
+        "selfBytes": 96
+      },
+      "HTMLMediaElement": {
+        "count": 2,
+        "selfBytes": 137
+      },
+      "WebGL2RenderingContext": {
+        "count": 1,
+        "selfBytes": 805
+      },
+      "CanvasRenderingContext2D": {
+        "count": 2,
+        "selfBytes": 16793729
+      },
+      "Uint8Array": {
+        "count": 2,
+        "selfBytes": 96
+      },
+      "ArrayBuffer": {
+        "count": 2,
+        "selfBytes": 158
+      },
+      "Blob": {
+        "count": 2,
+        "selfBytes": 76
+      },
+      "Ie": {
+        "count": 0,
+        "selfBytes": 0
+      }
+    },
+    "largestClasses": [
+      {
+        "name": "CanvasRenderingContext2D",
+        "count": 2,
+        "selfBytes": 16793729
+      },
+      {
+        "name": "FunctionCodeBlock",
+        "count": 340,
+        "selfBytes": 4279818
+      },
+      {
+        "name": "string",
+        "count": 10666,
+        "selfBytes": 2358808
+      },
+      {
+        "name": "Object",
+        "count": 17592,
+        "selfBytes": 931855
+      },
+      {
+        "name": "Structure",
+        "count": 6376,
+        "selfBytes": 714288
+      },
+      {
+        "name": "FunctionExecutable",
+        "count": 4491,
+        "selfBytes": 574848
+      },
+      {
+        "name": "UnlinkedFunctionExecutable",
+        "count": 4477,
+        "selfBytes": 429792
+      },
+      {
+        "name": "Cell Butterfly",
+        "count": 138,
+        "selfBytes": 418672
+      },
+      {
+        "name": "UnlinkedFunctionCodeBlock",
+        "count": 313,
+        "selfBytes": 391609
+      },
+      {
+        "name": "Function",
+        "count": 5844,
+        "selfBytes": 204625
+      },
+      {
+        "name": "StructureRareData",
+        "count": 1167,
+        "selfBytes": 130704
+      },
+      {
+        "name": "WeakRef",
+        "count": 4010,
+        "selfBytes": 128307
+      },
+      {
+        "name": "DOMAttributeGetterSetter",
+        "count": 2577,
+        "selfBytes": 123696
+      },
+      {
+        "name": "NativeExecutable",
+        "count": 1147,
+        "selfBytes": 91760
+      },
+      {
+        "name": "SymbolTable",
+        "count": 1249,
+        "selfBytes": 79936
+      }
+    ],
+    "sessionClass": "Ie",
+    "retainingPaths": [],
+    "scope": "Post-snapshot live nodes, including reported native/external backing; not pure JS bytes, RSS, GPU VRAM, or a leak pass gate",
+    "pathScope": "Shortest reported path including internal/Inspector roots; does not establish sole ownership"
+  },
+  "WebGL2RenderingContext": {
+    "nodes": 66095,
+    "edges": 196684,
+    "snapshotAccountedBytes": 27984566,
+    "selectedClasses": {
+      "HTMLImageElement": {
+        "count": 2,
+        "selfBytes": 96
+      },
+      "HTMLMediaElement": {
+        "count": 2,
+        "selfBytes": 137
+      },
+      "WebGL2RenderingContext": {
+        "count": 1,
+        "selfBytes": 805
+      },
+      "CanvasRenderingContext2D": {
+        "count": 2,
+        "selfBytes": 16793729
+      },
+      "Uint8Array": {
+        "count": 2,
+        "selfBytes": 96
+      },
+      "ArrayBuffer": {
+        "count": 2,
+        "selfBytes": 158
+      },
+      "Blob": {
+        "count": 2,
+        "selfBytes": 76
+      }
+    },
+    "largestClasses": [
+      {
+        "name": "CanvasRenderingContext2D",
+        "count": 2,
+        "selfBytes": 16793729
+      },
+      {
+        "name": "FunctionCodeBlock",
+        "count": 340,
+        "selfBytes": 4279818
+      },
+      {
+        "name": "string",
+        "count": 10666,
+        "selfBytes": 2358808
+      },
+      {
+        "name": "Object",
+        "count": 17592,
+        "selfBytes": 931855
+      },
+      {
+        "name": "Structure",
+        "count": 6376,
+        "selfBytes": 714288
+      },
+      {
+        "name": "FunctionExecutable",
+        "count": 4491,
+        "selfBytes": 574848
+      },
+      {
+        "name": "UnlinkedFunctionExecutable",
+        "count": 4477,
+        "selfBytes": 429792
+      },
+      {
+        "name": "Cell Butterfly",
+        "count": 138,
+        "selfBytes": 418672
+      },
+      {
+        "name": "UnlinkedFunctionCodeBlock",
+        "count": 313,
+        "selfBytes": 391609
+      },
+      {
+        "name": "Function",
+        "count": 5844,
+        "selfBytes": 204625
+      },
+      {
+        "name": "StructureRareData",
+        "count": 1167,
+        "selfBytes": 130704
+      },
+      {
+        "name": "WeakRef",
+        "count": 4010,
+        "selfBytes": 128307
+      },
+      {
+        "name": "DOMAttributeGetterSetter",
+        "count": 2577,
+        "selfBytes": 123696
+      },
+      {
+        "name": "NativeExecutable",
+        "count": 1147,
+        "selfBytes": 91760
+      },
+      {
+        "name": "SymbolTable",
+        "count": 1249,
+        "selfBytes": 79936
+      }
+    ],
+    "sessionClass": "WebGL2RenderingContext",
+    "retainingPaths": [
+      {
+        "snapshotNodeId": 57094,
+        "foundReportedRoot": true,
+        "steps": [
+          {
+            "fromClass": "<root>",
+            "edgeType": "Internal",
+            "edgeName": "0",
+            "toClass": "Window"
+          },
+          {
+            "fromClass": "Window",
+            "edgeType": "Internal",
+            "edgeName": "0",
+            "toClass": "Structure"
+          },
+          {
+            "fromClass": "Structure",
+            "edgeType": "Internal",
+            "edgeName": "0",
+            "toClass": "WebGL2RenderingContext"
+          }
+        ]
+      }
+    ],
+    "scope": "Post-snapshot live nodes, including reported native/external backing; not pure JS bytes, RSS, GPU VRAM, or a leak pass gate",
+    "pathScope": "Shortest reported path including internal/Inspector roots; does not establish sole ownership"
+  },
+  "Blob": {
+    "nodes": 66095,
+    "edges": 196684,
+    "snapshotAccountedBytes": 27984566,
+    "selectedClasses": {
+      "HTMLImageElement": {
+        "count": 2,
+        "selfBytes": 96
+      },
+      "HTMLMediaElement": {
+        "count": 2,
+        "selfBytes": 137
+      },
+      "WebGL2RenderingContext": {
+        "count": 1,
+        "selfBytes": 805
+      },
+      "CanvasRenderingContext2D": {
+        "count": 2,
+        "selfBytes": 16793729
+      },
+      "Uint8Array": {
+        "count": 2,
+        "selfBytes": 96
+      },
+      "ArrayBuffer": {
+        "count": 2,
+        "selfBytes": 158
+      },
+      "Blob": {
+        "count": 2,
+        "selfBytes": 76
+      }
+    },
+    "largestClasses": [
+      {
+        "name": "CanvasRenderingContext2D",
+        "count": 2,
+        "selfBytes": 16793729
+      },
+      {
+        "name": "FunctionCodeBlock",
+        "count": 340,
+        "selfBytes": 4279818
+      },
+      {
+        "name": "string",
+        "count": 10666,
+        "selfBytes": 2358808
+      },
+      {
+        "name": "Object",
+        "count": 17592,
+        "selfBytes": 931855
+      },
+      {
+        "name": "Structure",
+        "count": 6376,
+        "selfBytes": 714288
+      },
+      {
+        "name": "FunctionExecutable",
+        "count": 4491,
+        "selfBytes": 574848
+      },
+      {
+        "name": "UnlinkedFunctionExecutable",
+        "count": 4477,
+        "selfBytes": 429792
+      },
+      {
+        "name": "Cell Butterfly",
+        "count": 138,
+        "selfBytes": 418672
+      },
+      {
+        "name": "UnlinkedFunctionCodeBlock",
+        "count": 313,
+        "selfBytes": 391609
+      },
+      {
+        "name": "Function",
+        "count": 5844,
+        "selfBytes": 204625
+      },
+      {
+        "name": "StructureRareData",
+        "count": 1167,
+        "selfBytes": 130704
+      },
+      {
+        "name": "WeakRef",
+        "count": 4010,
+        "selfBytes": 128307
+      },
+      {
+        "name": "DOMAttributeGetterSetter",
+        "count": 2577,
+        "selfBytes": 123696
+      },
+      {
+        "name": "NativeExecutable",
+        "count": 1147,
+        "selfBytes": 91760
+      },
+      {
+        "name": "SymbolTable",
+        "count": 1249,
+        "selfBytes": 79936
+      }
+    ],
+    "sessionClass": "Blob",
+    "retainingPaths": [
+      {
+        "snapshotNodeId": 56512,
+        "foundReportedRoot": true,
+        "steps": [
+          {
+            "fromClass": "<root>",
+            "edgeType": "Internal",
+            "edgeName": "0",
+            "toClass": "Window"
+          },
+          {
+            "fromClass": "Window",
+            "edgeType": "Internal",
+            "edgeName": "0",
+            "toClass": "Structure"
+          },
+          {
+            "fromClass": "Structure",
+            "edgeType": "Internal",
+            "edgeName": "0",
+            "toClass": "Blob"
+          }
+        ]
+      },
+      {
+        "snapshotNodeId": 58175,
+        "foundReportedRoot": true,
+        "steps": [
+          {
+            "fromClass": "<root>",
+            "edgeType": "Internal",
+            "edgeName": "0",
+            "toClass": "Window"
+          },
+          {
+            "fromClass": "Window",
+            "edgeType": "Internal",
+            "edgeName": "0",
+            "toClass": "Blob"
+          }
+        ]
+      }
+    ],
+    "scope": "Post-snapshot live nodes, including reported native/external backing; not pure JS bytes, RSS, GPU VRAM, or a leak pass gate",
+    "pathScope": "Shortest reported path including internal/Inspector roots; does not establish sole ownership"
+  },
+  "Document": {
+    "nodes": 66095,
+    "edges": 196684,
+    "snapshotAccountedBytes": 27984566,
+    "selectedClasses": {
+      "HTMLImageElement": {
+        "count": 2,
+        "selfBytes": 96
+      },
+      "HTMLMediaElement": {
+        "count": 2,
+        "selfBytes": 137
+      },
+      "WebGL2RenderingContext": {
+        "count": 1,
+        "selfBytes": 805
+      },
+      "CanvasRenderingContext2D": {
+        "count": 2,
+        "selfBytes": 16793729
+      },
+      "Uint8Array": {
+        "count": 2,
+        "selfBytes": 96
+      },
+      "ArrayBuffer": {
+        "count": 2,
+        "selfBytes": 158
+      },
+      "Blob": {
+        "count": 2,
+        "selfBytes": 76
+      },
+      "Document": {
+        "count": 1,
+        "selfBytes": 254
+      }
+    },
+    "largestClasses": [
+      {
+        "name": "CanvasRenderingContext2D",
+        "count": 2,
+        "selfBytes": 16793729
+      },
+      {
+        "name": "FunctionCodeBlock",
+        "count": 340,
+        "selfBytes": 4279818
+      },
+      {
+        "name": "string",
+        "count": 10666,
+        "selfBytes": 2358808
+      },
+      {
+        "name": "Object",
+        "count": 17592,
+        "selfBytes": 931855
+      },
+      {
+        "name": "Structure",
+        "count": 6376,
+        "selfBytes": 714288
+      },
+      {
+        "name": "FunctionExecutable",
+        "count": 4491,
+        "selfBytes": 574848
+      },
+      {
+        "name": "UnlinkedFunctionExecutable",
+        "count": 4477,
+        "selfBytes": 429792
+      },
+      {
+        "name": "Cell Butterfly",
+        "count": 138,
+        "selfBytes": 418672
+      },
+      {
+        "name": "UnlinkedFunctionCodeBlock",
+        "count": 313,
+        "selfBytes": 391609
+      },
+      {
+        "name": "Function",
+        "count": 5844,
+        "selfBytes": 204625
+      },
+      {
+        "name": "StructureRareData",
+        "count": 1167,
+        "selfBytes": 130704
+      },
+      {
+        "name": "WeakRef",
+        "count": 4010,
+        "selfBytes": 128307
+      },
+      {
+        "name": "DOMAttributeGetterSetter",
+        "count": 2577,
+        "selfBytes": 123696
+      },
+      {
+        "name": "NativeExecutable",
+        "count": 1147,
+        "selfBytes": 91760
+      },
+      {
+        "name": "SymbolTable",
+        "count": 1249,
+        "selfBytes": 79936
+      }
+    ],
+    "sessionClass": "Document",
+    "retainingPaths": [
+      {
+        "snapshotNodeId": 46560,
+        "foundReportedRoot": true,
+        "steps": [
+          {
+            "fromClass": "<root>",
+            "edgeType": "Internal",
+            "edgeName": "0",
+            "toClass": "Window"
+          },
+          {
+            "fromClass": "Window",
+            "edgeType": "Internal",
+            "edgeName": "0",
+            "toClass": "Structure"
+          },
+          {
+            "fromClass": "Structure",
+            "edgeType": "Internal",
+            "edgeName": "0",
+            "toClass": "Document"
+          }
+        ]
+      }
+    ],
+    "scope": "Post-snapshot live nodes, including reported native/external backing; not pure JS bytes, RSS, GPU VRAM, or a leak pass gate",
+    "pathScope": "Shortest reported path including internal/Inspector roots; does not establish sole ownership"
+  },
+  "Window": {
+    "nodes": 66095,
+    "edges": 196684,
+    "snapshotAccountedBytes": 27984566,
+    "selectedClasses": {
+      "HTMLImageElement": {
+        "count": 2,
+        "selfBytes": 96
+      },
+      "HTMLMediaElement": {
+        "count": 2,
+        "selfBytes": 137
+      },
+      "WebGL2RenderingContext": {
+        "count": 1,
+        "selfBytes": 805
+      },
+      "CanvasRenderingContext2D": {
+        "count": 2,
+        "selfBytes": 16793729
+      },
+      "Uint8Array": {
+        "count": 2,
+        "selfBytes": 96
+      },
+      "ArrayBuffer": {
+        "count": 2,
+        "selfBytes": 158
+      },
+      "Blob": {
+        "count": 2,
+        "selfBytes": 76
+      },
+      "Window": {
+        "count": 2,
+        "selfBytes": 4308
+      }
+    },
+    "largestClasses": [
+      {
+        "name": "CanvasRenderingContext2D",
+        "count": 2,
+        "selfBytes": 16793729
+      },
+      {
+        "name": "FunctionCodeBlock",
+        "count": 340,
+        "selfBytes": 4279818
+      },
+      {
+        "name": "string",
+        "count": 10666,
+        "selfBytes": 2358808
+      },
+      {
+        "name": "Object",
+        "count": 17592,
+        "selfBytes": 931855
+      },
+      {
+        "name": "Structure",
+        "count": 6376,
+        "selfBytes": 714288
+      },
+      {
+        "name": "FunctionExecutable",
+        "count": 4491,
+        "selfBytes": 574848
+      },
+      {
+        "name": "UnlinkedFunctionExecutable",
+        "count": 4477,
+        "selfBytes": 429792
+      },
+      {
+        "name": "Cell Butterfly",
+        "count": 138,
+        "selfBytes": 418672
+      },
+      {
+        "name": "UnlinkedFunctionCodeBlock",
+        "count": 313,
+        "selfBytes": 391609
+      },
+      {
+        "name": "Function",
+        "count": 5844,
+        "selfBytes": 204625
+      },
+      {
+        "name": "StructureRareData",
+        "count": 1167,
+        "selfBytes": 130704
+      },
+      {
+        "name": "WeakRef",
+        "count": 4010,
+        "selfBytes": 128307
+      },
+      {
+        "name": "DOMAttributeGetterSetter",
+        "count": 2577,
+        "selfBytes": 123696
+      },
+      {
+        "name": "NativeExecutable",
+        "count": 1147,
+        "selfBytes": 91760
+      },
+      {
+        "name": "SymbolTable",
+        "count": 1249,
+        "selfBytes": 79936
+      }
+    ],
+    "sessionClass": "Window",
+    "retainingPaths": [
+      {
+        "snapshotNodeId": 497,
+        "foundReportedRoot": true,
+        "steps": [
+          {
+            "fromClass": "<root>",
+            "edgeType": "Internal",
+            "edgeName": "0",
+            "toClass": "Structure"
+          },
+          {
+            "fromClass": "Structure",
+            "edgeType": "Internal",
+            "edgeName": "0",
+            "toClass": "Window"
+          }
+        ]
+      },
+      {
+        "snapshotNodeId": 52283,
+        "foundReportedRoot": true,
+        "steps": [
+          {
+            "fromClass": "<root>",
+            "edgeType": "Internal",
+            "edgeName": "0",
+            "toClass": "Window"
+          }
+        ]
+      }
+    ],
+    "scope": "Post-snapshot live nodes, including reported native/external backing; not pure JS bytes, RSS, GPU VRAM, or a leak pass gate",
+    "pathScope": "Shortest reported path including internal/Inspector roots; does not establish sole ownership"
+  }
+}

@@ -1,0 +1,7 @@
+active-60000 footprint=312248000 full=true errors=0
+active-210000 footprint=912821800 full=true errors=0
+active-450000 footprint=481708192 full=true errors=0
+active-590000 footprint=919965248 full=true errors=0
+recovery-1000 footprint=920489536 full=true errors=0
+recovery-60000 footprint=922062400 full=true errors=0
+recovery-170000 footprint=923684416 full=true errors=0

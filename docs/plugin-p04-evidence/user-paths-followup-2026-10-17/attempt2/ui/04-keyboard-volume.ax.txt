@@ -1,0 +1,46 @@
+Window: "NanoMusic P4 Paths r1792202596950", App: NanoMusic P4 Paths r1792202596950.
+0 standard window NanoMusic P4 Paths r1792202596950, Secondary Actions: Raise
+	1 scroll area
+		2 HTML content Description: NanoMusic native user-path QA ready, URL: tauri://localhost/scripts/extensions/user-paths-native.html
+			3 container
+				4 button Themes / parameters
+				5 image 波形特效
+				6 container
+					7 text Native coexistence line 44 Native coexistence line 45 Native coexistence line 46
+				8 container
+					9 heading Coex Audio, Value: 1
+						10 text Coex Audio
+					11 text 未知艺术家
+					12 button Home
+					13 button (collapsed) Queue, Help: Queue (2), Secondary Actions: Expand
+					14 button (collapsed) More options, Secondary Actions: Expand
+					15 button Fullscreen
+				16 text 正在播放 · 移动鼠标或轻触画面可呼出控件
+				17 container Playback controls
+					18 button Previous
+					19 button Pause
+					20 button Next
+					21 slider (settable, float) 444.4764
+					22 button (collapsed) Offset 0.0s, Secondary Actions: Expand
+					23 button Switch：Loop all, Help: Loop all
+					24 button (collapsed) Effect switcher (T), Secondary Actions: Expand
+					25 button (expanded) Volume, Help: Volume 8%, Secondary Actions: Collapse
+					26 container Volume
+						27 button Mute
+						28 slider (settable, float) Volume, Value: 0.08, Details: 8%
+							29 value indicator 0.08
+						30 container 8%
+							31 text 8%
+					32 text 07:24 / 60:00
+			33 button Finish user path observation
+	34 close button
+	35 full screen button Help: this button also has an action to zoom the window, Secondary Actions: zoom the window
+	36 minimize button
+37 menu bar
+	38 NanoMusic P4 Paths r1792202596950
+	39 File
+	40 Edit
+	41 Playback
+	42 Window
+
+The focused UI element is 28 slider (settable, float) Volume, Value: 0.08, Details: 8%

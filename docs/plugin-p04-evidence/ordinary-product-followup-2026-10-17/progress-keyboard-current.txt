@@ -1,0 +1,1 @@
+1958:          <div {...control("progress")} className="progress-wrap" role="slider" aria-valuemin={0} aria-valuemax={duration} aria-valuenow={position} onClick={seek}>

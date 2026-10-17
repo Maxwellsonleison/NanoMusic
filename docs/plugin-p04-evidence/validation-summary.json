@@ -9,35 +9,42 @@
   "thresholdsChanged": false,
   "performancePolicySha256": "d459e8d2777bb6198ca4513682f6b6009c1bf00b490bc45b2574e2e1bf99c832",
   "frontend": {
-    "passed": 762,
-    "extensions": 131,
+    "passed": 763,
+    "extensions": 132,
     "failed": 0,
     "skipped": 0,
-    "latestEvidence": "legal-boundary-2026-10-17/after-fix-all-frontend.txt",
+    "latestEvidence": "legal-boundary-followup-2026-10-17/frontend-tests.txt",
     "previousCheck": {
-      "passed": 759,
-      "extensions": 128,
+      "passed": 762,
+      "extensions": 131,
       "failed": 0,
       "skipped": 0,
-      "latestEvidence": "native-background-controls-2026-10-16/frontend-final.txt",
+      "latestEvidence": "legal-boundary-2026-10-17/after-fix-all-frontend.txt",
       "previousCheck": {
-        "passed": 752,
-        "extensions": 121,
+        "passed": 759,
+        "extensions": 128,
         "failed": 0,
-        "latestEvidence": "coexistence-30min-2026-10-16/frontend-final.txt",
+        "skipped": 0,
+        "latestEvidence": "native-background-controls-2026-10-16/frontend-final.txt",
+        "previousCheck": {
+          "passed": 752,
+          "extensions": 121,
+          "failed": 0,
+          "latestEvidence": "coexistence-30min-2026-10-16/frontend-final.txt",
+          "latestTargetedCheck": {
+            "evidence": "coexistence-fixed30-2026-10-16/target-tests-final.txt",
+            "passed": 8,
+            "fullSuiteRerun": false
+          }
+        },
         "latestTargetedCheck": {
-          "evidence": "coexistence-fixed30-2026-10-16/target-tests-final.txt",
-          "passed": 8,
-          "fullSuiteRerun": false
+          "passed": 6,
+          "evidence": [
+            "native-background-controls-2026-10-16/target-tests-identity-witness-control.txt",
+            "native-background-controls-2026-10-16/target-tests-context-parser.txt"
+          ],
+          "fullSuiteRerun": true
         }
-      },
-      "latestTargetedCheck": {
-        "passed": 6,
-        "evidence": [
-          "native-background-controls-2026-10-16/target-tests-identity-witness-control.txt",
-          "native-background-controls-2026-10-16/target-tests-context-parser.txt"
-        ],
-        "fullSuiteRerun": true
       }
     }
   },
@@ -64,7 +71,7 @@
     "macosPackaged": "complete production QA matrix12x22 + fixed30min/3min recovery passed within fixture scope; uninstrumented performance/worstcase remain pending",
     "windows": "pending",
     "newLongRun": "Numeric-identity full mixed30min/3min recovery passed within fixture scope; post-recovery SceneRuntime/renderer/ThemeSession0, native active WebGL context0. WebContent RSS still grows. Bound to8f87ba7 before subsequent handle-release fix; not automatically candidate-after-fix acceptance.",
-    "newWorstLoad": "Both format2 runtime versions and settings32 inspection pass frontend/native legality. Full native preflight exposed64 retained native handles; targeted fix and128 actual native byte-read/release passed. Full WebView decode/cache/eviction rerun blocked by locked console; pending.",
+    "newWorstLoad": "After handle-release fix, frozen legal boundary full .app:600042ms natural/31points/3rotations plus3min recovery/4points,3200 image preflight successes. Natural shared graphics640MiB/160regions->absent after web unload->640MiB/160regions revisit. Scoped eviction proven; global hard ceiling and remaining RSS attribution pending.",
     "evidence": "coexistence-2026-10-16/README.md",
     "format2TransactionPhases": 8,
     "developerPreview": {
@@ -932,7 +939,7 @@
       "windows": "pending"
     },
     "legalBoundaryFollowup": {
-      "evidence": "legal-boundary-2026-10-17/README.md",
+      "evidence": "legal-boundary-followup-2026-10-17/README.md",
       "beforeFix": "resource handle limit before natural phase; failure retained",
       "productFixTag": "codex/p4-candidate-20261017-handles-fixed",
       "budgets": "64 simultaneous native handles and256 read-related requests/sec unchanged; cleanup only frees owned handle and does not spend data quota;5sec prepare unchanged",
@@ -943,16 +950,79 @@
         "stagingAfter": 0,
         "scope": "No WebView decoding/cache/UI/performance verdict"
       },
-      "mediaPrepareCacheEviction": "pending console unlock",
-      "windows": "pending"
+      "mediaPrepareCacheEviction": {
+        "status": "passed within declared10min/3min fixture scope; no general hard ceiling verdict",
+        "appSourceCommit": "4269b16",
+        "binarySha256": "38b74396683188adc30522469cae4e44678221164e854b71a296b6d0efdbf30a",
+        "naturalDurationMs": 600042,
+        "naturalPoints": 31,
+        "recoveryPoints": 4,
+        "preflightImageSuccess": 3200,
+        "preflightImageFailures": 0,
+        "nativeContextBeforeInspector": 0,
+        "nativeContextAfterWebUnload": 0,
+        "actualSceneRuntimeRendererSessionInPostNaturalSnapshot": [
+          0,
+          0,
+          0
+        ],
+        "webGlJsPrototypeNodeBytes": 805,
+        "recoveryQACorrection": "Last declared and actual original web keeps exactly1 legacy port; same immutable data replay; original verdict retained",
+        "hostGate": {
+          "growthMiB": -57.9375,
+          "slopeMiBPerRound": -21.265625,
+          "scope": "fourround Rust/UI host only"
+        },
+        "cachePayload": {
+          "uniqueNominalDecodedMiB": 512,
+          "webLoadCountPerCompleteVisit": 160,
+          "sharedGraphicsMiB": [
+            640,
+            0,
+            640
+          ],
+          "sharedGraphicsRegionCount": [
+            160,
+            0,
+            160
+          ],
+          "unloadObservation": "365sec, no prior Inspector/forcedGC; row absent in full region table"
+        },
+        "rssAttribution": "remaining growth unresolved; no WebContent threshold introduced",
+        "fullMixed30AfterHandleFix": "pending; prior8f87ba7 long run not silently rebound"
+      },
+      "windows": "pending",
+      "previousEvidence": "legal-boundary-2026-10-17/README.md"
     },
     "ordinaryProductPerformance": {
       "evidence": "ordinary-product-2026-10-17/README.md",
       "build": "complete ordinary .app; signature passed;180 modules, no src/dev",
       "sourceCommit": "c408fa507f4b19fea0f093ebcf00b8a7b0c07e53",
       "binarySha256": "35c6c231cb0912e70686288fec5f96f08d7185c11ec405e4d1f0d7bb978e0e6a",
-      "runtimeMeasurement": "not run; candidate stability/UI prerequisites pending",
-      "baseline": "not built",
+      "runtimeMeasurement": "No valid measured window; same ordinary candidate launched and media imported, but native quality popup AX timeout prevents configuration confirmation. Setup stack samples are not performance samples.",
+      "baseline": "Complete998d5c6 .app built under common toolchain/coreversions; not launched/measured; wholeversion comparison only",
+      "windows": "pending",
+      "followupEvidence": "ordinary-product-followup-2026-10-17/README.md",
+      "formalMetricResults": "pending frame/callbackP95/CPU/GPU/VRAM; xctrace not run",
+      "qaInjectedAtRuntime": false
+    },
+    "nativeUserPathsFollowup": {
+      "evidence": "user-paths-followup-2026-10-17/README.md",
+      "status": "scoped reviewed native UI phases pass; broader acceptance incomplete",
+      "capturedActions": 103,
+      "pluginOnlyPhaseComparisons": 7,
+      "pilot": "partial4actions; modal bubbling missed; capture listener QA fix only",
+      "realSceneProjects": [
+        "3014351069",
+        "3403771915"
+      ],
+      "sceneScope": "representative actual UI smoke, not full22ops/corpus fidelity",
+      "nativeContextAfterScenes": 0,
+      "externalWeb": "owned native bridge fixture only; broader external corpus pending",
+      "externalVideoLoop": "sameid/source119.888->0.354 after separate window-reopen segment",
+      "songVideoLoop": "sameid/source119.830->0.257; existinghost ended/reload, not uninterrupted stream",
+      "keyboard": "Space play/pause and volume arrows passed; existing progressbar Tab gap; VoiceOver pending",
+      "permissions": "Real directory dialog resolves8 initial QA preview403; uninstall reimport grants empty before explicit user reauthorization",
       "windows": "pending"
     }
   },

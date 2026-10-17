@@ -1,0 +1,39 @@
+{
+  "productName": "NanoMusic P4 Reference r1792204721980",
+  "identifier": "com.nanomusic.p4ref.r1792204721980",
+  "build": {
+    "beforeBuildCommand": "",
+    "frontendDist": "/tmp/nanomusic-reference-product-build-20261017-attempt3/frontend"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "NanoMusic P4 Reference r1792204721980",
+        "width": 1280,
+        "height": 820,
+        "minWidth": 960,
+        "minHeight": 640,
+        "resizable": true,
+        "dragDropEnabled": true,
+        "decorations": true,
+        "titleBarStyle": "Overlay",
+        "hiddenTitle": true,
+        "trafficLightPosition": {
+          "x": 18,
+          "y": 24
+        },
+        "theme": "Dark",
+        "url": "index.html",
+        "devtools": false
+      }
+    ]
+  },
+  "bundle": {
+    "active": true,
+    "targets": [
+      "app"
+    ],
+    "fileAssociations": []
+  }
+}

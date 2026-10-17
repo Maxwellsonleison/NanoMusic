@@ -1,0 +1,47 @@
+Window: "NanoMusic P4 Paths r1792202596950", App: NanoMusic P4 Paths r1792202596950.
+0 standard window NanoMusic P4 Paths r1792202596950, Secondary Actions: Raise
+	1 scroll area
+		2 HTML content Description: NanoMusic native user-path QA ready, URL: tauri://localhost/scripts/extensions/user-paths-native.html
+			3 container
+				4 button Themes / parameters
+				5 container
+					6 text Native coexistence line 2
+				7 container
+					8 button Home
+					9 button (collapsed) Queue, Help: Queue (2), Secondary Actions: Expand
+					10 button (collapsed) More options, Secondary Actions: Expand
+					11 button Fullscreen
+				12 text Switched to Loop all
+				13 container Effects
+					14 container
+						15 heading Effects, Value: 2
+							16 text Effects
+						17 text 13 effects
+						18 search text field (settable) Search effects
+							19 text Search effects
+						20 button Close effect picker
+					21 toggle button Spatial Lyrics, Value: off
+					22 toggle button Ocean Grid, Value: off
+					23 toggle button Wave, Value: off
+					24 toggle button Particles, Value: off
+					25 toggle button Ring Spectrum, Value: off
+					26 toggle button Neon Tunnel, Value: off
+					27 toggle button Matrix Earth, Value: off
+					28 toggle button Rain Window, Value: off
+					29 toggle button Coex External Video, Value: on
+					30 toggle button Coex External Web, Value: off
+					31 toggle button Coex Native Scene, Value: off
+					32 toggle button Stellar Blade, Value: off
+					33 toggle button 绝区零艾莲, Value: off
+			34 button Finish user path observation
+	35 close button
+	36 full screen button Help: this button also has an action to zoom the window, Secondary Actions: zoom the window
+	37 minimize button
+38 menu bar
+	39 NanoMusic P4 Paths r1792202596950
+	40 File
+	41 Edit
+	42 Playback
+	43 Window
+
+The focused UI element is 29 toggle button Coex External Video, Value: on

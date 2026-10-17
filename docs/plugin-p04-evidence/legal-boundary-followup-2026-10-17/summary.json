@@ -1,0 +1,186 @@
+{
+  "functional": {
+    "status": "passed within packaged native coexistence soak",
+    "issues": [],
+    "durationMs": 600042,
+    "wallDurationMs": 600046,
+    "samples": 31,
+    "rotations": 3,
+    "recovery": 4,
+    "thresholdsChanged": false,
+    "scope": "functional/resource/production-measure gates only; VM diagnostics do not prove GC/cache/leak attribution",
+    "webContentRss": "diagnostic; no new threshold",
+    "jsLiveHeap": "separate post-natural Inspector investigation",
+    "performance": "not run; instrumented functional soak",
+    "windows": "pending",
+    "releaseAcceptance": "pending",
+    "p5Started": false
+  },
+  "fourRoundHostGate": {
+    "status": "passed",
+    "scope": "native Rust/UI host only; not WebContent/GPU",
+    "growthMiB": -57.9375,
+    "slopeMiBPerRound": -21.265625,
+    "samples": [
+      {
+        "at": 1792201234425,
+        "phase": "resource-warmup",
+        "phaseAt": 1792201234122,
+        "phaseAfterAt": 1792201234122,
+        "phaseStable": true,
+        "pid": 40487,
+        "rssKiB": 351232,
+        "cpuTime": "0:24.44"
+      },
+      {
+        "at": 1792201243666,
+        "phase": "resource-round-1",
+        "phaseAt": 1792201243282,
+        "phaseAfterAt": 1792201243282,
+        "phaseStable": true,
+        "pid": 40487,
+        "rssKiB": 291904,
+        "cpuTime": "0:25.50"
+      },
+      {
+        "at": 1792201252909,
+        "phase": "resource-round-2",
+        "phaseAt": 1792201252464,
+        "phaseAfterAt": 1792201252464,
+        "phaseStable": true,
+        "pid": 40487,
+        "rssKiB": 255312,
+        "cpuTime": "0:26.59"
+      },
+      {
+        "at": 1792201262159,
+        "phase": "resource-round-3",
+        "phaseAt": 1792201261672,
+        "phaseAfterAt": 1792201261672,
+        "phaseStable": true,
+        "pid": 40487,
+        "rssKiB": 258208,
+        "cpuTime": "0:27.68"
+      },
+      {
+        "at": 1792201271190,
+        "phase": "resource-round-4",
+        "phaseAt": 1792201270865,
+        "phaseAfterAt": 1792201270865,
+        "phaseStable": true,
+        "pid": 40487,
+        "rssKiB": 259200,
+        "cpuTime": "0:28.77"
+      }
+    ],
+    "thresholds": {
+      "growthMiB": 32,
+      "slopeMiBPerRound": 4
+    }
+  },
+  "hostPreflight": {
+    "decodeCalls": 3200,
+    "decoded": 3200,
+    "failures": 0,
+    "allWeakImagesRetired": true
+  },
+  "rssGroups": {
+    "host": {
+      "first": {
+        "at": 1792201275214,
+        "elapsedMs": 2013,
+        "pid": 40487,
+        "rssMiB": 253.125
+      },
+      "last": {
+        "at": 1792201871994,
+        "elapsedMs": 598793,
+        "pid": 40487,
+        "rssMiB": 254.703125
+      },
+      "minimumMiB": 250.8125,
+      "maximumMiB": 315.015625
+    },
+    "renderer": {
+      "first": {
+        "at": 1792201275214,
+        "elapsedMs": 2013,
+        "pid": 40528,
+        "rssMiB": 616.796875
+      },
+      "last": {
+        "at": 1792201871994,
+        "elapsedMs": 598793,
+        "pid": 40528,
+        "rssMiB": 1876.109375
+      },
+      "minimumMiB": 616.796875,
+      "maximumMiB": 1915.9375
+    },
+    "gpu": {
+      "first": {
+        "at": 1792201275214,
+        "elapsedMs": 2013,
+        "pid": 40527,
+        "rssMiB": 105.875
+      },
+      "last": {
+        "at": 1792201871994,
+        "elapsedMs": 598793,
+        "pid": 40527,
+        "rssMiB": 105.25
+      },
+      "minimumMiB": 102.1875,
+      "maximumMiB": 109.546875
+    }
+  },
+  "postNaturalContext": {
+    "context-before-inspector": 0,
+    "context-final-web-unload": 0
+  },
+  "postNaturalSnapshotClasses": {
+    "before": {
+      "Ri": {
+        "count": 0,
+        "selfBytes": 0
+      },
+      "Kr": {
+        "count": 0,
+        "selfBytes": 0
+      },
+      "Ie": {
+        "count": 0,
+        "selfBytes": 0
+      },
+      "WebGL2RenderingContext": {
+        "count": 1,
+        "selfBytes": 805
+      }
+    },
+    "after": {
+      "Ri": {
+        "count": 0,
+        "selfBytes": 0
+      },
+      "Kr": {
+        "count": 0,
+        "selfBytes": 0
+      },
+      "Ie": {
+        "count": 0,
+        "selfBytes": 0
+      },
+      "WebGL2RenderingContext": {
+        "count": 1,
+        "selfBytes": 805
+      }
+    }
+  },
+  "cacheVerdict": "Natural unload removes sharedgraphics640MiB160regions; secondfullvisit640MiB160regions. Scoped eviction; not general hardceiling. Remaining RSS incompletely attributed.",
+  "formalPerformance": "pending; diagnostic tools in natural functional QA",
+  "fullMixed30AfterHandleFix": "pending, no silent reuse of8f87ba7 result",
+  "thresholdsChanged": false,
+  "windows": "pending",
+  "releaseAcceptance": "pending",
+  "p5Started": false
+}

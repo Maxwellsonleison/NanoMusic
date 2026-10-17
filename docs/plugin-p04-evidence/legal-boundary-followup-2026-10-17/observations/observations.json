@@ -1,0 +1,1266 @@
+{
+  "startedAt": 1792201170006,
+  "plan": {
+    "naturalFootprintAtMs": [
+      60000,
+      210000,
+      450000,
+      590000
+    ],
+    "naturalHeapVmAtMs": [
+      60000,
+      210000,
+      450000,
+      590000
+    ],
+    "recoveryAtMs": [
+      1000,
+      60000,
+      170000
+    ],
+    "gc": "passive logging only; no forced collection",
+    "cache": "no relief/pressure",
+    "scope": "read-only scans may suspend/touch process; diagnostic, no new numerical gates"
+  },
+  "samples": [
+    {
+      "label": "active-60000",
+      "at": 1792201333565,
+      "elapsedMs": 60363,
+      "phase": "soak-active-2",
+      "pid": 40528,
+      "coalitionId": 771,
+      "full": true,
+      "errors": [],
+      "footprintBytes": 312248000,
+      "footprintFile": "active-60000-footprint.json",
+      "mallocNodes": 380201,
+      "mallocBytes": 230262288,
+      "performanceMeasureObjects": 0,
+      "performanceMeasureObjectBytes": 0,
+      "selectedClasses": {
+        "WebCore::PerformanceMeasure": {
+          "count": 0,
+          "bytes": 0
+        },
+        "WebCore::PerformanceResourceTiming": {
+          "count": 9,
+          "bytes": 3168
+        },
+        "WebCore::MessageEvent": {
+          "count": 5,
+          "bytes": 1200
+        },
+        "WebCore::HTMLDocument": {
+          "count": 2,
+          "bytes": 8192
+        },
+        "WebCore::CachedImage": {
+          "count": 306,
+          "bytes": 244800
+        },
+        "WebCore::CachedScript": {
+          "count": 16,
+          "bytes": 12800
+        },
+        "WebCore::CachedRawResource": {
+          "count": 3,
+          "bytes": 2400
+        },
+        "WebCore::CachedCSSStyleSheet": {
+          "count": 1,
+          "bytes": 800
+        },
+        "WebKit::RemoteImageBufferSetProxy": {
+          "count": 18,
+          "bytes": 73728
+        },
+        "WebKit::MediaPlayerPrivateRemote": {
+          "count": 2,
+          "bytes": 2048
+        },
+        "JSC::BaselineJITCode": {
+          "count": 1195,
+          "bytes": 191200
+        },
+        "JSC::DFG::JITCode": {
+          "count": 366,
+          "bytes": 152256
+        },
+        "JSC::FTL::JITCode": {
+          "count": 181,
+          "bytes": 75296
+        }
+      },
+      "topClasses": [
+        {
+          "name": "WebCore::RenderBlockFlow",
+          "count": 1897,
+          "bytes": 515984
+        },
+        {
+          "name": "WebCore::CachedImage",
+          "count": 306,
+          "bytes": 244800
+        },
+        {
+          "name": "JSC::BaselineJITCode",
+          "count": 1195,
+          "bytes": 191200
+        },
+        {
+          "name": "WebCore::RenderText",
+          "count": 1701,
+          "bytes": 190512
+        },
+        {
+          "name": "NSCTFont",
+          "count": 261,
+          "bytes": 167040
+        },
+        {
+          "name": "JSC::DFG::JITCode",
+          "count": 366,
+          "bytes": 152256
+        },
+        {
+          "name": "WebCore::CubicBezierTimingFunction",
+          "count": 2044,
+          "bytes": 130816
+        },
+        {
+          "name": "TFPFont",
+          "count": 193,
+          "bytes": 123520
+        },
+        {
+          "name": "NSDictionary",
+          "count": 1606,
+          "bytes": 107680
+        },
+        {
+          "name": "CFString",
+          "count": 1622,
+          "bytes": 92544
+        },
+        {
+          "name": "NSMutableDictionary",
+          "count": 2770,
+          "bytes": 88640
+        },
+        {
+          "name": "JSC::FTL::JITCode",
+          "count": 181,
+          "bytes": 75296
+        },
+        {
+          "name": "WebKit::RemoteImageBufferSetProxy",
+          "count": 18,
+          "bytes": 73728
+        },
+        {
+          "name": "JSC::NativeJITCode",
+          "count": 2204,
+          "bytes": 70528
+        },
+        {
+          "name": "TTenuousComponentFont",
+          "count": 90,
+          "bytes": 69120
+        },
+        {
+          "name": "TInstanceFont",
+          "count": 81,
+          "bytes": 51840
+        },
+        {
+          "name": "WebKit::PlatformCALayerRemote",
+          "count": 44,
+          "bytes": 47168
+        },
+        {
+          "name": "WebCore::RenderHTMLCanvas",
+          "count": 206,
+          "bytes": 46144
+        },
+        {
+          "name": "NSMutableArray",
+          "count": 959,
+          "bytes": 46032
+        },
+        {
+          "name": "CFData",
+          "count": 282,
+          "bytes": 41488
+        }
+      ],
+      "measureAbsenceMeaning": "Zero only when a complete malloc summary with parsed type rows omits the PerformanceMeasure class; not a JS live-heap measurement",
+      "attributionVerified": true,
+      "durationMs": 1522,
+      "phaseAfter": "soak-active-2"
+    },
+    {
+      "label": "active-210000",
+      "at": 1792201483301,
+      "elapsedMs": 210100,
+      "phase": "soak-active-10",
+      "pid": 40528,
+      "coalitionId": 771,
+      "full": true,
+      "errors": [],
+      "footprintBytes": 912821800,
+      "footprintFile": "active-210000-footprint.json",
+      "mallocNodes": 394108,
+      "mallocBytes": 246931796,
+      "performanceMeasureObjects": 0,
+      "performanceMeasureObjectBytes": 0,
+      "selectedClasses": {
+        "WebCore::PerformanceMeasure": {
+          "count": 0,
+          "bytes": 0
+        },
+        "WebCore::PerformanceResourceTiming": {
+          "count": 9,
+          "bytes": 3168
+        },
+        "WebCore::MessageEvent": {
+          "count": 59,
+          "bytes": 14160
+        },
+        "WebCore::HTMLDocument": {
+          "count": 2,
+          "bytes": 8192
+        },
+        "WebCore::CachedImage": {
+          "count": 465,
+          "bytes": 372000
+        },
+        "WebCore::CachedScript": {
+          "count": 16,
+          "bytes": 12800
+        },
+        "WebCore::CachedRawResource": {
+          "count": 3,
+          "bytes": 2400
+        },
+        "WebCore::CachedCSSStyleSheet": {
+          "count": 1,
+          "bytes": 800
+        },
+        "WebKit::RemoteImageBufferSetProxy": {
+          "count": 18,
+          "bytes": 73728
+        },
+        "WebKit::MediaPlayerPrivateRemote": {
+          "count": 2,
+          "bytes": 2048
+        },
+        "JSC::BaselineJITCode": {
+          "count": 1209,
+          "bytes": 193440
+        },
+        "JSC::DFG::JITCode": {
+          "count": 345,
+          "bytes": 143520
+        },
+        "JSC::FTL::JITCode": {
+          "count": 190,
+          "bytes": 79040
+        }
+      },
+      "topClasses": [
+        {
+          "name": "WebCore::RenderBlockFlow",
+          "count": 1917,
+          "bytes": 521424
+        },
+        {
+          "name": "WebCore::CachedImage",
+          "count": 465,
+          "bytes": 372000
+        },
+        {
+          "name": "JSC::BaselineJITCode",
+          "count": 1209,
+          "bytes": 193440
+        },
+        {
+          "name": "WebCore::RenderText",
+          "count": 1716,
+          "bytes": 192192
+        },
+        {
+          "name": "NSCTFont",
+          "count": 261,
+          "bytes": 167040
+        },
+        {
+          "name": "JSC::DFG::JITCode",
+          "count": 345,
+          "bytes": 143520
+        },
+        {
+          "name": "WebCore::CubicBezierTimingFunction",
+          "count": 2037,
+          "bytes": 130368
+        },
+        {
+          "name": "NSMutableDictionary",
+          "count": 4042,
+          "bytes": 129344
+        },
+        {
+          "name": "TFPFont",
+          "count": 193,
+          "bytes": 123520
+        },
+        {
+          "name": "NSDictionary",
+          "count": 1606,
+          "bytes": 107680
+        },
+        {
+          "name": "PNGReadPlugin",
+          "count": 162,
+          "bytes": 103680
+        },
+        {
+          "name": "CGImage",
+          "count": 320,
+          "bytes": 102400
+        },
+        {
+          "name": "CFString",
+          "count": 1622,
+          "bytes": 92544
+        },
+        {
+          "name": "IIOImageRead",
+          "count": 162,
+          "bytes": 82944
+        },
+        {
+          "name": "JSC::FTL::JITCode",
+          "count": 190,
+          "bytes": 79040
+        },
+        {
+          "name": "WebKit::RemoteImageBufferSetProxy",
+          "count": 18,
+          "bytes": 73728
+        },
+        {
+          "name": "IIOImageSource",
+          "count": 162,
+          "bytes": 72576
+        },
+        {
+          "name": "JSC::NativeJITCode",
+          "count": 2204,
+          "bytes": 70528
+        },
+        {
+          "name": "TTenuousComponentFont",
+          "count": 90,
+          "bytes": 69120
+        },
+        {
+          "name": "NSMutableArray",
+          "count": 1436,
+          "bytes": 68928
+        }
+      ],
+      "measureAbsenceMeaning": "Zero only when a complete malloc summary with parsed type rows omits the PerformanceMeasure class; not a JS live-heap measurement",
+      "attributionVerified": true,
+      "durationMs": 1545,
+      "phaseAfter": "soak-active-10"
+    },
+    {
+      "label": "active-450000",
+      "at": 1792201723653,
+      "elapsedMs": 450452,
+      "phase": "soak-active-22",
+      "pid": 40528,
+      "coalitionId": 771,
+      "full": true,
+      "errors": [],
+      "footprintBytes": 481708192,
+      "footprintFile": "active-450000-footprint.json",
+      "mallocNodes": 387836,
+      "mallocBytes": 236608100,
+      "performanceMeasureObjects": 0,
+      "performanceMeasureObjectBytes": 0,
+      "selectedClasses": {
+        "WebCore::PerformanceMeasure": {
+          "count": 0,
+          "bytes": 0
+        },
+        "WebCore::PerformanceResourceTiming": {
+          "count": 9,
+          "bytes": 3168
+        },
+        "WebCore::MessageEvent": {
+          "count": 7,
+          "bytes": 1680
+        },
+        "WebCore::HTMLDocument": {
+          "count": 2,
+          "bytes": 8192
+        },
+        "WebCore::CachedImage": {
+          "count": 346,
+          "bytes": 276800
+        },
+        "WebCore::CachedScript": {
+          "count": 16,
+          "bytes": 12800
+        },
+        "WebCore::CachedRawResource": {
+          "count": 3,
+          "bytes": 2400
+        },
+        "WebCore::CachedCSSStyleSheet": {
+          "count": 1,
+          "bytes": 800
+        },
+        "WebKit::RemoteImageBufferSetProxy": {
+          "count": 18,
+          "bytes": 73728
+        },
+        "WebKit::MediaPlayerPrivateRemote": {
+          "count": 2,
+          "bytes": 2048
+        },
+        "JSC::BaselineJITCode": {
+          "count": 1214,
+          "bytes": 194240
+        },
+        "JSC::DFG::JITCode": {
+          "count": 321,
+          "bytes": 133536
+        },
+        "JSC::FTL::JITCode": {
+          "count": 221,
+          "bytes": 91936
+        }
+      },
+      "topClasses": [
+        {
+          "name": "WebCore::RenderBlockFlow",
+          "count": 2102,
+          "bytes": 571744
+        },
+        {
+          "name": "WebCore::CachedImage",
+          "count": 346,
+          "bytes": 276800
+        },
+        {
+          "name": "WebCore::RenderText",
+          "count": 1896,
+          "bytes": 212352
+        },
+        {
+          "name": "JSC::BaselineJITCode",
+          "count": 1214,
+          "bytes": 194240
+        },
+        {
+          "name": "NSCTFont",
+          "count": 261,
+          "bytes": 167040
+        },
+        {
+          "name": "WebCore::CubicBezierTimingFunction",
+          "count": 2195,
+          "bytes": 140480
+        },
+        {
+          "name": "JSC::DFG::JITCode",
+          "count": 321,
+          "bytes": 133536
+        },
+        {
+          "name": "TFPFont",
+          "count": 193,
+          "bytes": 123520
+        },
+        {
+          "name": "NSDictionary",
+          "count": 1606,
+          "bytes": 107680
+        },
+        {
+          "name": "NSMutableDictionary",
+          "count": 3090,
+          "bytes": 98880
+        },
+        {
+          "name": "CFString",
+          "count": 1622,
+          "bytes": 92544
+        },
+        {
+          "name": "JSC::FTL::JITCode",
+          "count": 221,
+          "bytes": 91936
+        },
+        {
+          "name": "WebKit::RemoteImageBufferSetProxy",
+          "count": 18,
+          "bytes": 73728
+        },
+        {
+          "name": "JSC::NativeJITCode",
+          "count": 2204,
+          "bytes": 70528
+        },
+        {
+          "name": "TTenuousComponentFont",
+          "count": 90,
+          "bytes": 69120
+        },
+        {
+          "name": "TInstanceFont",
+          "count": 81,
+          "bytes": 51840
+        },
+        {
+          "name": "NSMutableArray",
+          "count": 1079,
+          "bytes": 51792
+        },
+        {
+          "name": "WebCore::RenderHTMLCanvas",
+          "count": 218,
+          "bytes": 48832
+        },
+        {
+          "name": "CFData",
+          "count": 362,
+          "bytes": 47888
+        },
+        {
+          "name": "WebKit::PlatformCALayerRemote",
+          "count": 44,
+          "bytes": 47168
+        }
+      ],
+      "measureAbsenceMeaning": "Zero only when a complete malloc summary with parsed type rows omits the PerformanceMeasure class; not a JS live-heap measurement",
+      "attributionVerified": true,
+      "durationMs": 1504,
+      "phaseAfter": "soak-active-22"
+    },
+    {
+      "label": "active-590000",
+      "at": 1792201863675,
+      "elapsedMs": 590474,
+      "phase": "soak-active-29",
+      "pid": 40528,
+      "coalitionId": 771,
+      "full": true,
+      "errors": [],
+      "footprintBytes": 919965248,
+      "footprintFile": "active-590000-footprint.json",
+      "mallocNodes": 402287,
+      "mallocBytes": 246091988,
+      "performanceMeasureObjects": 0,
+      "performanceMeasureObjectBytes": 0,
+      "selectedClasses": {
+        "WebCore::PerformanceMeasure": {
+          "count": 0,
+          "bytes": 0
+        },
+        "WebCore::PerformanceResourceTiming": {
+          "count": 9,
+          "bytes": 3168
+        },
+        "WebCore::MessageEvent": {
+          "count": 22,
+          "bytes": 5280
+        },
+        "WebCore::HTMLDocument": {
+          "count": 2,
+          "bytes": 8192
+        },
+        "WebCore::CachedImage": {
+          "count": 465,
+          "bytes": 372000
+        },
+        "WebCore::CachedScript": {
+          "count": 16,
+          "bytes": 12800
+        },
+        "WebCore::CachedRawResource": {
+          "count": 3,
+          "bytes": 2400
+        },
+        "WebCore::CachedCSSStyleSheet": {
+          "count": 1,
+          "bytes": 800
+        },
+        "WebKit::RemoteImageBufferSetProxy": {
+          "count": 18,
+          "bytes": 73728
+        },
+        "WebKit::MediaPlayerPrivateRemote": {
+          "count": 2,
+          "bytes": 2048
+        },
+        "JSC::BaselineJITCode": {
+          "count": 1218,
+          "bytes": 194880
+        },
+        "JSC::DFG::JITCode": {
+          "count": 311,
+          "bytes": 129376
+        },
+        "JSC::FTL::JITCode": {
+          "count": 223,
+          "bytes": 92768
+        }
+      },
+      "topClasses": [
+        {
+          "name": "WebCore::RenderBlockFlow",
+          "count": 2116,
+          "bytes": 575552
+        },
+        {
+          "name": "WebCore::CachedImage",
+          "count": 465,
+          "bytes": 372000
+        },
+        {
+          "name": "WebCore::RenderText",
+          "count": 1910,
+          "bytes": 213920
+        },
+        {
+          "name": "JSC::BaselineJITCode",
+          "count": 1218,
+          "bytes": 194880
+        },
+        {
+          "name": "NSCTFont",
+          "count": 261,
+          "bytes": 167040
+        },
+        {
+          "name": "WebCore::CubicBezierTimingFunction",
+          "count": 2195,
+          "bytes": 140480
+        },
+        {
+          "name": "JSC::DFG::JITCode",
+          "count": 311,
+          "bytes": 129376
+        },
+        {
+          "name": "NSMutableDictionary",
+          "count": 4042,
+          "bytes": 129344
+        },
+        {
+          "name": "TFPFont",
+          "count": 193,
+          "bytes": 123520
+        },
+        {
+          "name": "NSDictionary",
+          "count": 1606,
+          "bytes": 107680
+        },
+        {
+          "name": "PNGReadPlugin",
+          "count": 162,
+          "bytes": 103680
+        },
+        {
+          "name": "CGImage",
+          "count": 320,
+          "bytes": 102400
+        },
+        {
+          "name": "JSC::FTL::JITCode",
+          "count": 223,
+          "bytes": 92768
+        },
+        {
+          "name": "CFString",
+          "count": 1622,
+          "bytes": 92544
+        },
+        {
+          "name": "IIOImageRead",
+          "count": 162,
+          "bytes": 82944
+        },
+        {
+          "name": "WebKit::RemoteImageBufferSetProxy",
+          "count": 18,
+          "bytes": 73728
+        },
+        {
+          "name": "IIOImageSource",
+          "count": 162,
+          "bytes": 72576
+        },
+        {
+          "name": "JSC::NativeJITCode",
+          "count": 2204,
+          "bytes": 70528
+        },
+        {
+          "name": "TTenuousComponentFont",
+          "count": 90,
+          "bytes": 69120
+        },
+        {
+          "name": "NSMutableArray",
+          "count": 1436,
+          "bytes": 68928
+        }
+      ],
+      "measureAbsenceMeaning": "Zero only when a complete malloc summary with parsed type rows omits the PerformanceMeasure class; not a JS live-heap measurement",
+      "attributionVerified": true,
+      "durationMs": 1537,
+      "phaseAfter": "soak-active-29"
+    },
+    {
+      "label": "recovery-1000",
+      "at": 1792201874793,
+      "elapsedMs": 601592,
+      "phase": "soak-recovery-0",
+      "pid": 40528,
+      "coalitionId": 771,
+      "full": true,
+      "errors": [],
+      "footprintBytes": 920489536,
+      "footprintFile": "recovery-1000-footprint.json",
+      "mallocNodes": 392008,
+      "mallocBytes": 242715140,
+      "performanceMeasureObjects": 0,
+      "performanceMeasureObjectBytes": 0,
+      "selectedClasses": {
+        "WebCore::PerformanceMeasure": {
+          "count": 0,
+          "bytes": 0
+        },
+        "WebCore::PerformanceResourceTiming": {
+          "count": 9,
+          "bytes": 3168
+        },
+        "WebCore::MessageEvent": {
+          "count": 7,
+          "bytes": 1680
+        },
+        "WebCore::HTMLDocument": {
+          "count": 2,
+          "bytes": 8192
+        },
+        "WebCore::CachedImage": {
+          "count": 465,
+          "bytes": 372000
+        },
+        "WebCore::CachedScript": {
+          "count": 16,
+          "bytes": 12800
+        },
+        "WebCore::CachedRawResource": {
+          "count": 3,
+          "bytes": 2400
+        },
+        "WebCore::CachedCSSStyleSheet": {
+          "count": 1,
+          "bytes": 800
+        },
+        "WebKit::RemoteImageBufferSetProxy": {
+          "count": 18,
+          "bytes": 73728
+        },
+        "WebKit::MediaPlayerPrivateRemote": {
+          "count": 2,
+          "bytes": 2048
+        },
+        "JSC::BaselineJITCode": {
+          "count": 1218,
+          "bytes": 194880
+        },
+        "JSC::DFG::JITCode": {
+          "count": 293,
+          "bytes": 121888
+        },
+        "JSC::FTL::JITCode": {
+          "count": 222,
+          "bytes": 92352
+        }
+      },
+      "topClasses": [
+        {
+          "name": "WebCore::RenderBlockFlow",
+          "count": 2117,
+          "bytes": 575824
+        },
+        {
+          "name": "WebCore::CachedImage",
+          "count": 465,
+          "bytes": 372000
+        },
+        {
+          "name": "WebCore::RenderText",
+          "count": 1911,
+          "bytes": 214032
+        },
+        {
+          "name": "JSC::BaselineJITCode",
+          "count": 1218,
+          "bytes": 194880
+        },
+        {
+          "name": "NSCTFont",
+          "count": 261,
+          "bytes": 167040
+        },
+        {
+          "name": "WebCore::CubicBezierTimingFunction",
+          "count": 2195,
+          "bytes": 140480
+        },
+        {
+          "name": "NSMutableDictionary",
+          "count": 4042,
+          "bytes": 129344
+        },
+        {
+          "name": "TFPFont",
+          "count": 193,
+          "bytes": 123520
+        },
+        {
+          "name": "JSC::DFG::JITCode",
+          "count": 293,
+          "bytes": 121888
+        },
+        {
+          "name": "NSDictionary",
+          "count": 1606,
+          "bytes": 107680
+        },
+        {
+          "name": "PNGReadPlugin",
+          "count": 162,
+          "bytes": 103680
+        },
+        {
+          "name": "CGImage",
+          "count": 320,
+          "bytes": 102400
+        },
+        {
+          "name": "CFString",
+          "count": 1622,
+          "bytes": 92544
+        },
+        {
+          "name": "JSC::FTL::JITCode",
+          "count": 222,
+          "bytes": 92352
+        },
+        {
+          "name": "IIOImageRead",
+          "count": 162,
+          "bytes": 82944
+        },
+        {
+          "name": "WebKit::RemoteImageBufferSetProxy",
+          "count": 18,
+          "bytes": 73728
+        },
+        {
+          "name": "IIOImageSource",
+          "count": 162,
+          "bytes": 72576
+        },
+        {
+          "name": "JSC::NativeJITCode",
+          "count": 2204,
+          "bytes": 70528
+        },
+        {
+          "name": "TTenuousComponentFont",
+          "count": 90,
+          "bytes": 69120
+        },
+        {
+          "name": "NSMutableArray",
+          "count": 1436,
+          "bytes": 68928
+        }
+      ],
+      "measureAbsenceMeaning": "Zero only when a complete malloc summary with parsed type rows omits the PerformanceMeasure class; not a JS live-heap measurement",
+      "attributionVerified": true,
+      "durationMs": 1635,
+      "phaseAfter": "soak-recovery-0"
+    },
+    {
+      "label": "recovery-60000",
+      "at": 1792201933915,
+      "elapsedMs": 660714,
+      "phase": "soak-recovery-60",
+      "pid": 40528,
+      "coalitionId": 771,
+      "full": true,
+      "errors": [],
+      "footprintBytes": 922062400,
+      "footprintFile": "recovery-60000-footprint.json",
+      "mallocNodes": 401377,
+      "mallocBytes": 244786276,
+      "performanceMeasureObjects": 0,
+      "performanceMeasureObjectBytes": 0,
+      "selectedClasses": {
+        "WebCore::PerformanceMeasure": {
+          "count": 0,
+          "bytes": 0
+        },
+        "WebCore::PerformanceResourceTiming": {
+          "count": 9,
+          "bytes": 3168
+        },
+        "WebCore::MessageEvent": {
+          "count": 22,
+          "bytes": 5280
+        },
+        "WebCore::HTMLDocument": {
+          "count": 2,
+          "bytes": 8192
+        },
+        "WebCore::CachedImage": {
+          "count": 465,
+          "bytes": 372000
+        },
+        "WebCore::CachedScript": {
+          "count": 16,
+          "bytes": 12800
+        },
+        "WebCore::CachedRawResource": {
+          "count": 3,
+          "bytes": 2400
+        },
+        "WebCore::CachedCSSStyleSheet": {
+          "count": 1,
+          "bytes": 800
+        },
+        "WebKit::RemoteImageBufferSetProxy": {
+          "count": 18,
+          "bytes": 73728
+        },
+        "WebKit::MediaPlayerPrivateRemote": {
+          "count": 2,
+          "bytes": 2048
+        },
+        "JSC::BaselineJITCode": {
+          "count": 1218,
+          "bytes": 194880
+        },
+        "JSC::DFG::JITCode": {
+          "count": 313,
+          "bytes": 130208
+        },
+        "JSC::FTL::JITCode": {
+          "count": 227,
+          "bytes": 94432
+        }
+      },
+      "topClasses": [
+        {
+          "name": "WebCore::RenderBlockFlow",
+          "count": 2123,
+          "bytes": 577456
+        },
+        {
+          "name": "WebCore::CachedImage",
+          "count": 465,
+          "bytes": 372000
+        },
+        {
+          "name": "WebCore::RenderText",
+          "count": 1917,
+          "bytes": 214704
+        },
+        {
+          "name": "JSC::BaselineJITCode",
+          "count": 1218,
+          "bytes": 194880
+        },
+        {
+          "name": "NSCTFont",
+          "count": 261,
+          "bytes": 167040
+        },
+        {
+          "name": "WebCore::CubicBezierTimingFunction",
+          "count": 2195,
+          "bytes": 140480
+        },
+        {
+          "name": "JSC::DFG::JITCode",
+          "count": 313,
+          "bytes": 130208
+        },
+        {
+          "name": "NSMutableDictionary",
+          "count": 4042,
+          "bytes": 129344
+        },
+        {
+          "name": "TFPFont",
+          "count": 193,
+          "bytes": 123520
+        },
+        {
+          "name": "NSDictionary",
+          "count": 1606,
+          "bytes": 107680
+        },
+        {
+          "name": "PNGReadPlugin",
+          "count": 162,
+          "bytes": 103680
+        },
+        {
+          "name": "CGImage",
+          "count": 320,
+          "bytes": 102400
+        },
+        {
+          "name": "JSC::FTL::JITCode",
+          "count": 227,
+          "bytes": 94432
+        },
+        {
+          "name": "CFString",
+          "count": 1622,
+          "bytes": 92544
+        },
+        {
+          "name": "IIOImageRead",
+          "count": 162,
+          "bytes": 82944
+        },
+        {
+          "name": "WebKit::RemoteImageBufferSetProxy",
+          "count": 18,
+          "bytes": 73728
+        },
+        {
+          "name": "IIOImageSource",
+          "count": 162,
+          "bytes": 72576
+        },
+        {
+          "name": "JSC::NativeJITCode",
+          "count": 2204,
+          "bytes": 70528
+        },
+        {
+          "name": "TTenuousComponentFont",
+          "count": 90,
+          "bytes": 69120
+        },
+        {
+          "name": "NSMutableArray",
+          "count": 1436,
+          "bytes": 68928
+        }
+      ],
+      "measureAbsenceMeaning": "Zero only when a complete malloc summary with parsed type rows omits the PerformanceMeasure class; not a JS live-heap measurement",
+      "attributionVerified": true,
+      "durationMs": 1558,
+      "phaseAfter": "soak-recovery-60"
+    },
+    {
+      "label": "recovery-170000",
+      "at": 1792202043967,
+      "elapsedMs": 770766,
+      "phase": "soak-recovery-120",
+      "pid": 40528,
+      "coalitionId": 771,
+      "full": true,
+      "errors": [],
+      "footprintBytes": 923684416,
+      "footprintFile": "recovery-170000-footprint.json",
+      "mallocNodes": 400140,
+      "mallocBytes": 245008340,
+      "performanceMeasureObjects": 0,
+      "performanceMeasureObjectBytes": 0,
+      "selectedClasses": {
+        "WebCore::PerformanceMeasure": {
+          "count": 0,
+          "bytes": 0
+        },
+        "WebCore::PerformanceResourceTiming": {
+          "count": 9,
+          "bytes": 3168
+        },
+        "WebCore::MessageEvent": {
+          "count": 58,
+          "bytes": 13920
+        },
+        "WebCore::HTMLDocument": {
+          "count": 2,
+          "bytes": 8192
+        },
+        "WebCore::CachedImage": {
+          "count": 465,
+          "bytes": 372000
+        },
+        "WebCore::CachedScript": {
+          "count": 16,
+          "bytes": 12800
+        },
+        "WebCore::CachedRawResource": {
+          "count": 3,
+          "bytes": 2400
+        },
+        "WebCore::CachedCSSStyleSheet": {
+          "count": 1,
+          "bytes": 800
+        },
+        "WebKit::RemoteImageBufferSetProxy": {
+          "count": 18,
+          "bytes": 73728
+        },
+        "WebKit::MediaPlayerPrivateRemote": {
+          "count": 2,
+          "bytes": 2048
+        },
+        "JSC::BaselineJITCode": {
+          "count": 1219,
+          "bytes": 195040
+        },
+        "JSC::DFG::JITCode": {
+          "count": 290,
+          "bytes": 120640
+        },
+        "JSC::FTL::JITCode": {
+          "count": 232,
+          "bytes": 96512
+        }
+      },
+      "topClasses": [
+        {
+          "name": "WebCore::RenderBlockFlow",
+          "count": 2134,
+          "bytes": 580448
+        },
+        {
+          "name": "WebCore::CachedImage",
+          "count": 465,
+          "bytes": 372000
+        },
+        {
+          "name": "WebCore::RenderText",
+          "count": 1928,
+          "bytes": 215936
+        },
+        {
+          "name": "JSC::BaselineJITCode",
+          "count": 1219,
+          "bytes": 195040
+        },
+        {
+          "name": "NSCTFont",
+          "count": 261,
+          "bytes": 167040
+        },
+        {
+          "name": "WebCore::CubicBezierTimingFunction",
+          "count": 2195,
+          "bytes": 140480
+        },
+        {
+          "name": "NSMutableDictionary",
+          "count": 4042,
+          "bytes": 129344
+        },
+        {
+          "name": "TFPFont",
+          "count": 193,
+          "bytes": 123520
+        },
+        {
+          "name": "JSC::DFG::JITCode",
+          "count": 290,
+          "bytes": 120640
+        },
+        {
+          "name": "NSDictionary",
+          "count": 1606,
+          "bytes": 107680
+        },
+        {
+          "name": "PNGReadPlugin",
+          "count": 162,
+          "bytes": 103680
+        },
+        {
+          "name": "CGImage",
+          "count": 320,
+          "bytes": 102400
+        },
+        {
+          "name": "JSC::FTL::JITCode",
+          "count": 232,
+          "bytes": 96512
+        },
+        {
+          "name": "CFString",
+          "count": 1622,
+          "bytes": 92544
+        },
+        {
+          "name": "IIOImageRead",
+          "count": 162,
+          "bytes": 82944
+        },
+        {
+          "name": "WebKit::RemoteImageBufferSetProxy",
+          "count": 18,
+          "bytes": 73728
+        },
+        {
+          "name": "IIOImageSource",
+          "count": 162,
+          "bytes": 72576
+        },
+        {
+          "name": "JSC::NativeJITCode",
+          "count": 2204,
+          "bytes": 70528
+        },
+        {
+          "name": "TTenuousComponentFont",
+          "count": 90,
+          "bytes": 69120
+        },
+        {
+          "name": "NSMutableArray",
+          "count": 1436,
+          "bytes": 68928
+        }
+      ],
+      "measureAbsenceMeaning": "Zero only when a complete malloc summary with parsed type rows omits the PerformanceMeasure class; not a JS live-heap measurement",
+      "attributionVerified": true,
+      "durationMs": 1571,
+      "phaseAfter": "soak-recovery-120"
+    }
+  ],
+  "errors": [],
+  "gcEvents": [],
+  "gcStderr": "",
+  "rendererPid": 40528,
+  "coalition": 771,
+  "stopReason": "all planned checkpoints complete",
+  "endedAt": 1792202045539
+}

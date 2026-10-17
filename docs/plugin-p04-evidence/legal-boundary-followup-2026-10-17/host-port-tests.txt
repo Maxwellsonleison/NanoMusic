@@ -1,0 +1,11 @@
+✔ native soak rejects shortened durations, missed rotations or interrupted media (1.104833ms)
+✔ soak resource and production failures cannot be hidden by RSS drops (0.302458ms)
+✔ web recovery retains only its original main-background port (0.732208ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 47.30425

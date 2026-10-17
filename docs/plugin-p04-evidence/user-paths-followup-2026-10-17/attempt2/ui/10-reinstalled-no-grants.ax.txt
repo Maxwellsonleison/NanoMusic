@@ -1,0 +1,124 @@
+Window: "NanoMusic P4 Paths r1792202596950", App: NanoMusic P4 Paths r1792202596950.
+0 standard window NanoMusic P4 Paths r1792202596950, Secondary Actions: Raise
+	1 scroll area
+		2 HTML content Description: NanoMusic native user-path QA ready, URL: tauri://localhost/scripts/extensions/user-paths-native.html
+			3 container
+				4 button Themes / parameters
+				5 container Local themes
+					6 container
+						7 heading Local themes & appearance, Value: 2
+							8 text Local themes & appearance
+						9 button Close
+					10 text Local packages only. Imports stay inactive until approved and selected. Authors and package IDs are not verified identities.
+					11 container
+						12 button Import package
+						13 button Import folder
+						14 button Enter safe mode
+						15 text Original background owns integrated lyrics. Your plugin lyrics choice is retained and suspended.
+						16 heading Appearance & current combination, Value: 3
+							17 text Appearance & current combination
+						18 text Controls
+						19 pop up button (collapsed) Controls Enabled, Value: dev.nanomusic.examples.coexistence-minimal/controls · retained, currently unavailable, Secondary Actions: Expand
+						20 checkbox Controls enabled, Value: 1
+						21 text Enabled Additive effects
+						22 pop up button (collapsed) Additive effects Enabled, Value: dev.nanomusic.examples.coexistence-minimal/glow · retained, currently unavailable, Secondary Actions: Expand
+						23 checkbox Additive effects enabled, Value: 1
+						24 text Enabled Lyrics
+						25 pop up button (collapsed) Lyrics Enabled, Value: dev.nanomusic.examples.coexistence-minimal/fade · retained, currently unavailable, Secondary Actions: Expand
+						26 checkbox Lyrics enabled, Value: 1
+						27 text Enabled Presets change plugin slots only; original background and playback stay unchanged.
+						28 button 插件组合（不改背景） · Controls and additive effects
+						29 container dev.nanomusic.examples.integrated-lyrics
+							30 heading dev.nanomusic.examples.integrated-lyrics, Value: 3
+								31 text dev.nanomusic.examples.integrated-lyrics
+							32 text Source: local managed copy · Enabled · Failures 0
+							33 container
+								34 checkbox Retain current parameters on uninstall (permissions are removed), Value: 0
+								35 text Retain current parameters on uninstall (permissions are removed)
+							36 button Disable
+							37 button Uninstall managed copy
+							38 heading 1.0.0 · Legacy format — migration required, Value: 4
+								39 text 1.0.0 · Legacy format — migration required
+							40 text Installation, permissions and settings are retained. Format 1 cannot run or restore a background replacement.
+							41 text {
+  "grants": [
+    "assets.read-own",
+    "settings.own",
+    "lyrics.current"
+  ],
+  "settings": {
+    "text-size": 40
+  }
+}
+							42 heading 2.0.0 · Approved current, Value: 4
+								43 text 2.0.0 · Approved current
+							44 text Author (self reported)：NanoMusic contributors · CC0-1.0
+							45 container Data access (per version)
+								46 text Data access (per version)
+								47 container
+									48 checkbox lyrics.current (optional), Value: 1
+									49 text lyrics.current (optional)
+								50 container
+									51 checkbox media.current (optional), Value: 1
+									52 text media.current (optional)
+							53 button Save permissions & parameters
+							54 button Reset fields
+						55 container dev.nanomusic.examples.coexistence-minimal
+							56 heading dev.nanomusic.examples.coexistence-minimal, Value: 3
+								57 text dev.nanomusic.examples.coexistence-minimal
+							58 text Source: local managed copy · Disabled · Failures 0
+							59 container
+								60 checkbox Retain current parameters on uninstall (permissions are removed), Value: 1
+								61 text Retain current parameters on uninstall (permissions are removed)
+							62 button Enable / retry
+							63 button Uninstall managed copy
+							64 heading 2.0.0 · Pending authorization / trial, Value: 4
+								65 text 2.0.0 · Pending authorization / trial
+							66 text Author (self reported)：NanoMusic contributors · CC0-1.0
+							67 container Data access (per version)
+								68 text Data access (per version)
+								69 container
+									70 checkbox lyrics.current (optional), Value: 0
+									71 text lyrics.current (optional)
+								72 container
+									73 checkbox media.current (optional), Value: 0
+									74 text media.current (optional)
+							75 button Save permissions & parameters
+							76 button Reset fields
+							77 button Trial & approve version
+				78 container
+					79 scroll area
+						80 HTML content Description: Coex External Web, URL: nanovisual://localhost/40548262e4619e779ecf46aedc68eb7e90c2b0039522e9d9bae98112fdf49d81/we-e5f77ab07d6aa323/index.html
+							81 text Owned native web background
+					82 text Native coexistence line 25
+				83 container
+					84 heading Coex Audio, Value: 1
+						85 text Coex Audio
+					86 text 未知艺术家
+					87 button Home
+					88 button (collapsed) Queue, Help: Queue (2), Secondary Actions: Expand
+					89 button (collapsed) More options, Secondary Actions: Expand
+					90 button Fullscreen
+				91 text Switched to Coex External Web visual
+				92 container Playback controls
+					93 button Previous
+					94 button Pause
+					95 button Next
+					96 slider (settable, float) 242.7156
+					97 button (collapsed) Offset 0.0s, Secondary Actions: Expand
+					98 button Switch：Loop all, Help: Loop all
+					99 button (collapsed) Effect switcher (T), Secondary Actions: Expand
+					100 button (collapsed) Volume, Help: Volume 8%, Secondary Actions: Expand
+					101 text 04:02 / 60:00
+			102 button Finish user path observation
+	103 close button
+	104 full screen button Help: this button also has an action to zoom the window, Secondary Actions: zoom the window
+	105 minimize button
+106 menu bar
+	107 NanoMusic P4 Paths r1792202596950
+	108 File
+	109 Edit
+	110 Playback
+	111 Window
+
+The focused UI element is 2 HTML content Description: NanoMusic native user-path QA ready, URL: tauri://localhost/scripts/extensions/user-paths-native.html
