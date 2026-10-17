@@ -120,3 +120,27 @@ test("soak resource and production failures cannot be hidden by RSS drops", () =
   assert.equal(good.thresholdsChanged, false);
   assert.equal(good.p5Started, false);
 });
+
+test("web recovery retains only its original main-background port", () => {
+  const webPlan = structuredClone(plan);
+  webPlan.rotations.at(-1).background = "external-web";
+  const data: any = fixture();
+  data.rotations.at(-1).background = "external-web";
+  data.samples.at(-1).background = "external-web";
+  data.samples.at(-1).resources.activeLegacyPorts = 1;
+  data.afterRelease.resources = { activeLegacyPorts: 1 };
+  data.recovery.forEach((r: any) => r.resources.activeLegacyPorts = 1);
+  assert.equal(evaluateNativeSoak(data, webPlan).status,"passed within packaged native coexistence soak");
+  for (const mutate of [
+    (x: any) => x.recovery[2].resources.activeLegacyPorts++,
+    (x: any) => x.recovery[2].resources.activeLegacyPorts--,
+    (x: any) => x.afterRelease.resources.activeLegacyPorts++,
+    (x: any) => x.samples.at(-1).resources.activeLegacyPorts++,
+    (x: any) => x.samples.at(-1).background = "wave",
+    (x: any) => x.recovery[2].resources.activeSessions++,
+  ]) {
+    const copy = structuredClone(data); mutate(copy);
+    assert.notEqual(evaluateNativeSoak(copy, webPlan).status,"passed within packaged native coexistence soak");
+  }
+  assert.notEqual(evaluateNativeSoak(data, plan).status,"passed within packaged native coexistence soak");
+});

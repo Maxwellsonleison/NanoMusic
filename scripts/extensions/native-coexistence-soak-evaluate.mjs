@@ -68,6 +68,14 @@ export function evaluateNativeSoak(data, plan) {
   const released = data?.afterRelease;
   if (!passed(released?.checks, NATIVE_RELEASE_CHECKS))
     issues.push("final-release");
+  // The preserved original web background owns one legacy bridge. Plugin
+  // cleanup must neither close that bridge nor leave any additional ports.
+  const mainWeb = plan.rotations.at(-1)?.background === "external-web";
+  const expectedPorts = mainWeb ? 1 : 0;
+  if (mainWeb && (samples.at(-1)?.background !== "external-web" ||
+      samples.at(-1)?.resources?.activeLegacyPorts !== 1 ||
+      released?.resources?.activeLegacyPorts !== 1))
+    issues.push("main-background-port-baseline");
   if (
     recovery.length !== plan.recoveryMs / 60000 + 1 ||
     !recovery.every(
@@ -80,10 +88,10 @@ export function evaluateNativeSoak(data, plan) {
           "assetBytes",
           "sessionObjectUrls",
           "objectUrls",
-          "activeLegacyPorts",
           "detachedPlayingVideos",
           "nonzeroRetiredEffectCanvases",
-        ].every((k) => r.resources?.[k] === 0),
+        ].every((k) => r.resources?.[k] === 0) &&
+        r.resources?.activeLegacyPorts === expectedPorts,
     )
   )
     issues.push("recovery");
