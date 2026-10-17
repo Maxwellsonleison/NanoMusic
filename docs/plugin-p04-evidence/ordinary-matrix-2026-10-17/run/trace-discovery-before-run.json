@@ -1,0 +1,12 @@
+{
+  "at": 1792206823997,
+  "question": "Can macOS owned WebContent Game Performance provide presentation/GPU/VRAM data without renderer hooks or extra privilege?",
+  "targetPid": 36390,
+  "hostPid": 36383,
+  "template": "Game Performance",
+  "timeLimit": "4s",
+  "scope": "Separate capability discovery, not CPU intervals or frozen callback acceptance",
+  "noPrompt": true,
+  "noPrivilegeOrSecurityChanges": true,
+  "fallback": "Unavailable metrics remain pending; no substitutes or new thresholds"
+}

@@ -1,0 +1,63 @@
+Window: "NanoMusic P4 Reference r1792204721980", App: NanoMusic P4 Reference r1792204721980.
+0 standard window NanoMusic P4 Reference r1792204721980, Secondary Actions: Raise
+	1 scroll area
+		2 HTML content Description: NanoMusic, URL: tauri://localhost
+			3 container
+				4 text NanoMusic
+				5 text Home
+				6 text 2 songs
+				7 container
+					8 text field (settable) Search songs and artists; use spaces to combine terms, Placeholder: Search Music
+					9 text ⌘F
+				10 button Add Music, Help: Add Music Files or Folders
+				11 container Main navigation
+					12 text Library
+					13 button Home
+					14 button Songs 2
+					15 text Playlists
+					16 text Your playlists will appear here
+					17 text Tools
+					18 button Downloads
+					19 button Stats
+					20 button Opened files
+					21 button Settings
+					22 text Your music. Your space.
+					23 button Search Music
+				24 container
+					25 text Your music space
+					26 heading Welcome back to your music, Value: 1
+						27 text Welcome back to your music
+					28 text 2 songs. A world of visuals for every track.
+					29 button Add Music Folder
+					30 button Start Listening
+					31 button Favorites 0 liked songs
+					32 button Recently Played Pick up where you left off
+					33 button Playback Stats Your listening, at a glance
+					34 heading Recently Added, Value: 2
+						35 text Recently Added
+					36 button Songs
+					37 button Coex Movie 未知艺术家
+					38 text —
+					39 toggle button Toggle favorite, Value: off
+					40 button Coex Audio 未知艺术家
+					41 text 60:00
+					42 toggle button Toggle favorite, Value: off
+					43 heading My Playlists, Value: 2
+						44 text My Playlists
+					45 button New Playlist
+					46 button Create your first playlist A playlist for every mood.
+					47 heading Recommended Artists, Value: 2
+						48 text Recommended Artists
+					49 button View all
+					50 button 未知艺术家 2 songs
+	51 close button
+	52 full screen button Help: this button also has an action to zoom the window, Secondary Actions: zoom the window
+	53 minimize button
+54 menu bar
+	55 NanoMusic P4 Reference r1792204721980
+	56 File
+	57 Edit
+	58 Playback
+	59 Window
+
+The focused UI element is 2 HTML content Description: NanoMusic, URL: tauri://localhost

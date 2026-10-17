@@ -6,7 +6,7 @@
 
 本地分支 `codex/p4-candidate-20261017`，未推送。`codex/p4-candidate-20261017-base` 保存原工作区全部实现及历史证据；`...-frozen` 保存候选清单、依赖版本、构建配置、锁文件、冻结 policy／plan、自有夹具归档和逐文件哈希。`...-qa-ready` 绑定数字身份三十分钟的实际源码；`...-boundary-ready` 保存该轮证据及下一轮合法边界规程。具体 commit／tree 和恢复命令见[候选归档](plugin-p04-evidence/candidate-2026-10-17/README.md)。恢复使用新 checkout，不覆盖当前工作区；不直接解包归档硬链接用于安装，使用校验及物化工具。
 
-前次恢复点 `codex/p4-candidate-20261017-evidence` 保留修复前完整长测、合法边界失败、句柄修复专项和锁定中止。解锁后的新增证据另存，本次恢复点为 `codex/p4-candidate-20261017-boundary-ui`，不代表发布通过。各次计划、源码／二进制和实际运行分别绑定，不能以最新 commit 覆写旧结果范围。
+前次恢复点 `codex/p4-candidate-20261017-evidence` 保留修复前完整长测、合法边界失败、句柄修复专项和锁定中止。解锁后的新增证据另存，该轮恢复点为 `codex/p4-candidate-20261017-boundary-ui`，不代表发布通过。各次计划、源码／二进制和实际运行分别绑定，不能以最新 commit 覆写旧结果范围。本轮普通OS观测恢复点为 `codex/p4-candidate-20261017-ordinary-os`，原生大体积缓存的保全范围见后文。
 
 ## 完整混合三十分钟的问题与回答
 
@@ -44,12 +44,16 @@ WebContent RSS 271.81→303.38 MiB，恢复结束前约 304.13 MiB，仍有增�
 
 Tab／Space播放操作及音量Right／Left已实测；进度条Tab不可达在插件前998d5c6已经存在，仍是实际键盘验收缺口，VoiceOver未测。详情、复算工具和素材范围见[用户路径记录](plugin-p04-evidence/user-paths-followup-2026-10-17/README.md)。Windows所有未实测项仍待验证。
 
-## 普通发布性能准备及障碍
+## 普通发布 OS 观测及剩余指标
 
-普通候选二进制SHA-256 `35c6c231cb0912e70686288fec5f96f08d7185c11ec405e4d1f0d7bb978e0e6a` 已构建、签名检查通过，180模块无src/dev。插件前998d5c6完整参考应用亦在共同工具链下构建，10个核心／构建依赖版本与其原Bun锁一致；这仍是完整版本参考，差异不能全部解释为插件成本。
+后续已按同一冻结规程完成[普通发布三组观测](plugin-p04-evidence/ordinary-matrix-2026-10-17/README.md)：reference无插件、candidate无插件、candidate三槽，wave／spatial／earth各三轮，27个CPU窗口和27个独立Metal窗口。菜单障碍通过重新观察、宿主系统键盘选择及重启后的完整AX核对解除；没有修改菜单、偏好数据库或产品代码。两个构建及原失败证据均保留，候选二进制仍为 `35c6c231cb0912e70686288fec5f96f08d7185c11ec405e4d1f0d7bb978e0e6a`。
 
-候选已真实启动并通过系统目录对话框导入相同媒体，但普通应用质量选择系统菜单反复使UI工具状态冲突／读取超时，High Quality未确认。已保存两份宿主栈（系统popup菜单事件循环）、启动／重开身份及未锁定状态；无证据可确定产品死锁或崩溃。只结束自己的测试进程，未修改偏好IndexedDB、注入JS或添加功能探针。**未取得有效正式性能样本，也未运行xctrace**；不得把设置期间CPU、宿主栈或工具模板清单当性能通过。准备／失败和后续步骤见[普通构建后续记录](plugin-p04-evidence/ordinary-product-followup-2026-10-17/README.md)及[冻结性能规程](plugin-p04-evidence/ordinary-product-2026-10-17/README.md)。
+质量保持High Quality、原生Retina、控制条常显、音量8%、两首媒体队列和Loop all。每个计量组使用新进程、先计数CPU再追踪Metal，无功能／故障QA入口、Inspector、原型包装或JS计时注入。三槽实际经普通安装／授权／选择UI配置并在重启后核对；Wave插件歌词生效，Spatial／Earth保留选择并暂停插件歌词。独立Python从原CPU字符串及自有GPU标量区间复算54个窗口，核对身份、配置哈希和正式CPU/Profiler时间不重叠。
+
+结果是可归属的CPU及追踪下GPU执行区间观测，不是完整性能通过。三槽有额外GPU成本和较宽短窗波动；三轮、不同自然歌词相位及系统竞争不足以确定因果回归，不能把这些百分比套用回调P95门槛。Core Animation FPS明确报本macOS不支持该指标；全局surface/vsync不能当本应用帧率，callbackP95／frameGapP95及minimumFrames条件仍待验证。九组资源事件的显存字节均缺失／sentinel，不能解释为零显存。精确显存仍待验证，GPU RSS未被代用。
+
+约4.4GiB过滤前原生trace／XML保存在项目 `.p4-ordinary-evidence.local/20261017-run1/`（既有忽略规则），逐文件哈希已记录；**该大体积缓存不在Git里程碑内**。Git内保留全部CPU计数、UI证据、过滤后的全部自有GPU区间和复算工具，足够重算数值；更换机器前需单独保全原生记录以便重审全局归属过滤。旧[普通构建后续记录](plugin-p04-evidence/ordinary-product-followup-2026-10-17/README.md)及[冻结规程](plugin-p04-evidence/ordinary-product-2026-10-17/README.md)保持原字节。
 
 ## 下一轮应回答的问题
 
-先解决普通菜单交互／配置核对障碍，按原规程补普通发布reference无插件／candidate无插件／candidate三槽的帧、CPU、GPU和显存；工具不可取得的指标继续待验证。功能探针与性能窗口分开，不改变质量或阈值。新产品修复后的完整混合30分钟仍需独立绑定；若执行，问题应是句柄修复是否影响完整会话／恢复，不能拿修复前通过或本次十分钟冒充。更多独立唯一资源轮次及恢复后的驻留量差异、全量素材、进度条键盘／VoiceOver及Windows仍待补。只在复现与保留链指向产品代码时做针对性修复，不凭RSS高就降画质或扩展插件权限。
+普通菜单／配置核对已解除，CPU和独立GPU区间观测已补；原回调／可归属帧与精确显存的可信获取仍待验证，不用替代指标或新阈值关闭验收。功能探针与性能窗口分开，不改变质量或阈值。新产品修复后的完整混合30分钟仍需独立绑定；若执行，问题应是句柄修复是否影响完整会话／恢复，不能拿修复前通过或本次十分钟冒充。更多独立唯一资源轮次及恢复后的驻留量差异、全量素材、进度条键盘／VoiceOver及Windows仍待补。只在复现与保留链指向产品代码时做针对性修复，不凭RSS高就降画质或扩展插件权限。

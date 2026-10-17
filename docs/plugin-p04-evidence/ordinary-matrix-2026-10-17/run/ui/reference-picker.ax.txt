@@ -1,0 +1,38 @@
+Window: "NanoMusic P4 Reference r1792204721980", App: NanoMusic P4 Reference r1792204721980.
+0 standard window NanoMusic P4 Reference r1792204721980, Secondary Actions: Raise
+	1 scroll area
+		2 HTML content Description: NanoMusic, URL: tauri://localhost
+			3 container
+				4 container 空间歌词特效
+				5 button Home
+				6 button (collapsed) Queue, Help: Queue (2), Secondary Actions: Expand
+				7 button (collapsed) More options, Secondary Actions: Expand
+				8 button Fullscreen
+				9 text Auto-matched lyrics · 360 lines
+				10 container Effects
+					11 container
+						12 heading Effects, Value: 2
+							13 text Effects
+						14 text 8 effects
+						15 search text field (settable) Search effects
+							16 text Search effects
+						17 button Close effect picker
+					18 toggle button Spatial Lyrics, Value: on
+					19 toggle button Ocean Grid, Value: off
+					20 toggle button Wave, Value: off
+					21 toggle button Particles, Value: off
+					22 toggle button Ring Spectrum, Value: off
+					23 toggle button Neon Tunnel, Value: off
+					24 toggle button Matrix Earth, Value: off
+					25 toggle button Rain Window, Value: off
+	26 close button
+	27 full screen button Help: this button also has an action to zoom the window, Secondary Actions: zoom the window
+	28 minimize button
+29 menu bar
+	30 NanoMusic P4 Reference r1792204721980
+	31 File
+	32 Edit
+	33 Playback
+	34 Window
+
+The focused UI element is 18 toggle button Spatial Lyrics, Value: on

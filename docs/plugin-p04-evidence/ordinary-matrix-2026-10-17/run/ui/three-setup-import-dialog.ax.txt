@@ -1,0 +1,182 @@
+Window: "Open", App: NanoMusic P4 Product r1792172770904.
+0 sheet Description: open, ID: open-panel, Secondary Actions: Raise
+	1 split group
+		2 scroll area Secondary Actions: Scroll Up, Scroll Down
+			3 outline sidebar
+				4 row (selectable) Description: clock, Value: Recents
+				5 row (selectable) Description: Two people, Value: Shared
+				6 row (selectable, expanded) Value: Favorites, Secondary Actions: Collapse
+				7 row (selectable) Description: App Store letter A icon, Value: Applications
+				8 row (selectable) Description: Menu bar with dock on a rectangle, Value: Desktop
+				9 row (selectable) Description: Document page, Value: Documents
+				10 row (selectable) Description: Arrow Down Circle, Value: Downloads
+				11 row (selectable, expanded) Value: Locations, Secondary Actions: Collapse
+				12 row (selectable) Description: iCloud, Value: iCloud云盘
+				13 row (selectable) Description: home, Value: cevil
+				14 row (selected) Description: Internal hard drive, Value: Macintosh HD
+				15 row (selectable) Description: Network nodes connected by lines, Value: Network
+				16 row (selectable, expanded) Value: Tags, Secondary Actions: Collapse
+				17 row (selectable) Description: Small circle badge, filled, Value: 红色
+				18 row (selectable) Description: Small circle badge, filled, Value: 橙色
+				19 row (selectable) Description: Small circle badge, filled, Value: 黄色
+				20 row (selectable) Description: Small circle badge, filled, Value: 绿色
+				21 row (selectable) Description: Small circle badge, filled, Value: 蓝色
+				22 row (selectable) Description: Small circle badge, filled, Value: 紫色
+				23 row (selectable) Description: Small circle badge, filled, Value: 灰色
+				24 row (selectable) Description: Two small circle badges, Value: All Tags…
+			25 scroll bar (settable, float) 0
+				26 value indicator (settable, float) 0
+				27 increment arrow button
+				28 decrement arrow button
+				29 increment page button
+				30 decrement page button
+		31 splitter (disabled, settable, float) 160
+		32 browser Description: column view, ID: ColumnView
+			33 scroll area Secondary Actions: Scroll Left, Scroll Right
+				34 scroll area Secondary Actions: Scroll Up, Scroll Down
+					35 list
+						36 container Secondary Actions: Open Finder item
+							37 image
+							38 text field (settable) URL: file:///Applications/, Value: Applications, Secondary Actions: Open Finder item
+						39 container Secondary Actions: Open Finder item
+							40 image
+							41 text field (settable) URL: file:///Library/, Value: Library, Secondary Actions: Open Finder item
+						42 container Secondary Actions: Open Finder item
+							43 image
+							44 text field (settable) URL: file:///private/, Value: private, Secondary Actions: Open Finder item
+						45 container Secondary Actions: Open Finder item
+							46 image
+							47 text field (settable) URL: file:///System/, Value: System, Secondary Actions: Open Finder item
+						48 container Secondary Actions: Open Finder item
+							49 image
+							50 text field (settable) URL: file:///Users/, Value: Users, Secondary Actions: Open Finder item
+					51 scroll bar (disabled, settable, float) 0
+				52 scroll area Secondary Actions: Scroll Up, Scroll Down
+					53 list
+						54 container Secondary Actions: Open Finder item
+							55 image
+							56 text field (settable) URL: file:///private/etc/, Value: etc, Secondary Actions: Open Finder item
+						57 container Secondary Actions: Open Finder item
+							58 image
+							59 text field (settable) URL: file:///private/tftpboot/, Value: tftpboot, Secondary Actions: Open Finder item
+						60 container Secondary Actions: Open Finder item
+							61 image
+							62 text field (settable) URL: file:///private/tmp/, Value: tmp, Secondary Actions: Open Finder item
+						63 container Secondary Actions: Open Finder item
+							64 image
+							65 text field (settable) URL: file:///private/var/, Value: var, Secondary Actions: Open Finder item
+					66 scroll bar (disabled, settable, float) 0
+				67 scroll area Secondary Actions: Scroll Up, Scroll Down
+					68 list (showing 84-99 of 100 items)
+						69 container Secondary Actions: Open Finder item
+							70 image
+							71 text field (settable) URL: file:///private/tmp/nanomusic-p4-final-build-20261017.txt, Value: nanomusic-p4-final-build-20261017.txt, Secondary Actions: Open Finder item
+						72 container Secondary Actions: Open Finder item
+							73 image
+							74 text field (settable) URL: file:///private/tmp/nanomusic-p4-final-evidence-commit.txt, Value: nanomusic-p4-final-evidence-commit.txt, Secondary Actions: Open Finder item
+						75 container Secondary Actions: Open Finder item
+							76 image
+							77 text field (settable) URL: file:///private/tmp/nanomusic-p4-final-extensions-20261017.txt, Value: nanomusic-p4-final-extensions-20261017.txt, Secondary Actions: Open Finder item
+						78 container Secondary Actions: Open Finder item
+							79 image
+							80 text field (settable) URL: file:///private/tmp/nanomusic-p4-freeze-commit-20261017.txt, Value: nanomusic-p4-freeze-commit-20261017.txt, Secondary Actions: Open Finder item
+						81 container Secondary Actions: Open Finder item
+							82 image
+							83 text field (settable) URL: file:///private/tmp/nanomusic-p4-frontend-tests-20261017.txt, Value: nanomusic-p4-frontend-tests-20261017.txt, Secondary Actions: Open Finder item
+						84 container Secondary Actions: Open Finder item
+							85 image
+							86 text field (settable) URL: file:///private/tmp/nanomusic-p4-frozen-fixtures-20261017/, Value: nanomusic-p4-frozen-fixtures-20261017, Secondary Actions: Open Finder item
+						87 container Secondary Actions: Open Finder item
+							88 image
+							89 text field (settable) URL: file:///private/tmp/nanomusic-p4-handle-fix-build-20261017.txt, Value: nanomusic-p4-handle-fix-build-20261017.txt, Secondary Actions: Open Finder item
+						90 container Secondary Actions: Open Finder item
+							91 image
+							92 text field (settable) URL: file:///private/tmp/nanomusic-p4-handle-fix-commit.txt, Value: nanomusic-p4-handle-fix-commit.txt, Secondary Actions: Open Finder item
+						93 container Secondary Actions: Open Finder item
+							94 image
+							95 text field (settable) URL: file:///private/tmp/nanomusic-p4-handle-fix-frontend-20261017.txt, Value: nanomusic-p4-handle-fix-frontend-20261017.txt, Secondary Actions: Open Finder item
+						96 container Secondary Actions: Open Finder item
+							97 image
+							98 text field (settable) URL: file:///private/tmp/nanomusic-p4-handle-fix-rust-20261017.txt, Value: nanomusic-p4-handle-fix-rust-20261017.txt, Secondary Actions: Open Finder item
+						99 container Secondary Actions: Open Finder item
+							100 image
+							101 text field (settable) URL: file:///private/tmp/nanomusic-p4-handle-fix-tool-build-20261017.txt, Value: nanomusic-p4-handle-fix-tool-build-20261017.txt, Secondary Actions: Open Finder item
+						102 container Secondary Actions: Open Finder item
+							103 image
+							104 text field (settable) URL: file:///private/tmp/nanomusic-p4-handles-all-tests-20261017.txt, Value: nanomusic-p4-handles-all-tests-20261017.txt, Secondary Actions: Open Finder item
+						105 container Secondary Actions: Open Finder item
+							106 image
+							107 text field (settable) URL: file:///private/tmp/nanomusic-p4-handles-contracts-20261017.txt, Value: nanomusic-p4-handles-contracts-20261017.txt, Secondary Actions: Open Finder item
+						108 container Secondary Actions: Open Finder item
+							109 image
+							110 text field (settable) URL: file:///private/tmp/nanomusic-p4-handles-rust-all-20261017.txt, Value: nanomusic-p4-handles-rust-all-20261017.txt, Secondary Actions: Open Finder item
+						111 container Secondary Actions: Open Finder item
+							112 image
+							113 text field (settable) URL: file:///private/tmp/nanomusic-p4-materialized-fixtures-20261017/, Value: nanomusic-p4-materialized-fixtures-20261017, Secondary Actions: Open Finder item
+					114 scroll bar (settable, float) 0.6377306903622693
+						115 value indicator (settable, float) 0.6377306903622693
+						116 increment arrow button
+						117 decrement arrow button
+						118 increment page button
+						119 decrement page button
+				120 scroll area Secondary Actions: Scroll Up, Scroll Down
+					121 list
+						122 container Secondary Actions: Open Finder item
+							123 image
+							124 text field (settable) URL: file:///private/tmp/nanomusic-p4-materialized-fixtures-20261017/compose.swift, Value: compose.swift, Secondary Actions: Open Finder item
+						125 container Secondary Actions: Open Finder item
+							126 image
+							127 text field (settable) URL: file:///private/tmp/nanomusic-p4-materialized-fixtures-20261017/inventory.json, Value: inventory.json, Secondary Actions: Open Finder item
+						128 container Secondary Actions: Open Finder item
+							129 image
+							130 text field (selected, settable) URL: file:///private/tmp/nanomusic-p4-materialized-fixtures-20261017/media/, Value: media, Secondary Actions: Open Finder item
+						131 container Secondary Actions: Open Finder item
+							132 image
+							133 text field (settable) URL: file:///private/tmp/nanomusic-p4-materialized-fixtures-20261017/packages/, Value: packages, Secondary Actions: Open Finder item
+						134 container Secondary Actions: Open Finder item
+							135 image
+							136 text field (settable) URL: file:///private/tmp/nanomusic-p4-materialized-fixtures-20261017/video-composition.txt, Value: video-composition.txt, Secondary Actions: Open Finder item
+						137 container Secondary Actions: Open Finder item
+							138 image
+							139 text field (settable) URL: file:///private/tmp/nanomusic-p4-materialized-fixtures-20261017/visuals/, Value: visuals, Secondary Actions: Open Finder item
+					140 scroll bar (disabled, settable, float) 0
+				141 scroll area Secondary Actions: Scroll Up, Scroll Down
+					142 list
+						143 container Secondary Actions: Open Finder item
+							144 image
+							145 text field (settable) URL: file:///private/tmp/nanomusic-p4-materialized-fixtures-20261017/media/Coex%20Audio.lrc, Value: Coex Audio.lrc, Secondary Actions: Open Finder item
+						146 container Secondary Actions: Open Finder item
+							147 image
+							148 text field (settable) URL: file:///private/tmp/nanomusic-p4-materialized-fixtures-20261017/media/Coex%20Audio.wav, Value: Coex Audio.wav, Secondary Actions: Open Finder item
+						149 container Secondary Actions: Open Finder item
+							150 image
+							151 text field (settable) URL: file:///private/tmp/nanomusic-p4-materialized-fixtures-20261017/media/Coex%20Movie.mp4, Value: Coex Movie.mp4, Secondary Actions: Open Finder item
+					152 scroll bar (disabled, settable, float) 0
+				153 scroll bar (settable, float) 0
+					154 value indicator (settable, float) 0
+					155 increment arrow button
+					156 decrement arrow button
+					157 increment page button
+					158 decrement page button
+		159 container
+			160 button (disabled) back
+			161 button (disabled) forward
+		162 menu button Description: column view, Help: Show as Icons, List, or Columns, and hide/show the sidebar, ID: View Options
+		163 menu button Description: Three-by-one square grid below a one-by-two line grid, Help: Change the item grouping (hold down Option to change the sort), ID: Group or Sort By
+		164 pop up button Where:, Value: media, ID: where popup
+		165 search text field Search
+			166 button search
+		167 button New Folder, ID: NewFolderButton
+		168 button Cancel, ID: CancelButton
+		169 button Open, ID: OKButton
+170 menu bar
+	171 NanoMusic P4 Product r1792172770904
+	172 File
+	173 Edit
+	174 Playback
+	175 Window
+
+Selected:
+	128 container Secondary Actions: Open Finder item
+
+Note: Pay special attention to the content selected by the user. If the user asks a question or refers to the content they are looking at on-screen, they might be referring to the selected content (but they might be referring to something else that's visible, too).

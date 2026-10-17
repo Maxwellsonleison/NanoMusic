@@ -1,0 +1,26 @@
+{
+  "arm": "candidate-none",
+  "hostPid": 36946,
+  "quality": "quality",
+  "volume": 0.08,
+  "hideDelay": null,
+  "reduceMotion": false,
+  "artistImageOnline": false,
+  "theme": "earth",
+  "plugins": [],
+  "media": "Same onehour audio+360line LRC,2song library queue,Loopall",
+  "uiEvidence": [
+    {
+      "path": "/tmp/nanomusic-ordinary-matrix-20261017-attempt1/ui/candidate-none-settings.ax.txt",
+      "sha256": "0e507a53f1ebdc8c3e9ad8d7f98c3c6afe934f972c4f8228c7dc5f1ae9030f63"
+    },
+    {
+      "path": "/tmp/nanomusic-ordinary-matrix-20261017-attempt1/ui/candidate-none-slots.ax.txt",
+      "sha256": "8173dbd6dfd81009f97dbc3b5702a0b0b752abc83d424389d27e350e53b3fc8e"
+    },
+    {
+      "path": "/tmp/nanomusic-ordinary-matrix-20261017-attempt1/ui/candidate-none-earth-before.ax.txt",
+      "sha256": "ea159ff047ce9703ddf17cfc784d80ae8934566d0a315ceab31713ddd93e4052"
+    }
+  ]
+}

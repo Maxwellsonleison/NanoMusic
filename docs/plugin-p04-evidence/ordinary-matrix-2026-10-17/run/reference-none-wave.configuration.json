@@ -1,0 +1,26 @@
+{
+  "arm": "reference-none",
+  "hostPid": 36383,
+  "quality": "quality",
+  "volume": 0.08,
+  "hideDelay": null,
+  "reduceMotion": false,
+  "artistImageOnline": false,
+  "theme": "wave",
+  "plugins": [],
+  "media": "Same archived onehour Coex Audio.wav+360line LRC, two-song library",
+  "uiEvidence": [
+    {
+      "path": "/tmp/nanomusic-ordinary-matrix-20261017-attempt1/ui/reference-settings.ax.txt",
+      "sha256": "7baac01171364feb55fc71b5f6e589d961f8709ad92cdf75edee665f582c299c"
+    },
+    {
+      "path": "/tmp/nanomusic-ordinary-matrix-20261017-attempt1/ui/reference-none-wave-before.ax.txt",
+      "sha256": "28e796c76be5363d28d705683876313f0b25f4687946d77977ae4eba17efc865"
+    },
+    {
+      "path": "/tmp/nanomusic-ordinary-matrix-20261017-attempt1/ui/reference-volume.ax.txt",
+      "sha256": "c695d05cb398e24bef385f05f0c894619cd36355799483c483b0c337822664b0"
+    }
+  ]
+}

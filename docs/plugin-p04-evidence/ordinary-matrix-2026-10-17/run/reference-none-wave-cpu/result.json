@@ -1,0 +1,57 @@
+{
+  "label": "reference-none-wave",
+  "scope": "Uninstrumented ordinary renderer; separate host/WebContent/GPU-service CPU counters, not GPU execution utilization, VRAM or callback timing",
+  "plan": {
+    "themes": [
+      "wave",
+      "spatial",
+      "earth"
+    ],
+    "rounds": 3,
+    "warmupMs": 1500,
+    "sampleMs": 2500,
+    "minimumFrames": 30,
+    "callbackP95Ratio": 1.2,
+    "callbackP95SlackMs": 0.5,
+    "frameGapP95Ratio": 1.2,
+    "frameGapP95SlackMs": 4,
+    "thresholds": "No new CPU/RSS numerical gate"
+  },
+  "configuration": {
+    "arm": "reference-none",
+    "hostPid": 36383,
+    "quality": "quality",
+    "volume": 0.08,
+    "hideDelay": null,
+    "reduceMotion": false,
+    "artistImageOnline": false,
+    "theme": "wave",
+    "plugins": [],
+    "media": "Same archived onehour Coex Audio.wav+360line LRC, two-song library",
+    "uiEvidence": [
+      {
+        "path": "/tmp/nanomusic-ordinary-matrix-20261017-attempt1/ui/reference-settings.ax.txt",
+        "sha256": "7baac01171364feb55fc71b5f6e589d961f8709ad92cdf75edee665f582c299c"
+      },
+      {
+        "path": "/tmp/nanomusic-ordinary-matrix-20261017-attempt1/ui/reference-none-wave-before.ax.txt",
+        "sha256": "28e796c76be5363d28d705683876313f0b25f4687946d77977ae4eba17efc865"
+      },
+      {
+        "path": "/tmp/nanomusic-ordinary-matrix-20261017-attempt1/ui/reference-volume.ax.txt",
+        "sha256": "c695d05cb398e24bef385f05f0c894619cd36355799483c483b0c337822664b0"
+      }
+    ]
+  },
+  "launchPath": "/tmp/nanomusic-ordinary-matrix-20261017-attempt1/reference-launch/launch.json",
+  "manifestBinarySha256": "73f421eb247bbbb8f5c67a5bf1691bf9f5c4e31866e3c36bf9da84aa17213195",
+  "policySha256": "d459e8d2777bb6198ca4513682f6b6009c1bf00b490bc45b2574e2e1bf99c832",
+  "startedAt": 1792206661333,
+  "rounds": [],
+  "errors": [
+    "Error: Incomplete PID identity"
+  ],
+  "formalCallbackFrameGpuVramAcceptance": "pending",
+  "status": "incomplete",
+  "endedAt": 1792206661390
+}

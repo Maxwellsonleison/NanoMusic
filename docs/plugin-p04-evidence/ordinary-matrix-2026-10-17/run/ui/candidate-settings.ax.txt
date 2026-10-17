@@ -1,0 +1,2 @@
+There has been no change in the accessibility tree for Window: "NanoMusic P4 Product r1792172770904".
+The focused UI element is 137 checkbox Value: 0, Fetch artist images online Background fetch and cache a small number of artist images for the home page; empty avatars remain when no reliable result is found

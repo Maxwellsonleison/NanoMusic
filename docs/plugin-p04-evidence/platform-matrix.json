@@ -331,13 +331,18 @@
       "item": "ordinary-product-no-functional-probe-performance",
       "architectureScope": "format2-coexistence",
       "macos": {
-        "status": "待验证（两份完整普通构建完成，设置阶段受阻）",
-        "scope": "Ordinary candidate launched and same media imported; native quality menu causes UI tool state conflict/AX timeouts, no valid performance window; complete998d5c6 reference built but not measured; noJS injection or functional probes; xctrace notrun",
-        "evidence": "ordinary-product-followup-2026-10-17/README.md",
+        "status": "部分完成（普通三组CPU及独立GPU区间）；帧／回调及显存待验证",
+        "scope": "27CPU+27Metal windows across reference-none/candidate-none/candidate-three-slots,3themes/3rounds; nativekeyboard/restartconfig verified; independent replay/identity/nonoverlap checks pass; GPUpercent not callbackgate, missingVRAM notzero; no productcode/quality/threshold changes",
+        "evidence": "ordinary-matrix-2026-10-17/README.md",
         "previousObservation": {
-          "status": "待验证（仅构建通过）",
-          "scope": "Complete ordinary .app signed and graph excludes src/dev; not launched/measured. Baseline not built. CPU/GPU/VRAM/frame/callback coverage pending",
-          "evidence": "ordinary-product-2026-10-17/README.md"
+          "status": "待验证（两份完整普通构建完成，设置阶段受阻）",
+          "scope": "Ordinary candidate launched and same media imported; native quality menu causes UI tool state conflict/AX timeouts, no valid performance window; complete998d5c6 reference built but not measured; noJS injection or functional probes; xctrace notrun",
+          "evidence": "ordinary-product-followup-2026-10-17/README.md",
+          "previousObservation": {
+            "status": "待验证（仅构建通过）",
+            "scope": "Complete ordinary .app signed and graph excludes src/dev; not launched/measured. Baseline not built. CPU/GPU/VRAM/frame/callback coverage pending",
+            "evidence": "ordinary-product-2026-10-17/README.md"
+          }
         }
       },
       "windows": {

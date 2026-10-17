@@ -1,0 +1,93 @@
+Window: "NanoMusic P4 Product r1792172770904", App: NanoMusic P4 Product r1792172770904.
+0 standard window NanoMusic P4 Product r1792172770904, Secondary Actions: Raise
+	1 scroll area
+		2 HTML content Description: NanoMusic, URL: tauri://localhost
+			3 container
+				4 button Themes / parameters
+				5 container Local themes
+					6 container
+						7 heading Local themes & appearance, Value: 2
+							8 text Local themes & appearance
+						9 button Close
+					10 text Local packages only. Imports stay inactive until approved and selected. Authors and package IDs are not verified identities.
+					11 container
+						12 button Import package
+						13 button Import folder
+						14 button Enter safe mode
+						15 heading Controls and additive effects · 2.0.0, Value: 3
+							16 text Controls and additive effects · 2.0.0
+						17 text dev.nanomusic.examples.coexistence-minimal · NanoMusic contributors lyrics.current · media.current An existing ID is a manual replacement by an unverified author. Existing approved version stays active until a successful trial.
+						18 button Confirm local import
+						19 button Cancel
+						20 heading Appearance & current combination, Value: 3
+							21 text Appearance & current combination
+						22 text Controls
+						23 pop up button (collapsed) Controls Enabled, Value: Host default / none, Secondary Actions: Expand
+						24 checkbox Controls enabled, Value: 1
+						25 text Enabled Additive effects
+						26 pop up button (collapsed) Additive effects Enabled, Value: Host default / none, Secondary Actions: Expand
+						27 checkbox Additive effects enabled, Value: 1
+						28 text Enabled Lyrics
+						29 pop up button (collapsed) Lyrics Enabled, Value: Host default / none, Secondary Actions: Expand
+						30 checkbox Lyrics enabled, Value: 1
+						31 text Enabled Presets change plugin slots only; original background and playback stay unchanged.
+				32 container
+					33 text NanoMusic Home 2 songs
+					34 text field (settable) Search songs and artists; use spaces to combine terms, Placeholder: Search Music
+					35 text ⌘F
+					36 button Add Music, Help: Add Music Files or Folders
+				37 container Main navigation
+					38 text Library
+					39 button Home
+					40 button Songs 2
+					41 text Playlists
+					42 text Your playlists will appear here
+					43 text Tools
+					44 button Downloads
+					45 button Stats
+					46 button Opened files
+					47 button Settings
+					48 text Your music. Your space.
+					49 button Search Music
+				50 container
+					51 text Your music space
+					52 heading Welcome back to your music, Value: 1
+						53 text Welcome back to your music
+					54 text 2 songs. A world of visuals for every track.
+					55 button Add Music Folder
+					56 button Start Listening
+					57 button Favorites 0 liked songs
+					58 button Recently Played Pick up where you left off
+					59 button Playback Stats Your listening, at a glance
+					60 heading Keep Listening, Value: 2
+						61 text Keep Listening
+					62 button View all
+					63 button Coex Audio 未知艺术家
+					64 heading Recently Added, Value: 2
+						65 text Recently Added
+					66 button Songs
+					67 button Coex Audio 未知艺术家
+					68 text 60:00
+					69 toggle button Toggle favorite, Value: off
+					70 button Coex Movie 未知艺术家
+					71 text —
+					72 toggle button Toggle favorite, Value: off
+					73 heading My Playlists, Value: 2
+						74 text My Playlists
+					75 button New Playlist
+					76 button Create your first playlist A playlist for every mood.
+					77 heading Recommended Artists, Value: 2
+						78 text Recommended Artists
+					79 button View all
+					80 button 未知艺术家 2 songs
+	81 close button
+	82 full screen button Help: this button also has an action to zoom the window, Secondary Actions: zoom the window
+	83 minimize button
+84 menu bar
+	85 NanoMusic P4 Product r1792172770904
+	86 File
+	87 Edit
+	88 Playback
+	89 Window
+
+The focused UI element is 2 HTML content Description: NanoMusic, URL: tauri://localhost

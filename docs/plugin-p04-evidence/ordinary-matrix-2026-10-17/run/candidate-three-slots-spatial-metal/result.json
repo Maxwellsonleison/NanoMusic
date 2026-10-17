@@ -1,0 +1,150 @@
+{
+  "label": "candidate-three-slots-spatial",
+  "configuration": {
+    "arm": "candidate-three-slots",
+    "hostPid": 37879,
+    "quality": "quality",
+    "volume": 0.08,
+    "hideDelay": null,
+    "reduceMotion": false,
+    "artistImageOnline": false,
+    "theme": "spatial",
+    "plugins": [
+      {
+        "id": "dev.nanomusic.examples.coexistence-minimal",
+        "version": "2.0.0",
+        "grants": [
+          "lyrics.current",
+          "media.current"
+        ],
+        "skin": "controls",
+        "effect": "glow",
+        "lyrics": "fade",
+        "enabled": [
+          true,
+          true,
+          true
+        ],
+        "settings": {},
+        "files": [
+          {
+            "path": "LICENSE.txt",
+            "sha256": "366b8f804b6a251ae0b4e0e74042fac4b6d80f4d4f577e5fadd382e3c37878f9"
+          },
+          {
+            "path": "README.txt",
+            "sha256": "fbe9cc5b65fa21b795fa934b62472c6d5bb2ebaaaec0d449cfb58547f80c87bc"
+          },
+          {
+            "path": "effect.json",
+            "sha256": "958617a20656aefc23224e5da5c351ef5240a61beaaa51e3ea41e3b765e1e1a6"
+          },
+          {
+            "path": "lyrics.json",
+            "sha256": "856c531d4ae11d088661ada3a34f85654518e9500291d44284d72a4de7022dc6"
+          },
+          {
+            "path": "manifest.json",
+            "sha256": "47f73b3d5091122e09100391c2592415ecb54f9ee8062892263f96a64eae2488"
+          },
+          {
+            "path": "skin.json",
+            "sha256": "e04e2f33518ffc28eb58717bb981435c25985e52fe5387729237e7965ba576fa"
+          }
+        ]
+      }
+    ],
+    "effectiveLyricPolicy": "wave plugin lyrics active; spatial/earth host integrated lyrics suspend selected plugin lyrics",
+    "media": "Same onehour audio+360line LRC,2song library queue,Loopall",
+    "uiEvidence": [
+      {
+        "path": "/tmp/nanomusic-ordinary-matrix-20261017-attempt1/ui/candidate-three-settings.ax.txt",
+        "sha256": "bef03a117446b1c32dbdf6982bd098611d7ea5e37923604d09ed5bef83d889ac"
+      },
+      {
+        "path": "/tmp/nanomusic-ordinary-matrix-20261017-attempt1/ui/candidate-three-slots.ax.txt",
+        "sha256": "4d6b0ce1856e562d61603a0412d89b639dd80362163712a7d0a181cd3609b8e7"
+      },
+      {
+        "path": "/tmp/nanomusic-ordinary-matrix-20261017-attempt1/ui/candidate-three-slots-spatial-ready-before.ax.txt",
+        "sha256": "9df93d61d7bd835293e12cfcba3f735039323f0ddd25db6ddf4d4cf94b2583d2"
+      },
+      {
+        "path": "/tmp/nanomusic-ordinary-matrix-20261017-attempt1/ui/candidate-three-slots-spatial-compatibility.ax.txt",
+        "sha256": "f27a9b8cd283d1a66ac87ed1e6eaccef4a8f0c55cadae36b25432a3facb0f6f9"
+      }
+    ]
+  },
+  "binarySha256": "35c6c231cb0912e70686288fec5f96f08d7185c11ec405e4d1f0d7bb978e0e6a",
+  "policySha256": "d459e8d2777bb6198ca4513682f6b6009c1bf00b490bc45b2574e2e1bf99c832",
+  "scope": "Separate Metal System Trace profiler run; process-filtered GPU execution intervals only, not unprofiled CPU or renderer callback timing",
+  "startedAt": 1792208318667,
+  "plan": {
+    "template": "Metal System Trace",
+    "attachPid": 37883,
+    "extraProfilerStartupSettleMs": 4000,
+    "warmupMs": 1500,
+    "sampleMs": 2500,
+    "rounds": 3,
+    "timeLimitMs": 16000,
+    "windows": [
+      {
+        "round": 1,
+        "startNs": 5500000000,
+        "endNs": 8000000000
+      },
+      {
+        "round": 2,
+        "startNs": 9500000000,
+        "endNs": 12000000000
+      },
+      {
+        "round": 3,
+        "startNs": 13500000000,
+        "endNs": 16000000000
+      }
+    ],
+    "noPrompt": true,
+    "inducedGpuPerformanceState": "Default; no recording options override",
+    "thresholdsChanged": false
+  },
+  "before": [
+    {
+      "pid": 37879,
+      "coalition": 771,
+      "identifier": "com.nanomusic.p4perf.r1792172770904"
+    },
+    {
+      "pid": 37883,
+      "coalition": 771,
+      "identifier": "com.apple.WebKit.GPU"
+    },
+    {
+      "pid": 37884,
+      "coalition": 771,
+      "identifier": "com.apple.WebKit.WebContent"
+    }
+  ],
+  "errors": [],
+  "mandatoryCallbackFrameVramVerdict": "pending; hardware/OS rows must not substitute callback or exact VRAM",
+  "after": [
+    {
+      "pid": 37879,
+      "coalition": 771,
+      "identifier": "com.nanomusic.p4perf.r1792172770904"
+    },
+    {
+      "pid": 37883,
+      "coalition": 771,
+      "identifier": "com.apple.WebKit.GPU"
+    },
+    {
+      "pid": 37884,
+      "coalition": 771,
+      "identifier": "com.apple.WebKit.WebContent"
+    }
+  ],
+  "recordingEndedAt": 1792208364510,
+  "status": "recorded and exported; requires owned-process filtering and coverage review",
+  "endedAt": 1792208376257
+}

@@ -999,12 +999,33 @@
       "build": "complete ordinary .app; signature passed;180 modules, no src/dev",
       "sourceCommit": "c408fa507f4b19fea0f093ebcf00b8a7b0c07e53",
       "binarySha256": "35c6c231cb0912e70686288fec5f96f08d7185c11ec405e4d1f0d7bb978e0e6a",
-      "runtimeMeasurement": "No valid measured window; same ordinary candidate launched and media imported, but native quality popup AX timeout prevents configuration confirmation. Setup stack samples are not performance samples.",
-      "baseline": "Complete998d5c6 .app built under common toolchain/coreversions; not launched/measured; wholeversion comparison only",
+      "runtimeMeasurement": "27 ordinary CPU-counter windows plus27 separate profiled owned GPU-execution windows across3arms/3themes; independent scalar replay passed; no CPU/profiler record overlap",
+      "baseline": "Complete998d5c6 ordinary reference measured under common toolchain; whole-version comparison, not plugin-only delta",
       "windows": "pending",
-      "followupEvidence": "ordinary-product-followup-2026-10-17/README.md",
-      "formalMetricResults": "pending frame/callbackP95/CPU/GPU/VRAM; xctrace not run",
-      "qaInjectedAtRuntime": false
+      "followupEvidence": "ordinary-matrix-2026-10-17/README.md",
+      "formalMetricResults": "Partial OS observations only; callbackP95/frameGapP95/minimumFrames pending; CoreAnimationFPS unsupported on thismacOS; exactVRAM all resourcebytecells missing/sentinel, not zero",
+      "qaInjectedAtRuntime": false,
+      "previousObservation": {
+        "evidence": "ordinary-product-2026-10-17/README.md",
+        "build": "complete ordinary .app; signature passed;180 modules, no src/dev",
+        "sourceCommit": "c408fa507f4b19fea0f093ebcf00b8a7b0c07e53",
+        "binarySha256": "35c6c231cb0912e70686288fec5f96f08d7185c11ec405e4d1f0d7bb978e0e6a",
+        "runtimeMeasurement": "No valid measured window; same ordinary candidate launched and media imported, but native quality popup AX timeout prevents configuration confirmation. Setup stack samples are not performance samples.",
+        "baseline": "Complete998d5c6 .app built under common toolchain/coreversions; not launched/measured; wholeversion comparison only",
+        "windows": "pending",
+        "followupEvidence": "ordinary-product-followup-2026-10-17/README.md",
+        "formalMetricResults": "pending frame/callbackP95/CPU/GPU/VRAM; xctrace not run",
+        "qaInjectedAtRuntime": false
+      },
+      "menuConfiguration": "Native keyboard selection and full AX plus restart verification resolved setup; no product menu or IndexedDB changes",
+      "sourceCodeChanged": "QA scripts/docs only; no src/src-tauri changes after ad43239",
+      "additionalGpuCost": "Observed higher and more variable GPU execution with three slots; no new gate and no causal regression claim from3short rounds",
+      "rawStorage": {
+        "path": ".p4-ordinary-evidence.local/20261017-run1",
+        "includedInGit": false,
+        "inventory": "ordinary-matrix-2026-10-17/local-raw-inventory.json",
+        "gitReplay": "CPU counters and all filtered owned GPU intervals sufficient for numerical replay; original cache needed to reaudit complete filtering"
+      }
     },
     "nativeUserPathsFollowup": {
       "evidence": "user-paths-followup-2026-10-17/README.md",

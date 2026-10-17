@@ -1,0 +1,2 @@
+There has been no change in the accessibility tree for Window: "NanoMusic P4 Product r1792172770904".
+The focused UI element is 90 pop up button (collapsed) Visual Rendering Auto follows Low Power Mode; music continues when the window hides, Value: High Quality, Secondary Actions: Expand
