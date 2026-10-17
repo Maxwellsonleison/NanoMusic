@@ -2,12 +2,12 @@
 import {build} from "vite";
 import {execFile} from "node:child_process";
 import {promisify} from "node:util";
-import {mkdir,readFile,writeFile,symlink,readdir,cp} from "node:fs/promises";
+import {mkdir,readFile,writeFile,symlink,readdir,cp,realpath} from "node:fs/promises";
 import path from "node:path";
 import {createHash} from "node:crypto";
 const exec=promisify(execFile),output=process.argv[process.argv.indexOf('--output')+1],repo=process.cwd();
 if(process.platform!=='darwin'||!process.argv.includes('--output')||!path.isAbsolute(output))throw Error('macOS --output NEW_ABSOLUTE_DIRECTORY');
-await mkdir(output);const source=path.join(output,'source');await mkdir(source);
+await mkdir(output);const source=path.join(await realpath(output),'source');await mkdir(source);
 const reference='998d5c623a20eeeeaacdf562d3dc7f7bd9baba3e',sha=b=>createHash('sha256').update(b).digest('hex');
 await exec('git',['archive','--format=tar','--output',path.join(output,'source.tar'),reference]);
 await exec('tar',['-xf',path.join(output,'source.tar'),'-C',source]);
