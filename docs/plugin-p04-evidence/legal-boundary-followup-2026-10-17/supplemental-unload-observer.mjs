@@ -1,0 +1,11 @@
+import {readFile} from "node:fs/promises";
+import {execFile} from "node:child_process";
+import {promisify} from "node:util";
+const plan=JSON.parse(await readFile(new URL("supplemental-unload-plan.json",import.meta.url),"utf8"));
+const soak=JSON.parse(await readFile(plan.run+"/native-coexistence/soak.json","utf8"));
+if(plan.registeredElapsedMs>=plan.targetElapsedMs)throw Error("Registration missed target");
+while(Date.now()-soak.startedAt<plan.targetElapsedMs)await new Promise(r=>setTimeout(r,Math.min(1000,plan.targetElapsedMs-(Date.now()-soak.startedAt))));
+const phase=JSON.parse(await readFile(plan.run+"/native-coexistence/phase.json","utf8"));
+if(!phase.name.startsWith("soak-active-")||Date.now()-soak.startedAt>=420000)throw Error("Unloaded-wave window missed");
+const {stdout,stderr}=await promisify(execFile)(process.execPath,["scripts/extensions/theme-packaged-native-observe.mjs","--host-pid",String(plan.hostPid),"--renderer-pid",String(plan.rendererPid),"--output",plan.output],{timeout:90000,maxBuffer:1024*1024});
+console.log(stdout+stderr);
