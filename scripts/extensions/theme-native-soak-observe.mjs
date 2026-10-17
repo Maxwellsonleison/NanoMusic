@@ -270,8 +270,9 @@ try {
         sample.errors.length,
     );
   }
-  if (seen.size !== 18)
-    throw Error("Missing planned checkpoints " + seen.size + "/18");
+  const expected = result.plan.naturalFootprintAtMs.length + result.plan.recoveryAtMs.length;
+  if (seen.size !== expected)
+    throw Error("Missing planned checkpoints " + seen.size + "/" + expected);
 } catch (error) {
   result.errors.push(String(error));
   process.exitCode = 1;
