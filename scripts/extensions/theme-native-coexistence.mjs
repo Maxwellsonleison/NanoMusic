@@ -26,6 +26,8 @@ const exec = promisify(execFile),
       )
     : null;
 if(userPaths && soak) throw Error("User paths must be a separate run");
+const frameOwners = process.argv.includes("--frame-owners");
+if (frameOwners && (soak || userPaths)) throw Error("Frame ownership diagnostics must be a separate matrix, never a natural soak");
 const entry = userPaths ? "scripts/extensions/user-paths-native.html" : boundary ? "scripts/extensions/boundary-native.html" : "scripts/extensions/coexistence-native.html";
 const artifact = userPaths ? "native-userpaths" : "native-coexistence";
 let sceneInputs=[];
@@ -104,6 +106,7 @@ await build({
     ],
   },
   define: {
+    __NATIVE_FRAME_OWNER_DIAGNOSTICS__: JSON.stringify(frameOwners),
     __NATIVE_COEXISTENCE_CONFIG__: JSON.stringify({
       identifier,
       fixtureRoot,

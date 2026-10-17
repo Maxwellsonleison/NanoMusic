@@ -2,6 +2,7 @@
 // application state are mocked. Never imported by the ordinary product entry.
 import { nativeCommandObservations } from "./nativeObservedCore";
 import { ThemeSession } from "../extensions/runtime/themeSession";
+declare const __NATIVE_FRAME_OWNER_DIAGNOSTICS__: boolean;
 export function installNativeCoexistenceProbe() {
   const later = window.setTimeout.bind(window),
     clear = window.clearTimeout.bind(window);
@@ -11,6 +12,12 @@ export function installNativeCoexistenceProbe() {
     intervals = new Set<number>(),
     frames = new Set<number>(),
     urls = new Set<string>();
+  const frameOwnerDiagnostics = typeof __NATIVE_FRAME_OWNER_DIAGNOSTICS__ !== "undefined" && __NATIVE_FRAME_OWNER_DIAGNOSTICS__;
+  // Separate diagnostic build only: weak callback keys and scalar stack strings.
+  // No callback, DOM node or runtime is retained by the ownership records.
+  const callbackOwners = new WeakMap<FrameRequestCallback, { id: number; stack: string }>();
+  const pendingFrameOwners = new Map<number, { id: number; stack: string }>();
+  let nextCallbackOwner = 0;
   const errors: string[] = [],
     ipc: Record<string, { calls: number; completed: number; failed: number }> =
       nativeCommandObservations;
@@ -179,13 +186,23 @@ export function installNativeCoexistenceProbe() {
   window.requestAnimationFrame = (fn) => {
     const token = request((time) => {
       frames.delete(token);
+      if (frameOwnerDiagnostics) pendingFrameOwners.delete(token);
       fn(time);
     });
     frames.add(token);
+    if (frameOwnerDiagnostics) {
+      let owner = callbackOwners.get(fn);
+      if (!owner) {
+        owner = { id: ++nextCallbackOwner, stack: new Error("QA frame scheduling owner").stack ?? "unavailable" };
+        callbackOwners.set(fn, owner);
+      }
+      pendingFrameOwners.set(token, owner);
+    }
     return token;
   };
   window.cancelAnimationFrame = (token) => {
     frames.delete(token);
+    if (frameOwnerDiagnostics) pendingFrameOwners.delete(token);
     cancel(token);
   };
   const create = URL.createObjectURL.bind(URL),
@@ -361,6 +378,7 @@ export function installNativeCoexistenceProbe() {
         timers: timers.size,
         intervals: intervals.size,
         raf: frames.size,
+        ...(frameOwnerDiagnostics ? { frameOwners: [...pendingFrameOwners.values()].map(owner => ({ ...owner })) } : {}),
         objectUrls: urls.size,
         activeLegacyPorts: [...ports.values()].filter(
           (p) => !p.closed && p.weak.deref(),
