@@ -64,6 +64,8 @@ for (const sample of native.samples.filter((s) => s.full)) {
     graphicsRow:
       vm?.split("\n").find((l) => /^owned unmapped \(graphics\)/.test(l)) ??
       null,
+    sharedGraphicsRow: vm?.split("\n").find(l => /^shared memory \(graphics\)/.test(l)) ?? null,
+    imageIoRow: vm?.split("\n").find(l => /^Image IO\s/.test(l)) ?? null,
     errors: sample.errors,
   });
 }
@@ -75,7 +77,8 @@ const result = {
   observerErrors: native.errors,
   scope: {
     natural:
-      "start/end aligned with30min only; no Inspector or forcedGC in this window",
+      "start/end aligned with declared natural window only; no Inspector or forcedGC in this window",
+    plannedDurationMs: plan.durationMs,
     rss: "process residency; GPU RSS not VRAM",
     malloc: "native malloc summary, not JS live heap",
     vm: "rounded displays, sequential scans not atomic; differences do not timestamp GC",
@@ -85,7 +88,9 @@ const result = {
       "native unreachable malloc requires separate scans; reachable leaks and JS retention may remain",
   },
   limitations: [
-    "fixedminimal format2 package, not worstlegal workload",
+    plan.durationMs === 1800000
+      ? "fixedminimal format2 package, not worstlegal workload"
+      : "separate declared boundary workload, not all simultaneous CPU/video/lyric-byte maxima",
     "background/role phases differ; first-to-last totals are not same-state leak slopes",
     "Inspector snapshots after natural recovery perturb GC and allocation",
     "release, Windows and full performance remain pending",

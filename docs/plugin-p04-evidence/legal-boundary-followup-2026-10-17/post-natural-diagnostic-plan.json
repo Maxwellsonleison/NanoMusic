@@ -1,0 +1,19 @@
+{
+  "scope": "After exact10min natural +3min recovery, never in natural curve",
+  "question": "After larger payload, separate current external web resources from retired plugin/Scene objects; does lastweb\u2192wave unload release its shared image backing and DOM owners?",
+  "steps": [
+    "Inspector-closed native context scan and native snapshot at hold",
+    "Manual JS snapshot1, no timeline recording; authoritative classes from actual emitted AST",
+    "Close Inspector, use actual original Effect switcher to select wave (explicit diagnostic background change)",
+    "Wait60sec without forcedGC/cachepressure, native allocation/vmmap scan",
+    "Reopen same application Inspector and snapshot2; classify current/retired nodes with separate connection metadata",
+    "Finish QA diagnostic button; final evaluation remains original natural plan only"
+  ],
+  "measurementLimits": [
+    "Inspector/snapshots may perturb GC; after-open values cannot prove natural collection",
+    "VM graphics regions are whole-process backing classes,not exact MemoryCache ownership or VRAM",
+    "Current image1 is expected while external frame remains active; zero required only for retired resources"
+  ],
+  "thresholdsChanged": false,
+  "windows": "pending"
+}
