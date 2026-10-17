@@ -15,7 +15,9 @@ const exec = promisify(execFile),
   fixtureRoot = arg("--fixtures"),
   arm = arg("--arm"),
   soak = true,
-  soakPlan = JSON.parse(await readFile("scripts/extensions/native-background-control-plan.v1.json", "utf8"));
+  shortFixedWave = process.argv.includes("--fixed-wave-short"),
+  planFile = shortFixedWave ? "scripts/extensions/native-fixed-wave-short-plan.v1.json" : "scripts/extensions/native-background-control-plan.v1.json",
+  soakPlan = JSON.parse(await readFile(planFile, "utf8"));
 if (!soakPlan.arms.includes(arm)) throw Error("--arm earth|scene|wave required");
 if (
   process.platform !== "darwin" ||
@@ -57,7 +59,7 @@ await mkdir(path.join(output, "source"));
 for (const file of [
  "src/dev/NativeBackgroundControl.ts", "src/dev/nativeControlWitness.ts", "src/dev/nativeObservedCore.ts",
  "scripts/extensions/theme-native-background-control.mjs", "scripts/extensions/native-background-control-evaluate.mjs",
- "scripts/extensions/native-background-control-plan.v1.json", "scripts/extensions/background-control-native.html",
+ planFile, "scripts/extensions/background-control-native.html",
 ])
   await cp(file, path.join(output, "source", path.basename(file) + ".txt"));
 if (soak) {
@@ -66,7 +68,7 @@ if (soak) {
   );
   assert(inventory.functionalAudioSeconds >= soakPlan.audioSeconds);
   await cp(
-    "scripts/extensions/native-background-control-plan.v1.json",
+    planFile,
     path.join(output, "control-plan-before-run.json"),
   );
 }
@@ -214,6 +216,7 @@ let monitor,
 const nativeObservations = [], seenPhases = new Set(), gcEvents = [];
 let rendererPid, gcLogger, gcPending = "";
 async function observeNativePhase(phase) {
+ if (shortFixedWave) return; // The two short experiments timestamp their own distinct probes.
  const eligible = phase.name === "control-baseline" || /^control-(active|recovery)-[123]$/.test(phase.name) || phase.name === "control-final-recovery";
  const offset = phase.name === "control-final-recovery" ? soakPlan.finalNativeObserveAfterMs : soakPlan.nativeObserveAfterMs;
  if (phase.name === "control-diagnostic-hold") { gcLogger?.kill("SIGTERM"); return; }
@@ -324,7 +327,7 @@ try {
     JSON.stringify(evaluation, null, 2) + "\n",
   );
   assert.equal(evaluation.status, "valid bounded diagnostic control", JSON.stringify(evaluation));
-  assert.equal(nativeObservations.length, 8, "8 planned native observations required");
+  assert.equal(nativeObservations.length, shortFixedWave ? 0 : 8, "Mode-specific planned native observations required");
   assert(nativeObservations.every(x=>x.phaseStable && x.status === "observed, diagnostic only"), "Native sample incomplete or crossed a phase");
   console.log(JSON.stringify(evaluation));
 } catch (error) {
