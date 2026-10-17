@@ -1,0 +1,111 @@
+{
+  "sourceCommit": "da410b9a63d9933bbc4456308e1f1e976ce37ab9",
+  "status": "passed within packaged native full-App fixture matrix",
+  "evaluation": {
+    "functional": "passed within owned native fixture matrix",
+    "missing": [],
+    "faultCleanup": "passed",
+    "nativeWebDocumentAndBridge": "passed",
+    "resourceCycles": "passed",
+    "hostRss": {
+      "status": "passed",
+      "scope": "native Rust/UI host only; not WebContent/GPU",
+      "growthMiB": -20.125,
+      "slopeMiBPerRound": -11.03125,
+      "samples": [
+        {
+          "at": 1792211394625,
+          "phase": "resource-warmup",
+          "phaseAt": 1792211394320,
+          "phaseAfterAt": 1792211394320,
+          "phaseStable": true,
+          "pid": 47534,
+          "rssKiB": 252880,
+          "cpuTime": "0:12.35"
+        },
+        {
+          "at": 1792211403252,
+          "phase": "resource-round-1",
+          "phaseAt": 1792211402937,
+          "phaseAfterAt": 1792211402937,
+          "phaseStable": true,
+          "pid": 47534,
+          "rssKiB": 232272,
+          "cpuTime": "0:13.01"
+        },
+        {
+          "at": 1792211412119,
+          "phase": "resource-round-2",
+          "phaseAt": 1792211411608,
+          "phaseAfterAt": 1792211411608,
+          "phaseStable": true,
+          "pid": 47534,
+          "rssKiB": 204416,
+          "cpuTime": "0:13.66"
+        },
+        {
+          "at": 1792211420764,
+          "phase": "resource-round-3",
+          "phaseAt": 1792211420265,
+          "phaseAfterAt": 1792211420265,
+          "phaseStable": true,
+          "pid": 47534,
+          "rssKiB": 207600,
+          "cpuTime": "0:14.30"
+        },
+        {
+          "at": 1792211429418,
+          "phase": "resource-round-4",
+          "phaseAt": 1792211428937,
+          "phaseAfterAt": 1792211428937,
+          "phaseStable": true,
+          "pid": 47534,
+          "rssKiB": 208736,
+          "cpuTime": "0:14.94"
+        }
+      ],
+      "thresholds": {
+        "growthMiB": 32,
+        "slopeMiBPerRound": 4
+      }
+    },
+    "production": true,
+    "windows": "pending",
+    "sceneCorpus": "pending beyond owned native fixture",
+    "longRun": "not run",
+    "performance": "not run; instrumented functional run",
+    "releaseAcceptance": "pending",
+    "thresholdsChanged": false
+  },
+  "sceneBaseline": {
+    "timers": 1,
+    "raf": 2,
+    "frameOwners": [
+      {
+        "id": 2,
+        "stack": "@tauri://localhost/assets/coexistence-native-D-7cD4Ps.js:2:3304\np@tauri://localhost/assets/macVisualPolicy-DhOvlSd7.js:1:1375\n@tauri://localhost/assets/macVisualPolicy-DhOvlSd7.js:1:1520\nforEach@[native code]\na@tauri://localhost/assets/macVisualPolicy-DhOvlSd7.js:1:532\n@tauri://localhost/assets/main-BnrXVrVv.js:10:57828\nNc@tauri://localhost/assets/main-BnrXVrVv.js:9:91896\nQc@tauri://localhost/assets/main-BnrXVrVv.js:9:96379\npl@tauri://localhost/assets/main-BnrXVrVv.js:9:105229\nQc@tauri://localhost/assets/main-BnrXVrVv.js:9:97370\npl@tauri://localhost/assets/main-BnrXVrVv.js:9:105229\nQc@tauri://localhost/assets/main-BnrXVrVv.js:9:96694\nIu@tauri://localhost/assets/main-BnrXVrVv.js:9:119013\nPu@tauri://localhost/assets/main-BnrXVrVv.js:9:117610\nmu@tauri://localhost/assets/main-BnrXVrVv.js:9:112707\npu@tauri://localhost/assets/main-BnrXVrVv.js:9:112213\nsd@tauri://localhost/assets/main-BnrXVrVv.js:9:123379\nnd@tauri://localhost/assets/main-BnrXVrVv.js:9:121934\nid@tauri://localhost/assets/main-BnrXVrVv.js:9:122208\n@tauri://localhost/assets/main-BnrXVrVv.js:9:123433"
+      },
+      {
+        "id": 295,
+        "stack": "@tauri://localhost/assets/coexistence-native-D-7cD4Ps.js:2:3304\np@tauri://localhost/assets/macVisualPolicy-DhOvlSd7.js:1:1375\nd@tauri://localhost/assets/macVisualPolicy-DhOvlSd7.js:1:1533\nstartLoop@tauri://localhost/assets/sceneRuntime-DRgk4feL.js:22:74023\nload@tauri://localhost/assets/sceneRuntime-DRgk4feL.js:22:32614"
+      }
+    ]
+  },
+  "sceneReleased": {
+    "timers": 0,
+    "raf": 2,
+    "frameOwners": [
+      {
+        "id": 2,
+        "stack": "@tauri://localhost/assets/coexistence-native-D-7cD4Ps.js:2:3304\np@tauri://localhost/assets/macVisualPolicy-DhOvlSd7.js:1:1375\n@tauri://localhost/assets/macVisualPolicy-DhOvlSd7.js:1:1520\nforEach@[native code]\na@tauri://localhost/assets/macVisualPolicy-DhOvlSd7.js:1:532\n@tauri://localhost/assets/main-BnrXVrVv.js:10:57828\nNc@tauri://localhost/assets/main-BnrXVrVv.js:9:91896\nQc@tauri://localhost/assets/main-BnrXVrVv.js:9:96379\npl@tauri://localhost/assets/main-BnrXVrVv.js:9:105229\nQc@tauri://localhost/assets/main-BnrXVrVv.js:9:97370\npl@tauri://localhost/assets/main-BnrXVrVv.js:9:105229\nQc@tauri://localhost/assets/main-BnrXVrVv.js:9:96694\nIu@tauri://localhost/assets/main-BnrXVrVv.js:9:119013\nPu@tauri://localhost/assets/main-BnrXVrVv.js:9:117610\nmu@tauri://localhost/assets/main-BnrXVrVv.js:9:112707\npu@tauri://localhost/assets/main-BnrXVrVv.js:9:112213\nsd@tauri://localhost/assets/main-BnrXVrVv.js:9:123379\nnd@tauri://localhost/assets/main-BnrXVrVv.js:9:121934\nid@tauri://localhost/assets/main-BnrXVrVv.js:9:122208\n@tauri://localhost/assets/main-BnrXVrVv.js:9:123433"
+      },
+      {
+        "id": 295,
+        "stack": "@tauri://localhost/assets/coexistence-native-D-7cD4Ps.js:2:3304\np@tauri://localhost/assets/macVisualPolicy-DhOvlSd7.js:1:1375\nd@tauri://localhost/assets/macVisualPolicy-DhOvlSd7.js:1:1533\nstartLoop@tauri://localhost/assets/sceneRuntime-DRgk4feL.js:22:74023\nload@tauri://localhost/assets/sceneRuntime-DRgk4feL.js:22:32614"
+      }
+    ]
+  },
+  "samePendingCallbackIds": true,
+  "interpretation": "Two unchanged host callback identities (App and active Scene), no extra plugin owner in this diagnostic. First unlabelled failure remains preserved and not retrospectively proven a false positive. No product fix or threshold change.",
+  "naturalLongRun": false
+}
