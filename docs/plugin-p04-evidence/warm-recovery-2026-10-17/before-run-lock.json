@@ -1,0 +1,52 @@
+{
+  "at": 1792223606369,
+  "status": "frozen implementation; not yet executed",
+  "auditHead": "c29424e80cac23456947d029fe172c167e664113",
+  "productSource": "04721827c8bcba4312af8fe685666bc3307ba1a5",
+  "handleFix": "94096bc",
+  "productPathsByteUnchanged": true,
+  "sources": [
+    {
+      "path": "src/dev/NativeWarmRecoveryControl.ts",
+      "sha256": "bc2125956013ada36452a41916e64980c7193687953d50d67f79dada2df8f9ba"
+    },
+    {
+      "path": "src/dev/nativeWarmObservedCore.ts",
+      "sha256": "067ff5f3c12c69658c38b0fe92c9a85ef88fb1d6bf29607d34079dfcf0226fe7"
+    },
+    {
+      "path": "scripts/extensions/theme-warm-recovery-build.mjs",
+      "sha256": "8e0a4292684269870eb0595f4fb6af0eb8def069735511a3880b66b9e1a6038b"
+    },
+    {
+      "path": "scripts/extensions/theme-warm-recovery-run.py",
+      "sha256": "77cc4cd3fae8d28116984061f29a816bbe508e27537ed887f0d4d3da7d590abf"
+    },
+    {
+      "path": "scripts/extensions/native-warm-recovery-plan.v1.json",
+      "sha256": "771a1c29d637be9d6c9b63cfd81710e3b17b03f01cda3aa67703c4f277c4d3ab"
+    },
+    {
+      "path": "scripts/extensions/warm-recovery-native.html",
+      "sha256": "37e751598dd69da6285fcb0b88d4be296c3bcf7cf3f4de55305171b5afb47f7d"
+    }
+  ],
+  "plan": "scripts/extensions/native-warm-recovery-plan.v1.json",
+  "originalDesign": "../stack16-wave-2026-10-17/next-control-design.json",
+  "clarification": "660s frozen load windows plus identical3*8s endpoint query guards and4*1s minimum transitions. Guards stop120s queries spilling into active slots. Extra wall time separately reported; quality/playback/thresholds unchanged. Both arms reset media only before timing then begin near2s.",
+  "validation": [
+    "TypeScript noEmit pass",
+    "Node syntax pass",
+    "Python syntax pass"
+  ],
+  "preRunToolIssue": "Initial new-QA TypeScript error: witness metadata statically inferred too narrowly; explicit scalar-row type annotation fixed; no runtime or product change",
+  "diagnosticLimits": [
+    "One sequential A/B pair; no statistical equivalence or global cache-bound claim",
+    "Seven serial heap/vmmap points per arm with exact start/end and identity/phase checks",
+    "No Inspector/stack logs/forcedGC/cache relief/pressure; no formal performance window"
+  ],
+  "windows": "pending",
+  "p5Started": false,
+  "onlineStore": false,
+  "automaticUpdates": false
+}
