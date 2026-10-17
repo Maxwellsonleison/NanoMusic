@@ -29,7 +29,7 @@ def phase_key(p): return (p or {}).get('name'), (p or {}).get('at')
 
 
 def run_arm(m, root, source):
-    root.mkdir(); births = root/'births'; births.mkdir(); run = root/'run'; run.mkdir()
+    root.mkdir(); births = root/'births'; run = root/'run'; run.mkdir()
     assert sha(pathlib.Path(m['binary'])) == m['binarySha256']
     locked = re.search(r'"IOConsoleLocked"\s*=\s*Yes', subprocess.check_output(['/usr/sbin/ioreg','-n','Root','-d','1'], text=True)) is not None
     save(root/'console-preflight.json', {'at':now(),'locked':locked}); assert not locked, 'Console locked before arm'

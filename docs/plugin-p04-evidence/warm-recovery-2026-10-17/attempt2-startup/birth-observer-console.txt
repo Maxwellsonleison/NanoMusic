@@ -1,0 +1,8 @@
+Traceback (most recent call last):
+  File "/Users/cevil/develop/NanoMusic/scripts/extensions/theme-process-births.py", line 77, in <module>
+    if __name__=='__main__':main()
+  File "/Users/cevil/develop/NanoMusic/scripts/extensions/theme-process-births.py", line 45, in main
+    root=pathlib.Path(args.output);root.mkdir(parents=True)
+  File "/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/pathlib.py", line 1313, in mkdir
+    self._accessor.mkdir(self, mode)
+FileExistsError: [Errno 17] File exists: '/tmp/nanomusic-warm-recovery-20261017-run2/A/births'

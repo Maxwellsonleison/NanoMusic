@@ -1,5 +1,5 @@
 {
-  "at": 1792223726959,
+  "at": 1792223844339,
   "status": "frozen implementation; not yet executed",
   "auditHead": "c29424e80cac23456947d029fe172c167e664113",
   "productSource": "04721827c8bcba4312af8fe685666bc3307ba1a5",
@@ -20,7 +20,7 @@
     },
     {
       "path": "scripts/extensions/theme-warm-recovery-run.py",
-      "sha256": "672f339439a45106db7566a6398577ca76b7e17fdceed918f77be598399e9689"
+      "sha256": "3cbd52365ab728fb1779ee00a2377e2ee8eec4266f16692342214de3df99e6a6"
     },
     {
       "path": "scripts/extensions/native-warm-recovery-plan.v1.json",
@@ -49,5 +49,5 @@
   "p5Started": false,
   "onlineStore": false,
   "automaticUpdates": false,
-  "preTimingReview": "Initial prepared pair7573c02 never launched; preserved. Correct inherited probe-description label to explicitly name weak ThemeSession registration; exit audit now includes late LS-registered network/other owned processes. No product or load changes."
+  "preTimingReview": "Prepared pairs7573c02/f44ccad preserved; run2 aborted before launching any app because controller precreated observer-owned births directory. Remove only redundant mkdir; no product/rendering/load change. Build/freeze new pair; original failure retained."
 }
