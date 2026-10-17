@@ -1,0 +1,5 @@
+{
+  "scope": "Read-only duplicate check failed before hashing or mutation; corrected buffered hashing",
+  "error": "System Python hashlib has no file_digest",
+  "productOrEvidenceMutation": false
+}

@@ -1,0 +1,155 @@
+{
+  "at": 1792221568.8835661,
+  "historical": [
+    {
+      "root": "/Users/cevil/develop/NanoMusic/docs/plugin-p04-evidence/native-coexistence-2026-10-16",
+      "filesVerified": 217,
+      "bytesVerified": 9247597,
+      "allHashesMatch": true,
+      "inventory": "/Users/cevil/develop/NanoMusic/docs/plugin-p04-evidence/native-coexistence-2026-10-16/inventory.json",
+      "inventorySha256": "7448bb7f9c1bce51a96a4736e34ce3df25fe838e9bf209f636935f9e2b51d5ae"
+    },
+    {
+      "root": "/Users/cevil/develop/NanoMusic/docs/plugin-p04-evidence/coexistence-30min-2026-10-16",
+      "filesVerified": 229,
+      "bytesVerified": 13769338,
+      "allHashesMatch": true,
+      "inventory": "/Users/cevil/develop/NanoMusic/docs/plugin-p04-evidence/coexistence-30min-2026-10-16/inventory.json",
+      "inventorySha256": "5de4c516b3420eacb7346f72a45a17808bf30e4289f84851f22f18ceeec86df8"
+    },
+    {
+      "root": "/Users/cevil/develop/NanoMusic/docs/plugin-p04-evidence/coexistence-fixed30-2026-10-16",
+      "filesVerified": 208,
+      "bytesVerified": 12532865,
+      "allHashesMatch": true,
+      "inventory": "/Users/cevil/develop/NanoMusic/docs/plugin-p04-evidence/coexistence-fixed30-2026-10-16/inventory.json",
+      "inventorySha256": "339c973b20779184379d69803e4e99e5602ac84429ce52d96e6c72016fc50584"
+    },
+    {
+      "root": "/Users/cevil/develop/NanoMusic/docs/plugin-p04-evidence/native-background-controls-2026-10-16",
+      "filesVerified": 434,
+      "bytesVerified": 15253065,
+      "allHashesMatch": true,
+      "inventory": "/Users/cevil/develop/NanoMusic/docs/plugin-p04-evidence/native-background-controls-2026-10-16/inventory.json",
+      "inventorySha256": "a603e0da258292e1d42e45efbd1bf97e1cc44ea61dc85dc4f19b6ecca97d1023"
+    },
+    {
+      "root": "/Users/cevil/develop/NanoMusic/docs/plugin-p04-evidence/numeric-mixed30-2026-10-17",
+      "filesVerified": 127,
+      "bytesVerified": 8540043,
+      "allHashesMatch": true,
+      "inventory": "/Users/cevil/develop/NanoMusic/docs/plugin-p04-evidence/numeric-mixed30-2026-10-17/inventory.json",
+      "inventorySha256": "86f5807b5dd239a9728f3d26916b0430c198c0f53eacdd89e73f7689b2a79f0c"
+    },
+    {
+      "root": "/Users/cevil/develop/NanoMusic/docs/plugin-p04-evidence/legal-boundary-2026-10-17",
+      "filesVerified": 64,
+      "bytesVerified": 45278005,
+      "allHashesMatch": true,
+      "inventory": "/Users/cevil/develop/NanoMusic/docs/plugin-p04-evidence/legal-boundary-2026-10-17/evidence-inventory.json",
+      "inventorySha256": "1778aa7d1e49f9310c4ec966a860e8688f321841138ae7eb522f44e1de3406bd"
+    },
+    {
+      "root": "/Users/cevil/develop/NanoMusic/docs/plugin-p04-evidence/ordinary-product-2026-10-17",
+      "filesVerified": 13,
+      "bytesVerified": 40980,
+      "allHashesMatch": true,
+      "inventory": "/Users/cevil/develop/NanoMusic/docs/plugin-p04-evidence/ordinary-product-2026-10-17/inventory.json",
+      "inventorySha256": "fca6ce8cf9722b02ece6196b7c6dbece0913e235a7a8cec40e08dcd1bac94c03"
+    },
+    {
+      "root": "/Users/cevil/develop/NanoMusic/docs/plugin-p04-evidence/legal-boundary-followup-2026-10-17",
+      "filesVerified": 138,
+      "bytesVerified": 9078487,
+      "allHashesMatch": true,
+      "inventory": "/Users/cevil/develop/NanoMusic/docs/plugin-p04-evidence/legal-boundary-followup-2026-10-17/inventory.json",
+      "inventorySha256": "56f153dcd8437c7e51324432afd4289762965fd917f3a19b0a93b2304fbe4656"
+    },
+    {
+      "root": "/Users/cevil/develop/NanoMusic/docs/plugin-p04-evidence/user-paths-followup-2026-10-17",
+      "filesVerified": 131,
+      "bytesVerified": 8671051,
+      "allHashesMatch": true,
+      "inventory": "/Users/cevil/develop/NanoMusic/docs/plugin-p04-evidence/user-paths-followup-2026-10-17/inventory.json",
+      "inventorySha256": "968d96c13582f1a8e6f1bfd63839b3d892c98931c6e246e567646cb3d53ee130"
+    },
+    {
+      "root": "/Users/cevil/develop/NanoMusic/docs/plugin-p04-evidence/ordinary-product-followup-2026-10-17",
+      "filesVerified": 33,
+      "bytesVerified": 654361,
+      "allHashesMatch": true,
+      "inventory": "/Users/cevil/develop/NanoMusic/docs/plugin-p04-evidence/ordinary-product-followup-2026-10-17/inventory.json",
+      "inventorySha256": "796e511c1e2857a51d9a5427579e36adc11574fd4aa0c2e931d5c30d370a3d32"
+    },
+    {
+      "root": "/Users/cevil/develop/NanoMusic/docs/plugin-p04-evidence/ordinary-matrix-2026-10-17",
+      "filesVerified": 241,
+      "bytesVerified": 10370207,
+      "allHashesMatch": true,
+      "inventory": "/Users/cevil/develop/NanoMusic/docs/plugin-p04-evidence/ordinary-matrix-2026-10-17/inventory.json",
+      "inventorySha256": "fb2766347c53b3bac27e1a08d76bdc8613279c123316d00b14d142b2e52ee1c2"
+    },
+    {
+      "root": "/Users/cevil/develop/NanoMusic/docs/plugin-p04-evidence/handle-fixed-mixed30-2026-10-17",
+      "filesVerified": 232,
+      "bytesVerified": 14121807,
+      "allHashesMatch": true,
+      "inventory": "/Users/cevil/develop/NanoMusic/docs/plugin-p04-evidence/handle-fixed-mixed30-2026-10-17/inventory.json",
+      "inventorySha256": "9e274fcd69d24800adad04aeaf92e95c3b1668b32918638c1bd1c051d5131e12"
+    },
+    {
+      "root": "/Users/cevil/develop/NanoMusic/docs/plugin-p04-evidence/short-ownership-wave-2026-10-17",
+      "filesVerified": 188,
+      "bytesVerified": 4856655,
+      "allHashesMatch": true,
+      "inventory": "/Users/cevil/develop/NanoMusic/docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/inventory.json",
+      "inventorySha256": "df67f2ddd55d9df50361a5754448b620152339359a62b7e5f29a100d647f148c"
+    },
+    {
+      "root": "/Users/cevil/develop/NanoMusic/docs/plugin-p04-evidence/stack16-wave-2026-10-17",
+      "filesVerified": 151,
+      "bytesVerified": 18950497,
+      "allHashesMatch": true,
+      "inventory": "/Users/cevil/develop/NanoMusic/docs/plugin-p04-evidence/stack16-wave-2026-10-17/inventory.json",
+      "inventorySha256": "634168fd11489660f9fab9ea4eff63cad060d7f0ef63ac88a117ccae9b361414"
+    }
+  ],
+  "rawCaches": [
+    {
+      "root": "/Users/cevil/develop/NanoMusic/.p4-ordinary-evidence.local/20261017-run1",
+      "filesVerified": 7112,
+      "bytesVerified": 4742362442,
+      "allHashesMatch": true,
+      "inventory": "/Users/cevil/develop/NanoMusic/docs/plugin-p04-evidence/ordinary-matrix-2026-10-17/local-raw-inventory.json",
+      "inventorySha256": "64fff8b8d70f44b1c1f3097703ea3ecf8b927ed2d042dcb7d2abf387e2c44706",
+      "disposition": "retain in place; not Git/off-device backup"
+    },
+    {
+      "root": "/Users/cevil/develop/NanoMusic/.p4-handle30-evidence.local/20261017-run2",
+      "filesVerified": 188,
+      "bytesVerified": 57021470,
+      "allHashesMatch": true,
+      "inventory": "/Users/cevil/develop/NanoMusic/docs/plugin-p04-evidence/handle-fixed-mixed30-2026-10-17/local-raw-inventory.json",
+      "inventorySha256": "15608c5f78a18f6cb64bce00ec6a24a569cf156cf6f0365fa673f6faaa4dbeb6",
+      "disposition": "retain in place; not Git/off-device backup"
+    },
+    {
+      "root": "/Users/cevil/develop/NanoMusic/.p4-short-wave-evidence.local/20261017-run1",
+      "filesVerified": 198,
+      "bytesVerified": 118667802,
+      "allHashesMatch": true,
+      "inventory": "/Users/cevil/develop/NanoMusic/docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/local-raw-inventory.json",
+      "inventorySha256": "035611c2ca2f8104abf4f19b60ef9d3b08910a4fe9dc10f0c94153f192c92421",
+      "disposition": "retain in place; not Git/off-device backup"
+    },
+    {
+      "root": "/Users/cevil/develop/NanoMusic/.p4-stack16-evidence.local/20261017-run1",
+      "filesVerified": 163,
+      "bytesVerified": 2678611458,
+      "allHashesMatch": true,
+      "inventory": "/Users/cevil/develop/NanoMusic/docs/plugin-p04-evidence/stack16-wave-2026-10-17/local-raw-inventory.json",
+      "inventorySha256": "3c774c863a065b6d242eb0b5fa03dcaebd4270ec2b0ebe062de3ae0e0d22798e",
+      "disposition": "retain in place; not Git/off-device backup"
+    }
+  ]
+}

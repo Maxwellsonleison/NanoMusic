@@ -1,0 +1,6 @@
+{
+  "attempts": 2,
+  "reason": "Patch contained an unmatched heading in a later file; atomic validation rejected it",
+  "productChanged": false,
+  "correction": "Read actual headers and apply exact document contexts"
+}

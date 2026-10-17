@@ -1,0 +1,631 @@
+{
+  "at": 1792221569.5004249,
+  "project": [
+    {
+      "path": "/Users/cevil/develop/NanoMusic/dist",
+      "files": 26,
+      "logicalBytes": 7963452,
+      "allocatedFileBytesUniqueInodes": 8015872,
+      "duKiB": 7828
+    },
+    {
+      "path": "/Users/cevil/develop/NanoMusic/config",
+      "files": 1,
+      "logicalBytes": 87,
+      "allocatedFileBytesUniqueInodes": 4096,
+      "duKiB": 4
+    },
+    {
+      "path": "/Users/cevil/develop/NanoMusic/.p4-stack16-evidence.local",
+      "files": 163,
+      "logicalBytes": 2678611458,
+      "allocatedFileBytesUniqueInodes": 2678882304,
+      "duKiB": 2616096
+    },
+    {
+      "path": "/Users/cevil/develop/NanoMusic/node_modules",
+      "files": 6052,
+      "logicalBytes": 145067197,
+      "allocatedFileBytesUniqueInodes": 164405248,
+      "duKiB": 160552
+    },
+    {
+      "path": "/Users/cevil/develop/NanoMusic/tests",
+      "files": 1391,
+      "logicalBytes": 612981127,
+      "allocatedFileBytesUniqueInodes": 616615936,
+      "duKiB": 602164
+    },
+    {
+      "path": "/Users/cevil/develop/NanoMusic/docs",
+      "files": 3546,
+      "logicalBytes": 301684443,
+      "allocatedFileBytesUniqueInodes": 310763520,
+      "duKiB": 303480
+    },
+    {
+      "path": "/Users/cevil/develop/NanoMusic/architecture",
+      "files": 1,
+      "logicalBytes": 7225,
+      "allocatedFileBytesUniqueInodes": 8192,
+      "duKiB": 8
+    },
+    {
+      "path": "/Users/cevil/develop/NanoMusic/.p4-handle30-evidence.local",
+      "files": 192,
+      "logicalBytes": 91037028,
+      "allocatedFileBytesUniqueInodes": 91439104,
+      "duKiB": 89296
+    },
+    {
+      "path": "/Users/cevil/develop/NanoMusic/.p4-ordinary-evidence.local",
+      "files": 7112,
+      "logicalBytes": 4742362442,
+      "allocatedFileBytesUniqueInodes": 4763082752,
+      "duKiB": 4651448
+    },
+    {
+      "path": "/Users/cevil/develop/NanoMusic/examples",
+      "files": 20,
+      "logicalBytes": 56531,
+      "allocatedFileBytesUniqueInodes": 122880,
+      "duKiB": 120
+    },
+    {
+      "path": "/Users/cevil/develop/NanoMusic/scripts",
+      "files": 105,
+      "logicalBytes": 581857,
+      "allocatedFileBytesUniqueInodes": 851968,
+      "duKiB": 832
+    },
+    {
+      "path": "/Users/cevil/develop/NanoMusic/.github",
+      "files": 2,
+      "logicalBytes": 7794,
+      "allocatedFileBytesUniqueInodes": 12288,
+      "duKiB": 12
+    },
+    {
+      "path": "/Users/cevil/develop/NanoMusic/src-tauri",
+      "files": 63386,
+      "logicalBytes": 33925288129,
+      "allocatedFileBytesUniqueInodes": 20733906944,
+      "duKiB": 20247956
+    },
+    {
+      "path": "/Users/cevil/develop/NanoMusic/.p4-short-wave-evidence.local",
+      "files": 198,
+      "logicalBytes": 118667802,
+      "allocatedFileBytesUniqueInodes": 119078912,
+      "duKiB": 116288
+    },
+    {
+      "path": "/Users/cevil/develop/NanoMusic/.cache",
+      "files": 6,
+      "logicalBytes": 7135,
+      "allocatedFileBytesUniqueInodes": 24576,
+      "duKiB": 24
+    },
+    {
+      "path": "/Users/cevil/develop/NanoMusic/src",
+      "files": 194,
+      "logicalBytes": 9426581,
+      "allocatedFileBytesUniqueInodes": 9871360,
+      "duKiB": 9640
+    },
+    {
+      "path": "/Users/cevil/develop/NanoMusic/src-tauri/target",
+      "files": 63220,
+      "logicalBytes": 33923112546,
+      "allocatedFileBytesUniqueInodes": 20731252736,
+      "duKiB": 20245364
+    },
+    {
+      "path": "/Users/cevil/develop/NanoMusic/src-tauri/target/x86_64-apple-darwin",
+      "files": 2729,
+      "logicalBytes": 778033716,
+      "allocatedFileBytesUniqueInodes": 785924096,
+      "duKiB": 767504
+    },
+    {
+      "path": "/Users/cevil/develop/NanoMusic/src-tauri/target/aarch64-apple-darwin",
+      "files": 2733,
+      "logicalBytes": 837823884,
+      "allocatedFileBytesUniqueInodes": 845766656,
+      "duKiB": 825944
+    },
+    {
+      "path": "/Users/cevil/develop/NanoMusic/src-tauri/target/release",
+      "files": 5588,
+      "logicalBytes": 3025460021,
+      "allocatedFileBytesUniqueInodes": 3043233792,
+      "duKiB": 2971908
+    },
+    {
+      "path": "/Users/cevil/develop/NanoMusic/src-tauri/target/universal-apple-darwin",
+      "files": 5,
+      "logicalBytes": 132996377,
+      "allocatedFileBytesUniqueInodes": 133009408,
+      "duKiB": 129892
+    },
+    {
+      "path": "/Users/cevil/develop/NanoMusic/src-tauri/target/debug",
+      "files": 52163,
+      "logicalBytes": 29148793697,
+      "allocatedFileBytesUniqueInodes": 15923306496,
+      "duKiB": 15550104
+    }
+  ],
+  "temporary": [
+    {
+      "path": "/private/tmp/nanomusic-boundary-context-before-inspector-20261017",
+      "files": 3,
+      "logicalBytes": 4303,
+      "allocatedFileBytesUniqueInodes": 8192,
+      "duKiB": 8
+    },
+    {
+      "path": "/private/tmp/nanomusic-ordinary-perf-candidate-20261017",
+      "files": 6,
+      "logicalBytes": 6010,
+      "allocatedFileBytesUniqueInodes": 16384,
+      "duKiB": 16
+    },
+    {
+      "path": "/private/tmp/nanomusic-numeric30-20261017-attempt2",
+      "files": 24,
+      "logicalBytes": 90898,
+      "allocatedFileBytesUniqueInodes": 151552,
+      "duKiB": 148
+    },
+    {
+      "path": "/private/tmp/nanomusic-boundary-observations-20261017-attempt2",
+      "files": 1,
+      "logicalBytes": 394,
+      "allocatedFileBytesUniqueInodes": 4096,
+      "duKiB": 4
+    },
+    {
+      "path": "/private/tmp/nanomusic-boundary-observations-20261017-attempt3",
+      "files": 1,
+      "logicalBytes": 394,
+      "allocatedFileBytesUniqueInodes": 4096,
+      "duKiB": 4
+    },
+    {
+      "path": "/private/tmp/nanomusic-p4-short-ownership-wave-20261017",
+      "files": 158,
+      "logicalBytes": 35324047,
+      "allocatedFileBytesUniqueInodes": 35692544,
+      "duKiB": 34856
+    },
+    {
+      "path": "/private/tmp/nanomusic-numeric30-20261017-attempt3",
+      "files": 36,
+      "logicalBytes": 10549666,
+      "allocatedFileBytesUniqueInodes": 10641408,
+      "duKiB": 10392
+    },
+    {
+      "path": "/private/tmp/com.nanomusic.p4paths.seed-validation-20261017",
+      "files": 3,
+      "logicalBytes": 122880,
+      "allocatedFileBytesUniqueInodes": 122880,
+      "duKiB": 120
+    },
+    {
+      "path": "/private/tmp/nanomusic-numeric30-native-after-snapshot2-20261017",
+      "files": 8,
+      "logicalBytes": 230571,
+      "allocatedFileBytesUniqueInodes": 241664,
+      "duKiB": 236
+    },
+    {
+      "path": "/private/tmp/nanomusic-reference-product-build-20261017-attempt2",
+      "files": 338,
+      "logicalBytes": 57722533,
+      "allocatedFileBytesUniqueInodes": 58499072,
+      "duKiB": 57128
+    },
+    {
+      "path": "/private/tmp/nanomusic-numeric30-native-observations-20261017-attempt3",
+      "files": 32,
+      "logicalBytes": 1386286,
+      "allocatedFileBytesUniqueInodes": 1466368,
+      "duKiB": 1432
+    },
+    {
+      "path": "/private/tmp/nanomusic-numeric30-context-before-inspector-20261017",
+      "files": 3,
+      "logicalBytes": 4161,
+      "allocatedFileBytesUniqueInodes": 8192,
+      "duKiB": 8
+    },
+    {
+      "path": "/private/tmp/nanomusic-reference-product-build-20261017-attempt3",
+      "files": 373,
+      "logicalBytes": 66178630,
+      "allocatedFileBytesUniqueInodes": 67022848,
+      "duKiB": 65452
+    },
+    {
+      "path": "/private/tmp/nanomusic-numeric30-context-after-inspector-20261017",
+      "files": 3,
+      "logicalBytes": 3413,
+      "allocatedFileBytesUniqueInodes": 8192,
+      "duKiB": 8
+    },
+    {
+      "path": "/private/tmp/nanomusic-boundary-20261017-attempt1",
+      "files": 28,
+      "logicalBytes": 218648,
+      "allocatedFileBytesUniqueInodes": 299008,
+      "duKiB": 292
+    },
+    {
+      "path": "/private/tmp/nanomusic-handle30-frameowners-20261017-attempt1",
+      "files": 25,
+      "logicalBytes": 2198299,
+      "allocatedFileBytesUniqueInodes": 2252800,
+      "duKiB": 2200
+    },
+    {
+      "path": "/private/tmp/nanomusic-ordinary-matrix-20261017-attempt1",
+      "files": 7112,
+      "logicalBytes": 4742362442,
+      "allocatedFileBytesUniqueInodes": 4763082752,
+      "duKiB": 4651448
+    },
+    {
+      "path": "/private/tmp/nanomusic-user-paths-20261017-attempt1",
+      "files": 42,
+      "logicalBytes": 1275878,
+      "allocatedFileBytesUniqueInodes": 1384448,
+      "duKiB": 1352
+    },
+    {
+      "path": "/private/tmp/nanomusic-handle-fixed30-20261017-attempt1",
+      "files": 29,
+      "logicalBytes": 1510951,
+      "allocatedFileBytesUniqueInodes": 1585152,
+      "duKiB": 1548
+    },
+    {
+      "path": "/private/tmp/nanomusic-p4-user-seed-preflight-20261017",
+      "files": 2,
+      "logicalBytes": 16177,
+      "allocatedFileBytesUniqueInodes": 20480,
+      "duKiB": 20
+    },
+    {
+      "path": "/private/tmp/nanomusic-p4-candidate-fixtures-20261017",
+      "files": 24,
+      "logicalBytes": 132937257,
+      "allocatedFileBytesUniqueInodes": 133013504,
+      "duKiB": 129896
+    },
+    {
+      "path": "/private/tmp/nanomusic-boundary-observations-20261017-attempt1",
+      "files": 1,
+      "logicalBytes": 394,
+      "allocatedFileBytesUniqueInodes": 4096,
+      "duKiB": 4
+    },
+    {
+      "path": "/private/tmp/nanomusic-numeric30-20261017-attempt1",
+      "files": 24,
+      "logicalBytes": 90300,
+      "allocatedFileBytesUniqueInodes": 151552,
+      "duKiB": 148
+    },
+    {
+      "path": "/private/tmp/nanomusic-boundary-after-first-web-unload-20261017",
+      "files": 9,
+      "logicalBytes": 233945,
+      "allocatedFileBytesUniqueInodes": 249856,
+      "duKiB": 244
+    },
+    {
+      "path": "/private/tmp/nanomusic-p4-native-asset-lifecycle-20261017-attempt2",
+      "files": 3,
+      "logicalBytes": 10757674,
+      "allocatedFileBytesUniqueInodes": 11001856,
+      "duKiB": 10744
+    },
+    {
+      "path": "/private/tmp/nanomusic-p4-ordinary-product-build-20261017",
+      "files": 33,
+      "logicalBytes": 7992250,
+      "allocatedFileBytesUniqueInodes": 8065024,
+      "duKiB": 7876
+    },
+    {
+      "path": "/private/tmp/nanomusic-numeric30-native-after-snapshot1-20261017",
+      "files": 8,
+      "logicalBytes": 230404,
+      "allocatedFileBytesUniqueInodes": 241664,
+      "duKiB": 236
+    },
+    {
+      "path": "/private/tmp/com.nanomusic.p4paths.seed-validation2-20261017",
+      "files": 3,
+      "logicalBytes": 106496,
+      "allocatedFileBytesUniqueInodes": 106496,
+      "duKiB": 104
+    },
+    {
+      "path": "/private/tmp/com.nanomusic.p4paths.seed-validation3-20261017",
+      "files": 3,
+      "logicalBytes": 131072,
+      "allocatedFileBytesUniqueInodes": 131072,
+      "duKiB": 128
+    },
+    {
+      "path": "/private/tmp/nanomusic-boundary-native-after-final-web-unload-20261017",
+      "files": 8,
+      "logicalBytes": 234419,
+      "allocatedFileBytesUniqueInodes": 249856,
+      "duKiB": 244
+    },
+    {
+      "path": "/private/tmp/nanomusic-p4-native-asset-lifecycle-20261017",
+      "files": 3,
+      "logicalBytes": 10316016,
+      "allocatedFileBytesUniqueInodes": 10559488,
+      "duKiB": 10312
+    },
+    {
+      "path": "/private/tmp/nanomusic-boundary-native-before-inspector-20261017",
+      "files": 8,
+      "logicalBytes": 233784,
+      "allocatedFileBytesUniqueInodes": 249856,
+      "duKiB": 244
+    },
+    {
+      "path": "/private/tmp/nanomusic-boundary-context-after-web-unload-20261017",
+      "files": 3,
+      "logicalBytes": 3457,
+      "allocatedFileBytesUniqueInodes": 8192,
+      "duKiB": 8
+    },
+    {
+      "path": "/private/tmp/nanomusic-p4-materialized-fixtures-20261017",
+      "files": 24,
+      "logicalBytes": 132937257,
+      "allocatedFileBytesUniqueInodes": 133013504,
+      "duKiB": 129896
+    },
+    {
+      "path": "/private/tmp/nanomusic-stack16-wave-20261017-run1",
+      "files": 105,
+      "logicalBytes": 309303491,
+      "allocatedFileBytesUniqueInodes": 311336960,
+      "duKiB": 304040
+    },
+    {
+      "path": "/private/tmp/nanomusic-boundary-20261017-attempt2",
+      "files": 1,
+      "logicalBytes": 35,
+      "allocatedFileBytesUniqueInodes": 4096,
+      "duKiB": 4
+    },
+    {
+      "path": "/private/tmp/nanomusic-numeric30-native-before-inspector-20261017",
+      "files": 8,
+      "logicalBytes": 227209,
+      "allocatedFileBytesUniqueInodes": 237568,
+      "duKiB": 232
+    },
+    {
+      "path": "/private/tmp/nanomusic-user-paths-20261017-attempt2",
+      "files": 56,
+      "logicalBytes": 6521274,
+      "allocatedFileBytesUniqueInodes": 6668288,
+      "duKiB": 6512
+    },
+    {
+      "path": "/private/tmp/nanomusic-handle-fixed30-20261017-attempt2",
+      "files": 148,
+      "logicalBytes": 15004141,
+      "allocatedFileBytesUniqueInodes": 15327232,
+      "duKiB": 14968
+    },
+    {
+      "path": "/private/tmp/nanomusic-numeric30-native-observations-20261017",
+      "files": 1,
+      "logicalBytes": 522,
+      "allocatedFileBytesUniqueInodes": 4096,
+      "duKiB": 4
+    },
+    {
+      "path": "/private/tmp/nanomusic-boundary-20261017-attempt3",
+      "files": 42,
+      "logicalBytes": 12638793,
+      "allocatedFileBytesUniqueInodes": 12750848,
+      "duKiB": 12452
+    },
+    {
+      "path": "/private/tmp/nanomusic-p4-frozen-fixtures-20261017",
+      "files": 24,
+      "logicalBytes": 132937257,
+      "allocatedFileBytesUniqueInodes": 95342592,
+      "duKiB": 93108
+    },
+    {
+      "path": "/private/tmp/nanomusic-boundary-observations-20261017-attempt3b",
+      "files": 23,
+      "logicalBytes": 1648559,
+      "allocatedFileBytesUniqueInodes": 1699840,
+      "duKiB": 1660
+    },
+    {
+      "path": "/private/tmp/nanomusic-p4-boundary-restored-20261017",
+      "files": 723,
+      "logicalBytes": 171814172,
+      "allocatedFileBytesUniqueInodes": 173707264,
+      "duKiB": 169636
+    },
+    {
+      "path": "/private/tmp/nanomusic-p4-boundary-fixtures-20261017",
+      "files": 723,
+      "logicalBytes": 171814172,
+      "allocatedFileBytesUniqueInodes": 173707264,
+      "duKiB": 169636
+    },
+    {
+      "path": "/private/tmp/nanomusic-reference-product-build-20261017",
+      "files": 337,
+      "logicalBytes": 57720537,
+      "allocatedFileBytesUniqueInodes": 58494976,
+      "duKiB": 57124
+    },
+    {
+      "path": "/private/tmp/nanomusic-p4-user-seed-preflight2-20261017",
+      "files": 8,
+      "logicalBytes": 20334,
+      "allocatedFileBytesUniqueInodes": 49152,
+      "duKiB": 48
+    },
+    {
+      "path": "/private/tmp/nanomusic-p4-user-seed-preflight3-20261017",
+      "files": 9,
+      "logicalBytes": 40190,
+      "allocatedFileBytesUniqueInodes": 69632,
+      "duKiB": 68
+    },
+    {
+      "path": "/private/tmp/nanomusic-user-path-native-after-scene-unload-20261017",
+      "files": 10,
+      "logicalBytes": 239379,
+      "allocatedFileBytesUniqueInodes": 258048,
+      "duKiB": 252
+    },
+    {
+      "path": "/var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-native-matrix-hF5Bfb",
+      "files": 33,
+      "logicalBytes": 7977169,
+      "allocatedFileBytesUniqueInodes": 8040448,
+      "duKiB": 7852
+    },
+    {
+      "path": "/var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-native-matrix-jh1svT",
+      "files": 0,
+      "logicalBytes": 0,
+      "allocatedFileBytesUniqueInodes": 0,
+      "duKiB": 0
+    },
+    {
+      "path": "/var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-native-matrix-2IwGtu",
+      "files": 35,
+      "logicalBytes": 7993925,
+      "allocatedFileBytesUniqueInodes": 8060928,
+      "duKiB": 7872
+    },
+    {
+      "path": "/var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-native-matrix-lDLZ09",
+      "files": 35,
+      "logicalBytes": 7993616,
+      "allocatedFileBytesUniqueInodes": 8060928,
+      "duKiB": 7872
+    },
+    {
+      "path": "/var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-native-matrix-r5e5mn",
+      "files": 35,
+      "logicalBytes": 7995987,
+      "allocatedFileBytesUniqueInodes": 8065024,
+      "duKiB": 7876
+    },
+    {
+      "path": "/var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-native-matrix-tvEBuH",
+      "files": 35,
+      "logicalBytes": 7993610,
+      "allocatedFileBytesUniqueInodes": 8060928,
+      "duKiB": 7872
+    },
+    {
+      "path": "/var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-native-matrix-dTLaSq",
+      "files": 35,
+      "logicalBytes": 7977016,
+      "allocatedFileBytesUniqueInodes": 8044544,
+      "duKiB": 7856
+    },
+    {
+      "path": "/var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-native-matrix-S3bjQz",
+      "files": 35,
+      "logicalBytes": 7993925,
+      "allocatedFileBytesUniqueInodes": 8060928,
+      "duKiB": 7872
+    },
+    {
+      "path": "/var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-short-wave-replay-o1j9g79l",
+      "files": 126,
+      "logicalBytes": 35134887,
+      "allocatedFileBytesUniqueInodes": 35401728,
+      "duKiB": 34572
+    },
+    {
+      "path": "/var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-native-matrix-IRRjRB",
+      "files": 35,
+      "logicalBytes": 7977016,
+      "allocatedFileBytesUniqueInodes": 8044544,
+      "duKiB": 7856
+    },
+    {
+      "path": "/var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-stack16-replay-8rpi2yev",
+      "files": 98,
+      "logicalBytes": 42892048,
+      "allocatedFileBytesUniqueInodes": 43061248,
+      "duKiB": 42052
+    },
+    {
+      "path": "/var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-native-matrix-1AgyHM",
+      "files": 33,
+      "logicalBytes": 7977163,
+      "allocatedFileBytesUniqueInodes": 8040448,
+      "duKiB": 7852
+    },
+    {
+      "path": "/var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-native-matrix-NOCC1M",
+      "files": 35,
+      "logicalBytes": 7993496,
+      "allocatedFileBytesUniqueInodes": 8060928,
+      "duKiB": 7872
+    },
+    {
+      "path": "/var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-native-matrix-mguskp",
+      "files": 35,
+      "logicalBytes": 7976137,
+      "allocatedFileBytesUniqueInodes": 8044544,
+      "duKiB": 7856
+    },
+    {
+      "path": "/var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-native-matrix-WWilKs",
+      "files": 35,
+      "logicalBytes": 7993420,
+      "allocatedFileBytesUniqueInodes": 8060928,
+      "duKiB": 7872
+    },
+    {
+      "path": "/var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-stack16-replay-_ujz0ok8",
+      "files": 98,
+      "logicalBytes": 42892048,
+      "allocatedFileBytesUniqueInodes": 43061248,
+      "duKiB": 42052
+    },
+    {
+      "path": "/var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-native-matrix-d7ay0c",
+      "files": 35,
+      "logicalBytes": 7996141,
+      "allocatedFileBytesUniqueInodes": 8065024,
+      "duKiB": 7876
+    },
+    {
+      "path": "/var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-short-wave-replay-rg40e7ge",
+      "files": 126,
+      "logicalBytes": 35134887,
+      "allocatedFileBytesUniqueInodes": 35401728,
+      "duKiB": 34572
+    }
+  ],
+  "note": "Rows overlap; do not add parent and child. st_blocks/du are not exclusive physical APFS extents."
+}

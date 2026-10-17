@@ -1,0 +1,10 @@
+{
+  "jsonFilesParsed": 25,
+  "pythonSyntaxFiles": 2,
+  "allReplaysExitZero": true,
+  "priorMachineResultsUnchangedExceptNewEntry": true,
+  "productFilesChanged": false,
+  "rawFilesDeleted": false,
+  "fullAfterHashVerification": "hash-verification-after.json",
+  "testsNotRerun": "No product changes; no frontend/Rust rebuild or new live experiment"
+}

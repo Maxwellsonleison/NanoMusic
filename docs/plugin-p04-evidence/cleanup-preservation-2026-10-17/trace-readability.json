@@ -1,0 +1,90 @@
+{
+  "at": 1792221729.669323,
+  "results": [
+    {
+      "input": ".p4-ordinary-evidence.local/20261017-run1/candidate-none-earth-metal/recording.trace",
+      "output": ".p4-preservation-checks.local/20261017/toc-0.xml",
+      "exitCode": 0,
+      "stdout": "Finished export to the file: /Users/cevil/develop/NanoMusic/.p4-preservation-checks.local/20261017/toc-0.xml\n",
+      "stderr": ""
+    },
+    {
+      "input": ".p4-ordinary-evidence.local/20261017-run1/candidate-none-spatial-metal/recording.trace",
+      "output": ".p4-preservation-checks.local/20261017/toc-1.xml",
+      "exitCode": 0,
+      "stdout": "Finished export to the file: /Users/cevil/develop/NanoMusic/.p4-preservation-checks.local/20261017/toc-1.xml\n",
+      "stderr": ""
+    },
+    {
+      "input": ".p4-ordinary-evidence.local/20261017-run1/candidate-none-wave-metal/recording.trace",
+      "output": ".p4-preservation-checks.local/20261017/toc-2.xml",
+      "exitCode": 0,
+      "stdout": "Finished export to the file: /Users/cevil/develop/NanoMusic/.p4-preservation-checks.local/20261017/toc-2.xml\n",
+      "stderr": ""
+    },
+    {
+      "input": ".p4-ordinary-evidence.local/20261017-run1/candidate-three-slots-earth-metal/recording.trace",
+      "output": ".p4-preservation-checks.local/20261017/toc-3.xml",
+      "exitCode": 0,
+      "stdout": "Finished export to the file: /Users/cevil/develop/NanoMusic/.p4-preservation-checks.local/20261017/toc-3.xml\n",
+      "stderr": ""
+    },
+    {
+      "input": ".p4-ordinary-evidence.local/20261017-run1/candidate-three-slots-spatial-metal/recording.trace",
+      "output": ".p4-preservation-checks.local/20261017/toc-4.xml",
+      "exitCode": 0,
+      "stdout": "Finished export to the file: /Users/cevil/develop/NanoMusic/.p4-preservation-checks.local/20261017/toc-4.xml\n",
+      "stderr": ""
+    },
+    {
+      "input": ".p4-ordinary-evidence.local/20261017-run1/candidate-three-slots-wave-metal/recording.trace",
+      "output": ".p4-preservation-checks.local/20261017/toc-5.xml",
+      "exitCode": 0,
+      "stdout": "Finished export to the file: /Users/cevil/develop/NanoMusic/.p4-preservation-checks.local/20261017/toc-5.xml\n",
+      "stderr": ""
+    },
+    {
+      "input": ".p4-ordinary-evidence.local/20261017-run1/reference-earth-ca-discovery.trace",
+      "output": ".p4-preservation-checks.local/20261017/toc-6.xml",
+      "exitCode": 10,
+      "stdout": "",
+      "stderr": "Export failed: Trace is malformed - run data is missing.\n"
+    },
+    {
+      "input": ".p4-ordinary-evidence.local/20261017-run1/reference-earth-discovery.trace",
+      "output": ".p4-preservation-checks.local/20261017/toc-7.xml",
+      "exitCode": 0,
+      "stdout": "Finished export to the file: /Users/cevil/develop/NanoMusic/.p4-preservation-checks.local/20261017/toc-7.xml\n",
+      "stderr": ""
+    },
+    {
+      "input": ".p4-ordinary-evidence.local/20261017-run1/reference-earth-gpu-discovery.trace",
+      "output": ".p4-preservation-checks.local/20261017/toc-8.xml",
+      "exitCode": 0,
+      "stdout": "Finished export to the file: /Users/cevil/develop/NanoMusic/.p4-preservation-checks.local/20261017/toc-8.xml\n",
+      "stderr": ""
+    },
+    {
+      "input": ".p4-ordinary-evidence.local/20261017-run1/reference-none-earth-metal/recording.trace",
+      "output": ".p4-preservation-checks.local/20261017/toc-9.xml",
+      "exitCode": 0,
+      "stdout": "Finished export to the file: /Users/cevil/develop/NanoMusic/.p4-preservation-checks.local/20261017/toc-9.xml\n",
+      "stderr": ""
+    },
+    {
+      "input": ".p4-ordinary-evidence.local/20261017-run1/reference-none-spatial-metal/recording.trace",
+      "output": ".p4-preservation-checks.local/20261017/toc-10.xml",
+      "exitCode": 0,
+      "stdout": "Finished export to the file: /Users/cevil/develop/NanoMusic/.p4-preservation-checks.local/20261017/toc-10.xml\n",
+      "stderr": ""
+    },
+    {
+      "input": ".p4-ordinary-evidence.local/20261017-run1/reference-none-wave-metal/recording.trace",
+      "output": ".p4-preservation-checks.local/20261017/toc-11.xml",
+      "exitCode": 0,
+      "stdout": "Finished export to the file: /Users/cevil/develop/NanoMusic/.p4-preservation-checks.local/20261017/toc-11.xml\n",
+      "stderr": ""
+    }
+  ],
+  "scope": "Offline table-of-contents export only; does not prove all trace events re-export or formal performance acceptance"
+}

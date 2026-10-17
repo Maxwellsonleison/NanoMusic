@@ -1,0 +1,41 @@
+{
+  "head": "0d88cb7232372fea297ada2968241feeb00a1121",
+  "productSource": "04721827c8bcba4312af8fe685666bc3307ba1a5",
+  "handleFix": "94096bc",
+  "qaRenderer": "98d2b297e2b0202f230bd9351340feda1bd51f9a",
+  "latestBinarySha256": "d5b27c9c0ba107e551384305d5cefe710e8d225106f64c183c4b1eb06621bf6e",
+  "frozenBindings": "/Users/cevil/develop/NanoMusic/docs/plugin-p04-evidence/stack16-wave-2026-10-17/run/stack-candidate-binding.json",
+  "files": [
+    {
+      "path": "bun.lock",
+      "bytes": 36403,
+      "sha256": "87de61b2f58f8de3fd3b7be585685038e5f7a5fa203e9d56c4cc9eabc7ddb75d"
+    },
+    {
+      "path": "package.json",
+      "bytes": 3485,
+      "sha256": "2f61dfc2504ea12ffec7a77177969592ba6a2f1a0ed3eafedf40a52639aacd82"
+    },
+    {
+      "path": "src-tauri/Cargo.lock",
+      "bytes": 136448,
+      "sha256": "86fb111d37da9abafeb5fa18455292e295e85f0366a9ffdc0b177d5e020234c7"
+    },
+    {
+      "path": "src-tauri/Cargo.toml",
+      "bytes": 2019,
+      "sha256": "9e66d43e8d5e1b4b6f81dbc354e52e72556b869f928c6f241b0f9422bc08fedc"
+    },
+    {
+      "path": "src-tauri/tauri.conf.json",
+      "bytes": 1224,
+      "sha256": "c305e9554b37f582e0726e7ac6417933900ec1a384c3408a166e9b67db1a2928"
+    },
+    {
+      "path": "vite.config.ts",
+      "bytes": 577,
+      "sha256": "a282bec7931799fecdb1281ab2652c0b5a2eaf2c9b298206442ecbe6d8e7866b"
+    }
+  ],
+  "thresholdsOrProductChanged": false
+}

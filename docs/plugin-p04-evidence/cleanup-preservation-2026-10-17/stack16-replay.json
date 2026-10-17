@@ -1,0 +1,10 @@
+{
+  "at": 1792221613.136309,
+  "command": [
+    "python3",
+    "docs/plugin-p04-evidence/stack16-wave-2026-10-17/replay.py"
+  ],
+  "exitCode": 0,
+  "stdout": "{\n  \"status\": \"all allocation groups/counts/source families/current4-block histories and fixed-birth native/RSS summaries reproduce exactly\",\n  \"temporaryRoot\": \"/var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-stack16-replay-1o9cu0jd\",\n  \"historicalInputsUntouched\": true,\n  \"nativeHelperSha256\": \"4888afa8f203193d819908c9d6dac8399e7518796ce14c42aca2f34069a09e00\",\n  \"scope\": \"No live target or raw-address/native-index cache required for this offline scalar/stack-text replay\"\n}\n",
+  "stderr": ""
+}

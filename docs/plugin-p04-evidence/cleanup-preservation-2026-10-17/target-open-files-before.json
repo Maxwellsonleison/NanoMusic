@@ -1,0 +1,12 @@
+{
+  "at": 1792221561.206475,
+  "command": [
+    "lsof",
+    "-nP",
+    "+D",
+    "src-tauri/target"
+  ],
+  "exitCode": 1,
+  "stdout": "",
+  "stderr": ""
+}

@@ -8,6 +8,17 @@
   "automaticUpdates": false,
   "rows": [
     {
+      "item": "in-place-evidence-preservation-20261017",
+      "macos": {
+        "status": "通过（保全限定范围）",
+        "scope": "Only compiler caches cleaned: target19.31->1.52GiB. All 2406 historical/7661 raw files and36 Apps hash match before/after;3 replays pass;11 valid trace TOCs and1326 XML readable. Existing failed CA trace retained. No new runtime or performance acceptance."
+      },
+      "windows": {
+        "status": "待验证",
+        "scope": "No Windows hardware run; macOS preservation is not a platform acceptance pass"
+      }
+    },
+    {
       "item": "unit-contracts-and-repository",
       "architectureScope": "format2-coexistence",
       "macos": {

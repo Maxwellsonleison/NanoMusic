@@ -1,0 +1,1190 @@
+[
+  {
+    "root": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic File Open QA.app",
+    "files": [
+      {
+        "path": "Contents/Info.plist",
+        "bytes": 4446,
+        "sha256": "3befd7e634ce75b3a21452529e69721aaa5fcb32ccc8c39a5152d04eed45fec7"
+      },
+      {
+        "path": "Contents/MacOS/nanomusic",
+        "bytes": 31887360,
+        "sha256": "8ce882681a3287587c8528be70c3b6096b76019b2f8841b3e2330607b544163c"
+      },
+      {
+        "path": "Contents/Resources/icon.icns",
+        "bytes": 81491,
+        "sha256": "29cbc2dc9247a6c2616d4baff65593c29c3cbb56f042032fe1bd751a2f7cc1ef"
+      },
+      {
+        "path": "Contents/_CodeSignature/CodeResources",
+        "bytes": 2440,
+        "sha256": "5bad73410284d5d26c4f6d0028ab0707e6a489d8d75ab14ef53322043cb58c3b"
+      }
+    ],
+    "size": {
+      "path": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic File Open QA.app",
+      "files": 4,
+      "logicalBytes": 31975737,
+      "allocatedFileBytesUniqueInodes": 31981568,
+      "duKiB": 31232
+    },
+    "disposition": "retain in place"
+  },
+  {
+    "root": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P01 Validation.app",
+    "files": [
+      {
+        "path": "Contents/Info.plist",
+        "bytes": 4451,
+        "sha256": "552556a92da4542622bfb15b9bac26e52ac3e2fbd177b400bb68592d2821d858"
+      },
+      {
+        "path": "Contents/MacOS/nanomusic",
+        "bytes": 32198736,
+        "sha256": "fb8577b3fa4e9798656d878304c45e5236cabc9799864bcb153cbe3b918c8c27"
+      },
+      {
+        "path": "Contents/Resources/icon.icns",
+        "bytes": 81491,
+        "sha256": "29cbc2dc9247a6c2616d4baff65593c29c3cbb56f042032fe1bd751a2f7cc1ef"
+      },
+      {
+        "path": "Contents/_CodeSignature/CodeResources",
+        "bytes": 2440,
+        "sha256": "5bad73410284d5d26c4f6d0028ab0707e6a489d8d75ab14ef53322043cb58c3b"
+      }
+    ],
+    "size": {
+      "path": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P01 Validation.app",
+      "files": 4,
+      "logicalBytes": 32287118,
+      "allocatedFileBytesUniqueInodes": 32296960,
+      "duKiB": 31540
+    },
+    "disposition": "retain in place"
+  },
+  {
+    "root": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Coexistence Release.app",
+    "files": [
+      {
+        "path": "Contents/Info.plist",
+        "bytes": 1028,
+        "sha256": "228293b006076cfc78f49799994eb5c358f424a551f693d495f5011cfa8184a4"
+      },
+      {
+        "path": "Contents/MacOS/nanomusic",
+        "bytes": 33854480,
+        "sha256": "c76e8e710ef98d61a6b3dc3a5646e9b72c2544723ddd5fbd02a1347fb4892a49"
+      },
+      {
+        "path": "Contents/Resources/icon.icns",
+        "bytes": 81491,
+        "sha256": "29cbc2dc9247a6c2616d4baff65593c29c3cbb56f042032fe1bd751a2f7cc1ef"
+      },
+      {
+        "path": "Contents/_CodeSignature/CodeResources",
+        "bytes": 2440,
+        "sha256": "5bad73410284d5d26c4f6d0028ab0707e6a489d8d75ab14ef53322043cb58c3b"
+      }
+    ],
+    "size": {
+      "path": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Coexistence Release.app",
+      "files": 4,
+      "logicalBytes": 33939439,
+      "allocatedFileBytesUniqueInodes": 33947648,
+      "duKiB": 33152
+    },
+    "disposition": "retain in place"
+  },
+  {
+    "root": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Coexistence.app",
+    "files": [
+      {
+        "path": "Contents/Info.plist",
+        "bytes": 1005,
+        "sha256": "e4f3a83b5e4ec682423581adae94bb2929f39b58f01a6136bae56b84e3083f1a"
+      },
+      {
+        "path": "Contents/MacOS/nanomusic",
+        "bytes": 33854480,
+        "sha256": "2d552ea4ac96524fda2386464a747b683b545c1aed264a69d3a7133c1ed42274"
+      },
+      {
+        "path": "Contents/Resources/icon.icns",
+        "bytes": 81491,
+        "sha256": "29cbc2dc9247a6c2616d4baff65593c29c3cbb56f042032fe1bd751a2f7cc1ef"
+      },
+      {
+        "path": "Contents/_CodeSignature/CodeResources",
+        "bytes": 2440,
+        "sha256": "5bad73410284d5d26c4f6d0028ab0707e6a489d8d75ab14ef53322043cb58c3b"
+      }
+    ],
+    "size": {
+      "path": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Coexistence.app",
+      "files": 4,
+      "logicalBytes": 33939416,
+      "allocatedFileBytesUniqueInodes": 33947648,
+      "duKiB": 33152
+    },
+    "disposition": "retain in place"
+  },
+  {
+    "root": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Inspector.app",
+    "files": [
+      {
+        "path": "Contents/Info.plist",
+        "bytes": 4445,
+        "sha256": "acde953cf803346707926c217f44ed9e5d89405abdd0ae250dea9a1a932bca35"
+      },
+      {
+        "path": "Contents/MacOS/nanomusic",
+        "bytes": 33876576,
+        "sha256": "7e28853a658be1d8dad8936b3cab695cf1fd772a999a3acf1617246e0fc3f27c"
+      },
+      {
+        "path": "Contents/Resources/icon.icns",
+        "bytes": 81491,
+        "sha256": "29cbc2dc9247a6c2616d4baff65593c29c3cbb56f042032fe1bd751a2f7cc1ef"
+      },
+      {
+        "path": "Contents/_CodeSignature/CodeResources",
+        "bytes": 2440,
+        "sha256": "5bad73410284d5d26c4f6d0028ab0707e6a489d8d75ab14ef53322043cb58c3b"
+      }
+    ],
+    "size": {
+      "path": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Inspector.app",
+      "files": 4,
+      "logicalBytes": 33964952,
+      "allocatedFileBytesUniqueInodes": 33972224,
+      "duKiB": 33176
+    },
+    "disposition": "retain in place"
+  },
+  {
+    "root": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Matrix earthr1792156645287.app",
+    "files": [
+      {
+        "path": "Contents/Info.plist",
+        "bytes": 1051,
+        "sha256": "bd28ca619d3d1194ab52e04444c71c46a4232e5458e1d390531d977fccc784c2"
+      },
+      {
+        "path": "Contents/MacOS/nanomusic",
+        "bytes": 33954656,
+        "sha256": "21886f66bd98d59f8af9d83ad3a846d51ce97c76ddbace3cb2cfec96d855c817"
+      },
+      {
+        "path": "Contents/Resources/icon.icns",
+        "bytes": 81491,
+        "sha256": "29cbc2dc9247a6c2616d4baff65593c29c3cbb56f042032fe1bd751a2f7cc1ef"
+      },
+      {
+        "path": "Contents/_CodeSignature/CodeResources",
+        "bytes": 2440,
+        "sha256": "5bad73410284d5d26c4f6d0028ab0707e6a489d8d75ab14ef53322043cb58c3b"
+      }
+    ],
+    "size": {
+      "path": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Matrix earthr1792156645287.app",
+      "files": 4,
+      "logicalBytes": 34039638,
+      "allocatedFileBytesUniqueInodes": 34045952,
+      "duKiB": 33248
+    },
+    "disposition": "retain in place"
+  },
+  {
+    "root": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Matrix r1792084468058.app",
+    "files": [
+      {
+        "path": "Contents/Info.plist",
+        "bytes": 1035,
+        "sha256": "6c1b030d9f07caa0816b7a7272eea14bbef934bcd08f869db5e6c9998a6752b4"
+      },
+      {
+        "path": "Contents/MacOS/nanomusic",
+        "bytes": 33888064,
+        "sha256": "78d691a1033e09453b521fd0e3b9bd6b087ea622de186446d578160cc746995d"
+      },
+      {
+        "path": "Contents/Resources/icon.icns",
+        "bytes": 81491,
+        "sha256": "29cbc2dc9247a6c2616d4baff65593c29c3cbb56f042032fe1bd751a2f7cc1ef"
+      },
+      {
+        "path": "Contents/_CodeSignature/CodeResources",
+        "bytes": 2440,
+        "sha256": "5bad73410284d5d26c4f6d0028ab0707e6a489d8d75ab14ef53322043cb58c3b"
+      }
+    ],
+    "size": {
+      "path": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Matrix r1792084468058.app",
+      "files": 4,
+      "logicalBytes": 33973030,
+      "allocatedFileBytesUniqueInodes": 33980416,
+      "duKiB": 33184
+    },
+    "disposition": "retain in place"
+  },
+  {
+    "root": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Matrix r1792110786019.app",
+    "files": [
+      {
+        "path": "Contents/Info.plist",
+        "bytes": 1035,
+        "sha256": "bc8beb08b5786ead500582dba9ceb84bea84d8a03aade69bbadd4470e5cd47ad"
+      },
+      {
+        "path": "Contents/MacOS/nanomusic",
+        "bytes": 33888064,
+        "sha256": "d1dd114f6918a33b72863a5500080a6bf306cb652536327bc7b01504a8163d13"
+      },
+      {
+        "path": "Contents/Resources/icon.icns",
+        "bytes": 81491,
+        "sha256": "29cbc2dc9247a6c2616d4baff65593c29c3cbb56f042032fe1bd751a2f7cc1ef"
+      },
+      {
+        "path": "Contents/_CodeSignature/CodeResources",
+        "bytes": 2440,
+        "sha256": "5bad73410284d5d26c4f6d0028ab0707e6a489d8d75ab14ef53322043cb58c3b"
+      }
+    ],
+    "size": {
+      "path": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Matrix r1792110786019.app",
+      "files": 4,
+      "logicalBytes": 33973030,
+      "allocatedFileBytesUniqueInodes": 33980416,
+      "duKiB": 33184
+    },
+    "disposition": "retain in place"
+  },
+  {
+    "root": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Matrix r1792110972860.app",
+    "files": [
+      {
+        "path": "Contents/Info.plist",
+        "bytes": 1035,
+        "sha256": "fdc76a7dde497c411021ddf90d9cab461dd1a72b4117d548e0e3a146173ae61d"
+      },
+      {
+        "path": "Contents/MacOS/nanomusic",
+        "bytes": 33888064,
+        "sha256": "91eead82919389f719233b19ab5d5d32732cc4ee75648ce56881d24f2107a93f"
+      },
+      {
+        "path": "Contents/Resources/icon.icns",
+        "bytes": 81491,
+        "sha256": "29cbc2dc9247a6c2616d4baff65593c29c3cbb56f042032fe1bd751a2f7cc1ef"
+      },
+      {
+        "path": "Contents/_CodeSignature/CodeResources",
+        "bytes": 2440,
+        "sha256": "5bad73410284d5d26c4f6d0028ab0707e6a489d8d75ab14ef53322043cb58c3b"
+      }
+    ],
+    "size": {
+      "path": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Matrix r1792110972860.app",
+      "files": 4,
+      "logicalBytes": 33973030,
+      "allocatedFileBytesUniqueInodes": 33980416,
+      "duKiB": 33184
+    },
+    "disposition": "retain in place"
+  },
+  {
+    "root": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Matrix r1792112716706.app",
+    "files": [
+      {
+        "path": "Contents/Info.plist",
+        "bytes": 1035,
+        "sha256": "6b6403f2b42db67ae5cd69050ad2a7cfa1702522dd23e930f27fe708fe2efe55"
+      },
+      {
+        "path": "Contents/MacOS/nanomusic",
+        "bytes": 33954640,
+        "sha256": "911b2609fe670886cf34190b155dd7555d835f417950e2e7ef801ef1535637a5"
+      },
+      {
+        "path": "Contents/Resources/icon.icns",
+        "bytes": 81491,
+        "sha256": "29cbc2dc9247a6c2616d4baff65593c29c3cbb56f042032fe1bd751a2f7cc1ef"
+      },
+      {
+        "path": "Contents/_CodeSignature/CodeResources",
+        "bytes": 2440,
+        "sha256": "5bad73410284d5d26c4f6d0028ab0707e6a489d8d75ab14ef53322043cb58c3b"
+      }
+    ],
+    "size": {
+      "path": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Matrix r1792112716706.app",
+      "files": 4,
+      "logicalBytes": 34039606,
+      "allocatedFileBytesUniqueInodes": 34045952,
+      "duKiB": 33248
+    },
+    "disposition": "retain in place"
+  },
+  {
+    "root": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Matrix r1792115581700.app",
+    "files": [
+      {
+        "path": "Contents/Info.plist",
+        "bytes": 1035,
+        "sha256": "a76948ce4c28b4dd9d9e28180d038c87c713137773487b3bb489385ac13944e9"
+      },
+      {
+        "path": "Contents/MacOS/nanomusic",
+        "bytes": 33888064,
+        "sha256": "1296fc74d091d49a3a0b4f6bb2f45322f13bff42180cfd69bf8dea4113c50237"
+      },
+      {
+        "path": "Contents/Resources/icon.icns",
+        "bytes": 81491,
+        "sha256": "29cbc2dc9247a6c2616d4baff65593c29c3cbb56f042032fe1bd751a2f7cc1ef"
+      },
+      {
+        "path": "Contents/_CodeSignature/CodeResources",
+        "bytes": 2440,
+        "sha256": "5bad73410284d5d26c4f6d0028ab0707e6a489d8d75ab14ef53322043cb58c3b"
+      }
+    ],
+    "size": {
+      "path": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Matrix r1792115581700.app",
+      "files": 4,
+      "logicalBytes": 33973030,
+      "allocatedFileBytesUniqueInodes": 33980416,
+      "duKiB": 33184
+    },
+    "disposition": "retain in place"
+  },
+  {
+    "root": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Matrix r1792115823888.app",
+    "files": [
+      {
+        "path": "Contents/Info.plist",
+        "bytes": 1035,
+        "sha256": "aae4bc5b0e1c253e7f96f4f0c93a1213cda79f1a3b90482056073f24db4090cf"
+      },
+      {
+        "path": "Contents/MacOS/nanomusic",
+        "bytes": 33888064,
+        "sha256": "ce4c1a06c037e9643049a88ead8b7955d4e15b029f6ab3169d00a3c0f95f3343"
+      },
+      {
+        "path": "Contents/Resources/icon.icns",
+        "bytes": 81491,
+        "sha256": "29cbc2dc9247a6c2616d4baff65593c29c3cbb56f042032fe1bd751a2f7cc1ef"
+      },
+      {
+        "path": "Contents/_CodeSignature/CodeResources",
+        "bytes": 2440,
+        "sha256": "5bad73410284d5d26c4f6d0028ab0707e6a489d8d75ab14ef53322043cb58c3b"
+      }
+    ],
+    "size": {
+      "path": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Matrix r1792115823888.app",
+      "files": 4,
+      "logicalBytes": 33973030,
+      "allocatedFileBytesUniqueInodes": 33980416,
+      "duKiB": 33184
+    },
+    "disposition": "retain in place"
+  },
+  {
+    "root": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Matrix r1792117821197.app",
+    "files": [
+      {
+        "path": "Contents/Info.plist",
+        "bytes": 1035,
+        "sha256": "0a363bfafe2dab19d99b73d8490b947bd1cca88450472c7eaad0780de5a61289"
+      },
+      {
+        "path": "Contents/MacOS/nanomusic",
+        "bytes": 33954640,
+        "sha256": "3923d238decb27a5b478dddb83adae116310b6f00a6f6c6b30e2d47c3c1356f7"
+      },
+      {
+        "path": "Contents/Resources/icon.icns",
+        "bytes": 81491,
+        "sha256": "29cbc2dc9247a6c2616d4baff65593c29c3cbb56f042032fe1bd751a2f7cc1ef"
+      },
+      {
+        "path": "Contents/_CodeSignature/CodeResources",
+        "bytes": 2440,
+        "sha256": "5bad73410284d5d26c4f6d0028ab0707e6a489d8d75ab14ef53322043cb58c3b"
+      }
+    ],
+    "size": {
+      "path": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Matrix r1792117821197.app",
+      "files": 4,
+      "logicalBytes": 34039606,
+      "allocatedFileBytesUniqueInodes": 34045952,
+      "duKiB": 33248
+    },
+    "disposition": "retain in place"
+  },
+  {
+    "root": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Matrix r1792121157578.app",
+    "files": [
+      {
+        "path": "Contents/Info.plist",
+        "bytes": 1035,
+        "sha256": "04dd685513b57d53f2e9ccaf90354e40242bcf837fb25f56563597ac143a1f89"
+      },
+      {
+        "path": "Contents/MacOS/nanomusic",
+        "bytes": 33888064,
+        "sha256": "d079d9d2651ef5a986121897b98c9b806e3ade7f7c5321a74c91acc0ee318cdc"
+      },
+      {
+        "path": "Contents/Resources/icon.icns",
+        "bytes": 81491,
+        "sha256": "29cbc2dc9247a6c2616d4baff65593c29c3cbb56f042032fe1bd751a2f7cc1ef"
+      },
+      {
+        "path": "Contents/_CodeSignature/CodeResources",
+        "bytes": 2440,
+        "sha256": "5bad73410284d5d26c4f6d0028ab0707e6a489d8d75ab14ef53322043cb58c3b"
+      }
+    ],
+    "size": {
+      "path": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Matrix r1792121157578.app",
+      "files": 4,
+      "logicalBytes": 33973030,
+      "allocatedFileBytesUniqueInodes": 33980416,
+      "duKiB": 33184
+    },
+    "disposition": "retain in place"
+  },
+  {
+    "root": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Matrix r1792159291178.app",
+    "files": [
+      {
+        "path": "Contents/Info.plist",
+        "bytes": 1035,
+        "sha256": "11471f912e72c5846d362905e232327839ea85eb46fd799d3c39b03a1b8092b5"
+      },
+      {
+        "path": "Contents/MacOS/nanomusic",
+        "bytes": 33888064,
+        "sha256": "63d69b0f9176fcd08faf12ede756ae593a2cd407ca6dd925f932269a6a8206e6"
+      },
+      {
+        "path": "Contents/Resources/icon.icns",
+        "bytes": 81491,
+        "sha256": "29cbc2dc9247a6c2616d4baff65593c29c3cbb56f042032fe1bd751a2f7cc1ef"
+      },
+      {
+        "path": "Contents/_CodeSignature/CodeResources",
+        "bytes": 2440,
+        "sha256": "5bad73410284d5d26c4f6d0028ab0707e6a489d8d75ab14ef53322043cb58c3b"
+      }
+    ],
+    "size": {
+      "path": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Matrix r1792159291178.app",
+      "files": 4,
+      "logicalBytes": 33973030,
+      "allocatedFileBytesUniqueInodes": 33980416,
+      "duKiB": 33184
+    },
+    "disposition": "retain in place"
+  },
+  {
+    "root": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Matrix r1792169438796.app",
+    "files": [
+      {
+        "path": "Contents/Info.plist",
+        "bytes": 1035,
+        "sha256": "e642748063a2023eda1ec3cc4dc0608c7f8321bf7ee40bc5b0e6689609df96f8"
+      },
+      {
+        "path": "Contents/MacOS/nanomusic",
+        "bytes": 33954640,
+        "sha256": "d88be49e04f83f8e4cde11269c51da11815635d941aec3f0e13f63f1a953ebb6"
+      },
+      {
+        "path": "Contents/Resources/icon.icns",
+        "bytes": 81491,
+        "sha256": "29cbc2dc9247a6c2616d4baff65593c29c3cbb56f042032fe1bd751a2f7cc1ef"
+      },
+      {
+        "path": "Contents/_CodeSignature/CodeResources",
+        "bytes": 2440,
+        "sha256": "5bad73410284d5d26c4f6d0028ab0707e6a489d8d75ab14ef53322043cb58c3b"
+      }
+    ],
+    "size": {
+      "path": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Matrix r1792169438796.app",
+      "files": 4,
+      "logicalBytes": 34039606,
+      "allocatedFileBytesUniqueInodes": 34045952,
+      "duKiB": 33248
+    },
+    "disposition": "retain in place"
+  },
+  {
+    "root": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Matrix r1792169565956.app",
+    "files": [
+      {
+        "path": "Contents/Info.plist",
+        "bytes": 1035,
+        "sha256": "81018ca89e1b94172ac5074cdfdb0e8184bd6990e0588217a36f543f2b802797"
+      },
+      {
+        "path": "Contents/MacOS/nanomusic",
+        "bytes": 33954640,
+        "sha256": "4cf3b86489aad91d0419c5a9e07094c4dc33505993c3514c2f1495da24910295"
+      },
+      {
+        "path": "Contents/Resources/icon.icns",
+        "bytes": 81491,
+        "sha256": "29cbc2dc9247a6c2616d4baff65593c29c3cbb56f042032fe1bd751a2f7cc1ef"
+      },
+      {
+        "path": "Contents/_CodeSignature/CodeResources",
+        "bytes": 2440,
+        "sha256": "5bad73410284d5d26c4f6d0028ab0707e6a489d8d75ab14ef53322043cb58c3b"
+      }
+    ],
+    "size": {
+      "path": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Matrix r1792169565956.app",
+      "files": 4,
+      "logicalBytes": 34039606,
+      "allocatedFileBytesUniqueInodes": 34045952,
+      "duKiB": 33248
+    },
+    "disposition": "retain in place"
+  },
+  {
+    "root": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Matrix r1792169672882.app",
+    "files": [
+      {
+        "path": "Contents/Info.plist",
+        "bytes": 1035,
+        "sha256": "2f5dbf700c325a25244b717eb55112f101ffd8b4f506b9ce30faafc924a8ed36"
+      },
+      {
+        "path": "Contents/MacOS/nanomusic",
+        "bytes": 33954640,
+        "sha256": "240c19e33262ce22e35195db52899725fed0279af75471ce1adf946eb819f429"
+      },
+      {
+        "path": "Contents/Resources/icon.icns",
+        "bytes": 81491,
+        "sha256": "29cbc2dc9247a6c2616d4baff65593c29c3cbb56f042032fe1bd751a2f7cc1ef"
+      },
+      {
+        "path": "Contents/_CodeSignature/CodeResources",
+        "bytes": 2440,
+        "sha256": "5bad73410284d5d26c4f6d0028ab0707e6a489d8d75ab14ef53322043cb58c3b"
+      }
+    ],
+    "size": {
+      "path": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Matrix r1792169672882.app",
+      "files": 4,
+      "logicalBytes": 34039606,
+      "allocatedFileBytesUniqueInodes": 34045952,
+      "duKiB": 33248
+    },
+    "disposition": "retain in place"
+  },
+  {
+    "root": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Matrix r1792172393815.app",
+    "files": [
+      {
+        "path": "Contents/Info.plist",
+        "bytes": 1035,
+        "sha256": "d3d873dc9f4dbea7dc131fd984927d60b727f1e0ce7db68128022ea99740c782"
+      },
+      {
+        "path": "Contents/MacOS/nanomusic",
+        "bytes": 33954640,
+        "sha256": "9e455d95c1f741da22428a6db80fca8aba4f83a8797f61c066db231d06731428"
+      },
+      {
+        "path": "Contents/Resources/icon.icns",
+        "bytes": 81491,
+        "sha256": "29cbc2dc9247a6c2616d4baff65593c29c3cbb56f042032fe1bd751a2f7cc1ef"
+      },
+      {
+        "path": "Contents/_CodeSignature/CodeResources",
+        "bytes": 2440,
+        "sha256": "5bad73410284d5d26c4f6d0028ab0707e6a489d8d75ab14ef53322043cb58c3b"
+      }
+    ],
+    "size": {
+      "path": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Matrix r1792172393815.app",
+      "files": 4,
+      "logicalBytes": 34039606,
+      "allocatedFileBytesUniqueInodes": 34045952,
+      "duKiB": 33248
+    },
+    "disposition": "retain in place"
+  },
+  {
+    "root": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Matrix r1792201071378.app",
+    "files": [
+      {
+        "path": "Contents/Info.plist",
+        "bytes": 1035,
+        "sha256": "b9aa8d301979b43c68ff90643cc507e720b4255a4f22542238214994f6261f59"
+      },
+      {
+        "path": "Contents/MacOS/nanomusic",
+        "bytes": 33930592,
+        "sha256": "38b74396683188adc30522469cae4e44678221164e854b71a296b6d0efdbf30a"
+      },
+      {
+        "path": "Contents/Resources/icon.icns",
+        "bytes": 81491,
+        "sha256": "29cbc2dc9247a6c2616d4baff65593c29c3cbb56f042032fe1bd751a2f7cc1ef"
+      },
+      {
+        "path": "Contents/_CodeSignature/CodeResources",
+        "bytes": 2440,
+        "sha256": "5bad73410284d5d26c4f6d0028ab0707e6a489d8d75ab14ef53322043cb58c3b"
+      }
+    ],
+    "size": {
+      "path": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Matrix r1792201071378.app",
+      "files": 4,
+      "logicalBytes": 34015558,
+      "allocatedFileBytesUniqueInodes": 34021376,
+      "duKiB": 33224
+    },
+    "disposition": "retain in place"
+  },
+  {
+    "root": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Matrix r1792211022775.app",
+    "files": [
+      {
+        "path": "Contents/Info.plist",
+        "bytes": 1035,
+        "sha256": "ce554b8f93553ff8e83da68c2cd6c1253f1eec58b5077a91fd23a91f693b1c20"
+      },
+      {
+        "path": "Contents/MacOS/nanomusic",
+        "bytes": 33930592,
+        "sha256": "c285546525a648a2a70fb9987d4e7f8fc0869dd2b614123ab47c1f3ae1a4915e"
+      },
+      {
+        "path": "Contents/Resources/icon.icns",
+        "bytes": 81491,
+        "sha256": "29cbc2dc9247a6c2616d4baff65593c29c3cbb56f042032fe1bd751a2f7cc1ef"
+      },
+      {
+        "path": "Contents/_CodeSignature/CodeResources",
+        "bytes": 2440,
+        "sha256": "5bad73410284d5d26c4f6d0028ab0707e6a489d8d75ab14ef53322043cb58c3b"
+      }
+    ],
+    "size": {
+      "path": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Matrix r1792211022775.app",
+      "files": 4,
+      "logicalBytes": 34015558,
+      "allocatedFileBytesUniqueInodes": 34021376,
+      "duKiB": 33224
+    },
+    "disposition": "retain in place"
+  },
+  {
+    "root": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Matrix r1792211252540.app",
+    "files": [
+      {
+        "path": "Contents/Info.plist",
+        "bytes": 1035,
+        "sha256": "1e4c478a2c5e4f247054546dbd54e83ecfa37d2048f32dbc8466c67f127b051b"
+      },
+      {
+        "path": "Contents/MacOS/nanomusic",
+        "bytes": 33941280,
+        "sha256": "35ff4a91e34e868bdc55bba281517f4bc16ddede76063bae32e0ac846caaffe0"
+      },
+      {
+        "path": "Contents/Resources/icon.icns",
+        "bytes": 81491,
+        "sha256": "29cbc2dc9247a6c2616d4baff65593c29c3cbb56f042032fe1bd751a2f7cc1ef"
+      },
+      {
+        "path": "Contents/_CodeSignature/CodeResources",
+        "bytes": 2440,
+        "sha256": "5bad73410284d5d26c4f6d0028ab0707e6a489d8d75ab14ef53322043cb58c3b"
+      }
+    ],
+    "size": {
+      "path": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Matrix r1792211252540.app",
+      "files": 4,
+      "logicalBytes": 34026246,
+      "allocatedFileBytesUniqueInodes": 34033664,
+      "duKiB": 33236
+    },
+    "disposition": "retain in place"
+  },
+  {
+    "root": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Matrix r1792211449074.app",
+    "files": [
+      {
+        "path": "Contents/Info.plist",
+        "bytes": 1035,
+        "sha256": "7917605e77b29c83b24c8d6f2061509b06a8ac76f86630255e32d49143962ad3"
+      },
+      {
+        "path": "Contents/MacOS/nanomusic",
+        "bytes": 33930592,
+        "sha256": "56f1bff8407b62fae601b45ff48e8476ba1b3cf0a9254e6e92f2ee0c8b140211"
+      },
+      {
+        "path": "Contents/Resources/icon.icns",
+        "bytes": 81491,
+        "sha256": "29cbc2dc9247a6c2616d4baff65593c29c3cbb56f042032fe1bd751a2f7cc1ef"
+      },
+      {
+        "path": "Contents/_CodeSignature/CodeResources",
+        "bytes": 2440,
+        "sha256": "5bad73410284d5d26c4f6d0028ab0707e6a489d8d75ab14ef53322043cb58c3b"
+      }
+    ],
+    "size": {
+      "path": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Matrix r1792211449074.app",
+      "files": 4,
+      "logicalBytes": 34015558,
+      "allocatedFileBytesUniqueInodes": 34021376,
+      "duKiB": 33224
+    },
+    "disposition": "retain in place"
+  },
+  {
+    "root": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Matrix scener1792157803008.app",
+    "files": [
+      {
+        "path": "Contents/Info.plist",
+        "bytes": 1051,
+        "sha256": "a502729098c7f87dd5efb55b55f681e94edf5561ffa8713eb079d67b130bbdbe"
+      },
+      {
+        "path": "Contents/MacOS/nanomusic",
+        "bytes": 33954656,
+        "sha256": "6bf953b2481c8df574265fad37d82a197ede214d5b3725475c23bedb8912363f"
+      },
+      {
+        "path": "Contents/Resources/icon.icns",
+        "bytes": 81491,
+        "sha256": "29cbc2dc9247a6c2616d4baff65593c29c3cbb56f042032fe1bd751a2f7cc1ef"
+      },
+      {
+        "path": "Contents/_CodeSignature/CodeResources",
+        "bytes": 2440,
+        "sha256": "5bad73410284d5d26c4f6d0028ab0707e6a489d8d75ab14ef53322043cb58c3b"
+      }
+    ],
+    "size": {
+      "path": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Matrix scener1792157803008.app",
+      "files": 4,
+      "logicalBytes": 34039638,
+      "allocatedFileBytesUniqueInodes": 34045952,
+      "duKiB": 33248
+    },
+    "disposition": "retain in place"
+  },
+  {
+    "root": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Matrix waver1792158543159.app",
+    "files": [
+      {
+        "path": "Contents/Info.plist",
+        "bytes": 1048,
+        "sha256": "bdd58b9ff3563e6efac29c959a61faa5d51279ca0db8998e3ecd439da499f8dd"
+      },
+      {
+        "path": "Contents/MacOS/nanomusic",
+        "bytes": 33954656,
+        "sha256": "9f6e1269f1108031415dd6866d3d47b0748cab9f6b397b35c133aae21b746334"
+      },
+      {
+        "path": "Contents/Resources/icon.icns",
+        "bytes": 81491,
+        "sha256": "29cbc2dc9247a6c2616d4baff65593c29c3cbb56f042032fe1bd751a2f7cc1ef"
+      },
+      {
+        "path": "Contents/_CodeSignature/CodeResources",
+        "bytes": 2440,
+        "sha256": "5bad73410284d5d26c4f6d0028ab0707e6a489d8d75ab14ef53322043cb58c3b"
+      }
+    ],
+    "size": {
+      "path": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Matrix waver1792158543159.app",
+      "files": 4,
+      "logicalBytes": 34039635,
+      "allocatedFileBytesUniqueInodes": 34045952,
+      "duKiB": 33248
+    },
+    "disposition": "retain in place"
+  },
+  {
+    "root": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Matrix waver1792215616898.app",
+    "files": [
+      {
+        "path": "Contents/Info.plist",
+        "bytes": 1048,
+        "sha256": "25fed47baf460c850b39d4a026938dfeb160de3e4b2c5eaac5ee9de5aa9b0c4c"
+      },
+      {
+        "path": "Contents/MacOS/nanomusic",
+        "bytes": 33914192,
+        "sha256": "1904661ce09075a8e50a1dc4ad5f2c31f4171203be81498d2e068387e06cfa0a"
+      },
+      {
+        "path": "Contents/Resources/icon.icns",
+        "bytes": 81491,
+        "sha256": "29cbc2dc9247a6c2616d4baff65593c29c3cbb56f042032fe1bd751a2f7cc1ef"
+      },
+      {
+        "path": "Contents/_CodeSignature/CodeResources",
+        "bytes": 2440,
+        "sha256": "5bad73410284d5d26c4f6d0028ab0707e6a489d8d75ab14ef53322043cb58c3b"
+      }
+    ],
+    "size": {
+      "path": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Matrix waver1792215616898.app",
+      "files": 4,
+      "logicalBytes": 33999171,
+      "allocatedFileBytesUniqueInodes": 34004992,
+      "duKiB": 33208
+    },
+    "disposition": "retain in place"
+  },
+  {
+    "root": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Matrix waver1792216101887.app",
+    "files": [
+      {
+        "path": "Contents/Info.plist",
+        "bytes": 1048,
+        "sha256": "bdc86a0a2b06c52495b6826de621cfe8606ee6dda0dd614d649ae1b3b12dba53"
+      },
+      {
+        "path": "Contents/MacOS/nanomusic",
+        "bytes": 33914192,
+        "sha256": "b2443847b8ae247d0f6f2d3addf79b94abfa147e9d82cd3b446fa6152d9067bb"
+      },
+      {
+        "path": "Contents/Resources/icon.icns",
+        "bytes": 81491,
+        "sha256": "29cbc2dc9247a6c2616d4baff65593c29c3cbb56f042032fe1bd751a2f7cc1ef"
+      },
+      {
+        "path": "Contents/_CodeSignature/CodeResources",
+        "bytes": 2440,
+        "sha256": "5bad73410284d5d26c4f6d0028ab0707e6a489d8d75ab14ef53322043cb58c3b"
+      }
+    ],
+    "size": {
+      "path": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Matrix waver1792216101887.app",
+      "files": 4,
+      "logicalBytes": 33999171,
+      "allocatedFileBytesUniqueInodes": 34004992,
+      "duKiB": 33208
+    },
+    "disposition": "retain in place"
+  },
+  {
+    "root": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Matrix waver1792218311368.app",
+    "files": [
+      {
+        "path": "Contents/Info.plist",
+        "bytes": 1048,
+        "sha256": "68ffa230b4bab29d992429e4a7ec360c96b8bb4b139ce4a4af292b1579baf361"
+      },
+      {
+        "path": "Contents/MacOS/nanomusic",
+        "bytes": 33914192,
+        "sha256": "d5b27c9c0ba107e551384305d5cefe710e8d225106f64c183c4b1eb06621bf6e"
+      },
+      {
+        "path": "Contents/Resources/icon.icns",
+        "bytes": 81491,
+        "sha256": "29cbc2dc9247a6c2616d4baff65593c29c3cbb56f042032fe1bd751a2f7cc1ef"
+      },
+      {
+        "path": "Contents/_CodeSignature/CodeResources",
+        "bytes": 2440,
+        "sha256": "5bad73410284d5d26c4f6d0028ab0707e6a489d8d75ab14ef53322043cb58c3b"
+      }
+    ],
+    "size": {
+      "path": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Matrix waver1792218311368.app",
+      "files": 4,
+      "logicalBytes": 33999171,
+      "allocatedFileBytesUniqueInodes": 34004992,
+      "duKiB": 33208
+    },
+    "disposition": "retain in place"
+  },
+  {
+    "root": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Native Matrix.app",
+    "files": [
+      {
+        "path": "Contents/Info.plist",
+        "bytes": 1019,
+        "sha256": "2b6d3b1933e17c6b09a7a33e2e059e373bdd7c303c017cd77367dfa8f0e46ff2"
+      },
+      {
+        "path": "Contents/MacOS/nanomusic",
+        "bytes": 33888064,
+        "sha256": "6a84c6210ae1fffd9f66665ad96707472be33e0dc4db2b6056a6ffe363b13dc1"
+      },
+      {
+        "path": "Contents/Resources/icon.icns",
+        "bytes": 81491,
+        "sha256": "29cbc2dc9247a6c2616d4baff65593c29c3cbb56f042032fe1bd751a2f7cc1ef"
+      },
+      {
+        "path": "Contents/_CodeSignature/CodeResources",
+        "bytes": 2440,
+        "sha256": "5bad73410284d5d26c4f6d0028ab0707e6a489d8d75ab14ef53322043cb58c3b"
+      }
+    ],
+    "size": {
+      "path": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Native Matrix.app",
+      "files": 4,
+      "logicalBytes": 33973014,
+      "allocatedFileBytesUniqueInodes": 33980416,
+      "duKiB": 33184
+    },
+    "disposition": "retain in place"
+  },
+  {
+    "root": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Packaged.app",
+    "files": [
+      {
+        "path": "Contents/Info.plist",
+        "bytes": 4442,
+        "sha256": "c858e11af7569632e5e4d29bd5caab431e064c852ae702eccd4e7fb0cef1ba78"
+      },
+      {
+        "path": "Contents/MacOS/nanomusic",
+        "bytes": 33819136,
+        "sha256": "29ca86263e346456f544ed0c20a94ad2d973ffc910cdd9601ed11014d6e197ec"
+      },
+      {
+        "path": "Contents/Resources/icon.icns",
+        "bytes": 81491,
+        "sha256": "29cbc2dc9247a6c2616d4baff65593c29c3cbb56f042032fe1bd751a2f7cc1ef"
+      },
+      {
+        "path": "Contents/_CodeSignature/CodeResources",
+        "bytes": 2440,
+        "sha256": "5bad73410284d5d26c4f6d0028ab0707e6a489d8d75ab14ef53322043cb58c3b"
+      }
+    ],
+    "size": {
+      "path": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Packaged.app",
+      "files": 4,
+      "logicalBytes": 33907509,
+      "allocatedFileBytesUniqueInodes": 33914880,
+      "duKiB": 33120
+    },
+    "disposition": "retain in place"
+  },
+  {
+    "root": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Paths r1792202352418.app",
+    "files": [
+      {
+        "path": "Contents/Info.plist",
+        "bytes": 1032,
+        "sha256": "3c091f98fb9e8982e62c65ceb0c3d3507132c8b8441372d756e3d1be2b8ecfd0"
+      },
+      {
+        "path": "Contents/MacOS/nanomusic",
+        "bytes": 33914176,
+        "sha256": "9eb69be31f8d8d756413a730c199caa3451db73212feacf8390e246ff0a25f0c"
+      },
+      {
+        "path": "Contents/Resources/icon.icns",
+        "bytes": 81491,
+        "sha256": "29cbc2dc9247a6c2616d4baff65593c29c3cbb56f042032fe1bd751a2f7cc1ef"
+      },
+      {
+        "path": "Contents/_CodeSignature/CodeResources",
+        "bytes": 2440,
+        "sha256": "5bad73410284d5d26c4f6d0028ab0707e6a489d8d75ab14ef53322043cb58c3b"
+      }
+    ],
+    "size": {
+      "path": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Paths r1792202352418.app",
+      "files": 4,
+      "logicalBytes": 33999139,
+      "allocatedFileBytesUniqueInodes": 34004992,
+      "duKiB": 33208
+    },
+    "disposition": "retain in place"
+  },
+  {
+    "root": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Paths r1792202596950.app",
+    "files": [
+      {
+        "path": "Contents/Info.plist",
+        "bytes": 1032,
+        "sha256": "1972844202df4fd3d15bc61dbaaa2a6047917b0c96df12f0e27fbdb860efcc41"
+      },
+      {
+        "path": "Contents/MacOS/nanomusic",
+        "bytes": 33914176,
+        "sha256": "11c7ca3a5696c1f047fa3d5a6c7bdf524bb769cda325ea14f33658822c18c672"
+      },
+      {
+        "path": "Contents/Resources/icon.icns",
+        "bytes": 81491,
+        "sha256": "29cbc2dc9247a6c2616d4baff65593c29c3cbb56f042032fe1bd751a2f7cc1ef"
+      },
+      {
+        "path": "Contents/_CodeSignature/CodeResources",
+        "bytes": 2440,
+        "sha256": "5bad73410284d5d26c4f6d0028ab0707e6a489d8d75ab14ef53322043cb58c3b"
+      }
+    ],
+    "size": {
+      "path": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Paths r1792202596950.app",
+      "files": 4,
+      "logicalBytes": 33999139,
+      "allocatedFileBytesUniqueInodes": 34004992,
+      "duKiB": 33208
+    },
+    "disposition": "retain in place"
+  },
+  {
+    "root": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Product r1792172770904.app",
+    "files": [
+      {
+        "path": "Contents/Info.plist",
+        "bytes": 1035,
+        "sha256": "351213bb3ba1cbe64632e88a3414e1d7eb302f8eb2952d6a23373a4826156aa1"
+      },
+      {
+        "path": "Contents/MacOS/nanomusic",
+        "bytes": 33924128,
+        "sha256": "35c6c231cb0912e70686288fec5f96f08d7185c11ec405e4d1f0d7bb978e0e6a"
+      },
+      {
+        "path": "Contents/Resources/icon.icns",
+        "bytes": 81491,
+        "sha256": "29cbc2dc9247a6c2616d4baff65593c29c3cbb56f042032fe1bd751a2f7cc1ef"
+      },
+      {
+        "path": "Contents/_CodeSignature/CodeResources",
+        "bytes": 2440,
+        "sha256": "5bad73410284d5d26c4f6d0028ab0707e6a489d8d75ab14ef53322043cb58c3b"
+      }
+    ],
+    "size": {
+      "path": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Product r1792172770904.app",
+      "files": 4,
+      "logicalBytes": 34009094,
+      "allocatedFileBytesUniqueInodes": 34017280,
+      "duKiB": 33220
+    },
+    "disposition": "retain in place"
+  },
+  {
+    "root": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Reference r1792204721980.app",
+    "files": [
+      {
+        "path": "Contents/Info.plist",
+        "bytes": 1038,
+        "sha256": "6ed23ed2b6c704b7eed74e69f4ca93110706f2bbab60da3f5f4102a18da1cd0d"
+      },
+      {
+        "path": "Contents/MacOS/nanomusic",
+        "bytes": 31855440,
+        "sha256": "73f421eb247bbbb8f5c67a5bf1691bf9f5c4e31866e3c36bf9da84aa17213195"
+      },
+      {
+        "path": "Contents/Resources/icon.icns",
+        "bytes": 81491,
+        "sha256": "29cbc2dc9247a6c2616d4baff65593c29c3cbb56f042032fe1bd751a2f7cc1ef"
+      },
+      {
+        "path": "Contents/_CodeSignature/CodeResources",
+        "bytes": 2440,
+        "sha256": "5bad73410284d5d26c4f6d0028ab0707e6a489d8d75ab14ef53322043cb58c3b"
+      }
+    ],
+    "size": {
+      "path": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Reference r1792204721980.app",
+      "files": 4,
+      "logicalBytes": 31940409,
+      "allocatedFileBytesUniqueInodes": 31948800,
+      "duKiB": 31200
+    },
+    "disposition": "retain in place"
+  },
+  {
+    "root": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic Video Loop QA.app",
+    "files": [
+      {
+        "path": "Contents/Info.plist",
+        "bytes": 4449,
+        "sha256": "7119f75fd1e80f5ec31e9647564f48c36891e3f098a371b15e14bd2323f2100f"
+      },
+      {
+        "path": "Contents/MacOS/nanomusic",
+        "bytes": 32182544,
+        "sha256": "10c5f36ec89591851be38cf01ab0dd4750e92fe282b2466c4a084bea91399cee"
+      },
+      {
+        "path": "Contents/Resources/icon.icns",
+        "bytes": 81491,
+        "sha256": "29cbc2dc9247a6c2616d4baff65593c29c3cbb56f042032fe1bd751a2f7cc1ef"
+      },
+      {
+        "path": "Contents/_CodeSignature/CodeResources",
+        "bytes": 2440,
+        "sha256": "5bad73410284d5d26c4f6d0028ab0707e6a489d8d75ab14ef53322043cb58c3b"
+      }
+    ],
+    "size": {
+      "path": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic Video Loop QA.app",
+      "files": 4,
+      "logicalBytes": 32270924,
+      "allocatedFileBytesUniqueInodes": 32280576,
+      "duKiB": 31524
+    },
+    "disposition": "retain in place"
+  },
+  {
+    "root": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app",
+    "files": [
+      {
+        "path": "Contents/Info.plist",
+        "bytes": 4414,
+        "sha256": "4dabfe18d3189c7466c65bd54442b2bcd18b782125327d898c7cad2e08b47810"
+      },
+      {
+        "path": "Contents/MacOS/nanomusic",
+        "bytes": 33819120,
+        "sha256": "8d75536c6cc91a214a39db7a1da6bd54e0948c867ee41b3461e080f8c220bcaf"
+      },
+      {
+        "path": "Contents/Resources/icon.icns",
+        "bytes": 81491,
+        "sha256": "29cbc2dc9247a6c2616d4baff65593c29c3cbb56f042032fe1bd751a2f7cc1ef"
+      },
+      {
+        "path": "Contents/_CodeSignature/CodeResources",
+        "bytes": 2440,
+        "sha256": "5bad73410284d5d26c4f6d0028ab0707e6a489d8d75ab14ef53322043cb58c3b"
+      }
+    ],
+    "size": {
+      "path": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app",
+      "files": 4,
+      "logicalBytes": 33907465,
+      "allocatedFileBytesUniqueInodes": 33914880,
+      "duKiB": 33120
+    },
+    "disposition": "retain in place"
+  }
+]

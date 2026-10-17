@@ -1,0 +1,10 @@
+{
+  "at": 1792221613.551549,
+  "command": [
+    "python3",
+    "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/replay.py"
+  ],
+  "exitCode": 0,
+  "stdout": "{\n  \"status\": \"offline replay matches all scalar summaries, exact size-bin deltas and all four full context graph analyses\",\n  \"temporaryReplayRoot\": \"/var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-short-wave-replay-e8xta2yc\",\n  \"inputsUntouched\": true,\n  \"signatureMatch\": true,\n  \"helperSources\": [\n    {\n      \"path\": \"/Users/cevil/develop/NanoMusic/scripts/extensions/theme-memory-analysis.mjs\",\n      \"sha256\": \"4888afa8f203193d819908c9d6dac8399e7518796ce14c42aca2f34069a09e00\"\n    },\n    {\n      \"path\": \"/Users/cevil/develop/NanoMusic/scripts/extensions/theme-live-heap-analysis.mjs\",\n      \"sha256\": \"64b4cd24aad30231d7c338a4519a9794fdbec00693cc2f3567833836b0baf51a\"\n    }\n  ],\n  \"scope\": \"Only paths replaced when materializing saved analysis source; no calculation or selection changes\"\n}\n",
+  "stderr": ""
+}

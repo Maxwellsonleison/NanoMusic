@@ -1,0 +1,61 @@
+{
+  "root": "/Users/cevil/develop/NanoMusic/.p4-preservation-checks.local/20261017",
+  "purpose": "New offline trace TOC read checks, not historical raw originals; not Git backup",
+  "files": [
+    {
+      "path": "toc-0.xml",
+      "bytes": 31366,
+      "sha256": "6c5e7b797be207ed61adcc0cf52e3ef8f346eb9045e4d73bdbae227b4842b129"
+    },
+    {
+      "path": "toc-1.xml",
+      "bytes": 31366,
+      "sha256": "51f5b5f259c6a4e722727f6bc303a5a2b976a5752a4eeb65a769ea8367024526"
+    },
+    {
+      "path": "toc-10.xml",
+      "bytes": 31368,
+      "sha256": "4bbe4bc0148a5fbbc3d7bf8f5ef8f796a342f781c5803469d06690e267513665"
+    },
+    {
+      "path": "toc-11.xml",
+      "bytes": 31368,
+      "sha256": "9903b2da3668d725ee6aec1f9d8fab6de6c90c642e4b1b05410e833792f714bf"
+    },
+    {
+      "path": "toc-2.xml",
+      "bytes": 31366,
+      "sha256": "0e9afb9ea0ab5b608edec468e40134e477697654b3d7f1af1ea81da5b97564f4"
+    },
+    {
+      "path": "toc-3.xml",
+      "bytes": 31366,
+      "sha256": "835926b17f4193281a6d8a8f21569157e12db3a72548581eff8e82bbdb302111"
+    },
+    {
+      "path": "toc-4.xml",
+      "bytes": 31366,
+      "sha256": "f89132850e646c4090d20f2a02b9322550279bff2df850e6cc47496557950ff2"
+    },
+    {
+      "path": "toc-5.xml",
+      "bytes": 31163,
+      "sha256": "507dc19db808b628e114e0d9ca9ab2440cda5ee24d9b27b46a2e6f1c4a52b1a3"
+    },
+    {
+      "path": "toc-7.xml",
+      "bytes": 24968,
+      "sha256": "42478a3bfb5d333632c63a8a5887f52cb9ed0c814029799a1259ddfacfeb8eb3"
+    },
+    {
+      "path": "toc-8.xml",
+      "bytes": 30187,
+      "sha256": "0285deb78a4d6a785b61045c7706a63173c3947d46d3f9e3c51ff12eb68e396f"
+    },
+    {
+      "path": "toc-9.xml",
+      "bytes": 31368,
+      "sha256": "c4ae8b74ecb63275b054325781be674717558e6ac12ef25ec0cb1fb68293903b"
+    }
+  ]
+}
