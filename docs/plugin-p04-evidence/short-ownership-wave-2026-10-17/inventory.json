@@ -1,0 +1,945 @@
+{
+  "scope": "All short controls, frozen preparations, failures, raw/derived records and offline replay; excludes inventory itself. Large complete App/frontend caches kept separately, not backed up by Git.",
+  "files": [
+    {
+      "path": "README.md",
+      "bytes": 14088,
+      "sha256": "519131c03093ef224ee13ca0ec9617a91c0a407b58bd70c3b6a9c4a47cf672df"
+    },
+    {
+      "path": "actual-candidate-verification.json",
+      "bytes": 5614,
+      "sha256": "06d78b43379d683763a0e94663e9ab4c84ccfbc706880b01ed868c969e280237"
+    },
+    {
+      "path": "allocation/embedded-frontend-inventory.json",
+      "bytes": 6056,
+      "sha256": "01a86243ef12bdb2e81bb75cbd8782d5d5b00854404fc6e30f61a437aa8b0cf3"
+    },
+    {
+      "path": "allocation/process-births.json.gz",
+      "bytes": 168416,
+      "sha256": "036f19299d4d5d830b769e1ce795010c449809371d87fa4327ebe5261d2bee67"
+    },
+    {
+      "path": "allocation/run/allocation-after-natural/heap-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "allocation/run/allocation-after-natural/heap.txt",
+      "bytes": 205423,
+      "sha256": "ba8a93b9d6c1fb721bacc48a4a8b601fd2348afd70481376306a90d6071585b2"
+    },
+    {
+      "path": "allocation/run/allocation-after-natural/native-leaks-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "allocation/run/allocation-after-natural/native-leaks.txt",
+      "bytes": 330,
+      "sha256": "8c202de15a0322aa9d19d168edf7d50e0c1e151d2af4ba22b736ea2f2fde9a1e"
+    },
+    {
+      "path": "allocation/run/allocation-after-natural/plan-before-observation.json",
+      "bytes": 476,
+      "sha256": "36ea6c40adcd2d290b6d9d444d8e8992d299449ef0141e395a4b01c81723caeb"
+    },
+    {
+      "path": "allocation/run/allocation-after-natural/result.json",
+      "bytes": 1898,
+      "sha256": "93bab964194ce5168314497e11b4ab56aa40f98789fb2ca275a818087770a44d"
+    },
+    {
+      "path": "allocation/run/allocation-after-natural/vmmap-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "allocation/run/allocation-after-natural/vmmap.txt",
+      "bytes": 7700,
+      "sha256": "d8123d2b25fcb4905338022bc733b551c47cff88db9b57cd227d5f526b4ddbb4"
+    },
+    {
+      "path": "allocation/run/allocation-after-natural-console.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "allocation/run/allocation-after-snapshot1/heap-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "allocation/run/allocation-after-snapshot1/heap.txt",
+      "bytes": 208978,
+      "sha256": "bcfa7d6acbdcab711b68bdc1dc9350d4b6abb4bcba65f483946893359a68aecc"
+    },
+    {
+      "path": "allocation/run/allocation-after-snapshot1/native-leaks-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "allocation/run/allocation-after-snapshot1/native-leaks.txt",
+      "bytes": 330,
+      "sha256": "604a9b1338f481f2f4a4f138b53d99a9291971588b4c1469c190644d359aa08a"
+    },
+    {
+      "path": "allocation/run/allocation-after-snapshot1/plan-before-observation.json",
+      "bytes": 476,
+      "sha256": "36ea6c40adcd2d290b6d9d444d8e8992d299449ef0141e395a4b01c81723caeb"
+    },
+    {
+      "path": "allocation/run/allocation-after-snapshot1/result.json",
+      "bytes": 2006,
+      "sha256": "4ff146ac74e64aa8f0a0a483fb144e7380191182121e8f55ea6fe5f381657c98"
+    },
+    {
+      "path": "allocation/run/allocation-after-snapshot1/vmmap-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "allocation/run/allocation-after-snapshot1/vmmap.txt",
+      "bytes": 7700,
+      "sha256": "acb79e79407e64750a609e8631c7fb4b61738d386dd47e960301b91d9b4db20b"
+    },
+    {
+      "path": "allocation/run/allocation-after-snapshot1-identity.json",
+      "bytes": 2957,
+      "sha256": "573301abf90c0044185acdcb88e97a3232e5a5a8a7d71ff2657a6ae96722fb00"
+    },
+    {
+      "path": "allocation/run/allocation-after-snapshot2/heap-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "allocation/run/allocation-after-snapshot2/heap.txt",
+      "bytes": 210318,
+      "sha256": "89aef3b40b3190e84e52b8973919b3622a1f6a0b504f34384858ea047b966af1"
+    },
+    {
+      "path": "allocation/run/allocation-after-snapshot2/native-leaks-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "allocation/run/allocation-after-snapshot2/native-leaks.txt",
+      "bytes": 330,
+      "sha256": "00a00712c90bc82231cc8dd0977a62f3e8d5a669392ebea124cf3fe32ce9d3f0"
+    },
+    {
+      "path": "allocation/run/allocation-after-snapshot2/plan-before-observation.json",
+      "bytes": 476,
+      "sha256": "36ea6c40adcd2d290b6d9d444d8e8992d299449ef0141e395a4b01c81723caeb"
+    },
+    {
+      "path": "allocation/run/allocation-after-snapshot2/result.json",
+      "bytes": 2006,
+      "sha256": "4d6df46e6bb2d8e2e7ac9df2d327e06671e7a5b82410ccdddf10c6d45194af79"
+    },
+    {
+      "path": "allocation/run/allocation-after-snapshot2/vmmap-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "allocation/run/allocation-after-snapshot2/vmmap.txt",
+      "bytes": 7549,
+      "sha256": "425e60cf69178bcb667360d1c7e672549fe0a909a09b602eff7ae3046f15eca5"
+    },
+    {
+      "path": "allocation/run/allocation-after-snapshot2-identity.json",
+      "bytes": 2957,
+      "sha256": "7995782c753f0f3252f687cb79a92d4411ba462d89d02add00af4ea0a2ace7a0"
+    },
+    {
+      "path": "allocation/run/allocation-anchor/heap-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "allocation/run/allocation-anchor/heap.txt",
+      "bytes": 204247,
+      "sha256": "3055b81be2fb2d5c1bd2c3aa6c22737cfbc8ee40aae3c9ddf33ee14b62375f18"
+    },
+    {
+      "path": "allocation/run/allocation-anchor/native-leaks-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "allocation/run/allocation-anchor/native-leaks.txt",
+      "bytes": 330,
+      "sha256": "3ac461d7b0c82c754f47bf90b4443ae2dee2b58638a6a25f1bd86f18b3456c62"
+    },
+    {
+      "path": "allocation/run/allocation-anchor/plan-before-observation.json",
+      "bytes": 476,
+      "sha256": "36ea6c40adcd2d290b6d9d444d8e8992d299449ef0141e395a4b01c81723caeb"
+    },
+    {
+      "path": "allocation/run/allocation-anchor/result.json",
+      "bytes": 1897,
+      "sha256": "c850c0859d7ed17e118e0d93c25098c69fc4533c70cbf582eb2e69915cb28698"
+    },
+    {
+      "path": "allocation/run/allocation-anchor/vmmap-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "allocation/run/allocation-anchor/vmmap.txt",
+      "bytes": 7549,
+      "sha256": "0f416b5316ec19c11d983da5d9e97a5de3672f9680b12bad887fe89441f4980b"
+    },
+    {
+      "path": "allocation/run/allocation-anchor-console.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "allocation/run/allocation-before-snapshot2/heap-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "allocation/run/allocation-before-snapshot2/heap.txt",
+      "bytes": 210455,
+      "sha256": "d0b1fa2335a6f193feb0b7708345914de8a2edbff5bb0e907552ec33661eca5e"
+    },
+    {
+      "path": "allocation/run/allocation-before-snapshot2/native-leaks-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "allocation/run/allocation-before-snapshot2/native-leaks.txt",
+      "bytes": 330,
+      "sha256": "6dddc329ebe6ad160ab0456ad8cf19ec8b4995cae53d5bf146ddf3a641d86a3a"
+    },
+    {
+      "path": "allocation/run/allocation-before-snapshot2/plan-before-observation.json",
+      "bytes": 476,
+      "sha256": "36ea6c40adcd2d290b6d9d444d8e8992d299449ef0141e395a4b01c81723caeb"
+    },
+    {
+      "path": "allocation/run/allocation-before-snapshot2/result.json",
+      "bytes": 2006,
+      "sha256": "6f210809486eecd318e1ab02ff7d0b5541eaf1da589ffa58d9dbca194c978863"
+    },
+    {
+      "path": "allocation/run/allocation-before-snapshot2/vmmap-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "allocation/run/allocation-before-snapshot2/vmmap.txt",
+      "bytes": 7700,
+      "sha256": "ac6634d8579bc4a82217027a10039cb271addb4139d29272181662dd5930f09f"
+    },
+    {
+      "path": "allocation/run/allocation-before-snapshot2-identity.json",
+      "bytes": 2958,
+      "sha256": "c3617633e7bf77a26db2d71e22fcccff5a3f486b1d771408edd5a146bdf27029"
+    },
+    {
+      "path": "allocation/run/allocation-detached-baseline/heap-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "allocation/run/allocation-detached-baseline/heap.txt",
+      "bytes": 206860,
+      "sha256": "cf25d487a623ee1bf3b7f54a30e023257e9da4969980372a80da72746d9851a2"
+    },
+    {
+      "path": "allocation/run/allocation-detached-baseline/native-leaks-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "allocation/run/allocation-detached-baseline/native-leaks.txt",
+      "bytes": 330,
+      "sha256": "d7867b978c9dc0214ce61a2929299277335e54323f6e19b4fe23020734b0e2d4"
+    },
+    {
+      "path": "allocation/run/allocation-detached-baseline/plan-before-observation.json",
+      "bytes": 476,
+      "sha256": "36ea6c40adcd2d290b6d9d444d8e8992d299449ef0141e395a4b01c81723caeb"
+    },
+    {
+      "path": "allocation/run/allocation-detached-baseline/result.json",
+      "bytes": 2006,
+      "sha256": "8acb4169b9f1c9780b75f01404ddd77a3b56851613967f092b9f2d5cf11439f0"
+    },
+    {
+      "path": "allocation/run/allocation-detached-baseline/vmmap-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "allocation/run/allocation-detached-baseline/vmmap.txt",
+      "bytes": 7549,
+      "sha256": "757ec680ed8e26b34c9befb57f9c0e0c0db7ef71ddc72eff4bba2da7e3f54b08"
+    },
+    {
+      "path": "allocation/run/allocation-detached-baseline-identity.json",
+      "bytes": 2959,
+      "sha256": "1bd92e97c6ae1c32bd9072e31f76d84587917bb3306fe20be6eed1329077c115"
+    },
+    {
+      "path": "allocation/run/background-control/phase.json",
+      "bytes": 47,
+      "sha256": "89f6721d714a1c1abc90c56087dc608a3637022b83c9daab72e845faeb0f30b3"
+    },
+    {
+      "path": "allocation/run/background-control/result.json",
+      "bytes": 41333,
+      "sha256": "e7ae77a5444d5ada18d5becc4eaacea708e34fe9e063168df3ae5c160c9cdf64"
+    },
+    {
+      "path": "allocation/run/background-control/state.json",
+      "bytes": 39454,
+      "sha256": "4b8c33a95ba8e4ba9c75f9bdc9f0623328a8edf0719673c90cebdaa543bdf234"
+    },
+    {
+      "path": "allocation/run/candidate-run-binding.json",
+      "bytes": 4722,
+      "sha256": "221acab30e146639ea7ec2d4329b61ebe3c8ee5c1a365046caf8087bd762de5a"
+    },
+    {
+      "path": "allocation/run/cleanup.json",
+      "bytes": 210,
+      "sha256": "bb74acb3dfcd5270e91fd83c37af88d68e8c1ca45e9fa78dae310e1309d19abd"
+    },
+    {
+      "path": "allocation/run/coalition-process-samples.json",
+      "bytes": 180820,
+      "sha256": "9bcfafe7176f2fc5564679fb42fa8d26f8ae3817595ffdf595f7fd1065a44e90"
+    },
+    {
+      "path": "allocation/run/codesign.txt",
+      "bytes": 277,
+      "sha256": "0ce97890b79403b0a323fde4c1a46bc5b793390db045aa9886fb62268ab565ea"
+    },
+    {
+      "path": "allocation/run/console-preflight.json",
+      "bytes": 36,
+      "sha256": "a83b7aefeb9926b92158f29ced8b79b0a39791574af392f96341aaafdad3be7c"
+    },
+    {
+      "path": "allocation/run/control-plan-before-run.json",
+      "bytes": 1128,
+      "sha256": "0c5be2e7f58135c075eebe3822736967b8d4439f54e6d82d218d8118d4850882"
+    },
+    {
+      "path": "allocation/run/evaluation.json",
+      "bytes": 317,
+      "sha256": "0a5b4367995a410d1a41441aa9e6ff802e11a09aba3e70ee91637ea2ef3cc634"
+    },
+    {
+      "path": "allocation/run/fixture-inventory.json",
+      "bytes": 3839,
+      "sha256": "d1af9bb6c07f2cc0c54a32c28fc41b3105b4300309692e89b133b1da86d0e340"
+    },
+    {
+      "path": "allocation/run/host-process-samples.json",
+      "bytes": 108755,
+      "sha256": "2e35cdf832fd61338f447344f8fe2ae1a847c56e9e0b42402e747c2e0e7f56ef"
+    },
+    {
+      "path": "allocation/run/host-stderr.txt",
+      "bytes": 136,
+      "sha256": "1091af4d051fc9358a69db7aeaff4d6dbf2f407b71e6f796faaddba38fe7c965"
+    },
+    {
+      "path": "allocation/run/monitor-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "allocation/run/native-build.txt",
+      "bytes": 3398,
+      "sha256": "7739205e3dffcc6f30621705b5e3ed65b5115581a41fb9ca9c0de2ffe0561517"
+    },
+    {
+      "path": "allocation/run/native-observations.json",
+      "bytes": 2,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "path": "allocation/run/page-identity.json",
+      "bytes": 3985,
+      "sha256": "c8c286b8fd2b5c7041988916daa56b7aba90a93e8f133cb6420ac503f22efa43"
+    },
+    {
+      "path": "allocation/run/passive-gc.json",
+      "bytes": 103,
+      "sha256": "3f4859edec3e11656211bc474d0440ea64d71b3582948e4c1c8d393cf4ad6b29"
+    },
+    {
+      "path": "allocation/run/policy-before-run.json",
+      "bytes": 1241,
+      "sha256": "d459e8d2777bb6198ca4513682f6b6009c1bf00b490bc45b2574e2e1bf99c832"
+    },
+    {
+      "path": "allocation/run/probe-windows.json",
+      "bytes": 1289,
+      "sha256": "829407cc2735fc0a558d91430fbf4d27c93b69cdfafb442aa755f59ee6cc8e98"
+    },
+    {
+      "path": "allocation/run/runtime-manifest.json",
+      "bytes": 843,
+      "sha256": "4244962826872ba104f90cb39f6bd162dd08c8b815c33246d87bfafbb6ad04b6"
+    },
+    {
+      "path": "allocation/run/snapshot-1.json.gz",
+      "bytes": 643352,
+      "sha256": "2bbcb36731a004b096ae2b9943e11e710ca2c9e70492b8ebbc2b81ca5c21c3bd"
+    },
+    {
+      "path": "allocation/run/snapshot-2.json.gz",
+      "bytes": 636188,
+      "sha256": "12ced6584c75224e4ee656e60160b0ca6bd7e09c0dff60b5cc5e731dd4c67815"
+    },
+    {
+      "path": "allocation/run/snapshot-context-paths.json.gz",
+      "bytes": 869,
+      "sha256": "f1025b196d35210aa8e46144b83c1049f5a96d9cc780a278eeb61b52d683f598"
+    },
+    {
+      "path": "allocation/run/source/NativeBackgroundControl.ts.txt",
+      "bytes": 12610,
+      "sha256": "cd3a4ddeb4cee77d44ec17d0f250792892b4766243dc4ac8a97d0f83a4bfcd3c"
+    },
+    {
+      "path": "allocation/run/source/background-control-native.html.txt",
+      "bytes": 262,
+      "sha256": "a0b7e92369661a7227c623476f981280d684b8a3d5590777b1bfb901c4306b50"
+    },
+    {
+      "path": "allocation/run/source/native-background-control-evaluate.mjs.txt",
+      "bytes": 2586,
+      "sha256": "361c191945956323c4911f816fea76ad414a7541032f6d3d0c500b39ffc77606"
+    },
+    {
+      "path": "allocation/run/source/native-fixed-wave-short-plan.v2.json.txt",
+      "bytes": 1128,
+      "sha256": "0c5be2e7f58135c075eebe3822736967b8d4439f54e6d82d218d8118d4850882"
+    },
+    {
+      "path": "allocation/run/source/nativeControlWitness.ts.txt",
+      "bytes": 1021,
+      "sha256": "1330bbeaa74535e6620bcbc3ce5c250d7421a1dc2da39881f81fb9a9207abe62"
+    },
+    {
+      "path": "allocation/run/source/nativeObservedCore.ts.txt",
+      "bytes": 1178,
+      "sha256": "f5f848a1d3b9dd149ab9944b7c575393076d5dbbfd315a4bbd0b08347c799c18"
+    },
+    {
+      "path": "allocation/run/source/theme-native-background-control.mjs.txt",
+      "bytes": 14976,
+      "sha256": "a847d500d72b4dc5a28b0352d810e9b140af7a9053e89909864a67f1441bb4cb"
+    },
+    {
+      "path": "allocation/run/tauri.matrix.conf.json",
+      "bytes": 1396,
+      "sha256": "3b6f1b73f3d0197621068c76685214ed7a17732f522b490f19934d8e0614cbb8"
+    },
+    {
+      "path": "allocation-between-snapshots-viewport-ax.txt",
+      "bytes": 2738,
+      "sha256": "bc61564d0d7e19b24cc170ea9a243b77d0ae345907504f16e24914f30915ee67"
+    },
+    {
+      "path": "allocation-bins.py.txt",
+      "bytes": 1584,
+      "sha256": "671e21ff96866025e66c31cb711c7407e26cb894e823e30b29ebdd07c4c4894b"
+    },
+    {
+      "path": "allocation-births-console.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "allocation-candidate-lock.json",
+      "bytes": 10052,
+      "sha256": "b963ad4fc2d4a7241995f8aba3e9d2ff5b278aa56646ef1a3317f222aa59918b"
+    },
+    {
+      "path": "allocation-controller-console.txt",
+      "bytes": 233,
+      "sha256": "dba76be47b8356b7b4779082970a76c50a10fc61d3b4beb6d88b7576ebbaaac0"
+    },
+    {
+      "path": "allocation-detached-viewport-ax.txt",
+      "bytes": 2557,
+      "sha256": "42c5ba3cf063cd80b0b79bf670f50f57b3a7ea8ecf0ba68b1a40fa2d4b6ecbd3"
+    },
+    {
+      "path": "allocation-detached-viewport-proof.json",
+      "bytes": 288,
+      "sha256": "d420507ee6578a857f6b63a346fc9a7202ad3e88016f3adbf5891df0a154e288"
+    },
+    {
+      "path": "allocation-driver-console.txt",
+      "bytes": 6895,
+      "sha256": "7f726231b078c7906e86a801f70821b921727d7e0423d8675ea4b15d432fb5ae"
+    },
+    {
+      "path": "allocation-exit-check.json",
+      "bytes": 104,
+      "sha256": "f05aa8b779b37fe7fd0d92f68b878f902d45a740768352060aaf8a1f92416a78"
+    },
+    {
+      "path": "allocation-finish-ax.txt",
+      "bytes": 1895,
+      "sha256": "7c618fbdcb008a5355d6f7b0cc9217acc05aefafa5986a5ed8a2e9034de89e33"
+    },
+    {
+      "path": "allocation-inspector-boundary.json",
+      "bytes": 154,
+      "sha256": "2ba91be34f97d5cb83c733741d6215c8183e80106cf5854b3f394ef5f27a2423"
+    },
+    {
+      "path": "allocation-inspector-close-action.json",
+      "bytes": 133,
+      "sha256": "874455cf0c10917fc433817822c598455c5b0bb88f021b4119c428ead8ca9778"
+    },
+    {
+      "path": "allocation-size-bin-differences.json",
+      "bytes": 3298,
+      "sha256": "1f8150f98990db199722c97b044acec0633b5438ae5a36a4a4afe968a41867a5"
+    },
+    {
+      "path": "allocation-snapshot1-action.json",
+      "bytes": 110,
+      "sha256": "d9c2d3923db8e8e837a028707bab70e965e6706debf382ac3479c8c8b8e69577"
+    },
+    {
+      "path": "allocation-snapshot1-exported-ax.txt",
+      "bytes": 8897,
+      "sha256": "b77be60a48783098a34595e4f3b7c255cef91a1cc6466f4418224ab5ea6cb1a2"
+    },
+    {
+      "path": "allocation-snapshot2-action.json",
+      "bytes": 135,
+      "sha256": "5ce0c1299b0797aed4089bb60e76b2bbc5787e034b5cace59e44afc5196fc591"
+    },
+    {
+      "path": "allocation-snapshot2-exported-ax.txt",
+      "bytes": 8897,
+      "sha256": "b140a2c85cad504340d11eed974c39b396437550579bfc9f5c590bbe8c941fae"
+    },
+    {
+      "path": "allocation-startup-ax.txt",
+      "bytes": 1802,
+      "sha256": "870a57100247b5fcd08c4f1a571740c78b869d657783af8889b47bdf318bc142"
+    },
+    {
+      "path": "analysis.mjs.txt",
+      "bytes": 7802,
+      "sha256": "7764e77de84416db567dcd7c8f196aa4b0edb2e48f542adbba49c7a8a2985d72"
+    },
+    {
+      "path": "archive.py.txt",
+      "bytes": 3025,
+      "sha256": "35fe4263b8416f84e22794bf95ef0de5a96441ed6a13b286ad7406cd3a286f5b"
+    },
+    {
+      "path": "birth-helper-tests.txt",
+      "bytes": 102,
+      "sha256": "e6ec182765cd965f2837d8eeaef5a64af48a104f245cd1a0b7281559194c57c1"
+    },
+    {
+      "path": "candidate-lock.json",
+      "bytes": 9937,
+      "sha256": "a52b40aee33d0f0e8868626c11afc70d8237fa8cc68d883cf135fc8722085358"
+    },
+    {
+      "path": "compressed-raw-verification.json",
+      "bytes": 1474,
+      "sha256": "1bb5bad640f6ca28c6a4b0632b53d37e11935a6a29a798571abc25f4bd9b9edc"
+    },
+    {
+      "path": "context-path-analysis-console.txt",
+      "bytes": 145830,
+      "sha256": "00d5546bd28ceaad40a990e0587c13f4afea8b6d5d67d61c8b4ad4cd820d77e6"
+    },
+    {
+      "path": "context-path-comparison.json",
+      "bytes": 317986,
+      "sha256": "d51c1679b729eb9e3bb81a8caab7f6a55f95a77cc75172a56adbadd31422aba2"
+    },
+    {
+      "path": "context-paths.mjs.txt",
+      "bytes": 3058,
+      "sha256": "cbcd2431564425db25a2ab99b17cb671a42fcf09f8d972e000c38e86eb77247b"
+    },
+    {
+      "path": "controller-binding-before-probes.json",
+      "bytes": 286,
+      "sha256": "33665b92295a96f623998b88f82539dedf86d6062815c7f6280fc4a840a3b376"
+    },
+    {
+      "path": "controller-source.py.txt",
+      "bytes": 5359,
+      "sha256": "8feaca0568e9584249d5da8d91cb6e40de273bf75c0d9201bcfedb6afd9fcf52"
+    },
+    {
+      "path": "controller.py.txt",
+      "bytes": 5359,
+      "sha256": "8feaca0568e9584249d5da8d91cb6e40de273bf75c0d9201bcfedb6afd9fcf52"
+    },
+    {
+      "path": "documentation-before-update.json",
+      "bytes": 846,
+      "sha256": "ebda615ea8048635fac088eccf5ea4d19922c22f4f59baf57922fd845b862cb5"
+    },
+    {
+      "path": "local-raw-inventory.json",
+      "bytes": 36875,
+      "sha256": "035611c2ca2f8104abf4f19b60ef9d3b08910a4fe9dc10f0c94153f192c92421"
+    },
+    {
+      "path": "offline-replay-verification-final.json",
+      "bytes": 811,
+      "sha256": "854e3e687fbd5b75712cb37b65d22631b3da98f3dfaa6e528fe96517a7e39e4b"
+    },
+    {
+      "path": "offline-replay-verification.json",
+      "bytes": 811,
+      "sha256": "0507f167b0ba07b40cabb2fbc25fd50ab5ddd2a6c6849cac3676024ea10f6b51"
+    },
+    {
+      "path": "ownership/embedded-frontend-inventory.json",
+      "bytes": 6055,
+      "sha256": "63b13f55001254afc8b5a9aabb311a0ace2ea10d26ceaf61b8dc22b7af57e394"
+    },
+    {
+      "path": "ownership/process-births.json.gz",
+      "bytes": 148939,
+      "sha256": "2c4470c5cc1bc066b4feb4eb6e9b611bf4369bff2e540d7950e0b5970383c2fc"
+    },
+    {
+      "path": "ownership/run/background-control/phase.json",
+      "bytes": 47,
+      "sha256": "eff84770e4f20808bd58a2e6f3499095f3a204b46ca626701943a378df15d701"
+    },
+    {
+      "path": "ownership/run/background-control/result.json",
+      "bytes": 34883,
+      "sha256": "85fbd52affcd281274bb32bc872584c67684b4b2a02e213c9016cd839a9c5067"
+    },
+    {
+      "path": "ownership/run/background-control/state.json",
+      "bytes": 33280,
+      "sha256": "b50f8e1948233484410efd28d123b7d69ed5a00ec008dfae7f9aa457797debe4"
+    },
+    {
+      "path": "ownership/run/candidate-run-binding.json",
+      "bytes": 6648,
+      "sha256": "3953e40ce1d11a53204624842b2f12be208c9dd6e10028ea0bb587797e95a8e2"
+    },
+    {
+      "path": "ownership/run/cleanup.json",
+      "bytes": 212,
+      "sha256": "c56bc6d8b18b82dc2ca9a34f78dc525399a688f0c2eb16324831d8763adc0bbb"
+    },
+    {
+      "path": "ownership/run/coalition-process-samples.json",
+      "bytes": 151804,
+      "sha256": "8465b9da1af9a8be690f4547cb25ddfda7bc2d935b8ed72eca1e623a612e0f94"
+    },
+    {
+      "path": "ownership/run/codesign.txt",
+      "bytes": 277,
+      "sha256": "1791732124cc24a7695a87e4a4885c15f59720b2fc4a1c01a81809b1edecd936"
+    },
+    {
+      "path": "ownership/run/console-preflight.json",
+      "bytes": 36,
+      "sha256": "78c4e120f5a1066d7f399591a59bc653ee48009f0fb13b83fdcf351486d016ce"
+    },
+    {
+      "path": "ownership/run/control-plan-before-run.json",
+      "bytes": 1030,
+      "sha256": "8677ae625900706572598259a08fa2461f391b34e59582e95a9100bfe1b4201e"
+    },
+    {
+      "path": "ownership/run/evaluation.json",
+      "bytes": 317,
+      "sha256": "0a5b4367995a410d1a41441aa9e6ff802e11a09aba3e70ee91637ea2ef3cc634"
+    },
+    {
+      "path": "ownership/run/fixture-inventory.json",
+      "bytes": 3839,
+      "sha256": "d1af9bb6c07f2cc0c54a32c28fc41b3105b4300309692e89b133b1da86d0e340"
+    },
+    {
+      "path": "ownership/run/footprint-pulse-console.txt",
+      "bytes": 307,
+      "sha256": "c35a1993d7e67bf57904acb4ed59c01515d2db3d0a50a9df2fc42e0c6c876010"
+    },
+    {
+      "path": "ownership/run/footprint-pulse.json",
+      "bytes": 768,
+      "sha256": "decc9aec9362e94c6a2c9a02898a9287b67cd0dab3dfe0e53587d98e1f0def8b"
+    },
+    {
+      "path": "ownership/run/heap-pulse.txt",
+      "bytes": 204944,
+      "sha256": "f4571e718766e1e48f630b60d9b03f704763574311d40764c37697230c6d933f"
+    },
+    {
+      "path": "ownership/run/host-process-samples.json",
+      "bytes": 99876,
+      "sha256": "e6a1a4f11e6d936d81f12b21cc4f18336791757ee64507fcf8421ac2ed7f9d5d"
+    },
+    {
+      "path": "ownership/run/host-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "ownership/run/monitor-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "ownership/run/native-build.txt",
+      "bytes": 3398,
+      "sha256": "784264ebfbab7b70d8a918091966345b0ea27077252a2e91b22b257b1b65cc36"
+    },
+    {
+      "path": "ownership/run/native-observations.json",
+      "bytes": 2,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "path": "ownership/run/page-identity.json",
+      "bytes": 5813,
+      "sha256": "a6c19bbbba68ce0613b0cde902b89f83026be650a91e510316a1ae5032c70bbb"
+    },
+    {
+      "path": "ownership/run/passive-gc.json",
+      "bytes": 103,
+      "sha256": "3f4859edec3e11656211bc474d0440ea64d71b3582948e4c1c8d393cf4ad6b29"
+    },
+    {
+      "path": "ownership/run/policy-before-run.json",
+      "bytes": 1241,
+      "sha256": "d459e8d2777bb6198ca4513682f6b6009c1bf00b490bc45b2574e2e1bf99c832"
+    },
+    {
+      "path": "ownership/run/probe-windows.json",
+      "bytes": 1049,
+      "sha256": "d7e1fa1dc1dacf153956a127e179bc52a827e59a7f8a44cfd99bc10602037323"
+    },
+    {
+      "path": "ownership/run/runtime-manifest.json",
+      "bytes": 843,
+      "sha256": "9a977568c7547263eb55d48849675c0ac7f4da735919fc5c98e4adcc2dc90fc4"
+    },
+    {
+      "path": "ownership/run/source/NativeBackgroundControl.ts.txt",
+      "bytes": 11514,
+      "sha256": "be876260aa5cfc86af1aeed2eb66aad114ae3e1b67ff031a02d1988406804c80"
+    },
+    {
+      "path": "ownership/run/source/background-control-native.html.txt",
+      "bytes": 262,
+      "sha256": "a0b7e92369661a7227c623476f981280d684b8a3d5590777b1bfb901c4306b50"
+    },
+    {
+      "path": "ownership/run/source/native-background-control-evaluate.mjs.txt",
+      "bytes": 2586,
+      "sha256": "361c191945956323c4911f816fea76ad414a7541032f6d3d0c500b39ffc77606"
+    },
+    {
+      "path": "ownership/run/source/native-fixed-wave-short-plan.v1.json.txt",
+      "bytes": 1030,
+      "sha256": "8677ae625900706572598259a08fa2461f391b34e59582e95a9100bfe1b4201e"
+    },
+    {
+      "path": "ownership/run/source/nativeControlWitness.ts.txt",
+      "bytes": 1021,
+      "sha256": "1330bbeaa74535e6620bcbc3ce5c250d7421a1dc2da39881f81fb9a9207abe62"
+    },
+    {
+      "path": "ownership/run/source/nativeObservedCore.ts.txt",
+      "bytes": 1178,
+      "sha256": "f5f848a1d3b9dd149ab9944b7c575393076d5dbbfd315a4bbd0b08347c799c18"
+    },
+    {
+      "path": "ownership/run/source/theme-native-background-control.mjs.txt",
+      "bytes": 14726,
+      "sha256": "af575e11008e81a4b6f044d6ec078f225516e0f1434a51e2ad30307172c5cb31"
+    },
+    {
+      "path": "ownership/run/tauri.matrix.conf.json",
+      "bytes": 1396,
+      "sha256": "047a68c9c46620993eede23bad6468b60106cb7b31357726d4d46d1b7cd27b63"
+    },
+    {
+      "path": "ownership-births-console.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "ownership-blank-control-outcome.json",
+      "bytes": 980,
+      "sha256": "5f0cbacd9090a2b9f911a25123377c7476cf2acb92c6c727b90c51b29cd885ad"
+    },
+    {
+      "path": "ownership-controller-console.txt",
+      "bytes": 220,
+      "sha256": "659e536c4ab1e2c1478e75d263e8c362b7ff9f9a30ee8616eb95a501c91064b7"
+    },
+    {
+      "path": "ownership-driver-console.txt",
+      "bytes": 6895,
+      "sha256": "6fbef4661141d1f218b1abab966fd1d323f4bda31df949d7bfebafed6b8d5d26"
+    },
+    {
+      "path": "ownership-exit-check.json",
+      "bytes": 37,
+      "sha256": "a7cc73ff4fcdb256aaf574589e3df9b2e7b653011c3cac7ebee99385d448d193"
+    },
+    {
+      "path": "ownership-finish-ax.txt",
+      "bytes": 1786,
+      "sha256": "4a183b40b604ce0405ba7a43c64f1ea58fcf1e79a958ef568db2502af4911dbe"
+    },
+    {
+      "path": "ownership-positive-control-before.json",
+      "bytes": 268,
+      "sha256": "7d2848b7bdd8e32c85e2408a430aa1f11574cf58650bd4fcbc1bda15c50f47aa"
+    },
+    {
+      "path": "ownership-positive-control-close.json",
+      "bytes": 168,
+      "sha256": "5f3aa9c983cf20bad6b9ce8b3ce68d7771ff89f40d4ad98a2b6862f70a615c59"
+    },
+    {
+      "path": "paired-after-snapshot1-console.txt",
+      "bytes": 31,
+      "sha256": "8faae4b280ce8f8dea3adb5265e486d869360c52dd9480f1ff8c6ea12f74d7e8"
+    },
+    {
+      "path": "paired-after-snapshot2-console.txt",
+      "bytes": 31,
+      "sha256": "faf06b5bd12570aba41465624e99084b6d80fc4e3a5d354a57f44363a7183f0d"
+    },
+    {
+      "path": "paired-before-snapshot2-console.txt",
+      "bytes": 32,
+      "sha256": "b45c8fc60178f3dda92649e710149ba6ee8819952b6c460f1f4bf33dd521c8ff"
+    },
+    {
+      "path": "paired-detached-baseline-console.txt",
+      "bytes": 33,
+      "sha256": "2a549ccac78beb501cc5687da0318c3eda8cfeafb2ebe573fede4f5df0c93cde"
+    },
+    {
+      "path": "paired-observe.py.txt",
+      "bytes": 1945,
+      "sha256": "25d74f9c5500c745e9b1806ecc49b5168910923b99b1bc9050067728388d6d68"
+    },
+    {
+      "path": "paired-observer-binding-before-use.json",
+      "bytes": 196,
+      "sha256": "3f1e7e6527a11b5b946b7a343c26567d67d1873e3a95c157bff6874fa5834b7c"
+    },
+    {
+      "path": "paired-observer-source.py.txt",
+      "bytes": 1945,
+      "sha256": "25d74f9c5500c745e9b1806ecc49b5168910923b99b1bc9050067728388d6d68"
+    },
+    {
+      "path": "preparation-failure.json",
+      "bytes": 216,
+      "sha256": "fef84fea67642b6e0bcbf8c5556b5bd0b02c9166363c228e135866cfb407c6b9"
+    },
+    {
+      "path": "preservation-console.txt",
+      "bytes": 668,
+      "sha256": "e56e0f72fbcda1f2c2ec3f1cc8f40019d19200ec7b9945f8fc9f42ecfb0cf975"
+    },
+    {
+      "path": "preservation-first-check-failure.txt",
+      "bytes": 560,
+      "sha256": "75c796d3b9d041f458ca2bf2cfe4623dbfc93ea0539116dafac045f8d0a1bb2f"
+    },
+    {
+      "path": "preservation-verification.json",
+      "bytes": 4838,
+      "sha256": "d2375e4f46d4dc060ac5f7ace79abf4575b921fc47941252c7d08ecfef5bf09a"
+    },
+    {
+      "path": "preserve.py.txt",
+      "bytes": 1748,
+      "sha256": "8f3fb2d6f61752108b6511e278c90c168645568d4ba188d88777e93633b2b03f"
+    },
+    {
+      "path": "previous-Plugin_Implementation_Plan.md",
+      "bytes": 8111,
+      "sha256": "a720e21c89770b11bb9d53dcbbbc9e55f071caac60e6a2f0df3b79674e6a4d25"
+    },
+    {
+      "path": "previous-Plugin_P4_Acceptance.md",
+      "bytes": 20378,
+      "sha256": "0ac668eebca64b0bb9d43f22a102e5779ff8a8084777fc805d9f83670d655ee6"
+    },
+    {
+      "path": "previous-Plugin_P4_Candidate_Validation_2026-10-17.md",
+      "bytes": 13555,
+      "sha256": "8eb04449fc24a9aeb7976145ab11fd739e082f3db86664af056c156d82a78668"
+    },
+    {
+      "path": "previous-platform-matrix.json",
+      "bytes": 26832,
+      "sha256": "36e83b926843dd578f7bd410cda72c8eb8271dfd3a046505c6e4a8cbdc9ec920"
+    },
+    {
+      "path": "previous-validation-summary.json",
+      "bytes": 66687,
+      "sha256": "c8155631ac54a30151414c2d9c8a955611fc0b5259a898d5d818ccb264b8fc2b"
+    },
+    {
+      "path": "qa-typecheck.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "replay.py",
+      "bytes": 2690,
+      "sha256": "7b9c81001cbcd04b4f3649a8af720be8d3cb90028258fdfedc5166c58d927d8c"
+    },
+    {
+      "path": "short-analysis-console.txt",
+      "bytes": 9007,
+      "sha256": "9459347c3b34475ab34f8083554cb7c9f8b05dde1ef31753bd9941c754c4306b"
+    },
+    {
+      "path": "short-diagnostic-summary.json",
+      "bytes": 81836,
+      "sha256": "2d6cf8105478c07a9303daa687103d6bd5c0c42a173d5acf20949203a350c3e2"
+    },
+    {
+      "path": "verification.json",
+      "bytes": 514,
+      "sha256": "5a56126cd16781af098a32a2e3f0f37164ce90725483c32c572cfbd590b50bbb"
+    },
+    {
+      "path": "whitespace-verification.json",
+      "bytes": 53502,
+      "sha256": "3643af80e8f14462efa4a9f9a065d370623af89594d38fd1c8f21e63ed491710"
+    }
+  ]
+}

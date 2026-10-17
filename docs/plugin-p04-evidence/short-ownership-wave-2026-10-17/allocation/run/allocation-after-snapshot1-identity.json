@@ -1,0 +1,87 @@
+{
+  "at": 1792216495196,
+  "endedAt": 1792216497827,
+  "before": {
+    "host": {
+      "pid": 571,
+      "ppid": 99731,
+      "status": 2,
+      "flags": 20988944,
+      "birthSec": 1792216126,
+      "birthUsec": 464638,
+      "birthKey": "571:1792216126:464638",
+      "executable": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Matrix waver1792216101887.app/Contents/MacOS/nanomusic"
+    },
+    "renderer": {
+      "pid": 661,
+      "ppid": 1,
+      "status": 2,
+      "flags": 2906669104,
+      "birthSec": 1792216127,
+      "birthUsec": 28202,
+      "birthKey": "661:1792216127:28202",
+      "executable": "/System/Volumes/Preboot/Cryptexes/OS/System/Library/Frameworks/WebKit.framework/Versions/A/XPCServices/com.apple.WebKit.WebContent.xpc/Contents/MacOS/com.apple.WebKit.WebContent"
+    },
+    "gpu": {
+      "pid": 648,
+      "ppid": 1,
+      "status": 2,
+      "flags": 2772452400,
+      "birthSec": 1792216127,
+      "birthUsec": 19197,
+      "birthKey": "648:1792216127:19197",
+      "executable": "/System/Volumes/Preboot/Cryptexes/OS/System/Library/Frameworks/WebKit.framework/Versions/A/XPCServices/com.apple.WebKit.GPU.xpc/Contents/MacOS/com.apple.WebKit.GPU"
+    }
+  },
+  "after": {
+    "host": {
+      "pid": 571,
+      "ppid": 99731,
+      "status": 2,
+      "flags": 20988944,
+      "birthSec": 1792216126,
+      "birthUsec": 464638,
+      "birthKey": "571:1792216126:464638",
+      "executable": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Matrix waver1792216101887.app/Contents/MacOS/nanomusic"
+    },
+    "renderer": {
+      "pid": 661,
+      "ppid": 1,
+      "status": 2,
+      "flags": 2906669104,
+      "birthSec": 1792216127,
+      "birthUsec": 28202,
+      "birthKey": "661:1792216127:28202",
+      "executable": "/System/Volumes/Preboot/Cryptexes/OS/System/Library/Frameworks/WebKit.framework/Versions/A/XPCServices/com.apple.WebKit.WebContent.xpc/Contents/MacOS/com.apple.WebKit.WebContent"
+    },
+    "gpu": {
+      "pid": 648,
+      "ppid": 1,
+      "status": 2,
+      "flags": 2772452400,
+      "birthSec": 1792216127,
+      "birthUsec": 19197,
+      "birthKey": "648:1792216127:19197",
+      "executable": "/System/Volumes/Preboot/Cryptexes/OS/System/Library/Frameworks/WebKit.framework/Versions/A/XPCServices/com.apple.WebKit.GPU.xpc/Contents/MacOS/com.apple.WebKit.GPU"
+    }
+  },
+  "phase": {
+    "name": "control-diagnostic-hold",
+    "at": 1792216428685
+  },
+  "candidate": "b2443847b8ae247d0f6f2d3addf79b94abfa147e9d82cd3b446fa6152d9067bb",
+  "command": [
+    "node",
+    "scripts/extensions/theme-packaged-native-observe.mjs",
+    "--host-pid",
+    "571",
+    "--renderer-pid",
+    "661",
+    "--output",
+    "/tmp/nanomusic-p4-short-ownership-wave-20261017/allocation-run/allocation-after-snapshot1"
+  ],
+  "exitCode": 0,
+  "stdout": "",
+  "stderr": "",
+  "sourceSha256": "25d74f9c5500c745e9b1806ecc49b5168910923b99b1bc9050067728388d6d68"
+}

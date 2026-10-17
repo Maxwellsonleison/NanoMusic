@@ -1,0 +1,352 @@
+[
+  {
+    "mode": "ownership",
+    "binary": "1904661ce09075a8e50a1dc4ad5f2c31f4171203be81498d2e068387e06cfa0a",
+    "measuredMs": 300010,
+    "checkpoints": 22,
+    "rss": {
+      "host": {
+        "count": 2865,
+        "firstAt": 1792215644371,
+        "lastAt": 1792215944256,
+        "firstMiB": 183.609375,
+        "lastMiB": 180.0625,
+        "minMiB": 178.1875,
+        "peakMiB": 183.703125,
+        "growthMiB": -3.546875
+      },
+      "renderer": {
+        "count": 2865,
+        "firstAt": 1792215644371,
+        "lastAt": 1792215944256,
+        "firstMiB": 102.96875,
+        "lastMiB": 146.46875,
+        "minMiB": 102.96875,
+        "peakMiB": 146.46875,
+        "growthMiB": 43.5
+      },
+      "gpu": {
+        "count": 2865,
+        "firstAt": 1792215644371,
+        "lastAt": 1792215944256,
+        "firstMiB": 84.796875,
+        "lastMiB": 76.234375,
+        "minMiB": 76.171875,
+        "peakMiB": 86.1875,
+        "growthMiB": -8.5625
+      }
+    },
+    "extraBirths": [],
+    "native": [],
+    "snapshots": []
+  },
+  {
+    "mode": "allocation",
+    "binary": "b2443847b8ae247d0f6f2d3addf79b94abfa147e9d82cd3b446fa6152d9067bb",
+    "measuredMs": 300011,
+    "checkpoints": 22,
+    "rss": {
+      "host": {
+        "count": 2868,
+        "firstAt": 1792216128801,
+        "lastAt": 1792216428644,
+        "firstMiB": 184.09375,
+        "lastMiB": 181.296875,
+        "minMiB": 179.90625,
+        "peakMiB": 185.109375,
+        "growthMiB": -2.796875
+      },
+      "renderer": {
+        "count": 2868,
+        "firstAt": 1792216128801,
+        "lastAt": 1792216428644,
+        "firstMiB": 104.109375,
+        "lastMiB": 146.09375,
+        "minMiB": 104.109375,
+        "peakMiB": 146.09375,
+        "growthMiB": 41.984375
+      },
+      "gpu": {
+        "count": 2868,
+        "firstAt": 1792216128801,
+        "lastAt": 1792216428644,
+        "firstMiB": 85.046875,
+        "lastMiB": 76.203125,
+        "minMiB": 75.828125,
+        "peakMiB": 86.28125,
+        "growthMiB": -8.84375
+      }
+    },
+    "extraBirths": [],
+    "native": [
+      {
+        "label": "allocation-after-natural",
+        "at": 1792216428848,
+        "mallocMiB": 45.90219497680664,
+        "allocator": {
+          "residentBytes": 102131302.4,
+          "dirtyBytes": 56937676.8,
+          "allocationCount": 149093,
+          "allocatedBytes": 42257612.8,
+          "fragmentBytes": 14575206.4,
+          "precision": "rounded vmmap display, diagnostic only"
+        },
+        "leaks": {
+          "blocks": 4,
+          "bytes": 1664
+        }
+      },
+      {
+        "label": "allocation-after-snapshot1",
+        "at": 1792216495222,
+        "mallocMiB": 50.74898910522461,
+        "allocator": {
+          "residentBytes": 143130624,
+          "dirtyBytes": 66584576,
+          "allocationCount": 157513,
+          "allocatedBytes": 48758784,
+          "fragmentBytes": 17825792,
+          "precision": "rounded vmmap display, diagnostic only"
+        },
+        "leaks": {
+          "blocks": 4,
+          "bytes": 1664
+        }
+      },
+      {
+        "label": "allocation-after-snapshot2",
+        "at": 1792216564576,
+        "mallocMiB": 52.87838363647461,
+        "allocator": {
+          "residentBytes": 145437491.2,
+          "dirtyBytes": 79272345.6,
+          "allocationCount": 165273,
+          "allocatedBytes": 49597644.8,
+          "fragmentBytes": 29674700.8,
+          "precision": "rounded vmmap display, diagnostic only"
+        },
+        "leaks": {
+          "blocks": 4,
+          "bytes": 1664
+        }
+      },
+      {
+        "label": "allocation-anchor",
+        "at": 1792216188728,
+        "mallocMiB": 42.21933364868164,
+        "allocator": {
+          "residentBytes": 91226112,
+          "dirtyBytes": 51694796.8,
+          "allocationCount": 149907,
+          "allocatedBytes": 38692454.4,
+          "fragmentBytes": 13002342.4,
+          "precision": "rounded vmmap display, diagnostic only"
+        },
+        "leaks": {
+          "blocks": 4,
+          "bytes": 1664
+        }
+      },
+      {
+        "label": "allocation-before-snapshot2",
+        "at": 1792216538712,
+        "mallocMiB": 50.670711517333984,
+        "allocator": {
+          "residentBytes": 144388915.2,
+          "dirtyBytes": 70778880,
+          "allocationCount": 161041,
+          "allocatedBytes": 46766489.6,
+          "fragmentBytes": 24012390.4,
+          "precision": "rounded vmmap display, diagnostic only"
+        },
+        "leaks": {
+          "blocks": 4,
+          "bytes": 1664
+        }
+      },
+      {
+        "label": "allocation-detached-baseline",
+        "at": 1792216464804,
+        "mallocMiB": 53.12565231323242,
+        "allocator": {
+          "residentBytes": 117964800,
+          "dirtyBytes": 68472012.8,
+          "allocationCount": 154679,
+          "allocatedBytes": 50751078.4,
+          "fragmentBytes": 17720934.4,
+          "precision": "rounded vmmap display, diagnostic only"
+        },
+        "leaks": {
+          "blocks": 4,
+          "bytes": 1664
+        }
+      }
+    ],
+    "snapshots": [
+      {
+        "filename": "snapshot-1.json",
+        "bytes": 22942669,
+        "nodes": 41408,
+        "largest": [
+          {
+            "name": "CanvasRenderingContext2D",
+            "count": 2,
+            "selfBytes": 16793729
+          },
+          {
+            "name": "FunctionCodeBlock",
+            "count": 307,
+            "selfBytes": 2610558
+          },
+          {
+            "name": "Structure",
+            "count": 5673,
+            "selfBytes": 635552
+          },
+          {
+            "name": "FunctionExecutable",
+            "count": 4272,
+            "selfBytes": 546816
+          },
+          {
+            "name": "UnlinkedFunctionExecutable",
+            "count": 4377,
+            "selfBytes": 420192
+          },
+          {
+            "name": "UnlinkedFunctionCodeBlock",
+            "count": 311,
+            "selfBytes": 389466
+          },
+          {
+            "name": "string",
+            "count": 6115,
+            "selfBytes": 353992
+          },
+          {
+            "name": "Object",
+            "count": 4144,
+            "selfBytes": 227980
+          },
+          {
+            "name": "Function",
+            "count": 5739,
+            "selfBytes": 200634
+          },
+          {
+            "name": "DOMAttributeGetterSetter",
+            "count": 2459,
+            "selfBytes": 118032
+          },
+          {
+            "name": "NativeExecutable",
+            "count": 1195,
+            "selfBytes": 95600
+          },
+          {
+            "name": "StructureRareData",
+            "count": 824,
+            "selfBytes": 92288
+          },
+          {
+            "name": "Cell Butterfly",
+            "count": 80,
+            "selfBytes": 78304
+          },
+          {
+            "name": "SymbolTable",
+            "count": 1072,
+            "selfBytes": 68608
+          },
+          {
+            "name": "Yr",
+            "count": 274,
+            "selfBytes": 61376
+          }
+        ]
+      },
+      {
+        "filename": "snapshot-2.json",
+        "bytes": 25043124,
+        "nodes": 41021,
+        "largest": [
+          {
+            "name": "CanvasRenderingContext2D",
+            "count": 2,
+            "selfBytes": 16793729
+          },
+          {
+            "name": "FunctionCodeBlock",
+            "count": 427,
+            "selfBytes": 4710501
+          },
+          {
+            "name": "Structure",
+            "count": 5673,
+            "selfBytes": 635552
+          },
+          {
+            "name": "FunctionExecutable",
+            "count": 4358,
+            "selfBytes": 557824
+          },
+          {
+            "name": "UnlinkedFunctionExecutable",
+            "count": 4377,
+            "selfBytes": 420192
+          },
+          {
+            "name": "UnlinkedFunctionCodeBlock",
+            "count": 311,
+            "selfBytes": 389466
+          },
+          {
+            "name": "string",
+            "count": 5438,
+            "selfBytes": 337512
+          },
+          {
+            "name": "Object",
+            "count": 4144,
+            "selfBytes": 227980
+          },
+          {
+            "name": "Function",
+            "count": 5739,
+            "selfBytes": 200634
+          },
+          {
+            "name": "DOMAttributeGetterSetter",
+            "count": 2459,
+            "selfBytes": 118032
+          },
+          {
+            "name": "NativeExecutable",
+            "count": 1195,
+            "selfBytes": 95600
+          },
+          {
+            "name": "StructureRareData",
+            "count": 822,
+            "selfBytes": 92064
+          },
+          {
+            "name": "Cell Butterfly",
+            "count": 80,
+            "selfBytes": 78304
+          },
+          {
+            "name": "SymbolTable",
+            "count": 1200,
+            "selfBytes": 76800
+          },
+          {
+            "name": "Yr",
+            "count": 274,
+            "selfBytes": 61376
+          }
+        ]
+      }
+    ]
+  }
+]

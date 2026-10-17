@@ -402,7 +402,7 @@
       "onlineStore": false,
       "automaticUpdates": false
     },
-    "latestEvidence": "handle-fixed-mixed30-2026-10-17/summary.json",
+    "latestEvidence": "short-ownership-wave-2026-10-17/short-diagnostic-summary.json",
     "nativeFixedThirtyMinute": {
       "evidence": "coexistence-fixed30-2026-10-16/summary.json",
       "naturalRun": {
@@ -1407,6 +1407,144 @@
         "testsPass": 4,
         "fullFrontendRust": "Not rerun; prior763frontend/106Rust+5ignored retained original scope"
       }
+    },
+    "shortOwnershipWave": {
+      "evidence": "short-ownership-wave-2026-10-17/README.md",
+      "results": "short-ownership-wave-2026-10-17/short-diagnostic-summary.json",
+      "runs": [
+        {
+          "kind": "ownership",
+          "sourceCommit": "611097bb775956871b27932f1b02404415250c06",
+          "binarySha256": "1904661ce09075a8e50a1dc4ad5f2c31f4171203be81498d2e068387e06cfa0a",
+          "durationMs": 300010,
+          "checkpoints": 22,
+          "evaluation": {
+            "status": "valid bounded diagnostic control",
+            "issues": [],
+            "arm": "wave",
+            "phases": 2,
+            "stableHostSamples": 299,
+            "thresholdsChanged": false,
+            "memoryAcceptance": "pending; diagnostics are not a new RSS/WebGL pass gate",
+            "releaseAcceptance": "pending",
+            "windows": "pending",
+            "p5Started": false
+          },
+          "rssMiB": {
+            "host": {
+              "first": 183.609375,
+              "last": 180.0625
+            },
+            "renderer": {
+              "first": 102.96875,
+              "last": 146.46875
+            },
+            "gpu": {
+              "first": 84.796875,
+              "last": 76.234375
+            }
+          },
+          "extraWebKitBirthsDuringFiveMinutes": 0
+        },
+        {
+          "kind": "allocation",
+          "sourceCommit": "98d2b297e2b0202f230bd9351340feda1bd51f9a",
+          "binarySha256": "b2443847b8ae247d0f6f2d3addf79b94abfa147e9d82cd3b446fa6152d9067bb",
+          "durationMs": 300011,
+          "checkpoints": 22,
+          "evaluation": {
+            "status": "valid bounded diagnostic control",
+            "issues": [],
+            "arm": "wave",
+            "phases": 2,
+            "stableHostSamples": 299,
+            "thresholdsChanged": false,
+            "memoryAcceptance": "pending; diagnostics are not a new RSS/WebGL pass gate",
+            "releaseAcceptance": "pending",
+            "windows": "pending",
+            "p5Started": false
+          },
+          "rssMiB": {
+            "host": {
+              "first": 184.09375,
+              "last": 181.296875
+            },
+            "renderer": {
+              "first": 104.109375,
+              "last": 146.09375
+            },
+            "gpu": {
+              "first": 85.046875,
+              "last": 76.203125
+            }
+          },
+          "extraWebKitBirthsDuringFiveMinutes": 0
+        }
+      ],
+      "ownership": "Exact birth identity and host-specific LS app labels. All QA processes inherited responsible718/coalition771; those alone are insufficient. Inspector7875 born after natural and labelled Web Inspector; not mixed with page661. Old exited extraPID ownership unresolved. Polling may miss subinterval births.",
+      "allocationSizeBinDifference": {
+        "from": "allocation-anchor",
+        "to": "allocation-after-natural",
+        "deltas": {
+          "mallocNodes": 708,
+          "mallocBytes": 3861760,
+          "nonObjectNodes": 797,
+          "nonObjectBytes": 3958544,
+          "sixteenKiBBlocks": 242,
+          "sixteenKiBBlockBytes": 3964928
+        }
+      },
+      "allocatorMiB": {
+        "anchor60": {
+          "malloc": 42.21933364868164,
+          "allocated": 36.9,
+          "resident": 87
+        },
+        "after300": {
+          "malloc": 45.90219497680664,
+          "allocated": 40.3,
+          "resident": 97.4
+        }
+      },
+      "gcScope": "No Inspector/forcedGC/cache relief/pressure during five-minute windows. Automatic short-mode GC logger did not start; empty events are not a negative GC observation. Paired snapshots separately timestamped.",
+      "prototypeEvidence": {
+        "evidence": "short-ownership-wave-2026-10-17/context-path-comparison.json",
+        "freshWave805ExplicitPrototype": true,
+        "fourSnapshotsOutgoingShapesMatch": true,
+        "edges": 231,
+        "shapeSha256": "7438f42391859914c4ad67510a6df0e13aeb2a3f172b61b71668fcc48b2f64b0",
+        "scope": "Supports platform interface prototype cache for old805 node; not cross-process object identity, sole retaining owner, or RSS closure."
+      },
+      "nativeWebGL2Counts": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "nativeUnreachable": {
+        "scans": 6,
+        "blocksEach": 4,
+        "bytesEach": 1664,
+        "currentAllocationStacks": "unavailable; historical HIServices source not assumed"
+      },
+      "boundProcessesExited": true,
+      "offlineReplay": "all scalar summaries, size-bin differences and four context graphs match",
+      "newTests": {
+        "pythonIdentityAndAllowlist": 4,
+        "tsc": "passed",
+        "fullFrontendRust": "not rerun; historical totals unchanged"
+      },
+      "productChanges": false,
+      "thresholdsChanged": false,
+      "remainingRssFullyAttributed": false,
+      "nextExperiment": "Separate short fixed-wave stack-logging launch, compare live16KiB blocks at60/300s; attribute JSC/graphics/media/other before product changes. No Inspector, pressure or expanded product permissions.",
+      "releaseAcceptance": "pending",
+      "windows": "pending",
+      "p5Started": false,
+      "onlineStore": false,
+      "automaticUpdates": false
     }
   },
   "historicalReplacementEvidence": {

@@ -1,0 +1,4842 @@
+[
+  {
+    "at": 1792216126469,
+    "phase": "startup",
+    "phaseAt": null,
+    "phaseAfterAt": null,
+    "phaseStable": false,
+    "pid": 571,
+    "rssKiB": 32,
+    "cpuTime": "0:00.00"
+  },
+  {
+    "at": 1792216127474,
+    "phase": "startup",
+    "phaseAt": null,
+    "phaseAfterAt": null,
+    "phaseStable": false,
+    "pid": 571,
+    "rssKiB": 185200,
+    "cpuTime": "0:00.28"
+  },
+  {
+    "at": 1792216128477,
+    "phase": "startup",
+    "phaseAt": null,
+    "phaseAfterAt": null,
+    "phaseStable": false,
+    "pid": 571,
+    "rssKiB": 188432,
+    "cpuTime": "0:00.33"
+  },
+  {
+    "at": 1792216129482,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 188512,
+    "cpuTime": "0:00.35"
+  },
+  {
+    "at": 1792216130485,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 188592,
+    "cpuTime": "0:00.37"
+  },
+  {
+    "at": 1792216131489,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 188608,
+    "cpuTime": "0:00.39"
+  },
+  {
+    "at": 1792216132492,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 188336,
+    "cpuTime": "0:00.41"
+  },
+  {
+    "at": 1792216133496,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 188240,
+    "cpuTime": "0:00.42"
+  },
+  {
+    "at": 1792216134499,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184240,
+    "cpuTime": "0:00.49"
+  },
+  {
+    "at": 1792216135505,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184240,
+    "cpuTime": "0:00.50"
+  },
+  {
+    "at": 1792216136508,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184240,
+    "cpuTime": "0:00.52"
+  },
+  {
+    "at": 1792216137512,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184240,
+    "cpuTime": "0:00.54"
+  },
+  {
+    "at": 1792216138514,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184256,
+    "cpuTime": "0:00.56"
+  },
+  {
+    "at": 1792216139517,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184240,
+    "cpuTime": "0:00.59"
+  },
+  {
+    "at": 1792216140520,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184224,
+    "cpuTime": "0:00.62"
+  },
+  {
+    "at": 1792216141523,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184224,
+    "cpuTime": "0:00.63"
+  },
+  {
+    "at": 1792216142525,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184240,
+    "cpuTime": "0:00.66"
+  },
+  {
+    "at": 1792216143529,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184240,
+    "cpuTime": "0:00.67"
+  },
+  {
+    "at": 1792216144533,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184288,
+    "cpuTime": "0:00.69"
+  },
+  {
+    "at": 1792216145536,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184288,
+    "cpuTime": "0:00.71"
+  },
+  {
+    "at": 1792216146538,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184288,
+    "cpuTime": "0:00.73"
+  },
+  {
+    "at": 1792216147541,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184240,
+    "cpuTime": "0:00.75"
+  },
+  {
+    "at": 1792216148544,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184240,
+    "cpuTime": "0:00.77"
+  },
+  {
+    "at": 1792216149546,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184240,
+    "cpuTime": "0:00.80"
+  },
+  {
+    "at": 1792216150549,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184384,
+    "cpuTime": "0:00.84"
+  },
+  {
+    "at": 1792216151552,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184400,
+    "cpuTime": "0:00.85"
+  },
+  {
+    "at": 1792216152555,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184400,
+    "cpuTime": "0:00.87"
+  },
+  {
+    "at": 1792216153559,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184400,
+    "cpuTime": "0:00.89"
+  },
+  {
+    "at": 1792216154561,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184416,
+    "cpuTime": "0:00.91"
+  },
+  {
+    "at": 1792216155565,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184416,
+    "cpuTime": "0:00.92"
+  },
+  {
+    "at": 1792216156569,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184272,
+    "cpuTime": "0:00.94"
+  },
+  {
+    "at": 1792216157572,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184272,
+    "cpuTime": "0:00.96"
+  },
+  {
+    "at": 1792216158575,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184272,
+    "cpuTime": "0:00.98"
+  },
+  {
+    "at": 1792216159578,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184368,
+    "cpuTime": "0:01.01"
+  },
+  {
+    "at": 1792216160581,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184368,
+    "cpuTime": "0:01.03"
+  },
+  {
+    "at": 1792216161586,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184368,
+    "cpuTime": "0:01.05"
+  },
+  {
+    "at": 1792216162589,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184368,
+    "cpuTime": "0:01.07"
+  },
+  {
+    "at": 1792216163592,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184368,
+    "cpuTime": "0:01.09"
+  },
+  {
+    "at": 1792216164596,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184368,
+    "cpuTime": "0:01.10"
+  },
+  {
+    "at": 1792216165599,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184400,
+    "cpuTime": "0:01.12"
+  },
+  {
+    "at": 1792216166603,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184400,
+    "cpuTime": "0:01.14"
+  },
+  {
+    "at": 1792216167607,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184400,
+    "cpuTime": "0:01.16"
+  },
+  {
+    "at": 1792216168610,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184400,
+    "cpuTime": "0:01.18"
+  },
+  {
+    "at": 1792216169613,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184400,
+    "cpuTime": "0:01.21"
+  },
+  {
+    "at": 1792216170616,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184400,
+    "cpuTime": "0:01.23"
+  },
+  {
+    "at": 1792216171619,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184400,
+    "cpuTime": "0:01.25"
+  },
+  {
+    "at": 1792216172622,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184400,
+    "cpuTime": "0:01.27"
+  },
+  {
+    "at": 1792216173625,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184400,
+    "cpuTime": "0:01.29"
+  },
+  {
+    "at": 1792216174628,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184432,
+    "cpuTime": "0:01.31"
+  },
+  {
+    "at": 1792216175631,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184384,
+    "cpuTime": "0:01.33"
+  },
+  {
+    "at": 1792216176635,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184384,
+    "cpuTime": "0:01.34"
+  },
+  {
+    "at": 1792216177639,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184384,
+    "cpuTime": "0:01.36"
+  },
+  {
+    "at": 1792216178642,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184384,
+    "cpuTime": "0:01.38"
+  },
+  {
+    "at": 1792216179645,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184400,
+    "cpuTime": "0:01.41"
+  },
+  {
+    "at": 1792216180648,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184400,
+    "cpuTime": "0:01.44"
+  },
+  {
+    "at": 1792216181650,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184416,
+    "cpuTime": "0:01.46"
+  },
+  {
+    "at": 1792216182654,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184416,
+    "cpuTime": "0:01.48"
+  },
+  {
+    "at": 1792216183657,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184416,
+    "cpuTime": "0:01.49"
+  },
+  {
+    "at": 1792216184661,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184416,
+    "cpuTime": "0:01.51"
+  },
+  {
+    "at": 1792216185663,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184400,
+    "cpuTime": "0:01.53"
+  },
+  {
+    "at": 1792216186666,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184400,
+    "cpuTime": "0:01.55"
+  },
+  {
+    "at": 1792216187669,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184400,
+    "cpuTime": "0:01.56"
+  },
+  {
+    "at": 1792216188673,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184400,
+    "cpuTime": "0:01.58"
+  },
+  {
+    "at": 1792216189676,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184464,
+    "cpuTime": "0:01.59"
+  },
+  {
+    "at": 1792216190679,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184496,
+    "cpuTime": "0:01.60"
+  },
+  {
+    "at": 1792216191682,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184496,
+    "cpuTime": "0:01.62"
+  },
+  {
+    "at": 1792216192686,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184496,
+    "cpuTime": "0:01.64"
+  },
+  {
+    "at": 1792216193689,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184496,
+    "cpuTime": "0:01.66"
+  },
+  {
+    "at": 1792216194692,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184496,
+    "cpuTime": "0:01.67"
+  },
+  {
+    "at": 1792216195695,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184496,
+    "cpuTime": "0:01.69"
+  },
+  {
+    "at": 1792216196699,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184496,
+    "cpuTime": "0:01.71"
+  },
+  {
+    "at": 1792216197701,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184496,
+    "cpuTime": "0:01.73"
+  },
+  {
+    "at": 1792216198705,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184496,
+    "cpuTime": "0:01.75"
+  },
+  {
+    "at": 1792216199708,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184512,
+    "cpuTime": "0:01.78"
+  },
+  {
+    "at": 1792216200712,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184512,
+    "cpuTime": "0:01.80"
+  },
+  {
+    "at": 1792216201715,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184512,
+    "cpuTime": "0:01.82"
+  },
+  {
+    "at": 1792216202719,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184512,
+    "cpuTime": "0:01.84"
+  },
+  {
+    "at": 1792216203722,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184512,
+    "cpuTime": "0:01.86"
+  },
+  {
+    "at": 1792216204726,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184512,
+    "cpuTime": "0:01.88"
+  },
+  {
+    "at": 1792216205729,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184496,
+    "cpuTime": "0:01.90"
+  },
+  {
+    "at": 1792216206733,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184496,
+    "cpuTime": "0:01.91"
+  },
+  {
+    "at": 1792216207736,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184496,
+    "cpuTime": "0:01.93"
+  },
+  {
+    "at": 1792216208738,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184496,
+    "cpuTime": "0:01.95"
+  },
+  {
+    "at": 1792216209742,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184512,
+    "cpuTime": "0:01.99"
+  },
+  {
+    "at": 1792216210746,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184512,
+    "cpuTime": "0:02.01"
+  },
+  {
+    "at": 1792216211749,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184512,
+    "cpuTime": "0:02.03"
+  },
+  {
+    "at": 1792216212754,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184512,
+    "cpuTime": "0:02.05"
+  },
+  {
+    "at": 1792216213757,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184512,
+    "cpuTime": "0:02.06"
+  },
+  {
+    "at": 1792216214761,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184512,
+    "cpuTime": "0:02.08"
+  },
+  {
+    "at": 1792216215765,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184496,
+    "cpuTime": "0:02.10"
+  },
+  {
+    "at": 1792216216767,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184496,
+    "cpuTime": "0:02.12"
+  },
+  {
+    "at": 1792216217771,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184496,
+    "cpuTime": "0:02.14"
+  },
+  {
+    "at": 1792216218774,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184496,
+    "cpuTime": "0:02.15"
+  },
+  {
+    "at": 1792216219778,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184528,
+    "cpuTime": "0:02.19"
+  },
+  {
+    "at": 1792216220781,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184528,
+    "cpuTime": "0:02.21"
+  },
+  {
+    "at": 1792216221784,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184528,
+    "cpuTime": "0:02.23"
+  },
+  {
+    "at": 1792216222787,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184528,
+    "cpuTime": "0:02.25"
+  },
+  {
+    "at": 1792216223789,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184528,
+    "cpuTime": "0:02.27"
+  },
+  {
+    "at": 1792216224792,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184528,
+    "cpuTime": "0:02.29"
+  },
+  {
+    "at": 1792216225795,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184480,
+    "cpuTime": "0:02.30"
+  },
+  {
+    "at": 1792216226798,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184480,
+    "cpuTime": "0:02.32"
+  },
+  {
+    "at": 1792216227803,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184480,
+    "cpuTime": "0:02.34"
+  },
+  {
+    "at": 1792216228806,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184480,
+    "cpuTime": "0:02.36"
+  },
+  {
+    "at": 1792216229809,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184496,
+    "cpuTime": "0:02.39"
+  },
+  {
+    "at": 1792216230813,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184496,
+    "cpuTime": "0:02.41"
+  },
+  {
+    "at": 1792216231817,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184496,
+    "cpuTime": "0:02.43"
+  },
+  {
+    "at": 1792216232821,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184496,
+    "cpuTime": "0:02.45"
+  },
+  {
+    "at": 1792216233824,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184528,
+    "cpuTime": "0:02.47"
+  },
+  {
+    "at": 1792216234827,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184528,
+    "cpuTime": "0:02.49"
+  },
+  {
+    "at": 1792216235830,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184512,
+    "cpuTime": "0:02.50"
+  },
+  {
+    "at": 1792216236834,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184512,
+    "cpuTime": "0:02.52"
+  },
+  {
+    "at": 1792216237838,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184512,
+    "cpuTime": "0:02.54"
+  },
+  {
+    "at": 1792216238842,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184512,
+    "cpuTime": "0:02.56"
+  },
+  {
+    "at": 1792216239845,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184528,
+    "cpuTime": "0:02.60"
+  },
+  {
+    "at": 1792216240850,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184528,
+    "cpuTime": "0:02.62"
+  },
+  {
+    "at": 1792216241855,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184528,
+    "cpuTime": "0:02.64"
+  },
+  {
+    "at": 1792216242858,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184528,
+    "cpuTime": "0:02.66"
+  },
+  {
+    "at": 1792216243862,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184528,
+    "cpuTime": "0:02.67"
+  },
+  {
+    "at": 1792216244865,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184528,
+    "cpuTime": "0:02.69"
+  },
+  {
+    "at": 1792216245870,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184512,
+    "cpuTime": "0:02.71"
+  },
+  {
+    "at": 1792216246873,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184512,
+    "cpuTime": "0:02.73"
+  },
+  {
+    "at": 1792216247876,
+    "phase": "control-baseline",
+    "phaseAt": 1792216128672,
+    "phaseAfterAt": 1792216128672,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184512,
+    "cpuTime": "0:02.75"
+  },
+  {
+    "at": 1792216248879,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184512,
+    "cpuTime": "0:02.77"
+  },
+  {
+    "at": 1792216249883,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184528,
+    "cpuTime": "0:02.81"
+  },
+  {
+    "at": 1792216250886,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184528,
+    "cpuTime": "0:02.83"
+  },
+  {
+    "at": 1792216251889,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184528,
+    "cpuTime": "0:02.84"
+  },
+  {
+    "at": 1792216252891,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184528,
+    "cpuTime": "0:02.86"
+  },
+  {
+    "at": 1792216253893,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184528,
+    "cpuTime": "0:02.88"
+  },
+  {
+    "at": 1792216254897,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184528,
+    "cpuTime": "0:02.90"
+  },
+  {
+    "at": 1792216255899,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184512,
+    "cpuTime": "0:02.91"
+  },
+  {
+    "at": 1792216256902,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184512,
+    "cpuTime": "0:02.93"
+  },
+  {
+    "at": 1792216257905,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184512,
+    "cpuTime": "0:02.95"
+  },
+  {
+    "at": 1792216258908,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184512,
+    "cpuTime": "0:02.97"
+  },
+  {
+    "at": 1792216259911,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184528,
+    "cpuTime": "0:03.00"
+  },
+  {
+    "at": 1792216260915,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184528,
+    "cpuTime": "0:03.03"
+  },
+  {
+    "at": 1792216261918,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184528,
+    "cpuTime": "0:03.04"
+  },
+  {
+    "at": 1792216262921,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184528,
+    "cpuTime": "0:03.06"
+  },
+  {
+    "at": 1792216263924,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184544,
+    "cpuTime": "0:03.08"
+  },
+  {
+    "at": 1792216264927,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184544,
+    "cpuTime": "0:03.10"
+  },
+  {
+    "at": 1792216265931,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184528,
+    "cpuTime": "0:03.11"
+  },
+  {
+    "at": 1792216266934,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184528,
+    "cpuTime": "0:03.13"
+  },
+  {
+    "at": 1792216267938,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184528,
+    "cpuTime": "0:03.15"
+  },
+  {
+    "at": 1792216268942,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184528,
+    "cpuTime": "0:03.17"
+  },
+  {
+    "at": 1792216269945,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184544,
+    "cpuTime": "0:03.20"
+  },
+  {
+    "at": 1792216270948,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184544,
+    "cpuTime": "0:03.23"
+  },
+  {
+    "at": 1792216271953,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184544,
+    "cpuTime": "0:03.24"
+  },
+  {
+    "at": 1792216272956,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184544,
+    "cpuTime": "0:03.26"
+  },
+  {
+    "at": 1792216273959,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184544,
+    "cpuTime": "0:03.28"
+  },
+  {
+    "at": 1792216274962,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184544,
+    "cpuTime": "0:03.30"
+  },
+  {
+    "at": 1792216275966,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184528,
+    "cpuTime": "0:03.31"
+  },
+  {
+    "at": 1792216276971,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184528,
+    "cpuTime": "0:03.33"
+  },
+  {
+    "at": 1792216277974,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184528,
+    "cpuTime": "0:03.35"
+  },
+  {
+    "at": 1792216278977,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184528,
+    "cpuTime": "0:03.37"
+  },
+  {
+    "at": 1792216279981,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184560,
+    "cpuTime": "0:03.41"
+  },
+  {
+    "at": 1792216280985,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184560,
+    "cpuTime": "0:03.43"
+  },
+  {
+    "at": 1792216281989,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184560,
+    "cpuTime": "0:03.45"
+  },
+  {
+    "at": 1792216282992,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184560,
+    "cpuTime": "0:03.47"
+  },
+  {
+    "at": 1792216283996,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184560,
+    "cpuTime": "0:03.49"
+  },
+  {
+    "at": 1792216284999,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184560,
+    "cpuTime": "0:03.51"
+  },
+  {
+    "at": 1792216286002,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184544,
+    "cpuTime": "0:03.53"
+  },
+  {
+    "at": 1792216287005,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184544,
+    "cpuTime": "0:03.54"
+  },
+  {
+    "at": 1792216288009,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184544,
+    "cpuTime": "0:03.56"
+  },
+  {
+    "at": 1792216289012,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184544,
+    "cpuTime": "0:03.58"
+  },
+  {
+    "at": 1792216290016,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184560,
+    "cpuTime": "0:03.62"
+  },
+  {
+    "at": 1792216291019,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184560,
+    "cpuTime": "0:03.64"
+  },
+  {
+    "at": 1792216292022,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184560,
+    "cpuTime": "0:03.66"
+  },
+  {
+    "at": 1792216293026,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184560,
+    "cpuTime": "0:03.67"
+  },
+  {
+    "at": 1792216294030,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184560,
+    "cpuTime": "0:03.69"
+  },
+  {
+    "at": 1792216295033,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184544,
+    "cpuTime": "0:03.71"
+  },
+  {
+    "at": 1792216296037,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184544,
+    "cpuTime": "0:03.73"
+  },
+  {
+    "at": 1792216297041,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184544,
+    "cpuTime": "0:03.75"
+  },
+  {
+    "at": 1792216298045,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184544,
+    "cpuTime": "0:03.77"
+  },
+  {
+    "at": 1792216299048,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184560,
+    "cpuTime": "0:03.79"
+  },
+  {
+    "at": 1792216300051,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184560,
+    "cpuTime": "0:03.83"
+  },
+  {
+    "at": 1792216301055,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184560,
+    "cpuTime": "0:03.85"
+  },
+  {
+    "at": 1792216302058,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184560,
+    "cpuTime": "0:03.87"
+  },
+  {
+    "at": 1792216303062,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184560,
+    "cpuTime": "0:03.88"
+  },
+  {
+    "at": 1792216304065,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184560,
+    "cpuTime": "0:03.90"
+  },
+  {
+    "at": 1792216305069,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184560,
+    "cpuTime": "0:03.92"
+  },
+  {
+    "at": 1792216306073,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184544,
+    "cpuTime": "0:03.94"
+  },
+  {
+    "at": 1792216307076,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184544,
+    "cpuTime": "0:03.95"
+  },
+  {
+    "at": 1792216308079,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184544,
+    "cpuTime": "0:03.97"
+  },
+  {
+    "at": 1792216309083,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184576,
+    "cpuTime": "0:03.99"
+  },
+  {
+    "at": 1792216310087,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184592,
+    "cpuTime": "0:04.03"
+  },
+  {
+    "at": 1792216311091,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184592,
+    "cpuTime": "0:04.05"
+  },
+  {
+    "at": 1792216312094,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184592,
+    "cpuTime": "0:04.07"
+  },
+  {
+    "at": 1792216313098,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184592,
+    "cpuTime": "0:04.08"
+  },
+  {
+    "at": 1792216314100,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184592,
+    "cpuTime": "0:04.10"
+  },
+  {
+    "at": 1792216315104,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184576,
+    "cpuTime": "0:04.12"
+  },
+  {
+    "at": 1792216316108,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184576,
+    "cpuTime": "0:04.14"
+  },
+  {
+    "at": 1792216317111,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184576,
+    "cpuTime": "0:04.15"
+  },
+  {
+    "at": 1792216318114,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184576,
+    "cpuTime": "0:04.17"
+  },
+  {
+    "at": 1792216319118,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184592,
+    "cpuTime": "0:04.19"
+  },
+  {
+    "at": 1792216320121,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184592,
+    "cpuTime": "0:04.23"
+  },
+  {
+    "at": 1792216321124,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184592,
+    "cpuTime": "0:04.25"
+  },
+  {
+    "at": 1792216322128,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184592,
+    "cpuTime": "0:04.26"
+  },
+  {
+    "at": 1792216323131,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184592,
+    "cpuTime": "0:04.28"
+  },
+  {
+    "at": 1792216324134,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184592,
+    "cpuTime": "0:04.30"
+  },
+  {
+    "at": 1792216325138,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184592,
+    "cpuTime": "0:04.32"
+  },
+  {
+    "at": 1792216326142,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184576,
+    "cpuTime": "0:04.34"
+  },
+  {
+    "at": 1792216327144,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184576,
+    "cpuTime": "0:04.35"
+  },
+  {
+    "at": 1792216328148,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184576,
+    "cpuTime": "0:04.37"
+  },
+  {
+    "at": 1792216329151,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184592,
+    "cpuTime": "0:04.39"
+  },
+  {
+    "at": 1792216330154,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184592,
+    "cpuTime": "0:04.43"
+  },
+  {
+    "at": 1792216331158,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184592,
+    "cpuTime": "0:04.45"
+  },
+  {
+    "at": 1792216332162,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184592,
+    "cpuTime": "0:04.46"
+  },
+  {
+    "at": 1792216333165,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184592,
+    "cpuTime": "0:04.48"
+  },
+  {
+    "at": 1792216334169,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184592,
+    "cpuTime": "0:04.50"
+  },
+  {
+    "at": 1792216335173,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184592,
+    "cpuTime": "0:04.52"
+  },
+  {
+    "at": 1792216336176,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184576,
+    "cpuTime": "0:04.53"
+  },
+  {
+    "at": 1792216337179,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184576,
+    "cpuTime": "0:04.55"
+  },
+  {
+    "at": 1792216338182,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184576,
+    "cpuTime": "0:04.57"
+  },
+  {
+    "at": 1792216339185,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184624,
+    "cpuTime": "0:04.59"
+  },
+  {
+    "at": 1792216340189,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184624,
+    "cpuTime": "0:04.63"
+  },
+  {
+    "at": 1792216341193,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184624,
+    "cpuTime": "0:04.65"
+  },
+  {
+    "at": 1792216342196,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184624,
+    "cpuTime": "0:04.66"
+  },
+  {
+    "at": 1792216343198,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184624,
+    "cpuTime": "0:04.68"
+  },
+  {
+    "at": 1792216344202,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184624,
+    "cpuTime": "0:04.70"
+  },
+  {
+    "at": 1792216345205,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184608,
+    "cpuTime": "0:04.72"
+  },
+  {
+    "at": 1792216346207,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184608,
+    "cpuTime": "0:04.74"
+  },
+  {
+    "at": 1792216347210,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184608,
+    "cpuTime": "0:04.75"
+  },
+  {
+    "at": 1792216348213,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184608,
+    "cpuTime": "0:04.77"
+  },
+  {
+    "at": 1792216349217,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184624,
+    "cpuTime": "0:04.80"
+  },
+  {
+    "at": 1792216350220,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184624,
+    "cpuTime": "0:04.83"
+  },
+  {
+    "at": 1792216351224,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184624,
+    "cpuTime": "0:04.85"
+  },
+  {
+    "at": 1792216352227,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184624,
+    "cpuTime": "0:04.86"
+  },
+  {
+    "at": 1792216353230,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184624,
+    "cpuTime": "0:04.88"
+  },
+  {
+    "at": 1792216354234,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184656,
+    "cpuTime": "0:04.90"
+  },
+  {
+    "at": 1792216355238,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184656,
+    "cpuTime": "0:04.92"
+  },
+  {
+    "at": 1792216356241,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184640,
+    "cpuTime": "0:04.94"
+  },
+  {
+    "at": 1792216357244,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184640,
+    "cpuTime": "0:04.95"
+  },
+  {
+    "at": 1792216358246,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184640,
+    "cpuTime": "0:04.97"
+  },
+  {
+    "at": 1792216359250,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184656,
+    "cpuTime": "0:05.00"
+  },
+  {
+    "at": 1792216360253,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184656,
+    "cpuTime": "0:05.03"
+  },
+  {
+    "at": 1792216361257,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184656,
+    "cpuTime": "0:05.05"
+  },
+  {
+    "at": 1792216362259,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184656,
+    "cpuTime": "0:05.06"
+  },
+  {
+    "at": 1792216363263,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184656,
+    "cpuTime": "0:05.08"
+  },
+  {
+    "at": 1792216364266,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184656,
+    "cpuTime": "0:05.10"
+  },
+  {
+    "at": 1792216365271,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184656,
+    "cpuTime": "0:05.12"
+  },
+  {
+    "at": 1792216366274,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184640,
+    "cpuTime": "0:05.13"
+  },
+  {
+    "at": 1792216367277,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184640,
+    "cpuTime": "0:05.15"
+  },
+  {
+    "at": 1792216368280,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184640,
+    "cpuTime": "0:05.17"
+  },
+  {
+    "at": 1792216369284,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184672,
+    "cpuTime": "0:05.19"
+  },
+  {
+    "at": 1792216370288,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184672,
+    "cpuTime": "0:05.23"
+  },
+  {
+    "at": 1792216371291,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184672,
+    "cpuTime": "0:05.24"
+  },
+  {
+    "at": 1792216372295,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184672,
+    "cpuTime": "0:05.26"
+  },
+  {
+    "at": 1792216373297,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184672,
+    "cpuTime": "0:05.28"
+  },
+  {
+    "at": 1792216374300,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184672,
+    "cpuTime": "0:05.30"
+  },
+  {
+    "at": 1792216375303,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184656,
+    "cpuTime": "0:05.31"
+  },
+  {
+    "at": 1792216376306,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184656,
+    "cpuTime": "0:05.33"
+  },
+  {
+    "at": 1792216377310,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184656,
+    "cpuTime": "0:05.35"
+  },
+  {
+    "at": 1792216378313,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184656,
+    "cpuTime": "0:05.37"
+  },
+  {
+    "at": 1792216379316,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184672,
+    "cpuTime": "0:05.39"
+  },
+  {
+    "at": 1792216380319,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184672,
+    "cpuTime": "0:05.42"
+  },
+  {
+    "at": 1792216381323,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184672,
+    "cpuTime": "0:05.44"
+  },
+  {
+    "at": 1792216382327,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184672,
+    "cpuTime": "0:05.46"
+  },
+  {
+    "at": 1792216383330,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 184672,
+    "cpuTime": "0:05.48"
+  },
+  {
+    "at": 1792216384334,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 185504,
+    "cpuTime": "0:05.49"
+  },
+  {
+    "at": 1792216385338,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 185488,
+    "cpuTime": "0:05.51"
+  },
+  {
+    "at": 1792216386341,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 185488,
+    "cpuTime": "0:05.53"
+  },
+  {
+    "at": 1792216387344,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 185488,
+    "cpuTime": "0:05.55"
+  },
+  {
+    "at": 1792216388348,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 185488,
+    "cpuTime": "0:05.56"
+  },
+  {
+    "at": 1792216389351,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 185504,
+    "cpuTime": "0:05.59"
+  },
+  {
+    "at": 1792216390355,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 185504,
+    "cpuTime": "0:05.62"
+  },
+  {
+    "at": 1792216391359,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 185504,
+    "cpuTime": "0:05.64"
+  },
+  {
+    "at": 1792216392362,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 185504,
+    "cpuTime": "0:05.65"
+  },
+  {
+    "at": 1792216393365,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 185504,
+    "cpuTime": "0:05.67"
+  },
+  {
+    "at": 1792216394368,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 185504,
+    "cpuTime": "0:05.69"
+  },
+  {
+    "at": 1792216395372,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 185504,
+    "cpuTime": "0:05.71"
+  },
+  {
+    "at": 1792216396375,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 185504,
+    "cpuTime": "0:05.72"
+  },
+  {
+    "at": 1792216397378,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 185504,
+    "cpuTime": "0:05.74"
+  },
+  {
+    "at": 1792216398380,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 185488,
+    "cpuTime": "0:05.76"
+  },
+  {
+    "at": 1792216399383,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 185600,
+    "cpuTime": "0:05.79"
+  },
+  {
+    "at": 1792216400388,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 185600,
+    "cpuTime": "0:05.82"
+  },
+  {
+    "at": 1792216401391,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 185600,
+    "cpuTime": "0:05.83"
+  },
+  {
+    "at": 1792216402394,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 185600,
+    "cpuTime": "0:05.85"
+  },
+  {
+    "at": 1792216403397,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 185600,
+    "cpuTime": "0:05.87"
+  },
+  {
+    "at": 1792216404401,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 185600,
+    "cpuTime": "0:05.89"
+  },
+  {
+    "at": 1792216405405,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 185584,
+    "cpuTime": "0:05.90"
+  },
+  {
+    "at": 1792216406408,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 185584,
+    "cpuTime": "0:05.92"
+  },
+  {
+    "at": 1792216407412,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 185584,
+    "cpuTime": "0:05.94"
+  },
+  {
+    "at": 1792216408415,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 185584,
+    "cpuTime": "0:05.96"
+  },
+  {
+    "at": 1792216409418,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 185600,
+    "cpuTime": "0:05.98"
+  },
+  {
+    "at": 1792216410422,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 185600,
+    "cpuTime": "0:06.01"
+  },
+  {
+    "at": 1792216411425,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 185600,
+    "cpuTime": "0:06.03"
+  },
+  {
+    "at": 1792216412429,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 185600,
+    "cpuTime": "0:06.05"
+  },
+  {
+    "at": 1792216413431,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 185600,
+    "cpuTime": "0:06.07"
+  },
+  {
+    "at": 1792216414434,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 185648,
+    "cpuTime": "0:06.09"
+  },
+  {
+    "at": 1792216415437,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 185632,
+    "cpuTime": "0:06.10"
+  },
+  {
+    "at": 1792216416441,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 185632,
+    "cpuTime": "0:06.12"
+  },
+  {
+    "at": 1792216417444,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 185632,
+    "cpuTime": "0:06.14"
+  },
+  {
+    "at": 1792216418447,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 185632,
+    "cpuTime": "0:06.16"
+  },
+  {
+    "at": 1792216419451,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 185648,
+    "cpuTime": "0:06.18"
+  },
+  {
+    "at": 1792216420455,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 185648,
+    "cpuTime": "0:06.21"
+  },
+  {
+    "at": 1792216421457,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 185648,
+    "cpuTime": "0:06.23"
+  },
+  {
+    "at": 1792216422460,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 185648,
+    "cpuTime": "0:06.25"
+  },
+  {
+    "at": 1792216423464,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 185664,
+    "cpuTime": "0:06.26"
+  },
+  {
+    "at": 1792216424468,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 185664,
+    "cpuTime": "0:06.28"
+  },
+  {
+    "at": 1792216425472,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 185648,
+    "cpuTime": "0:06.30"
+  },
+  {
+    "at": 1792216426476,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 185648,
+    "cpuTime": "0:06.32"
+  },
+  {
+    "at": 1792216427479,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 185648,
+    "cpuTime": "0:06.33"
+  },
+  {
+    "at": 1792216428483,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792216248677,
+    "phaseAfterAt": 1792216248677,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 185648,
+    "cpuTime": "0:06.35"
+  },
+  {
+    "at": 1792216429486,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 185760,
+    "cpuTime": "0:06.37"
+  },
+  {
+    "at": 1792216430489,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 185760,
+    "cpuTime": "0:06.38"
+  },
+  {
+    "at": 1792216431492,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 185760,
+    "cpuTime": "0:06.39"
+  },
+  {
+    "at": 1792216432495,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 185760,
+    "cpuTime": "0:06.41"
+  },
+  {
+    "at": 1792216433497,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 185760,
+    "cpuTime": "0:06.43"
+  },
+  {
+    "at": 1792216434500,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 185760,
+    "cpuTime": "0:06.44"
+  },
+  {
+    "at": 1792216435504,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 185744,
+    "cpuTime": "0:06.46"
+  },
+  {
+    "at": 1792216436507,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 185744,
+    "cpuTime": "0:06.48"
+  },
+  {
+    "at": 1792216437511,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 185744,
+    "cpuTime": "0:06.49"
+  },
+  {
+    "at": 1792216438514,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 185744,
+    "cpuTime": "0:06.51"
+  },
+  {
+    "at": 1792216439516,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 185760,
+    "cpuTime": "0:06.54"
+  },
+  {
+    "at": 1792216440520,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 185760,
+    "cpuTime": "0:06.57"
+  },
+  {
+    "at": 1792216441523,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 185760,
+    "cpuTime": "0:06.59"
+  },
+  {
+    "at": 1792216442527,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 185760,
+    "cpuTime": "0:06.60"
+  },
+  {
+    "at": 1792216443530,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 185760,
+    "cpuTime": "0:06.62"
+  },
+  {
+    "at": 1792216444533,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 185760,
+    "cpuTime": "0:06.64"
+  },
+  {
+    "at": 1792216445537,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 192576,
+    "cpuTime": "0:06.67"
+  },
+  {
+    "at": 1792216446540,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 199504,
+    "cpuTime": "0:06.75"
+  },
+  {
+    "at": 1792216447543,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 199520,
+    "cpuTime": "0:06.77"
+  },
+  {
+    "at": 1792216448560,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 199552,
+    "cpuTime": "0:06.80"
+  },
+  {
+    "at": 1792216449565,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 201216,
+    "cpuTime": "0:06.88"
+  },
+  {
+    "at": 1792216450568,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 201248,
+    "cpuTime": "0:06.91"
+  },
+  {
+    "at": 1792216451572,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 201248,
+    "cpuTime": "0:06.93"
+  },
+  {
+    "at": 1792216452575,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 201264,
+    "cpuTime": "0:06.95"
+  },
+  {
+    "at": 1792216453578,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 201008,
+    "cpuTime": "0:06.97"
+  },
+  {
+    "at": 1792216454582,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 202944,
+    "cpuTime": "0:07.02"
+  },
+  {
+    "at": 1792216455585,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 202960,
+    "cpuTime": "0:07.06"
+  },
+  {
+    "at": 1792216456590,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 202976,
+    "cpuTime": "0:07.08"
+  },
+  {
+    "at": 1792216457593,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 202992,
+    "cpuTime": "0:07.10"
+  },
+  {
+    "at": 1792216458596,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 202992,
+    "cpuTime": "0:07.12"
+  },
+  {
+    "at": 1792216459599,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 203040,
+    "cpuTime": "0:07.16"
+  },
+  {
+    "at": 1792216460603,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 203040,
+    "cpuTime": "0:07.21"
+  },
+  {
+    "at": 1792216461606,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 203040,
+    "cpuTime": "0:07.23"
+  },
+  {
+    "at": 1792216462609,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 203040,
+    "cpuTime": "0:07.25"
+  },
+  {
+    "at": 1792216463612,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 203040,
+    "cpuTime": "0:07.27"
+  },
+  {
+    "at": 1792216464616,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 203040,
+    "cpuTime": "0:07.29"
+  },
+  {
+    "at": 1792216465619,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 203040,
+    "cpuTime": "0:07.31"
+  },
+  {
+    "at": 1792216466623,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 203040,
+    "cpuTime": "0:07.32"
+  },
+  {
+    "at": 1792216467626,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 202992,
+    "cpuTime": "0:07.33"
+  },
+  {
+    "at": 1792216468629,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 202992,
+    "cpuTime": "0:07.35"
+  },
+  {
+    "at": 1792216469633,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 202992,
+    "cpuTime": "0:07.39"
+  },
+  {
+    "at": 1792216470637,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 202992,
+    "cpuTime": "0:07.42"
+  },
+  {
+    "at": 1792216471640,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 202992,
+    "cpuTime": "0:07.44"
+  },
+  {
+    "at": 1792216472643,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 203024,
+    "cpuTime": "0:07.48"
+  },
+  {
+    "at": 1792216473646,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 203024,
+    "cpuTime": "0:07.50"
+  },
+  {
+    "at": 1792216474650,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 203024,
+    "cpuTime": "0:07.52"
+  },
+  {
+    "at": 1792216475654,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 203024,
+    "cpuTime": "0:07.54"
+  },
+  {
+    "at": 1792216476657,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 203024,
+    "cpuTime": "0:07.56"
+  },
+  {
+    "at": 1792216477660,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 203024,
+    "cpuTime": "0:07.59"
+  },
+  {
+    "at": 1792216478663,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 202992,
+    "cpuTime": "0:07.63"
+  },
+  {
+    "at": 1792216479666,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 202992,
+    "cpuTime": "0:07.67"
+  },
+  {
+    "at": 1792216480670,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 202992,
+    "cpuTime": "0:07.69"
+  },
+  {
+    "at": 1792216481673,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 203040,
+    "cpuTime": "0:07.74"
+  },
+  {
+    "at": 1792216482676,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 203040,
+    "cpuTime": "0:07.77"
+  },
+  {
+    "at": 1792216483679,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 203040,
+    "cpuTime": "0:07.79"
+  },
+  {
+    "at": 1792216484683,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 203072,
+    "cpuTime": "0:07.81"
+  },
+  {
+    "at": 1792216485687,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 203072,
+    "cpuTime": "0:07.85"
+  },
+  {
+    "at": 1792216486691,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 203072,
+    "cpuTime": "0:07.87"
+  },
+  {
+    "at": 1792216487694,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 203072,
+    "cpuTime": "0:07.89"
+  },
+  {
+    "at": 1792216488697,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 203072,
+    "cpuTime": "0:07.91"
+  },
+  {
+    "at": 1792216489700,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 203072,
+    "cpuTime": "0:07.94"
+  },
+  {
+    "at": 1792216490704,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 203008,
+    "cpuTime": "0:07.97"
+  },
+  {
+    "at": 1792216491708,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 211312,
+    "cpuTime": "0:07.99"
+  },
+  {
+    "at": 1792216492711,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 211344,
+    "cpuTime": "0:08.03"
+  },
+  {
+    "at": 1792216493715,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 211344,
+    "cpuTime": "0:08.05"
+  },
+  {
+    "at": 1792216494719,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 211344,
+    "cpuTime": "0:08.07"
+  },
+  {
+    "at": 1792216495722,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 211344,
+    "cpuTime": "0:08.09"
+  },
+  {
+    "at": 1792216496725,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 211344,
+    "cpuTime": "0:08.09"
+  },
+  {
+    "at": 1792216497728,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 211344,
+    "cpuTime": "0:08.10"
+  },
+  {
+    "at": 1792216498731,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 211280,
+    "cpuTime": "0:08.12"
+  },
+  {
+    "at": 1792216499735,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 211328,
+    "cpuTime": "0:08.17"
+  },
+  {
+    "at": 1792216500739,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 211360,
+    "cpuTime": "0:08.20"
+  },
+  {
+    "at": 1792216501741,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 211360,
+    "cpuTime": "0:08.22"
+  },
+  {
+    "at": 1792216502744,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 211360,
+    "cpuTime": "0:08.24"
+  },
+  {
+    "at": 1792216503747,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 211360,
+    "cpuTime": "0:08.26"
+  },
+  {
+    "at": 1792216504750,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 211360,
+    "cpuTime": "0:08.29"
+  },
+  {
+    "at": 1792216505755,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 211360,
+    "cpuTime": "0:08.31"
+  },
+  {
+    "at": 1792216506757,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 211360,
+    "cpuTime": "0:08.33"
+  },
+  {
+    "at": 1792216507761,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 211360,
+    "cpuTime": "0:08.35"
+  },
+  {
+    "at": 1792216508765,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 211360,
+    "cpuTime": "0:08.37"
+  },
+  {
+    "at": 1792216509768,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 211360,
+    "cpuTime": "0:08.40"
+  },
+  {
+    "at": 1792216510771,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 211328,
+    "cpuTime": "0:08.43"
+  },
+  {
+    "at": 1792216511775,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 211328,
+    "cpuTime": "0:08.47"
+  },
+  {
+    "at": 1792216512779,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 211328,
+    "cpuTime": "0:08.49"
+  },
+  {
+    "at": 1792216513781,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 211328,
+    "cpuTime": "0:08.51"
+  },
+  {
+    "at": 1792216514785,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 211328,
+    "cpuTime": "0:08.53"
+  },
+  {
+    "at": 1792216515797,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 214288,
+    "cpuTime": "0:08.55"
+  },
+  {
+    "at": 1792216516801,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 213312,
+    "cpuTime": "0:08.62"
+  },
+  {
+    "at": 1792216517805,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 213296,
+    "cpuTime": "0:08.64"
+  },
+  {
+    "at": 1792216518808,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 213312,
+    "cpuTime": "0:08.66"
+  },
+  {
+    "at": 1792216519811,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 213344,
+    "cpuTime": "0:08.70"
+  },
+  {
+    "at": 1792216520815,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 214000,
+    "cpuTime": "0:08.77"
+  },
+  {
+    "at": 1792216521819,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 214000,
+    "cpuTime": "0:08.79"
+  },
+  {
+    "at": 1792216522823,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 214000,
+    "cpuTime": "0:08.81"
+  },
+  {
+    "at": 1792216523825,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 214016,
+    "cpuTime": "0:08.84"
+  },
+  {
+    "at": 1792216524828,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 214032,
+    "cpuTime": "0:08.88"
+  },
+  {
+    "at": 1792216525831,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 214032,
+    "cpuTime": "0:08.91"
+  },
+  {
+    "at": 1792216526835,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 214032,
+    "cpuTime": "0:08.93"
+  },
+  {
+    "at": 1792216527839,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 214032,
+    "cpuTime": "0:08.95"
+  },
+  {
+    "at": 1792216528842,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 212864,
+    "cpuTime": "0:09.00"
+  },
+  {
+    "at": 1792216529845,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 212880,
+    "cpuTime": "0:09.05"
+  },
+  {
+    "at": 1792216530848,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 212880,
+    "cpuTime": "0:09.07"
+  },
+  {
+    "at": 1792216531852,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 212880,
+    "cpuTime": "0:09.09"
+  },
+  {
+    "at": 1792216532856,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 212880,
+    "cpuTime": "0:09.11"
+  },
+  {
+    "at": 1792216533859,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 212880,
+    "cpuTime": "0:09.13"
+  },
+  {
+    "at": 1792216534862,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 212832,
+    "cpuTime": "0:09.15"
+  },
+  {
+    "at": 1792216535866,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 212832,
+    "cpuTime": "0:09.17"
+  },
+  {
+    "at": 1792216536870,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 212832,
+    "cpuTime": "0:09.18"
+  },
+  {
+    "at": 1792216537873,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 212832,
+    "cpuTime": "0:09.20"
+  },
+  {
+    "at": 1792216538876,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 212832,
+    "cpuTime": "0:09.22"
+  },
+  {
+    "at": 1792216539881,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 212864,
+    "cpuTime": "0:09.23"
+  },
+  {
+    "at": 1792216540884,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 212832,
+    "cpuTime": "0:09.25"
+  },
+  {
+    "at": 1792216541888,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 212832,
+    "cpuTime": "0:09.26"
+  },
+  {
+    "at": 1792216542891,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 212832,
+    "cpuTime": "0:09.28"
+  },
+  {
+    "at": 1792216543894,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 212832,
+    "cpuTime": "0:09.30"
+  },
+  {
+    "at": 1792216544896,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 212832,
+    "cpuTime": "0:09.32"
+  },
+  {
+    "at": 1792216545899,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 212928,
+    "cpuTime": "0:09.35"
+  },
+  {
+    "at": 1792216546903,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 212928,
+    "cpuTime": "0:09.39"
+  },
+  {
+    "at": 1792216547907,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 212928,
+    "cpuTime": "0:09.41"
+  },
+  {
+    "at": 1792216548909,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 212944,
+    "cpuTime": "0:09.44"
+  },
+  {
+    "at": 1792216549913,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 212944,
+    "cpuTime": "0:09.47"
+  },
+  {
+    "at": 1792216550916,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 212944,
+    "cpuTime": "0:09.50"
+  },
+  {
+    "at": 1792216551920,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 212960,
+    "cpuTime": "0:09.52"
+  },
+  {
+    "at": 1792216552925,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 212832,
+    "cpuTime": "0:09.54"
+  },
+  {
+    "at": 1792216553928,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 212880,
+    "cpuTime": "0:09.58"
+  },
+  {
+    "at": 1792216554931,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 212880,
+    "cpuTime": "0:09.60"
+  },
+  {
+    "at": 1792216555934,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 212880,
+    "cpuTime": "0:09.62"
+  },
+  {
+    "at": 1792216556937,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 212880,
+    "cpuTime": "0:09.65"
+  },
+  {
+    "at": 1792216557940,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 212896,
+    "cpuTime": "0:09.69"
+  },
+  {
+    "at": 1792216558944,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 212896,
+    "cpuTime": "0:09.71"
+  },
+  {
+    "at": 1792216559947,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 212896,
+    "cpuTime": "0:09.74"
+  },
+  {
+    "at": 1792216560951,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 212896,
+    "cpuTime": "0:09.77"
+  },
+  {
+    "at": 1792216561956,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 212896,
+    "cpuTime": "0:09.81"
+  },
+  {
+    "at": 1792216562959,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 212896,
+    "cpuTime": "0:09.83"
+  },
+  {
+    "at": 1792216563961,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 212896,
+    "cpuTime": "0:09.85"
+  },
+  {
+    "at": 1792216564965,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 212896,
+    "cpuTime": "0:09.87"
+  },
+  {
+    "at": 1792216565969,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 212896,
+    "cpuTime": "0:09.88"
+  },
+  {
+    "at": 1792216566972,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 212896,
+    "cpuTime": "0:09.89"
+  },
+  {
+    "at": 1792216567976,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 212832,
+    "cpuTime": "0:09.91"
+  },
+  {
+    "at": 1792216568979,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 212832,
+    "cpuTime": "0:09.94"
+  },
+  {
+    "at": 1792216569982,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 212880,
+    "cpuTime": "0:09.98"
+  },
+  {
+    "at": 1792216570986,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 212880,
+    "cpuTime": "0:10.01"
+  },
+  {
+    "at": 1792216571990,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 212880,
+    "cpuTime": "0:10.03"
+  },
+  {
+    "at": 1792216572993,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 212880,
+    "cpuTime": "0:10.05"
+  },
+  {
+    "at": 1792216573997,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 212880,
+    "cpuTime": "0:10.07"
+  },
+  {
+    "at": 1792216575001,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 212816,
+    "cpuTime": "0:10.11"
+  },
+  {
+    "at": 1792216576005,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 212816,
+    "cpuTime": "0:10.13"
+  },
+  {
+    "at": 1792216577008,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 212816,
+    "cpuTime": "0:10.14"
+  },
+  {
+    "at": 1792216578011,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 212832,
+    "cpuTime": "0:10.17"
+  },
+  {
+    "at": 1792216579014,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 212816,
+    "cpuTime": "0:10.21"
+  },
+  {
+    "at": 1792216580018,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 212832,
+    "cpuTime": "0:10.24"
+  },
+  {
+    "at": 1792216581022,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 212832,
+    "cpuTime": "0:10.26"
+  },
+  {
+    "at": 1792216582025,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 212832,
+    "cpuTime": "0:10.28"
+  },
+  {
+    "at": 1792216583028,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 212832,
+    "cpuTime": "0:10.30"
+  },
+  {
+    "at": 1792216584032,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 215632,
+    "cpuTime": "0:10.34"
+  },
+  {
+    "at": 1792216585036,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 212992,
+    "cpuTime": "0:10.40"
+  },
+  {
+    "at": 1792216586040,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 212976,
+    "cpuTime": "0:10.42"
+  },
+  {
+    "at": 1792216587043,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 212976,
+    "cpuTime": "0:10.44"
+  },
+  {
+    "at": 1792216588047,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 212976,
+    "cpuTime": "0:10.45"
+  },
+  {
+    "at": 1792216589050,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 213616,
+    "cpuTime": "0:10.50"
+  },
+  {
+    "at": 1792216590054,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 213600,
+    "cpuTime": "0:10.56"
+  },
+  {
+    "at": 1792216591058,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 213600,
+    "cpuTime": "0:10.58"
+  },
+  {
+    "at": 1792216592061,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 213600,
+    "cpuTime": "0:10.59"
+  },
+  {
+    "at": 1792216593065,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 213600,
+    "cpuTime": "0:10.61"
+  },
+  {
+    "at": 1792216594068,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 213600,
+    "cpuTime": "0:10.63"
+  },
+  {
+    "at": 1792216595072,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 213552,
+    "cpuTime": "0:10.65"
+  },
+  {
+    "at": 1792216596075,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 213552,
+    "cpuTime": "0:10.67"
+  },
+  {
+    "at": 1792216597078,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 213552,
+    "cpuTime": "0:10.69"
+  },
+  {
+    "at": 1792216598081,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 213552,
+    "cpuTime": "0:10.71"
+  },
+  {
+    "at": 1792216599085,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 213696,
+    "cpuTime": "0:10.74"
+  },
+  {
+    "at": 1792216600089,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 213744,
+    "cpuTime": "0:10.79"
+  },
+  {
+    "at": 1792216601093,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 213744,
+    "cpuTime": "0:10.81"
+  },
+  {
+    "at": 1792216602097,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 213744,
+    "cpuTime": "0:10.83"
+  },
+  {
+    "at": 1792216603100,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 213744,
+    "cpuTime": "0:10.84"
+  },
+  {
+    "at": 1792216604103,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 213744,
+    "cpuTime": "0:10.86"
+  },
+  {
+    "at": 1792216605106,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 213680,
+    "cpuTime": "0:10.88"
+  },
+  {
+    "at": 1792216606110,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 213616,
+    "cpuTime": "0:10.90"
+  },
+  {
+    "at": 1792216607113,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 213616,
+    "cpuTime": "0:10.91"
+  },
+  {
+    "at": 1792216608115,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 213616,
+    "cpuTime": "0:10.93"
+  },
+  {
+    "at": 1792216609119,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 213744,
+    "cpuTime": "0:10.96"
+  },
+  {
+    "at": 1792216610123,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 213744,
+    "cpuTime": "0:10.99"
+  },
+  {
+    "at": 1792216611126,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792216428685,
+    "phaseAfterAt": 1792216428685,
+    "phaseStable": true,
+    "pid": 571,
+    "rssKiB": 213744,
+    "cpuTime": "0:11.01"
+  }
+]

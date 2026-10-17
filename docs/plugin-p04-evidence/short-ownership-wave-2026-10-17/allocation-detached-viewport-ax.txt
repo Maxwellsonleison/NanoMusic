@@ -1,0 +1,55 @@
+Window: "Web Inspector — localhost — background-control-native.html", App: NanoMusic P4 Matrix waver1792216101887.
+0 standard window Web Inspector — localhost — background-control-native.html, Secondary Actions: Raise
+	1 scroll area
+		2 HTML content inspector-resource:///Main.html
+			3 button Dock to left of window
+			4 button Dock to bottom of window
+			5 button Dock to right of window
+			6 button Start element selection (⇧⌘C)
+			7 button Device Settings
+			8 tab group (selectable)
+				9 tab (selectable) Elements
+				10 tab (selected) Console
+				11 tab (selectable) Sources
+				12 tab (selectable) Network
+				13 tab (selectable) Timelines
+				14 tab (selectable) Storage
+				15 tab (selectable) Graphics
+				16 tab (selectable) Layers
+				17 tab (selectable) Audit
+				18 tab (selectable) Search (⇧⌘F)
+				19 tab (selectable) Settings (⌘,)
+			20 container Console
+				21 search text field (settable)  
+				22 button (disabled) Find Previous (⇧⌘G)
+				23 button (disabled) Find Next (⌘G)
+				24 text All
+				25 text Evaluations
+				26 text Errors
+				27 text Warnings
+				28 text Logs
+				29 button Other filter options…
+				30 checkbox (settable, integer) Emulate User Gesture, Help: Run console commands as if inside a user gesture, Value: 0
+				31 button Run Console Snippet…
+				32 button Collect garbage
+				33 button Clear log (⌘K or ⌃L)
+				34 container
+					35 text Console opened at 13:54:05
+					36 image
+					37 text JSON.stringify({width:innerWidth,height:innerHeight,dpr:devicePixelRatio,hidden:document.hidden,canvases:[...document.querySelectorAll('.visual-layer canvas')].map(c=>({width:c.width,height:c.height,connected:c.isConnected})),measureEntries:performance.getEntriesByType('measure').length})
+					38 image
+					39 text "{\"width\":1280,\"height\":820,\"dpr\":2,\"hidden\":false,\"canvases\":[{\"width\":2560,\"height\":1640,\"connected\":true}],\"measureEntries\":0}" = $1
+			40 text entry area (settable) Console prompt, Value: [text entry area: Console prompt], Secondary Actions: Show Writing Tools
+			41 container
+	42 close button
+	43 full screen button Help: this button also has an action to zoom the window, Secondary Actions: zoom the window
+	44 minimize button
+	45 text Web Inspector — localhost — background-control-native.html
+46 menu bar
+	47 NanoMusic P4 Matrix waver1792216101887
+	48 File
+	49 Edit
+	50 Playback
+	51 Window
+
+The focused UI element is 40 text entry area (settable) Console prompt, Value: [text entry area: Console prompt], Secondary Actions: Show Writing Tools

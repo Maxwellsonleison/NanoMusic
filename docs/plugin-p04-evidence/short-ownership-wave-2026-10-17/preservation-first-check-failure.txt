@@ -1,0 +1,6 @@
+Traceback (most recent call last):
+  File "/tmp/nanomusic-short-wave-preserve.py", line 15, in <module>
+    p=base/folder/'inventory.json';raw=json.loads(p.read_text());historic.append(verify(base/folder,raw['files'])|{'inventorySha256':sha(p)})
+  File "/tmp/nanomusic-short-wave-preserve.py", line 11, in verify
+    p=root/row['path'];assert p.is_file(),p;assert p.stat().st_size==row['bytes'],p;assert sha(p)==row['sha256'],p;total+=row['bytes']
+AssertionError: /Users/cevil/develop/NanoMusic/docs/plugin-p04-evidence/legal-boundary-2026-10-17/compose.swift

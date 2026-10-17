@@ -1,0 +1,35 @@
+{
+  "files": [
+    {
+      "path": "ownership/process-births.json.gz",
+      "uncompressedBytes": 12909925,
+      "uncompressedSha256": "83cbd343c0f62c5fac3318f06c3f09cecf77cd7f2ca2e690700fa20f3b50bf43",
+      "gzipSha256": "2c4470c5cc1bc066b4feb4eb6e9b611bf4369bff2e540d7950e0b5970383c2fc"
+    },
+    {
+      "path": "allocation/run/snapshot-2.json.gz",
+      "uncompressedBytes": 2742003,
+      "uncompressedSha256": "fc15352d4a4cc4e1058fdd7c155bd1401c8db302acb93683b631e56889e1f3e2",
+      "gzipSha256": "12ced6584c75224e4ee656e60160b0ca6bd7e09c0dff60b5cc5e731dd4c67815"
+    },
+    {
+      "path": "allocation/run/snapshot-context-paths.json.gz",
+      "uncompressedBytes": 17723,
+      "uncompressedSha256": "4f35db3b37af50a2c50e96a095670bad520966b3146e95985c333593fdacccf0",
+      "gzipSha256": "f1025b196d35210aa8e46144b83c1049f5a96d9cc780a278eeb61b52d683f598"
+    },
+    {
+      "path": "allocation/run/snapshot-1.json.gz",
+      "uncompressedBytes": 2786790,
+      "uncompressedSha256": "3f58660e1835342dadc439623db00aca1376cc196b101a91aa734dbe4c0a531f",
+      "gzipSha256": "2bbcb36731a004b096ae2b9943e11e710ca2c9e70492b8ebbc2b81ca5c21c3bd"
+    },
+    {
+      "path": "allocation/process-births.json.gz",
+      "uncompressedBytes": 13930618,
+      "uncompressedSha256": "35127188a44069f067e0b680bd6444b4a011d1ba1dc04a71d4299dad39228815",
+      "gzipSha256": "036f19299d4d5d830b769e1ce795010c449809371d87fa4327ebe5261d2bee67"
+    }
+  ],
+  "roundTripVerified": true
+}

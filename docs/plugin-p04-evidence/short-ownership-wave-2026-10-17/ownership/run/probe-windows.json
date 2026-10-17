@@ -1,0 +1,47 @@
+[
+  {
+    "label": "heap-pulse",
+    "command": [
+      "/usr/bin/heap",
+      "--sortBySize",
+      "--noContent",
+      "--quiet",
+      "90359"
+    ],
+    "at": 1792215794387,
+    "endedAt": 1792215795221,
+    "exitCode": 0,
+    "phaseBefore": {
+      "name": "control-final-recovery",
+      "at": 1792215764308
+    },
+    "phaseAfter": {
+      "name": "control-final-recovery",
+      "at": 1792215764308
+    },
+    "scope": "Read-only diagnostic, may pause/touch target"
+  },
+  {
+    "label": "footprint-pulse",
+    "command": [
+      "/usr/bin/footprint",
+      "-p",
+      "90359",
+      "--noCategories",
+      "-j",
+      "/tmp/nanomusic-p4-short-ownership-wave-20261017/ownership-run/footprint-pulse.json"
+    ],
+    "at": 1792215884395,
+    "endedAt": 1792215884420,
+    "exitCode": 0,
+    "phaseBefore": {
+      "name": "control-final-recovery",
+      "at": 1792215764308
+    },
+    "phaseAfter": {
+      "name": "control-final-recovery",
+      "at": 1792215764308
+    },
+    "scope": "Read-only diagnostic, may pause/touch target"
+  }
+]

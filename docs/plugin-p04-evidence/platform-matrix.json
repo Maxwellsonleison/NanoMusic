@@ -371,6 +371,32 @@
         "status": "待验证",
         "scope": "No Windows memory/ownership test"
       }
+    },
+    {
+      "item": "short-process-birth-responsibility-control",
+      "architectureScope": "format2-coexistence",
+      "macos": {
+        "status": "短范围完成；旧额外PID归属仍待验证",
+        "scope": "Q1 300010ms/22points, quiet+heap150s+footprint240s no extra birth; Q2 post-natural Inspector7875 labelled separately from page661 with exact birth. inherited718/771 cannot identify app alone;100ms polling max272/269ms may miss short processes.",
+        "evidence": "short-ownership-wave-2026-10-17/README.md"
+      },
+      "windows": {
+        "status": "待验证",
+        "scope": "No Windows hardware run"
+      }
+    },
+    {
+      "item": "fixed-wave-allocation-residency-and-prototype-control",
+      "architectureScope": "format2-coexistence",
+      "macos": {
+        "status": "限定诊断完成；剩余分配与RSS归因待验证",
+        "scope": "Q2 300011ms/22points, fixed viewport/policy/media. malloc42.22→45.90MiB, allocator36.9→40.3/resident87→97.4;16KiB blocks654→896. Detached paired snapshots show allocation/resident separation, codeblock growth during diagnostics. New805 prototype231edges matches old2snapshots;6nativecontext0;4/1664 retained. No memory/performance pass.",
+        "evidence": "short-ownership-wave-2026-10-17/README.md"
+      },
+      "windows": {
+        "status": "待验证",
+        "scope": "No Windows memory/ownership test"
+      }
     }
   ],
   "historicalReplacementMatrix": {

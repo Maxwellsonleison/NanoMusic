@@ -1,0 +1,12 @@
+{
+  "status": "valid bounded diagnostic control",
+  "issues": [],
+  "arm": "wave",
+  "phases": 2,
+  "stableHostSamples": 299,
+  "thresholdsChanged": false,
+  "memoryAcceptance": "pending; diagnostics are not a new RSS/WebGL pass gate",
+  "releaseAcceptance": "pending",
+  "windows": "pending",
+  "p5Started": false
+}

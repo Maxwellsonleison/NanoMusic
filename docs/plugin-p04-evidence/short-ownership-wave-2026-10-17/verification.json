@@ -1,0 +1,19 @@
+{
+  "at": 1792217063952,
+  "policySha256": "d459e8d2777bb6198ca4513682f6b6009c1bf00b490bc45b2574e2e1bf99c832",
+  "bothControlsValid": true,
+  "measuredMs": [
+    300010,
+    300011
+  ],
+  "naturalCheckpointsEach": 22,
+  "exitChecksEmpty": true,
+  "compressedRoundTrips": true,
+  "currentCandidateSource": "98d2b297e2b0202f230bd9351340feda1bd51f9a",
+  "productDiffFrom0472182": [],
+  "windows": "pending",
+  "releaseAcceptance": "pending",
+  "p5Started": false,
+  "onlineStore": false,
+  "automaticUpdates": false
+}

@@ -1,0 +1,997 @@
+{
+  "localRoot": "/Users/cevil/develop/NanoMusic/.p4-short-wave-evidence.local/20261017-run1",
+  "originalRoot": "/tmp/nanomusic-p4-short-ownership-wave-20261017",
+  "scope": "Full App, frontend, uncompressed snapshots/run and observer. Ignored local cache, not Git or off-device backup. Historical native trace/XML caches retained separately.",
+  "files": [
+    {
+      "path": "allocation/NanoMusic P4 Matrix waver1792216101887.app/Contents/Info.plist",
+      "bytes": 1048,
+      "sha256": "bdc86a0a2b06c52495b6826de621cfe8606ee6dda0dd614d649ae1b3b12dba53"
+    },
+    {
+      "path": "allocation/NanoMusic P4 Matrix waver1792216101887.app/Contents/MacOS/nanomusic",
+      "bytes": 33914192,
+      "sha256": "b2443847b8ae247d0f6f2d3addf79b94abfa147e9d82cd3b446fa6152d9067bb"
+    },
+    {
+      "path": "allocation/NanoMusic P4 Matrix waver1792216101887.app/Contents/Resources/icon.icns",
+      "bytes": 81491,
+      "sha256": "29cbc2dc9247a6c2616d4baff65593c29c3cbb56f042032fe1bd751a2f7cc1ef"
+    },
+    {
+      "path": "allocation/NanoMusic P4 Matrix waver1792216101887.app/Contents/_CodeSignature/CodeResources",
+      "bytes": 2440,
+      "sha256": "5bad73410284d5d26c4f6d0028ab0707e6a489d8d75ab14ef53322043cb58c3b"
+    },
+    {
+      "path": "allocation/births/process-births.json",
+      "bytes": 13930618,
+      "sha256": "35127188a44069f067e0b680bd6444b4a011d1ba1dc04a71d4299dad39228815"
+    },
+    {
+      "path": "allocation/births/stop.json",
+      "bytes": 2,
+      "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+    },
+    {
+      "path": "allocation/frontend/assets/acceptanceCapture-CspLExdl.js",
+      "bytes": 35369,
+      "sha256": "340bb8ce93241d47a8d3b579e4c274a1908f20c207ef595bda7fb45e95ab5fc6"
+    },
+    {
+      "path": "allocation/frontend/assets/b3cSentinel-C4LqN81c.js",
+      "bytes": 6932,
+      "sha256": "c438716ec96e9fd43ddb1f0db24b34222567e9c5a388268868e16efe568eccf3"
+    },
+    {
+      "path": "allocation/frontend/assets/background-control-native-D6XSqxBX.js",
+      "bytes": 11104,
+      "sha256": "efab1f1ed0b1f1be1f250f965f5093e6e8680c000137c6db6849fcf15441881e"
+    },
+    {
+      "path": "allocation/frontend/assets/dist-js-B4-BfU5t.js",
+      "bytes": 1335,
+      "sha256": "2bebd41dd32ca9c158f545895481bac0ba40e09bcd64730caac9739823595518"
+    },
+    {
+      "path": "allocation/frontend/assets/earth-BtsEOHb7.mp4",
+      "bytes": 57282,
+      "sha256": "bf7270f4fd9aaba8a7cf39e5a4b6caa34d823f24d67ed94697beab6e492fff73"
+    },
+    {
+      "path": "allocation/frontend/assets/earth-land-points-CLAE9KtE.bin",
+      "bytes": 241956,
+      "sha256": "b08e2a617c7e1e342306317980d8376cd4a3e5c2103da6f640defbbd9de83fcc"
+    },
+    {
+      "path": "allocation/frontend/assets/macVisualPolicy-DhOvlSd7.js",
+      "bytes": 1620,
+      "sha256": "88c8f22fe65a0219f7ac4424a2bcd91406501fa580c7f5795c0bcb3757cf0ebc"
+    },
+    {
+      "path": "allocation/frontend/assets/main-C48EbX7L.js",
+      "bytes": 569187,
+      "sha256": "abcf3dfe25ea168286a8c783ed0f23354971170e6145c5f3526ecb3731a9ae8c"
+    },
+    {
+      "path": "allocation/frontend/assets/main-pqzqrd9z.css",
+      "bytes": 128565,
+      "sha256": "46b41e0ea7753d2765a3df2574823fbe39cdaf860bcd55b505428af196d68e29"
+    },
+    {
+      "path": "allocation/frontend/assets/nativeObservedCore-w7wSwtJP.js",
+      "bytes": 3246,
+      "sha256": "3cd89cff021ba13fbc79f7fa05a23c851504737d041b133cc8d6b9397b847244"
+    },
+    {
+      "path": "allocation/frontend/assets/ocean--deaS5uM.jpg",
+      "bytes": 6230,
+      "sha256": "b6e16f7aa3ad75ded5048412ce979d80a087e60932f4bc06ed6b966973fa9c44"
+    },
+    {
+      "path": "allocation/frontend/assets/ocean-Cm7BOSAN.mp4",
+      "bytes": 69923,
+      "sha256": "35fea362d9a9808c770d0938f57e79730e05882e3bcdd154178d4c867072d92c"
+    },
+    {
+      "path": "allocation/frontend/assets/particles-CW13PCL5.mp4",
+      "bytes": 102340,
+      "sha256": "00ea5ac9a90f792ea36e6cfaca54ff5e907a278c008d09e862f85c0cfe7fd051"
+    },
+    {
+      "path": "allocation/frontend/assets/particles-XUdKccN9.jpg",
+      "bytes": 9303,
+      "sha256": "743d86b2e4b5453bc99bc9638db0c7fb598515fe32a0ef4cef2bd0cd3e01499a"
+    },
+    {
+      "path": "allocation/frontend/assets/rain-C5ImIInc.jpg",
+      "bytes": 15356,
+      "sha256": "3c835aba4730db4096bddd19e565d126b12632a1257c752f9a35065846a146e3"
+    },
+    {
+      "path": "allocation/frontend/assets/rain-CeQ5bmqB.mp4",
+      "bytes": 67078,
+      "sha256": "b333f560105c3bdf68165a468a8d621ddd9680955fd318cdeab8a03b8f318483"
+    },
+    {
+      "path": "allocation/frontend/assets/rainwindow-BOhXqfws.mp4",
+      "bytes": 4541068,
+      "sha256": "1973498059af976702fd4875bcd3a91bd7ec4b3f3b9160d8da68d830c98e2a2f"
+    },
+    {
+      "path": "allocation/frontend/assets/react-CR1YV2jg.js",
+      "bytes": 7551,
+      "sha256": "7b6a86d9d82254f974962a7fdd44577b498ff715f5eac1bbbc4e2872bb022816"
+    },
+    {
+      "path": "allocation/frontend/assets/rolldown-runtime-QTnfLwEv.js",
+      "bytes": 694,
+      "sha256": "5db5ba82eef00d1dee7e86e663098c9427d01183a88d357437daff295aec3e75"
+    },
+    {
+      "path": "allocation/frontend/assets/sceneDiagnosticHooks-vIYiwTci.js",
+      "bytes": 455180,
+      "sha256": "6c03d4bcdf12c97df452a7db5e3c3b05c8c9309a3b0db8a9cef061bd6f339756"
+    },
+    {
+      "path": "allocation/frontend/assets/sceneGraphBackend-CUG34I35.js",
+      "bytes": 572542,
+      "sha256": "24f792018c15d72b076f2f81a67d3f3a79a760562fa7f44bf516caafa4be3005"
+    },
+    {
+      "path": "allocation/frontend/assets/sceneNativeMaterialWitness-Bmeiic3M.js",
+      "bytes": 2429,
+      "sha256": "5949d47898bc49b121028750fc54a5f19290962f8197deaa891e494151d164a2"
+    },
+    {
+      "path": "allocation/frontend/assets/sceneRenderExecutor-DbPV6dXJ.js",
+      "bytes": 347269,
+      "sha256": "bbdc509f3be4ff48aee0aa202a1a9e6e491ac8541eccbe38591714620614e5d6"
+    },
+    {
+      "path": "allocation/frontend/assets/sceneRenderGraph-C9GlBjAP.js",
+      "bytes": 39275,
+      "sha256": "af8c5222c3c38bad8edf5a5a161994136bc23898cd068c0b39e32bd3ac5c62c1"
+    },
+    {
+      "path": "allocation/frontend/assets/sceneRuntime-DRgk4feL.js",
+      "bytes": 330960,
+      "sha256": "7fb653266054bac1ff448f1b5155084e4e1e9d3cedb4c15b4659a88fcf686530"
+    },
+    {
+      "path": "allocation/frontend/assets/sentinelGraphCheck-MnuUU3o8.js",
+      "bytes": 6053,
+      "sha256": "11ca81790c629691e9387e70538855cb8036d6cd138f9854a3b7de22c19556ff"
+    },
+    {
+      "path": "allocation/frontend/assets/spatial-CmBZiLqX.mp4",
+      "bytes": 73409,
+      "sha256": "da4e8ce7828f6ece8cad513a7377baccd63240ae1c3eaec023c76f5a795d8e13"
+    },
+    {
+      "path": "allocation/frontend/assets/spatial-qkRP6rxe.jpg",
+      "bytes": 7990,
+      "sha256": "d63dbaeea587844420deeace40b7b03de45124a1bd32dfddbbb2cd89a3b4cbf4"
+    },
+    {
+      "path": "allocation/frontend/assets/spectrum-Zj9Apw7p.mp4",
+      "bytes": 37102,
+      "sha256": "c37df6108a1c9bff964c421c9f122715c0283bfec9b208aa0f9a2ca2ff0ce8e1"
+    },
+    {
+      "path": "allocation/frontend/assets/tunnel-BtxgJyve.mp4",
+      "bytes": 139594,
+      "sha256": "2e8ef8e26e2cd95d53fdcab31e5e887167bed42e2e84c13904c817197ba699c6"
+    },
+    {
+      "path": "allocation/frontend/assets/tunnel-Dpa6-ekf.jpg",
+      "bytes": 10756,
+      "sha256": "25844f409bafbf6eb9f4331205a9e460ce93ba5593f6babaa6758dc5c5895110"
+    },
+    {
+      "path": "allocation/frontend/assets/wave-DoaEBHQP.mp4",
+      "bytes": 71887,
+      "sha256": "b45171070573d0e9c28a9c91f34c67b979ddd653b61e162c1c9c7b28e026af33"
+    },
+    {
+      "path": "allocation/frontend/assets/wave-_lohkpxD.jpg",
+      "bytes": 4412,
+      "sha256": "e5d2216379b769a57b542c047cd5e00d74f55bef2956c70ac9b19b61095f2972"
+    },
+    {
+      "path": "allocation/frontend/scripts/extensions/background-control-native.html",
+      "bytes": 623,
+      "sha256": "8cee451c136f0272870f513c14a4aaf1f072727b3c8bfb557efea85596595fc6"
+    },
+    {
+      "path": "allocation/run/allocation-after-natural/heap-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "allocation/run/allocation-after-natural/heap.txt",
+      "bytes": 205423,
+      "sha256": "ba8a93b9d6c1fb721bacc48a4a8b601fd2348afd70481376306a90d6071585b2"
+    },
+    {
+      "path": "allocation/run/allocation-after-natural/native-leaks-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "allocation/run/allocation-after-natural/native-leaks.txt",
+      "bytes": 330,
+      "sha256": "8c202de15a0322aa9d19d168edf7d50e0c1e151d2af4ba22b736ea2f2fde9a1e"
+    },
+    {
+      "path": "allocation/run/allocation-after-natural/plan-before-observation.json",
+      "bytes": 476,
+      "sha256": "36ea6c40adcd2d290b6d9d444d8e8992d299449ef0141e395a4b01c81723caeb"
+    },
+    {
+      "path": "allocation/run/allocation-after-natural/result.json",
+      "bytes": 1898,
+      "sha256": "93bab964194ce5168314497e11b4ab56aa40f98789fb2ca275a818087770a44d"
+    },
+    {
+      "path": "allocation/run/allocation-after-natural/vmmap-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "allocation/run/allocation-after-natural/vmmap.txt",
+      "bytes": 7700,
+      "sha256": "d8123d2b25fcb4905338022bc733b551c47cff88db9b57cd227d5f526b4ddbb4"
+    },
+    {
+      "path": "allocation/run/allocation-after-natural-console.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "allocation/run/allocation-after-snapshot1/heap-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "allocation/run/allocation-after-snapshot1/heap.txt",
+      "bytes": 208978,
+      "sha256": "bcfa7d6acbdcab711b68bdc1dc9350d4b6abb4bcba65f483946893359a68aecc"
+    },
+    {
+      "path": "allocation/run/allocation-after-snapshot1/native-leaks-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "allocation/run/allocation-after-snapshot1/native-leaks.txt",
+      "bytes": 330,
+      "sha256": "604a9b1338f481f2f4a4f138b53d99a9291971588b4c1469c190644d359aa08a"
+    },
+    {
+      "path": "allocation/run/allocation-after-snapshot1/plan-before-observation.json",
+      "bytes": 476,
+      "sha256": "36ea6c40adcd2d290b6d9d444d8e8992d299449ef0141e395a4b01c81723caeb"
+    },
+    {
+      "path": "allocation/run/allocation-after-snapshot1/result.json",
+      "bytes": 2006,
+      "sha256": "4ff146ac74e64aa8f0a0a483fb144e7380191182121e8f55ea6fe5f381657c98"
+    },
+    {
+      "path": "allocation/run/allocation-after-snapshot1/vmmap-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "allocation/run/allocation-after-snapshot1/vmmap.txt",
+      "bytes": 7700,
+      "sha256": "acb79e79407e64750a609e8631c7fb4b61738d386dd47e960301b91d9b4db20b"
+    },
+    {
+      "path": "allocation/run/allocation-after-snapshot1-identity.json",
+      "bytes": 2957,
+      "sha256": "573301abf90c0044185acdcb88e97a3232e5a5a8a7d71ff2657a6ae96722fb00"
+    },
+    {
+      "path": "allocation/run/allocation-after-snapshot2/heap-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "allocation/run/allocation-after-snapshot2/heap.txt",
+      "bytes": 210318,
+      "sha256": "89aef3b40b3190e84e52b8973919b3622a1f6a0b504f34384858ea047b966af1"
+    },
+    {
+      "path": "allocation/run/allocation-after-snapshot2/native-leaks-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "allocation/run/allocation-after-snapshot2/native-leaks.txt",
+      "bytes": 330,
+      "sha256": "00a00712c90bc82231cc8dd0977a62f3e8d5a669392ebea124cf3fe32ce9d3f0"
+    },
+    {
+      "path": "allocation/run/allocation-after-snapshot2/plan-before-observation.json",
+      "bytes": 476,
+      "sha256": "36ea6c40adcd2d290b6d9d444d8e8992d299449ef0141e395a4b01c81723caeb"
+    },
+    {
+      "path": "allocation/run/allocation-after-snapshot2/result.json",
+      "bytes": 2006,
+      "sha256": "4d6df46e6bb2d8e2e7ac9df2d327e06671e7a5b82410ccdddf10c6d45194af79"
+    },
+    {
+      "path": "allocation/run/allocation-after-snapshot2/vmmap-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "allocation/run/allocation-after-snapshot2/vmmap.txt",
+      "bytes": 7549,
+      "sha256": "425e60cf69178bcb667360d1c7e672549fe0a909a09b602eff7ae3046f15eca5"
+    },
+    {
+      "path": "allocation/run/allocation-after-snapshot2-identity.json",
+      "bytes": 2957,
+      "sha256": "7995782c753f0f3252f687cb79a92d4411ba462d89d02add00af4ea0a2ace7a0"
+    },
+    {
+      "path": "allocation/run/allocation-anchor/heap-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "allocation/run/allocation-anchor/heap.txt",
+      "bytes": 204247,
+      "sha256": "3055b81be2fb2d5c1bd2c3aa6c22737cfbc8ee40aae3c9ddf33ee14b62375f18"
+    },
+    {
+      "path": "allocation/run/allocation-anchor/native-leaks-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "allocation/run/allocation-anchor/native-leaks.txt",
+      "bytes": 330,
+      "sha256": "3ac461d7b0c82c754f47bf90b4443ae2dee2b58638a6a25f1bd86f18b3456c62"
+    },
+    {
+      "path": "allocation/run/allocation-anchor/plan-before-observation.json",
+      "bytes": 476,
+      "sha256": "36ea6c40adcd2d290b6d9d444d8e8992d299449ef0141e395a4b01c81723caeb"
+    },
+    {
+      "path": "allocation/run/allocation-anchor/result.json",
+      "bytes": 1897,
+      "sha256": "c850c0859d7ed17e118e0d93c25098c69fc4533c70cbf582eb2e69915cb28698"
+    },
+    {
+      "path": "allocation/run/allocation-anchor/vmmap-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "allocation/run/allocation-anchor/vmmap.txt",
+      "bytes": 7549,
+      "sha256": "0f416b5316ec19c11d983da5d9e97a5de3672f9680b12bad887fe89441f4980b"
+    },
+    {
+      "path": "allocation/run/allocation-anchor-console.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "allocation/run/allocation-before-snapshot2/heap-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "allocation/run/allocation-before-snapshot2/heap.txt",
+      "bytes": 210455,
+      "sha256": "d0b1fa2335a6f193feb0b7708345914de8a2edbff5bb0e907552ec33661eca5e"
+    },
+    {
+      "path": "allocation/run/allocation-before-snapshot2/native-leaks-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "allocation/run/allocation-before-snapshot2/native-leaks.txt",
+      "bytes": 330,
+      "sha256": "6dddc329ebe6ad160ab0456ad8cf19ec8b4995cae53d5bf146ddf3a641d86a3a"
+    },
+    {
+      "path": "allocation/run/allocation-before-snapshot2/plan-before-observation.json",
+      "bytes": 476,
+      "sha256": "36ea6c40adcd2d290b6d9d444d8e8992d299449ef0141e395a4b01c81723caeb"
+    },
+    {
+      "path": "allocation/run/allocation-before-snapshot2/result.json",
+      "bytes": 2006,
+      "sha256": "6f210809486eecd318e1ab02ff7d0b5541eaf1da589ffa58d9dbca194c978863"
+    },
+    {
+      "path": "allocation/run/allocation-before-snapshot2/vmmap-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "allocation/run/allocation-before-snapshot2/vmmap.txt",
+      "bytes": 7700,
+      "sha256": "ac6634d8579bc4a82217027a10039cb271addb4139d29272181662dd5930f09f"
+    },
+    {
+      "path": "allocation/run/allocation-before-snapshot2-identity.json",
+      "bytes": 2958,
+      "sha256": "c3617633e7bf77a26db2d71e22fcccff5a3f486b1d771408edd5a146bdf27029"
+    },
+    {
+      "path": "allocation/run/allocation-detached-baseline/heap-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "allocation/run/allocation-detached-baseline/heap.txt",
+      "bytes": 206860,
+      "sha256": "cf25d487a623ee1bf3b7f54a30e023257e9da4969980372a80da72746d9851a2"
+    },
+    {
+      "path": "allocation/run/allocation-detached-baseline/native-leaks-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "allocation/run/allocation-detached-baseline/native-leaks.txt",
+      "bytes": 330,
+      "sha256": "d7867b978c9dc0214ce61a2929299277335e54323f6e19b4fe23020734b0e2d4"
+    },
+    {
+      "path": "allocation/run/allocation-detached-baseline/plan-before-observation.json",
+      "bytes": 476,
+      "sha256": "36ea6c40adcd2d290b6d9d444d8e8992d299449ef0141e395a4b01c81723caeb"
+    },
+    {
+      "path": "allocation/run/allocation-detached-baseline/result.json",
+      "bytes": 2006,
+      "sha256": "8acb4169b9f1c9780b75f01404ddd77a3b56851613967f092b9f2d5cf11439f0"
+    },
+    {
+      "path": "allocation/run/allocation-detached-baseline/vmmap-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "allocation/run/allocation-detached-baseline/vmmap.txt",
+      "bytes": 7549,
+      "sha256": "757ec680ed8e26b34c9befb57f9c0e0c0db7ef71ddc72eff4bba2da7e3f54b08"
+    },
+    {
+      "path": "allocation/run/allocation-detached-baseline-identity.json",
+      "bytes": 2959,
+      "sha256": "1bd92e97c6ae1c32bd9072e31f76d84587917bb3306fe20be6eed1329077c115"
+    },
+    {
+      "path": "allocation/run/background-control/phase.json",
+      "bytes": 47,
+      "sha256": "89f6721d714a1c1abc90c56087dc608a3637022b83c9daab72e845faeb0f30b3"
+    },
+    {
+      "path": "allocation/run/background-control/result.json",
+      "bytes": 41333,
+      "sha256": "e7ae77a5444d5ada18d5becc4eaacea708e34fe9e063168df3ae5c160c9cdf64"
+    },
+    {
+      "path": "allocation/run/background-control/state.json",
+      "bytes": 39454,
+      "sha256": "4b8c33a95ba8e4ba9c75f9bdc9f0623328a8edf0719673c90cebdaa543bdf234"
+    },
+    {
+      "path": "allocation/run/candidate-run-binding.json",
+      "bytes": 4722,
+      "sha256": "221acab30e146639ea7ec2d4329b61ebe3c8ee5c1a365046caf8087bd762de5a"
+    },
+    {
+      "path": "allocation/run/cleanup.json",
+      "bytes": 210,
+      "sha256": "bb74acb3dfcd5270e91fd83c37af88d68e8c1ca45e9fa78dae310e1309d19abd"
+    },
+    {
+      "path": "allocation/run/coalition-process-samples.json",
+      "bytes": 180820,
+      "sha256": "9bcfafe7176f2fc5564679fb42fa8d26f8ae3817595ffdf595f7fd1065a44e90"
+    },
+    {
+      "path": "allocation/run/codesign.txt",
+      "bytes": 277,
+      "sha256": "0ce97890b79403b0a323fde4c1a46bc5b793390db045aa9886fb62268ab565ea"
+    },
+    {
+      "path": "allocation/run/console-preflight.json",
+      "bytes": 36,
+      "sha256": "a83b7aefeb9926b92158f29ced8b79b0a39791574af392f96341aaafdad3be7c"
+    },
+    {
+      "path": "allocation/run/control-plan-before-run.json",
+      "bytes": 1128,
+      "sha256": "0c5be2e7f58135c075eebe3822736967b8d4439f54e6d82d218d8118d4850882"
+    },
+    {
+      "path": "allocation/run/evaluation.json",
+      "bytes": 317,
+      "sha256": "0a5b4367995a410d1a41441aa9e6ff802e11a09aba3e70ee91637ea2ef3cc634"
+    },
+    {
+      "path": "allocation/run/fixture-inventory.json",
+      "bytes": 3839,
+      "sha256": "d1af9bb6c07f2cc0c54a32c28fc41b3105b4300309692e89b133b1da86d0e340"
+    },
+    {
+      "path": "allocation/run/host-process-samples.json",
+      "bytes": 108755,
+      "sha256": "2e35cdf832fd61338f447344f8fe2ae1a847c56e9e0b42402e747c2e0e7f56ef"
+    },
+    {
+      "path": "allocation/run/host-stderr.txt",
+      "bytes": 136,
+      "sha256": "1091af4d051fc9358a69db7aeaff4d6dbf2f407b71e6f796faaddba38fe7c965"
+    },
+    {
+      "path": "allocation/run/monitor-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "allocation/run/native-build.txt",
+      "bytes": 3398,
+      "sha256": "7739205e3dffcc6f30621705b5e3ed65b5115581a41fb9ca9c0de2ffe0561517"
+    },
+    {
+      "path": "allocation/run/native-observations.json",
+      "bytes": 2,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "path": "allocation/run/page-identity.json",
+      "bytes": 3985,
+      "sha256": "c8c286b8fd2b5c7041988916daa56b7aba90a93e8f133cb6420ac503f22efa43"
+    },
+    {
+      "path": "allocation/run/passive-gc.json",
+      "bytes": 103,
+      "sha256": "3f4859edec3e11656211bc474d0440ea64d71b3582948e4c1c8d393cf4ad6b29"
+    },
+    {
+      "path": "allocation/run/policy-before-run.json",
+      "bytes": 1241,
+      "sha256": "d459e8d2777bb6198ca4513682f6b6009c1bf00b490bc45b2574e2e1bf99c832"
+    },
+    {
+      "path": "allocation/run/probe-windows.json",
+      "bytes": 1289,
+      "sha256": "829407cc2735fc0a558d91430fbf4d27c93b69cdfafb442aa755f59ee6cc8e98"
+    },
+    {
+      "path": "allocation/run/runtime-manifest.json",
+      "bytes": 843,
+      "sha256": "4244962826872ba104f90cb39f6bd162dd08c8b815c33246d87bfafbb6ad04b6"
+    },
+    {
+      "path": "allocation/run/snapshot-1.json",
+      "bytes": 2786790,
+      "sha256": "3f58660e1835342dadc439623db00aca1376cc196b101a91aa734dbe4c0a531f"
+    },
+    {
+      "path": "allocation/run/snapshot-2.json",
+      "bytes": 2742003,
+      "sha256": "fc15352d4a4cc4e1058fdd7c155bd1401c8db302acb93683b631e56889e1f3e2"
+    },
+    {
+      "path": "allocation/run/snapshot-context-paths.json",
+      "bytes": 17723,
+      "sha256": "4f35db3b37af50a2c50e96a095670bad520966b3146e95985c333593fdacccf0"
+    },
+    {
+      "path": "allocation/run/source/NativeBackgroundControl.ts.txt",
+      "bytes": 12610,
+      "sha256": "cd3a4ddeb4cee77d44ec17d0f250792892b4766243dc4ac8a97d0f83a4bfcd3c"
+    },
+    {
+      "path": "allocation/run/source/background-control-native.html.txt",
+      "bytes": 262,
+      "sha256": "a0b7e92369661a7227c623476f981280d684b8a3d5590777b1bfb901c4306b50"
+    },
+    {
+      "path": "allocation/run/source/native-background-control-evaluate.mjs.txt",
+      "bytes": 2586,
+      "sha256": "361c191945956323c4911f816fea76ad414a7541032f6d3d0c500b39ffc77606"
+    },
+    {
+      "path": "allocation/run/source/native-fixed-wave-short-plan.v2.json.txt",
+      "bytes": 1128,
+      "sha256": "0c5be2e7f58135c075eebe3822736967b8d4439f54e6d82d218d8118d4850882"
+    },
+    {
+      "path": "allocation/run/source/nativeControlWitness.ts.txt",
+      "bytes": 1021,
+      "sha256": "1330bbeaa74535e6620bcbc3ce5c250d7421a1dc2da39881f81fb9a9207abe62"
+    },
+    {
+      "path": "allocation/run/source/nativeObservedCore.ts.txt",
+      "bytes": 1178,
+      "sha256": "f5f848a1d3b9dd149ab9944b7c575393076d5dbbfd315a4bbd0b08347c799c18"
+    },
+    {
+      "path": "allocation/run/source/theme-native-background-control.mjs.txt",
+      "bytes": 14976,
+      "sha256": "a847d500d72b4dc5a28b0352d810e9b140af7a9053e89909864a67f1441bb4cb"
+    },
+    {
+      "path": "allocation/run/tauri.matrix.conf.json",
+      "bytes": 1396,
+      "sha256": "3b6f1b73f3d0197621068c76685214ed7a17732f522b490f19934d8e0614cbb8"
+    },
+    {
+      "path": "ownership/NanoMusic P4 Matrix waver1792215616898.app/Contents/Info.plist",
+      "bytes": 1048,
+      "sha256": "25fed47baf460c850b39d4a026938dfeb160de3e4b2c5eaac5ee9de5aa9b0c4c"
+    },
+    {
+      "path": "ownership/NanoMusic P4 Matrix waver1792215616898.app/Contents/MacOS/nanomusic",
+      "bytes": 33914192,
+      "sha256": "1904661ce09075a8e50a1dc4ad5f2c31f4171203be81498d2e068387e06cfa0a"
+    },
+    {
+      "path": "ownership/NanoMusic P4 Matrix waver1792215616898.app/Contents/Resources/icon.icns",
+      "bytes": 81491,
+      "sha256": "29cbc2dc9247a6c2616d4baff65593c29c3cbb56f042032fe1bd751a2f7cc1ef"
+    },
+    {
+      "path": "ownership/NanoMusic P4 Matrix waver1792215616898.app/Contents/_CodeSignature/CodeResources",
+      "bytes": 2440,
+      "sha256": "5bad73410284d5d26c4f6d0028ab0707e6a489d8d75ab14ef53322043cb58c3b"
+    },
+    {
+      "path": "ownership/births/process-births.json",
+      "bytes": 12909925,
+      "sha256": "83cbd343c0f62c5fac3318f06c3f09cecf77cd7f2ca2e690700fa20f3b50bf43"
+    },
+    {
+      "path": "ownership/births/stop.json",
+      "bytes": 2,
+      "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+    },
+    {
+      "path": "ownership/frontend/assets/acceptanceCapture-CspLExdl.js",
+      "bytes": 35369,
+      "sha256": "340bb8ce93241d47a8d3b579e4c274a1908f20c207ef595bda7fb45e95ab5fc6"
+    },
+    {
+      "path": "ownership/frontend/assets/b3cSentinel-C4LqN81c.js",
+      "bytes": 6932,
+      "sha256": "c438716ec96e9fd43ddb1f0db24b34222567e9c5a388268868e16efe568eccf3"
+    },
+    {
+      "path": "ownership/frontend/assets/background-control-native-DW8EQYSc.js",
+      "bytes": 10225,
+      "sha256": "d700b5f9069d0e605ca38b57da6313a88d1e46dbcdc9c13ae319850c91f1315b"
+    },
+    {
+      "path": "ownership/frontend/assets/dist-js-B4-BfU5t.js",
+      "bytes": 1335,
+      "sha256": "2bebd41dd32ca9c158f545895481bac0ba40e09bcd64730caac9739823595518"
+    },
+    {
+      "path": "ownership/frontend/assets/earth-BtsEOHb7.mp4",
+      "bytes": 57282,
+      "sha256": "bf7270f4fd9aaba8a7cf39e5a4b6caa34d823f24d67ed94697beab6e492fff73"
+    },
+    {
+      "path": "ownership/frontend/assets/earth-land-points-CLAE9KtE.bin",
+      "bytes": 241956,
+      "sha256": "b08e2a617c7e1e342306317980d8376cd4a3e5c2103da6f640defbbd9de83fcc"
+    },
+    {
+      "path": "ownership/frontend/assets/macVisualPolicy-DhOvlSd7.js",
+      "bytes": 1620,
+      "sha256": "88c8f22fe65a0219f7ac4424a2bcd91406501fa580c7f5795c0bcb3757cf0ebc"
+    },
+    {
+      "path": "ownership/frontend/assets/main-C48EbX7L.js",
+      "bytes": 569187,
+      "sha256": "abcf3dfe25ea168286a8c783ed0f23354971170e6145c5f3526ecb3731a9ae8c"
+    },
+    {
+      "path": "ownership/frontend/assets/main-pqzqrd9z.css",
+      "bytes": 128565,
+      "sha256": "46b41e0ea7753d2765a3df2574823fbe39cdaf860bcd55b505428af196d68e29"
+    },
+    {
+      "path": "ownership/frontend/assets/nativeObservedCore-w7wSwtJP.js",
+      "bytes": 3246,
+      "sha256": "3cd89cff021ba13fbc79f7fa05a23c851504737d041b133cc8d6b9397b847244"
+    },
+    {
+      "path": "ownership/frontend/assets/ocean--deaS5uM.jpg",
+      "bytes": 6230,
+      "sha256": "b6e16f7aa3ad75ded5048412ce979d80a087e60932f4bc06ed6b966973fa9c44"
+    },
+    {
+      "path": "ownership/frontend/assets/ocean-Cm7BOSAN.mp4",
+      "bytes": 69923,
+      "sha256": "35fea362d9a9808c770d0938f57e79730e05882e3bcdd154178d4c867072d92c"
+    },
+    {
+      "path": "ownership/frontend/assets/particles-CW13PCL5.mp4",
+      "bytes": 102340,
+      "sha256": "00ea5ac9a90f792ea36e6cfaca54ff5e907a278c008d09e862f85c0cfe7fd051"
+    },
+    {
+      "path": "ownership/frontend/assets/particles-XUdKccN9.jpg",
+      "bytes": 9303,
+      "sha256": "743d86b2e4b5453bc99bc9638db0c7fb598515fe32a0ef4cef2bd0cd3e01499a"
+    },
+    {
+      "path": "ownership/frontend/assets/rain-C5ImIInc.jpg",
+      "bytes": 15356,
+      "sha256": "3c835aba4730db4096bddd19e565d126b12632a1257c752f9a35065846a146e3"
+    },
+    {
+      "path": "ownership/frontend/assets/rain-CeQ5bmqB.mp4",
+      "bytes": 67078,
+      "sha256": "b333f560105c3bdf68165a468a8d621ddd9680955fd318cdeab8a03b8f318483"
+    },
+    {
+      "path": "ownership/frontend/assets/rainwindow-BOhXqfws.mp4",
+      "bytes": 4541068,
+      "sha256": "1973498059af976702fd4875bcd3a91bd7ec4b3f3b9160d8da68d830c98e2a2f"
+    },
+    {
+      "path": "ownership/frontend/assets/react-CR1YV2jg.js",
+      "bytes": 7551,
+      "sha256": "7b6a86d9d82254f974962a7fdd44577b498ff715f5eac1bbbc4e2872bb022816"
+    },
+    {
+      "path": "ownership/frontend/assets/rolldown-runtime-QTnfLwEv.js",
+      "bytes": 694,
+      "sha256": "5db5ba82eef00d1dee7e86e663098c9427d01183a88d357437daff295aec3e75"
+    },
+    {
+      "path": "ownership/frontend/assets/sceneDiagnosticHooks-vIYiwTci.js",
+      "bytes": 455180,
+      "sha256": "6c03d4bcdf12c97df452a7db5e3c3b05c8c9309a3b0db8a9cef061bd6f339756"
+    },
+    {
+      "path": "ownership/frontend/assets/sceneGraphBackend-CUG34I35.js",
+      "bytes": 572542,
+      "sha256": "24f792018c15d72b076f2f81a67d3f3a79a760562fa7f44bf516caafa4be3005"
+    },
+    {
+      "path": "ownership/frontend/assets/sceneNativeMaterialWitness-Bmeiic3M.js",
+      "bytes": 2429,
+      "sha256": "5949d47898bc49b121028750fc54a5f19290962f8197deaa891e494151d164a2"
+    },
+    {
+      "path": "ownership/frontend/assets/sceneRenderExecutor-DbPV6dXJ.js",
+      "bytes": 347269,
+      "sha256": "bbdc509f3be4ff48aee0aa202a1a9e6e491ac8541eccbe38591714620614e5d6"
+    },
+    {
+      "path": "ownership/frontend/assets/sceneRenderGraph-C9GlBjAP.js",
+      "bytes": 39275,
+      "sha256": "af8c5222c3c38bad8edf5a5a161994136bc23898cd068c0b39e32bd3ac5c62c1"
+    },
+    {
+      "path": "ownership/frontend/assets/sceneRuntime-DRgk4feL.js",
+      "bytes": 330960,
+      "sha256": "7fb653266054bac1ff448f1b5155084e4e1e9d3cedb4c15b4659a88fcf686530"
+    },
+    {
+      "path": "ownership/frontend/assets/sentinelGraphCheck-MnuUU3o8.js",
+      "bytes": 6053,
+      "sha256": "11ca81790c629691e9387e70538855cb8036d6cd138f9854a3b7de22c19556ff"
+    },
+    {
+      "path": "ownership/frontend/assets/spatial-CmBZiLqX.mp4",
+      "bytes": 73409,
+      "sha256": "da4e8ce7828f6ece8cad513a7377baccd63240ae1c3eaec023c76f5a795d8e13"
+    },
+    {
+      "path": "ownership/frontend/assets/spatial-qkRP6rxe.jpg",
+      "bytes": 7990,
+      "sha256": "d63dbaeea587844420deeace40b7b03de45124a1bd32dfddbbb2cd89a3b4cbf4"
+    },
+    {
+      "path": "ownership/frontend/assets/spectrum-Zj9Apw7p.mp4",
+      "bytes": 37102,
+      "sha256": "c37df6108a1c9bff964c421c9f122715c0283bfec9b208aa0f9a2ca2ff0ce8e1"
+    },
+    {
+      "path": "ownership/frontend/assets/tunnel-BtxgJyve.mp4",
+      "bytes": 139594,
+      "sha256": "2e8ef8e26e2cd95d53fdcab31e5e887167bed42e2e84c13904c817197ba699c6"
+    },
+    {
+      "path": "ownership/frontend/assets/tunnel-Dpa6-ekf.jpg",
+      "bytes": 10756,
+      "sha256": "25844f409bafbf6eb9f4331205a9e460ce93ba5593f6babaa6758dc5c5895110"
+    },
+    {
+      "path": "ownership/frontend/assets/wave-DoaEBHQP.mp4",
+      "bytes": 71887,
+      "sha256": "b45171070573d0e9c28a9c91f34c67b979ddd653b61e162c1c9c7b28e026af33"
+    },
+    {
+      "path": "ownership/frontend/assets/wave-_lohkpxD.jpg",
+      "bytes": 4412,
+      "sha256": "e5d2216379b769a57b542c047cd5e00d74f55bef2956c70ac9b19b61095f2972"
+    },
+    {
+      "path": "ownership/frontend/scripts/extensions/background-control-native.html",
+      "bytes": 623,
+      "sha256": "80bfa406bac041430533627428eca6d9d9963b3386b368bf573b2ee90b9b685a"
+    },
+    {
+      "path": "ownership/run/background-control/phase.json",
+      "bytes": 47,
+      "sha256": "eff84770e4f20808bd58a2e6f3499095f3a204b46ca626701943a378df15d701"
+    },
+    {
+      "path": "ownership/run/background-control/result.json",
+      "bytes": 34883,
+      "sha256": "85fbd52affcd281274bb32bc872584c67684b4b2a02e213c9016cd839a9c5067"
+    },
+    {
+      "path": "ownership/run/background-control/state.json",
+      "bytes": 33280,
+      "sha256": "b50f8e1948233484410efd28d123b7d69ed5a00ec008dfae7f9aa457797debe4"
+    },
+    {
+      "path": "ownership/run/candidate-run-binding.json",
+      "bytes": 6648,
+      "sha256": "3953e40ce1d11a53204624842b2f12be208c9dd6e10028ea0bb587797e95a8e2"
+    },
+    {
+      "path": "ownership/run/cleanup.json",
+      "bytes": 212,
+      "sha256": "c56bc6d8b18b82dc2ca9a34f78dc525399a688f0c2eb16324831d8763adc0bbb"
+    },
+    {
+      "path": "ownership/run/coalition-process-samples.json",
+      "bytes": 151804,
+      "sha256": "8465b9da1af9a8be690f4547cb25ddfda7bc2d935b8ed72eca1e623a612e0f94"
+    },
+    {
+      "path": "ownership/run/codesign.txt",
+      "bytes": 277,
+      "sha256": "1791732124cc24a7695a87e4a4885c15f59720b2fc4a1c01a81809b1edecd936"
+    },
+    {
+      "path": "ownership/run/console-preflight.json",
+      "bytes": 36,
+      "sha256": "78c4e120f5a1066d7f399591a59bc653ee48009f0fb13b83fdcf351486d016ce"
+    },
+    {
+      "path": "ownership/run/control-plan-before-run.json",
+      "bytes": 1030,
+      "sha256": "8677ae625900706572598259a08fa2461f391b34e59582e95a9100bfe1b4201e"
+    },
+    {
+      "path": "ownership/run/evaluation.json",
+      "bytes": 317,
+      "sha256": "0a5b4367995a410d1a41441aa9e6ff802e11a09aba3e70ee91637ea2ef3cc634"
+    },
+    {
+      "path": "ownership/run/fixture-inventory.json",
+      "bytes": 3839,
+      "sha256": "d1af9bb6c07f2cc0c54a32c28fc41b3105b4300309692e89b133b1da86d0e340"
+    },
+    {
+      "path": "ownership/run/footprint-pulse-console.txt",
+      "bytes": 307,
+      "sha256": "c35a1993d7e67bf57904acb4ed59c01515d2db3d0a50a9df2fc42e0c6c876010"
+    },
+    {
+      "path": "ownership/run/footprint-pulse.json",
+      "bytes": 768,
+      "sha256": "decc9aec9362e94c6a2c9a02898a9287b67cd0dab3dfe0e53587d98e1f0def8b"
+    },
+    {
+      "path": "ownership/run/heap-pulse.txt",
+      "bytes": 204944,
+      "sha256": "f4571e718766e1e48f630b60d9b03f704763574311d40764c37697230c6d933f"
+    },
+    {
+      "path": "ownership/run/host-process-samples.json",
+      "bytes": 99876,
+      "sha256": "e6a1a4f11e6d936d81f12b21cc4f18336791757ee64507fcf8421ac2ed7f9d5d"
+    },
+    {
+      "path": "ownership/run/host-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "ownership/run/monitor-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "ownership/run/native-build.txt",
+      "bytes": 3398,
+      "sha256": "784264ebfbab7b70d8a918091966345b0ea27077252a2e91b22b257b1b65cc36"
+    },
+    {
+      "path": "ownership/run/native-observations.json",
+      "bytes": 2,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "path": "ownership/run/page-identity.json",
+      "bytes": 5813,
+      "sha256": "a6c19bbbba68ce0613b0cde902b89f83026be650a91e510316a1ae5032c70bbb"
+    },
+    {
+      "path": "ownership/run/passive-gc.json",
+      "bytes": 103,
+      "sha256": "3f4859edec3e11656211bc474d0440ea64d71b3582948e4c1c8d393cf4ad6b29"
+    },
+    {
+      "path": "ownership/run/policy-before-run.json",
+      "bytes": 1241,
+      "sha256": "d459e8d2777bb6198ca4513682f6b6009c1bf00b490bc45b2574e2e1bf99c832"
+    },
+    {
+      "path": "ownership/run/probe-windows.json",
+      "bytes": 1049,
+      "sha256": "d7e1fa1dc1dacf153956a127e179bc52a827e59a7f8a44cfd99bc10602037323"
+    },
+    {
+      "path": "ownership/run/runtime-manifest.json",
+      "bytes": 843,
+      "sha256": "9a977568c7547263eb55d48849675c0ac7f4da735919fc5c98e4adcc2dc90fc4"
+    },
+    {
+      "path": "ownership/run/source/NativeBackgroundControl.ts.txt",
+      "bytes": 11514,
+      "sha256": "be876260aa5cfc86af1aeed2eb66aad114ae3e1b67ff031a02d1988406804c80"
+    },
+    {
+      "path": "ownership/run/source/background-control-native.html.txt",
+      "bytes": 262,
+      "sha256": "a0b7e92369661a7227c623476f981280d684b8a3d5590777b1bfb901c4306b50"
+    },
+    {
+      "path": "ownership/run/source/native-background-control-evaluate.mjs.txt",
+      "bytes": 2586,
+      "sha256": "361c191945956323c4911f816fea76ad414a7541032f6d3d0c500b39ffc77606"
+    },
+    {
+      "path": "ownership/run/source/native-fixed-wave-short-plan.v1.json.txt",
+      "bytes": 1030,
+      "sha256": "8677ae625900706572598259a08fa2461f391b34e59582e95a9100bfe1b4201e"
+    },
+    {
+      "path": "ownership/run/source/nativeControlWitness.ts.txt",
+      "bytes": 1021,
+      "sha256": "1330bbeaa74535e6620bcbc3ce5c250d7421a1dc2da39881f81fb9a9207abe62"
+    },
+    {
+      "path": "ownership/run/source/nativeObservedCore.ts.txt",
+      "bytes": 1178,
+      "sha256": "f5f848a1d3b9dd149ab9944b7c575393076d5dbbfd315a4bbd0b08347c799c18"
+    },
+    {
+      "path": "ownership/run/source/theme-native-background-control.mjs.txt",
+      "bytes": 14726,
+      "sha256": "af575e11008e81a4b6f044d6ec078f225516e0f1434a51e2ad30307172c5cb31"
+    },
+    {
+      "path": "ownership/run/tauri.matrix.conf.json",
+      "bytes": 1396,
+      "sha256": "047a68c9c46620993eede23bad6468b60106cb7b31357726d4d46d1b7cd27b63"
+    }
+  ]
+}

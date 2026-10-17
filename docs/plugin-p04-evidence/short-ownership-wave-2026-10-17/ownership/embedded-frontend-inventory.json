@@ -1,0 +1,177 @@
+{
+  "binarySha256": "1904661ce09075a8e50a1dc4ad5f2c31f4171203be81498d2e068387e06cfa0a",
+  "frontendFiles": [
+    {
+      "path": "assets/acceptanceCapture-CspLExdl.js",
+      "bytes": 35369,
+      "sha256": "340bb8ce93241d47a8d3b579e4c274a1908f20c207ef595bda7fb45e95ab5fc6"
+    },
+    {
+      "path": "assets/b3cSentinel-C4LqN81c.js",
+      "bytes": 6932,
+      "sha256": "c438716ec96e9fd43ddb1f0db24b34222567e9c5a388268868e16efe568eccf3"
+    },
+    {
+      "path": "assets/background-control-native-DW8EQYSc.js",
+      "bytes": 10225,
+      "sha256": "d700b5f9069d0e605ca38b57da6313a88d1e46dbcdc9c13ae319850c91f1315b"
+    },
+    {
+      "path": "assets/dist-js-B4-BfU5t.js",
+      "bytes": 1335,
+      "sha256": "2bebd41dd32ca9c158f545895481bac0ba40e09bcd64730caac9739823595518"
+    },
+    {
+      "path": "assets/earth-BtsEOHb7.mp4",
+      "bytes": 57282,
+      "sha256": "bf7270f4fd9aaba8a7cf39e5a4b6caa34d823f24d67ed94697beab6e492fff73"
+    },
+    {
+      "path": "assets/earth-land-points-CLAE9KtE.bin",
+      "bytes": 241956,
+      "sha256": "b08e2a617c7e1e342306317980d8376cd4a3e5c2103da6f640defbbd9de83fcc"
+    },
+    {
+      "path": "assets/macVisualPolicy-DhOvlSd7.js",
+      "bytes": 1620,
+      "sha256": "88c8f22fe65a0219f7ac4424a2bcd91406501fa580c7f5795c0bcb3757cf0ebc"
+    },
+    {
+      "path": "assets/main-C48EbX7L.js",
+      "bytes": 569187,
+      "sha256": "abcf3dfe25ea168286a8c783ed0f23354971170e6145c5f3526ecb3731a9ae8c"
+    },
+    {
+      "path": "assets/main-pqzqrd9z.css",
+      "bytes": 128565,
+      "sha256": "46b41e0ea7753d2765a3df2574823fbe39cdaf860bcd55b505428af196d68e29"
+    },
+    {
+      "path": "assets/nativeObservedCore-w7wSwtJP.js",
+      "bytes": 3246,
+      "sha256": "3cd89cff021ba13fbc79f7fa05a23c851504737d041b133cc8d6b9397b847244"
+    },
+    {
+      "path": "assets/ocean--deaS5uM.jpg",
+      "bytes": 6230,
+      "sha256": "b6e16f7aa3ad75ded5048412ce979d80a087e60932f4bc06ed6b966973fa9c44"
+    },
+    {
+      "path": "assets/ocean-Cm7BOSAN.mp4",
+      "bytes": 69923,
+      "sha256": "35fea362d9a9808c770d0938f57e79730e05882e3bcdd154178d4c867072d92c"
+    },
+    {
+      "path": "assets/particles-CW13PCL5.mp4",
+      "bytes": 102340,
+      "sha256": "00ea5ac9a90f792ea36e6cfaca54ff5e907a278c008d09e862f85c0cfe7fd051"
+    },
+    {
+      "path": "assets/particles-XUdKccN9.jpg",
+      "bytes": 9303,
+      "sha256": "743d86b2e4b5453bc99bc9638db0c7fb598515fe32a0ef4cef2bd0cd3e01499a"
+    },
+    {
+      "path": "assets/rain-C5ImIInc.jpg",
+      "bytes": 15356,
+      "sha256": "3c835aba4730db4096bddd19e565d126b12632a1257c752f9a35065846a146e3"
+    },
+    {
+      "path": "assets/rain-CeQ5bmqB.mp4",
+      "bytes": 67078,
+      "sha256": "b333f560105c3bdf68165a468a8d621ddd9680955fd318cdeab8a03b8f318483"
+    },
+    {
+      "path": "assets/rainwindow-BOhXqfws.mp4",
+      "bytes": 4541068,
+      "sha256": "1973498059af976702fd4875bcd3a91bd7ec4b3f3b9160d8da68d830c98e2a2f"
+    },
+    {
+      "path": "assets/react-CR1YV2jg.js",
+      "bytes": 7551,
+      "sha256": "7b6a86d9d82254f974962a7fdd44577b498ff715f5eac1bbbc4e2872bb022816"
+    },
+    {
+      "path": "assets/rolldown-runtime-QTnfLwEv.js",
+      "bytes": 694,
+      "sha256": "5db5ba82eef00d1dee7e86e663098c9427d01183a88d357437daff295aec3e75"
+    },
+    {
+      "path": "assets/sceneDiagnosticHooks-vIYiwTci.js",
+      "bytes": 455180,
+      "sha256": "6c03d4bcdf12c97df452a7db5e3c3b05c8c9309a3b0db8a9cef061bd6f339756"
+    },
+    {
+      "path": "assets/sceneGraphBackend-CUG34I35.js",
+      "bytes": 572542,
+      "sha256": "24f792018c15d72b076f2f81a67d3f3a79a760562fa7f44bf516caafa4be3005"
+    },
+    {
+      "path": "assets/sceneNativeMaterialWitness-Bmeiic3M.js",
+      "bytes": 2429,
+      "sha256": "5949d47898bc49b121028750fc54a5f19290962f8197deaa891e494151d164a2"
+    },
+    {
+      "path": "assets/sceneRenderExecutor-DbPV6dXJ.js",
+      "bytes": 347269,
+      "sha256": "bbdc509f3be4ff48aee0aa202a1a9e6e491ac8541eccbe38591714620614e5d6"
+    },
+    {
+      "path": "assets/sceneRenderGraph-C9GlBjAP.js",
+      "bytes": 39275,
+      "sha256": "af8c5222c3c38bad8edf5a5a161994136bc23898cd068c0b39e32bd3ac5c62c1"
+    },
+    {
+      "path": "assets/sceneRuntime-DRgk4feL.js",
+      "bytes": 330960,
+      "sha256": "7fb653266054bac1ff448f1b5155084e4e1e9d3cedb4c15b4659a88fcf686530"
+    },
+    {
+      "path": "assets/sentinelGraphCheck-MnuUU3o8.js",
+      "bytes": 6053,
+      "sha256": "11ca81790c629691e9387e70538855cb8036d6cd138f9854a3b7de22c19556ff"
+    },
+    {
+      "path": "assets/spatial-CmBZiLqX.mp4",
+      "bytes": 73409,
+      "sha256": "da4e8ce7828f6ece8cad513a7377baccd63240ae1c3eaec023c76f5a795d8e13"
+    },
+    {
+      "path": "assets/spatial-qkRP6rxe.jpg",
+      "bytes": 7990,
+      "sha256": "d63dbaeea587844420deeace40b7b03de45124a1bd32dfddbbb2cd89a3b4cbf4"
+    },
+    {
+      "path": "assets/spectrum-Zj9Apw7p.mp4",
+      "bytes": 37102,
+      "sha256": "c37df6108a1c9bff964c421c9f122715c0283bfec9b208aa0f9a2ca2ff0ce8e1"
+    },
+    {
+      "path": "assets/tunnel-BtxgJyve.mp4",
+      "bytes": 139594,
+      "sha256": "2e8ef8e26e2cd95d53fdcab31e5e887167bed42e2e84c13904c817197ba699c6"
+    },
+    {
+      "path": "assets/tunnel-Dpa6-ekf.jpg",
+      "bytes": 10756,
+      "sha256": "25844f409bafbf6eb9f4331205a9e460ce93ba5593f6babaa6758dc5c5895110"
+    },
+    {
+      "path": "assets/wave-DoaEBHQP.mp4",
+      "bytes": 71887,
+      "sha256": "b45171070573d0e9c28a9c91f34c67b979ddd653b61e162c1c9c7b28e026af33"
+    },
+    {
+      "path": "assets/wave-_lohkpxD.jpg",
+      "bytes": 4412,
+      "sha256": "e5d2216379b769a57b542c047cd5e00d74f55bef2956c70ac9b19b61095f2972"
+    },
+    {
+      "path": "scripts/extensions/background-control-native.html",
+      "bytes": 623,
+      "sha256": "80bfa406bac041430533627428eca6d9d9963b3386b368bf573b2ee90b9b685a"
+    }
+  ],
+  "localApp": "/Users/cevil/develop/NanoMusic/.p4-short-wave-evidence.local/20261017-run1/ownership/NanoMusic P4 Matrix waver1792215616898.app",
+  "scope": "Full App/frontend preserved locally under existing *.local ignore rule; not included in Git/off-device backup"
+}

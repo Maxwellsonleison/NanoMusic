@@ -1,0 +1,56 @@
+import pathlib,json,time,sys,subprocess,hashlib,importlib.util
+repo=pathlib.Path('/Users/cevil/develop/NanoMusic');root=pathlib.Path('/tmp/nanomusic-p4-short-ownership-wave-20261017');mode=sys.argv[1];run=root/(mode+'-run');births=root/(mode+'-births');spec=importlib.util.spec_from_file_location('births',repo/'scripts/extensions/theme-process-births.py');api=importlib.util.module_from_spec(spec);spec.loader.exec_module(api)
+def j(p):
+ try:return json.loads(p.read_text())
+ except (FileNotFoundError,json.JSONDecodeError):return None
+while not j(run/'runtime-manifest.json'):
+ if j(run/'runner-error.json'):raise RuntimeError('native driver failed')
+ time.sleep(.2)
+m=j(run/'runtime-manifest.json');product=pathlib.Path(m['app']).stem
+while True:
+ mon=j(run/'coalition-process-samples.json');obs=j(births/'process-births.json');state=j(run/'background-control/state.json')
+ if mon and obs and state:
+  host=mon['hostPid'];break
+ if j(run/'runner-error.json'):raise RuntimeError('native driver failed')
+ time.sleep(.2)
+start=next(x['at']for x in state['phases'] if x['name']=='control-baseline');print('BASELINE_STARTED',mode,host,start,product,flush=True)
+while True:
+ obs=j(births/'process-births.json');candidates={k:[]for k in ['renderer','gpu']}
+ for record in obs['processes'].values():
+  live=api.process_identity(record['pid'])
+  if not live or live['birthKey']!=record['birthKey'] or record['preexisting']:continue
+  labels=[x.get('fields',{}).get('LSDisplayName','')for x in record['ls'] if x.get('valid')]
+  if not (record['responsiblePid']==host or any(x.startswith(product)for x in labels)):continue
+  kind='renderer' if 'WebContent' in record['executable'] else 'gpu' if '.GPU' in record['executable'] else None
+  if kind:candidates[kind].append(record)
+ if all(len(v)==1 for v in candidates.values()):break
+ if time.time()*1000-start>30000:raise RuntimeError('No unique independently labelled page/GPU: '+str(candidates))
+ time.sleep(.2)
+page=candidates['renderer'][0];gpu=candidates['gpu'][0];pid=page['pid'];identity={'hostPid':host,'rendererPid':pid,'gpuPid':gpu['pid'],'coalitionId':next(x['fields']['LSApplicationMemberCoalitionIDKey']for x in page['ls']if x.get('valid') and 'LSApplicationMemberCoalitionIDKey'in x['fields']),'at':round(time.time()*1000),'pageBirthKey':page['birthKey'],'gpuBirthKey':gpu['birthKey'],'ownershipEvidence':candidates,'scope':'Host-specific LS display and/or direct responsible-host PID, exact birth identity. No coalition-only assignment.'};(run/'page-identity.json').write_text(json.dumps(identity,ensure_ascii=False,indent=2)+'\n');print('BOUND',mode,host,pid,gpu['pid'],flush=True)
+binding={'sourceCommit':subprocess.check_output(['git','rev-parse','HEAD'],cwd=repo,text=True).strip(),'candidateProductSource':'04721827c8bcba4312af8fe685666bc3307ba1a5','binarySha256':m['binarySha256'],'configurationSha256':hashlib.sha256((run/'tauri.matrix.conf.json').read_bytes()).hexdigest(),'planSha256':hashlib.sha256((run/'control-plan-before-run.json').read_bytes()).hexdigest(),'policySha256':m['policySha256'],'identity':identity};(run/'candidate-run-binding.json').write_text(json.dumps(binding,ensure_ascii=False,indent=2)+'\n')
+probes=[]
+def verify():
+ x=api.process_identity(pid)
+ if not x or x['birthKey']!=page['birthKey']:raise RuntimeError('Bound page exited/reused')
+def probe(label,args,timeout=25):
+ verify();before=j(run/'background-control/phase.json');at=round(time.time()*1000)
+ p=subprocess.run(args,cwd=repo,text=True,capture_output=True,timeout=timeout)
+ clean=lambda s:'\n'.join(l for l in s.splitlines() if not re.match(r'^(Process:|Path:|Identifier:|UUID:|Parent Process:|Date/Time:)',l))
+ if args[0]=='/usr/bin/heap':
+  import re
+  (run/(label+'.txt')).write_text(re.sub(r'0x[0-9a-f]+','[address]',clean(p.stdout),flags=re.I))
+ else:(run/(label+'-console.txt')).write_text(p.stdout+p.stderr)
+ verify();record={'label':label,'command':args,'at':at,'endedAt':round(time.time()*1000),'exitCode':p.returncode,'phaseBefore':before,'phaseAfter':j(run/'background-control/phase.json'),'scope':'Read-only diagnostic, may pause/touch target'};probes.append(record);(run/'probe-windows.json').write_text(json.dumps(probes,indent=2)+'\n');print('PROBE',mode,label,p.returncode,flush=True)
+ if p.returncode:raise RuntimeError('Probe failed '+label)
+if mode=='ownership':
+ for offset,label,args in [(150000,'heap-pulse',['/usr/bin/heap','--sortBySize','--noContent','--quiet',str(pid)]),(240000,'footprint-pulse',['/usr/bin/footprint','-p',str(pid),'--noCategories','-j',str(run/'footprint-pulse.json')])]:
+  while time.time()*1000<start+offset:time.sleep(.1)
+  probe(label,args)
+else:
+ while time.time()*1000<start+60000:time.sleep(.1)
+ probe('allocation-anchor',['node','scripts/extensions/theme-packaged-native-observe.mjs','--host-pid',str(host),'--renderer-pid',str(pid),'--output',str(run/'allocation-anchor')],timeout=90)
+while (j(run/'background-control/phase.json')or{}).get('name')!='control-diagnostic-hold':
+ if j(run/'runner-error.json'):raise RuntimeError('native driver failed')
+ time.sleep(.2)
+if mode=='allocation':probe('allocation-after-natural',['node','scripts/extensions/theme-packaged-native-observe.mjs','--host-pid',str(host),'--renderer-pid',str(pid),'--output',str(run/'allocation-after-natural')],timeout=90)
+print('READY_FOR_UI',mode,round(time.time()*1000),flush=True)

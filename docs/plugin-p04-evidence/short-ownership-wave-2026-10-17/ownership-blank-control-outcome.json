@@ -1,0 +1,18 @@
+{
+  "intent": {
+    "at": 1792215942970,
+    "phase": {
+      "name": "control-final-recovery",
+      "at": 1792215764308
+    },
+    "action": "Create a fresh isolated about:blank in Codex in-app browser, then close it; post-natural positive birth/ownership control, no network or user page"
+  },
+  "closeAction": {
+    "at": 1792216074131,
+    "tabId": "1",
+    "action": "close agent-created hidden about:blank; creation after observed control-diagnostic-hold; no page content loaded"
+  },
+  "creationScope": "After separately observed control-diagnostic-hold. Intent timestamp precedes natural end; not actual creation timestamp. Exact creation time not recorded; hold observation bounds apply.",
+  "result": "No additional WebKit birth captured. IAB blank creation/close is not a positive WebKit birth test; no ownership pass inferred. Agent-created tab closed.",
+  "strongerPositive": "Q2 actual Inspector frontend birth named app Web Inspector; after natural window only."
+}

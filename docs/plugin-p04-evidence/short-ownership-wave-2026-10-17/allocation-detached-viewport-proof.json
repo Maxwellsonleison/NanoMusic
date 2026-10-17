@@ -1,0 +1,14 @@
+{
+  "at": 1792216459571,
+  "width": 1280,
+  "height": 820,
+  "dpr": 2,
+  "hidden": false,
+  "canvas": {
+    "width": 2560,
+    "height": 1640,
+    "connected": true
+  },
+  "measureEntries": 0,
+  "source": "Inspector scalar JSON string; original snapshot objects not retained in console"
+}

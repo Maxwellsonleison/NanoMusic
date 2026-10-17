@@ -1,0 +1,17 @@
+{
+  "status": "offline replay matches all scalar summaries, exact size-bin deltas and all four full context graph analyses",
+  "temporaryReplayRoot": "/var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-short-wave-replay-o1j9g79l",
+  "inputsUntouched": true,
+  "signatureMatch": true,
+  "helperSources": [
+    {
+      "path": "/Users/cevil/develop/NanoMusic/scripts/extensions/theme-memory-analysis.mjs",
+      "sha256": "4888afa8f203193d819908c9d6dac8399e7518796ce14c42aca2f34069a09e00"
+    },
+    {
+      "path": "/Users/cevil/develop/NanoMusic/scripts/extensions/theme-live-heap-analysis.mjs",
+      "sha256": "64b4cd24aad30231d7c338a4519a9794fdbec00693cc2f3567833836b0baf51a"
+    }
+  ],
+  "scope": "Only paths replaced when materializing saved analysis source; no calculation or selection changes"
+}

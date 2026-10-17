@@ -1,0 +1,8 @@
+import re,pathlib,json,hashlib
+root=pathlib.Path('/tmp/nanomusic-p4-short-ownership-wave-20261017/allocation-run');points=[]
+for name in ['allocation-anchor','allocation-after-natural','allocation-detached-baseline','allocation-after-snapshot1','allocation-before-snapshot2','allocation-after-snapshot2']:
+ raw=(root/name/'heap.txt').read_bytes();t=raw.decode();total=re.search(r'All zones: (\d+) nodes \((\d+) bytes\)',t);non=re.search(r'^\s*(\d+)\s+(\d+)\s+[\d.]+\s+non-object\s*$',t,re.M);sizes=re.search(r'^All zones: \d+ nodes malloced - Sizes: (.*)$',t,re.M);blocks=re.search(r'(?<![\d.])16KB\[(\d+)\]',sizes[1]);assert all([total,non,sizes,blocks]);points.append({'label':name,'sourceSha256':hashlib.sha256(raw).hexdigest(),'mallocNodes':int(total[1]),'mallocBytes':int(total[2]),'nonObjectNodes':int(non[1]),'nonObjectBytes':int(non[2]),'sixteenKiBBlocks':int(blocks[1]),'sixteenKiBBlockBytes':int(blocks[1])*16384})
+comparisons=[]
+for a,b in [(0,1),(2,3),(4,5)]:
+ x,y=points[a],points[b];comparisons.append({'from':x['label'],'to':y['label'],'deltas':{k:y[k]-x[k]for k in ['mallocNodes','mallocBytes','nonObjectNodes','nonObjectBytes','sixteenKiBBlocks','sixteenKiBBlockBytes']}})
+(root.parent/'allocation-size-bin-differences.json').write_text(json.dumps({'points':points,'comparisons':comparisons,'scope':'Malloc counts and exact printed 16KB size bucket. Bucket overlaps non-object/total; not additive. No allocation stacks, not an owner identification, no RSS bytes accounting. Queried serially, not atomic snapshots.'},indent=2));print(json.dumps(comparisons,indent=2))

@@ -1,0 +1,15 @@
+import pathlib,json,time,subprocess,sys,importlib.util,hashlib
+repo=pathlib.Path('/Users/cevil/develop/NanoMusic');root=pathlib.Path('/tmp/nanomusic-p4-short-ownership-wave-20261017');run=root/'allocation-run';label=sys.argv[1]
+if label not in ['allocation-detached-baseline','allocation-after-snapshot1','allocation-before-snapshot2','allocation-after-snapshot2']:raise ValueError('unknown scheduled paired point')
+spec=importlib.util.spec_from_file_location('births',repo/'scripts/extensions/theme-process-births.py');api=importlib.util.module_from_spec(spec);spec.loader.exec_module(api)
+binding=json.loads((run/'candidate-run-binding.json').read_text());identity=binding['identity'];phase=json.loads((run/'background-control/phase.json').read_text())
+if phase['name']!='control-diagnostic-hold':raise RuntimeError('not in separate diagnostic hold')
+def verify():
+ out={}
+ for role in ['host','renderer','gpu']:
+  p=api.process_identity(identity[role+'Pid']);out[role]=p
+  if not p:raise RuntimeError('bound process absent')
+  if role!='host' and p['birthKey']!=identity[{'renderer':'pageBirthKey','gpu':'gpuBirthKey'}[role]]:raise RuntimeError('bound process reused')
+ return out
+before=verify();at=round(time.time()*1000);args=['node','scripts/extensions/theme-packaged-native-observe.mjs','--host-pid',str(identity['hostPid']),'--renderer-pid',str(identity['rendererPid']),'--output',str(run/label)];p=subprocess.run(args,cwd=repo,capture_output=True,text=True,timeout=90);after=verify();(run/(label+'-identity.json')).write_text(json.dumps({'at':at,'endedAt':round(time.time()*1000),'before':before,'after':after,'phase':phase,'candidate':binding['binarySha256'],'command':args,'exitCode':p.returncode,'stdout':p.stdout,'stderr':p.stderr,'sourceSha256':hashlib.sha256(pathlib.Path(__file__).read_bytes()).hexdigest()},indent=2));print(label,p.returncode,p.stdout,p.stderr)
+if p.returncode:raise RuntimeError('native paired point failed')

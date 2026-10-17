@@ -1,0 +1,26 @@
+{
+  "at": 1792216246618,
+  "initialCommit": "6e7bf9e",
+  "files": [
+    {
+      "path": "docs/Plugin_P4_Candidate_Validation_2026-10-17.md",
+      "sha256": "8eb04449fc24a9aeb7976145ab11fd739e082f3db86664af056c156d82a78668"
+    },
+    {
+      "path": "docs/Plugin_Implementation_Plan.md",
+      "sha256": "a720e21c89770b11bb9d53dcbbbc9e55f071caac60e6a2f0df3b79674e6a4d25"
+    },
+    {
+      "path": "docs/Plugin_P4_Acceptance.md",
+      "sha256": "0ac668eebca64b0bb9d43f22a102e5779ff8a8084777fc805d9f83670d655ee6"
+    },
+    {
+      "path": "docs/plugin-p04-evidence/validation-summary.json",
+      "sha256": "c8155631ac54a30151414c2d9c8a955611fc0b5259a898d5d818ccb264b8fc2b"
+    },
+    {
+      "path": "docs/plugin-p04-evidence/platform-matrix.json",
+      "sha256": "36e83b926843dd578f7bd410cda72c8eb8271dfd3a046505c6e4a8cbdc9ec920"
+    }
+  ]
+}

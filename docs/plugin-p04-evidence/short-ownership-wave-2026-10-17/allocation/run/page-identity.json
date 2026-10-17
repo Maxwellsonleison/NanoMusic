@@ -1,0 +1,119 @@
+{
+  "hostPid": 571,
+  "rendererPid": 661,
+  "gpuPid": 648,
+  "coalitionId": 771,
+  "at": 1792216128780,
+  "pageBirthKey": "661:1792216127:28202",
+  "gpuBirthKey": "648:1792216127:19197",
+  "ownershipEvidence": {
+    "renderer": [
+      {
+        "pid": 661,
+        "ppid": 1,
+        "status": 2,
+        "flags": 2906669104,
+        "birthSec": 1792216127,
+        "birthUsec": 28202,
+        "birthKey": "661:1792216127:28202",
+        "executable": "/System/Volumes/Preboot/Cryptexes/OS/System/Library/Frameworks/WebKit.framework/Versions/A/XPCServices/com.apple.WebKit.WebContent.xpc/Contents/MacOS/com.apple.WebKit.WebContent",
+        "firstSeenAt": 1792216127118,
+        "lastSeenAt": 1792216127734,
+        "preexisting": false,
+        "sampleCount": 7,
+        "responsiblePid": 718,
+        "responsibleIdentity": {
+          "pid": 718,
+          "ppid": 1,
+          "status": 2,
+          "flags": 20988944,
+          "birthSec": 1792167661,
+          "birthUsec": 139686,
+          "birthKey": "718:1792167661:139686",
+          "executable": "/Applications/ChatGPT.app/Contents/MacOS/ChatGPT"
+        },
+        "ls": [
+          {
+            "at": 1792216127161,
+            "endedAt": 1792216127168,
+            "fields": {
+              "pid": 661,
+              "LSDisplayName": "NanoMusic P4 Matrix waver1792216101887 Web Content",
+              "CFBundleIdentifier": "com.apple.WebKit.WebContent",
+              "LSApplicationMemberCoalitionIDKey": 771,
+              "LSASN": "ASN:0x0-0x2e02e0:",
+              "LSCheckInTime*": "now-ish 2026/10/17 13:48:47"
+            },
+            "valid": true,
+            "exitCode": 0
+          },
+          {
+            "at": 1792216127660,
+            "endedAt": 1792216127665,
+            "fields": {
+              "pid": 661,
+              "LSDisplayName": "NanoMusic P4 Matrix waver1792216101887 Web Content",
+              "CFBundleIdentifier": "com.apple.WebKit.WebContent",
+              "LSApplicationMemberCoalitionIDKey": 771,
+              "LSASN": "ASN:0x0-0x2e02e0:",
+              "LSCheckInTime*": "now-ish 2026/10/17 13:48:47"
+            },
+            "valid": true,
+            "exitCode": 0
+          }
+        ]
+      }
+    ],
+    "gpu": [
+      {
+        "pid": 648,
+        "ppid": 1,
+        "status": 2,
+        "flags": 2772451376,
+        "birthSec": 1792216127,
+        "birthUsec": 19197,
+        "birthKey": "648:1792216127:19197",
+        "executable": "/System/Volumes/Preboot/Cryptexes/OS/System/Library/Frameworks/WebKit.framework/Versions/A/XPCServices/com.apple.WebKit.GPU.xpc/Contents/MacOS/com.apple.WebKit.GPU",
+        "firstSeenAt": 1792216127016,
+        "lastSeenAt": 1792216127734,
+        "preexisting": false,
+        "sampleCount": 8,
+        "responsiblePid": 718,
+        "responsibleIdentity": {
+          "pid": 718,
+          "ppid": 1,
+          "status": 2,
+          "flags": 20988944,
+          "birthSec": 1792167661,
+          "birthUsec": 139686,
+          "birthKey": "718:1792167661:139686",
+          "executable": "/Applications/ChatGPT.app/Contents/MacOS/ChatGPT"
+        },
+        "ls": [
+          {
+            "at": 1792216127060,
+            "endedAt": 1792216127067,
+            "fields": {},
+            "valid": false,
+            "exitCode": 0
+          },
+          {
+            "at": 1792216127557,
+            "endedAt": 1792216127563,
+            "fields": {
+              "pid": 648,
+              "LSDisplayName": "NanoMusic P4 Matrix waver1792216101887 Graphics and Media",
+              "CFBundleIdentifier": "com.apple.WebKit.GPU",
+              "LSApplicationMemberCoalitionIDKey": 771,
+              "LSASN": "ASN:0x0-0x2df2df:",
+              "LSCheckInTime*": "now-ish 2026/10/17 13:48:47"
+            },
+            "valid": true,
+            "exitCode": 0
+          }
+        ]
+      }
+    ]
+  },
+  "scope": "Host-specific LS display and/or direct responsible-host PID, exact birth identity. No coalition-only assignment."
+}
