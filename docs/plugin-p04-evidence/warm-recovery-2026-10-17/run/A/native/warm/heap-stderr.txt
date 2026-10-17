@@ -1,0 +1,5 @@
+heap(49287) MallocStackLogging: process 15971 no longer exists, stack logs deleted from /tmp/stack-logs.15971.1009b8000.MiK0Ha.index
+heap(49287) MallocStackLogging: process 15969 no longer exists, stack logs deleted from /tmp/stack-logs.15969.100b90000.9xfi6T.index
+heap(49287) MallocStackLogging: process 15967 no longer exists, stack logs deleted from /tmp/stack-logs.15967.1026d8000.MGYj11.index
+heap(49287) MallocStackLogging: process 16587 no longer exists, stack logs deleted from /tmp/stack-logs.16587.104f84000.8HSLFr.index
+heap(49287) MallocStackLogging: process 15974 no longer exists, stack logs deleted from /tmp/stack-logs.15974.10228c000.Y5Om51.index

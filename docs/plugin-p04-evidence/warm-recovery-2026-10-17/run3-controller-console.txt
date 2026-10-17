@@ -1,0 +1,18 @@
+BOUND A {'host': 44497, 'renderer': 44525, 'gpu': 44524}
+PROBE A warm 1658
+PROBE A r1-10 1340
+PROBE A r1-60 1418
+PROBE A r1-120 1410
+PROBE A r2-10 1417
+PROBE A r2-60 1446
+PROBE A r2-120 1460
+ARM_COMPLETE A 688081
+BOUND B {'host': 54706, 'renderer': 54731, 'gpu': 54730}
+Traceback (most recent call last):
+  File "/Users/cevil/develop/NanoMusic/scripts/extensions/theme-warm-recovery-run.py", line 154, in <module>
+    if __name__=='__main__': main()
+  File "/Users/cevil/develop/NanoMusic/scripts/extensions/theme-warm-recovery-run.py", line 150, in main
+    for manifest in pair['arms']:results.append(run_arm(manifest,output/manifest['arm'],source))
+  File "/Users/cevil/develop/NanoMusic/scripts/extensions/theme-warm-recovery-run.py", line 124, in run_arm
+    assert result['status'].startswith('completed bounded') and not result['errors'], result.get('errors')
+AssertionError: ['Error: Fixed-wave viewport/visibility changed']

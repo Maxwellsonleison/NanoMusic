@@ -1,0 +1,30 @@
+{
+  "hostPid": 54706,
+  "hostExited": true,
+  "ownedProcessesChecked": [
+    {
+      "pid": 54706,
+      "birthKey": "54706:1792224615:406019"
+    },
+    {
+      "pid": 54730,
+      "birthKey": "54730:1792224616:405"
+    },
+    {
+      "pid": 54731,
+      "birthKey": "54731:1792224616:8723"
+    },
+    {
+      "pid": 54732,
+      "birthKey": "54732:1792224616:30783"
+    }
+  ],
+  "remainingBoundProcesses": [],
+  "birthObserverExited": true,
+  "awakeStopped": true,
+  "rawAndQaStoreRetained": true,
+  "ordinaryStoreTouched": false,
+  "errors": [
+    "AssertionError(['Error: Fixed-wave viewport/visibility changed'])"
+  ]
+}

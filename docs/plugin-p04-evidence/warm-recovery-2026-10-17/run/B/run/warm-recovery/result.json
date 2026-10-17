@@ -1,0 +1,2799 @@
+{
+  "version": 1,
+  "arm": "B",
+  "plan": {
+    "version": 1,
+    "question": "Does the frozen three-slot minimal package leave extra allocation/residency/retired payload after equal prewarming versus plugin-free wave?",
+    "arms": [
+      "A",
+      "B"
+    ],
+    "baselineMs": 300000,
+    "cycles": 2,
+    "activeMs": 60000,
+    "recoveryMs": 120000,
+    "sampleEveryMs": 15000,
+    "checkpointGuardMs": 8000,
+    "transitionMinimumMs": 1000,
+    "fixedWaveDiagnostic": true,
+    "loadWindowTotalMs": 660000,
+    "nominalWallMs": 688000,
+    "querySchedule": [
+      "warm-checkpoint+0",
+      "recovery1+10000",
+      "recovery1+60000",
+      "recovery-checkpoint1+0",
+      "recovery2+10000",
+      "recovery2+60000",
+      "recovery-checkpoint2+0"
+    ],
+    "nativeCommands": [
+      "heap -s --noContent --quiet",
+      "vmmap -summary"
+    ],
+    "boundaryRule": "Same fixed8s guard after warm and recovery120 endpoints, additional diagnostic time outside660s load; reject phase-spanning endpoint query. Actual media-time/query offsets separately compared.",
+    "media": "Same frozen1h owned WAV, queue2, loopall, volume0.08, reset before timing then start at media2s,1280x820 DPR2,high quality",
+    "package": "Frozen packages/2.0.0; B install/authorize/approve/select all refs with slots disabled before media. Toggle only enabled booleans. A never installs.",
+    "noInspector": true,
+    "noStackLogging": true,
+    "noForcedGcOrCacheReliefOrPressure": true,
+    "thresholds": "acceptance-policy.v1.json unchanged;32MiB/4MiB-per-round exclusively original four-round Rust/UI check, not used here",
+    "limits": "One sequential A/B pair, two cycles. Native queries diagnostic perturbations, not formal performance. No global cache bound or zero-leak claim. JS engine live heap not captured.",
+    "windows": "pending",
+    "p5Started": false,
+    "onlineStore": false,
+    "automaticUpdates": false
+  },
+  "startedAt": 1792224616195,
+  "phases": [
+    {
+      "name": "warm-baseline",
+      "at": 1792224620942
+    }
+  ],
+  "samples": [
+    {
+      "slotsActive": false,
+      "selection": {
+        "effect": {
+          "id": "glow",
+          "kind": "effect",
+          "packageId": "dev.nanomusic.examples.coexistence-minimal"
+        },
+        "enabled": {
+          "effect": false,
+          "lyrics": false,
+          "skin": false
+        },
+        "lyrics": {
+          "id": "fade",
+          "kind": "lyrics",
+          "packageId": "dev.nanomusic.examples.coexistence-minimal"
+        },
+        "preset": null,
+        "schemaVersion": 2,
+        "skin": {
+          "id": "controls",
+          "kind": "skin",
+          "packageId": "dev.nanomusic.examples.coexistence-minimal"
+        }
+      },
+      "repository": {
+        "instances": 0,
+        "staging": 0
+      },
+      "at": 1792224620943,
+      "phase": "warm-baseline",
+      "phaseAt": 1792224620942,
+      "visualMode": "wave",
+      "media": {
+        "id": 2,
+        "source": "same-owned-audio",
+        "time": 2.016492134002722,
+        "volume": 0.08,
+        "playing": true
+      },
+      "events": {
+        "emptied": 1,
+        "loadstart": 1,
+        "seeking": 1
+      },
+      "weak": [
+        {
+          "id": 1,
+          "type": "session",
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 2,
+          "type": "media",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 3,
+          "type": "canvas",
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 4,
+          "type": "context",
+          "kind": "2d",
+          "canvasId": 3,
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 5,
+          "type": "canvas",
+          "createdPhase": "startup",
+          "alive": true,
+          "connected": true,
+          "width": 2560,
+          "height": 1640
+        },
+        {
+          "id": 6,
+          "type": "context",
+          "kind": "2d",
+          "canvasId": 5,
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 7,
+          "type": "control",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 8,
+          "type": "control",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 9,
+          "type": "control",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 10,
+          "type": "control",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 11,
+          "type": "control",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 12,
+          "type": "control",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 13,
+          "type": "control",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 14,
+          "type": "control",
+          "createdPhase": "startup",
+          "alive": true
+        }
+      ],
+      "hooks": [],
+      "native": {
+        "theme_repository/snapshot": {
+          "calls": 1,
+          "completed": 1,
+          "failed": 0
+        },
+        "theme_repository/effective": {
+          "calls": 1,
+          "completed": 1,
+          "failed": 0
+        },
+        "theme_repository/inspect": {
+          "calls": 1,
+          "completed": 1,
+          "failed": 0
+        },
+        "theme_repository/install": {
+          "calls": 1,
+          "completed": 1,
+          "failed": 0
+        },
+        "theme_repository/configure": {
+          "calls": 2,
+          "completed": 2,
+          "failed": 0
+        },
+        "theme_repository/begin": {
+          "calls": 1,
+          "completed": 1,
+          "failed": 0
+        },
+        "theme_repository/finish": {
+          "calls": 1,
+          "completed": 1,
+          "failed": 0
+        },
+        "theme_repository/close": {
+          "calls": 1,
+          "completed": 1,
+          "failed": 0
+        },
+        "theme_repository/select": {
+          "calls": 1,
+          "completed": 1,
+          "failed": 0
+        }
+      },
+      "subscribers": 3,
+      "pluginPackages": 1,
+      "pluginInstances": 0,
+      "measureEntries": 0,
+      "viewport": {
+        "width": 1280,
+        "height": 820,
+        "dpr": 2,
+        "hidden": false
+      },
+      "renderPolicy": {
+        "active": true,
+        "fps": 60,
+        "pixelRatio": 2,
+        "analysisFps": 60,
+        "reducedMotion": false
+      },
+      "elapsedMs": 0,
+      "plannedOffsetMs": 0
+    },
+    {
+      "slotsActive": false,
+      "selection": {
+        "effect": {
+          "id": "glow",
+          "kind": "effect",
+          "packageId": "dev.nanomusic.examples.coexistence-minimal"
+        },
+        "enabled": {
+          "effect": false,
+          "lyrics": false,
+          "skin": false
+        },
+        "lyrics": {
+          "id": "fade",
+          "kind": "lyrics",
+          "packageId": "dev.nanomusic.examples.coexistence-minimal"
+        },
+        "preset": null,
+        "schemaVersion": 2,
+        "skin": {
+          "id": "controls",
+          "kind": "skin",
+          "packageId": "dev.nanomusic.examples.coexistence-minimal"
+        }
+      },
+      "repository": {
+        "instances": 0,
+        "staging": 0
+      },
+      "at": 1792224635943,
+      "phase": "warm-baseline",
+      "phaseAt": 1792224620942,
+      "visualMode": "wave",
+      "media": {
+        "id": 2,
+        "source": "same-owned-audio",
+        "time": 17.016334258668344,
+        "volume": 0.08,
+        "playing": true
+      },
+      "events": {
+        "emptied": 1,
+        "loadstart": 1,
+        "seeking": 1
+      },
+      "weak": [
+        {
+          "id": 1,
+          "type": "session",
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 2,
+          "type": "media",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 3,
+          "type": "canvas",
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 4,
+          "type": "context",
+          "kind": "2d",
+          "canvasId": 3,
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 5,
+          "type": "canvas",
+          "createdPhase": "startup",
+          "alive": true,
+          "connected": true,
+          "width": 2560,
+          "height": 1640
+        },
+        {
+          "id": 6,
+          "type": "context",
+          "kind": "2d",
+          "canvasId": 5,
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 7,
+          "type": "control",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 8,
+          "type": "control",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 9,
+          "type": "control",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 10,
+          "type": "control",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 11,
+          "type": "control",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 12,
+          "type": "control",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 13,
+          "type": "control",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 14,
+          "type": "control",
+          "createdPhase": "startup",
+          "alive": true
+        }
+      ],
+      "hooks": [],
+      "native": {
+        "theme_repository/snapshot": {
+          "calls": 1,
+          "completed": 1,
+          "failed": 0
+        },
+        "theme_repository/effective": {
+          "calls": 1,
+          "completed": 1,
+          "failed": 0
+        },
+        "theme_repository/inspect": {
+          "calls": 1,
+          "completed": 1,
+          "failed": 0
+        },
+        "theme_repository/install": {
+          "calls": 1,
+          "completed": 1,
+          "failed": 0
+        },
+        "theme_repository/configure": {
+          "calls": 2,
+          "completed": 2,
+          "failed": 0
+        },
+        "theme_repository/begin": {
+          "calls": 1,
+          "completed": 1,
+          "failed": 0
+        },
+        "theme_repository/finish": {
+          "calls": 1,
+          "completed": 1,
+          "failed": 0
+        },
+        "theme_repository/close": {
+          "calls": 1,
+          "completed": 1,
+          "failed": 0
+        },
+        "theme_repository/select": {
+          "calls": 1,
+          "completed": 1,
+          "failed": 0
+        }
+      },
+      "subscribers": 3,
+      "pluginPackages": 1,
+      "pluginInstances": 0,
+      "measureEntries": 0,
+      "viewport": {
+        "width": 1280,
+        "height": 820,
+        "dpr": 2,
+        "hidden": false
+      },
+      "renderPolicy": {
+        "active": true,
+        "fps": 60,
+        "pixelRatio": 2,
+        "analysisFps": 60,
+        "reducedMotion": false
+      },
+      "elapsedMs": 15000,
+      "plannedOffsetMs": 15000
+    },
+    {
+      "slotsActive": false,
+      "selection": {
+        "effect": {
+          "id": "glow",
+          "kind": "effect",
+          "packageId": "dev.nanomusic.examples.coexistence-minimal"
+        },
+        "enabled": {
+          "effect": false,
+          "lyrics": false,
+          "skin": false
+        },
+        "lyrics": {
+          "id": "fade",
+          "kind": "lyrics",
+          "packageId": "dev.nanomusic.examples.coexistence-minimal"
+        },
+        "preset": null,
+        "schemaVersion": 2,
+        "skin": {
+          "id": "controls",
+          "kind": "skin",
+          "packageId": "dev.nanomusic.examples.coexistence-minimal"
+        }
+      },
+      "repository": {
+        "instances": 0,
+        "staging": 0
+      },
+      "at": 1792224650944,
+      "phase": "warm-baseline",
+      "phaseAt": 1792224620942,
+      "visualMode": "wave",
+      "media": {
+        "id": 2,
+        "source": "same-owned-audio",
+        "time": 32.0170014670016,
+        "volume": 0.08,
+        "playing": true
+      },
+      "events": {
+        "emptied": 1,
+        "loadstart": 1,
+        "seeking": 1
+      },
+      "weak": [
+        {
+          "id": 1,
+          "type": "session",
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 2,
+          "type": "media",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 3,
+          "type": "canvas",
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 4,
+          "type": "context",
+          "kind": "2d",
+          "canvasId": 3,
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 5,
+          "type": "canvas",
+          "createdPhase": "startup",
+          "alive": true,
+          "connected": true,
+          "width": 2560,
+          "height": 1640
+        },
+        {
+          "id": 6,
+          "type": "context",
+          "kind": "2d",
+          "canvasId": 5,
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 7,
+          "type": "control",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 8,
+          "type": "control",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 9,
+          "type": "control",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 10,
+          "type": "control",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 11,
+          "type": "control",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 12,
+          "type": "control",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 13,
+          "type": "control",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 14,
+          "type": "control",
+          "createdPhase": "startup",
+          "alive": true
+        }
+      ],
+      "hooks": [],
+      "native": {
+        "theme_repository/snapshot": {
+          "calls": 1,
+          "completed": 1,
+          "failed": 0
+        },
+        "theme_repository/effective": {
+          "calls": 1,
+          "completed": 1,
+          "failed": 0
+        },
+        "theme_repository/inspect": {
+          "calls": 1,
+          "completed": 1,
+          "failed": 0
+        },
+        "theme_repository/install": {
+          "calls": 1,
+          "completed": 1,
+          "failed": 0
+        },
+        "theme_repository/configure": {
+          "calls": 2,
+          "completed": 2,
+          "failed": 0
+        },
+        "theme_repository/begin": {
+          "calls": 1,
+          "completed": 1,
+          "failed": 0
+        },
+        "theme_repository/finish": {
+          "calls": 1,
+          "completed": 1,
+          "failed": 0
+        },
+        "theme_repository/close": {
+          "calls": 1,
+          "completed": 1,
+          "failed": 0
+        },
+        "theme_repository/select": {
+          "calls": 1,
+          "completed": 1,
+          "failed": 0
+        }
+      },
+      "subscribers": 3,
+      "pluginPackages": 1,
+      "pluginInstances": 0,
+      "measureEntries": 0,
+      "viewport": {
+        "width": 1280,
+        "height": 820,
+        "dpr": 2,
+        "hidden": false
+      },
+      "renderPolicy": {
+        "active": true,
+        "fps": 60,
+        "pixelRatio": 2,
+        "analysisFps": 60,
+        "reducedMotion": false
+      },
+      "elapsedMs": 30001,
+      "plannedOffsetMs": 30000
+    },
+    {
+      "slotsActive": false,
+      "selection": {
+        "effect": {
+          "id": "glow",
+          "kind": "effect",
+          "packageId": "dev.nanomusic.examples.coexistence-minimal"
+        },
+        "enabled": {
+          "effect": false,
+          "lyrics": false,
+          "skin": false
+        },
+        "lyrics": {
+          "id": "fade",
+          "kind": "lyrics",
+          "packageId": "dev.nanomusic.examples.coexistence-minimal"
+        },
+        "preset": null,
+        "schemaVersion": 2,
+        "skin": {
+          "id": "controls",
+          "kind": "skin",
+          "packageId": "dev.nanomusic.examples.coexistence-minimal"
+        }
+      },
+      "repository": {
+        "instances": 0,
+        "staging": 0
+      },
+      "at": 1792224665944,
+      "phase": "warm-baseline",
+      "phaseAt": 1792224620942,
+      "visualMode": "wave",
+      "media": {
+        "id": 2,
+        "source": "same-owned-audio",
+        "time": 47.01708975833152,
+        "volume": 0.08,
+        "playing": true
+      },
+      "events": {
+        "emptied": 1,
+        "loadstart": 1,
+        "seeking": 1
+      },
+      "weak": [
+        {
+          "id": 1,
+          "type": "session",
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 2,
+          "type": "media",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 3,
+          "type": "canvas",
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 4,
+          "type": "context",
+          "kind": "2d",
+          "canvasId": 3,
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 5,
+          "type": "canvas",
+          "createdPhase": "startup",
+          "alive": true,
+          "connected": true,
+          "width": 2560,
+          "height": 1640
+        },
+        {
+          "id": 6,
+          "type": "context",
+          "kind": "2d",
+          "canvasId": 5,
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 7,
+          "type": "control",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 8,
+          "type": "control",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 9,
+          "type": "control",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 10,
+          "type": "control",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 11,
+          "type": "control",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 12,
+          "type": "control",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 13,
+          "type": "control",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 14,
+          "type": "control",
+          "createdPhase": "startup",
+          "alive": true
+        }
+      ],
+      "hooks": [],
+      "native": {
+        "theme_repository/snapshot": {
+          "calls": 1,
+          "completed": 1,
+          "failed": 0
+        },
+        "theme_repository/effective": {
+          "calls": 1,
+          "completed": 1,
+          "failed": 0
+        },
+        "theme_repository/inspect": {
+          "calls": 1,
+          "completed": 1,
+          "failed": 0
+        },
+        "theme_repository/install": {
+          "calls": 1,
+          "completed": 1,
+          "failed": 0
+        },
+        "theme_repository/configure": {
+          "calls": 2,
+          "completed": 2,
+          "failed": 0
+        },
+        "theme_repository/begin": {
+          "calls": 1,
+          "completed": 1,
+          "failed": 0
+        },
+        "theme_repository/finish": {
+          "calls": 1,
+          "completed": 1,
+          "failed": 0
+        },
+        "theme_repository/close": {
+          "calls": 1,
+          "completed": 1,
+          "failed": 0
+        },
+        "theme_repository/select": {
+          "calls": 1,
+          "completed": 1,
+          "failed": 0
+        }
+      },
+      "subscribers": 3,
+      "pluginPackages": 1,
+      "pluginInstances": 0,
+      "measureEntries": 0,
+      "viewport": {
+        "width": 1280,
+        "height": 820,
+        "dpr": 2,
+        "hidden": false
+      },
+      "renderPolicy": {
+        "active": true,
+        "fps": 60,
+        "pixelRatio": 2,
+        "analysisFps": 60,
+        "reducedMotion": false
+      },
+      "elapsedMs": 45001,
+      "plannedOffsetMs": 45000
+    },
+    {
+      "slotsActive": false,
+      "selection": {
+        "effect": {
+          "id": "glow",
+          "kind": "effect",
+          "packageId": "dev.nanomusic.examples.coexistence-minimal"
+        },
+        "enabled": {
+          "effect": false,
+          "lyrics": false,
+          "skin": false
+        },
+        "lyrics": {
+          "id": "fade",
+          "kind": "lyrics",
+          "packageId": "dev.nanomusic.examples.coexistence-minimal"
+        },
+        "preset": null,
+        "schemaVersion": 2,
+        "skin": {
+          "id": "controls",
+          "kind": "skin",
+          "packageId": "dev.nanomusic.examples.coexistence-minimal"
+        }
+      },
+      "repository": {
+        "instances": 0,
+        "staging": 0
+      },
+      "at": 1792224680943,
+      "phase": "warm-baseline",
+      "phaseAt": 1792224620942,
+      "visualMode": "wave",
+      "media": {
+        "id": 2,
+        "source": "same-owned-audio",
+        "time": 62.015777258664876,
+        "volume": 0.08,
+        "playing": true
+      },
+      "events": {
+        "emptied": 1,
+        "loadstart": 1,
+        "seeking": 1
+      },
+      "weak": [
+        {
+          "id": 1,
+          "type": "session",
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 2,
+          "type": "media",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 3,
+          "type": "canvas",
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 4,
+          "type": "context",
+          "kind": "2d",
+          "canvasId": 3,
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 5,
+          "type": "canvas",
+          "createdPhase": "startup",
+          "alive": true,
+          "connected": true,
+          "width": 2560,
+          "height": 1640
+        },
+        {
+          "id": 6,
+          "type": "context",
+          "kind": "2d",
+          "canvasId": 5,
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 7,
+          "type": "control",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 8,
+          "type": "control",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 9,
+          "type": "control",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 10,
+          "type": "control",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 11,
+          "type": "control",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 12,
+          "type": "control",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 13,
+          "type": "control",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 14,
+          "type": "control",
+          "createdPhase": "startup",
+          "alive": true
+        }
+      ],
+      "hooks": [],
+      "native": {
+        "theme_repository/snapshot": {
+          "calls": 1,
+          "completed": 1,
+          "failed": 0
+        },
+        "theme_repository/effective": {
+          "calls": 1,
+          "completed": 1,
+          "failed": 0
+        },
+        "theme_repository/inspect": {
+          "calls": 1,
+          "completed": 1,
+          "failed": 0
+        },
+        "theme_repository/install": {
+          "calls": 1,
+          "completed": 1,
+          "failed": 0
+        },
+        "theme_repository/configure": {
+          "calls": 2,
+          "completed": 2,
+          "failed": 0
+        },
+        "theme_repository/begin": {
+          "calls": 1,
+          "completed": 1,
+          "failed": 0
+        },
+        "theme_repository/finish": {
+          "calls": 1,
+          "completed": 1,
+          "failed": 0
+        },
+        "theme_repository/close": {
+          "calls": 1,
+          "completed": 1,
+          "failed": 0
+        },
+        "theme_repository/select": {
+          "calls": 1,
+          "completed": 1,
+          "failed": 0
+        }
+      },
+      "subscribers": 3,
+      "pluginPackages": 1,
+      "pluginInstances": 0,
+      "measureEntries": 0,
+      "viewport": {
+        "width": 1280,
+        "height": 820,
+        "dpr": 2,
+        "hidden": false
+      },
+      "renderPolicy": {
+        "active": true,
+        "fps": 60,
+        "pixelRatio": 2,
+        "analysisFps": 60,
+        "reducedMotion": false
+      },
+      "elapsedMs": 60000,
+      "plannedOffsetMs": 60000
+    },
+    {
+      "slotsActive": false,
+      "selection": {
+        "effect": {
+          "id": "glow",
+          "kind": "effect",
+          "packageId": "dev.nanomusic.examples.coexistence-minimal"
+        },
+        "enabled": {
+          "effect": false,
+          "lyrics": false,
+          "skin": false
+        },
+        "lyrics": {
+          "id": "fade",
+          "kind": "lyrics",
+          "packageId": "dev.nanomusic.examples.coexistence-minimal"
+        },
+        "preset": null,
+        "schemaVersion": 2,
+        "skin": {
+          "id": "controls",
+          "kind": "skin",
+          "packageId": "dev.nanomusic.examples.coexistence-minimal"
+        }
+      },
+      "repository": {
+        "instances": 0,
+        "staging": 0
+      },
+      "at": 1792224695944,
+      "phase": "warm-baseline",
+      "phaseAt": 1792224620942,
+      "visualMode": "wave",
+      "media": {
+        "id": 2,
+        "source": "same-owned-audio",
+        "time": 77.01735834233591,
+        "volume": 0.08,
+        "playing": true
+      },
+      "events": {
+        "emptied": 1,
+        "loadstart": 1,
+        "seeking": 1
+      },
+      "weak": [
+        {
+          "id": 1,
+          "type": "session",
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 2,
+          "type": "media",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 3,
+          "type": "canvas",
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 4,
+          "type": "context",
+          "kind": "2d",
+          "canvasId": 3,
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 5,
+          "type": "canvas",
+          "createdPhase": "startup",
+          "alive": true,
+          "connected": true,
+          "width": 2560,
+          "height": 1640
+        },
+        {
+          "id": 6,
+          "type": "context",
+          "kind": "2d",
+          "canvasId": 5,
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 7,
+          "type": "control",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 8,
+          "type": "control",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 9,
+          "type": "control",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 10,
+          "type": "control",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 11,
+          "type": "control",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 12,
+          "type": "control",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 13,
+          "type": "control",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 14,
+          "type": "control",
+          "createdPhase": "startup",
+          "alive": true
+        }
+      ],
+      "hooks": [],
+      "native": {
+        "theme_repository/snapshot": {
+          "calls": 1,
+          "completed": 1,
+          "failed": 0
+        },
+        "theme_repository/effective": {
+          "calls": 1,
+          "completed": 1,
+          "failed": 0
+        },
+        "theme_repository/inspect": {
+          "calls": 1,
+          "completed": 1,
+          "failed": 0
+        },
+        "theme_repository/install": {
+          "calls": 1,
+          "completed": 1,
+          "failed": 0
+        },
+        "theme_repository/configure": {
+          "calls": 2,
+          "completed": 2,
+          "failed": 0
+        },
+        "theme_repository/begin": {
+          "calls": 1,
+          "completed": 1,
+          "failed": 0
+        },
+        "theme_repository/finish": {
+          "calls": 1,
+          "completed": 1,
+          "failed": 0
+        },
+        "theme_repository/close": {
+          "calls": 1,
+          "completed": 1,
+          "failed": 0
+        },
+        "theme_repository/select": {
+          "calls": 1,
+          "completed": 1,
+          "failed": 0
+        }
+      },
+      "subscribers": 3,
+      "pluginPackages": 1,
+      "pluginInstances": 0,
+      "measureEntries": 0,
+      "viewport": {
+        "width": 1280,
+        "height": 820,
+        "dpr": 2,
+        "hidden": false
+      },
+      "renderPolicy": {
+        "active": true,
+        "fps": 60,
+        "pixelRatio": 2,
+        "analysisFps": 60,
+        "reducedMotion": false
+      },
+      "elapsedMs": 75002,
+      "plannedOffsetMs": 75000
+    },
+    {
+      "slotsActive": false,
+      "selection": {
+        "effect": {
+          "id": "glow",
+          "kind": "effect",
+          "packageId": "dev.nanomusic.examples.coexistence-minimal"
+        },
+        "enabled": {
+          "effect": false,
+          "lyrics": false,
+          "skin": false
+        },
+        "lyrics": {
+          "id": "fade",
+          "kind": "lyrics",
+          "packageId": "dev.nanomusic.examples.coexistence-minimal"
+        },
+        "preset": null,
+        "schemaVersion": 2,
+        "skin": {
+          "id": "controls",
+          "kind": "skin",
+          "packageId": "dev.nanomusic.examples.coexistence-minimal"
+        }
+      },
+      "repository": {
+        "instances": 0,
+        "staging": 0
+      },
+      "at": 1792224710944,
+      "phase": "warm-baseline",
+      "phaseAt": 1792224620942,
+      "visualMode": "wave",
+      "media": {
+        "id": 2,
+        "source": "same-owned-audio",
+        "time": 92.0168315506668,
+        "volume": 0.08,
+        "playing": true
+      },
+      "events": {
+        "emptied": 1,
+        "loadstart": 1,
+        "seeking": 1
+      },
+      "weak": [
+        {
+          "id": 1,
+          "type": "session",
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 2,
+          "type": "media",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 3,
+          "type": "canvas",
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 4,
+          "type": "context",
+          "kind": "2d",
+          "canvasId": 3,
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 5,
+          "type": "canvas",
+          "createdPhase": "startup",
+          "alive": true,
+          "connected": true,
+          "width": 2560,
+          "height": 1640
+        },
+        {
+          "id": 6,
+          "type": "context",
+          "kind": "2d",
+          "canvasId": 5,
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 7,
+          "type": "control",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 8,
+          "type": "control",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 9,
+          "type": "control",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 10,
+          "type": "control",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 11,
+          "type": "control",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 12,
+          "type": "control",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 13,
+          "type": "control",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 14,
+          "type": "control",
+          "createdPhase": "startup",
+          "alive": true
+        }
+      ],
+      "hooks": [],
+      "native": {
+        "theme_repository/snapshot": {
+          "calls": 1,
+          "completed": 1,
+          "failed": 0
+        },
+        "theme_repository/effective": {
+          "calls": 1,
+          "completed": 1,
+          "failed": 0
+        },
+        "theme_repository/inspect": {
+          "calls": 1,
+          "completed": 1,
+          "failed": 0
+        },
+        "theme_repository/install": {
+          "calls": 1,
+          "completed": 1,
+          "failed": 0
+        },
+        "theme_repository/configure": {
+          "calls": 2,
+          "completed": 2,
+          "failed": 0
+        },
+        "theme_repository/begin": {
+          "calls": 1,
+          "completed": 1,
+          "failed": 0
+        },
+        "theme_repository/finish": {
+          "calls": 1,
+          "completed": 1,
+          "failed": 0
+        },
+        "theme_repository/close": {
+          "calls": 1,
+          "completed": 1,
+          "failed": 0
+        },
+        "theme_repository/select": {
+          "calls": 1,
+          "completed": 1,
+          "failed": 0
+        }
+      },
+      "subscribers": 3,
+      "pluginPackages": 1,
+      "pluginInstances": 0,
+      "measureEntries": 0,
+      "viewport": {
+        "width": 1280,
+        "height": 820,
+        "dpr": 2,
+        "hidden": false
+      },
+      "renderPolicy": {
+        "active": true,
+        "fps": 60,
+        "pixelRatio": 2,
+        "analysisFps": 60,
+        "reducedMotion": false
+      },
+      "elapsedMs": 90001,
+      "plannedOffsetMs": 90000
+    },
+    {
+      "slotsActive": false,
+      "selection": {
+        "effect": {
+          "id": "glow",
+          "kind": "effect",
+          "packageId": "dev.nanomusic.examples.coexistence-minimal"
+        },
+        "enabled": {
+          "effect": false,
+          "lyrics": false,
+          "skin": false
+        },
+        "lyrics": {
+          "id": "fade",
+          "kind": "lyrics",
+          "packageId": "dev.nanomusic.examples.coexistence-minimal"
+        },
+        "preset": null,
+        "schemaVersion": 2,
+        "skin": {
+          "id": "controls",
+          "kind": "skin",
+          "packageId": "dev.nanomusic.examples.coexistence-minimal"
+        }
+      },
+      "repository": {
+        "instances": 0,
+        "staging": 0
+      },
+      "at": 1792224725943,
+      "phase": "warm-baseline",
+      "phaseAt": 1792224620942,
+      "visualMode": "wave",
+      "media": {
+        "id": 2,
+        "source": "same-owned-audio",
+        "time": 107.01580800799496,
+        "volume": 0.08,
+        "playing": true
+      },
+      "events": {
+        "emptied": 1,
+        "loadstart": 1,
+        "seeking": 1
+      },
+      "weak": [
+        {
+          "id": 1,
+          "type": "session",
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 2,
+          "type": "media",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 3,
+          "type": "canvas",
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 4,
+          "type": "context",
+          "kind": "2d",
+          "canvasId": 3,
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 5,
+          "type": "canvas",
+          "createdPhase": "startup",
+          "alive": true,
+          "connected": true,
+          "width": 2560,
+          "height": 1640
+        },
+        {
+          "id": 6,
+          "type": "context",
+          "kind": "2d",
+          "canvasId": 5,
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 7,
+          "type": "control",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 8,
+          "type": "control",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 9,
+          "type": "control",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 10,
+          "type": "control",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 11,
+          "type": "control",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 12,
+          "type": "control",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 13,
+          "type": "control",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 14,
+          "type": "control",
+          "createdPhase": "startup",
+          "alive": true
+        }
+      ],
+      "hooks": [],
+      "native": {
+        "theme_repository/snapshot": {
+          "calls": 1,
+          "completed": 1,
+          "failed": 0
+        },
+        "theme_repository/effective": {
+          "calls": 1,
+          "completed": 1,
+          "failed": 0
+        },
+        "theme_repository/inspect": {
+          "calls": 1,
+          "completed": 1,
+          "failed": 0
+        },
+        "theme_repository/install": {
+          "calls": 1,
+          "completed": 1,
+          "failed": 0
+        },
+        "theme_repository/configure": {
+          "calls": 2,
+          "completed": 2,
+          "failed": 0
+        },
+        "theme_repository/begin": {
+          "calls": 1,
+          "completed": 1,
+          "failed": 0
+        },
+        "theme_repository/finish": {
+          "calls": 1,
+          "completed": 1,
+          "failed": 0
+        },
+        "theme_repository/close": {
+          "calls": 1,
+          "completed": 1,
+          "failed": 0
+        },
+        "theme_repository/select": {
+          "calls": 1,
+          "completed": 1,
+          "failed": 0
+        }
+      },
+      "subscribers": 3,
+      "pluginPackages": 1,
+      "pluginInstances": 0,
+      "measureEntries": 0,
+      "viewport": {
+        "width": 1280,
+        "height": 820,
+        "dpr": 2,
+        "hidden": false
+      },
+      "renderPolicy": {
+        "active": true,
+        "fps": 60,
+        "pixelRatio": 2,
+        "analysisFps": 60,
+        "reducedMotion": false
+      },
+      "elapsedMs": 105001,
+      "plannedOffsetMs": 105000
+    },
+    {
+      "slotsActive": false,
+      "selection": {
+        "effect": {
+          "id": "glow",
+          "kind": "effect",
+          "packageId": "dev.nanomusic.examples.coexistence-minimal"
+        },
+        "enabled": {
+          "effect": false,
+          "lyrics": false,
+          "skin": false
+        },
+        "lyrics": {
+          "id": "fade",
+          "kind": "lyrics",
+          "packageId": "dev.nanomusic.examples.coexistence-minimal"
+        },
+        "preset": null,
+        "schemaVersion": 2,
+        "skin": {
+          "id": "controls",
+          "kind": "skin",
+          "packageId": "dev.nanomusic.examples.coexistence-minimal"
+        }
+      },
+      "repository": {
+        "instances": 0,
+        "staging": 0
+      },
+      "at": 1792224740944,
+      "phase": "warm-baseline",
+      "phaseAt": 1792224620942,
+      "visualMode": "wave",
+      "media": {
+        "id": 2,
+        "source": "same-owned-audio",
+        "time": 122.01582209100131,
+        "volume": 0.08,
+        "playing": true
+      },
+      "events": {
+        "emptied": 1,
+        "loadstart": 1,
+        "seeking": 1
+      },
+      "weak": [
+        {
+          "id": 1,
+          "type": "session",
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 2,
+          "type": "media",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 3,
+          "type": "canvas",
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 4,
+          "type": "context",
+          "kind": "2d",
+          "canvasId": 3,
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 5,
+          "type": "canvas",
+          "createdPhase": "startup",
+          "alive": true,
+          "connected": true,
+          "width": 2560,
+          "height": 1640
+        },
+        {
+          "id": 6,
+          "type": "context",
+          "kind": "2d",
+          "canvasId": 5,
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 7,
+          "type": "control",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 8,
+          "type": "control",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 9,
+          "type": "control",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 10,
+          "type": "control",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 11,
+          "type": "control",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 12,
+          "type": "control",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 13,
+          "type": "control",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 14,
+          "type": "control",
+          "createdPhase": "startup",
+          "alive": true
+        }
+      ],
+      "hooks": [],
+      "native": {
+        "theme_repository/snapshot": {
+          "calls": 1,
+          "completed": 1,
+          "failed": 0
+        },
+        "theme_repository/effective": {
+          "calls": 1,
+          "completed": 1,
+          "failed": 0
+        },
+        "theme_repository/inspect": {
+          "calls": 1,
+          "completed": 1,
+          "failed": 0
+        },
+        "theme_repository/install": {
+          "calls": 1,
+          "completed": 1,
+          "failed": 0
+        },
+        "theme_repository/configure": {
+          "calls": 2,
+          "completed": 2,
+          "failed": 0
+        },
+        "theme_repository/begin": {
+          "calls": 1,
+          "completed": 1,
+          "failed": 0
+        },
+        "theme_repository/finish": {
+          "calls": 1,
+          "completed": 1,
+          "failed": 0
+        },
+        "theme_repository/close": {
+          "calls": 1,
+          "completed": 1,
+          "failed": 0
+        },
+        "theme_repository/select": {
+          "calls": 1,
+          "completed": 1,
+          "failed": 0
+        }
+      },
+      "subscribers": 3,
+      "pluginPackages": 1,
+      "pluginInstances": 0,
+      "measureEntries": 0,
+      "viewport": {
+        "width": 1280,
+        "height": 820,
+        "dpr": 2,
+        "hidden": false
+      },
+      "renderPolicy": {
+        "active": true,
+        "fps": 60,
+        "pixelRatio": 2,
+        "analysisFps": 60,
+        "reducedMotion": false
+      },
+      "elapsedMs": 120001,
+      "plannedOffsetMs": 120000
+    },
+    {
+      "slotsActive": false,
+      "selection": {
+        "effect": {
+          "id": "glow",
+          "kind": "effect",
+          "packageId": "dev.nanomusic.examples.coexistence-minimal"
+        },
+        "enabled": {
+          "effect": false,
+          "lyrics": false,
+          "skin": false
+        },
+        "lyrics": {
+          "id": "fade",
+          "kind": "lyrics",
+          "packageId": "dev.nanomusic.examples.coexistence-minimal"
+        },
+        "preset": null,
+        "schemaVersion": 2,
+        "skin": {
+          "id": "controls",
+          "kind": "skin",
+          "packageId": "dev.nanomusic.examples.coexistence-minimal"
+        }
+      },
+      "repository": {
+        "instances": 0,
+        "staging": 0
+      },
+      "at": 1792224755944,
+      "phase": "warm-baseline",
+      "phaseAt": 1792224620942,
+      "visualMode": "wave",
+      "media": {
+        "id": 2,
+        "source": "same-owned-audio",
+        "time": 137.01585784266672,
+        "volume": 0.08,
+        "playing": true
+      },
+      "events": {
+        "emptied": 1,
+        "loadstart": 1,
+        "seeking": 1
+      },
+      "weak": [
+        {
+          "id": 1,
+          "type": "session",
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 2,
+          "type": "media",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 3,
+          "type": "canvas",
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 4,
+          "type": "context",
+          "kind": "2d",
+          "canvasId": 3,
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 5,
+          "type": "canvas",
+          "createdPhase": "startup",
+          "alive": true,
+          "connected": true,
+          "width": 2560,
+          "height": 1640
+        },
+        {
+          "id": 6,
+          "type": "context",
+          "kind": "2d",
+          "canvasId": 5,
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 7,
+          "type": "control",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 8,
+          "type": "control",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 9,
+          "type": "control",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 10,
+          "type": "control",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 11,
+          "type": "control",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 12,
+          "type": "control",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 13,
+          "type": "control",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 14,
+          "type": "control",
+          "createdPhase": "startup",
+          "alive": true
+        }
+      ],
+      "hooks": [],
+      "native": {
+        "theme_repository/snapshot": {
+          "calls": 1,
+          "completed": 1,
+          "failed": 0
+        },
+        "theme_repository/effective": {
+          "calls": 1,
+          "completed": 1,
+          "failed": 0
+        },
+        "theme_repository/inspect": {
+          "calls": 1,
+          "completed": 1,
+          "failed": 0
+        },
+        "theme_repository/install": {
+          "calls": 1,
+          "completed": 1,
+          "failed": 0
+        },
+        "theme_repository/configure": {
+          "calls": 2,
+          "completed": 2,
+          "failed": 0
+        },
+        "theme_repository/begin": {
+          "calls": 1,
+          "completed": 1,
+          "failed": 0
+        },
+        "theme_repository/finish": {
+          "calls": 1,
+          "completed": 1,
+          "failed": 0
+        },
+        "theme_repository/close": {
+          "calls": 1,
+          "completed": 1,
+          "failed": 0
+        },
+        "theme_repository/select": {
+          "calls": 1,
+          "completed": 1,
+          "failed": 0
+        }
+      },
+      "subscribers": 3,
+      "pluginPackages": 1,
+      "pluginInstances": 0,
+      "measureEntries": 0,
+      "viewport": {
+        "width": 1280,
+        "height": 820,
+        "dpr": 2,
+        "hidden": false
+      },
+      "renderPolicy": {
+        "active": true,
+        "fps": 60,
+        "pixelRatio": 2,
+        "analysisFps": 60,
+        "reducedMotion": false
+      },
+      "elapsedMs": 135001,
+      "plannedOffsetMs": 135000
+    },
+    {
+      "slotsActive": false,
+      "selection": {
+        "effect": {
+          "id": "glow",
+          "kind": "effect",
+          "packageId": "dev.nanomusic.examples.coexistence-minimal"
+        },
+        "enabled": {
+          "effect": false,
+          "lyrics": false,
+          "skin": false
+        },
+        "lyrics": {
+          "id": "fade",
+          "kind": "lyrics",
+          "packageId": "dev.nanomusic.examples.coexistence-minimal"
+        },
+        "preset": null,
+        "schemaVersion": 2,
+        "skin": {
+          "id": "controls",
+          "kind": "skin",
+          "packageId": "dev.nanomusic.examples.coexistence-minimal"
+        }
+      },
+      "repository": {
+        "instances": 0,
+        "staging": 0
+      },
+      "at": 1792224770944,
+      "phase": "warm-baseline",
+      "phaseAt": 1792224620942,
+      "visualMode": "wave",
+      "media": {
+        "id": 2,
+        "source": "same-owned-audio",
+        "time": 152.01576271733643,
+        "volume": 0.08,
+        "playing": true
+      },
+      "events": {
+        "emptied": 1,
+        "loadstart": 1,
+        "seeking": 1
+      },
+      "weak": [
+        {
+          "id": 1,
+          "type": "session",
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 2,
+          "type": "media",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 3,
+          "type": "canvas",
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 4,
+          "type": "context",
+          "kind": "2d",
+          "canvasId": 3,
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 5,
+          "type": "canvas",
+          "createdPhase": "startup",
+          "alive": true,
+          "connected": true,
+          "width": 2560,
+          "height": 1640
+        },
+        {
+          "id": 6,
+          "type": "context",
+          "kind": "2d",
+          "canvasId": 5,
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 7,
+          "type": "control",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 8,
+          "type": "control",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 9,
+          "type": "control",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 10,
+          "type": "control",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 11,
+          "type": "control",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 12,
+          "type": "control",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 13,
+          "type": "control",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 14,
+          "type": "control",
+          "createdPhase": "startup",
+          "alive": true
+        }
+      ],
+      "hooks": [],
+      "native": {
+        "theme_repository/snapshot": {
+          "calls": 1,
+          "completed": 1,
+          "failed": 0
+        },
+        "theme_repository/effective": {
+          "calls": 1,
+          "completed": 1,
+          "failed": 0
+        },
+        "theme_repository/inspect": {
+          "calls": 1,
+          "completed": 1,
+          "failed": 0
+        },
+        "theme_repository/install": {
+          "calls": 1,
+          "completed": 1,
+          "failed": 0
+        },
+        "theme_repository/configure": {
+          "calls": 2,
+          "completed": 2,
+          "failed": 0
+        },
+        "theme_repository/begin": {
+          "calls": 1,
+          "completed": 1,
+          "failed": 0
+        },
+        "theme_repository/finish": {
+          "calls": 1,
+          "completed": 1,
+          "failed": 0
+        },
+        "theme_repository/close": {
+          "calls": 1,
+          "completed": 1,
+          "failed": 0
+        },
+        "theme_repository/select": {
+          "calls": 1,
+          "completed": 1,
+          "failed": 0
+        }
+      },
+      "subscribers": 3,
+      "pluginPackages": 1,
+      "pluginInstances": 0,
+      "measureEntries": 0,
+      "viewport": {
+        "width": 1280,
+        "height": 820,
+        "dpr": 2,
+        "hidden": false
+      },
+      "renderPolicy": {
+        "active": true,
+        "fps": 60,
+        "pixelRatio": 2,
+        "analysisFps": 60,
+        "reducedMotion": false
+      },
+      "elapsedMs": 150001,
+      "plannedOffsetMs": 150000
+    },
+    {
+      "slotsActive": false,
+      "selection": {
+        "effect": {
+          "id": "glow",
+          "kind": "effect",
+          "packageId": "dev.nanomusic.examples.coexistence-minimal"
+        },
+        "enabled": {
+          "effect": false,
+          "lyrics": false,
+          "skin": false
+        },
+        "lyrics": {
+          "id": "fade",
+          "kind": "lyrics",
+          "packageId": "dev.nanomusic.examples.coexistence-minimal"
+        },
+        "preset": null,
+        "schemaVersion": 2,
+        "skin": {
+          "id": "controls",
+          "kind": "skin",
+          "packageId": "dev.nanomusic.examples.coexistence-minimal"
+        }
+      },
+      "repository": {
+        "instances": 0,
+        "staging": 0
+      },
+      "at": 1792224785944,
+      "phase": "warm-baseline",
+      "phaseAt": 1792224620942,
+      "visualMode": "wave",
+      "media": {
+        "id": 2,
+        "source": "same-owned-audio",
+        "time": 167.01620538366691,
+        "volume": 0.08,
+        "playing": true
+      },
+      "events": {
+        "emptied": 1,
+        "loadstart": 1,
+        "seeking": 1
+      },
+      "weak": [
+        {
+          "id": 1,
+          "type": "session",
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 2,
+          "type": "media",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 3,
+          "type": "canvas",
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 4,
+          "type": "context",
+          "kind": "2d",
+          "canvasId": 3,
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 5,
+          "type": "canvas",
+          "createdPhase": "startup",
+          "alive": true,
+          "connected": true,
+          "width": 2560,
+          "height": 1640
+        },
+        {
+          "id": 6,
+          "type": "context",
+          "kind": "2d",
+          "canvasId": 5,
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 7,
+          "type": "control",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 8,
+          "type": "control",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 9,
+          "type": "control",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 10,
+          "type": "control",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 11,
+          "type": "control",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 12,
+          "type": "control",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 13,
+          "type": "control",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 14,
+          "type": "control",
+          "createdPhase": "startup",
+          "alive": true
+        }
+      ],
+      "hooks": [],
+      "native": {
+        "theme_repository/snapshot": {
+          "calls": 1,
+          "completed": 1,
+          "failed": 0
+        },
+        "theme_repository/effective": {
+          "calls": 1,
+          "completed": 1,
+          "failed": 0
+        },
+        "theme_repository/inspect": {
+          "calls": 1,
+          "completed": 1,
+          "failed": 0
+        },
+        "theme_repository/install": {
+          "calls": 1,
+          "completed": 1,
+          "failed": 0
+        },
+        "theme_repository/configure": {
+          "calls": 2,
+          "completed": 2,
+          "failed": 0
+        },
+        "theme_repository/begin": {
+          "calls": 1,
+          "completed": 1,
+          "failed": 0
+        },
+        "theme_repository/finish": {
+          "calls": 1,
+          "completed": 1,
+          "failed": 0
+        },
+        "theme_repository/close": {
+          "calls": 1,
+          "completed": 1,
+          "failed": 0
+        },
+        "theme_repository/select": {
+          "calls": 1,
+          "completed": 1,
+          "failed": 0
+        }
+      },
+      "subscribers": 3,
+      "pluginPackages": 1,
+      "pluginInstances": 0,
+      "measureEntries": 0,
+      "viewport": {
+        "width": 1280,
+        "height": 820,
+        "dpr": 2,
+        "hidden": false
+      },
+      "renderPolicy": {
+        "active": true,
+        "fps": 60,
+        "pixelRatio": 2,
+        "analysisFps": 60,
+        "reducedMotion": false
+      },
+      "elapsedMs": 165001,
+      "plannedOffsetMs": 165000
+    },
+    {
+      "slotsActive": false,
+      "selection": {
+        "effect": {
+          "id": "glow",
+          "kind": "effect",
+          "packageId": "dev.nanomusic.examples.coexistence-minimal"
+        },
+        "enabled": {
+          "effect": false,
+          "lyrics": false,
+          "skin": false
+        },
+        "lyrics": {
+          "id": "fade",
+          "kind": "lyrics",
+          "packageId": "dev.nanomusic.examples.coexistence-minimal"
+        },
+        "preset": null,
+        "schemaVersion": 2,
+        "skin": {
+          "id": "controls",
+          "kind": "skin",
+          "packageId": "dev.nanomusic.examples.coexistence-minimal"
+        }
+      },
+      "repository": {
+        "instances": 0,
+        "staging": 0
+      },
+      "at": 1792224800944,
+      "phase": "warm-baseline",
+      "phaseAt": 1792224620942,
+      "visualMode": "wave",
+      "media": {
+        "id": 2,
+        "source": "same-owned-audio",
+        "time": 182.01540725800055,
+        "volume": 0.08,
+        "playing": true
+      },
+      "events": {
+        "emptied": 1,
+        "loadstart": 1,
+        "seeking": 1
+      },
+      "weak": [
+        {
+          "id": 1,
+          "type": "session",
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 2,
+          "type": "media",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 3,
+          "type": "canvas",
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 4,
+          "type": "context",
+          "kind": "2d",
+          "canvasId": 3,
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 5,
+          "type": "canvas",
+          "createdPhase": "startup",
+          "alive": true,
+          "connected": true,
+          "width": 2560,
+          "height": 1640
+        },
+        {
+          "id": 6,
+          "type": "context",
+          "kind": "2d",
+          "canvasId": 5,
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 7,
+          "type": "control",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 8,
+          "type": "control",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 9,
+          "type": "control",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 10,
+          "type": "control",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 11,
+          "type": "control",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 12,
+          "type": "control",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 13,
+          "type": "control",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 14,
+          "type": "control",
+          "createdPhase": "startup",
+          "alive": true
+        }
+      ],
+      "hooks": [],
+      "native": {
+        "theme_repository/snapshot": {
+          "calls": 1,
+          "completed": 1,
+          "failed": 0
+        },
+        "theme_repository/effective": {
+          "calls": 1,
+          "completed": 1,
+          "failed": 0
+        },
+        "theme_repository/inspect": {
+          "calls": 1,
+          "completed": 1,
+          "failed": 0
+        },
+        "theme_repository/install": {
+          "calls": 1,
+          "completed": 1,
+          "failed": 0
+        },
+        "theme_repository/configure": {
+          "calls": 2,
+          "completed": 2,
+          "failed": 0
+        },
+        "theme_repository/begin": {
+          "calls": 1,
+          "completed": 1,
+          "failed": 0
+        },
+        "theme_repository/finish": {
+          "calls": 1,
+          "completed": 1,
+          "failed": 0
+        },
+        "theme_repository/close": {
+          "calls": 1,
+          "completed": 1,
+          "failed": 0
+        },
+        "theme_repository/select": {
+          "calls": 1,
+          "completed": 1,
+          "failed": 0
+        }
+      },
+      "subscribers": 3,
+      "pluginPackages": 1,
+      "pluginInstances": 0,
+      "measureEntries": 0,
+      "viewport": {
+        "width": 1280,
+        "height": 820,
+        "dpr": 2,
+        "hidden": false
+      },
+      "renderPolicy": {
+        "active": true,
+        "fps": 60,
+        "pixelRatio": 2,
+        "analysisFps": 60,
+        "reducedMotion": false
+      },
+      "elapsedMs": 180001,
+      "plannedOffsetMs": 180000
+    }
+  ],
+  "errors": [
+    "Error: Fixed-wave viewport/visibility changed"
+  ],
+  "thresholdsChanged": false,
+  "windows": "pending",
+  "p5Started": false,
+  "seed": {
+    "digest": "943e3e1d9a463e898408f426ea2d0ca8b72372ee679cdba9b8297c6c401de33d",
+    "grants": [
+      "lyrics.current",
+      "media.current"
+    ],
+    "beforeTiming": true,
+    "selection": {
+      "effect": {
+        "id": "glow",
+        "kind": "effect",
+        "packageId": "dev.nanomusic.examples.coexistence-minimal"
+      },
+      "enabled": {
+        "effect": false,
+        "lyrics": false,
+        "skin": false
+      },
+      "lyrics": {
+        "id": "fade",
+        "kind": "lyrics",
+        "packageId": "dev.nanomusic.examples.coexistence-minimal"
+      },
+      "preset": null,
+      "schemaVersion": 2,
+      "skin": {
+        "id": "controls",
+        "kind": "skin",
+        "packageId": "dev.nanomusic.examples.coexistence-minimal"
+      }
+    }
+  },
+  "runtime": {
+    "production": true,
+    "development": false,
+    "reactVersion": "19.2.7",
+    "width": 1280,
+    "height": 820,
+    "dpr": 2,
+    "probe": "weak/scalar identities; context/play forwarding and ThemeSession.restoreSettings weak registration; no timer/RAF wrappers or API mocks"
+  },
+  "timelineStartedAt": 1792224620942,
+  "mediaStart": 2.015524009001486,
+  "status": "failed",
+  "stack": "D@tauri://localhost/assets/warm-recovery-native-DZ4D2fJ6.js:2:3898\nL@tauri://localhost/assets/warm-recovery-native-DZ4D2fJ6.js:2:7015\nR@tauri://localhost/assets/warm-recovery-native-DZ4D2fJ6.js:2:8633\nasync U@tauri://localhost/assets/warm-recovery-native-DZ4D2fJ6.js",
+  "endedAt": 1792224815944
+}

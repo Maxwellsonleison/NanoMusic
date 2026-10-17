@@ -1,0 +1,346 @@
+{
+  "sourceCommit": "3d80030edeab72d7afcba5e90e142234c481a51e",
+  "manifest": {
+    "arm": "B",
+    "identifier": "com.nanomusic.p4warm.br1792223868137",
+    "productName": "NanoMusic P4 Warm br1792223868137",
+    "app": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Warm br1792223868137.app",
+    "binary": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Warm br1792223868137.app/Contents/MacOS/nanomusic",
+    "binarySha256": "f3523af8a9db49ae805158bceddd00eb425ec58b3060c9106d4c0a278d9416ab",
+    "frontend": "/var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-warm-recovery-AKN9Cv/frontend",
+    "configFile": "/var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-warm-recovery-AKN9Cv/tauri.warm.conf.json",
+    "sourceCommit": "3d80030edeab72d7afcba5e90e142234c481a51e",
+    "productionBuild": true,
+    "embeddedAssets": true,
+    "backendFeatures": "--no-default-features --features tauri/devtools; Inspector never opened",
+    "allocationStackLogging": false,
+    "policySha256": "d459e8d2777bb6198ca4513682f6b6009c1bf00b490bc45b2574e2e1bf99c832"
+  },
+  "ownedAtBinding": [
+    {
+      "pid": 54706,
+      "ppid": 44473,
+      "status": 2,
+      "flags": 20987920,
+      "birthSec": 1792224615,
+      "birthUsec": 406019,
+      "birthKey": "54706:1792224615:406019",
+      "executable": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Warm br1792223868137.app/Contents/MacOS/nanomusic",
+      "firstSeenAt": 1792224615440,
+      "lastSeenAt": 1792224617402,
+      "preexisting": false,
+      "sampleCount": 20,
+      "responsiblePid": 718,
+      "responsibleIdentity": {
+        "pid": 718,
+        "ppid": 1,
+        "status": 2,
+        "flags": 20988944,
+        "birthSec": 1792167661,
+        "birthUsec": 139686,
+        "birthKey": "718:1792167661:139686",
+        "executable": "/Applications/ChatGPT.app/Contents/MacOS/ChatGPT"
+      },
+      "ls": [
+        {
+          "at": 1792224615465,
+          "endedAt": 1792224615469,
+          "fields": {},
+          "valid": false,
+          "exitCode": 0
+        },
+        {
+          "at": 1792224615991,
+          "endedAt": 1792224615997,
+          "fields": {
+            "pid": 54706,
+            "LSDisplayName": "NanoMusic P4 Warm br1792223868137",
+            "CFBundleIdentifier": "com.nanomusic.p4warm.br1792223868137",
+            "LSApplicationMemberCoalitionIDKey": 771,
+            "LSASN": "ASN:0x0-0x529529:",
+            "LSCheckInTime*": "now-ish 2026/10/17 16:10:15"
+          },
+          "valid": true,
+          "exitCode": 0
+        },
+        {
+          "at": 1792224617013,
+          "endedAt": 1792224617018,
+          "fields": {
+            "pid": 54706,
+            "LSDisplayName": "NanoMusic P4 Warm br1792223868137",
+            "CFBundleIdentifier": "com.nanomusic.p4warm.br1792223868137",
+            "LSApplicationMemberCoalitionIDKey": 771,
+            "LSASN": "ASN:0x0-0x529529:",
+            "LSCheckInTime*": "1 seconds ago, 2026/10/17 16:10:15"
+          },
+          "valid": true,
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "pid": 54730,
+      "ppid": 1,
+      "status": 2,
+      "flags": 2772451376,
+      "birthSec": 1792224616,
+      "birthUsec": 405,
+      "birthKey": "54730:1792224616:405",
+      "executable": "/System/Volumes/Preboot/Cryptexes/OS/System/Library/Frameworks/WebKit.framework/Versions/A/XPCServices/com.apple.WebKit.GPU.xpc/Contents/MacOS/com.apple.WebKit.GPU",
+      "firstSeenAt": 1792224616057,
+      "lastSeenAt": 1792224617402,
+      "preexisting": false,
+      "sampleCount": 14,
+      "responsiblePid": 718,
+      "responsibleIdentity": {
+        "pid": 718,
+        "ppid": 1,
+        "status": 2,
+        "flags": 20988944,
+        "birthSec": 1792167661,
+        "birthUsec": 139686,
+        "birthKey": "718:1792167661:139686",
+        "executable": "/Applications/ChatGPT.app/Contents/MacOS/ChatGPT"
+      },
+      "ls": [
+        {
+          "at": 1792224616095,
+          "endedAt": 1792224616100,
+          "fields": {},
+          "valid": false,
+          "exitCode": 0
+        },
+        {
+          "at": 1792224616602,
+          "endedAt": 1792224616607,
+          "fields": {
+            "pid": 54730,
+            "LSDisplayName": "NanoMusic P4 Warm br1792223868137 Graphics and Media",
+            "CFBundleIdentifier": "com.apple.WebKit.GPU",
+            "LSApplicationMemberCoalitionIDKey": 771,
+            "LSASN": "ASN:0x0-0x52b52b:",
+            "LSCheckInTime*": "now-ish 2026/10/17 16:10:16"
+          },
+          "valid": true,
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "pid": 54731,
+      "ppid": 1,
+      "status": 2,
+      "flags": 2906669104,
+      "birthSec": 1792224616,
+      "birthUsec": 8723,
+      "birthKey": "54731:1792224616:8723",
+      "executable": "/System/Volumes/Preboot/Cryptexes/OS/System/Library/Frameworks/WebKit.framework/Versions/A/XPCServices/com.apple.WebKit.WebContent.xpc/Contents/MacOS/com.apple.WebKit.WebContent",
+      "firstSeenAt": 1792224616057,
+      "lastSeenAt": 1792224617402,
+      "preexisting": false,
+      "sampleCount": 14,
+      "responsiblePid": 718,
+      "responsibleIdentity": {
+        "pid": 718,
+        "ppid": 1,
+        "status": 2,
+        "flags": 20988944,
+        "birthSec": 1792167661,
+        "birthUsec": 139686,
+        "birthKey": "718:1792167661:139686",
+        "executable": "/Applications/ChatGPT.app/Contents/MacOS/ChatGPT"
+      },
+      "ls": [
+        {
+          "at": 1792224616095,
+          "endedAt": 1792224616100,
+          "fields": {},
+          "valid": false,
+          "exitCode": 0
+        },
+        {
+          "at": 1792224616602,
+          "endedAt": 1792224616607,
+          "fields": {
+            "pid": 54731,
+            "LSDisplayName": "NanoMusic P4 Warm br1792223868137 Web Content",
+            "CFBundleIdentifier": "com.apple.WebKit.WebContent",
+            "LSApplicationMemberCoalitionIDKey": 771,
+            "LSASN": "ASN:0x0-0x52c52c:",
+            "LSCheckInTime*": "now-ish 2026/10/17 16:10:16"
+          },
+          "valid": true,
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "pid": 54732,
+      "ppid": 1,
+      "status": 2,
+      "flags": 2772452400,
+      "birthSec": 1792224616,
+      "birthUsec": 30783,
+      "birthKey": "54732:1792224616:30783",
+      "executable": "/System/Volumes/Preboot/Cryptexes/OS/System/Library/Frameworks/WebKit.framework/Versions/A/XPCServices/com.apple.WebKit.Networking.xpc/Contents/MacOS/com.apple.WebKit.Networking",
+      "firstSeenAt": 1792224616057,
+      "lastSeenAt": 1792224617402,
+      "preexisting": false,
+      "sampleCount": 14,
+      "responsiblePid": 718,
+      "responsibleIdentity": {
+        "pid": 718,
+        "ppid": 1,
+        "status": 2,
+        "flags": 20988944,
+        "birthSec": 1792167661,
+        "birthUsec": 139686,
+        "birthKey": "718:1792167661:139686",
+        "executable": "/Applications/ChatGPT.app/Contents/MacOS/ChatGPT"
+      },
+      "ls": [
+        {
+          "at": 1792224616097,
+          "endedAt": 1792224616102,
+          "fields": {
+            "pid": 54732,
+            "LSDisplayName": "NanoMusic P4 Warm br1792223868137 Networking",
+            "CFBundleIdentifier": "com.apple.WebKit.Networking",
+            "LSApplicationMemberCoalitionIDKey": 771,
+            "LSASN": "ASN:0x0-0x52a52a:",
+            "LSCheckInTime*": "now-ish 2026/10/17 16:10:16"
+          },
+          "valid": true,
+          "exitCode": 0
+        },
+        {
+          "at": 1792224616602,
+          "endedAt": 1792224616607,
+          "fields": {
+            "pid": 54732,
+            "LSDisplayName": "NanoMusic P4 Warm br1792223868137 Networking",
+            "CFBundleIdentifier": "com.apple.WebKit.Networking",
+            "LSApplicationMemberCoalitionIDKey": 771,
+            "LSASN": "ASN:0x0-0x52a52a:",
+            "LSCheckInTime*": "now-ish 2026/10/17 16:10:16"
+          },
+          "valid": true,
+          "exitCode": 0
+        }
+      ]
+    }
+  ],
+  "identities": {
+    "host": {
+      "pid": 54706,
+      "ppid": 44473,
+      "status": 2,
+      "flags": 20987920,
+      "birthSec": 1792224615,
+      "birthUsec": 406019,
+      "birthKey": "54706:1792224615:406019",
+      "executable": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Warm br1792223868137.app/Contents/MacOS/nanomusic"
+    },
+    "renderer": {
+      "pid": 54731,
+      "ppid": 1,
+      "status": 2,
+      "flags": 2906669104,
+      "birthSec": 1792224616,
+      "birthUsec": 8723,
+      "birthKey": "54731:1792224616:8723",
+      "executable": "/System/Volumes/Preboot/Cryptexes/OS/System/Library/Frameworks/WebKit.framework/Versions/A/XPCServices/com.apple.WebKit.WebContent.xpc/Contents/MacOS/com.apple.WebKit.WebContent",
+      "firstSeenAt": 1792224616057,
+      "lastSeenAt": 1792224617402,
+      "preexisting": false,
+      "sampleCount": 14,
+      "responsiblePid": 718,
+      "responsibleIdentity": {
+        "pid": 718,
+        "ppid": 1,
+        "status": 2,
+        "flags": 20988944,
+        "birthSec": 1792167661,
+        "birthUsec": 139686,
+        "birthKey": "718:1792167661:139686",
+        "executable": "/Applications/ChatGPT.app/Contents/MacOS/ChatGPT"
+      },
+      "ls": [
+        {
+          "at": 1792224616095,
+          "endedAt": 1792224616100,
+          "fields": {},
+          "valid": false,
+          "exitCode": 0
+        },
+        {
+          "at": 1792224616602,
+          "endedAt": 1792224616607,
+          "fields": {
+            "pid": 54731,
+            "LSDisplayName": "NanoMusic P4 Warm br1792223868137 Web Content",
+            "CFBundleIdentifier": "com.apple.WebKit.WebContent",
+            "LSApplicationMemberCoalitionIDKey": 771,
+            "LSASN": "ASN:0x0-0x52c52c:",
+            "LSCheckInTime*": "now-ish 2026/10/17 16:10:16"
+          },
+          "valid": true,
+          "exitCode": 0
+        }
+      ]
+    },
+    "gpu": {
+      "pid": 54730,
+      "ppid": 1,
+      "status": 2,
+      "flags": 2772451376,
+      "birthSec": 1792224616,
+      "birthUsec": 405,
+      "birthKey": "54730:1792224616:405",
+      "executable": "/System/Volumes/Preboot/Cryptexes/OS/System/Library/Frameworks/WebKit.framework/Versions/A/XPCServices/com.apple.WebKit.GPU.xpc/Contents/MacOS/com.apple.WebKit.GPU",
+      "firstSeenAt": 1792224616057,
+      "lastSeenAt": 1792224617402,
+      "preexisting": false,
+      "sampleCount": 14,
+      "responsiblePid": 718,
+      "responsibleIdentity": {
+        "pid": 718,
+        "ppid": 1,
+        "status": 2,
+        "flags": 20988944,
+        "birthSec": 1792167661,
+        "birthUsec": 139686,
+        "birthKey": "718:1792167661:139686",
+        "executable": "/Applications/ChatGPT.app/Contents/MacOS/ChatGPT"
+      },
+      "ls": [
+        {
+          "at": 1792224616095,
+          "endedAt": 1792224616100,
+          "fields": {},
+          "valid": false,
+          "exitCode": 0
+        },
+        {
+          "at": 1792224616602,
+          "endedAt": 1792224616607,
+          "fields": {
+            "pid": 54730,
+            "LSDisplayName": "NanoMusic P4 Warm br1792223868137 Graphics and Media",
+            "CFBundleIdentifier": "com.apple.WebKit.GPU",
+            "LSApplicationMemberCoalitionIDKey": 771,
+            "LSASN": "ASN:0x0-0x52b52b:",
+            "LSCheckInTime*": "now-ish 2026/10/17 16:10:16"
+          },
+          "valid": true,
+          "exitCode": 0
+        }
+      ]
+    }
+  },
+  "at": 1792224617462,
+  "stackLoggingEnvironmentRemoved": [],
+  "stackLoggingEnabled": false,
+  "inspectorOpened": false
+}
