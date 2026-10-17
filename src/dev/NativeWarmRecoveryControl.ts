@@ -181,7 +181,7 @@ async function run() {
   await wait(() => mainInfo() && mainInfo()!.time >= 2 && ![...audioRefs.values()].some(r => r.deref()?.seeking), "media time aligned at2s");
   baseline = { selection: JSON.stringify(manager.selection), controls: controls(), waveId: witness.remember(document.querySelector('.visual-layer canvas[aria-label="波形特效"]')!, { type: "canvas", createdPhase: phase }), ...mainInfo()!, events: JSON.stringify(mediaEvents), queue: JSON.stringify([...document.querySelectorAll(".queue-item")].map((n) => n.textContent)), subscribers: visualSchedulerDiagnostics().subscribers,
     viewport: JSON.stringify({ width: innerWidth, height: innerHeight, dpr: devicePixelRatio, hidden: document.hidden }), renderPolicy: JSON.stringify(getMacVisualPolicy()) };
-  report.runtime = { production: import.meta.env.PROD, development: import.meta.env.DEV, reactVersion: (await import("react")).version, width: innerWidth, height: innerHeight, dpr: devicePixelRatio, probe: "weak references only; context/play forwarding; no timer/RAF/ThemeSession instrumentation or API mocks" };
+  report.runtime = { production: import.meta.env.PROD, development: import.meta.env.DEV, reactVersion: (await import("react")).version, width: innerWidth, height: innerHeight, dpr: devicePixelRatio, probe: "weak/scalar identities; context/play forwarding and ThemeSession.restoreSettings weak registration; no timer/RAF wrappers or API mocks" };
   report.timelineStartedAt = Date.now(); report.mediaStart = mainInfo()?.time;
   await observeFor("warm-baseline", config.plan.baselineMs);
   await checkpoint("warm-checkpoint");

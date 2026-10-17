@@ -1,5 +1,5 @@
 {
-  "at": 1792223606369,
+  "at": 1792223726959,
   "status": "frozen implementation; not yet executed",
   "auditHead": "c29424e80cac23456947d029fe172c167e664113",
   "productSource": "04721827c8bcba4312af8fe685666bc3307ba1a5",
@@ -8,7 +8,7 @@
   "sources": [
     {
       "path": "src/dev/NativeWarmRecoveryControl.ts",
-      "sha256": "bc2125956013ada36452a41916e64980c7193687953d50d67f79dada2df8f9ba"
+      "sha256": "fd3d0648f0cba55462d602d4a072a8922ccfb083a3ce266bd5dafe3ee73e2943"
     },
     {
       "path": "src/dev/nativeWarmObservedCore.ts",
@@ -20,7 +20,7 @@
     },
     {
       "path": "scripts/extensions/theme-warm-recovery-run.py",
-      "sha256": "77cc4cd3fae8d28116984061f29a816bbe508e27537ed887f0d4d3da7d590abf"
+      "sha256": "672f339439a45106db7566a6398577ca76b7e17fdceed918f77be598399e9689"
     },
     {
       "path": "scripts/extensions/native-warm-recovery-plan.v1.json",
@@ -48,5 +48,6 @@
   "windows": "pending",
   "p5Started": false,
   "onlineStore": false,
-  "automaticUpdates": false
+  "automaticUpdates": false,
+  "preTimingReview": "Initial prepared pair7573c02 never launched; preserved. Correct inherited probe-description label to explicitly name weak ThemeSession registration; exit audit now includes late LS-registered network/other owned processes. No product or load changes."
 }

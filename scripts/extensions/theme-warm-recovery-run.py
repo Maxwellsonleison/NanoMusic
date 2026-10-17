@@ -133,10 +133,11 @@ def run_arm(m, root, source):
         try:child.wait(timeout=15)
         except subprocess.TimeoutExpired:child.kill();child.wait();errors.append('Host required kill')
         awake.terminate();awake.wait();time.sleep(2)
-        allowned=(binding or {}).get('ownedAtBinding',[])
+        latest_births=read(births/'process-births.json') or {'processes':{}}
+        allowned=[p for p in latest_births['processes'].values() if not p['preexisting'] and any(x.get('valid') and x['fields'].get('LSDisplayName','').startswith(m['productName']) for x in p['ls'])]
         remaining=[{'pid':p['pid'],'birthKey':p['birthKey']}for p in allowned if valid(p)]
         save(births/'stop.json',{});observer.wait(timeout=10);birth_log.close();log.close()
-        save(root/'cleanup.json',{'hostPid':child.pid,'hostExited':child.poll()is not None,'remainingBoundProcesses':remaining,'birthObserverExited':observer.poll()is not None,'awakeStopped':awake.poll()is not None,'rawAndQaStoreRetained':True,'ordinaryStoreTouched':False,'errors':errors})
+        save(root/'cleanup.json',{'hostPid':child.pid,'hostExited':child.poll()is not None,'ownedProcessesChecked':[{'pid':p['pid'],'birthKey':p['birthKey']}for p in allowned],'remainingBoundProcesses':remaining,'birthObserverExited':observer.poll()is not None,'awakeStopped':awake.poll()is not None,'rawAndQaStoreRetained':True,'ordinaryStoreTouched':False,'errors':errors})
     return {'arm':m['arm'],'result':result['status'],'cleanup':read(root/'cleanup.json')}
 
 
