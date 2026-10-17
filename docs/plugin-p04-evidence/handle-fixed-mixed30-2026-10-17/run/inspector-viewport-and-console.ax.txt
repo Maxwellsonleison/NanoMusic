@@ -1,0 +1,63 @@
+Window: "Web Inspector — localhost — coexistence-native.html", App: NanoMusic P4 Matrix r1792211449074.
+0 standard window Web Inspector — localhost — coexistence-native.html, Secondary Actions: Raise
+	1 scroll area
+		2 HTML content inspector-resource:///Main.html
+			3 button Dock to left of window
+			4 button Dock to bottom of window
+			5 button Dock to right of window
+			6 button Start element selection (⇧⌘C)
+			7 button Device Settings
+			8 tab group (selectable)
+				9 tab (selectable) Elements
+				10 tab (selected) Console
+				11 tab (selectable) Sources
+				12 tab (selectable) Network
+				13 tab (selectable) Timelines
+				14 tab (selectable) Storage
+				15 tab (selectable) Graphics
+				16 tab (selectable) Layers
+				17 tab (selectable) Audit
+				18 tab (selectable) Search (⇧⌘F)
+				19 tab (selectable) Settings (⌘,)
+			20 container Console
+				21 search text field (settable)  
+				22 button (disabled) Find Previous (⇧⌘G)
+				23 button (disabled) Find Next (⌘G)
+				24 text All
+				25 text Evaluations
+				26 text Errors
+				27 text Warnings
+				28 text Logs
+				29 button Other filter options…
+				30 checkbox (settable, integer) Emulate User Gesture, Help: Run console commands as if inside a user gesture, Value: 0
+				31 button Run Console Snippet…
+				32 button Collect garbage
+				33 button Clear log (⌘K or ⌃L)
+				34 container
+					35 text Console opened at 13:07:18
+					36 image
+					37 text window.TAURIINTERNALS.invoke'pluginwindowsetalwaysontop'label'main'valuefalse
+					38 image
+					39 text SyntaxError: Unexpected string literal 'pluginwindowsetalwaysontop'
+					40 image
+					41 text window.__TAURI_INTERNALS__.invoke('plugin:window|set_always_on_top',{label:'main',value:false})
+					42 image
+					43 text Promise {status: "pending"} = $1
+					44 image
+					45 text JSON.stringify({width:innerWidth,height:innerHeight,dpr:devicePixelRatio,hidden:document.hidden,measureEntries:performance.getEntriesByType('measure').length})
+					46 image
+					47 text "{\"width\":1280,\"height\":820,\"dpr\":2,\"hidden\":false,\"measureEntries\":0}" = $2
+			48 text entry area (settable) Console prompt, Value: [text entry area: Console prompt], Secondary Actions: Show Writing Tools
+			49 container
+	50 close button
+	51 full screen button Help: this button also has an action to zoom the window, Secondary Actions: zoom the window
+	52 minimize button
+	53 text Web Inspector — localhost — coexistence-native.html
+54 menu bar
+	55 NanoMusic P4 Matrix r1792211449074
+	56 File
+	57 Edit
+	58 Playback
+	59 Window
+
+The focused UI element is 48 text entry area (settable) Console prompt, Value: [text entry area: Console prompt], Secondary Actions: Show Writing Tools

@@ -21,10 +21,27 @@ const soak = await json(path.join(input, "native-coexistence/soak.json")),
 const natural = monitor.samples.filter(
   (s) => s.at >= soak.startedAt && s.at <= soak.endedAt,
 );
+// A LaunchServices coalition can contain other WebKit processes. Never merge
+// different PIDs into one page/service curve just because their kind matches.
+const bindingsFile = process.argv.includes("--bindings") ? arg("--bindings") : undefined;
+const bindings = bindingsFile ? await json(bindingsFile) : Object.fromEntries(
+  ["host", "renderer", "gpu"].map((kind) => {
+    const ids = [...new Set(natural.flatMap((s) => s.processes.filter((p) => p.kind === kind).map((p) => p.pid)))];
+    if (ids.length !== 1) throw Error("Ambiguous " + kind + " PIDs; provide explicit --bindings with ownership limits, not a coalition aggregate");
+    return [kind, ids[0]];
+  }),
+);
+if (bindings.host !== monitor.hostPid || bindings.renderer !== native.rendererPid ||
+    ["host", "renderer", "gpu"].some((kind) => !Number.isSafeInteger(bindings[kind]) || bindings[kind] < 1))
+  throw Error("Bindings must match observed host/page and name a positive GPU PID");
+for (const s of natural) for (const kind of ["host", "renderer", "gpu"])
+  if (s.processes.filter((p) => p.kind === kind && p.pid === bindings[kind]).length !== 1)
+    throw Error("Bound " + kind + " missing or duplicated in natural sample");
+const additionalPids = [...new Set(natural.flatMap((s) => s.processes.filter((p) => p.pid !== bindings[p.kind]).map((p) => p.pid)))];
 const series = (kind) =>
   natural.flatMap((s) =>
     s.processes
-      .filter((p) => p.kind === kind)
+      .filter((p) => p.kind === kind && p.pid === bindings[kind])
       .map((p) => ({
         at: s.at,
         elapsedMs: s.at - soak.startedAt,
@@ -71,6 +88,11 @@ for (const sample of native.samples.filter((s) => s.full)) {
 }
 const result = {
   functional: evaluateNativeSoak(soak, plan),
+  processAttribution: {
+    bindings,
+    additionalPids,
+    scope: "Named PID series only. Additional same-coalition PIDs remain unassigned, not proven unrelated. GPU binding needs separate launch/ownership evidence; RSS is not VRAM or total application GPU memory.",
+  },
   groups,
   nativeCheckpoints: zone,
   passiveGcEvents: native.gcEvents.length,

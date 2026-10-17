@@ -1,0 +1,316 @@
+Window: "Web Inspector — localhost — coexistence-native.html", App: NanoMusic P4 Matrix r1792211449074.
+0 standard window Web Inspector — localhost — coexistence-native.html, Secondary Actions: Raise
+	1 scroll area
+		2 HTML content inspector-resource:///Main.html
+			3 button Dock to left of window
+			4 button Dock to bottom of window
+			5 button Dock to right of window
+			6 button Start element selection (⇧⌘C)
+			7 button Device Settings
+			8 tab group (selectable)
+				9 tab (selectable) Elements
+				10 tab (selectable) Console
+				11 tab (selectable) Sources
+				12 tab (selectable) Network
+				13 tab (selected) Timelines
+				14 tab (selectable) Storage
+				15 tab (selectable) Graphics
+				16 tab (selectable) Layers
+				17 tab (selectable) Audit
+				18 tab (selectable) Search (⇧⌘F)
+				19 tab (selectable) Settings (⌘,)
+			20 container Timelines
+				21 button Start recording (Space)
+Create new recording (⇧Space)
+				22 tab (selected) Events
+				23 tab (selectable) Frames
+				24 button Back (⌃⌘←)
+				25 button (disabled) Forward (⌃⌘→)
+				26 image
+				27 text Timeline Recording 1
+				28 pop up button (collapsed) Secondary Actions: Expand
+				29 image
+				30 text JavaScript Allocations
+				31 pop up button (collapsed) Secondary Actions: Expand
+				32 image
+				33 text Entire Recording
+				34 pop up button (collapsed) Secondary Actions: Expand
+				35 checkbox (settable, integer) Stop recording once page loads, Value: 0
+				36 button Import
+				37 button (disabled) Export
+				38 button (disabled) Clear Timeline (⌘K)
+				39 text Enabled Timelines
+				40 toggle button Edit configuration, Value: off
+				41 outline (selectable)
+					42 row (selectable) Description: Memory, Value: Memory
+Memory
+					43 row (selected) Description: JavaScript Allocations, Value: JavaScript Allocations
+JavaScript Allocations
+				44 container
+					45 text 0ms
+					46 text 1000ms
+					47 text 2s
+					48 text 3s
+					49 text 4s
+					50 text 5s
+					51 text 6s
+					52 text 7s
+					53 text 8s
+					54 text 9s
+				55 image
+				56 text Details
+				57 pop up button (collapsed) Secondary Actions: Expand
+				58 image
+					59 image
+					60 image
+				61 text Snapshot List
+				62 pop up button (collapsed) Value: Snapshot List, Secondary Actions: Expand
+				63 image
+					64 image
+					65 image
+				66 text Page Snapshot 2
+				67 pop up button (collapsed) Secondary Actions: Expand
+				68 image
+					69 image
+					70 image
+				71 text Instances
+				72 pop up button (collapsed) Secondary Actions: Expand
+				73 button Export, Help: Export (⌘S)
+				74 search text field (settable) Filter
+					75 text Filter
+				76 link ?, Help: https://webkit.org/web-inspector/timelines-tab/#javascript-allocations-timeline, Value: webkit.org/web-inspector/timelines-tab/#javascript-allocations-timeline
+				77 container
+					78 table
+						79 row (selectable) Description: Size of current object plus all objects it keeps alive, Value: Retained Size
+Self Size
+Count
+Name
+					80 table
+						81 row (selectable)
+							82 cell (selectable) 17.88 MB
+—
+							83 cell (selectable) 49.15 KB
+							84 cell (selectable) 336
+							85 cell (selectable) JSLexicalEnvironment
+						86 row (selectable)
+							87 cell (selectable) 16.80 MB
+—
+							88 cell (selectable) 16.79 MB
+							89 cell (selectable) 2
+							90 cell (selectable) CanvasRenderingContext2D
+						91 row (selectable)
+							92 cell (selectable) 4.68 MB
+—
+							93 cell (selectable) 421.86 KB
+							94 cell (selectable) 6,420
+							95 cell (selectable) Object
+						96 row (selectable)
+							97 cell (selectable) 3.27 MB
+—
+							98 cell (selectable) 206.40 KB
+							99 cell (selectable) 5,897
+							100 cell (selectable) Function
+						101 row (selectable)
+							102 cell (selectable) 1.56 MB
+—
+							103 cell (selectable) 18.58 KB
+							104 cell (selectable) 16
+							105 cell (selectable) JSModuleEnvironment
+						106 row (selectable)
+							107 cell (selectable) 446.57 KB
+—
+							108 cell (selectable) 8.19 KB
+							109 cell (selectable) 16
+							110 cell (selectable) ModuleRecord
+						111 row (selectable)
+							112 cell (selectable) 399.92 KB
+—
+							113 cell (selectable) 391.23 KB
+							114 cell (selectable) 6,562
+							115 cell (selectable) string
+						116 row (selectable)
+							117 cell (selectable) 373.55 KB
+—
+							118 cell (selectable) 20.79 KB
+							119 cell (selectable) 1,296
+							120 cell (selectable) Array
+						121 row (selectable)
+							122 cell (selectable) 307.34 KB
+—
+							123 cell (selectable) 4.31 KB
+							124 cell (selectable) 2
+							125 cell (selectable) Window
+						126 row (selectable)
+							127 cell (selectable) 149.98 KB
+—
+							128 cell (selectable) 969 B
+							129 cell (selectable) 30
+							130 cell (selectable) Map
+						131 row (selectable)
+							132 cell (selectable) 119.93 KB
+—
+							133 cell (selectable) 17.47 KB
+							134 cell (selectable) 540
+							135 cell (selectable) AsyncFunction
+						136 row (selectable)
+							137 cell (selectable) 114.76 KB
+—
+							138 cell (selectable) 65.86 KB
+							139 cell (selectable) 294
+							140 cell (selectable) Yr
+						141 row (selectable)
+							142 cell (selectable) 89.21 KB
+—
+							143 cell (selectable) 69 B
+							144 cell (selectable) 1
+							145 cell (selectable) InjectedScript
+						146 row (selectable)
+							147 cell (selectable) 77.76 KB
+—
+							148 cell (selectable) 1.52 KB
+							149 cell (selectable) 47
+							150 cell (selectable) Set
+						151 row (selectable)
+							152 cell (selectable) 72.78 KB
+—
+							153 cell (selectable) 2.60 KB
+							154 cell (selectable) 34
+							155 cell (selectable) CSSStyleProperties
+						156 row (selectable)
+							157 cell (selectable) 59.85 KB
+—
+							158 cell (selectable) 35.54 KB
+							159 cell (selectable) 774
+							160 cell (selectable) e
+						161 row (selectable)
+							162 cell (selectable) 29.48 KB
+—
+							163 cell (selectable) 95 B
+							164 cell (selectable) 1
+							165 cell (selectable) Ka
+						166 row (selectable)
+							167 cell (selectable) 26.43 KB
+—
+							168 cell (selectable) 805 B
+							169 cell (selectable) 1
+							170 cell (selectable) WebGL2RenderingContext
+						171 row (selectable)
+							172 cell (selectable) 26.22 KB
+—
+							173 cell (selectable) 25.81 KB
+							174 cell (selectable) 807
+							175 cell (selectable) WeakRef
+						176 row (selectable)
+							177 cell (selectable) 16.67 KB
+—
+							178 cell (selectable) 9.63 KB
+							179 cell (selectable) 87
+							180 cell (selectable) RegExp
+						181 row (selectable)
+							182 cell (selectable) 15.72 KB
+—
+							183 cell (selectable) 126 B
+							184 cell (selectable) 1
+							185 cell (selectable) Pa
+						186 row (selectable)
+							187 cell (selectable) 15.04 KB
+—
+							188 cell (selectable) 2.23 KB
+							189 cell (selectable) 70
+							190 cell (selectable) Promise
+						191 row (selectable)
+							192 cell (selectable) 15.01 KB
+—
+							193 cell (selectable) 254 B
+							194 cell (selectable) 1
+							195 cell (selectable) Document
+						196 row (selectable)
+							197 cell (selectable) 13.63 KB
+—
+							198 cell (selectable) 268 B
+							199 cell (selectable) 4
+							200 cell (selectable) Module
+						201 row (selectable)
+							202 cell (selectable) 13.09 KB
+—
+							203 cell (selectable) 13.09 KB
+							204 cell (selectable) 6
+							205 cell (selectable) Uint32Array
+						206 row (selectable)
+							207 cell (selectable) 11.85 KB
+—
+							208 cell (selectable) 221 B
+							209 cell (selectable) 2
+							210 cell (selectable) Element
+						211 row (selectable)
+							212 cell (selectable) 11.67 KB
+—
+							213 cell (selectable) 8.62 KB
+							214 cell (selectable) 77
+							215 cell (selectable) K
+						216 row (selectable)
+							217 cell (selectable) 11.37 KB
+—
+							218 cell (selectable) 104 B
+							219 cell (selectable) 1
+							220 cell (selectable) bc
+						221 row (selectable)
+							222 cell (selectable) 10.30 KB
+—
+							223 cell (selectable) 128 B
+							224 cell (selectable) 2
+							225 cell (selectable) AsyncFunctionGenerator
+						226 row (selectable)
+							227 cell (selectable) 9.47 KB
+—
+							228 cell (selectable) 97 B
+							229 cell (selectable) 1
+							230 cell (selectable) zr
+						231 row (selectable)
+							232 cell (selectable)
+							233 cell (selectable)
+							234 cell (selectable)
+							235 cell (selectable)
+			236 button Hide Console (⎋)
+			237 search text field (settable)  
+			238 button (disabled) Find Previous (⇧⌘G)
+			239 button (disabled) Find Next (⌘G)
+			240 text All
+			241 text Evaluations
+			242 text Errors
+			243 text Warnings
+			244 text Logs
+			245 button Other filter options…
+			246 checkbox (settable, integer) Emulate User Gesture, Help: Run console commands as if inside a user gesture, Value: 0
+			247 button Run Console Snippet…
+			248 button Collect garbage
+			249 button Clear log (⌘K or ⌃L)
+			250 button Show Console Tab
+			251 container
+				252 text Console opened at 13:07:18
+				253 image
+				254 text window.TAURIINTERNALS.invoke'pluginwindowsetalwaysontop'label'main'valuefalse
+				255 image
+				256 text SyntaxError: Unexpected string literal 'pluginwindowsetalwaysontop'
+				257 image
+				258 text window.__TAURI_INTERNALS__.invoke('plugin:window|set_always_on_top',{label:'main',value:false})
+				259 image
+				260 text Promise {status: "pending"} = $1
+				261 image
+				262 text JSON.stringify({width:innerWidth,height:innerHeight,dpr:devicePixelRatio,hidden:document.hidden,measureEntries:performance.getEntriesByType('measure').length})
+				263 image
+				264 text "{\"width\":1280,\"height\":820,\"dpr\":2,\"hidden\":false,\"measureEntries\":0}" = $2
+			265 text entry area (settable) Console prompt, Value: [text entry area: Console prompt], Secondary Actions: Show Writing Tools
+			266 container
+	267 close button
+	268 full screen button Help: this button also has an action to zoom the window, Secondary Actions: zoom the window
+	269 minimize button
+	270 text Web Inspector — localhost — coexistence-native.html
+271 menu bar
+	272 NanoMusic P4 Matrix r1792211449074
+	273 File
+	274 Edit
+	275 Playback
+	276 Window
+
+The focused UI element is 2 HTML content inspector-resource:///Main.html

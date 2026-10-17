@@ -1,0 +1,61 @@
+{
+  "naturalEndedAt": 1792213428538,
+  "recoveryLastAt": 1792213608855,
+  "nativeDiagnosticStartedAt": 1792213609221,
+  "inspectorOpenedBeforeNative": false,
+  "forcedGC": false,
+  "cachePressure": false,
+  "commands": [
+    {
+      "args": [
+        "node",
+        "scripts/extensions/theme-native-context-references.mjs",
+        "--input",
+        "/tmp/nanomusic-handle-fixed30-20261017-attempt2",
+        "--output",
+        "/tmp/nanomusic-handle-fixed30-20261017-attempt2/context-before-inspector",
+        "--soak",
+        "--observations",
+        "/tmp/nanomusic-handle-fixed30-20261017-attempt2/native-observations"
+      ],
+      "exitCode": 0,
+      "endedAt": 1792213610157
+    },
+    {
+      "args": [
+        "node",
+        "scripts/extensions/theme-packaged-native-observe.mjs",
+        "--host-pid",
+        "54227",
+        "--renderer-pid",
+        "54265",
+        "--output",
+        "/tmp/nanomusic-handle-fixed30-20261017-attempt2/native-before-inspector"
+      ],
+      "exitCode": 0,
+      "endedAt": 1792213612760
+    }
+  ],
+  "nativeDiagnosticEndedAt": 1792213612760,
+  "inspectorConsoleOpenedLocal": "2026-10-17 13:07:18 +08:00",
+  "scope": "Only after complete natural and recovery; no timeline recording started. Initial dock temporarily1280x320, detached main restored1280x820/DPR2/hiddenfalse/measure0. Snapshots may triggerGC and allocate; not a natural control.",
+  "uiErrors": [
+    "First typeText stripped console punctuation causing SyntaxError; later exact paste succeeded; no product exception",
+    "First Save dialog path paste did not change directory; explicit native setValue/Where check corrected before Save; frozen fixtures untouched"
+  ],
+  "snapshotExportTimes": [
+    {
+      "path": "snapshot-1.json",
+      "mtimeMs": 1792213893716,
+      "sha256": "6630464604a671436e6590b4f5202b3f6f58aa419eb643ac4e6959dd26eba551"
+    },
+    {
+      "path": "snapshot-2.json",
+      "mtimeMs": 1792213939300,
+      "sha256": "019efc0a7947163b4843b071e951727732d52ee6a48c4d61502b1ef84a35199d"
+    }
+  ],
+  "finish": "Detached Inspector closed via CmdW, then actual Finish QA button; main remained playing; driver exit0",
+  "originalSourceProductUnchanged": true,
+  "parserDrafts": "Draft class-label summary and original attribution rejection preserved; corrected selected-class counts and fixed-PID analysis authoritative."
+}

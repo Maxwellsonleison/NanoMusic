@@ -1,0 +1,77 @@
+{
+  "historicalFilesVerified": 1835,
+  "historicalInventories": [
+    {
+      "folder": "native-coexistence-2026-10-16",
+      "files": 217
+    },
+    {
+      "folder": "coexistence-30min-2026-10-16",
+      "files": 229
+    },
+    {
+      "folder": "coexistence-fixed30-2026-10-16",
+      "files": 208
+    },
+    {
+      "folder": "native-background-controls-2026-10-16",
+      "files": 434
+    },
+    {
+      "folder": "numeric-mixed30-2026-10-17",
+      "files": 127
+    },
+    {
+      "folder": "legal-boundary-2026-10-17",
+      "files": 64
+    },
+    {
+      "folder": "ordinary-product-2026-10-17",
+      "files": 13
+    },
+    {
+      "folder": "legal-boundary-followup-2026-10-17",
+      "files": 138
+    },
+    {
+      "folder": "user-paths-followup-2026-10-17",
+      "files": 131
+    },
+    {
+      "folder": "ordinary-product-followup-2026-10-17",
+      "files": 33
+    },
+    {
+      "folder": "ordinary-matrix-2026-10-17",
+      "files": 241
+    }
+  ],
+  "historicalReplacementJsonUnchanged": true,
+  "previousCoexistenceScopeObjectsUnchangedExceptRollup": true,
+  "oldPlatformRowsUnchanged": true,
+  "allWindowsRowsPending": true,
+  "policyAndPlanUnchanged": true,
+  "fixtureBytesAndIndependentFilesUnchanged": 23,
+  "productAndBuiltQaSourceUnchangedAfterLaunch": true,
+  "postRunSourceDifference": [
+    "scripts/extensions/native-coexistence-soak-analysis.mjs"
+  ],
+  "newRegressionTest": "tests/extensions/nativeProcessAttribution.test.ts,4pass",
+  "typescript": "tsc -b pass",
+  "nodeSyntax": "QA driver and corrected offline analyser pass",
+  "fullFrontendRust": "Not rerun; previous totals retained original scope",
+  "memoryReplay": "Corrected explicit-bound original input equals independently projected groups/functional/native checkpoint data",
+  "naturalRecoveryNoInspectorGCPressure": true,
+  "completeNativeCheckpoints": 18,
+  "allBoundPidsExited": true,
+  "additionalWebkitOwnership": "pending; not silently ignored or assigned to primary page",
+  "rawOldCacheFilesVerified": 7112,
+  "rawCachesNotGitBackup": true,
+  "sourceCommit": "04721827c8bcba4312af8fe685666bc3307ba1a5",
+  "binarySha256": "56f1bff8407b62fae601b45ff48e8476ba1b3cf0a9254e6e92f2ee0c8b140211",
+  "releaseAcceptance": "pending",
+  "thresholdsChanged": false,
+  "p5Started": false,
+  "onlineStore": false,
+  "automaticUpdates": false
+}

@@ -1,0 +1,202 @@
+{
+  "method": "Independent offline strict subset: same verified PIDs/coalition; native sample times inside actual natural/recovery boundaries; adjacent stable, identical phase markers bracketing each process sample within3s. Reject boundary/ambiguous markers. Sequential OS reads are not atomic. Supplemental diagnostic, not a new performance protocol or gate.",
+  "ids": {
+    "host": 54227,
+    "gpu": 54264,
+    "renderer": 54265
+  },
+  "unattributedAdditionalPids": [
+    {
+      "pid": 66644,
+      "kind": "gpu",
+      "firstAt": 1792212151576,
+      "lastAt": 1792212153683,
+      "samples": 2
+    },
+    {
+      "pid": 66764,
+      "kind": "renderer",
+      "firstAt": 1792212151576,
+      "lastAt": 1792212151576,
+      "samples": 1
+    },
+    {
+      "pid": 72049,
+      "kind": "gpu",
+      "firstAt": 1792212583819,
+      "lastAt": 1792212583819,
+      "samples": 1
+    },
+    {
+      "pid": 72121,
+      "kind": "gpu",
+      "firstAt": 1792212583819,
+      "lastAt": 1792212592043,
+      "samples": 5
+    },
+    {
+      "pid": 72123,
+      "kind": "renderer",
+      "firstAt": 1792212583819,
+      "lastAt": 1792212585939,
+      "samples": 2
+    },
+    {
+      "pid": 72125,
+      "kind": "renderer",
+      "firstAt": 1792212583819,
+      "lastAt": 1792212583819,
+      "samples": 1
+    },
+    {
+      "pid": 73936,
+      "kind": "gpu",
+      "firstAt": 1792212707213,
+      "lastAt": 1792212711363,
+      "samples": 3
+    },
+    {
+      "pid": 73938,
+      "kind": "renderer",
+      "firstAt": 1792212707213,
+      "lastAt": 1792212707213,
+      "samples": 1
+    },
+    {
+      "pid": 85117,
+      "kind": "renderer",
+      "firstAt": 1792213664408,
+      "lastAt": 1792213987455,
+      "samples": 158
+    }
+  ],
+  "additionalPidLimit": "Same coalition alone does not establish page/app ownership. Added PIDs not mixed into primary-page or initial-GPU series; cannot claim all application auxiliary services are accounted for. Initial GPU is launch-correlated, exact per-page GPU attribution unavailable.",
+  "monitorErrors": [],
+  "observerErrors": [],
+  "naturalDurationMs": 1800040,
+  "wallDurationMs": 1800042,
+  "recoveryDurationMs": 180007,
+  "acceptedPoints": 947,
+  "rejectedPoints": 15,
+  "groups": {
+    "host": {
+      "natural": {
+        "points": 861,
+        "first": {
+          "at": 1792211630350,
+          "elapsedMs": 1854,
+          "rssMiB": 200.171875
+        },
+        "last": {
+          "at": 1792213427552,
+          "elapsedMs": 1799056,
+          "rssMiB": 196.09375
+        },
+        "minMiB": 193.109375,
+        "maxMiB": 204.640625,
+        "deltaMiB": -4.078125
+      },
+      "recovery": {
+        "points": 86,
+        "first": {
+          "at": 1792213429602,
+          "elapsedMs": 1801106,
+          "rssMiB": 208.953125
+        },
+        "last": {
+          "at": 1792213606798,
+          "elapsedMs": 1978302,
+          "rssMiB": 196.1875
+        },
+        "minMiB": 196.15625,
+        "maxMiB": 210.109375,
+        "deltaMiB": -12.765625
+      }
+    },
+    "gpu": {
+      "natural": {
+        "points": 861,
+        "first": {
+          "at": 1792211630350,
+          "elapsedMs": 1854,
+          "rssMiB": 101.15625
+        },
+        "last": {
+          "at": 1792213427552,
+          "elapsedMs": 1799056,
+          "rssMiB": 108.5625
+        },
+        "minMiB": 97.5,
+        "maxMiB": 108.859375,
+        "deltaMiB": 7.40625
+      },
+      "recovery": {
+        "points": 86,
+        "first": {
+          "at": 1792213429602,
+          "elapsedMs": 1801106,
+          "rssMiB": 109.0
+        },
+        "last": {
+          "at": 1792213606798,
+          "elapsedMs": 1978302,
+          "rssMiB": 110.109375
+        },
+        "minMiB": 108.796875,
+        "maxMiB": 110.609375,
+        "deltaMiB": 1.109375
+      }
+    },
+    "renderer": {
+      "natural": {
+        "points": 861,
+        "first": {
+          "at": 1792211630350,
+          "elapsedMs": 1854,
+          "rssMiB": 275.265625
+        },
+        "last": {
+          "at": 1792213427552,
+          "elapsedMs": 1799056,
+          "rssMiB": 321.84375
+        },
+        "minMiB": 275.265625,
+        "maxMiB": 321.84375,
+        "deltaMiB": 46.578125
+      },
+      "recovery": {
+        "points": 86,
+        "first": {
+          "at": 1792213429602,
+          "elapsedMs": 1801106,
+          "rssMiB": 321.96875
+        },
+        "last": {
+          "at": 1792213606798,
+          "elapsedMs": 1978302,
+          "rssMiB": 322.875
+        },
+        "minMiB": 321.953125,
+        "maxMiB": 322.875,
+        "deltaMiB": 0.90625
+      }
+    }
+  },
+  "weakDisposedSessionsAtRecovery": [
+    1,
+    0,
+    0,
+    0
+  ],
+  "nonzeroRetiredCanvasesAtRecovery": [
+    0,
+    0,
+    0,
+    0
+  ],
+  "naturalHeapInspections": 18,
+  "passiveGcEvents": 0,
+  "thresholdsChanged": false,
+  "rssGateScope": "Only original four-round Rust/UI host gate; no renderer/GPU/long-window gate",
+  "cachePayload": "Native cache wrapper self-bytes exclude image/media payload; assetBytes is live plugin-session data, not WebKit total cache. VM rows and post-natural native heap constrain some residency only; global decoded cache payload/eviction not proven."
+}

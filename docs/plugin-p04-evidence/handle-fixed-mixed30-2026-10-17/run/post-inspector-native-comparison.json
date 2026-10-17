@@ -1,0 +1,50 @@
+[
+  {
+    "phase": "native-before-inspector",
+    "mallocMiB": 88.47280502319336,
+    "allocator": {
+      "residentBytes": 275356057.6,
+      "dirtyBytes": 124885401.6,
+      "allocationCount": 413270,
+      "allocatedBytes": 86402662.4,
+      "fragmentBytes": 38377881.6,
+      "precision": "rounded vmmap display, diagnostic only"
+    },
+    "nativeLeaks": {
+      "blocks": 4,
+      "bytes": 1664
+    }
+  },
+  {
+    "phase": "native-after-snapshot1",
+    "mallocMiB": 77.4530143737793,
+    "allocator": {
+      "residentBytes": 292238131.2,
+      "dirtyBytes": 112512204.8,
+      "allocationCount": 307228,
+      "allocatedBytes": 74553753.6,
+      "fragmentBytes": 37958451.2,
+      "precision": "rounded vmmap display, diagnostic only"
+    },
+    "nativeLeaks": {
+      "blocks": 4,
+      "bytes": 1664
+    }
+  },
+  {
+    "phase": "native-after-snapshot2",
+    "mallocMiB": 91.89327621459961,
+    "allocator": {
+      "residentBytes": 292342988.8,
+      "dirtyBytes": 133693440,
+      "allocationCount": 337855,
+      "allocatedBytes": 89862963.2,
+      "fragmentBytes": 43830476.8,
+      "precision": "rounded vmmap display, diagnostic only"
+    },
+    "nativeLeaks": {
+      "blocks": 4,
+      "bytes": 1664
+    }
+  }
+]

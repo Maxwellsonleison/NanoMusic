@@ -1,0 +1,75 @@
+{
+  "source": "../coalition-process-samples.json",
+  "sourceSha256": "4d82f90969cf73572e91135ad1d24fc5b3d28bdb7a930d756302427e0be9e25b",
+  "boundPids": {
+    "host": 54227,
+    "gpu": 54264,
+    "renderer": 54265
+  },
+  "extraPids": [
+    {
+      "pid": 66644,
+      "kind": "gpu",
+      "firstAt": 1792212151576,
+      "lastAt": 1792212153683,
+      "samples": 2
+    },
+    {
+      "pid": 66764,
+      "kind": "renderer",
+      "firstAt": 1792212151576,
+      "lastAt": 1792212151576,
+      "samples": 1
+    },
+    {
+      "pid": 72049,
+      "kind": "gpu",
+      "firstAt": 1792212583819,
+      "lastAt": 1792212583819,
+      "samples": 1
+    },
+    {
+      "pid": 72121,
+      "kind": "gpu",
+      "firstAt": 1792212583819,
+      "lastAt": 1792212592043,
+      "samples": 5
+    },
+    {
+      "pid": 72123,
+      "kind": "renderer",
+      "firstAt": 1792212583819,
+      "lastAt": 1792212585939,
+      "samples": 2
+    },
+    {
+      "pid": 72125,
+      "kind": "renderer",
+      "firstAt": 1792212583819,
+      "lastAt": 1792212583819,
+      "samples": 1
+    },
+    {
+      "pid": 73936,
+      "kind": "gpu",
+      "firstAt": 1792212707213,
+      "lastAt": 1792212711363,
+      "samples": 3
+    },
+    {
+      "pid": 73938,
+      "kind": "renderer",
+      "firstAt": 1792212707213,
+      "lastAt": 1792212707213,
+      "samples": 1
+    },
+    {
+      "pid": 85117,
+      "kind": "renderer",
+      "firstAt": 1792213664408,
+      "lastAt": 1792213987455,
+      "samples": 158
+    }
+  ],
+  "scope": "Derived projection for named PID series only; extra same-coalition PIDs preserved in source, ownership unresolved; not a total-app GPU claim"
+}

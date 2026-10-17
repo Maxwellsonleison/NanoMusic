@@ -349,6 +349,28 @@
         "status": "待验证",
         "scope": "No Windows execution or device in this run"
       }
+    },
+    {
+      "item": "resource-handle-fixed-numeric-full-mixed30-and-recovery",
+      "macos": {
+        "status": "通过（完整发布QA夹具的功能与释放限定范围）",
+        "scope": "0472182 / binary56f1bff8…0211;264groups/12paths/12faults/100choices/fourround;1800040ms natural+180007ms recovery;18nativepoints;contexts0;Ri/Kr/Ie0;bound host/page/GPU exit. First Scene RAF preflight failure preserved; no P4 overall pass."
+      },
+      "windows": {
+        "status": "待验证",
+        "scope": "No Windows hardware run"
+      }
+    },
+    {
+      "item": "handle-fixed30-memory-attribution-and-auxiliary-processes",
+      "macos": {
+        "status": "部分测得；剩余归因及完整进程归属待验证",
+        "scope": "Fixed page54265 RSS275.27→321.84→322.88MiB; malloc/resident distinct; old759MiB aggregate peak belongs extraPID. Extra same-coalitionPIDs not proven unrelated; initial GPU process only, not VRAM. Native4/1664 retained; cache payload/eviction/global bound not established."
+      },
+      "windows": {
+        "status": "待验证",
+        "scope": "No Windows memory/ownership test"
+      }
     }
   ],
   "historicalReplacementMatrix": {

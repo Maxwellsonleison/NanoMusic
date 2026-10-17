@@ -1,0 +1,397 @@
+{
+  "analysisFailure": "Initial independent replay correctly rejected mixing additional same-kind PIDs; freshness checks were not the cause.",
+  "details": [
+    {
+      "at": 1792212151576,
+      "elapsed": 523080,
+      "kind": "gpu",
+      "checks": {
+        "samePid": false,
+        "hostPid": true,
+        "coalition": true,
+        "member": true,
+        "fresh": true
+      },
+      "verificationAgeMs": 0
+    },
+    {
+      "at": 1792212151576,
+      "elapsed": 523080,
+      "kind": "renderer",
+      "checks": {
+        "samePid": false,
+        "hostPid": true,
+        "coalition": true,
+        "member": true,
+        "fresh": true
+      },
+      "verificationAgeMs": 0
+    },
+    {
+      "at": 1792212153683,
+      "elapsed": 525187,
+      "kind": "gpu",
+      "checks": {
+        "samePid": false,
+        "hostPid": true,
+        "coalition": true,
+        "member": true,
+        "fresh": true
+      },
+      "verificationAgeMs": 2107
+    },
+    {
+      "at": 1792212153683,
+      "elapsed": 525187,
+      "kind": "renderer",
+      "checks": {
+        "samePid": false,
+        "hostPid": true,
+        "coalition": true,
+        "member": true,
+        "fresh": true
+      },
+      "verificationAgeMs": 2107
+    },
+    {
+      "at": 1792212153683,
+      "elapsed": 525187,
+      "kind": "gpu",
+      "checks": {
+        "samePid": false,
+        "hostPid": true,
+        "coalition": true,
+        "member": true,
+        "fresh": true
+      },
+      "verificationAgeMs": 2107
+    },
+    {
+      "at": 1792212155735,
+      "elapsed": 527239,
+      "kind": "gpu",
+      "checks": {
+        "samePid": false,
+        "hostPid": true,
+        "coalition": true,
+        "member": true,
+        "fresh": true
+      },
+      "verificationAgeMs": 4159
+    },
+    {
+      "at": 1792212583819,
+      "elapsed": 955323,
+      "kind": "gpu",
+      "checks": {
+        "samePid": false,
+        "hostPid": true,
+        "coalition": true,
+        "member": true,
+        "fresh": true
+      },
+      "verificationAgeMs": 0
+    },
+    {
+      "at": 1792212583819,
+      "elapsed": 955323,
+      "kind": "gpu",
+      "checks": {
+        "samePid": false,
+        "hostPid": true,
+        "coalition": true,
+        "member": true,
+        "fresh": true
+      },
+      "verificationAgeMs": 0
+    },
+    {
+      "at": 1792212583819,
+      "elapsed": 955323,
+      "kind": "renderer",
+      "checks": {
+        "samePid": false,
+        "hostPid": true,
+        "coalition": true,
+        "member": true,
+        "fresh": true
+      },
+      "verificationAgeMs": 0
+    },
+    {
+      "at": 1792212583819,
+      "elapsed": 955323,
+      "kind": "renderer",
+      "checks": {
+        "samePid": false,
+        "hostPid": true,
+        "coalition": true,
+        "member": true,
+        "fresh": true
+      },
+      "verificationAgeMs": 0
+    },
+    {
+      "at": 1792212585939,
+      "elapsed": 957443,
+      "kind": "gpu",
+      "checks": {
+        "samePid": false,
+        "hostPid": true,
+        "coalition": true,
+        "member": true,
+        "fresh": true
+      },
+      "verificationAgeMs": 2120
+    },
+    {
+      "at": 1792212585939,
+      "elapsed": 957443,
+      "kind": "renderer",
+      "checks": {
+        "samePid": false,
+        "hostPid": true,
+        "coalition": true,
+        "member": true,
+        "fresh": true
+      },
+      "verificationAgeMs": 2120
+    },
+    {
+      "at": 1792212585939,
+      "elapsed": 957443,
+      "kind": "gpu",
+      "checks": {
+        "samePid": false,
+        "hostPid": true,
+        "coalition": true,
+        "member": true,
+        "fresh": true
+      },
+      "verificationAgeMs": 2120
+    },
+    {
+      "at": 1792212585939,
+      "elapsed": 957443,
+      "kind": "renderer",
+      "checks": {
+        "samePid": false,
+        "hostPid": true,
+        "coalition": true,
+        "member": true,
+        "fresh": true
+      },
+      "verificationAgeMs": 2120
+    },
+    {
+      "at": 1792212587971,
+      "elapsed": 959475,
+      "kind": "gpu",
+      "checks": {
+        "samePid": false,
+        "hostPid": true,
+        "coalition": true,
+        "member": true,
+        "fresh": true
+      },
+      "verificationAgeMs": 4152
+    },
+    {
+      "at": 1792212587971,
+      "elapsed": 959475,
+      "kind": "renderer",
+      "checks": {
+        "samePid": false,
+        "hostPid": true,
+        "coalition": true,
+        "member": true,
+        "fresh": true
+      },
+      "verificationAgeMs": 4152
+    },
+    {
+      "at": 1792212587971,
+      "elapsed": 959475,
+      "kind": "gpu",
+      "checks": {
+        "samePid": false,
+        "hostPid": true,
+        "coalition": true,
+        "member": true,
+        "fresh": true
+      },
+      "verificationAgeMs": 4152
+    },
+    {
+      "at": 1792212590007,
+      "elapsed": 961511,
+      "kind": "gpu",
+      "checks": {
+        "samePid": false,
+        "hostPid": true,
+        "coalition": true,
+        "member": true,
+        "fresh": true
+      },
+      "verificationAgeMs": 6188
+    },
+    {
+      "at": 1792212590007,
+      "elapsed": 961511,
+      "kind": "gpu",
+      "checks": {
+        "samePid": false,
+        "hostPid": true,
+        "coalition": true,
+        "member": true,
+        "fresh": true
+      },
+      "verificationAgeMs": 6188
+    },
+    {
+      "at": 1792212592043,
+      "elapsed": 963547,
+      "kind": "gpu",
+      "checks": {
+        "samePid": false,
+        "hostPid": true,
+        "coalition": true,
+        "member": true,
+        "fresh": true
+      },
+      "verificationAgeMs": 8224
+    },
+    {
+      "at": 1792212592043,
+      "elapsed": 963547,
+      "kind": "gpu",
+      "checks": {
+        "samePid": false,
+        "hostPid": true,
+        "coalition": true,
+        "member": true,
+        "fresh": true
+      },
+      "verificationAgeMs": 8224
+    },
+    {
+      "at": 1792212594104,
+      "elapsed": 965608,
+      "kind": "gpu",
+      "checks": {
+        "samePid": false,
+        "hostPid": true,
+        "coalition": true,
+        "member": true,
+        "fresh": true
+      },
+      "verificationAgeMs": 10285
+    },
+    {
+      "at": 1792212707213,
+      "elapsed": 1078717,
+      "kind": "gpu",
+      "checks": {
+        "samePid": false,
+        "hostPid": true,
+        "coalition": true,
+        "member": true,
+        "fresh": true
+      },
+      "verificationAgeMs": 0
+    },
+    {
+      "at": 1792212707213,
+      "elapsed": 1078717,
+      "kind": "renderer",
+      "checks": {
+        "samePid": false,
+        "hostPid": true,
+        "coalition": true,
+        "member": true,
+        "fresh": true
+      },
+      "verificationAgeMs": 0
+    },
+    {
+      "at": 1792212709321,
+      "elapsed": 1080825,
+      "kind": "gpu",
+      "checks": {
+        "samePid": false,
+        "hostPid": true,
+        "coalition": true,
+        "member": true,
+        "fresh": true
+      },
+      "verificationAgeMs": 2108
+    },
+    {
+      "at": 1792212709321,
+      "elapsed": 1080825,
+      "kind": "renderer",
+      "checks": {
+        "samePid": false,
+        "hostPid": true,
+        "coalition": true,
+        "member": true,
+        "fresh": true
+      },
+      "verificationAgeMs": 2108
+    },
+    {
+      "at": 1792212709321,
+      "elapsed": 1080825,
+      "kind": "gpu",
+      "checks": {
+        "samePid": false,
+        "hostPid": true,
+        "coalition": true,
+        "member": true,
+        "fresh": true
+      },
+      "verificationAgeMs": 2108
+    },
+    {
+      "at": 1792212711363,
+      "elapsed": 1082867,
+      "kind": "gpu",
+      "checks": {
+        "samePid": false,
+        "hostPid": true,
+        "coalition": true,
+        "member": true,
+        "fresh": true
+      },
+      "verificationAgeMs": 4150
+    },
+    {
+      "at": 1792212711363,
+      "elapsed": 1082867,
+      "kind": "gpu",
+      "checks": {
+        "samePid": false,
+        "hostPid": true,
+        "coalition": true,
+        "member": true,
+        "fresh": true
+      },
+      "verificationAgeMs": 4150
+    },
+    {
+      "at": 1792212713395,
+      "elapsed": 1084899,
+      "kind": "gpu",
+      "checks": {
+        "samePid": false,
+        "hostPid": true,
+        "coalition": true,
+        "member": true,
+        "fresh": true
+      },
+      "verificationAgeMs": 6182
+    }
+  ],
+  "productFailure": false,
+  "correction": "Select only fixed named PIDs; preserve and report extra same-coalition PIDs as unassigned, not proven unrelated."
+}

@@ -1,0 +1,9 @@
+{
+  "hostPid": 54227,
+  "hostExited": true,
+  "monitorExited": true,
+  "temporaryAwakeProcessStopped": true,
+  "fixtureRootRetained": true,
+  "qaStoreRetained": true,
+  "ordinaryApplicationStoreTouched": false
+}

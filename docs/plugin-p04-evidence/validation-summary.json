@@ -70,7 +70,7 @@
     "legacyPixelDifferences": 0,
     "macosPackaged": "complete production QA matrix12x22 + fixed30min/3min recovery passed within fixture scope; uninstrumented performance/worstcase remain pending",
     "windows": "pending",
-    "newLongRun": "Numeric-identity full mixed30min/3min recovery passed within fixture scope; post-recovery SceneRuntime/renderer/ThemeSession0, native active WebGL context0. WebContent RSS still grows. Bound to8f87ba7 before subsequent handle-release fix; not automatically candidate-after-fix acceptance.",
+    "newLongRun": "资源句柄修复后完整包1800040ms自然+180007ms恢复已独立完成；限定功能／释放通过，主页面RSS仍增长、额外WebKit进程及完整GPU归属未闭环；P4发布待完成",
     "newWorstLoad": "After handle-release fix, frozen legal boundary full .app:600042ms natural/31points/3rotations plus3min recovery/4points,3200 image preflight successes. Natural shared graphics640MiB/160regions->absent after web unload->640MiB/160regions revisit. Scoped eviction proven; global hard ceiling and remaining RSS attribution pending.",
     "evidence": "coexistence-2026-10-16/README.md",
     "format2TransactionPhases": 8,
@@ -402,7 +402,7 @@
       "onlineStore": false,
       "automaticUpdates": false
     },
-    "latestEvidence": "../Plugin_P4_Candidate_Validation_2026-10-17.md",
+    "latestEvidence": "handle-fixed-mixed30-2026-10-17/summary.json",
     "nativeFixedThirtyMinute": {
       "evidence": "coexistence-fixed30-2026-10-16/summary.json",
       "naturalRun": {
@@ -1045,6 +1045,368 @@
       "keyboard": "Space play/pause and volume arrows passed; existing progressbar Tab gap; VoiceOver pending",
       "permissions": "Real directory dialog resolves8 initial QA preview403; uninstall reimport grants empty before explicit user reauthorization",
       "windows": "pending"
+    },
+    "handleFixedMixedThirtyMinute": {
+      "path": "handle-fixed-mixed30-2026-10-17/README.md",
+      "sourceCommit": "04721827c8bcba4312af8fe685666bc3307ba1a5",
+      "productSourceCommit": "14c703c6f7c7149342f10bccbb74c8e0bed64899",
+      "qaSourceCommit": "da410b9a63d9933bbc4456308e1f1e976ce37ab9",
+      "resourceHandleFix": "94096bc",
+      "binarySha256": "56f1bff8407b62fae601b45ff48e8476ba1b3cf0a9254e6e92f2ee0c8b140211",
+      "runtime": "Full signed bundled macOS release App, production React, explicit numeric QA; no Inspector/forced GC/cache relief during natural/recovery",
+      "functional": {
+        "status": "passed within packaged native coexistence soak",
+        "issues": [],
+        "durationMs": 1800040,
+        "wallDurationMs": 1800042,
+        "samples": 31,
+        "rotations": 3,
+        "recovery": 4,
+        "thresholdsChanged": false,
+        "scope": "functional/resource/production-measure gates only; VM diagnostics do not prove GC/cache/leak attribution",
+        "webContentRss": "diagnostic; no new threshold",
+        "jsLiveHeap": "separate post-natural Inspector investigation",
+        "performance": "not run; instrumented functional soak",
+        "windows": "pending",
+        "releaseAcceptance": "pending",
+        "p5Started": false
+      },
+      "matrix": {
+        "groups": 264,
+        "paths": 12,
+        "faults": 12,
+        "selections": 100,
+        "rounds": 4,
+        "hostGrowthMiB": -18.46875,
+        "hostSlopeMiBPerRound": -9.390625,
+        "hostGate": "passed"
+      },
+      "actualNaturalMs": 1800040,
+      "actualRecoveryMs": 180007,
+      "strictPrimaryPidMemory": {
+        "host": {
+          "natural": {
+            "points": 861,
+            "first": {
+              "at": 1792211630350,
+              "elapsedMs": 1854,
+              "rssMiB": 200.171875
+            },
+            "last": {
+              "at": 1792213427552,
+              "elapsedMs": 1799056,
+              "rssMiB": 196.09375
+            },
+            "minMiB": 193.109375,
+            "maxMiB": 204.640625,
+            "deltaMiB": -4.078125
+          },
+          "recovery": {
+            "points": 86,
+            "first": {
+              "at": 1792213429602,
+              "elapsedMs": 1801106,
+              "rssMiB": 208.953125
+            },
+            "last": {
+              "at": 1792213606798,
+              "elapsedMs": 1978302,
+              "rssMiB": 196.1875
+            },
+            "minMiB": 196.15625,
+            "maxMiB": 210.109375,
+            "deltaMiB": -12.765625
+          }
+        },
+        "gpu": {
+          "natural": {
+            "points": 861,
+            "first": {
+              "at": 1792211630350,
+              "elapsedMs": 1854,
+              "rssMiB": 101.15625
+            },
+            "last": {
+              "at": 1792213427552,
+              "elapsedMs": 1799056,
+              "rssMiB": 108.5625
+            },
+            "minMiB": 97.5,
+            "maxMiB": 108.859375,
+            "deltaMiB": 7.40625
+          },
+          "recovery": {
+            "points": 86,
+            "first": {
+              "at": 1792213429602,
+              "elapsedMs": 1801106,
+              "rssMiB": 109.0
+            },
+            "last": {
+              "at": 1792213606798,
+              "elapsedMs": 1978302,
+              "rssMiB": 110.109375
+            },
+            "minMiB": 108.796875,
+            "maxMiB": 110.609375,
+            "deltaMiB": 1.109375
+          }
+        },
+        "renderer": {
+          "natural": {
+            "points": 861,
+            "first": {
+              "at": 1792211630350,
+              "elapsedMs": 1854,
+              "rssMiB": 275.265625
+            },
+            "last": {
+              "at": 1792213427552,
+              "elapsedMs": 1799056,
+              "rssMiB": 321.84375
+            },
+            "minMiB": 275.265625,
+            "maxMiB": 321.84375,
+            "deltaMiB": 46.578125
+          },
+          "recovery": {
+            "points": 86,
+            "first": {
+              "at": 1792213429602,
+              "elapsedMs": 1801106,
+              "rssMiB": 321.96875
+            },
+            "last": {
+              "at": 1792213606798,
+              "elapsedMs": 1978302,
+              "rssMiB": 322.875
+            },
+            "minMiB": 321.953125,
+            "maxMiB": 322.875,
+            "deltaMiB": 0.90625
+          }
+        }
+      },
+      "strictPoints": {
+        "natural": 861,
+        "recovery": 86,
+        "rejectedBoundaryPoints": 15
+      },
+      "nativeObserver": {
+        "planned": 18,
+        "completed": 18,
+        "errors": [],
+        "passiveGcEvents": 0
+      },
+      "allocatorPoints": [
+        {
+          "label": "active-60000",
+          "mallocMiB": 79.76359176635742,
+          "webkitAllocatedMiB": 73.6,
+          "webkitResidentMiB": 223.2,
+          "footprintMiB": 205.32931518554688
+        },
+        {
+          "label": "active-900000",
+          "mallocMiB": 87.82238388061523,
+          "webkitAllocatedMiB": 108.6,
+          "webkitResidentMiB": 239.5,
+          "footprintMiB": 361.95436096191406
+        },
+        {
+          "label": "active-1740000",
+          "mallocMiB": 101.64001083374023,
+          "webkitAllocatedMiB": 100.6,
+          "webkitResidentMiB": 261.3,
+          "footprintMiB": 209.57940673828125
+        },
+        {
+          "label": "recovery-1000",
+          "mallocMiB": 86.89980697631836,
+          "webkitAllocatedMiB": 80.8,
+          "webkitResidentMiB": 261.6,
+          "footprintMiB": 263.97003173828125
+        },
+        {
+          "label": "recovery-60000",
+          "mallocMiB": 85.9320182800293,
+          "webkitAllocatedMiB": 79.8,
+          "webkitResidentMiB": 261.9,
+          "footprintMiB": 236.09503173828125
+        },
+        {
+          "label": "recovery-170000",
+          "mallocMiB": 92.1483268737793,
+          "webkitAllocatedMiB": 86.1,
+          "webkitResidentMiB": 262.4,
+          "footprintMiB": 220.70442962646484
+        }
+      ],
+      "disposedWeakSessionsAtRecovery": [
+        1,
+        0,
+        0,
+        0
+      ],
+      "contextsBeforeAfterInspector": [
+        0,
+        0
+      ],
+      "postNaturalClasses": [
+        {
+          "snapshot": 1,
+          "accountedBytes": 24056055,
+          "actualClasses": {
+            "Ri": {
+              "count": 0,
+              "selfBytes": 0
+            },
+            "Kr": {
+              "count": 0,
+              "selfBytes": 0
+            },
+            "Ie": {
+              "count": 0,
+              "selfBytes": 0
+            },
+            "WebGL2RenderingContext": {
+              "count": 1,
+              "selfBytes": 805
+            }
+          }
+        },
+        {
+          "snapshot": 2,
+          "accountedBytes": 26129402,
+          "actualClasses": {
+            "Ri": {
+              "count": 0,
+              "selfBytes": 0
+            },
+            "Kr": {
+              "count": 0,
+              "selfBytes": 0
+            },
+            "Ie": {
+              "count": 0,
+              "selfBytes": 0
+            },
+            "WebGL2RenderingContext": {
+              "count": 1,
+              "selfBytes": 805
+            }
+          }
+        }
+      ],
+      "nativeUnreachable": {
+        "scans": 3,
+        "blocksEach": 4,
+        "bytesEach": 1664,
+        "currentOrigin": "not stack-attributed in this run; prior HIServices result not proof of same four allocations"
+      },
+      "exit": {
+        "at": 1792213997902,
+        "pids": [
+          54227,
+          54264,
+          54265
+        ],
+        "commandExit": 1,
+        "remaining": "",
+        "allExited": true
+      },
+      "cachePayload": "Live plugin assetBytes0 after release; CachedImage3/2400wrapperBytes not decoded cache payload; graphics VM rows not a cache owner/bound. Total cache payload/eviction pending.",
+      "attributionLimits": {
+        "additionalSameCoalitionPids": [
+          {
+            "pid": 66644,
+            "kind": "gpu",
+            "firstAt": 1792212151576,
+            "lastAt": 1792212153683,
+            "samples": 2
+          },
+          {
+            "pid": 66764,
+            "kind": "renderer",
+            "firstAt": 1792212151576,
+            "lastAt": 1792212151576,
+            "samples": 1
+          },
+          {
+            "pid": 72049,
+            "kind": "gpu",
+            "firstAt": 1792212583819,
+            "lastAt": 1792212583819,
+            "samples": 1
+          },
+          {
+            "pid": 72121,
+            "kind": "gpu",
+            "firstAt": 1792212583819,
+            "lastAt": 1792212592043,
+            "samples": 5
+          },
+          {
+            "pid": 72123,
+            "kind": "renderer",
+            "firstAt": 1792212583819,
+            "lastAt": 1792212585939,
+            "samples": 2
+          },
+          {
+            "pid": 72125,
+            "kind": "renderer",
+            "firstAt": 1792212583819,
+            "lastAt": 1792212583819,
+            "samples": 1
+          },
+          {
+            "pid": 73936,
+            "kind": "gpu",
+            "firstAt": 1792212707213,
+            "lastAt": 1792212711363,
+            "samples": 3
+          },
+          {
+            "pid": 73938,
+            "kind": "renderer",
+            "firstAt": 1792212707213,
+            "lastAt": 1792212707213,
+            "samples": 1
+          },
+          {
+            "pid": 85117,
+            "kind": "renderer",
+            "firstAt": 1792213664408,
+            "lastAt": 1792213987455,
+            "samples": 158
+          }
+        ],
+        "rawAggregationPeakMiB": 759.265625,
+        "rawAggregationPeakNotPrimaryPage": true,
+        "primaryRendererPid": 54265,
+        "gpuPid": 54264,
+        "gpuScope": "Initial unique launch-correlated service only; all auxiliary ownership not established; RSS not VRAM",
+        "sourceOfRemainingRss": "not fully attributed; allocated/resident/cache/GC not interchangeable",
+        "firstAttempt": "Scene preflight RAF2 vs baseline1 failed before soak; isolated weak-owner diagnostic passed with same two host callbacks, old failure remains unassigned",
+        "oldEvidenceScope": "Pre-fix30, boundary10, ordinary CPU/GPU kept exactly in original scope"
+      },
+      "nextDiscriminatingExperiment": "Short same-candidate ownership capture at process birth (bundle/responsible parent/launch provenance, not coalition alone), interleave one native heap scan with no-scan interval. First identify extra WebKit PIDs without another blind30. Then fixed wave/no-plugin, identical viewport/media, natural idle versus separately timestamped paired heap diagnostic to separate allocated drop from resident persistence; no quality/gate change.",
+      "productChanges": false,
+      "performance": "Not ordinary no-probe performance; existing frame/callback/exactVRAM gaps unchanged",
+      "windows": "待验证",
+      "releaseAcceptance": "pending",
+      "thresholdsChanged": false,
+      "p5Started": false,
+      "onlineStore": false,
+      "automaticUpdates": false,
+      "postRunAnalysisCorrection": {
+        "scope": "Offline tool only, no built App/product change",
+        "explicitBindingsReplay": "Matches independently projected complete groups/functional/native checkpoints",
+        "guard": "Reject ambiguous same-role PIDs without explicit bindings; retain extra PIDs as unassigned",
+        "testsPass": 4,
+        "fullFrontendRust": "Not rerun; prior763frontend/106Rust+5ignored retained original scope"
+      }
     }
   },
   "historicalReplacementEvidence": {
