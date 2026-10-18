@@ -29,12 +29,13 @@ def phase_key(p): return (p or {}).get('name'), (p or {}).get('at')
 
 
 def run_arm(m, root, source):
+    posthoc = m.get("posthocDiagnosticHold", False)
     root.mkdir(); births = root/'births'; run = root/'run'; run.mkdir()
     assert sha(pathlib.Path(m['binary'])) == m['binarySha256']
     locked = re.search(r'"IOConsoleLocked"\s*=\s*Yes', subprocess.check_output(['/usr/sbin/ioreg','-n','Root','-d','1'], text=True)) is not None
     save(root/'console-preflight.json', {'at':now(),'locked':locked}); assert not locked, 'Console locked before arm'
     birth_log = (root/'birth-observer-console.txt').open('w')
-    observer = subprocess.Popen(['python3',str(REPO/'scripts/extensions/theme-process-births.py'),'--output',str(births),'--duration-ms','1000000'], stdout=birth_log, stderr=subprocess.STDOUT)
+    observer = subprocess.Popen(['python3',str(REPO/'scripts/extensions/theme-process-births.py'),'--output',str(births),'--duration-ms','4000000' if posthoc else '1000000'], stdout=birth_log, stderr=subprocess.STDOUT)
     while not read(births/'process-births.json'):
         assert observer.poll() is None; time.sleep(.1)
     env = os.environ.copy()
@@ -125,6 +126,15 @@ def run_arm(m, root, source):
         assert len(probes)==7 and all(p['phaseStable'] and p['identitiesStillMatch'] and p['delayFromRequestedMs']<2000 and all(c['exitCode']==0 for c in p['commands']) for p in probes), 'Missing, late or crossing native checkpoint'
         assert identities, 'No exact page/GPU binding'
         print('ARM_COMPLETE',m['arm'],result['timelineEndedAt']-result['timelineStartedAt'],flush=True)
+        save(root/'strict-rss.json', rows)
+        if posthoc:
+            save(root/'posthoc-ready.json', {'at':now(), 'naturalResultSha256':sha(run/'warm-recovery/result.json'), 'naturalRows':len(rows), 'scope':'Natural sampler stopped; Inspector/AX permitted only from here. Finish marker from operator, controlled SIGTERM exit.'})
+            deadline=time.monotonic()+1800
+            while not (root/'posthoc-finish.json').exists():
+                assert child.poll() is None and observer.poll() is None, 'App/observer exited in diagnostic hold'
+                assert time.monotonic()<deadline, 'Posthoc diagnostic hold deadline'
+                time.sleep(.25)
+            save(root/'posthoc-ended.json', {'at':now(), 'finishMarker':read(root/'posthoc-finish.json')})
     except Exception as e:
         errors.append(repr(e)); save(root/'runner-error.json',{'at':now(),'errors':errors}); raise
     finally:

@@ -13,7 +13,7 @@ import { emptyPluginSelection, type PluginSelectionV2 } from "../extensions/mana
 import { WeakControlWitness } from "./nativeControlWitness";
 declare const __NATIVE_WARM_RECOVERY_CONFIG__: {
   identifier: string; fixtureRoot: string; arm: "A" | "B";
-  plan: { baselineMs: number; cycles: number; activeMs: number; recoveryMs: number; sampleEveryMs: number; checkpointGuardMs: number; fixedWaveDiagnostic: boolean };
+  plan: { baselineMs: number; cycles: number; activeMs: number; recoveryMs: number; sampleEveryMs: number; checkpointGuardMs: number; fixedWaveDiagnostic: boolean; posthocDiagnosticHold?: boolean };
 };
 const config = __NATIVE_WARM_RECOVERY_CONFIG__;
 if (!import.meta.env.PROD || import.meta.env.DEV || !config.identifier.startsWith("com.nanomusic.p4warm."))
@@ -78,7 +78,7 @@ const wait = async (condition: () => unknown | Promise<unknown>, label: string) 
   const start = performance.now();
   while (!(await condition())) { assert(performance.now() - start < 20000, "Timeout: " + label); await delay(25); }
 };
-function snapshot() {
+function snapshot(record = true) {
   const media = mainInfo(); assert(media, "Playing audio missing");
   assert(media.id === baseline.id && media.source === baseline.source && media.volume === baseline.volume && media.time >= baseline.time, "Audio identity/source/volume/progress changed");
   assert(JSON.stringify(mediaEvents) === baseline.events, "Audio lifecycle changed");
@@ -113,7 +113,7 @@ function snapshot() {
   assert(weak.filter(x => x.type === "session" && x.alive && !x.disposed).length === (slotsActive ? 2 : 0), "Active JS session lifetime");
   assert(weak.filter(x => x.type === "session" && x.alive && x.disposed).every(x => !x.pending && !x.assetBytes && !x.objectUrls), "Disposed session payload retained");
   const sample = { slotsActive, selection: structuredClone(manager.selection), repository: structuredClone(manager.snapshot.runtime), at: Date.now(), phase, phaseAt, visualMode, media: { ...media, source: "same-owned-audio" }, events: { ...mediaEvents }, weak, hooks, native: structuredClone(nativeCommandObservations), subscribers: visualSchedulerDiagnostics().subscribers, pluginPackages: manager.snapshot.state.packages.length, pluginInstances: manager.snapshot.runtime?.instances ?? -1, measureEntries, ...(config.plan.fixedWaveDiagnostic ? { viewport, renderPolicy } : {}) };
-  report.samples.push(sample); return sample;
+  if (record) report.samples.push(sample); return sample;
 }
 async function observeFor(name: string, ms: number) {
   await stage(name); const start = performance.now();
@@ -195,4 +195,19 @@ async function run() {
   report.status = "completed bounded two-arm recovery; no global memory/performance pass";
 
 }
-void run().catch((error) => { report.status = "failed"; report.errors.push(String(error)); report.stack = error instanceof Error ? error.stack : null; }).finally(async () => { report.endedAt = Date.now(); await save("result.json", report); await stage("complete"); });
+void run().catch((error) => { report.status = "failed"; report.errors.push(String(error)); report.stack = error instanceof Error ? error.stack : null; }).finally(async () => { report.endedAt = Date.now(); await save("result.json", report); await stage(config.plan.posthocDiagnosticHold && report.status.startsWith("completed bounded") ? "posthoc-diagnostic-hold" : "complete");
+  if (config.plan.posthocDiagnosticHold && report.status.startsWith("completed bounded")) {
+    // Added only after result.json is frozen. No natural-window AX/Inspector access.
+    // Record scalars on explicit click; no polling, extra object roots or product changes.
+    const button = document.createElement("button");
+    button.textContent = "Record posthoc invariants";
+    Object.assign(button.style, { position: "fixed", bottom: "8px", right: "8px", zIndex: "99999" });
+    button.onclick = async () => {
+      const diagnostic: any = { at: Date.now(), scope: "Post-natural diagnostic only; Inspector may perturb GC/allocation" };
+      try { diagnostic.sample = snapshot(false); diagnostic.status = "same fixed-wave disabled state"; }
+      catch (error) { diagnostic.status = "invariant failed"; diagnostic.error = String(error); }
+      await save("posthoc-state-" + diagnostic.at + ".json", diagnostic);
+    };
+    document.body.appendChild(button);
+  }
+});
