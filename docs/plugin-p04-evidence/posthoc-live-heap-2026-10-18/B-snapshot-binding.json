@@ -1,0 +1,124 @@
+{
+  "qaSource": "869c07de1e75eef0b334c4eb46c90d622e108161",
+  "manifest": {
+    "arm": "B",
+    "identifier": "com.nanomusic.p4warm.br1792289371131",
+    "productName": "NanoMusic P4 Warm br1792289371131",
+    "app": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Warm br1792289371131.app",
+    "binary": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Warm br1792289371131.app/Contents/MacOS/nanomusic",
+    "binarySha256": "bde2a5295b222cff99a1ae6d0ae78a213fe923dcebf5399267e3eafedb309e39",
+    "frontend": "/var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-warm-recovery-1UtV1n/frontend",
+    "configFile": "/var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-warm-recovery-1UtV1n/tauri.warm.conf.json",
+    "sourceCommit": "869c07de1e75eef0b334c4eb46c90d622e108161",
+    "productionBuild": true,
+    "embeddedAssets": true,
+    "backendFeatures": "--no-default-features --features tauri/devtools; Inspector only after natural result; separate diagnostic",
+    "posthocDiagnosticHold": true,
+    "allocationStackLogging": false,
+    "policySha256": "d459e8d2777bb6198ca4513682f6b6009c1bf00b490bc45b2574e2e1bf99c832"
+  },
+  "pageIdentity": {
+    "pid": 30770,
+    "ppid": 1,
+    "status": 2,
+    "flags": 2906669104,
+    "birthSec": 1792290443,
+    "birthUsec": 688806,
+    "birthKey": "30770:1792290443:688806",
+    "executable": "/System/Volumes/Preboot/Cryptexes/OS/System/Library/Frameworks/WebKit.framework/Versions/A/XPCServices/com.apple.WebKit.WebContent.xpc/Contents/MacOS/com.apple.WebKit.WebContent",
+    "firstSeenAt": 1792290443710,
+    "lastSeenAt": 1792290445070,
+    "preexisting": false,
+    "sampleCount": 14,
+    "responsiblePid": 17374,
+    "responsibleIdentity": {
+      "pid": 17374,
+      "ppid": 1,
+      "status": 2,
+      "flags": 20988944,
+      "birthSec": 1792288258,
+      "birthUsec": 827863,
+      "birthKey": "17374:1792288258:827863",
+      "executable": "/Applications/ChatGPT.app/Contents/MacOS/ChatGPT"
+    },
+    "ls": [
+      {
+        "at": 1792290443748,
+        "endedAt": 1792290443752,
+        "fields": {},
+        "valid": false,
+        "exitCode": 0
+      },
+      {
+        "at": 1792290444260,
+        "endedAt": 1792290444265,
+        "fields": {
+          "pid": 30770,
+          "LSDisplayName": "NanoMusic P4 Warm br1792289371131 Web Content",
+          "CFBundleIdentifier": "com.apple.WebKit.WebContent",
+          "LSApplicationMemberCoalitionIDKey": 10200,
+          "LSASN": "ASN:0x0-0xa54a54:",
+          "LSCheckInTime*": "now-ish 2026/10/18 10:27:23"
+        },
+        "valid": true,
+        "exitCode": 0
+      }
+    ]
+  },
+  "gpuIdentity": {
+    "pid": 30769,
+    "ppid": 1,
+    "status": 2,
+    "flags": 2772451376,
+    "birthSec": 1792290443,
+    "birthUsec": 675407,
+    "birthKey": "30769:1792290443:675407",
+    "executable": "/System/Volumes/Preboot/Cryptexes/OS/System/Library/Frameworks/WebKit.framework/Versions/A/XPCServices/com.apple.WebKit.GPU.xpc/Contents/MacOS/com.apple.WebKit.GPU",
+    "firstSeenAt": 1792290443710,
+    "lastSeenAt": 1792290445070,
+    "preexisting": false,
+    "sampleCount": 14,
+    "responsiblePid": 17374,
+    "responsibleIdentity": {
+      "pid": 17374,
+      "ppid": 1,
+      "status": 2,
+      "flags": 20988944,
+      "birthSec": 1792288258,
+      "birthUsec": 827863,
+      "birthKey": "17374:1792288258:827863",
+      "executable": "/Applications/ChatGPT.app/Contents/MacOS/ChatGPT"
+    },
+    "ls": [
+      {
+        "at": 1792290443747,
+        "endedAt": 1792290443752,
+        "fields": {},
+        "valid": false,
+        "exitCode": 0
+      },
+      {
+        "at": 1792290444259,
+        "endedAt": 1792290444265,
+        "fields": {
+          "pid": 30769,
+          "LSDisplayName": "NanoMusic P4 Warm br1792289371131 Graphics and Media",
+          "CFBundleIdentifier": "com.apple.WebKit.GPU",
+          "LSApplicationMemberCoalitionIDKey": 10200,
+          "LSASN": "ASN:0x0-0xa53a53:",
+          "LSCheckInTime*": "now-ish 2026/10/18 10:27:23"
+        },
+        "valid": true,
+        "exitCode": 0
+      }
+    ]
+  },
+  "timelineTarget": {
+    "identifier": "page-10",
+    "type": "page",
+    "name": "Page"
+  },
+  "timelineSha256": "764f8fcc18ef5871300c848b87d4ed150c216d231b05d9981221f74fb10bc0a7",
+  "snapshotGraphSha256": "bb0452ef11e1261cf2413956d8c3b27eb3deb975e75140f89bc51c2160fe67a8",
+  "scope": "UI Inspector belongs to this QA app; displayed URL is warm-recovery-native.html, not inspector-resource Main.html. Page and two Inspector process births/LS labels separately in native-analysis anchors and cleanup. page-10 is target-local, not cross-process identity."
+}

@@ -1,0 +1,5 @@
+{
+  "at": 1792290108868,
+  "action": "First CUA/AX access and Inspector only after natural-result frozen and before-Inspector native baseline completed",
+  "scope": "All following UI accesses diagnostic, not natural/performance"
+}

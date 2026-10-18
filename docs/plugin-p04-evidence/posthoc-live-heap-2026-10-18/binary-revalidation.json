@@ -1,0 +1,20 @@
+{
+  "at": 1792291699274,
+  "rows": [
+    {
+      "arm": "A",
+      "binarySha256": "14d55152c47b8664d0efff7833126228bc34f0077b0795c024594f5be5bc359e",
+      "originalAndPreservedCopyMatch": true,
+      "codesignExitCode": 0,
+      "codesignOutput": ".p4-posthoc-evidence.local/20261018-run1/A-candidate.app: valid on disk\n.p4-posthoc-evidence.local/20261018-run1/A-candidate.app: satisfies its Designated Requirement\n"
+    },
+    {
+      "arm": "B",
+      "binarySha256": "bde2a5295b222cff99a1ae6d0ae78a213fe923dcebf5399267e3eafedb309e39",
+      "originalAndPreservedCopyMatch": true,
+      "codesignExitCode": 0,
+      "codesignOutput": ".p4-posthoc-evidence.local/20261018-run1/B-candidate.app: valid on disk\n.p4-posthoc-evidence.local/20261018-run1/B-candidate.app: satisfies its Designated Requirement\n"
+    }
+  ],
+  "productDiff": ""
+}

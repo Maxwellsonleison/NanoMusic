@@ -1,0 +1,4 @@
+The following is a diff from the previous accessibility tree for Window: "NanoMusic P4 Warm br1792289371131" with ~ and + representing changed and added elements, respectively. Removed elements are summarized by ID range.
+~					28 slider (settable, float) 716.6419
+~					33 text 11:56 / 60:00
+The focused UI element is 84 row (selected, expanded) Description: <body>​ = $0, Secondary Actions: Collapse

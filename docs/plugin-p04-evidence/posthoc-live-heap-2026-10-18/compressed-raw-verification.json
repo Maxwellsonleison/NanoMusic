@@ -1,0 +1,71 @@
+{
+  "files": [
+    {
+      "path": "run/A/births/process-births.json.gz",
+      "uncompressedBytes": 27112486,
+      "uncompressedSha256": "9bfbdaf47a6c23f40f18381937924e09827193eb8adc479c6f6c289b633e0a51",
+      "gzipSha256": "ce9bd517582c0911588e135d6af92e8c6e5fcf8f931e299a0c5d33e1f530f5a2"
+    },
+    {
+      "path": "run/A/run/warm-recovery/result.json.gz",
+      "uncompressedBytes": 173482,
+      "uncompressedSha256": "b72fe5ec8938de11cef8a2f74c5295ef86a895a51afba6bc71deb28ce76c0684",
+      "gzipSha256": "b8794b1232d7293b22a026c661bbdad1a91269907e14619e51d32cacd244f5b5"
+    },
+    {
+      "path": "run/A/run/warm-recovery/state.json.gz",
+      "uncompressedBytes": 169947,
+      "uncompressedSha256": "e58b4202bca94abc6dac0cca046c588f6234363ccf2feddd1c012fff3f80a3d5",
+      "gzipSha256": "3a7348414a23184adb0dddd8f7e08eeb08351c638afe8d76d0176d10caa18b59"
+    },
+    {
+      "path": "run/A/strict-rss.json.gz",
+      "uncompressedBytes": 2451298,
+      "uncompressedSha256": "35f6846a1f2e74e018530dc9f743083a276f9c117554c47f2d2acf7354a7341b",
+      "gzipSha256": "cdbaa93bb6ce48527360b22fbe5530353630923bd2c82808c4d9ac0a54b60798"
+    },
+    {
+      "path": "run/B/births/process-births.json.gz",
+      "uncompressedBytes": 25456280,
+      "uncompressedSha256": "1d69f72e27f0112b4a5f1ca5cae0b67732dfae2f4b2a33a67628cf995edacf7f",
+      "gzipSha256": "21dc418fe40068b77111a179d65afa8ba48dd3558ef8e5f04fbb1807bc511f98"
+    },
+    {
+      "path": "run/B/run/warm-recovery/result.json.gz",
+      "uncompressedBytes": 275765,
+      "uncompressedSha256": "21e9abfeaa6e80c79f27e1e786cfb0dc02a19ca138891488327753f816aa52bf",
+      "gzipSha256": "27a5f82ae502692f8b64b44306d7ca6ce078087591892883bbe06ca7660cdb26"
+    },
+    {
+      "path": "run/B/run/warm-recovery/state.json.gz",
+      "uncompressedBytes": 269562,
+      "uncompressedSha256": "327273cc1ef907857611b254054687c65e7c7354c46ba51834c691f46768777b",
+      "gzipSha256": "3af121d14d5eaf9e6e1fd6d5fe7b6ee09ab23a3b312f543b70f22700c5b4bbe5"
+    },
+    {
+      "path": "run/B/strict-rss.json.gz",
+      "uncompressedBytes": 2454631,
+      "uncompressedSha256": "b0ab869c1ae81726ed68af564f9c90d8bd5ea5d4f2acbc28997d181ae8b3a3a9",
+      "gzipSha256": "34f80bcb97af5a705dbaa2083272a3c7c6cfa3d3440abe9425fbd784be66daf8"
+    },
+    {
+      "path": "A/snapshot-timeline.json.gz",
+      "uncompressedBytes": 2959731,
+      "uncompressedSha256": "af8b9d45d5adba415bc9ba116a19f098808a36743102fe1256cf7809d8d434b4",
+      "gzipSha256": "fedcf4a8a4397d879cdab81656965b969d298e12e9411cf7dafdc0003914f8eb"
+    },
+    {
+      "path": "B/snapshot-timeline.json.gz",
+      "uncompressedBytes": 3054032,
+      "uncompressedSha256": "764f8fcc18ef5871300c848b87d4ed150c216d231b05d9981221f74fb10bc0a7",
+      "gzipSha256": "191183dec97ea230dbfbdbec65a855d2eeed24fe95586eddae3c89a698a56f42"
+    },
+    {
+      "path": "natural-analysis.json.gz",
+      "uncompressedBytes": 507927,
+      "uncompressedSha256": "d3b134386f9f6e731485369c967bbaf2452355ded260364f734e81f2ec8e3181",
+      "gzipSha256": "c2ab71fa1fce63c9dd66e38bd71678df33fb7daef24401bb4463329232c752df"
+    }
+  ],
+  "roundTripVerified": true
+}

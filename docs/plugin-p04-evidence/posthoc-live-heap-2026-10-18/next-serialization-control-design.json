@@ -1,0 +1,20 @@
+{
+  "status": "design only; not executed",
+  "question": "Can the renderer preparation of identical QA artifact bytes create extra JSC/native allocation and residency without plugin activation?",
+  "productSource": "04721827c8bcba4312af8fe685666bc3307ba1a5",
+  "design": [
+    "Use fixed plugin-free wave/media/quality/viewport, unchanged native query schedule; no Inspector/stack logging during natural windows. Separate future QA candidate.",
+    "Freeze scalar B history artifacts and their exact UTF8 bytes from this run. Preload BOTH the same scalar records and preencoded numeric byte arrays in BOTH arms before prewarm, so persistent baseline payload is aligned. No DOM/session references, no Tauri API mocks.",
+    "Arm S uses current JSON.stringify -> TextEncoder -> Array.from on each scheduled record; arm P sends matching preencoded bytes through the SAME existing write_acceptance_artifact command. Same artifact paths, byte hashes, save cadence and public IPC transport. Keep media and actual plugin selection unchanged: no package activated in either arm.",
+    "Record own-warm delta native malloc/16KiB/allocator/RSS, exact process/phase, artifact byte equality and pending IPC counts. Live-heap/GC followup strictly separate.",
+    "If only fresh serialization adds allocation, narrow to renderer preparation/high-water; if both grow similarly, renderer serialization alone insufficient and common IPC/JSC/playback path remains. Neither result proves all prior plugin delta has same cause."
+  ],
+  "limits": [
+    "Preloading equal payload affects baseline and is QA-only; not a product performance acceptance or global cache bound.",
+    "Current graph misses Map entries; do not patch/restrict product cache or force release without a concrete retaining chain.",
+    "Native query/GC/order variation must remain visible; no RSS threshold substitution."
+  ],
+  "thresholdsChanged": false,
+  "windows": "pending",
+  "p5Started": false
+}

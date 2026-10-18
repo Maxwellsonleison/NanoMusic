@@ -1,0 +1,669 @@
+{
+  "schemaVersion": 2,
+  "date": "2026-10-17",
+  "scope": "Format2 coexistence, not old replacement results",
+  "releaseAcceptance": "pending",
+  "p5Started": false,
+  "onlineStore": false,
+  "automaticUpdates": false,
+  "rows": [
+    {
+      "item": "warm-recovery-two-arm-20261017",
+      "macos": {
+        "status": "诊断完成；内存归因待验证",
+        "scope": "Same corrected QA/product A688086ms and BnoAX688106ms,7 native points each, instances2->0 and weak sessions0, backgrounds/playback/controls continuous, all bound exits. B corrected final malloc+18.20MiB/zone resident+33.5/pageRSS+28.55, no global bound. BwithAX688111ms separate; AX unnecessary for growth. Prior tool and environment failures retained."
+      },
+      "windows": {
+        "status": "待验证",
+        "scope": "No Windows hardware run; cannot infer from macOS"
+      }
+    },
+    {
+      "item": "in-place-evidence-preservation-20261017",
+      "macos": {
+        "status": "通过（保全限定范围）",
+        "scope": "Only compiler caches cleaned: target19.31->1.52GiB. All 2406 historical/7661 raw files and36 Apps hash match before/after;3 replays pass;11 valid trace TOCs and1326 XML readable. Existing failed CA trace retained. No new runtime or performance acceptance."
+      },
+      "windows": {
+        "status": "待验证",
+        "scope": "No Windows hardware run; macOS preservation is not a platform acceptance pass"
+      }
+    },
+    {
+      "item": "unit-contracts-and-repository",
+      "architectureScope": "format2-coexistence",
+      "macos": {
+        "status": "通过",
+        "scope": "752 frontend incl121 extensions; prior105 Rust pass/5 preexisting ignored; Rust unchanged this followup",
+        "nativeScope": "Real native backend also exercised in packaged fullApp matrix",
+        "evidence": "native-coexistence-2026-10-16/README.md",
+        "latestCheck": "763frontend/132extensions,106Rust/5preexistingignored; no further Rust product changes"
+      },
+      "windows": {
+        "status": "待验证",
+        "scope": "No Windows execution in this run"
+      }
+    },
+    {
+      "item": "legacy-package-retention-and-activation-refusal",
+      "architectureScope": "format2-coexistence",
+      "macos": {
+        "status": "通过（工具、隔离旧仓库实际UI；全量用户仓库仍待验证）",
+        "scope": "Actual safe recovery, retained format1 and40 settings, explicit defaults migration, upgrade/rollback/uninstall/reimport and fresh grants;103 actions; pilotpartial retained",
+        "evidence": "user-paths-followup-2026-10-17/README.md",
+        "previousObservation": {
+          "status": "通过（工具／单元）",
+          "scope": "Real repository retains format1 records; both trial/runtime activation rejected before mutation; unknown saved selection retained; backup failure blocks overwrite",
+          "nativeScope": "Existing installed production-store migration UI/recovery still pending"
+        }
+      },
+      "windows": {
+        "status": "待验证",
+        "scope": "No Windows execution in this run"
+      }
+    },
+    {
+      "item": "builtin-coexistence",
+      "architectureScope": "format2-coexistence",
+      "macos": {
+        "status": "通过（完整原生 QA 夹具矩阵）",
+        "scope": "Eight builtins each22 operations: independent roles/package on-off, revoke/grant, safe, upgrade/rollback, single effect fault/retry/uninstall/release",
+        "nativeScope": "Root/nodes/context requests/media events/source/volume/queue/control geometry preserved; not uninstrumented performance/accessibility acceptance",
+        "evidence": "native-coexistence-2026-10-16/README.md"
+      },
+      "windows": {
+        "status": "待验证",
+        "scope": "No Windows execution in this run"
+      }
+    },
+    {
+      "item": "external-video-coexistence",
+      "architectureScope": "format2-coexistence",
+      "macos": {
+        "status": "通过（完整原生 QA 夹具）",
+        "scope": "Actual native scan/prepare/macOS stream; same source/node/time/events through22 operations, no restart",
+        "nativeScope": "Attempt7 same video/source/time/events; GC-independent element/source release sampling passed. Natural loop/codecs/longvideo corpus still pending",
+        "evidence": "native-coexistence-2026-10-16/README.md"
+      },
+      "windows": {
+        "status": "待验证",
+        "scope": "No Windows execution in this run"
+      }
+    },
+    {
+      "item": "external-web-coexistence",
+      "architectureScope": "format2-coexistence",
+      "macos": {
+        "status": "通过（自有网页的真实原生消息桥）",
+        "scope": "22 operations preserve frame/load/ready. Native actual document load1 ready1, page receives25 audio+4 media before baseline, validated128 values and own media info; final host sends240 audio+38 media; port closed, active0, open/close each1",
+        "nativeScope": "Actual page callbacks, real native sandbox/protocol, no API response mocks. Final send counts not final receive counts. Natural20s renewal/navigation/full web corpus pending",
+        "evidence": "native-coexistence-2026-10-16/README.md"
+      },
+      "windows": {
+        "status": "待验证",
+        "scope": "No Windows execution in this run"
+      }
+    },
+    {
+      "item": "external-scene-coexistence",
+      "architectureScope": "format2-coexistence",
+      "macos": {
+        "status": "通过（自有全矩阵＋两个实际Scene冒烟）",
+        "scope": "Stellar Blade effect toggles/safe, Ellen safe; actual native folder import/previews; nativecontext0 after leaving; not fullcorpus fidelity/all22operations for each real Scene",
+        "evidence": "user-paths-followup-2026-10-17/README.md",
+        "previousObservation": {
+          "status": "通过（自有实际原生 PKG 夹具）",
+          "scope": "Actual extraction/decoding/cache and ready Scene Canvas; prepare once,22 plugin operations passed",
+          "nativeScope": "Owned two-node texture+particle fixture, not preview; fullmaterials/scripts/video textures/GPU pending",
+          "evidence": "native-coexistence-2026-10-16/README.md"
+        }
+      },
+      "windows": {
+        "status": "待验证",
+        "scope": "No Windows execution in this run"
+      }
+    },
+    {
+      "item": "control-and-lyric-boundaries",
+      "architectureScope": "format2-coexistence",
+      "macos": {
+        "status": "通过（分层范围）",
+        "scope": "Group opacity .18 + clip + input passthrough/hit testing; control geometry/aria/queue unchanged; host lyric index offset/no duplicate; retained unavailable choice",
+        "nativeScope": "Mouse pause, focused Space resume, choice/safe/revoke UI smoke; remaining native accessibility and full control matrix pending"
+      },
+      "windows": {
+        "status": "待验证",
+        "scope": "No Windows execution in this run"
+      }
+    },
+    {
+      "item": "legacy-background-pixels",
+      "architectureScope": "format2-coexistence",
+      "macos": {
+        "status": "通过（Chromium）",
+        "scope": "19 current/frozen-route cases zero pixel difference under unchanged .001 channelDelta2 gate; no plugin rendering",
+        "nativeScope": "待验证"
+      },
+      "windows": {
+        "status": "待验证",
+        "scope": "No Windows execution in this run"
+      }
+    },
+    {
+      "item": "macos-packaged-production-smoke",
+      "architectureScope": "format2-coexistence",
+      "macos": {
+        "status": "通过（UI 冒烟）",
+        "scope": "Ordinary production dist, isolated ID, ad-hoc codesign verified; no new dev test entries bundled",
+        "nativeScope": "Not native DOM lifecycle/performance or distribution/notarization acceptance"
+      },
+      "windows": {
+        "status": "待验证",
+        "scope": "No Windows execution in this run"
+      }
+    },
+    {
+      "item": "song-video-and-missing-background-event-combinations",
+      "architectureScope": "format2-coexistence",
+      "macos": {
+        "status": "通过（完整原生 QA 夹具矩阵）",
+        "scope": "Actual120s song video through22 operations; same element/src/events/volume/queue, time1.83 to8.71s; thrown addon context fault isolated",
+        "nativeScope": "Not naturalloop/end/allcodecs/platformmedia-key acceptance",
+        "evidence": "native-coexistence-2026-10-16/README.md"
+      },
+      "windows": {
+        "status": "待验证",
+        "scope": "No Windows execution in this run"
+      }
+    },
+    {
+      "item": "format2-process-death-and-native-recovery",
+      "architectureScope": "format2-coexistence",
+      "macos": {
+        "status": "通过（进程中断，用户迁移UI待验证）",
+        "scope": "Eight real SIGKILL/SQLite WAL phases with explicitly generated temporary format2 packages; all current pointers/configs reopened",
+        "nativeScope": "Actual macOS repository process, developer hooks; user installed-store migration UI/recovery pending"
+      },
+      "windows": {
+        "status": "待验证",
+        "scope": "No Windows execution in this run"
+      }
+    },
+    {
+      "item": "format2-worst-load-long-run-and-performance",
+      "architectureScope": "format2-coexistence",
+      "macos": {
+        "status": "部分完成（修复后固定负载30分钟；最坏负载／性能待验证）",
+        "scope": "Post-fix complete production QA1800.040s +3min recovery passed;31points/3rotations/18native observations; old SceneRuntime/renderer/session0 in2 post-natural snapshots",
+        "nativeScope": "Remaining WebContent RSS/native WebGL sole-owner and quantitative attribution; worstlegal load/eviction/uninstrumented performance pending",
+        "evidence": "coexistence-fixed30-2026-10-16/README.md",
+        "followup": "Legal boundary scoped eviction and representativeUI now observed; ordinaryformalperformance/globalceiling stillpending; see legal-boundary-followup/user-paths-followup/ordinary-product-followup"
+      },
+      "windows": {
+        "status": "待验证",
+        "scope": "No Windows execution in this run"
+      }
+    },
+    {
+      "item": "format2-developer-preview-exit",
+      "architectureScope": "format2-coexistence",
+      "macos": {
+        "status": "通过（开发预览正常导航）",
+        "scope": "Ten native successful revocations and zero active sessions after every normal navigation; independent role toggles preserve fixed backdrop",
+        "nativeScope": "Developer preview only, not complete native product; force-closing contexts may bypass pagehide and remain limit/TTL bounded"
+      },
+      "windows": {
+        "status": "待验证",
+        "scope": "Not executed on Windows"
+      }
+    },
+    {
+      "item": "native-plugin-resource-rounds",
+      "architectureScope": "format2-coexistence",
+      "macos": {
+        "status": "通过（原生短功能／宿主 RSS 原门槛）",
+        "scope": "12case releases +100 selections/4rounds: instance/staging/session/pending/assets/URLs0; timer/RAF/scheduler original-background baseline;12fault canvases0x0",
+        "nativeScope": "Attempt7 exact100 selections/4rounds,12faults, release baseline and strict samePID phase-stable host RSS: growth -18.4375MiB<=32, slope -9.575MiB/round<=4. WebContent/JS heap/longrun/worstcase/uninstrumented performance remain pending",
+        "evidence": "native-coexistence-2026-10-16/README.md"
+      },
+      "windows": {
+        "status": "待验证",
+        "scope": "No Windows execution"
+      }
+    },
+    {
+      "item": "format2-native30min-fixed-workload",
+      "architectureScope": "format2-coexistence",
+      "macos": {
+        "status": "通过（修复前基线，归因部分完成）",
+        "scope": "1800.037s monotonic/1800.045s wall;31 checkpoints/3 explicit host-background rotations/14 timed role selections/4 recovery checks; no dev measure accumulation; WebContent293.05to322.45MiB",
+        "nativeScope": "Devtools compiled but closed during natural/recovery, passive native scans can perturb memory; not worstload/performance or post-fix longrun",
+        "evidence": "coexistence-30min-2026-10-16/README.md"
+      },
+      "windows": {
+        "status": "待验证",
+        "scope": "No Windows execution"
+      }
+    },
+    {
+      "item": "scene-diagnostic-global-lifetime",
+      "architectureScope": "host-background-lifecycle",
+      "macos": {
+        "status": "通过（修复后完整原生30分钟及活堆）",
+        "scope": "11 hooks available mounted/0 afterunmount;264groups/100selections/4rounds +1800.040s and3min recovery;2 live snapshots show SceneRuntime0/renderer0 without manual callback deletion",
+        "nativeScope": "Separate Inspector connections; previous RAF1to2 failure retained; remaining earth-era native WebGL context not attributed",
+        "evidence": "coexistence-fixed30-2026-10-16/README.md"
+      },
+      "windows": {
+        "status": "待验证",
+        "scope": "No Windows execution"
+      }
+    },
+    {
+      "item": "format2-postfix-native30min-and-live-heap",
+      "architectureScope": "format2-coexistence",
+      "macos": {
+        "status": "通过（固定负载生命周期／Scene链清除），RSS归因待验证",
+        "scope": "Full packaged production QA real IPC;1800.040s monotonic/1800.056s wall/31points/3rotations/4recovery. Native preflight12x22+12faults+100selections; same source/frozen policy",
+        "nativeScope": "WebContent274.78to355.13MiB natural; recovery minimum284.86MiB before Inspector. SceneRuntime/renderer/session0 in2 independent post-natural snapshots;1 large internal-root WebGL remains.6 native scans each4blocks1664bytes; no new stack origin proof. Not worstload or uninstrumented performance",
+        "evidence": "coexistence-fixed30-2026-10-16/README.md"
+      },
+      "windows": {
+        "status": "待验证",
+        "scope": "No Windows execution"
+      }
+    },
+    {
+      "item": "native-independent-background-controls-and-numeric-qa-identity",
+      "architectureScope": "format2-coexistence",
+      "macos": {
+        "status": "通过（限定诊断与短矩阵）；RSS稳态待验证",
+        "scope": "Three no-plugin full production QA apps each600s/48 checkpoints/8 native observations; earth and Scene context count returns0, wave0; controlled canvas holder0→1→0; numeric QA baseline fix; 12 native paths/264 groups/12 faults/100 selections/4 rounds pass frozen host RSS gate; 759 frontend incl128 extensions pass",
+        "evidence": "native-background-controls-2026-10-16/README.md",
+        "limitations": "Not another mixed-plugin30min; RSS/cache payload/eviction/performance/corpus still pending"
+      },
+      "windows": {
+        "status": "待验证",
+        "scope": "No Windows execution; macOS WebKit evidence does not validate WebView2"
+      }
+    },
+    {
+      "item": "numeric-identity-mixed30-and-recovery",
+      "architectureScope": "format2-coexistence",
+      "macos": {
+        "status": "通过（修复前候选、原最小夹具功能范围）",
+        "scope": "1800039ms/31points/3rotations +180011ms recovery; numeric identity; same native background/media; native contexts0 after recovery. Remaining renderer RSS attribution pending; not automatically handle-fix candidate validation",
+        "evidence": "numeric-mixed30-2026-10-17/README.md"
+      },
+      "windows": {
+        "status": "待验证",
+        "scope": "No Windows execution or device in this run"
+      }
+    },
+    {
+      "item": "owned-asset-native-handle-lifecycle",
+      "architectureScope": "format2-coexistence",
+      "macos": {
+        "status": "通过（修复专项／真实 IPC）",
+        "scope": "762frontend/106Rust,5preexistingIgnored;128 actual assets verified and released, instances0/staging0. WebView decode deadline and cache still pending",
+        "evidence": "legal-boundary-2026-10-17/README.md"
+      },
+      "windows": {
+        "status": "待验证",
+        "scope": "No Windows execution or device in this run"
+      }
+    },
+    {
+      "item": "legal-max-resources-cache-payload-eviction",
+      "architectureScope": "format2-coexistence",
+      "macos": {
+        "status": "通过（固定合法负载／自然淘汰范围）；全局上界及RSS归因待验证",
+        "scope": "128unique1024²/512MiB nominal,64contributions,32layers/2048particles;600042ms/31points/3rotations+3min recovery;3200preflight successes; sharedgraphics640MiB160regions->absent->640MiB160regions without prior Inspector at natural unload",
+        "evidence": "legal-boundary-followup-2026-10-17/README.md",
+        "previousObservation": {
+          "status": "待验证",
+          "scope": "Legal fixtures pass both inspectors; first run failed before soak due native handle accumulation. Fix recorded; full rerun stopped at locked-console preflight; no eviction ceiling claimed",
+          "evidence": "legal-boundary-2026-10-17/README.md"
+        }
+      },
+      "windows": {
+        "status": "待验证",
+        "scope": "No Windows execution or device in this run"
+      }
+    },
+    {
+      "item": "historical-repository-real-ui-and-loop-accessibility",
+      "architectureScope": "format2-coexistence",
+      "macos": {
+        "status": "部分通过；键盘／无障碍及更多语料仍待验证",
+        "scope": "Actual old-repository UI, migration and restore, loop boundary functional diagnostics; external same-source loop; song host reload preserved; Space/volume arrows passed, preexisting progressTab gap/VoiceOver pending; two actualScenes smoke; widerweb pending",
+        "evidence": "user-paths-followup-2026-10-17/README.md",
+        "previousObservation": {
+          "status": "待验证",
+          "scope": "Isolated historical seed/UI entry prepared. Console locked; real migration/recovery UI, two actual Scene resources, external web corpus, video loop and keyboard/accessibility not executed",
+          "evidence": "../Plugin_P4_Candidate_Validation_2026-10-17.md"
+        }
+      },
+      "windows": {
+        "status": "待验证",
+        "scope": "No Windows execution or device in this run"
+      }
+    },
+    {
+      "item": "ordinary-product-no-functional-probe-performance",
+      "architectureScope": "format2-coexistence",
+      "macos": {
+        "status": "部分完成（普通三组CPU及独立GPU区间）；帧／回调及显存待验证",
+        "scope": "27CPU+27Metal windows across reference-none/candidate-none/candidate-three-slots,3themes/3rounds; nativekeyboard/restartconfig verified; independent replay/identity/nonoverlap checks pass; GPUpercent not callbackgate, missingVRAM notzero; no productcode/quality/threshold changes",
+        "evidence": "ordinary-matrix-2026-10-17/README.md",
+        "previousObservation": {
+          "status": "待验证（两份完整普通构建完成，设置阶段受阻）",
+          "scope": "Ordinary candidate launched and same media imported; native quality menu causes UI tool state conflict/AX timeouts, no valid performance window; complete998d5c6 reference built but not measured; noJS injection or functional probes; xctrace notrun",
+          "evidence": "ordinary-product-followup-2026-10-17/README.md",
+          "previousObservation": {
+            "status": "待验证（仅构建通过）",
+            "scope": "Complete ordinary .app signed and graph excludes src/dev; not launched/measured. Baseline not built. CPU/GPU/VRAM/frame/callback coverage pending",
+            "evidence": "ordinary-product-2026-10-17/README.md"
+          }
+        }
+      },
+      "windows": {
+        "status": "待验证",
+        "scope": "No Windows execution or device in this run"
+      }
+    },
+    {
+      "item": "resource-handle-fixed-numeric-full-mixed30-and-recovery",
+      "macos": {
+        "status": "通过（完整发布QA夹具的功能与释放限定范围）",
+        "scope": "0472182 / binary56f1bff8…0211;264groups/12paths/12faults/100choices/fourround;1800040ms natural+180007ms recovery;18nativepoints;contexts0;Ri/Kr/Ie0;bound host/page/GPU exit. First Scene RAF preflight failure preserved; no P4 overall pass."
+      },
+      "windows": {
+        "status": "待验证",
+        "scope": "No Windows hardware run"
+      }
+    },
+    {
+      "item": "handle-fixed30-memory-attribution-and-auxiliary-processes",
+      "macos": {
+        "status": "部分测得；剩余归因及完整进程归属待验证",
+        "scope": "Fixed page54265 RSS275.27→321.84→322.88MiB; malloc/resident distinct; old759MiB aggregate peak belongs extraPID. Extra same-coalitionPIDs not proven unrelated; initial GPU process only, not VRAM. Native4/1664 retained; cache payload/eviction/global bound not established."
+      },
+      "windows": {
+        "status": "待验证",
+        "scope": "No Windows memory/ownership test"
+      }
+    },
+    {
+      "item": "short-process-birth-responsibility-control",
+      "architectureScope": "format2-coexistence",
+      "macos": {
+        "status": "短范围完成；旧额外PID归属仍待验证",
+        "scope": "Q1 300010ms/22points, quiet+heap150s+footprint240s no extra birth; Q2 post-natural Inspector7875 labelled separately from page661 with exact birth. inherited718/771 cannot identify app alone;100ms polling max272/269ms may miss short processes.",
+        "evidence": "short-ownership-wave-2026-10-17/README.md"
+      },
+      "windows": {
+        "status": "待验证",
+        "scope": "No Windows hardware run"
+      }
+    },
+    {
+      "item": "fixed-wave-allocation-residency-and-prototype-control",
+      "architectureScope": "format2-coexistence",
+      "macos": {
+        "status": "限定诊断完成；剩余分配与RSS归因待验证",
+        "scope": "Q2 300011ms/22points, fixed viewport/policy/media. malloc42.22→45.90MiB, allocator36.9→40.3/resident87→97.4;16KiB blocks654→896. Detached paired snapshots show allocation/resident separation, codeblock growth during diagnostics. New805 prototype231edges matches old2snapshots;6nativecontext0;4/1664 retained. No memory/performance pass.",
+        "evidence": "short-ownership-wave-2026-10-17/README.md"
+      },
+      "windows": {
+        "status": "待验证",
+        "scope": "No Windows memory/ownership test"
+      }
+    },
+    {
+      "item": "fixed-wave-live16KiB-stack-origin",
+      "architectureScope": "format2-coexistence",
+      "macos": {
+        "status": "限定归组完成；自然增长与JS持有仍未闭环",
+        "scope": "da970fb/d5b27c9c…bf6e,300024ms/22checks,fullMSL; actual631→503 vs prior no-log654→896. Filtered sources94–96%JSC; fresh528/528 and501/501. No product fix or natural/performance pass.",
+        "evidence": "stack16-wave-2026-10-17/README.md"
+      },
+      "windows": {
+        "status": "待验证",
+        "scope": "No Windows hardware stack/allocation run"
+      }
+    },
+    {
+      "item": "current-four-native-unreachable-allocation-origin",
+      "architectureScope": "format2-coexistence",
+      "macos": {
+        "status": "本轮来源已确认；非零发现保留",
+        "scope": "Two scans4/1664;8currentlastALLOC stacks pass WebContent initialization/HIServices RegisterApplication. Earlier reused-address localization events excluded. Current process scope; older no-stack scans not retrospectively assigned.",
+        "evidence": "stack16-wave-2026-10-17/README.md"
+      },
+      "windows": {
+        "status": "待验证",
+        "scope": "No Windows native-allocation source test"
+      }
+    },
+    {
+      "item": "time-matched-prewarm-repeated-recovery-control",
+      "architectureScope": "format2-coexistence",
+      "macos": {
+        "status": "已设计，待执行",
+        "scope": "Two11min arms with equal300s prewarm and2x60s activity/120s recovery; fixedwave-none vs samewave minimal frozen3slots; noMSL/Inspector. Future explicitQA adaptation required; not executed.",
+        "evidence": "stack16-wave-2026-10-17/next-control-design.json"
+      },
+      "windows": {
+        "status": "待验证",
+        "scope": "No Windows execution"
+      }
+    }
+  ],
+  "historicalReplacementMatrix": {
+    "date": "2026-10-15",
+    "releaseAcceptance": "pending",
+    "onlineStore": false,
+    "automaticUpdates": false,
+    "rows": [
+      {
+        "item": "format-api-1",
+        "macos": {
+          "status": "通过",
+          "scope": "Rust inspector + shared validator + 3 frozen owned examples"
+        },
+        "windows": {
+          "status": "待验证",
+          "scope": "CI added, not executed here"
+        }
+      },
+      {
+        "item": "faults-authority",
+        "macos": {
+          "status": "通过",
+          "scope": "22 actual tool/authority cases; browser scope is separate"
+        },
+        "windows": {
+          "status": "待验证",
+          "scope": "CI added"
+        }
+      },
+      {
+        "item": "transaction-process-death",
+        "macos": {
+          "status": "通过",
+          "scope": "8 deterministic SIGKILL phases with actual SQLite WAL"
+        },
+        "windows": {
+          "status": "待验证",
+          "scope": "TerminateProcess path not run"
+        }
+      },
+      {
+        "item": "native-ipc-boundary",
+        "macos": {
+          "status": "通过",
+          "scope": "WKWebView authenticated subframe attacks rejected; actual decoder corruption and late-read cancellation verified"
+        },
+        "windows": {
+          "status": "待验证",
+          "scope": "WebView2 adversarial matrix not executed"
+        }
+      },
+      {
+        "item": "legacy-pixels",
+        "macos": {
+          "status": "通过（Chromium）",
+          "scope": "19 frozen-route cases, zero pixel difference; not native WKWebView pixel acceptance"
+        },
+        "windows": {
+          "status": "待验证",
+          "scope": "No current-source Windows native screenshots"
+        }
+      },
+      {
+        "item": "native-managed-resources",
+        "macos": {
+          "status": "通过",
+          "scope": "100 installed-theme switches; cold/warm/4 tail rounds; owner counters at baseline"
+        },
+        "windows": {
+          "status": "待验证",
+          "scope": "No WebView2 release probe run"
+        }
+      },
+      {
+        "item": "host-rss-tail",
+        "macos": {
+          "status": "通过（限定范围）",
+          "scope": "Verified host PID only; excludes WebContent/GPU"
+        },
+        "windows": {
+          "status": "待验证",
+          "scope": "No Windows process samples"
+        }
+      },
+      {
+        "item": "render-performance",
+        "macos": {
+          "status": "通过（限定分发范围）",
+          "scope": "1280x820; existing earth controls plus production-renderer post30min all3 themes passed unchanged gates; full product scope separate"
+        },
+        "windows": {
+          "status": "待验证",
+          "scope": "No Windows performance run"
+        }
+      },
+      {
+        "item": "native-window-fixture",
+        "macos": {
+          "status": "通过（夹具）",
+          "scope": "960x640, fullscreen, hide/show, Chinese/English fixture; temporary test-only size/show/focus permissions"
+        },
+        "windows": {
+          "status": "待验证",
+          "scope": "Full product matrix pending"
+        }
+      },
+      {
+        "item": "full-product-ui",
+        "macos": {
+          "status": "待验证",
+          "scope": "Complete localization, setting-window revision flows and all native layouts not fully automated"
+        },
+        "windows": {
+          "status": "待验证",
+          "scope": "Existing player CI script is not full plugin UI matrix"
+        }
+      },
+      {
+        "item": "full-p0-performance",
+        "macos": {
+          "status": "待验证",
+          "scope": "Frozen dispatch route reuses current renderers, not a complete P0 application binary"
+        },
+        "windows": {
+          "status": "待验证",
+          "scope": "No complete P0 CPU/RSS/GPU trace"
+        }
+      },
+      {
+        "item": "renderer-gpu-memory",
+        "macos": {
+          "status": "已取得增长与类型保留证据；发布验收待完成",
+          "scope": "Production fixture30min remains scoped. Latest full .app bounded cache/heap study separates purgeable allocated513MiB from resident512KiB; returned sessions0. Final normal footprint368.3M versus warmed305.6M, residual not fully attributed. Not full performance/VRAM acceptance."
+        },
+        "windows": {
+          "status": "待验证",
+          "scope": "No attributed WebView2/GPU memory trace"
+        }
+      },
+      {
+        "item": "session-ttl-rotation",
+        "macos": {
+          "status": "通过（30分钟）",
+          "scope": "Production-renderer30min: real3 renewals,610s native denial/JS cancellation, zero managed resources"
+        },
+        "windows": {
+          "status": "待验证",
+          "scope": "Real TTL/rotation not performed"
+        }
+      },
+      {
+        "item": "scene-native-corpus",
+        "macos": {
+          "status": "待验证",
+          "scope": "scene:native:check exit1 due missing repository doc fixture directory; not a rendering regression pass"
+        },
+        "windows": {
+          "status": "待验证",
+          "scope": "Full WPE native corpus not executed"
+        }
+      },
+      {
+        "item": "30min-long-run",
+        "macos": {
+          "status": "通过（生命周期限定范围）",
+          "scope": "Production React/optimized native fixture:1800.306s plus120s core recovery; unchanged gates; full signed/embedded product scope pending"
+        },
+        "windows": {
+          "status": "待验证",
+          "scope": "not run"
+        }
+      },
+      {
+        "item": "production-renderer-runtime",
+        "macos": {
+          "status": "通过 (fixture)",
+          "scope": "Actual Vite module graph contains production React only; PRODtrue/DEVfalse; loaded optimized native binary verified; static loopback test entry"
+        },
+        "windows": {
+          "status": "待验证",
+          "scope": "not executed"
+        }
+      },
+      {
+        "item": "full-packaged-native-origin",
+        "macos": {
+          "status": "已取得分配来源；其余待验证",
+          "scope": "Complete embedded ad-hoc-signed product .app: prior matched full-stack4/1664 origins in WebContent startup/HIServices; latest17 native scans unchanged4/1664. Source identified, nonzero preserved; unreachable reason not proven. Cache/live heap now recorded separately."
+        },
+        "windows": {
+          "status": "待验证",
+          "scope": "No Windows native run"
+        }
+      },
+      {
+        "item": "full-packaged-cache-live-heap",
+        "macos": {
+          "status": "已完成限定负载诊断；正式验收待完成",
+          "scope": "Normal48 + Inspector48 image activations;24 tracked snapshots plus paired manual, core sessions0; MemoryCache sample owner and bounded release/reuse. Reconnect allocation drop precedes manualGC. Worst-load cache bound/residency/performance pending."
+        },
+        "windows": {
+          "status": "待验证",
+          "scope": "No Windows hardware cache/live-heap run"
+        }
+      }
+    ]
+  }
+}

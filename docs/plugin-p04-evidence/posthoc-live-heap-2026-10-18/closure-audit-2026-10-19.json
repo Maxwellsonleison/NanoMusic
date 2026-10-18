@@ -1,0 +1,25 @@
+{
+  "clientDate": "2026-10-19",
+  "samplingDate": "2026-10-18",
+  "at": 1792339865803,
+  "headBeforeArchive": "869c07de1e75eef0b334c4eb46c90d622e108161",
+  "branch": "codex/p4-candidate-20261017",
+  "noNewSampling": true,
+  "ordinaryAppObserved": [],
+  "ordinaryAppUntouched": true,
+  "scope": "Ordinary /Applications app is user-run and is not a resurrected QA process or an owned diagnostic target. No UI access/termination/reconfiguration. Prior completed QA exit checks remain on their recorded births.",
+  "allDiagnosticResultsReused": true,
+  "plannedFinalTag": "codex/p4-candidate-20261018-posthoc-evidence",
+  "p5Started": false,
+  "windows": "pending",
+  "finalChecks": {
+    "replayAndIndependentTotalsUnchanged": true,
+    "historicalRegisteredFilesReverified": 11351,
+    "oldCompleteAppsReverified": 36,
+    "oldMachineFieldsAndPlatformRowsUnchanged": true,
+    "productSourcesUnchanged": true,
+    "policySha256": "d459e8d2777bb6198ca4513682f6b6009c1bf00b490bc45b2574e2e1bf99c832",
+    "analysisSourcesMatchFrozenCopies": true
+  },
+  "finalChecksAt": 1792339961919
+}

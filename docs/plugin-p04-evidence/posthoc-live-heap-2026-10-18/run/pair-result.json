@@ -1,0 +1,88 @@
+{
+  "at": 1792291417616,
+  "sourceCommit": "869c07de1e75eef0b334c4eb46c90d622e108161",
+  "arms": [
+    {
+      "arm": "A",
+      "result": "completed bounded two-arm recovery; no global memory/performance pass",
+      "cleanup": {
+        "hostPid": 19047,
+        "hostExited": true,
+        "ownedProcessesChecked": [
+          {
+            "pid": 19047,
+            "birthKey": "19047:1792289400:918426"
+          },
+          {
+            "pid": 19070,
+            "birthKey": "19070:1792289401:496658"
+          },
+          {
+            "pid": 19071,
+            "birthKey": "19071:1792289401:505171"
+          },
+          {
+            "pid": 19073,
+            "birthKey": "19073:1792289401:534881"
+          },
+          {
+            "pid": 28348,
+            "birthKey": "28348:1792290117:253494"
+          },
+          {
+            "pid": 29633,
+            "birthKey": "29633:1792290285:575630"
+          }
+        ],
+        "remainingBoundProcesses": [],
+        "birthObserverExited": true,
+        "awakeStopped": true,
+        "rawAndQaStoreRetained": true,
+        "ordinaryStoreTouched": false,
+        "errors": []
+      }
+    },
+    {
+      "arm": "B",
+      "result": "completed bounded two-arm recovery; no global memory/performance pass",
+      "cleanup": {
+        "hostPid": 30745,
+        "hostExited": true,
+        "ownedProcessesChecked": [
+          {
+            "pid": 30745,
+            "birthKey": "30745:1792290443:62861"
+          },
+          {
+            "pid": 30769,
+            "birthKey": "30769:1792290443:675407"
+          },
+          {
+            "pid": 30770,
+            "birthKey": "30770:1792290443:688806"
+          },
+          {
+            "pid": 30771,
+            "birthKey": "30771:1792290443:707260"
+          },
+          {
+            "pid": 40125,
+            "birthKey": "40125:1792291160:255658"
+          },
+          {
+            "pid": 41429,
+            "birthKey": "41429:1792291332:603238"
+          }
+        ],
+        "remainingBoundProcesses": [],
+        "birthObserverExited": true,
+        "awakeStopped": true,
+        "rawAndQaStoreRetained": true,
+        "ordinaryStoreTouched": false,
+        "errors": []
+      }
+    }
+  ],
+  "scope": "Validity only; allocation/residency analysis remains separate",
+  "thresholdsChanged": false
+}

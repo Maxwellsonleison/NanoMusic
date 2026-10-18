@@ -1,0 +1,101 @@
+The following is a diff from the previous accessibility tree for Window: "Web Inspector — localhost — warm-recovery-native.html" with ~ and + representing changed and added elements, respectively. Removed elements are summarized by ID range.
+Removed element IDs: 47-55
+~44 standard window Web Inspector — localhost — warm-recovery-native.html, Secondary Actions: Raise
+~	45 scroll area
+~		46 HTML content inspector-resource:///Main.html
++			47 button Dock to left of window
++			48 button Dock to bottom of window
++			49 button Dock to right of window
++			50 button Start element selection (⇧⌘C)
++			51 button Device Settings
++			52 tab group (selectable)
++				53 tab (selectable) Elements
++				54 tab (selectable) Console
++				55 tab (selectable) Sources
++				56 tab (selectable) Network
++				57 tab (selected) Timelines
++				58 tab (selectable) Storage
++				59 tab (selectable) Graphics
++				60 tab (selectable) Layers
++				61 tab (selectable) Audit
++				62 tab (selectable) Search (⇧⌘F)
++				63 tab (selectable) Settings (⌘,)
++			64 container Timelines
++				65 button Start recording (Space)
+Create new recording (⇧Space)
++				66 tab (selected) Events
++				67 tab (selectable) Frames
++				68 button Back (⌃⌘←)
++				69 button (disabled) Forward (⌃⌘→)
++				70 image
++					71 image
++				72 text Timeline Recording 1
++				73 pop up button (collapsed) Secondary Actions: Expand
++				74 image
++					75 image
++					76 image
++				77 text JavaScript Allocations
++				78 pop up button (collapsed) Secondary Actions: Expand
++				79 image
++				80 text Entire Recording
++				81 pop up button (collapsed) Secondary Actions: Expand
++				82 checkbox (settable, integer) Stop recording once page loads, Value: 0
++				83 button Import
++				84 button Export
++				85 button Clear Timeline (⌘K)
++				86 text Enabled Timelines
++				87 toggle button Edit configuration, Value: off
++				88 outline (selectable)
++					89 row (selectable) Description: Memory, Value: Memory
+Memory
++					90 row (selected) Description: JavaScript Allocations, Value: JavaScript Allocations
+JavaScript Allocations
++				91 container
++					92 text 0ms
++					93 text 1000ms
++					94 text 2s
++					95 text 3s
++					96 text 4s
++					97 text 5s
++					98 text 6s
++					99 text 7s
++					100 text 8s
++					101 text 9s
++				102 image
++				103 text Details
++				104 pop up button (collapsed) Secondary Actions: Expand
++				105 image
++					106 image
++					107 image
++				108 text Snapshot List
++				109 pop up button (collapsed) Secondary Actions: Expand
++				110 button Import
++				111 button Take snapshot
++				112 toggle button (disabled) Compare snapshots, Value: off
++				113 search text field (settable) Filter
++					114 text Filter
++				115 container
++					116 table
++						117 row (selectable) Name
+Time
+Size
+Live Size
++					118 table
++						119 row (selectable)
++							120 cell (selectable) Page Snapshot 1
++							121 cell (selectable) 36.27s
++							122 cell (selectable) 22.52 MB
++							123 cell (selectable) 22.52 MB
++						124 row (selectable)
++							125 cell (selectable)
++							126 cell (selectable)
++							127 cell (selectable)
++							128 cell (selectable)
++				129 link ?, Help: https://webkit.org/web-inspector/timelines-tab/#javascript-allocations-timeline, Value: webkit.org/web-inspector/timelines-tab/#javascript-allocations-timeline
++			130 text entry area (settable) Console prompt, Value: [text entry area: Console prompt]
++			131 container
++	132 close button
++	133 full screen button Help: this button also has an action to zoom the window, Secondary Actions: zoom the window
++	134 minimize button
++	135 text Web Inspector — localhost — warm-recovery-native.html
+The focused UI element is 115 container

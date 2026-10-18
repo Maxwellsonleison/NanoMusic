@@ -1,0 +1,13 @@
+{
+  "status": "Independent totals, strict filtering, double differences and QA cut-root test pass",
+  "nativePointsVerified": 20,
+  "snapshotTotalsVerified": 2,
+  "qaExclusiveBytesVerifiedByIndependentCutRoot": true,
+  "syntheticRejected": [
+    "PID birth reuse",
+    "forged phaseAfter",
+    "cross-boundary row"
+  ],
+  "replayExact": true,
+  "inputsUntouched": true
+}

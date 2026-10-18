@@ -1,12 +1,24 @@
 {
   "schemaVersion": 2,
-  "date": "2026-10-17",
+  "date": "2026-10-19",
   "scope": "Format2 coexistence, not old replacement results",
   "releaseAcceptance": "pending",
   "p5Started": false,
   "onlineStore": false,
   "automaticUpdates": false,
   "rows": [
+    {
+      "item": "posthoc-live-heap-two-arm-20261018",
+      "macos": {
+        "status": "限定诊断完成；序列化／驻留归因及缓存全局上界待验证",
+        "scope": "QA869c, product0472182 unchanged. Natural A688077/B688109ms with7native points/50 states,2->0 session lifetime; independent2heap exports. QA graph-only exclusive69238/121314B, no session heuristic candidates, same2D backing. Snapshot malloc drops73.01/48.35MiB but residency rises15.7/21.8; incomplete Map edges prevent cache payload bound. UI asymmetry preserved. All observed-owned processes exited via SIGTERM. No new performance/mixed30/Scene-WebGL or zero-leak acceptance.",
+        "evidence": "posthoc-live-heap-2026-10-18/README.md"
+      },
+      "windows": {
+        "status": "待验证",
+        "scope": "No Windows hardware execution; no inference from macOS diagnostic"
+      }
+    },
     {
       "item": "warm-recovery-two-arm-20261017",
       "macos": {

@@ -1,0 +1,7 @@
+The following is a diff from the previous accessibility tree for Window: "NanoMusic P4 Warm ar1792289345154" with ~ and + representing changed and added elements, respectively. Removed elements are summarized by ID range.
+Removed element IDs: 6-7
++				44 container
++					45 text N a t i v e c o e x i s t e n c e l i n e 7 2
+~					28 slider (settable, float) 712.6824
+~					33 text 11:52 / 60:00
+The focused UI element is 2 HTML content Description: Warm recovery · A · posthoc-diagnostic-hold, URL: tauri://localhost/scripts/extensions/warm-recovery-native.html

@@ -1,0 +1,110 @@
+{
+  "A": {
+    "anchors": [
+      {
+        "label": "before-inspector",
+        "offsetMs": 7163,
+        "mallocMiB": 52.882083892822266,
+        "allocatedMiB": 47.6,
+        "residentMiB": 149.2,
+        "blocks16k": 1129,
+        "rssMiB": {
+          "host": 196.125,
+          "renderer": 194.90625,
+          "gpu": 77.9375
+        }
+      },
+      {
+        "label": "detached-before-snapshot",
+        "offsetMs": 215630,
+        "mallocMiB": 128.81452178955078,
+        "allocatedMiB": 123.4,
+        "residentMiB": 266.5,
+        "blocks16k": 3114,
+        "rssMiB": {
+          "host": 200.25,
+          "renderer": 321.078125,
+          "gpu": 80.546875
+        }
+      },
+      {
+        "label": "after-snapshot",
+        "offsetMs": 228971,
+        "mallocMiB": 55.80699920654297,
+        "allocatedMiB": 50.2,
+        "residentMiB": 282.2,
+        "blocks16k": 859,
+        "rssMiB": {
+          "host": 208.8125,
+          "renderer": 340.765625,
+          "gpu": 80.734375
+        }
+      }
+    ],
+    "delta": {
+      "mallocBytes": -76553936,
+      "mallocNodes": -243600,
+      "sixteenKiBBlocks": -2255,
+      "allocatorAllocatedBytes": -76755763.2,
+      "allocatorResidentBytes": 16462643.199999988,
+      "allocatorFragmentBytes": 14050918.399999999,
+      "hostRssBytes": 8978432,
+      "rendererRssBytes": 20643840,
+      "gpuRssBytes": 196608
+    }
+  },
+  "B": {
+    "anchors": [
+      {
+        "label": "before-inspector",
+        "offsetMs": 10273,
+        "mallocMiB": 61.39102554321289,
+        "allocatedMiB": 55.3,
+        "residentMiB": 135.8,
+        "blocks16k": 1495,
+        "rssMiB": {
+          "host": 204.390625,
+          "renderer": 184.8125,
+          "gpu": 77.890625
+        }
+      },
+      {
+        "label": "detached-before-snapshot",
+        "offsetMs": 223571,
+        "mallocMiB": 109.8210563659668,
+        "allocatedMiB": 103.7,
+        "residentMiB": 239.8,
+        "blocks16k": 2717,
+        "rssMiB": {
+          "host": 201.4375,
+          "renderer": 297.109375,
+          "gpu": 79.65625
+        }
+      },
+      {
+        "label": "after-snapshot",
+        "offsetMs": 237022,
+        "mallocMiB": 61.46942901611328,
+        "allocatedMiB": 53.9,
+        "residentMiB": 261.6,
+        "blocks16k": 981,
+        "rssMiB": {
+          "host": 210.296875,
+          "renderer": 323.015625,
+          "gpu": 80.21875
+        }
+      }
+    ],
+    "delta": {
+      "mallocBytes": -50700356,
+      "mallocNodes": -125813,
+      "sixteenKiBBlocks": -1736,
+      "allocatorAllocatedBytes": -52219084.800000004,
+      "allocatorResidentBytes": 22858956.800000012,
+      "allocatorFragmentBytes": 9961471.999999996,
+      "hostRssBytes": 9289728,
+      "rendererRssBytes": 27164672,
+      "gpuRssBytes": 589824
+    }
+  }
+}

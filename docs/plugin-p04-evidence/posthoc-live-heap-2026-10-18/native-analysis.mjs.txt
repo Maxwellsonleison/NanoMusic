@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import {parseHeapSummary,parseWebKitAllocatorSummary} from '/Users/cevil/develop/NanoMusic/scripts/extensions/theme-memory-analysis.mjs';
+const root=process.argv[2],output=process.argv[3],j=p=>JSON.parse(fs.readFileSync(p));
+const result={scope:'Post-natural anchors only. RSS read before heap/vmmap. Allocation and zone residency overlap, not additive; GPU-service RSS not VRAM; no host malloc/allocator captured.',arms:{},thresholdsChanged:false};
+for(const arm of ['A','B']){const r=path.join(root,arm),b=j(path.join(r,'binding.json')),natural=j(path.join(r,'run/warm-recovery/result.json'));
+ const anchors=[];for(const label of ['before-inspector','detached-before-snapshot','after-snapshot']){const dir=path.join(r,'posthoc-native',label),meta=j(path.join(dir,'result.json'));assert(meta.commands.every(c=>c.exitCode===0));assert.equal(meta.phase.name,'posthoc-diagnostic-hold');for(const key of Object.keys(b.identities)){assert.equal(meta.identitiesBefore[key].birthKey,b.identities[key].birthKey);assert.equal(meta.identitiesAfter[key].birthKey,b.identities[key].birthKey);}
+ const heap=fs.readFileSync(path.join(dir,'heap.txt'),'utf8'),h=parseHeapSummary(heap),allocator=parseWebKitAllocatorSummary(fs.readFileSync(path.join(dir,'vmmap.txt'),'utf8'));assert(allocator);
+ const ps=Object.fromEntries(fs.readFileSync(path.join(dir,'rss.txt'),'utf8').trim().split('\n').map(l=>{const p=l.trim().split(/\s+/);assert.equal(p.length,4);return[Number(p[0]),{stat:p[1],rssKiB:Number(p[2]),cpu:p[3]}];}));
+ const rss=Object.fromEntries(Object.entries(b.identities).map(([key,id])=>{assert(ps[id.pid]&&!ps[id.pid].stat.startsWith('Z'));return[key,ps[id.pid]];}));
+ const line=heap.match(/^All zones: \d+ nodes malloced - Sizes: (.*)$/m),bucket=line[1].match(/(?<![\d.])16KB\[(\d+)\]/);assert(bucket);
+ anchors.push({label,at:meta.at,endedAt:meta.endedAt,offsetAfterNaturalEndMs:meta.at-natural.timelineEndedAt,mallocBytes:h.mallocBytes,mallocNodes:h.mallocNodes,sixteenKiBBlocks:Number(bucket[1]),allocatorAllocatedBytes:allocator.allocatedBytes,allocatorResidentBytes:allocator.residentBytes,allocatorFragmentBytes:allocator.fragmentBytes,rss,boundPage:b.identities.renderer.birthKey,ownedDuringProbe:meta.ownedProcesses.map(p=>({birthKey:p.birthKey,executable:p.executable,ls:p.ls.filter(x=>x.valid).map(x=>x.fields)}))});}
+ const before=anchors[1],after=anchors[2];const delta=Object.fromEntries(['mallocBytes','mallocNodes','sixteenKiBBlocks','allocatorAllocatedBytes','allocatorResidentBytes','allocatorFragmentBytes'].map(k=>[k,after[k]-before[k]]));for(const key of Object.keys(before.rss))delta[key+'RssBytes']=(after.rss[key].rssKiB-before.rss[key].rssKiB)*1024;
+ result.arms[arm]={anchors,snapshotDiagnosticDelta:delta};}
+fs.writeFileSync(output,JSON.stringify(result,null,2)+'\n');
+const compact=Object.fromEntries(Object.entries(result.arms).map(([a,x])=>[a,{anchors:x.anchors.map(p=>({label:p.label,offsetMs:p.offsetAfterNaturalEndMs,mallocMiB:p.mallocBytes/1048576,allocatedMiB:p.allocatorAllocatedBytes/1048576,residentMiB:p.allocatorResidentBytes/1048576,blocks16k:p.sixteenKiBBlocks,rssMiB:Object.fromEntries(Object.entries(p.rss).map(([k,r])=>[k,r.rssKiB/1024]))})),delta:x.snapshotDiagnosticDelta}]));
+console.log(JSON.stringify(compact,null,2));

@@ -1,0 +1,11 @@
+{
+  "at": 1792290233991,
+  "scope": "Post-natural only",
+  "observed": [
+    "CUA user changed app window while applying Inspector timeline configuration; action completion unknown",
+    "frontmostApplicationChanged",
+    "rebound app then same interruption opening Inspector"
+  ],
+  "userClarificationPending": true,
+  "naturalResultSha256": "b72fe5ec8938de11cef8a2f74c5295ef86a895a51afba6bc71deb28ce76c0684"
+}

@@ -1,0 +1,606 @@
+{
+  "sharedChildNotChargedToQa": true,
+  "rootReachability": true,
+  "unknownFormatRejected": true,
+  "missingNodeRejected": true,
+  "result": {
+    "basic": {
+      "nodes": 9,
+      "edges": 9,
+      "snapshotAccountedBytes": 126,
+      "selectedClasses": {
+        "HTMLImageElement": {
+          "count": 0,
+          "selfBytes": 0
+        },
+        "HTMLMediaElement": {
+          "count": 0,
+          "selfBytes": 0
+        },
+        "WebGL2RenderingContext": {
+          "count": 0,
+          "selfBytes": 0
+        },
+        "CanvasRenderingContext2D": {
+          "count": 0,
+          "selfBytes": 0
+        },
+        "Uint8Array": {
+          "count": 0,
+          "selfBytes": 0
+        },
+        "ArrayBuffer": {
+          "count": 0,
+          "selfBytes": 0
+        },
+        "Blob": {
+          "count": 0,
+          "selfBytes": 0
+        }
+      },
+      "largestClasses": [
+        {
+          "name": "Object",
+          "count": 4,
+          "selfBytes": 86
+        },
+        {
+          "name": "Array",
+          "count": 3,
+          "selfBytes": 35
+        },
+        {
+          "name": "string",
+          "count": 1,
+          "selfBytes": 5
+        }
+      ],
+      "sessionClass": null,
+      "retainingPaths": [],
+      "scope": "Post-snapshot live nodes, including reported native/external backing; not pure JS bytes, RSS, GPU VRAM, or a leak pass gate",
+      "pathScope": "Shortest reported path including internal/Inspector roots; does not establish sole ownership"
+    },
+    "rootReachableNodes": 9,
+    "unreachableReportedNodes": 0,
+    "unreachableReportedBytes": 0,
+    "dominatorPasses": 2,
+    "qa": [
+      {
+        "reportedNamedData": {
+          "nodes": 7,
+          "bytes": 86,
+          "scope": "Reported data through named Property/Index edges, including shared values; excludes prototype, executable/internal/weak/native backing semantics. Not an upper bound or additive with dominator bytes."
+        },
+        "report": {
+          "snapshotNodeId": 1,
+          "class": "Object",
+          "selfBytes": 10,
+          "reportedDominatedBytes": 56,
+          "reportedDominatedNodes": 6,
+          "properties": [
+            "samples",
+            "phases",
+            "errors",
+            "arm",
+            "plan"
+          ],
+          "incoming": [
+            {
+              "fromId": 0,
+              "fromClass": "<root>",
+              "type": "Internal",
+              "name": "0"
+            }
+          ],
+          "path": {
+            "foundRoot": true,
+            "steps": [
+              {
+                "fromId": 0,
+                "fromClass": "<root>",
+                "edgeType": "Internal",
+                "edgeName": "0",
+                "toId": 1,
+                "toClass": "Object"
+              }
+            ]
+          }
+        },
+        "fields": [
+          {
+            "field": "samples",
+            "snapshotNodeId": 2,
+            "class": "Array",
+            "selfBytes": 20,
+            "reportedDominatedBytes": 20,
+            "reportedDominatedNodes": 1,
+            "properties": [],
+            "incoming": [
+              {
+                "fromId": 1,
+                "fromClass": "Object",
+                "type": "Property",
+                "name": "samples"
+              }
+            ],
+            "path": {
+              "foundRoot": true,
+              "steps": [
+                {
+                  "fromId": 0,
+                  "fromClass": "<root>",
+                  "edgeType": "Internal",
+                  "edgeName": "0",
+                  "toId": 1,
+                  "toClass": "Object"
+                },
+                {
+                  "fromId": 1,
+                  "fromClass": "Object",
+                  "edgeType": "Property",
+                  "edgeName": "samples",
+                  "toId": 2,
+                  "toClass": "Array"
+                }
+              ]
+            }
+          },
+          {
+            "field": "phases",
+            "snapshotNodeId": 8,
+            "class": "Array",
+            "selfBytes": 8,
+            "reportedDominatedBytes": 8,
+            "reportedDominatedNodes": 1,
+            "properties": [],
+            "incoming": [
+              {
+                "fromId": 1,
+                "fromClass": "Object",
+                "type": "Property",
+                "name": "phases"
+              }
+            ],
+            "path": {
+              "foundRoot": true,
+              "steps": [
+                {
+                  "fromId": 0,
+                  "fromClass": "<root>",
+                  "edgeType": "Internal",
+                  "edgeName": "0",
+                  "toId": 1,
+                  "toClass": "Object"
+                },
+                {
+                  "fromId": 1,
+                  "fromClass": "Object",
+                  "edgeType": "Property",
+                  "edgeName": "phases",
+                  "toId": 8,
+                  "toClass": "Array"
+                }
+              ]
+            }
+          },
+          {
+            "field": "errors",
+            "snapshotNodeId": 7,
+            "class": "Array",
+            "selfBytes": 7,
+            "reportedDominatedBytes": 7,
+            "reportedDominatedNodes": 1,
+            "properties": [],
+            "incoming": [
+              {
+                "fromId": 1,
+                "fromClass": "Object",
+                "type": "Property",
+                "name": "errors"
+              }
+            ],
+            "path": {
+              "foundRoot": true,
+              "steps": [
+                {
+                  "fromId": 0,
+                  "fromClass": "<root>",
+                  "edgeType": "Internal",
+                  "edgeName": "0",
+                  "toId": 1,
+                  "toClass": "Object"
+                },
+                {
+                  "fromId": 1,
+                  "fromClass": "Object",
+                  "edgeType": "Property",
+                  "edgeName": "errors",
+                  "toId": 7,
+                  "toClass": "Array"
+                }
+              ]
+            }
+          },
+          {
+            "field": "plan",
+            "snapshotNodeId": 6,
+            "class": "Object",
+            "selfBytes": 6,
+            "reportedDominatedBytes": 6,
+            "reportedDominatedNodes": 1,
+            "properties": [],
+            "incoming": [
+              {
+                "fromId": 1,
+                "fromClass": "Object",
+                "type": "Property",
+                "name": "plan"
+              }
+            ],
+            "path": {
+              "foundRoot": true,
+              "steps": [
+                {
+                  "fromId": 0,
+                  "fromClass": "<root>",
+                  "edgeType": "Internal",
+                  "edgeName": "0",
+                  "toId": 1,
+                  "toClass": "Object"
+                },
+                {
+                  "fromId": 1,
+                  "fromClass": "Object",
+                  "edgeType": "Property",
+                  "edgeName": "plan",
+                  "toId": 6,
+                  "toClass": "Object"
+                }
+              ]
+            }
+          }
+        ],
+        "dominatedClasses": [
+          {
+            "name": "Array",
+            "count": 3,
+            "selfBytes": 35
+          },
+          {
+            "name": "Object",
+            "count": 2,
+            "selfBytes": 16
+          },
+          {
+            "name": "string",
+            "count": 1,
+            "selfBytes": 5
+          }
+        ]
+      }
+    ],
+    "managers": [],
+    "sessionPrototypes": [],
+    "sessionInstanceDetector": "Heuristic: own package and at least five private reference fields, matched against frozen ThemeSession; corroborate with numeric weak QA, not a universal class detector",
+    "sessionInstances": [],
+    "allClasses": [
+      {
+        "name": "Object",
+        "count": 4,
+        "selfBytes": 86
+      },
+      {
+        "name": "Array",
+        "count": 3,
+        "selfBytes": 35
+      },
+      {
+        "name": "string",
+        "count": 1,
+        "selfBytes": 5
+      },
+      {
+        "name": "<root>",
+        "count": 1,
+        "selfBytes": 0
+      }
+    ],
+    "selectedClassPaths": {
+      "FunctionCodeBlock": [],
+      "FunctionExecutable": [],
+      "UnlinkedFunctionCodeBlock": [],
+      "Structure": [],
+      "StructureRareData": [],
+      "JSLexicalEnvironment": [],
+      "JSModuleEnvironment": [],
+      "string": [
+        {
+          "snapshotNodeId": 5,
+          "class": "string",
+          "selfBytes": 5,
+          "reportedDominatedBytes": 5,
+          "reportedDominatedNodes": 1,
+          "properties": [],
+          "incoming": [
+            {
+              "fromId": 1,
+              "fromClass": "Object",
+              "type": "Property",
+              "name": "arm"
+            }
+          ],
+          "path": {
+            "foundRoot": true,
+            "steps": [
+              {
+                "fromId": 0,
+                "fromClass": "<root>",
+                "edgeType": "Internal",
+                "edgeName": "0",
+                "toId": 1,
+                "toClass": "Object"
+              },
+              {
+                "fromId": 1,
+                "fromClass": "Object",
+                "edgeType": "Property",
+                "edgeName": "arm",
+                "toId": 5,
+                "toClass": "string"
+              }
+            ]
+          }
+        }
+      ],
+      "String": [],
+      "Array": [
+        {
+          "snapshotNodeId": 2,
+          "class": "Array",
+          "selfBytes": 20,
+          "reportedDominatedBytes": 20,
+          "reportedDominatedNodes": 1,
+          "properties": [],
+          "incoming": [
+            {
+              "fromId": 1,
+              "fromClass": "Object",
+              "type": "Property",
+              "name": "samples"
+            }
+          ],
+          "path": {
+            "foundRoot": true,
+            "steps": [
+              {
+                "fromId": 0,
+                "fromClass": "<root>",
+                "edgeType": "Internal",
+                "edgeName": "0",
+                "toId": 1,
+                "toClass": "Object"
+              },
+              {
+                "fromId": 1,
+                "fromClass": "Object",
+                "edgeType": "Property",
+                "edgeName": "samples",
+                "toId": 2,
+                "toClass": "Array"
+              }
+            ]
+          }
+        },
+        {
+          "snapshotNodeId": 8,
+          "class": "Array",
+          "selfBytes": 8,
+          "reportedDominatedBytes": 8,
+          "reportedDominatedNodes": 1,
+          "properties": [],
+          "incoming": [
+            {
+              "fromId": 1,
+              "fromClass": "Object",
+              "type": "Property",
+              "name": "phases"
+            }
+          ],
+          "path": {
+            "foundRoot": true,
+            "steps": [
+              {
+                "fromId": 0,
+                "fromClass": "<root>",
+                "edgeType": "Internal",
+                "edgeName": "0",
+                "toId": 1,
+                "toClass": "Object"
+              },
+              {
+                "fromId": 1,
+                "fromClass": "Object",
+                "edgeType": "Property",
+                "edgeName": "phases",
+                "toId": 8,
+                "toClass": "Array"
+              }
+            ]
+          }
+        },
+        {
+          "snapshotNodeId": 7,
+          "class": "Array",
+          "selfBytes": 7,
+          "reportedDominatedBytes": 7,
+          "reportedDominatedNodes": 1,
+          "properties": [],
+          "incoming": [
+            {
+              "fromId": 1,
+              "fromClass": "Object",
+              "type": "Property",
+              "name": "errors"
+            }
+          ],
+          "path": {
+            "foundRoot": true,
+            "steps": [
+              {
+                "fromId": 0,
+                "fromClass": "<root>",
+                "edgeType": "Internal",
+                "edgeName": "0",
+                "toId": 1,
+                "toClass": "Object"
+              },
+              {
+                "fromId": 1,
+                "fromClass": "Object",
+                "edgeType": "Property",
+                "edgeName": "errors",
+                "toId": 7,
+                "toClass": "Array"
+              }
+            ]
+          }
+        }
+      ],
+      "ArrayBuffer": [],
+      "Uint8Array": [],
+      "CachedImage": [],
+      "RawResource": [],
+      "Blob": [],
+      "CanvasRenderingContext2D": [],
+      "WebGLRenderingContext": [],
+      "WebGL2RenderingContext": []
+    },
+    "mapRoots": [],
+    "largestReportedBackingNodes": [],
+    "largestExclusiveRoots": [
+      {
+        "snapshotNodeId": 1,
+        "class": "Object",
+        "selfBytes": 10,
+        "reportedDominatedBytes": 56,
+        "reportedDominatedNodes": 6,
+        "properties": [
+          "samples",
+          "phases",
+          "errors",
+          "arm",
+          "plan"
+        ],
+        "incoming": [
+          {
+            "fromId": 0,
+            "fromClass": "<root>",
+            "type": "Internal",
+            "name": "0"
+          }
+        ],
+        "path": {
+          "foundRoot": true,
+          "steps": [
+            {
+              "fromId": 0,
+              "fromClass": "<root>",
+              "edgeType": "Internal",
+              "edgeName": "0",
+              "toId": 1,
+              "toClass": "Object"
+            }
+          ]
+        }
+      },
+      {
+        "snapshotNodeId": 4,
+        "class": "Object",
+        "selfBytes": 40,
+        "reportedDominatedBytes": 40,
+        "reportedDominatedNodes": 1,
+        "properties": [
+          "shared"
+        ],
+        "incoming": [
+          {
+            "fromId": 0,
+            "fromClass": "<root>",
+            "type": "Internal",
+            "name": "0"
+          }
+        ],
+        "path": {
+          "foundRoot": true,
+          "steps": [
+            {
+              "fromId": 0,
+              "fromClass": "<root>",
+              "edgeType": "Internal",
+              "edgeName": "0",
+              "toId": 4,
+              "toClass": "Object"
+            }
+          ]
+        }
+      },
+      {
+        "snapshotNodeId": 3,
+        "class": "Object",
+        "selfBytes": 30,
+        "reportedDominatedBytes": 30,
+        "reportedDominatedNodes": 1,
+        "properties": [],
+        "incoming": [
+          {
+            "fromId": 2,
+            "fromClass": "Array",
+            "type": "Index",
+            "name": "0"
+          },
+          {
+            "fromId": 4,
+            "fromClass": "Object",
+            "type": "Property",
+            "name": "shared"
+          }
+        ],
+        "path": {
+          "foundRoot": true,
+          "steps": [
+            {
+              "fromId": 0,
+              "fromClass": "<root>",
+              "edgeType": "Internal",
+              "edgeName": "0",
+              "toId": 4,
+              "toClass": "Object"
+            },
+            {
+              "fromId": 4,
+              "fromClass": "Object",
+              "edgeType": "Property",
+              "edgeName": "shared",
+              "toId": 3,
+              "toClass": "Object"
+            }
+          ]
+        }
+      }
+    ],
+    "containerEdgeAudit": {
+      "mapNodes": 0,
+      "mapBackingExamples": [],
+      "scope": "Exported Map backing edges may omit entries: neither shallow/dominated Map bytes nor shortest paths bound cache payload. Unconnected exported nodes are not declared dead."
+    },
+    "limits": [
+      "Reported graph dominators assume all exported edges participate. Missing/native/weak semantics not encoded are not inferred.",
+      "Path is shortest reported root path, not sole owner. Root0 often points directly at engine/internal objects.",
+      "Snapshot collection and Inspector may GC/allocate; not natural retained bytes, RSS or VRAM.",
+      "QA field footprints overlap their report footprint; selected class/path lists overlap totals.",
+      "Map/Set entry or weak/native relationships may be absent from export. Dominators are relative to this graph only, never total business-cache ownership.",
+      "Node IDs are local to one snapshot; compare signatures/classes, never IDs across processes."
+    ]
+  }
+}
+Unconnected exported nodes are counted separately, never declared dead

@@ -1,0 +1,9 @@
+{
+  "at": 1792291414944,
+  "finishMarker": {
+    "at": 1792291414939,
+    "scope": "B snapshot exported and verified; natural result immutable; controlled termination requested",
+    "snapshotSha256": "764f8fcc18ef5871300c848b87d4ed150c216d231b05d9981221f74fb10bc0a7",
+    "invariantRecords": 3
+  }
+}
