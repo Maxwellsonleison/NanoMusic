@@ -5,7 +5,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { validateThemePackage } from "../../src/extensions/package/validate.ts";
 export const root = fileURLToPath(new URL("../../", import.meta.url));
-export const binary = path.join(
+export const binary = process.env.NANOMUSIC_THEME_TOOL_BINARY ?? path.join(
   root,
   "src-tauri/target/debug",
   process.platform === "win32" ? "theme_tool.exe" : "theme_tool",

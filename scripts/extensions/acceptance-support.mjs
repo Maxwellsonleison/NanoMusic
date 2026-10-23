@@ -1,7 +1,7 @@
 import { spawn } from "node:child_process";
 import { createInterface } from "node:readline";
 import path from "node:path";
-export const binary = path.resolve(
+export const binary = process.env.NANOMUSIC_THEME_TOOL_BINARY ?? path.resolve(
   "src-tauri/target/debug",
   process.platform === "win32" ? "theme_tool.exe" : "theme_tool",
 );

@@ -120,7 +120,10 @@ async function check(name, test) {
 const longAudio = '.track-row[data-track-id$="000 回归歌曲.wav"] .track-main';
 const shortAudio = '.track-row[data-track-id$="001 回归歌曲.wav"] .track-main';
 const fixtureVideo = '.track-row[data-track-id$="999 视频回归.mp4"] .track-main';
-const nav = index => click(`.app-nav .nav-button:nth-child(${index})`);
+async function nav(label) {
+  const element = await command('POST', '/element', { using: 'xpath', value: `//nav[contains(@class, 'app-nav')]//button[contains(., '${label}')]` });
+  await command('POST', `/element/${element['element-6066-11e4-a52e-4f735466cecf']}/click`, {});
+}
 const windowVisible = () => invoke('plugin:window|is_visible', { label: 'main' });
 const reveal = () => execute(`document.querySelector('.player-shell').dispatchEvent(new PointerEvent('pointermove', { bubbles: true }));`);
 async function openPicker() {
@@ -184,11 +187,20 @@ try {
   await execute(`window.__regressionErrors = []; window.addEventListener('error', event => window.__regressionErrors.push(event.message)); window.addEventListener('unhandledrejection', event => window.__regressionErrors.push(String(event.reason))); const error = console.error.bind(console); console.error = (...args) => { window.__regressionErrors.push(args.map(String).join(' ')); error(...args); };`);
 
   await check('Home settings remains in the main right-hand content area', async () => {
-    await nav(5); await waitFor(`document.querySelector('.settings-page')`, 'settings page');
+    await nav('Settings'); await waitFor(`document.querySelector('.settings-page')`, 'settings page');
     assert.equal(await execute(`return Boolean(document.querySelector('.mac-settings-window, .mac-performance-settings'));`), false);
     assert.equal((await command('GET', '/window/handles')).length, 1);
     const bounds = await execute(`const nav = document.querySelector('.app-nav').getBoundingClientRect(), page = document.querySelector('.settings-page').getBoundingClientRect(); return { left: page.left, navRight: nav.right };`);
     assert.ok(bounds.left >= bounds.navRight);
+  });
+  await check('Theme configuration opens in the home content and retains the selected background', async () => {
+    await nav('Themes & Plugins');
+    await waitFor(`document.querySelector('.theme-settings-page > .settings-group select')`, 'theme configuration');
+    assert.equal(await execute(`return document.querySelector('.theme-settings-page > .settings-group select').value;`), 'wave');
+    assert.equal((await command('GET', '/window/handles')).length, 1);
+    await screenshot('windows-theme-settings');
+    await nav('Settings');
+    await waitFor(`document.querySelector('.settings-page .library-folder-actions')`, 'settings after theme configuration');
   });
   await check('The native folder chooser grants access to the imported Chinese-path music', async () => {
     // The production dialog grants asset scope; direct scan IPC alone must not bypass it.
@@ -197,7 +209,7 @@ try {
     await chooser;
     await waitFor(`document.querySelector('.list-page') && document.querySelectorAll('.track-row').length === 81`, 'native folder import completes');
   });
-  await nav(2); await waitFor(`document.querySelectorAll('.track-row').length === 81`, 'library has all imported tracks');
+  await nav('Songs'); await waitFor(`document.querySelectorAll('.track-row').length === 81`, 'library has all imported tracks');
   await check('List navigation uses compact controls and scrolls both ways', async () => {
     await waitFor(`document.querySelector('.list-float-nav')`, 'floating list controls');
     const size = await execute(`const rect = document.querySelector('.list-float-nav button').getBoundingClientRect(); return [rect.width, rect.height];`);
@@ -220,7 +232,7 @@ try {
   let playlistPaths;
   await check('Windows playlist creation persists songs and favorites in the native library', async () => {
     if (await execute(`return Boolean(document.querySelector('.mini-controls button[aria-label="Pause"]'));`)) await click('.mini-controls button[aria-label="Pause"]');
-    await nav(1); await waitFor(`document.querySelector('.home-hero')`, 'home before playlist creation');
+    await nav('Home'); await waitFor(`document.querySelector('.home-hero')`, 'home before playlist creation');
     await clickText('New Playlist');
     await waitFor(`document.querySelector('.playlist-dialog .playlist-track-list')`, 'playlist creator');
     await keys('.playlist-dialog-body > label > input', 'Windows 歌单回归');
@@ -318,7 +330,7 @@ try {
     report.listeningTotals = stats;
   });
   await check('Listening review filters, ranks, expands and replays without losing context', async () => {
-    await nav(4); await waitFor(`document.querySelector('.review-day.today')`, 'local listening journal');
+    await nav('Stats'); await waitFor(`document.querySelector('.review-day.today')`, 'local listening journal');
     assert.equal(await execute(`return document.querySelectorAll('.review-day').length;`), 7);
     await click('.review-day.today');
     await waitFor(`document.querySelector('.review-day.today[aria-pressed="true"]') && document.querySelectorAll('.review-track-row').length === 8`, 'today songs');
@@ -374,19 +386,19 @@ try {
     await screenshot('windows-listening-journal');
   });
   await check('Natural audio continuation keeps settings open', async () => {
-    await nav(2); await waitFor(`document.querySelector('.list-page')`, 'library');
+    await nav('Songs'); await waitFor(`document.querySelector('.list-page')`, 'library');
     const before = '001 回归歌曲';
     const selected = (await invoke('list_library')).find(track => track.title === before);
     assert.equal(selected.durationMs, 10000);
     await click(shortAudio);
     await waitFor(`document.querySelector('.mini-player strong').textContent === ${JSON.stringify(before)} && document.querySelector('.mini-controls button[aria-label="Pause"]')`, '10-second audio starts');
-    await nav(5); await waitFor(`document.querySelector('.settings-page')`, 'settings before natural end');
+    await nav('Settings'); await waitFor(`document.querySelector('.settings-page')`, 'settings before natural end');
     await waitFor(`document.querySelector('.mini-player strong').textContent !== ${JSON.stringify(before)}`, '10-second audio advances naturally', 20000);
     assert.equal(await execute(`return Boolean(document.querySelector('.settings-page'));`), true);
     report.naturalNext = { from: before, to: await execute(`return document.querySelector('.mini-player strong').textContent;`), durationMs: selected.durationMs, settingsRetained: true };
     await screenshot('windows-settings-natural-next');
   });
-  await nav(2); await waitFor(`document.querySelector('.list-page')`, 'library before explicit player opening');
+  await nav('Songs'); await waitFor(`document.querySelector('.list-page')`, 'library before explicit player opening');
   await click(longAudio);
   await click('.mini-player');
   await waitFor(`document.querySelector('.player-shell.is-player-page')`, 'explicit player opening');
@@ -505,7 +517,7 @@ try {
   });
   await check('Video playback retains controls and hides music-only effects', async () => {
     await click('.top-actions button[aria-label="Home"]');
-    await waitFor(`document.querySelector('.app-nav')`, 'home'); await sleep(300); await nav(2);
+    await waitFor(`document.querySelector('.app-nav')`, 'home'); await sleep(300); await nav('Songs');
     await click(fixtureVideo);
     await click('.mini-player');
     await waitFor(`document.querySelector('.video-player:not(.is-hidden)')?.readyState >= 2`, 'native WebView2 video');

@@ -8,6 +8,7 @@ import {
   RepositoryClient,
   install,
   approve,
+  grant,
   sleep,
 } from "./acceptance-support.mjs";
 const option = (name) => process.argv[process.argv.indexOf(name) + 1],
@@ -64,8 +65,8 @@ try {
     editManifest(f, (m) => m.capabilities.required.push("filesystem.all")),
   );
   for (const [name, edit] of [
-    ["unknown-schema", (m) => (m.schemaVersion = 2)],
-    ["unknown-format", (m) => (m.themeFormatVersion = 2)],
+    ["unknown-schema", (m) => (m.schemaVersion = 999)],
+    ["unknown-format", (m) => (m.themeFormatVersion = 999)],
     ["unknown-api-major", (m) => (m.hostApi.major = 2)],
     ["unknown-api-minor", (m) => (m.hostApi.minMinor = 999)],
   ])
@@ -98,18 +99,28 @@ try {
   });
   const client = new RepositoryClient(path.join(root, "authority.sqlite"));
   try {
-    const one = path.resolve(
-        "tests/extensions/fixtures/frozen-v1/video-spectrum",
-      ),
-      two = await modified("other-package", (f) =>
-        editManifest(f, (m) => (m.id = "dev.nanomusic.p4.other")),
-      );
+    const legacy = await install(client, path.resolve("tests/extensions/fixtures/frozen-v1/video-spectrum"));
+    await grant(client, "dev.nanomusic.examples.video-spectrum", legacy);
+    await assert.rejects(client.command("begin", {
+      id: "dev.nanomusic.examples.video-spectrum", digest: legacy, trial: true,
+    }), (error) => error.code === "INCOMPATIBLE");
+    results.push({ name: "frozen-format-1-remains-inspection-only", passed: true, code: "INCOMPATIBLE" });
+
+    // Authority checks need activatable format-2 packages. Retain the frozen
+    // format-1 bytes above for compatibility inspection and rejection tests.
+    const one = path.join(root, "authority-format2"), two = path.join(root, "other-package");
+    await cp(path.resolve("examples/themes/coexistence-minimal"), one, { recursive: true });
+    await mkdir(path.join(one, "assets"));
+    await cp(path.resolve("tests/extensions/fixtures/frozen-v1/video-spectrum/assets/poster.png"), path.join(one, "assets/poster.png"));
+    await editManifest(one, (manifest) => manifest.capabilities.required.push("assets.read-own"));
+    await cp(one, two, { recursive: true });
+    await editManifest(two, (manifest) => { manifest.id = "dev.nanomusic.p4.other"; });
     const a = await install(client, one),
       b = await install(client, two);
-    await approve(client, "dev.nanomusic.examples.video-spectrum", a);
+    await approve(client, "dev.nanomusic.examples.coexistence-minimal", a);
     await approve(client, "dev.nanomusic.p4.other", b);
     const x = await client.command("begin", {
-        id: "dev.nanomusic.examples.video-spectrum",
+        id: "dev.nanomusic.examples.coexistence-minimal",
         digest: a,
         trial: false,
       }),

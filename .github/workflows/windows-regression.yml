@@ -35,8 +35,8 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: src-tauri
-          cache-on-failure: true
-          shared-key: windows-release-regression-v2
+          cache-on-failure: false
+          shared-key: windows-release-regression-v3
           cache-workspace-crates: true
           cache-all-crates: true
       - name: Install locked frontend dependencies
@@ -61,8 +61,10 @@ jobs:
         working-directory: src-tauri
         run: cargo test --release --locked
       - name: Theme format, native authority and process-crash transactions
+        env:
+          NANOMUSIC_THEME_TOOL_BINARY: ${{ github.workspace }}/src-tauri/target/release/theme_tool.exe
         run: |
-          npm run theme:tool:build
+          npm run theme:tool:build -- --release
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           npm run test:theme:faults -- --output "$PWD/tests/.windows-regression/theme-faults"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
