@@ -1,0 +1,221 @@
+{
+  "date": "2026-10-23",
+  "environment": "macOS WKWebView; resource-graph captures and release-app UI",
+  "fixes": {
+    "1173201544": "Read authored TEXI content extents for padded TEXB0002 textures; preserve full pixel storage and crop masks through the existing UV contract. Decoder schema 9 to 10 invalidates stale metadata.",
+    "3476707151": "Do not gate production rendering on the legacy partial-only preparation label. Parsed scenes may attempt runtime loading; primary-layer, resource and shader validation still determine safe display or preview fallback.",
+    "2835012244": "Support audited MDLV0014/MDLS0002/MDLA0002 single-mesh profile, legacy 52-byte skin/UV records and dense animation playback."
+  },
+  "scenes": [
+    {
+      "id": "1173201544",
+      "name": "saber",
+      "snapshots": {
+        "before-t1": "saber-before-t1.png",
+        "after-t1": "saber-after-t1.png",
+        "after-t5": "saber-after-t5.png",
+        "after-t15": "saber-after-t15.png"
+      },
+      "before": {
+        "decoderSchema": 9,
+        "renderedImageNodes": 1,
+        "hasPrimaryLayer": true,
+        "resourceFailures": [],
+        "compatibilityReasons": [
+          "unresolved-diagnostics:5"
+        ],
+        "visualPass": true,
+        "sampledTimes": [
+          0,
+          1,
+          5
+        ]
+      },
+      "after": {
+        "decoderSchema": 10,
+        "renderedImageNodes": 1,
+        "hasPrimaryLayer": true,
+        "resourceFailures": [],
+        "compatibilityReasons": [
+          "unresolved-diagnostics:5"
+        ],
+        "visualPass": true,
+        "sampledTimes": [
+          0,
+          1,
+          5,
+          15
+        ]
+      }
+    },
+    {
+      "id": "3476707151",
+      "name": "come-for-me",
+      "snapshots": {
+        "before-t1": "come-for-me-before-t1.png",
+        "after-t1": "come-for-me-after-t1.png",
+        "after-t5": "come-for-me-after-t5.png",
+        "after-t15": "come-for-me-after-t15.png"
+      },
+      "before": {
+        "decoderSchema": 9,
+        "renderedImageNodes": 1,
+        "hasPrimaryLayer": true,
+        "resourceFailures": [],
+        "compatibilityReasons": [
+          "unresolved-diagnostics:24"
+        ],
+        "visualPass": true,
+        "sampledTimes": [
+          0,
+          1,
+          5
+        ]
+      },
+      "after": {
+        "decoderSchema": 10,
+        "renderedImageNodes": 1,
+        "hasPrimaryLayer": true,
+        "resourceFailures": [],
+        "compatibilityReasons": [
+          "unresolved-diagnostics:24"
+        ],
+        "visualPass": true,
+        "sampledTimes": [
+          0,
+          1,
+          5,
+          15
+        ]
+      }
+    },
+    {
+      "id": "2835012244",
+      "name": "rain",
+      "snapshots": {
+        "before-t1": "rain-before-t1.png",
+        "after-t1": "rain-after-t1.png",
+        "after-t5": "rain-after-t5.png",
+        "after-t15": "rain-after-t15.png"
+      },
+      "before": {
+        "decoderSchema": 9,
+        "renderedImageNodes": 2,
+        "hasPrimaryLayer": true,
+        "resourceFailures": [
+          {
+            "passId": "pass:17:base",
+            "nodeId": "17",
+            "reason": "input-unavailable",
+            "inputs": [
+              "node:17:albedo"
+            ],
+            "output": "node:17:base"
+          },
+          {
+            "passId": "pass:23:base",
+            "nodeId": "23",
+            "reason": "input-unavailable",
+            "inputs": [
+              "node:23:albedo"
+            ],
+            "output": "node:23:base"
+          }
+        ],
+        "compatibilityReasons": [
+          "resource-failures:2",
+          "unresolved-diagnostics:2",
+          "critical-coverage:0.952"
+        ],
+        "visualPass": true,
+        "sampledTimes": [
+          0,
+          1,
+          5
+        ]
+      },
+      "after": {
+        "decoderSchema": 10,
+        "renderedImageNodes": 4,
+        "hasPrimaryLayer": true,
+        "resourceFailures": [],
+        "compatibilityReasons": [],
+        "visualPass": true,
+        "sampledTimes": [
+          0,
+          1,
+          5,
+          15
+        ]
+      }
+    }
+  ],
+  "previousScenes": [
+    {
+      "id": "3359032591",
+      "renderedImageNodes": 28,
+      "hasPrimaryLayer": true,
+      "resourceFailures": [],
+      "visualPass": true,
+      "compatibilityReasons": [
+        "unresolved-diagnostics:19"
+      ]
+    },
+    {
+      "id": "3113287126",
+      "renderedImageNodes": 18,
+      "hasPrimaryLayer": true,
+      "resourceFailures": [],
+      "visualPass": true,
+      "compatibilityReasons": [
+        "unresolved-diagnostics:17"
+      ]
+    },
+    {
+      "id": "3457847349",
+      "renderedImageNodes": 33,
+      "hasPrimaryLayer": true,
+      "resourceFailures": [],
+      "visualPass": true,
+      "compatibilityReasons": [
+        "unresolved-diagnostics:46"
+      ]
+    },
+    {
+      "id": "3240433477",
+      "renderedImageNodes": 22,
+      "hasPrimaryLayer": true,
+      "resourceFailures": [],
+      "visualPass": true,
+      "compatibilityReasons": [
+        "unresolved-diagnostics:7"
+      ]
+    },
+    {
+      "id": "2816220722",
+      "renderedImageNodes": 20,
+      "hasPrimaryLayer": true,
+      "resourceFailures": [],
+      "visualPass": true,
+      "compatibilityReasons": [
+        "unresolved-diagnostics:3"
+      ]
+    }
+  ],
+  "validation": {
+    "sceneTests": {
+      "passed": 607,
+      "failed": 0
+    },
+    "rustLibTests": {
+      "passed": 107,
+      "ignored": 5,
+      "failed": 0
+    },
+    "frontendBuild": "passed",
+    "macReleaseBuild": "passed",
+    "macSignature": "codesign --verify --deep --strict passed",
+    "nativeUi": "Selected all three scenes from the release effect picker; AX confirms Static Scene Runtime and screenshots show restored character/full scene; music left paused on Make It Rain."
+  },
+  "limits": "Native WKWebView evidence, not a Wallpaper Engine pixel-equivalence claim. Existing optional shader/particle approximations remain in Saber (5 diagnostics) and Come for me (24 diagnostics). Make It Rain capture compatibility gate passes."
+}

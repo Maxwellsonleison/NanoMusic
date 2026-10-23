@@ -15,7 +15,7 @@ const MAX_TEXTURE_ANIMATION_DURATION: f32 = 3_600.0;
 // Alpha-grid inference is part of the manifest contract. Bump this whenever
 // its acceptance rules change so existing scene manifests are rebuilt instead
 // of retaining stale "single sprite" descriptors.
-pub const DECODER_SCHEMA_VERSION: u32 = 9;
+pub const DECODER_SCHEMA_VERSION: u32 = 10;
 
 #[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -306,7 +306,12 @@ fn parse_tex(bytes: &[u8]) -> Result<(TextureDescriptor, usize), String> {
             "纹理存储尺寸不合法：{storage_width}×{storage_height}"
         ));
     }
-    skip(&mut offset, 12, bytes.len(), "纹理尺寸保留字段")?;
+    // Legacy TEXB0002 stores the padded first-mip extent in TEXB and
+    // the authored content extent here in TEXI. Newer exports may leave
+    // these words zero, so retain their TEXB dimensions in that case.
+    let content_width = read_u32(bytes, &mut offset, "纹理内容宽度")?;
+    let content_height = read_u32(bytes, &mut offset, "纹理内容高度")?;
+    skip(&mut offset, 4, bytes.len(), "纹理颜色保留字段")?;
     let block_version = read_version(bytes, &mut offset, "TEXB")?;
     if !block_version.starts_with("TEXB") {
         return Err(format!("不支持的 TEX 数据头：{block_version}"));
@@ -368,6 +373,16 @@ fn parse_tex(bytes: &[u8]) -> Result<(TextureDescriptor, usize), String> {
                 payload_size,
             )
         };
+    let (width, height) = if block_version == "TEXB0002"
+        && width == storage_width
+        && height == storage_height
+        && content_width > 0
+        && content_height > 0
+    {
+        (content_width, content_height)
+    } else {
+        (width, height)
+    };
     if width == 0
         || height == 0
         || width > MAX_TEXTURE_DIMENSION
@@ -1178,6 +1193,26 @@ mod tests {
         };
         assert_eq!(channels, 1);
         assert_eq!(pixels, raw);
+    }
+
+    #[test]
+    fn texb2_preserves_texi_content_extent_inside_padded_mip() {
+        let raw = [127_u8; 8];
+        let mut bytes = texb2_lz4_r8_bytes(4, 2, 4, 2, &raw);
+        bytes[34..38].copy_from_slice(&3_u32.to_le_bytes());
+        bytes[38..42].copy_from_slice(&1_u32.to_le_bytes());
+        let (descriptor, decoded) = decode_tex(&bytes).unwrap();
+        assert_eq!((descriptor.width, descriptor.height), (3, 1));
+        assert_eq!(
+            (descriptor.storage_width, descriptor.storage_height),
+            (4, 2)
+        );
+        let DecodedTexture::Channels { pixels, .. } = decoded else {
+            panic!("expected channels")
+        };
+        assert_eq!(pixels, raw); // padding remains available, only its UV window changes
+        bytes[34..38].copy_from_slice(&5_u32.to_le_bytes());
+        assert!(inspect_tex(&bytes).is_err());
     }
 
     #[test]

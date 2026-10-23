@@ -411,6 +411,44 @@ test("parses the verified MDLV0016/MDLS0002/MDLA0003 indexed-puppet profile", ()
   assert.equal(model.animations[0]?.id, 7);
 });
 
+function syntheticMdlv14Puppet() {
+  const original = Buffer.from(syntheticMdlv16Puppet());
+  // v14 precedes the per-mesh flags word. Its 52-byte vertex records,
+  // MDLS0002 named bones and MDLA0002 transform tracks are retained.
+  const materialEnd = original.indexOf(0, 21) + 1;
+  const meshFlags = materialEnd + 4;
+  const bytes = Buffer.concat([original.subarray(0, meshFlags), original.subarray(meshFlags + 4)]);
+  bytes.write("MDLV0014");
+  const skeleton = bytes.indexOf("MDLS0002");
+  const animation = bytes.indexOf("MDLA0003");
+  bytes.write("MDLA0002", animation);
+  bytes.writeUInt32LE(animation, skeleton + 9);
+  bytes.writeUInt32LE(bytes.length, animation + 9);
+  return Uint8Array.from(bytes).buffer;
+}
+
+test("MDLV0014 restores legacy 52-byte mesh and MDLA0002 animated character", () => {
+  const model = parsePuppetModel(syntheticMdlv14Puppet(), [7]);
+  assert.equal(model.version, "MDLV0014");
+  assert.equal(model.skeletonVersion, "MDLS0002");
+  assert.equal(model.animationVersion, "MDLA0002");
+  assert.deepEqual([...model.positions], [2, 3, 0]);
+  assert.deepEqual([...model.uvs], [0.25, 0.75]);
+  assert.deepEqual([...model.skinWeights], [1, 0, 0, 0]);
+  const animation = model.animations[0]!;
+  assert.equal(animation.id, 7);
+  assert.equal(samplePuppetTrack(animation, animation.tracks[0]!, 1 / 60)[0], 0.5);
+});
+
+test("MDLV0014 rejects mismatched section profiles and multiple meshes", () => {
+  const bytes = Buffer.from(syntheticMdlv14Puppet());
+  bytes.write("MDLA0003", bytes.indexOf("MDLA0002"));
+  assert.throws(() => parsePuppetModel(Uint8Array.from(bytes).buffer), /版本组合/);
+  bytes.write("MDLA0002", bytes.indexOf("MDLA0003"));
+  bytes.writeUInt32LE(2, 17);
+  assert.throws(() => parsePuppetModel(Uint8Array.from(bytes).buffer), /网格配置/);
+});
+
 test("MDLV0019 retains modern vertex attributes with MDLS0002 and MDLA0005", () => {
   const original = Buffer.from(syntheticPuppet());
   const header = Buffer.alloc(21);

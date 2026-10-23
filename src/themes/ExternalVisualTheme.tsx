@@ -216,7 +216,11 @@ export default function ExternalVisualTheme({ resource, macVideoPlayback = false
             : <div className="scene-visual-placeholder" role="status">{scenePreparationFailure
               ? SCENE_DIAGNOSTICS_ENABLED ? `Scene 加载失败：${scenePreparationFailure}` : "Scene 无法加载，已使用预览回退"
               : "正在解析 Scene 资源…"}</div>}
-          {preparedScene?.compatibility.level === "partial" && <div className={`static-scene-host ${sceneRuntimeNodes > 0 ? "is-ready" : ""}${SCENE_DIAGNOSTICS_ENABLED ? " scene-dev-interactive" : ""}`}>
+          {/* Preparation's compatibility label predates the resource graph.
+              Let the runtime validate decoded nodes and primary-layer coverage;
+              otherwise scenes with safe bases and isolated optional shaders
+              remain stuck on their preview without ever trying the renderer. */}
+          {preparedScene?.scene && preparedScene.compatibility.level !== "failed" && <div className={`static-scene-host ${sceneRuntimeNodes > 0 ? "is-ready" : ""}${SCENE_DIAGNOSTICS_ENABLED ? " scene-dev-interactive" : ""}`}>
             <SceneRuntimeBoundary cacheKey={preparedScene.cacheKey}>
               <StaticSceneCanvas scene={preparedScene} analysisRef={analysisRef} playing={playing} continueWhenPaused={macVideoPlayback} audioIntensity={sceneAudioIntensity} media={sceneMedia} mediaArtworkUrl={macVideoPlayback ? coverUrl : undefined} onReady={handleSceneReady} onFailure={handleSceneFailure} />
             </SceneRuntimeBoundary>
