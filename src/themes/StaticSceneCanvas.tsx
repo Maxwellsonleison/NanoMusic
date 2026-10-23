@@ -81,6 +81,7 @@ export default function StaticSceneCanvas({ scene, analysisRef, playing, continu
       renderBackend: preferredBackend,
       nativeMaterialShaderWitnesses: readNativeMaterialShaderWitnesses(),
     });
+    if (SCENE_DIAGNOSTICS_ENABLED) {
     (window as unknown as Record<string, unknown>).__nanomusicSetRenderBackend = (id: string) => {
       const accepted = runtime.setRenderBackend(id === "resource-graph" ? "resource-graph" : "legacy-node-pipeline");
       console.info(`[scene] render backend -> ${runtime.renderBackend} (requested ${id}, accepted: ${accepted})`);
@@ -269,7 +270,9 @@ export default function StaticSceneCanvas({ scene, analysisRef, playing, continu
         }, Math.max(32, Number.isFinite(settleMs) ? settleMs : 180));
       });
     };
-    const releaseDiagnosticHooks = captureSceneDiagnosticHooks(window as unknown as Record<string, unknown>);
+    }
+    const releaseDiagnosticHooks = SCENE_DIAGNOSTICS_ENABLED
+      ? captureSceneDiagnosticHooks(window as unknown as Record<string, unknown>) : () => {};
     setScriptInspector(null);
     setPassRuntime(null);
     const audioBridge = new SceneAudioBridge();
