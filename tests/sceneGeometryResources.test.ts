@@ -68,3 +68,34 @@ test("instance matrices and colours survive mutation and source retirement", () 
   assert.equal(frame.instances!.matrix.values[12], 0);
   assert.ok(Math.abs(frame.instances!.color!.values[0]! - .2) < 1e-6);
 });
+
+test("aliased attributes share one renderer upload and update once while retained CPU frames stay valid", () => {
+  const table = new SceneGeometryResourceTable(), cache = new GraphGeometryCache(), source = new THREE.BufferGeometry();
+  const attribute = new THREE.Float32BufferAttribute([1, 2, 3], 3).setUsage(THREE.DynamicDrawUsage);
+  source.setAttribute("position", attribute); source.setAttribute("a_Position", attribute);
+  const first = table.geometry(source), uploaded = cache.acquire(first), buffer = uploaded.getAttribute("position");
+  assert.equal(first.attributes.position, first.attributes.a_Position);
+  assert.equal(buffer, uploaded.getAttribute("a_Position"));
+  attribute.setX(0, 5); attribute.needsUpdate = true;
+  cache.acquire(table.geometry(source));
+  assert.equal(uploaded.getAttribute("position"), buffer); assert.equal(buffer.version, 1);
+  assert.equal(buffer.array[0], 5); assert.equal(first.attributes.position!.values[0], 1);
+  let disposed = 0; uploaded.addEventListener("dispose", () => disposed++);
+  cache.retain(new Set()); cache.dispose(); assert.equal(disposed, 1);
+  source.dispose();
+});
+
+test("interleaved instancing retains divisor, normalization and versioned numeric values", () => {
+  const table = new SceneGeometryResourceTable(), cache = new GraphGeometryCache(), source = new THREE.InstancedBufferGeometry();
+  const data = new THREE.InstancedInterleavedBuffer(new Uint16Array([10, 20, 999, 30, 40, 888]), 3, 4);
+  source.setAttribute("instanceData", new THREE.InterleavedBufferAttribute(data, 2, 0, true));
+  const first = table.geometry(source), uploaded = cache.acquire(first), attribute = uploaded.getAttribute("instanceData") as THREE.InstancedBufferAttribute;
+  assert.equal(attribute.meshPerAttribute, 4); assert.equal(attribute.normalized, true);
+  assert.deepEqual([...attribute.array], [10, 20, 30, 40]);
+  data.array[0] = 50; data.needsUpdate = true; cache.acquire(table.geometry(source));
+  assert.equal(attribute.array[0], 50); assert.equal(first.attributes.instanceData!.values[0], 10);
+  data.meshPerAttribute = 2;
+  const replaced = cache.acquire(table.geometry(source));
+  assert.notEqual(replaced, uploaded); assert.equal((replaced.getAttribute("instanceData") as THREE.InstancedBufferAttribute).meshPerAttribute, 2);
+  cache.dispose(); source.dispose();
+});

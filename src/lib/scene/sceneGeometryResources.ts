@@ -31,7 +31,8 @@ export class SceneGeometryResourceTable {
     const buffer = interleaved ? source.data : source;
     const array = buffer.array;
     const gpuType = interleaved ? THREE.FloatType : source.gpuType;
-    const meshPerAttribute = source instanceof THREE.InstancedBufferAttribute ? source.meshPerAttribute : undefined;
+    const meshPerAttribute = source instanceof THREE.InstancedBufferAttribute ? source.meshPerAttribute
+      : interleaved && source.data instanceof THREE.InstancedInterleavedBuffer ? source.data.meshPerAttribute : undefined;
     const stamp = [buffer.version, array.length, source.itemSize, source.normalized, buffer.usage, gpuType,
       meshPerAttribute, interleaved ? source.offset : "", interleaved ? source.data.stride : ""].join(":");
     const previous = this.attributes.get(source);
@@ -75,7 +76,7 @@ export class SceneGeometryResourceTable {
  * Attribute updates reuse storage until topology changes; retired geometry is
  * explicitly disposed at prepare/dispose and when no current frame uses it. */
 export class GraphGeometryCache {
-  private readonly entries = new Map<string, { geometry: THREE.BufferGeometry; shape: string; versions: Map<string, SceneAttributeResource> }>();
+  private readonly entries = new Map<string, { geometry: THREE.BufferGeometry; shape: string; versions: Map<string, SceneAttributeResource>; attributes: Map<string, THREE.BufferAttribute> }>();
   private shape(resource: SceneGeometryResource) {
     const attr = (a: SceneAttributeResource | null) => a && [a.id, a.values.constructor.name, a.values.length, a.itemSize, a.normalized, a.usage, a.gpuType, a.meshPerAttribute];
     return JSON.stringify([resource.instanced, Object.entries(resource.attributes).map(([n, a]) => [n, attr(a)]), attr(resource.index),
@@ -86,10 +87,11 @@ export class GraphGeometryCache {
     let entry = this.entries.get(resource.id);
     if (entry?.shape !== shape) {
       entry?.geometry.dispose();
-      entry = { geometry: resource.instanced ? new THREE.InstancedBufferGeometry() : new THREE.BufferGeometry(), shape, versions: new Map() };
+      entry = { geometry: resource.instanced ? new THREE.InstancedBufferGeometry() : new THREE.BufferGeometry(), shape, versions: new Map(), attributes: new Map() };
       this.entries.set(resource.id, entry);
     }
-    const upload = (key: string, source: SceneAttributeResource, existing?: THREE.BufferAttribute) => {
+    const upload = (source: SceneAttributeResource) => {
+      const key = source.id, existing = entry!.attributes.get(key);
       if (existing && entry!.versions.get(key) === source) return existing;
       let attribute = existing;
       if (!attribute) {
@@ -99,15 +101,14 @@ export class GraphGeometryCache {
           : new THREE.InstancedBufferAttribute(values, source.itemSize, source.normalized, source.meshPerAttribute);
         attribute.setUsage(source.usage); attribute.gpuType = source.gpuType;
       } else { attribute.array.set(source.values); attribute.needsUpdate = true; }
-      entry!.versions.set(key, source);
+      entry!.versions.set(key, source); entry!.attributes.set(key, attribute);
       return attribute;
     };
     const geometry = entry.geometry;
-    for (const [name, source] of Object.entries(resource.attributes)) geometry.setAttribute(name, upload(name, source, geometry.getAttribute(name) as THREE.BufferAttribute | undefined));
-    if (resource.index) geometry.setIndex(upload("$index", resource.index, geometry.index ?? undefined));
+    for (const [name, source] of Object.entries(resource.attributes)) geometry.setAttribute(name, upload(source));
+    if (resource.index) geometry.setIndex(upload(resource.index));
     for (const [name, sources] of Object.entries(resource.morphAttributes)) {
-      (geometry.morphAttributes as Record<string, THREE.BufferAttribute[]>)[name] = sources.map((source, i) => upload(`$morph:${name}:${i}`, source,
-        (geometry.morphAttributes as Record<string, THREE.BufferAttribute[]>)[name]?.[i]));
+      (geometry.morphAttributes as Record<string, THREE.BufferAttribute[]>)[name] = sources.map(upload);
     }
     geometry.morphTargetsRelative = resource.morphTargetsRelative;
     geometry.groups = resource.groups.map(group => ({ ...group }));
