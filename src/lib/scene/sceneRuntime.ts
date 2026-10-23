@@ -1,3 +1,4 @@
+import { captureGraphDrawState } from "./sceneGraphDrawState.ts";
 import { particlePerspectiveViewProjection, type ParticlePerspectiveSettings } from "./sceneParticleProjection.ts";
 import { appendParticleTrail, PARTICLE_TRAIL_SEGMENTS, writeParticleTrailRow, type ParticleTrailSample } from "./sceneParticleTrail.ts";
 import { SceneVideoSurface } from "./sceneVideoSurface.ts";
@@ -2973,9 +2974,15 @@ export class SceneRuntime {
       systemTexture: (name) => this.mediaTextures?.texture(name),
       mediaThumbnailElapsedSeconds: () => this.mediaTextures?.elapsedSeconds(this.elapsedSeconds),
       designSpaceLayerProjection: this.macMediaCompatibility,
-      nodeMesh: (nodeId) => this.nodes.get(nodeId)?.mesh ?? this.generatedNodes.get(nodeId)?.mesh,
+      nodeState: (nodeId) => {
+        const mesh = this.nodes.get(nodeId)?.mesh ?? this.generatedNodes.get(nodeId)?.mesh;
+        return mesh ? captureGraphDrawState(mesh) : undefined;
+      },
       nodeIsPuppet: (nodeId) => this.nodes.get(nodeId)?.puppet !== undefined,
-      particlePoints: (nodeId) => this.particleNodes.get(nodeId)?.points,
+      particleState: (nodeId) => {
+        const mesh = this.particleNodes.get(nodeId)?.points;
+        return mesh ? captureGraphDrawState(mesh) : undefined;
+      },
       registerTarget: (target) => {
         this.renderTargets.add(target);
         if (this.macMediaCompatibility) target.addEventListener("dispose", () => { this.renderTargets.delete(target); });

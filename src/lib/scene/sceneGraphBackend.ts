@@ -1,4 +1,6 @@
 import { createSceneFrameSnapshot } from "./sceneScriptCompatibility.ts";
+import { GraphMaterialCache } from "./sceneGraphMaterials.ts";
+import type { GraphDrawState, GraphParticleDrawState } from "./sceneGraphDrawState.ts";
 import { particlePerspectiveViewProjection, type ParticlePerspectiveSettings } from "./sceneParticleProjection.ts";
 import * as THREE from "three";
 import { isMediaThumbnailAnimation } from "./sceneMediaTextures.ts";
@@ -314,7 +316,7 @@ export type ResourceGraphBackendHost = {
   /** Mac correction: this accumulator still represents the full design
    * rectangle. Cover cropping belongs only in the final presentation blit. */
   designSpaceLayerProjection?: boolean;
-  nodeMesh(nodeId: string): THREE.Mesh | undefined;
+  nodeState(nodeId: string): GraphDrawState | undefined;
   /** True only for an MDL Puppet mesh.  Its base texture is a sparse parts
    * atlas, so it must be rasterized through the mesh before image-space WPE
    * filters can be applied. */
@@ -322,7 +324,7 @@ export type ResourceGraphBackendHost = {
   /** Generic-particle GPU primitive prepared by SceneRuntime's preset loader.
    * The graph backend owns only its accumulator pass; it never dispatches an
    * effect-name pipeline to render it. */
-  particlePoints?(nodeId: string): THREE.Mesh<THREE.InstancedBufferGeometry, THREE.ShaderMaterial> | undefined;
+  particleState?(nodeId: string): GraphParticleDrawState | undefined;
   registerTarget(target: THREE.WebGLRenderTarget): void;
   userPropertyValues(): Readonly<Record<string, unknown>>;
   updateTransforms(): void;
@@ -423,23 +425,6 @@ type Handle = { kind: "texture"; texture: THREE.Texture } | { kind: "target"; ta
 const handleTexture = (handle: Handle | undefined): THREE.Texture | undefined => handle === undefined
   ? undefined
   : handle.kind === "texture" ? handle.texture : handle.target.texture;
-
-/** Explicit, render-target-safe copy of our SceneRuntime base-material ABI.
- * `ShaderMaterial.clone()` delegates to UniformsUtils and warns when a
- * render-target texture is encountered.  The graph owns uMap separately, and
- * the remaining values are primitives, math objects, arrays, or package
- * textures; copy only those shapes without ever cloning a Texture. */
-function cloneSceneBaseUniformValue(value: unknown): unknown {
-  if (value instanceof THREE.Color || value instanceof THREE.Vector2 || value instanceof THREE.Vector3 || value instanceof THREE.Vector4 || value instanceof THREE.Matrix3 || value instanceof THREE.Matrix4) return value.clone();
-  if (Array.isArray(value)) return value.map((entry) => cloneSceneBaseUniformValue(entry));
-  return value;
-}
-
-function sceneBaseUniformsForGraph(source: Record<string, THREE.IUniform>, texture: THREE.Texture) {
-  return Object.fromEntries(Object.entries(source).map(([name, uniform]) => [name, {
-    value: name === "uMap" ? texture : cloneSceneBaseUniformValue(uniform.value),
-  }])) as Record<string, THREE.IUniform>;
-}
 
 const combosEnabled = (value: unknown) => value === true || (typeof value === "number" && value !== 0);
 
@@ -623,13 +608,12 @@ export function regionCaptureUv(bounds: THREE.Box3, designSize: [number, number]
 /** Exact local-UV to SceneColor projection. Clamping an AABB before
  * capture stretches offscreen pixels and loses mirrored/rotated transforms.
  * Match the same model/view projection used to draw this layer. */
-export function regionCaptureMatrix(mesh: THREE.Mesh, camera: THREE.Camera): THREE.Matrix4 | undefined {
+export function regionCaptureMatrix(mesh: Pick<GraphDrawState, "geometry" | "matrixWorld">, camera: THREE.Camera): THREE.Matrix4 | undefined {
   mesh.geometry.computeBoundingBox();
   const bounds = mesh.geometry.boundingBox;
   if (!bounds || bounds.isEmpty()) return undefined;
   const size = bounds.getSize(new THREE.Vector3());
   if (!(size.x > 0 && size.y > 0)) return undefined;
-  mesh.updateWorldMatrix(true, false);
   camera.updateWorldMatrix(true, false);
   const uvToLocal = new THREE.Matrix4().makeScale(size.x, size.y, 1);
   uvToLocal.setPosition(bounds.min.x, bounds.min.y, 0);
@@ -972,6 +956,12 @@ export function captureGraphFrameInputs(host: Pick<ResourceGraphBackendHost,
 
 export class ResourceGraphBackend {
   private frameInputs: ReturnType<typeof captureGraphFrameInputs> | undefined;
+  private readonly frameNodeIds = new Set<string>();
+  private frameNodes: Map<string, GraphDrawState | undefined> | undefined;
+  private frameParticles: Map<string, GraphParticleDrawState | undefined> | undefined;
+
+  private nodeState(id: string) { return this.frameNodes ? this.frameNodes.get(id) : this.host.nodeState(id); }
+  private particleState(id: string) { return this.frameParticles ? this.frameParticles.get(id) : this.host.particleState?.(id); }
   readonly id = "resource-graph" as const;
   private readonly quad = (() => {
     const geometry = new THREE.PlaneGeometry(2, 2);
@@ -993,7 +983,7 @@ export class ResourceGraphBackend {
   /** Graph-owned copies of verified runtime generic-image materials used only
    * at the final-composite boundary. They preserve the base-material ABI while the
    * graph still owns every effect/FBO pass that produced their uMap. */
-  private readonly graphBaseLayerMaterials = new Map<string, THREE.ShaderMaterial>();
+  private readonly graphMaterials = new GraphMaterialCache();
   private readonly particleScene = new THREE.Scene();
   private readonly particlePoints = new Map<string, THREE.Mesh<THREE.InstancedBufferGeometry, THREE.ShaderMaterial>>();
   private readonly targetPool = new Map<string, THREE.WebGLRenderTarget[]>();
@@ -1304,47 +1294,9 @@ export class ResourceGraphBackend {
     texture: THREE.Texture,
   ): THREE.Material {
     if (sourceMaterial instanceof THREE.ShaderMaterial && sourceMaterial.userData.sceneBaseMaterial === true) {
-      let material = this.graphBaseLayerMaterials.get(nodeId);
-      if (!material || material.vertexShader !== sourceMaterial.vertexShader || material.fragmentShader !== sourceMaterial.fragmentShader) {
-        material?.dispose();
-        // Do not use ShaderMaterial.clone() here. The legacy material's uMap
-        // can point at a WebGLRenderTarget texture; Three intentionally cannot
-        // clone those uniforms and emits a warning for every composited layer.
-        // This is the explicit ABI of createGraphBaseMaterial: graph owns
-        // uMap while all other runtime values (including the verified
-        // genericimage2 PBR arrays) are copied without cloning textures.
-        material = new THREE.ShaderMaterial({
-          uniforms: sceneBaseUniformsForGraph(sourceMaterial.uniforms, texture),
-          vertexShader: sourceMaterial.vertexShader,
-          fragmentShader: sourceMaterial.fragmentShader,
-          transparent: sourceMaterial.transparent,
-          blending: sourceMaterial.blending,
-          depthTest: sourceMaterial.depthTest,
-          depthWrite: sourceMaterial.depthWrite,
-          side: sourceMaterial.side,
-        });
-        material.userData.sceneBaseMaterial = true;
-        material.userData.genericImageLighting = sourceMaterial.userData.genericImageLighting;
-        material.userData.lightingV1Audit = sourceMaterial.userData.lightingV1Audit;
-        this.graphBaseLayerMaterials.set(nodeId, material);
-      }
+      const material = this.graphMaterials.acquire(`base:${nodeId}`, sourceMaterial);
       const sourceUniforms = sourceMaterial.uniforms;
-      // `uMap` is graph-owned. The remaining per-frame values retain the
-      // evaluated generic-image material contract without sharing mutable
-      // uniforms with the legacy scene mesh.
       if (material.uniforms.uMap) material.uniforms.uMap.value = texture;
-      if (material.uniforms.uTint && sourceUniforms.uTint) {
-        (material.uniforms.uTint.value as THREE.Color).copy(sourceUniforms.uTint.value as THREE.Color);
-      }
-      if (material.uniforms.uOpacity && sourceUniforms.uOpacity) material.uniforms.uOpacity.value = sourceUniforms.uOpacity.value;
-      // Copy non-composite uniforms (normal maps, ambient input and fixed
-      // four-light arrays) on every frame. Their array/vector identities are
-      // deliberately independent of the legacy material so final-composite
-      // UV adjustments cannot mutate the source mesh state.
-      for (const [name, uniform] of Object.entries(sourceUniforms)) {
-        if (name === "uMap" || name === "uTint" || name === "uOpacity" || name === "uUvRepeat" || name === "uUvOffset") continue;
-        if (material.uniforms[name]) material.uniforms[name]!.value = cloneSceneBaseUniformValue(uniform.value);
-      }
       // A direct atlas texture keeps the source material's TEXS transform.
       // An effect result is already node-local, so the original atlas crop
       // must not be applied a second time to its render target.
@@ -1367,16 +1319,16 @@ export class ResourceGraphBackend {
 
   /** Mirror a runtime layer into the graph-owned composition scene while
    * preserving bounded GPU instances (for translated audio bars). */
-  private graphLayerMesh(nodeId: string, sourceMesh: THREE.Mesh, material: THREE.Material) {
-    const sourceInstances = sourceMesh instanceof THREE.InstancedMesh ? sourceMesh : undefined;
+  private graphLayerMesh(nodeId: string, sourceMesh: GraphDrawState, material: THREE.Material) {
+    const sourceInstances = sourceMesh.instances;
     const sourceInstanced = sourceInstances !== undefined;
     let mesh = this.layerMeshes.get(nodeId);
     const instanceShapeChanged = sourceInstanced !== (mesh instanceof THREE.InstancedMesh)
-      || (sourceInstances && mesh instanceof THREE.InstancedMesh && mesh.instanceMatrix.count !== sourceInstances.instanceMatrix.count);
+      || (sourceInstances && mesh instanceof THREE.InstancedMesh && mesh.instanceMatrix.count !== sourceInstances.matrix.count);
     if (!mesh || mesh.geometry !== sourceMesh.geometry || instanceShapeChanged) {
       mesh?.removeFromParent();
       mesh = sourceInstances
-        ? new THREE.InstancedMesh(sourceMesh.geometry, material, sourceInstances.instanceMatrix.count)
+        ? new THREE.InstancedMesh(sourceMesh.geometry, material, sourceInstances.matrix.count)
         : new THREE.Mesh(sourceMesh.geometry, material);
       mesh.matrixAutoUpdate = false;
       mesh.matrixWorldAutoUpdate = false;
@@ -1389,15 +1341,11 @@ export class ResourceGraphBackend {
     mesh.matrixWorld.copy(sourceMesh.matrixWorld);
     if (sourceInstanced && mesh instanceof THREE.InstancedMesh) {
       mesh.count = sourceInstances!.count;
-      mesh.instanceMatrix.copy(sourceInstances!.instanceMatrix);
+      mesh.instanceMatrix.copy(sourceInstances!.matrix);
       mesh.instanceMatrix.needsUpdate = true;
-      if (sourceInstances!.instanceColor) {
-        // The graph draw happens synchronously after SceneRuntime updates the
-        // source instances, so sharing this immutable-for-the-frame attribute
-        // preserves its exact item type and avoids a per-frame allocation.
-        mesh.instanceColor = sourceInstances!.instanceColor;
-        mesh.instanceColor!.needsUpdate = true;
-      }
+      // The evaluator owns attribute updates. Bind its frame-stable handle,
+      // including null when a later frame no longer has instance colours.
+      mesh.instanceColor = sourceInstances!.color;
     }
     return mesh;
   }
@@ -1406,7 +1354,7 @@ export class ResourceGraphBackend {
    * the runtime material. Shader-backed generic/animated images carry their
    * transform in uUvRepeat/uUvOffset; plain images carry it on Texture. */
   private baseTextureUvTransform(nodeId: string, texture: THREE.Texture, pass: RenderPassIR): { scale: THREE.Vector2; offset: THREE.Vector2 } {
-    const sourceMaterial = this.host.nodeMesh(nodeId)?.material;
+    const sourceMaterial = this.nodeState(nodeId)?.material;
     let runtimeScale = texture.repeat.clone();
     let runtimeOffset = texture.offset.clone();
     if (sourceMaterial instanceof THREE.ShaderMaterial) {
@@ -1443,10 +1391,9 @@ export class ResourceGraphBackend {
    * node-target aspect ratio. The same rectangle is used to rasterize and to
    * put the finished effect texture back into the design-space accumulator.
    */
-  private puppetRasterBounds(sourceMesh: THREE.Mesh, target: THREE.WebGLRenderTarget): PuppetRasterBounds | undefined {
+  private puppetRasterBounds(sourceMesh: GraphDrawState, target: THREE.WebGLRenderTarget): PuppetRasterBounds | undefined {
     const positions = sourceMesh.geometry.getAttribute("position");
     if (!positions || positions.count === 0) return undefined;
-    sourceMesh.updateWorldMatrix(true, false);
     const point = new THREE.Vector3();
     let left = Number.POSITIVE_INFINITY;
     let right = Number.NEGATIVE_INFINITY;
@@ -1503,7 +1450,7 @@ export class ResourceGraphBackend {
     if (puppetBounds) {
       return wpeEffectTextureProjectionMatrix(puppetBounds, this.host.designSize(), this.presentUvScale);
     }
-    const sourceMesh = pass.nodeId ? this.host.nodeMesh(pass.nodeId) : undefined;
+    const sourceMesh = pass.nodeId ? this.nodeState(pass.nodeId) : undefined;
     const position = sourceMesh?.geometry.getAttribute("position");
     if (!sourceMesh || !position || position.count === 0) return undefined;
     let left = Number.POSITIVE_INFINITY;
@@ -1517,7 +1464,6 @@ export class ResourceGraphBackend {
       top = Math.max(top, position.getY(index));
     }
     if (![left, right, bottom, top].every(Number.isFinite) || right <= left || top <= bottom) return undefined;
-    sourceMesh.updateWorldMatrix(true, false);
     this.designCamera.updateMatrixWorld();
     const localUnitToLayer = new THREE.Matrix4()
       .makeTranslation((left + right) * 0.5, (bottom + top) * 0.5, 0)
@@ -1580,6 +1526,8 @@ export class ResourceGraphBackend {
     this.passByOutput.clear();
     this.passById.clear();
     this.passOrderById.clear();
+    this.frameNodeIds.clear();
+    for (const pass of graph.passes) if (pass.nodeId) this.frameNodeIds.add(pass.nodeId);
     this.baseOutputByNode.clear();
     this.nodeLocalBaseOutputs.clear();
     this.puppetRasterBoundsByOutput.clear();
@@ -3119,7 +3067,7 @@ export class ResourceGraphBackend {
     pass: RenderPassIR,
     target: THREE.WebGLRenderTarget,
     inputChain: ChainState | undefined,
-    layerDraw?: { mesh: THREE.Mesh; sourceMesh: THREE.Mesh },
+    layerDraw?: { mesh: THREE.Mesh; sourceMesh: GraphDrawState },
   ): WpeExecutionResult {
     const program = this.wpeProgramByPass.get(pass.id);
     const bindings: WpeExecutionResult["bindings"] = { samplers: {}, uniforms: {}, materialScripts: {}, combos: { ...(program?.defines ?? {}) } };
@@ -3233,7 +3181,6 @@ export class ResourceGraphBackend {
       if (uniform.name === "g_ModelViewProjectionMatrix") {
         if (layerDraw) {
           this.designCamera.updateMatrixWorld();
-          layerDraw.sourceMesh.updateMatrixWorld(true);
           const designMvp = new THREE.Matrix4()
             .multiplyMatrices(this.designCamera.projectionMatrix, this.designCamera.matrixWorldInverse)
             .multiply(layerDraw.sourceMesh.matrixWorld);
@@ -3468,7 +3415,7 @@ export class ResourceGraphBackend {
           record({ error: "puppet-raster-input-missing", inputResource: inputResourceId });
           return;
         }
-        const sourceMesh = this.host.nodeMesh(pass.nodeId);
+        const sourceMesh = this.nodeState(pass.nodeId);
         if (!sourceMesh) {
           record({ error: "puppet-raster-mesh-missing", meshFound: false });
           return;
@@ -3665,7 +3612,7 @@ export class ResourceGraphBackend {
         let uvScale: [number, number] = [1, 1];
         let uvOffset: [number, number] = [0, 0];
         if (captureKind !== "project" && !isFullscreen) {
-          const sourceMesh = pass.nodeId ? this.host.nodeMesh(pass.nodeId) : undefined;
+          const sourceMesh = pass.nodeId ? this.nodeState(pass.nodeId) : undefined;
           const captureMatrix = sourceMesh ? regionCaptureMatrix(sourceMesh, this.designCamera) : undefined;
           if (!captureMatrix) {
             record({ error: "region-capture-unbounded", capture: captureKind, meshFound: Boolean(sourceMesh) });
@@ -3811,7 +3758,7 @@ export class ResourceGraphBackend {
         const layerChain = this.chainForInput(pass, inputs, pass.inputs[0]);
         const sceneChain = this.chainForInput(pass, inputs, pass.inputs[1]);
         const sceneTexture = sceneChain?.texture;
-        const sourceMesh = pass.nodeId ? this.host.nodeMesh(pass.nodeId) : undefined;
+        const sourceMesh = pass.nodeId ? this.nodeState(pass.nodeId) : undefined;
         if (!layerChain || !sceneTexture || !sourceMesh || !pass.output) {
           record({
             error: !layerChain ? "layer-chain-missing" : !sceneTexture ? "scene-chain-missing" : "mesh-missing",
@@ -3825,8 +3772,7 @@ export class ResourceGraphBackend {
         // flag is its evaluated visibility contract.  Rendering it
         // unconditionally here resurrects script/animation-hidden glow
         // layers and can brighten the entire SceneColor accumulator.
-        let visible = sourceMesh.visible;
-        for (let parent = sourceMesh.parent; visible && parent; parent = parent.parent) visible = parent.visible;
+        const visible = sourceMesh.visible && sourceMesh.ancestorsVisible;
         if (!visible) {
           record({ skipped: "layer-hidden", meshFound: true });
           if (pass.output && sceneChain) this.chainByResource.set(pass.output, sceneChain);
@@ -4011,7 +3957,7 @@ export class ResourceGraphBackend {
         // the legacy scene-composition/effect-name pipeline.
         const sceneChain = this.chainForInput(pass, inputs, pass.inputs[0]);
         const sceneTexture = sceneChain?.texture;
-        const sourcePoints = pass.nodeId ? this.host.particlePoints?.(pass.nodeId) : undefined;
+        const sourcePoints = pass.nodeId ? this.particleState(pass.nodeId) : undefined;
         if (sceneTexture) {
           this.blitMaterial.uniforms.uMap.value = this.feedbackSafeSource(sceneTexture, target, pass.id);
           (this.blitMaterial.uniforms.uUvScale.value as THREE.Vector2).set(1, 1);
@@ -4047,8 +3993,7 @@ export class ResourceGraphBackend {
           });
           return;
         }
-        let visible = sourcePoints.visible;
-        for (let parent = sourcePoints.parent; visible && parent; parent = parent.parent) visible = parent.visible;
+        const visible = sourcePoints.visible && sourcePoints.ancestorsVisible;
         if (!visible || sourcePoints.geometry.instanceCount <= 0) {
           const preset = pass.constants.preset as { rate?: unknown; maxCount?: unknown; prewarmSeconds?: unknown } | undefined;
           record({
@@ -4065,20 +4010,21 @@ export class ResourceGraphBackend {
           });
           return;
         }
+        const material = this.graphMaterials.acquire(`particle:${pass.nodeId}`, sourcePoints.material);
         let points = this.particlePoints.get(pass.nodeId!);
-        if (!points || points.geometry !== sourcePoints.geometry || points.material !== sourcePoints.material) {
+        if (!points || points.geometry !== sourcePoints.geometry) {
           points?.removeFromParent();
-          points = new THREE.Mesh(sourcePoints.geometry, sourcePoints.material);
+          points = new THREE.Mesh(sourcePoints.geometry, material);
           points.matrixAutoUpdate = false;
           points.matrixWorldAutoUpdate = false;
           points.frustumCulled = false;
           this.particlePoints.set(pass.nodeId!, points);
           this.particleScene.add(points);
         }
+        points.material = material;
         for (const other of this.particlePoints.values()) other.visible = other === points;
         points.matrix.copy(sourcePoints.matrixWorld);
         points.matrixWorld.copy(sourcePoints.matrixWorld);
-        const material = sourcePoints.material;
         material.uniforms.uViewportScale.value = target.height / Math.max(1, this.host.designSize()[1]);
         material.uniforms.uViewport.value.set(target.width, target.height);
         if (material.uniforms.uParticlePerspective?.value > 0.5) {
@@ -4174,7 +4120,7 @@ export class ResourceGraphBackend {
         }
         if (pass.output) this.chainByResource.set(pass.output, { texture: target.texture, color: [1, 1, 1], alpha: 1 });
         if (pass.output) this.drawnResources.add(pass.output);
-        const sourceMesh = pass.nodeId ? this.host.nodeMesh(pass.nodeId) : undefined;
+        const sourceMesh = pass.nodeId ? this.nodeState(pass.nodeId) : undefined;
         if (!sourceMesh) {
           record({ error: "mesh-missing", meshFound: false, inputResource: inputResourceId });
           return;
@@ -4183,8 +4129,7 @@ export class ResourceGraphBackend {
         // Judge by the root chain (authored/scripted visibility), not the
         // mesh's own flag: scene-composite meshes rest at visible=false while
         // legacy still draws them through the composition path.
-        let visible = true;
-        for (let parent = sourceMesh.parent; visible && parent; parent = parent.parent) visible = parent.visible;
+        const visible = sourceMesh.ancestorsVisible;
         if (!visible) {
           record({ skipped: "layer-hidden" });
           return;
@@ -4247,19 +4192,20 @@ export class ResourceGraphBackend {
           // built from that same RenderPassIR and refreshed by SceneRuntime at
           // frame start.  Sampling the immutable scene target here gives it
           // the legacy gl_FragCoord/uViewport contract without feedback.
-          sourceMaterial.uniforms.uSceneColor.value = this.feedbackSafeSource(sceneTexture, target, pass.id);
-          (sourceMaterial.uniforms.uViewport.value as THREE.Vector2).set(target.width, target.height);
-          if (sourceMaterial.uniforms.uTime) sourceMaterial.uniforms.uTime.value = (this.frameInputs?.state.runtimeSeconds ?? this.host.sceneTimeSeconds());
+          const material = this.graphMaterials.acquire(`procedural:${pass.nodeId}`, sourceMaterial);
+          material.uniforms.uSceneColor.value = this.feedbackSafeSource(sceneTexture, target, pass.id);
+          (material.uniforms.uViewport.value as THREE.Vector2).set(target.width, target.height);
+          if (material.uniforms.uTime) material.uniforms.uTime.value = (this.frameInputs?.state.runtimeSeconds ?? this.host.sceneTimeSeconds());
           let mesh = this.layerMeshes.get(pass.nodeId!);
           if (!mesh || mesh.geometry !== sourceMesh.geometry) {
-            mesh = new THREE.Mesh(sourceMesh.geometry, sourceMaterial);
+            mesh = new THREE.Mesh(sourceMesh.geometry, material);
             mesh.matrixAutoUpdate = false;
             mesh.matrixWorldAutoUpdate = false;
             mesh.frustumCulled = sourceMesh.frustumCulled;
             this.layerMeshes.set(pass.nodeId!, mesh);
             this.layerScene.add(mesh);
           }
-          mesh.material = sourceMaterial;
+          mesh.material = material;
           for (const other of this.layerMeshes.values()) other.visible = other === mesh;
           mesh.matrix.copy(sourceMesh.matrixWorld);
           mesh.matrixWorld.copy(sourceMesh.matrixWorld);
@@ -4407,11 +4353,16 @@ export class ResourceGraphBackend {
   /** Executes the graph into the shared final composite target. */
   renderFrame(finalCompositeTarget: THREE.WebGLRenderTarget) {
     if (!this.executor) return;
+    this.host.updateTransforms();
     this.frameInputs = captureGraphFrameInputs(this.host);
     try {
+      this.frameNodes = new Map([...this.frameNodeIds].map(id => [id, this.host.nodeState(id)]));
+      this.frameParticles = new Map([...this.frameNodeIds].map(id => [id, this.host.particleState?.(id)]));
       this.renderCommittedFrame(finalCompositeTarget, this.executor);
     } finally {
       this.frameInputs = undefined;
+      this.frameNodes = undefined;
+      this.frameParticles = undefined;
     }
   }
 
@@ -4481,7 +4432,6 @@ export class ResourceGraphBackend {
       this.releaseTarget(this.pinnedSceneTarget);
       this.pinnedSceneTarget = undefined;
     }
-    this.host.updateTransforms();
     this.lastEvents = executor.executeResources(this.adapter, {
       userPropertyValues: (this.frameInputs?.state.userProperties ?? this.host.userPropertyValues()),
       profilePasses: this.profilePasses,
@@ -4622,8 +4572,7 @@ export class ResourceGraphBackend {
     this.colorBlendMaterial.dispose();
     this.solidMaterial.dispose();
     this.convertMaterial.dispose();
-    for (const material of this.graphBaseLayerMaterials.values()) material.dispose();
-    this.graphBaseLayerMaterials.clear();
+    this.graphMaterials.dispose();
     for (const mesh of this.puppetCompositeMeshes.values()) {
       mesh.geometry.dispose();
       mesh.material.dispose();
@@ -4639,6 +4588,9 @@ export class ResourceGraphBackend {
     this.flowSamplerTextures.clear();
     this.layerMeshes.clear();
     this.particlePoints.clear();
+    this.frameNodeIds.clear();
+    this.frameNodes = undefined;
+    this.frameParticles = undefined;
     this.targetPool.clear();
     this.targetsByResource.clear();
     this.chainByResource.clear();

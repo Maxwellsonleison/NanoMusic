@@ -1,3 +1,4 @@
+import { captureGraphDrawState } from "./sceneGraphDrawState.ts";
 import { invoke } from "@tauri-apps/api/core";
 import * as THREE from "three";
 
@@ -102,7 +103,7 @@ export async function runB3cSentinel(
     designSize: () => [SIZE, SIZE],
     sceneTimeSeconds: () => 0,
     nodeTexture: () => texture,
-    nodeMesh: () => mesh,
+    nodeState: () => captureGraphDrawState(mesh),
     registerTarget: () => {},
     userPropertyValues: () => ({}),
     updateTransforms: () => { mesh.updateMatrixWorld(true); },

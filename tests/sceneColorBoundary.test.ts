@@ -80,6 +80,7 @@ test("region capture projects local UV through rotation, mirror and offscreen ge
   mesh.rotation.z = Math.PI / 5;
   const camera = new THREE.OrthographicCamera(0, 1000, 500, 0, -1, 1);
   camera.updateProjectionMatrix();
+  mesh.updateWorldMatrix(true, false);
   const capture = regionCaptureMatrix(mesh, camera)!;
   for (const [u, v] of [[0, 0], [1, 1], [0.2, 0.8]]) {
     const expected = new THREE.Vector3((u - 0.5) * 400, (v - 0.5) * 200, 0).applyMatrix4(mesh.matrixWorld).project(camera);
