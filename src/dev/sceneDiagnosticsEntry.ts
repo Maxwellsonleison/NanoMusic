@@ -97,9 +97,14 @@ const acceptanceAutorun = import.meta.env.DEV
 if (acceptanceAutorun) {
   queueMicrotask(async () => {
     try {
-      const request = JSON.parse(acceptanceAutorun) as { directories?: unknown; options?: unknown };
+      const request = JSON.parse(acceptanceAutorun) as { directories?: unknown; options?: unknown; assetRoots?: unknown };
       if (!Array.isArray(request.directories) || !request.directories.every((directory) => typeof directory === "string")) {
         throw new Error("VITE_NANOMUSIC_SCENE_ACCEPTANCE_AUTORUN.directories 必须是字符串数组");
+      }
+      if (request.assetRoots !== undefined) {
+        if (!Array.isArray(request.assetRoots) || !request.assetRoots.every(root => typeof root === "string")) throw Error("Invalid diagnostic asset roots");
+        const { addSceneAssetRoot } = await import("../lib/visualLibrary");
+        for (const root of request.assetRoots) await addSceneAssetRoot(root);
       }
       const run = (window as unknown as Record<string, unknown>).__nanomusicRunAcceptance as (
         directories: string[],

@@ -1,6 +1,7 @@
 import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
-import { readFile } from "node:fs/promises";
+import { readFile, mkdtemp, writeFile } from "node:fs/promises";
+import os from "node:os";
 import net from "node:net";
 import path from "node:path";
 import { windowsWorkspaceCaptureCleanupScript, windowsWorkspaceCaptureProcessIdsScript } from "./sceneGraphCaptureProcesses.ts";
@@ -25,7 +26,7 @@ const value = (name: string) => {
 const values = (name: string) => args.flatMap((entry, index) => entry === name && args[index + 1] ? [args[index + 1]!] : []);
 const projectRoot = path.resolve(import.meta.dirname, "..");
 const requestedOutput = value("--out");
-if (!requestedOutput) throw new Error("Usage: npm run scene:graph:capture -- --out <absolute-directory> [--scene <corpus-id> | --directory <absolute-scene-directory>] [--live-startup] [--live-video-seconds <0..60>] [--live-music-path <absolute-audio-path>] [--profile-live] [--check-alias-equivalence] [--diagnose-aliases] [--check-probe-independence] [--media-artwork <absolute-image-path>] [--media-title <title>] [--media-artist <artist>] [--media-playing] [--state-preroll-frames <0..600>] [--audio-level <0..1>] [--audio-profile <flat|music> | --audio-wav <absolute-pcm16-wav>] [--pointer <normalized-x,normalized-y>] [--puppet-mode <full|atlas-only|pose-only>] [--user-property <name=value>] [--wall-clock <ISO>] [--timepoint <seconds>] [--dump-node <id>] [--dump-resource-prefix <prefix>] [--dump-time <seconds>] [--timeout-ms <ms>]");
+if (!requestedOutput) throw new Error("Usage: npm run scene:graph:capture -- --out <absolute-directory> [--scene <corpus-id> | --directory <absolute-scene-directory>] [--port <1024..65535>] [--asset-root <absolute-assets-directory>] [--live-startup] [--live-video-seconds <0..60>] [--live-music-path <absolute-audio-path>] [--profile-live] [--check-alias-equivalence] [--diagnose-aliases] [--check-probe-independence] [--media-artwork <absolute-image-path>] [--media-title <title>] [--media-artist <artist>] [--media-playing] [--state-preroll-frames <0..600>] [--audio-level <0..1>] [--audio-profile <flat|music> | --audio-wav <absolute-pcm16-wav>] [--pointer <normalized-x,normalized-y>] [--puppet-mode <full|atlas-only|pose-only>] [--user-property <name=value>] [--wall-clock <ISO>] [--timepoint <seconds>] [--dump-node <id>] [--dump-resource-prefix <prefix>] [--dump-time <seconds>] [--timeout-ms <ms>]");
 const outputRoot = path.resolve(requestedOutput);
 if (!path.isAbsolute(requestedOutput)) throw new Error("--out must be an absolute directory");
 const protectedRoot = path.resolve(projectRoot, "tests", ".scene-acceptance");
@@ -35,6 +36,8 @@ if (outputRoot === protectedRoot || outputRoot.startsWith(`${protectedRoot}${pat
 
 const requestedScenes = new Set(values("--scene"));
 const requestedDirectoryArgs = values("--directory");
+const assetRoots = values("--asset-root");
+if (assetRoots.some(root => !path.isAbsolute(root))) throw Error("--asset-root must be absolute");
 for (const directory of requestedDirectoryArgs) {
   if (!path.isAbsolute(directory)) throw new Error(`--directory must be absolute: ${directory}`);
 }
@@ -174,13 +177,19 @@ const indexFile = path.join(outputRoot, "_index", "batch1_index.json");
 if (existsSync(indexFile)) {
   throw new Error(`Output already contains a completed capture: ${indexFile}; choose a new run directory`);
 }
+const capturePort = Number(value("--port") ?? 5173);
+if (!Number.isInteger(capturePort) || capturePort < 1024 || capturePort > 65535) throw Error("--port must be an integer in 1024..65535");
+const captureConfig = JSON.stringify({
+  identifier: `com.nanomusic.graph-capture.p${process.pid}`,
+  build: { beforeDevCommand: `npm run dev -- --host 127.0.0.1 --port ${capturePort} --strictPort`, devUrl: `http://127.0.0.1:${capturePort}` },
+});
 const portBusy = await new Promise<boolean>((resolve) => {
-  const socket = net.createConnection({ host: "127.0.0.1", port: 5173 });
+  const socket = net.createConnection({ host: "127.0.0.1", port: capturePort });
   socket.once("connect", () => { socket.destroy(); resolve(true); });
   socket.once("error", () => resolve(false));
   socket.setTimeout(1_000, () => { socket.destroy(); resolve(false); });
 });
-if (portBusy) throw new Error("Port 5173 is already in use; stop the existing NanoMusic dev server before an unattended capture");
+if (portBusy) throw new Error(`Port ${capturePort} is already in use; choose another --port for isolated capture`);
 
 const runPowerShell = (script: string) => new Promise<string>((resolve) => {
   const process = spawn("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", script], { stdio: ["ignore", "pipe", "ignore"] });
@@ -195,10 +204,13 @@ const baselineWorkspaceProcessIds = process.platform === "win32"
     .map(Number)
     .filter(Number.isSafeInteger)
   : [];
+const configDirectory = await mkdtemp(path.join(os.tmpdir(), "nanomusic-graph-capture-"));
+const configPath = path.join(configDirectory, "capture.conf.json");
+await writeFile(configPath, captureConfig);
 const command = process.platform === "win32" ? process.env.ComSpec ?? "cmd.exe" : "npm";
 const commandArgs = process.platform === "win32"
-  ? ["/d", "/s", "/c", "npm run tauri -- dev"]
-  : ["run", "tauri", "--", "dev"];
+  ? ["/d", "/s", "/c", `npm run tauri -- dev --config "${configPath}"`]
+  : ["run", "tauri", "--", "dev", "--config", configPath];
 const child = spawn(command, commandArgs, {
   cwd: projectRoot,
   // Own one isolated process group on POSIX so cleanup includes Cargo, the
@@ -207,7 +219,7 @@ const child = spawn(command, commandArgs, {
   env: {
     ...process.env,
     NANOMUSIC_SCENE_ACCEPTANCE_OUTPUT: outputRoot,
-    VITE_NANOMUSIC_SCENE_ACCEPTANCE_AUTORUN: JSON.stringify({ directories, options }),
+    VITE_NANOMUSIC_SCENE_ACCEPTANCE_AUTORUN: JSON.stringify({ directories, options, assetRoots }),
   },
   stdio: "inherit",
 });
@@ -234,7 +246,8 @@ if (captureRunning()) {
 }
 if (process.platform !== "win32" && child.pid) {
   try { process.kill(-child.pid, "SIGTERM"); }
-  catch (error) { if ((error as NodeJS.ErrnoException).code !== "ESRCH") throw error; }
+  catch (error) { if ((error as NodeJS.ErrnoException).code === "EPERM") child.kill("SIGTERM");
+    else if ((error as NodeJS.ErrnoException).code !== "ESRCH") throw error; }
 }
 if (captureRunning()) {
   child.kill();

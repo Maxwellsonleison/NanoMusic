@@ -1,4 +1,5 @@
 // Explicit two-arm QA only. Product renderer/backend unchanged; weak/scalar diagnostics.
+import { createSerializationReplay } from "./nativeSerializationReplay";
 import { invoke } from "@tauri-apps/api/core";
 import { getIdentifier } from "@tauri-apps/api/app";
 import { getCurrentWindow } from "@tauri-apps/api/window";
@@ -13,9 +14,13 @@ import { emptyPluginSelection, type PluginSelectionV2 } from "../extensions/mana
 import { WeakControlWitness } from "./nativeControlWitness";
 declare const __NATIVE_WARM_RECOVERY_CONFIG__: {
   identifier: string; fixtureRoot: string; arm: "A" | "B";
+  serialization?: { mode: "S" | "P"; records: unknown[]; hashes: string[] };
   plan: { baselineMs: number; cycles: number; activeMs: number; recoveryMs: number; sampleEveryMs: number; checkpointGuardMs: number; fixedWaveDiagnostic: boolean; posthocDiagnosticHold?: boolean };
 };
 const config = __NATIVE_WARM_RECOVERY_CONFIG__;
+const serialization = config.serialization ? createSerializationReplay(config.serialization.records, config.serialization.hashes) : undefined;
+const replayWrites: Array<{ index: number; sha256: string; bytes: number; at: number; completed: boolean }> = [];
+let pendingReplayWrites = 0;
 if (!import.meta.env.PROD || import.meta.env.DEV || !config.identifier.startsWith("com.nanomusic.p4warm."))
   throw Error("Explicit production QA identity required");
 const witness = new WeakControlWitness(), later = window.setTimeout.bind(window);
@@ -32,7 +37,19 @@ ThemeSession.prototype.restoreSettings = function(values) {
 };
 const delay = (ms: number) => new Promise<void>((r) => later(r, ms));
 function assert(value: unknown, name: string): asserts value { if (!value) throw Error(name); }
-const save = (fileName: string, value: unknown) => invoke("write_acceptance_artifact", { sceneId: "warm-recovery", fileName, contents: Array.from(new TextEncoder().encode(JSON.stringify(value, null, 2))) });
+const save = async (fileName: string, value: unknown) => {
+  if (serialization && config.serialization && fileName === "state.json") {
+    assert(config.arm === "A", "Serialization control must remain plugin-free");
+    const index = Math.min(serialization.count - 1, Math.max(0, report.samples.length - 1));
+    const contents = serialization.bytes(index, config.serialization.mode);
+    const row = { index, sha256: serialization.sha256(index), bytes: contents.length, at: Date.now(), completed: false };
+    replayWrites.push(row); pendingReplayWrites++;
+    try { await invoke("write_acceptance_artifact", { sceneId: "warm-recovery", fileName: `payload-${String(index).padStart(3, "0")}.json`, contents }); row.completed = true; }
+    finally { pendingReplayWrites--; }
+    return;
+  }
+  return invoke("write_acceptance_artifact", { sceneId: "warm-recovery", fileName, contents: Array.from(new TextEncoder().encode(JSON.stringify(value, null, 2))) });
+};
 const stage = async (name: string) => {
   phase = name; phaseAt = Date.now(); document.title = "Warm recovery · " + config.arm + " · " + name;
   report.phases.push({ name, at: phaseAt });
@@ -192,6 +209,11 @@ async function run() {
   }
   report.timelineEndedAt = Date.now(); report.mediaEnd = mainInfo()?.time;
   snapshot(); assert(report.errors.length === 0, "Global page errors");
+  if (serialization && config.serialization) {
+    assert(pendingReplayWrites === 0 && replayWrites.every(row => row.completed), "Incomplete serialization IPC");
+    report.serialization = { mode: config.serialization.mode, payloadCount: serialization.count, writes: replayWrites,
+      pending: pendingReplayWrites, scope: "matched bytes; both arms plugin-free with equal preloaded scalar/encoded payload" };
+  }
   report.status = "completed bounded two-arm recovery; no global memory/performance pass";
 
 }

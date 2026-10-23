@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "question": "Can fresh renderer serialization of identical frozen QA bytes explain extra allocation without any plugin?",
+  "arms": [
+    "A",
+    "B"
+  ],
+  "baselineMs": 300000,
+  "cycles": 2,
+  "activeMs": 60000,
+  "recoveryMs": 120000,
+  "sampleEveryMs": 15000,
+  "checkpointGuardMs": 8000,
+  "transitionMinimumMs": 1000,
+  "fixedWaveDiagnostic": true,
+  "loadWindowTotalMs": 660000,
+  "nominalWallMs": 688000,
+  "querySchedule": [
+    "warm-checkpoint+0",
+    "recovery1+10000",
+    "recovery1+60000",
+    "recovery-checkpoint1+0",
+    "recovery2+10000",
+    "recovery2+60000",
+    "recovery-checkpoint2+0"
+  ],
+  "nativeCommands": [
+    "heap -s --noContent --quiet",
+    "vmmap -summary"
+  ],
+  "boundaryRule": "Same fixed8s guard after warm and recovery120 endpoints, additional diagnostic time outside660s load; reject phase-spanning endpoint query. Actual media-time/query offsets separately compared.",
+  "media": "Same frozen1h owned WAV, queue2, loopall, volume0.08, reset before timing then start at media2s,1280x820 DPR2,high quality",
+  "package": "No package installed or activated in either arm; both preload the same frozen scalar B records and numeric byte arrays before warmup",
+  "noInspector": true,
+  "noStackLogging": true,
+  "noForcedGcOrCacheReliefOrPressure": true,
+  "thresholds": "acceptance-policy.v1.json unchanged;32MiB/4MiB-per-round exclusively original four-round Rust/UI check, not used here",
+  "limits": "Single sequential matched-byte diagnostic. Compare own warmed baseline; no formal performance/cache/global leak conclusion. Native queries remain separate diagnostic boundaries.",
+  "windows": "pending",
+  "p5Started": false,
+  "onlineStore": false,
+  "automaticUpdates": false,
+  "serializationArms": {
+    "A": "S: JSON.stringify -> TextEncoder -> Array.from",
+    "B": "P: preencoded numeric bytes"
+  },
+  "payloadSource": "docs/plugin-p04-evidence/posthoc-live-heap-2026-10-18/run/B/run/warm-recovery/state.json.gz"
+}
