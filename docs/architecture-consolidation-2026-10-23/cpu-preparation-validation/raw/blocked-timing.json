@@ -1,0 +1,5 @@
+{
+  "status": "pending",
+  "platform": "macos WKWebView",
+  "reason": "Console is locked; visible native acceptance requires the user to unlock. No app, server or sleep assertion started."
+}

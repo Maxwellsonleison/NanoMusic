@@ -1,0 +1,14 @@
+{
+  "scope": "Node URL cache and real Rust owned-asset handles; encoded byte integrity/reuse/release, no browser image decode, cache residency, timing or GPU claim",
+  "status": "failed",
+  "inspections": [],
+  "rounds": [],
+  "releaseAcceptance": "pending",
+  "windows": "pending",
+  "thresholdsChanged": false,
+  "error": {
+    "message": "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n\n63 !== 64\n",
+    "stack": "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n\n63 !== 64\n\n    at file:///Users/cevil/.codex/worktrees/architecture-consolidation/NanoMusic/scripts/extensions/theme-boundary-contract.mjs:27:12\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)"
+  },
+  "endedAt": "2026-10-23T17:14:27.405Z"
+}

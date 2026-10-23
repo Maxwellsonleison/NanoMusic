@@ -1,0 +1,122 @@
+{
+  "scope": "Node URL cache and real Rust owned-asset handles; encoded byte integrity/reuse/release, no browser image decode, cache residency, timing or GPU claim",
+  "status": "passed within Node URL-cache/native-handle contract scope",
+  "inspections": [
+    {
+      "name": "packages/2.0.0",
+      "digest": "84e3314d10bec004b3fc7afa3585190042543b9fe7969aa7c3a7f35d4cdb077d",
+      "contributions": 64,
+      "effectLayers": 32,
+      "particles": 2048,
+      "settingsFields": 0,
+      "files": 194
+    },
+    {
+      "name": "packages/2.1.0",
+      "digest": "34b76eb181e88e261a85261c49d9b5530acf038be2476188844882f9e4b9e9ce",
+      "contributions": 64,
+      "effectLayers": 32,
+      "particles": 2048,
+      "settingsFields": 0,
+      "files": 194
+    },
+    {
+      "name": "inspection-settings32",
+      "digest": "b9620ef401eadb57b5af0ef72c1732f335fb53599b6c67284f4e945cdfa5e8bb",
+      "contributions": 64,
+      "effectLayers": 32,
+      "particles": 2048,
+      "settingsFields": 32,
+      "files": 194
+    }
+  ],
+  "rounds": [
+    {
+      "round": 1,
+      "uniqueAssets": 128,
+      "byteHashesVerified": 128,
+      "repeatedPaths": 32,
+      "repeatedNativeReads": 0,
+      "encodedBytes": 9451831,
+      "requestPacingMs": 12,
+      "openedHandles": 129,
+      "releasedHandles": 129,
+      "afterDispose": {
+        "pending": 0,
+        "assetBytes": 0,
+        "objectUrls": 0,
+        "disposed": true,
+        "suspended": false
+      },
+      "nativeInstances": 0
+    },
+    {
+      "round": 2,
+      "uniqueAssets": 128,
+      "byteHashesVerified": 128,
+      "repeatedPaths": 32,
+      "repeatedNativeReads": 0,
+      "encodedBytes": 9451831,
+      "requestPacingMs": 12,
+      "openedHandles": 129,
+      "releasedHandles": 129,
+      "afterDispose": {
+        "pending": 0,
+        "assetBytes": 0,
+        "objectUrls": 0,
+        "disposed": true,
+        "suspended": false
+      },
+      "nativeInstances": 0
+    },
+    {
+      "round": 3,
+      "uniqueAssets": 128,
+      "byteHashesVerified": 128,
+      "repeatedPaths": 32,
+      "repeatedNativeReads": 0,
+      "encodedBytes": 9451831,
+      "requestPacingMs": 12,
+      "openedHandles": 129,
+      "releasedHandles": 129,
+      "afterDispose": {
+        "pending": 0,
+        "assetBytes": 0,
+        "objectUrls": 0,
+        "disposed": true,
+        "suspended": false
+      },
+      "nativeInstances": 0
+    },
+    {
+      "round": 4,
+      "uniqueAssets": 128,
+      "byteHashesVerified": 128,
+      "repeatedPaths": 32,
+      "repeatedNativeReads": 0,
+      "encodedBytes": 9451831,
+      "requestPacingMs": 12,
+      "openedHandles": 129,
+      "releasedHandles": 129,
+      "afterDispose": {
+        "pending": 0,
+        "assetBytes": 0,
+        "objectUrls": 0,
+        "disposed": true,
+        "suspended": false
+      },
+      "nativeInstances": 0
+    }
+  ],
+  "releaseAcceptance": "pending",
+  "windows": "pending",
+  "thresholdsChanged": false,
+  "provenance": {
+    "sourceCommit": "dc390d3f29d371bb60f4b39e7c9e7cd0143ee0dc",
+    "nodeVersion": "v24.19.0",
+    "nativeToolSha256": "2c9f25b6733246c055b96e5f0e8382e396d13f29254ac454ec765efa9febfeee",
+    "fixtureInventorySha256": "566249c69552c751a5f494b1ea7fe3eebeab7983b20b2ecd072d0266dfc3ee0f"
+  },
+  "nativeProcessClosed": true,
+  "endedAt": "2026-10-23T17:23:15.017Z"
+}

@@ -1,0 +1,17 @@
+[
+  {
+    "path": "src/lib/scene/sceneRuntime.ts",
+    "matchesB1094a6": true,
+    "sha256": "fe2785744cec50ea88ee66316b3e83b82070e0816b5d598301c6ffd8285d94c3"
+  },
+  {
+    "path": "src/lib/scene/sceneGraphBackend.ts",
+    "matchesB1094a6": true,
+    "sha256": "f35a38f8c34b3f588a345f6a73660483bd718a3e7a37d6f44f27d3e27d88abe5"
+  },
+  {
+    "path": "src/lib/scene/sceneScriptCompatibility.ts",
+    "matchesB1094a6": true,
+    "sha256": "b646ea493f58a1d5671069888b874711fdba376137c5a112199c47594493573b"
+  }
+]

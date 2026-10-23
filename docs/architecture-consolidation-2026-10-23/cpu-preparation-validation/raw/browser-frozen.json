@@ -1,0 +1,579 @@
+{
+  "scope": "full App in Chromium + real Rust repository, loopback test entry; not native platform or full external corpus",
+  "thresholdsChanged": false,
+  "p5Started": false,
+  "windows": "pending",
+  "results": [
+    {
+      "name": "install-authorize-approve-format2",
+      "at": 1792773140686
+    },
+    {
+      "name": "retain-refuse-format1",
+      "at": 1792773140720
+    },
+    {
+      "name": "spatial:select:skin",
+      "at": 1792773141794
+    },
+    {
+      "name": "spatial:select:effect",
+      "at": 1792773141884
+    },
+    {
+      "name": "spatial:select:lyrics",
+      "at": 1792773141966
+    },
+    {
+      "name": "spatial:select:skin+effect+lyrics",
+      "at": 1792773142068
+    },
+    {
+      "name": "spatial:disable-effect-keep-choice",
+      "at": 1792773142150
+    },
+    {
+      "name": "spatial:disable-package",
+      "at": 1792773142211
+    },
+    {
+      "name": "spatial:enable-package",
+      "at": 1792773142253
+    },
+    {
+      "name": "spatial:revoke-lyrics",
+      "at": 1792773142293
+    },
+    {
+      "name": "spatial:safe-mode",
+      "at": 1792773142318
+    },
+    {
+      "name": "spatial:leave-safe-and-restore",
+      "at": 1792773142410
+    },
+    {
+      "name": "ocean:select:skin",
+      "at": 1792773143752
+    },
+    {
+      "name": "ocean:select:effect",
+      "at": 1792773143945
+    },
+    {
+      "name": "ocean:select:lyrics",
+      "at": 1792773144233
+    },
+    {
+      "name": "ocean:select:skin+effect+lyrics",
+      "at": 1792773144373
+    },
+    {
+      "name": "ocean:skin-change-retains-other-slots",
+      "at": 1792773144477
+    },
+    {
+      "name": "ocean:restore-control-skin",
+      "at": 1792773144643
+    },
+    {
+      "name": "ocean:disable-effect-keep-choice",
+      "at": 1792773144712
+    },
+    {
+      "name": "ocean:disable-package",
+      "at": 1792773144862
+    },
+    {
+      "name": "ocean:enable-package",
+      "at": 1792773145012
+    },
+    {
+      "name": "ocean:revoke-lyrics",
+      "at": 1792773145116
+    },
+    {
+      "name": "ocean:safe-mode",
+      "at": 1792773145226
+    },
+    {
+      "name": "ocean:leave-safe-and-restore",
+      "at": 1792773145466
+    },
+    {
+      "name": "wave:select:skin",
+      "at": 1792773146620
+    },
+    {
+      "name": "wave:select:effect",
+      "at": 1792773146670
+    },
+    {
+      "name": "wave:select:lyrics",
+      "at": 1792773146712
+    },
+    {
+      "name": "wave:select:skin+effect+lyrics",
+      "at": 1792773146758
+    },
+    {
+      "name": "wave:skin-change-retains-other-slots",
+      "at": 1792773146801
+    },
+    {
+      "name": "wave:restore-control-skin",
+      "at": 1792773146828
+    },
+    {
+      "name": "wave:disable-effect-keep-choice",
+      "at": 1792773146853
+    },
+    {
+      "name": "wave:disable-package",
+      "at": 1792773146877
+    },
+    {
+      "name": "wave:enable-package",
+      "at": 1792773146914
+    },
+    {
+      "name": "wave:revoke-lyrics",
+      "at": 1792773146944
+    },
+    {
+      "name": "wave:safe-mode",
+      "at": 1792773146969
+    },
+    {
+      "name": "wave:leave-safe-and-restore",
+      "at": 1792773147026
+    },
+    {
+      "name": "particles:select:skin",
+      "at": 1792773148017
+    },
+    {
+      "name": "particles:select:effect",
+      "at": 1792773148063
+    },
+    {
+      "name": "particles:select:lyrics",
+      "at": 1792773148115
+    },
+    {
+      "name": "particles:select:skin+effect+lyrics",
+      "at": 1792773148157
+    },
+    {
+      "name": "particles:skin-change-retains-other-slots",
+      "at": 1792773148201
+    },
+    {
+      "name": "particles:restore-control-skin",
+      "at": 1792773148228
+    },
+    {
+      "name": "particles:disable-effect-keep-choice",
+      "at": 1792773148261
+    },
+    {
+      "name": "particles:disable-package",
+      "at": 1792773148304
+    },
+    {
+      "name": "particles:enable-package",
+      "at": 1792773148331
+    },
+    {
+      "name": "particles:revoke-lyrics",
+      "at": 1792773148357
+    },
+    {
+      "name": "particles:safe-mode",
+      "at": 1792773148379
+    },
+    {
+      "name": "particles:leave-safe-and-restore",
+      "at": 1792773148442
+    },
+    {
+      "name": "spectrum:select:skin",
+      "at": 1792773149471
+    },
+    {
+      "name": "spectrum:select:effect",
+      "at": 1792773149537
+    },
+    {
+      "name": "spectrum:select:lyrics",
+      "at": 1792773149577
+    },
+    {
+      "name": "spectrum:select:skin+effect+lyrics",
+      "at": 1792773149624
+    },
+    {
+      "name": "spectrum:disable-effect-keep-choice",
+      "at": 1792773149673
+    },
+    {
+      "name": "spectrum:disable-package",
+      "at": 1792773149700
+    },
+    {
+      "name": "spectrum:enable-package",
+      "at": 1792773149734
+    },
+    {
+      "name": "spectrum:revoke-lyrics",
+      "at": 1792773149758
+    },
+    {
+      "name": "spectrum:safe-mode",
+      "at": 1792773149798
+    },
+    {
+      "name": "spectrum:leave-safe-and-restore",
+      "at": 1792773149849
+    },
+    {
+      "name": "tunnel:select:skin",
+      "at": 1792773151140
+    },
+    {
+      "name": "tunnel:select:effect",
+      "at": 1792773151558
+    },
+    {
+      "name": "tunnel:select:lyrics",
+      "at": 1792773151877
+    },
+    {
+      "name": "tunnel:select:skin+effect+lyrics",
+      "at": 1792773152269
+    },
+    {
+      "name": "tunnel:skin-change-retains-other-slots",
+      "at": 1792773152644
+    },
+    {
+      "name": "tunnel:restore-control-skin",
+      "at": 1792773152829
+    },
+    {
+      "name": "tunnel:disable-effect-keep-choice",
+      "at": 1792773153064
+    },
+    {
+      "name": "tunnel:disable-package",
+      "at": 1792773153306
+    },
+    {
+      "name": "tunnel:enable-package",
+      "at": 1792773153470
+    },
+    {
+      "name": "tunnel:revoke-lyrics",
+      "at": 1792773153687
+    },
+    {
+      "name": "tunnel:safe-mode",
+      "at": 1792773153822
+    },
+    {
+      "name": "tunnel:leave-safe-and-restore",
+      "at": 1792773154285
+    },
+    {
+      "name": "earth:select:skin",
+      "at": 1792773157254
+    },
+    {
+      "name": "earth:select:effect",
+      "at": 1792773157743
+    },
+    {
+      "name": "earth:select:lyrics",
+      "at": 1792773158040
+    },
+    {
+      "name": "earth:select:skin+effect+lyrics",
+      "at": 1792773158516
+    },
+    {
+      "name": "earth:disable-effect-keep-choice",
+      "at": 1792773159004
+    },
+    {
+      "name": "earth:disable-package",
+      "at": 1792773159109
+    },
+    {
+      "name": "earth:enable-package",
+      "at": 1792773159363
+    },
+    {
+      "name": "earth:revoke-lyrics",
+      "at": 1792773159529
+    },
+    {
+      "name": "earth:safe-mode",
+      "at": 1792773159787
+    },
+    {
+      "name": "earth:leave-safe-and-restore",
+      "at": 1792773160381
+    },
+    {
+      "name": "rain:select:skin",
+      "at": 1792773162373
+    },
+    {
+      "name": "rain:select:effect",
+      "at": 1792773162432
+    },
+    {
+      "name": "rain:select:lyrics",
+      "at": 1792773162463
+    },
+    {
+      "name": "rain:select:skin+effect+lyrics",
+      "at": 1792773162517
+    },
+    {
+      "name": "rain:disable-effect-keep-choice",
+      "at": 1792773162576
+    },
+    {
+      "name": "rain:disable-package",
+      "at": 1792773162612
+    },
+    {
+      "name": "rain:enable-package",
+      "at": 1792773162643
+    },
+    {
+      "name": "rain:revoke-lyrics",
+      "at": 1792773162670
+    },
+    {
+      "name": "rain:safe-mode",
+      "at": 1792773162710
+    },
+    {
+      "name": "rain:leave-safe-and-restore",
+      "at": 1792773162751
+    },
+    {
+      "name": "manual-upgrade2.1",
+      "at": 1792773162843
+    },
+    {
+      "name": "rollback2.0",
+      "at": 1792773162887
+    },
+    {
+      "name": "single-effect-context-fault",
+      "at": 1792773162945
+    },
+    {
+      "name": "uninstall-retains-playback",
+      "at": 1792773162985
+    },
+    {
+      "name": "host-keyboard-play-pause",
+      "passed": true
+    },
+    {
+      "name": "host-keyboard-progress-tab-seek-and-accessibility-state",
+      "passed": true
+    },
+    {
+      "name": "external:install-authorize",
+      "at": 1792773163092
+    },
+    {
+      "name": "host-lyric-index-respects-offset-no-double-lyrics",
+      "mediaPosition": 1,
+      "lineStart": 100,
+      "hostActiveIndex": 1
+    },
+    {
+      "name": "unavailable-choice-remains-visible-in-panel"
+    },
+    {
+      "name": "external-video:select:skin",
+      "at": 1792773163343
+    },
+    {
+      "name": "external-video:select:effect",
+      "at": 1792773163368
+    },
+    {
+      "name": "external-video:select:lyrics",
+      "at": 1792773163412
+    },
+    {
+      "name": "external-video:select:skin+effect+lyrics",
+      "at": 1792773163443
+    },
+    {
+      "name": "external-video:host-boundaries",
+      "bounds": {
+        "opacity": "0.18",
+        "pointer": "none",
+        "clipped": "hidden",
+        "hit": true
+      }
+    },
+    {
+      "name": "external-video:disable",
+      "at": 1792773163477
+    },
+    {
+      "name": "external-video:revoke",
+      "at": 1792773163508
+    },
+    {
+      "name": "external-video:safe",
+      "at": 1792773163533
+    },
+    {
+      "name": "external-video:restore",
+      "at": 1792773163560
+    },
+    {
+      "name": "external-video:upgrade",
+      "at": 1792773163620
+    },
+    {
+      "name": "external-video:rollback",
+      "at": 1792773163647
+    },
+    {
+      "name": "external-video:fault",
+      "at": 1792773163675
+    },
+    {
+      "name": "external-video:release",
+      "instances": 0
+    },
+    {
+      "name": "external-web:select:skin",
+      "at": 1792773163816
+    },
+    {
+      "name": "external-web:select:effect",
+      "at": 1792773163851
+    },
+    {
+      "name": "external-web:select:lyrics",
+      "at": 1792773163882
+    },
+    {
+      "name": "external-web:select:skin+effect+lyrics",
+      "at": 1792773163909
+    },
+    {
+      "name": "external-web:host-boundaries",
+      "bounds": {
+        "opacity": "0.18",
+        "pointer": "none",
+        "clipped": "hidden",
+        "hit": true
+      }
+    },
+    {
+      "name": "external-web:disable",
+      "at": 1792773163933
+    },
+    {
+      "name": "external-web:revoke",
+      "at": 1792773163956
+    },
+    {
+      "name": "external-web:safe",
+      "at": 1792773163991
+    },
+    {
+      "name": "external-web:restore",
+      "at": 1792773164019
+    },
+    {
+      "name": "external-web:upgrade",
+      "at": 1792773164081
+    },
+    {
+      "name": "external-web:rollback",
+      "at": 1792773164101
+    },
+    {
+      "name": "external-web:fault",
+      "at": 1792773164125
+    },
+    {
+      "name": "external-web:release",
+      "instances": 0
+    },
+    {
+      "name": "external-scene:select:skin",
+      "at": 1792773164279
+    },
+    {
+      "name": "external-scene:select:effect",
+      "at": 1792773164308
+    },
+    {
+      "name": "external-scene:select:lyrics",
+      "at": 1792773164341
+    },
+    {
+      "name": "external-scene:select:skin+effect+lyrics",
+      "at": 1792773164370
+    },
+    {
+      "name": "external-scene:host-boundaries",
+      "bounds": {
+        "opacity": "0.18",
+        "pointer": "none",
+        "clipped": "hidden",
+        "hit": true
+      }
+    },
+    {
+      "name": "external-scene:disable",
+      "at": 1792773164397
+    },
+    {
+      "name": "external-scene:revoke",
+      "at": 1792773164422
+    },
+    {
+      "name": "external-scene:safe",
+      "at": 1792773164443
+    },
+    {
+      "name": "external-scene:restore",
+      "at": 1792773164464
+    },
+    {
+      "name": "external-scene:upgrade",
+      "at": 1792773164518
+    },
+    {
+      "name": "external-scene:rollback",
+      "at": 1792773164544
+    },
+    {
+      "name": "external-scene:fault",
+      "at": 1792773164567
+    },
+    {
+      "name": "external-scene:release",
+      "instances": 0
+    }
+  ],
+  "errors": [],
+  "externalScope": "video actual HTMLMediaElement; native web session and Scene preview responses simulated; full native Scene pending",
+  "status": "passed within stated browser/repository scope"
+}

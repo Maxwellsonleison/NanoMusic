@@ -1,0 +1,43 @@
+{
+  "scope": "Node URL cache and real Rust owned-asset handles; encoded byte integrity/reuse/release, no browser image decode, cache residency, timing or GPU claim",
+  "status": "failed",
+  "inspections": [
+    {
+      "name": "packages/2.0.0",
+      "digest": "84e3314d10bec004b3fc7afa3585190042543b9fe7969aa7c3a7f35d4cdb077d",
+      "contributions": 64,
+      "effectLayers": 32,
+      "particles": 2048,
+      "settingsFields": 0,
+      "files": 194
+    },
+    {
+      "name": "packages/2.1.0",
+      "digest": "34b76eb181e88e261a85261c49d9b5530acf038be2476188844882f9e4b9e9ce",
+      "contributions": 64,
+      "effectLayers": 32,
+      "particles": 2048,
+      "settingsFields": 0,
+      "files": 194
+    },
+    {
+      "name": "inspection-settings32",
+      "digest": "b9620ef401eadb57b5af0ef72c1732f335fb53599b6c67284f4e945cdfa5e8bb",
+      "contributions": 64,
+      "effectLayers": 32,
+      "particles": 2048,
+      "settingsFields": 32,
+      "files": 194
+    }
+  ],
+  "rounds": [],
+  "releaseAcceptance": "pending",
+  "windows": "pending",
+  "thresholdsChanged": false,
+  "error": {
+    "message": "Error: request rate limit",
+    "stack": "Error: request rate limit\n    at Interface.<anonymous> (file:///Users/cevil/.codex/worktrees/architecture-consolidation/NanoMusic/scripts/extensions/acceptance-support.mjs:48:32)\n    at Interface.emit (node:events:509:28)\n    at [_onLine] [as _onLine] (node:internal/readline/interface:465:12)\n    at [_normalWrite] [as _normalWrite] (node:internal/readline/interface:647:22)\n    at Socket.ondata (node:internal/readline/interface:263:23)\n    at Socket.emit (node:events:509:28)\n    at addChunk (node:internal/streams/readable:563:12)\n    at readableAddChunkPushByteMode (node:internal/streams/readable:514:3)\n    at Readable.push (node:internal/streams/readable:394:5)\n    at Pipe.onStreamRead (node:internal/stream_base_commons:189:23)"
+  },
+  "nativeProcessClosed": true,
+  "endedAt": "2026-10-23T17:15:40.144Z"
+}

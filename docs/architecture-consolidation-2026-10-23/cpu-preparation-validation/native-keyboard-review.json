@@ -1,0 +1,256 @@
+{
+  "scope": "Manual CUA native keys and AX review, isolated complete App QA; progress only, NOT VoiceOver or full native UI acceptance",
+  "capturedProductCommit": "130529b",
+  "reviewed": "passed within progress keyboard/AX scope",
+  "videoCheckpoints": [
+    {
+      "key": "Tab",
+      "focus": {
+        "tag": "DIV",
+        "label": "Playback progress",
+        "role": "slider",
+        "value": "0",
+        "valueText": "00:00 / 02:00",
+        "disabled": "false",
+        "text": ""
+      },
+      "media": {
+        "id": 1,
+        "source": 2,
+        "time": 0,
+        "duration": 120,
+        "volume": 0.08,
+        "muted": false,
+        "paused": true,
+        "readyState": 4,
+        "connected": true,
+        "events": {
+          "explicitLoad": 1,
+          "emptied": 1,
+          "play": 1,
+          "loadstart": 1,
+          "loadedmetadata": 1,
+          "pause": 1,
+          "seeking": 1,
+          "seeked": 1
+        }
+      }
+    },
+    {
+      "key": "Tab",
+      "focus": {
+        "tag": "DIV",
+        "label": "Playback progress",
+        "role": "slider",
+        "value": "0",
+        "valueText": "00:00 / 02:00",
+        "disabled": "false",
+        "text": ""
+      },
+      "media": {
+        "id": 1,
+        "source": 2,
+        "time": 0,
+        "duration": 120,
+        "volume": 0.08,
+        "muted": false,
+        "paused": true,
+        "readyState": 4,
+        "connected": true,
+        "events": {
+          "explicitLoad": 1,
+          "emptied": 1,
+          "play": 1,
+          "loadstart": 1,
+          "loadedmetadata": 1,
+          "pause": 1,
+          "seeking": 1,
+          "seeked": 1
+        }
+      }
+    },
+    {
+      "key": "Home",
+      "focus": {
+        "tag": "DIV",
+        "label": "Playback progress",
+        "role": "slider",
+        "value": "0",
+        "valueText": "00:00 / 02:00",
+        "disabled": "false",
+        "text": ""
+      },
+      "media": {
+        "id": 1,
+        "source": 2,
+        "time": 0,
+        "duration": 120,
+        "volume": 0.08,
+        "muted": false,
+        "paused": true,
+        "readyState": 4,
+        "connected": true,
+        "events": {
+          "explicitLoad": 1,
+          "emptied": 1,
+          "play": 1,
+          "loadstart": 1,
+          "loadedmetadata": 1,
+          "pause": 1,
+          "seeking": 1,
+          "seeked": 1
+        }
+      }
+    },
+    {
+      "key": "ArrowRight",
+      "focus": {
+        "tag": "DIV",
+        "label": "Playback progress",
+        "role": "slider",
+        "value": "5",
+        "valueText": "00:05 / 02:00",
+        "disabled": "false",
+        "text": ""
+      },
+      "media": {
+        "id": 1,
+        "source": 2,
+        "time": 5,
+        "duration": 120,
+        "volume": 0.08,
+        "muted": false,
+        "paused": true,
+        "readyState": 4,
+        "connected": true,
+        "events": {
+          "explicitLoad": 1,
+          "emptied": 1,
+          "play": 1,
+          "loadstart": 1,
+          "loadedmetadata": 1,
+          "pause": 1,
+          "seeking": 2,
+          "seeked": 2
+        }
+      }
+    },
+    {
+      "key": "PageUp",
+      "focus": {
+        "tag": "DIV",
+        "label": "Playback progress",
+        "role": "slider",
+        "value": "17",
+        "valueText": "00:17 / 02:00",
+        "disabled": "false",
+        "text": ""
+      },
+      "media": {
+        "id": 1,
+        "source": 2,
+        "time": 17,
+        "duration": 120,
+        "volume": 0.08,
+        "muted": false,
+        "paused": true,
+        "readyState": 4,
+        "connected": true,
+        "events": {
+          "explicitLoad": 1,
+          "emptied": 1,
+          "play": 1,
+          "loadstart": 1,
+          "loadedmetadata": 1,
+          "pause": 1,
+          "seeking": 3,
+          "seeked": 3
+        }
+      }
+    },
+    {
+      "key": "PageDown",
+      "focus": {
+        "tag": "DIV",
+        "label": "Playback progress",
+        "role": "slider",
+        "value": "5",
+        "valueText": "00:05 / 02:00",
+        "disabled": "false",
+        "text": ""
+      },
+      "media": {
+        "id": 1,
+        "source": 2,
+        "time": 5,
+        "duration": 120,
+        "volume": 0.08,
+        "muted": false,
+        "paused": true,
+        "readyState": 4,
+        "connected": true,
+        "events": {
+          "explicitLoad": 1,
+          "emptied": 1,
+          "play": 1,
+          "loadstart": 1,
+          "loadedmetadata": 1,
+          "pause": 1,
+          "seeking": 4,
+          "seeked": 4
+        }
+      }
+    },
+    {
+      "key": "ArrowLeft",
+      "focus": {
+        "tag": "DIV",
+        "label": "Playback progress",
+        "role": "slider",
+        "value": "0",
+        "valueText": "00:00 / 02:00",
+        "disabled": "false",
+        "text": ""
+      },
+      "media": {
+        "id": 1,
+        "source": 2,
+        "time": 0,
+        "duration": 120,
+        "volume": 0.08,
+        "muted": false,
+        "paused": true,
+        "readyState": 4,
+        "connected": true,
+        "events": {
+          "explicitLoad": 1,
+          "emptied": 1,
+          "play": 1,
+          "loadstart": 1,
+          "loadedmetadata": 1,
+          "pause": 1,
+          "seeking": 5,
+          "seeked": 5
+        }
+      }
+    }
+  ],
+  "audioAxObservations": [
+    "Tab focused Playback progress slider",
+    "Home then Right exposed 5 seconds",
+    "PageUp exposed 365 seconds on 3600-second audio",
+    "End followed existing ended/next-track behavior"
+  ],
+  "visibleFocusObserved": true,
+  "voiceOver": "not run",
+  "errors": [],
+  "cleanup": {
+    "hostPid": 13201,
+    "hostExited": true,
+    "monitorExited": true,
+    "temporaryAwakeProcessStopped": true,
+    "fixtureRootRetained": true,
+    "qaStoreRetained": true,
+    "ordinaryApplicationStoreTouched": false
+  }
+}

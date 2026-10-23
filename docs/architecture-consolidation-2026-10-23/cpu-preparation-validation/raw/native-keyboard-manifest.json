@@ -1,0 +1,15 @@
+{
+  "identifier": "com.nanomusic.p4paths.r1792773572534",
+  "app": "/Users/cevil/.codex/worktrees/architecture-consolidation/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Paths r1792773572534.app",
+  "binarySha256": "87f80fe3a48ecb7f62d942b4bf483309c3d970a4b07a467766e3175d7bc16307",
+  "frontend": "/var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-native-matrix-G4Mgra/frontend",
+  "root": "/var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-native-matrix-G4Mgra",
+  "productionBuild": true,
+  "embeddedAssets": true,
+  "backendFeatures": "--no-default-features --features tauri/devtools; isolated manual UI diagnostics",
+  "probeScope": "explicit bundled full-App QA entry, no API response/state mocks",
+  "temporaryWindowAlwaysOnTop": false,
+  "mode": "user-paths",
+  "sceneInputCount": 0,
+  "policySha256": "d459e8d2777bb6198ca4513682f6b6009c1bf00b490bc45b2574e2e1bf99c832"
+}

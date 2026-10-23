@@ -1,0 +1,71 @@
+{
+  "schemaVersion": 1,
+  "recordedAtUtc": "2026-10-23T17:25:56.738440+00:00",
+  "finalProductCommit": "68349d0",
+  "finalQaCommit": "dc390d3",
+  "node": {
+    "total": 837,
+    "passed": 820,
+    "skipped": 17,
+    "failed": 0
+  },
+  "typescript": "passed",
+  "build": "passed",
+  "releaseBoundary": "passed",
+  "finalChromiumGpu": {
+    "product": "68349d0",
+    "checks": 36,
+    "status": "passed"
+  },
+  "frozenWkwebviewGpu": {
+    "product": "130529b",
+    "checks": 36,
+    "sentinels": 6,
+    "status": "passed"
+  },
+  "frozenBrowserCoexistence": {
+    "product": "130529b",
+    "checks": 138,
+    "scope": "App/real Rust repository, external web/Scene mocked"
+  },
+  "nativeKeyboard": {
+    "product": "130529b",
+    "status": "passed within progress keyboard/AX scope",
+    "voiceOver": "not run"
+  },
+  "partialCorpus": {
+    "product": "130529b",
+    "scenes": 51,
+    "pngs": 204,
+    "exactMatches": 204,
+    "remaining": 18,
+    "status": "incomplete, not a final corpus pass"
+  },
+  "nativeBoundaryAndTiming": "blocked before startup: locked console",
+  "boundaryContract": {
+    "sourceCommit": "dc390d3f29d371bb60f4b39e7c9e7cd0143ee0dc",
+    "status": "passed within Node URL-cache/native-handle contract scope",
+    "rounds": 4,
+    "verifiedByteHashes": 512,
+    "openedHandles": 516,
+    "releasedHandles": 516,
+    "scope": "encoded bytes/Node URLs/real Rust handles; no native decoded cache or timing"
+  },
+  "ordinaryApp": {
+    "sourceCommit": "68349d0c8cb82861018809e84e481512207e082c",
+    "binarySha256": "30ebeab713072b248543141ca90406086e4b185e671049dd6fe3588b98c395cf",
+    "codesign": "strict ad hoc verify passed",
+    "qaModules": 0,
+    "performance": "not measured"
+  },
+  "wallpaperEngineNative": {
+    "currentEvidence": 0,
+    "usableScenes": 69,
+    "environment": "user confirms unavailable"
+  },
+  "fullCpuPreparation": "incomplete: VM/Puppet/particle simulation and material preparation remain in compatibility runtime",
+  "p4": "open",
+  "githubWindowsCi": "deferred by user, not run",
+  "policySha256": "d459e8d2777bb6198ca4513682f6b6009c1bf00b490bc45b2574e2e1bf99c832",
+  "p5Started": false
+}

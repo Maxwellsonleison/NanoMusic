@@ -1,0 +1,2 @@
+/Users/cevil/.codex/worktrees/architecture-consolidation/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Product r1792775472394.app: valid on disk
+/Users/cevil/.codex/worktrees/architecture-consolidation/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Product r1792775472394.app: satisfies its Designated Requirement
