@@ -254,3 +254,14 @@ test("startup blocks third-party resolution until recovery and preference migrat
   m.ready = true;
   assert.ok(m.available(ref));
 });
+
+test("a slot identity ignores unrelated package epochs but invalidates its own revocation", async () => {
+  const { pluginInstanceKey } = await import("../../src/extensions/manager/selection.ts");
+  const ref = { packageId: "dev.own", kind: "lyrics", id: "fade" } as const;
+  const available = { version: { digest: "a", settings: { color: "blue" }, grants: ["lyrics.current"] } };
+  const initial = pluginInstanceKey(ref, available, { "dev.own": 2 });
+  assert.equal(pluginInstanceKey(ref, available, { "dev.own": 2, "dev.other": 99 }), initial);
+  assert.notEqual(pluginInstanceKey(ref, available, { "dev.own": 3 }), initial);
+  assert.notEqual(pluginInstanceKey({ ...ref, id: "slide" }, available, { "dev.own": 2 }), initial);
+  assert.equal(pluginInstanceKey(ref, undefined), null);
+});

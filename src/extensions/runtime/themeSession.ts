@@ -5,6 +5,7 @@ import {
   type ThemeSettings,
   type ValidatedThemePackage,
   type AudioAnalysisV1,
+  type LyricsSnapshotV1,
 } from "../contracts/theme.ts";
 import { ThemeError, rejectTheme } from "../contracts/errors.ts";
 import {
@@ -54,6 +55,7 @@ export class ThemeSession {
     lyrics: null,
     audio: zeroAudio(),
   });
+  #lastLyricsInput: LyricsSnapshotV1 | null = null;
   #lastAudio = -Infinity;
   #lastMedia = -Infinity;
   #clock: () => number;
@@ -273,7 +275,9 @@ export class ThemeSession {
         : null;
       this.#lastMedia = now;
     } else if (!this.has("media.current")) media = null;
-    if (this.has("lyrics.current") && input.lyrics) {
+    if (this.has("lyrics.current") && input.lyrics && input.lyrics === this.#lastLyricsInput) {
+      // A previously validated, deeply frozen host DTO cannot change.
+    } else if (this.has("lyrics.current") && input.lyrics) {
       const value = input.lyrics;
       if (
         value.lines.length <= L.lyricLines &&
@@ -286,6 +290,8 @@ export class ThemeSession {
         ) &&
         encodedBytes(value) <= L.lyricsBytes
       ) {
+        this.#lastLyricsInput = Object.isFrozen(value) && Object.isFrozen(value.lines)
+          && value.lines.every(Object.isFrozen) ? value : null;
         lyrics = Object.freeze({
           trackToken: value.trackToken?.slice(0, 128) ?? null,
           revision: Math.max(
@@ -308,8 +314,8 @@ export class ThemeSession {
               ? value.activeIndex
               : null,
         });
-      } else lyrics = null;
-    } else lyrics = null;
+      } else { lyrics = null; this.#lastLyricsInput = null; }
+    } else { lyrics = null; this.#lastLyricsInput = null; }
     if (
       this.has("audio.analysis") &&
       now - this.#lastAudio >= 1000 / L.audioFps
@@ -374,6 +380,7 @@ export class ThemeSession {
     this.#check();
     this.#suspended = false;
     this.#lastMedia = this.#lastAudio = -Infinity;
+    this.#lastLyricsInput = null;
     this.#snapshot = Object.freeze({
       media: null,
       lyrics: null,
@@ -385,6 +392,7 @@ export class ThemeSession {
     this.#disposed = true;
     this.#abort.abort();
     this.releaseAssets();
+    this.#lastLyricsInput = null;
     this.#snapshot = Object.freeze({
       media: null,
       lyrics: null,

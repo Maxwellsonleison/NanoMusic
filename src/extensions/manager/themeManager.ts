@@ -59,7 +59,7 @@ export type ManagerSnapshot = {
   };
   reports: Record<string, InspectedThemePackage>;
   readOnly: boolean;
-  runtime?: { instances: number; staging: number };
+  runtime?: { instances: number; staging: number; packageGenerations?: Record<string, number> };
 };
 export const emptySnapshot = (): ManagerSnapshot => ({
   state: {

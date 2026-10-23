@@ -1,3 +1,5 @@
+import { resolvePlaybackStep, type LoopMode } from "./lib/playbackQueue";
+import { pluginInstanceKey } from "./extensions/manager/selection";
 import EffectPicker from "./EffectPicker";
 import { normalizeSceneRenderScale, type SceneRenderScale } from "./lib/scene/sceneResolution";
 import { themeManager } from "./extensions/manager/themeManager";
@@ -55,7 +57,6 @@ const createFrame = (): AnalysisFrame => ({
   beat: 0,
 });
 
-type LoopMode = "order" | "all" | "single" | "shuffle";
 type VisualMode = LegacyVisualMode;
 type DesktopPlatform = {
   platform: string;
@@ -1513,43 +1514,34 @@ export default function App() {
     const audio = activeMediaElement();
     if (!audio || !activeTrackId || !queueTracks.length) return;
     const currentIndex = queueTracks.findIndex((item) => item.id === activeTrackId);
-    if (currentIndex < 0) return;
-    if (direction === -1 && !naturalEnd && audio.currentTime > 3) {
+    const step = resolvePlaybackStep({ currentIndex, queueLength: queueTracks.length,
+      direction, naturalEnd, positionSeconds: audio.currentTime, loopMode });
+    if (step.kind === "ignore") return;
+    if (step.kind === "restart") {
       audio.currentTime = 0;
       setPosition(0);
       return;
     }
-    if (naturalEnd && loopMode === "single") {
-      void startTrack(queueTracks[currentIndex], true);
+    if (step.kind === "boundary") {
+      const currentTrack = queueTracks[currentIndex];
+      if (currentTrack.nativePath && isTauriRuntime()) {
+        void isDesktopTrackAccessible(currentTrack.nativePath)
+          .then((accessible) => {
+            if (activeMediaTrackRef.current?.id !== currentTrack.id) return;
+            if (!accessible) removeUnavailableTrack(currentTrack, true, true);
+            else {
+              audio.pause();
+              setNotice(naturalEnd ? t("notice.queueFinished") : t("notice.queueBoundary"));
+            }
+          })
+          .catch(() => removeUnavailableTrack(currentTrack, true, true));
+      } else {
+        audio.pause();
+        setNotice(naturalEnd ? t("notice.queueFinished") : t("notice.queueBoundary"));
+      }
       return;
     }
-    let nextIndex = currentIndex + direction;
-    if (loopMode === "shuffle" && queueTracks.length > 1) {
-      do { nextIndex = Math.floor(Math.random() * queueTracks.length); } while (nextIndex === currentIndex);
-    }
-    if (nextIndex < 0 || nextIndex >= queueTracks.length) {
-      if (loopMode === "all" || loopMode === "shuffle") nextIndex = nextIndex < 0 ? queueTracks.length - 1 : 0;
-      else {
-        const currentTrack = queueTracks[currentIndex];
-        if (currentTrack.nativePath && isTauriRuntime()) {
-          void isDesktopTrackAccessible(currentTrack.nativePath)
-            .then((accessible) => {
-              if (activeMediaTrackRef.current?.id !== currentTrack.id) return;
-              if (!accessible) removeUnavailableTrack(currentTrack, true, true);
-              else {
-                audio.pause();
-                setNotice(naturalEnd ? t("notice.queueFinished") : t("notice.queueBoundary"));
-              }
-            })
-            .catch(() => removeUnavailableTrack(currentTrack, true, true));
-        } else {
-          audio.pause();
-          setNotice(naturalEnd ? t("notice.queueFinished") : t("notice.queueBoundary"));
-        }
-        return;
-      }
-    }
-    void startTrack(queueTracks[nextIndex], true);
+    if (step.kind === "play") void startTrack(queueTracks[step.index], true);
   };
 
   useEffect(() => { moveTrackRef.current = moveTrack; });
@@ -1639,12 +1631,12 @@ export default function App() {
     viewportVersion: visualViewportVersion,
   });
 
-  const themeFrame = { analysisRef, lyrics, lyricIndex, text:currentLyric, track, playing, position, duration, sceneAudioIntensity, coverUrl:library.find(item => item.id === activeTrackId)?.coverUrl, macVideoPlayback:desktopPlatform?.platform === "macos" };
+  const themeFrame = { analysisRef, lyrics, lyricIndex, text:currentLyric, track, trackIdentity: activeTrackId, playing, position, duration, sceneAudioIntensity, coverUrl:library.find(item => item.id === activeTrackId)?.coverUrl, macVideoPlayback:desktopPlatform?.platform === "macos" };
   const themeReducedMotion = reduceMotion || Boolean(isMac && macPerformance.policy?.reducedMotion);
   const controlSkin = installedSkin ? installedSkin.package.coexistence?.skins.get(desiredTheme.skin!.id) : undefined;
   const control = (slot: import("./extensions/adapters/controlAppearance").ControlSlot) => controlAppearance(controlSkin,slot,themeReducedMotion);
-  const effectRunKey=installedEffect ? JSON.stringify([desiredTheme.effect,installedEffect.version.digest,installedEffect.version.grants,installedEffect.version.settings,themeSnapshot.state.generation]) : null;
-  const lyricsRunKey=installedLyrics ? JSON.stringify([desiredTheme.lyrics,installedLyrics.version.digest,installedLyrics.version.grants,installedLyrics.version.settings,themeSnapshot.state.generation]) : null;
+  const effectRunKey = pluginInstanceKey(desiredTheme.effect, installedEffect, themeSnapshot.runtime?.packageGenerations);
+  const lyricsRunKey = pluginInstanceKey(desiredTheme.lyrics, installedLyrics, themeSnapshot.runtime?.packageGenerations);
   const pluginLyricsAllowed = !visualSelection.staticLyrics && visualSelection.visual.lyricMode !== "integrated";
   const effectiveThemeKey = JSON.stringify({skin:installedSkin ? desiredTheme.skin : null,effect:installedEffect && installedEffectReady===effectRunKey ? desiredTheme.effect : null,lyrics:installedLyrics && pluginLyricsAllowed && installedLyricsReady===lyricsRunKey ? desiredTheme.lyrics : null,safeMode:themeSnapshot.state.safeMode});
   useEffect(() => { if (!isTauriRuntime() || themeSnapshot.readOnly) return; void themeManager.mutate("effective",{value:JSON.parse(effectiveThemeKey)}).catch(() => undefined); }, [effectiveThemeKey]);

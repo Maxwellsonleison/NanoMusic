@@ -302,9 +302,9 @@ function DeclarativeThemeView({
   readyCallback.current = onReady;
   const pkg = session.package,
     visual = visualId ? pkg.visuals.get(visualId) : undefined;
-  const entry = pkg.manifest.contributions.visuals?.find(
+  const entry = pkg.formatVersion === 1 ? pkg.manifest.contributions.visuals?.find(
     (item) => item.id === visualId,
-  );
+  ) : undefined;
   const hostActive = useSyncExternalStore(
     subscribeVisualPolicy,
     () => getVisualPolicy()?.active ?? true,

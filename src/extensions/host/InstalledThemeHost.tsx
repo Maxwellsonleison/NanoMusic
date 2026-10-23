@@ -5,8 +5,9 @@ import type { ThemeHostSnapshot } from "../contracts/theme";
 import { themeManager as manager } from "../manager/themeManager";
 import type { ThemeSession } from "../runtime/themeSession";
 import type { VisualAdapterFrame } from "../contracts/visuals";
-import type { ThemeRef } from "../manager/selection";
+import { pluginInstanceKey, type ThemeRef } from "../manager/selection";
 import { startVisualAnimation } from "./visualScheduling";
+import { PluginSnapshotPublisher } from "../runtime/hostSnapshot";
 // The only conversion from private player state to the public, bounded DTOs.
 export function InstalledThemeHost({
   reference,
@@ -30,17 +31,7 @@ export function InstalledThemeHost({
   }>();
   const [rotation, setRotation] = useState(0);
   const [snapshot, setSnapshot] = useState<ThemeHostSnapshot>();
-  const key = available
-    ? JSON.stringify([
-        manager.snapshot.state.generation,
-        available.version.digest,
-        available.version.settings,
-        available.version.grants,
-
-        reference.kind,
-        reference.id,
-      ])
-    : "";
+  const key = pluginInstanceKey(reference, available, manager.snapshot.runtime?.packageGenerations);
   useEffect(() => {
     let cancelled = false;
     let current: typeof opened;
@@ -78,62 +69,25 @@ export function InstalledThemeHost({
   useEffect(() => {
     if (!opened) return;
     if (reference.kind !== "lyrics") return;
-    let sequence = 0;
+    const publisher = new PluginSnapshotPublisher();
     let last = -Infinity;
-    const tokens = new Map<string, string>();
+    let publishedLyrics: ThemeHostSnapshot["lyrics"] | undefined;
     return startVisualAnimation((now) => {
       if (now - last < 1000 / 30) return;
       last = now;
-      const f = frameRef.current;
-      const trackKey = JSON.stringify(f.track);
-      if (!tokens.has(trackKey)) {
-        tokens.clear();
-        tokens.set(trackKey, crypto.randomUUID());
-      }
-      const trackToken = tokens.get(trackKey)!;
-      const a = f.analysisRef.current;
       try {
-        opened.session.publish({
-          media: {
-            revision: Math.floor(f.position * 4),
-            trackToken,
-            title: f.track.title,
-            artist: f.track.artist,
-            album: "",
-            playing: f.playing,
-            positionSeconds: f.position,
-            durationSeconds: f.duration || null,
-            sampledAtMonotonicMs: now,
-            artwork: null,
-          },
-          lyrics: {
-            trackToken,
-            revision: 0,
-            lines: f.lyrics.map((l) => ({
-              startSeconds: l.time,
-              text: l.text,
-            })),
-            activeIndex: f.lyricIndex,
-          },
-          audio: {
-            sequence: ++sequence,
-            sampledAtMonotonicMs: now,
-            active: a.sourceActive,
-            bands: Array.from(
-              { length: 64 },
-              (_, i) =>
-                (a.frequency[Math.floor((i * a.frequency.length) / 64)] ?? 0) /
-                255,
-            ),
-            energy: a.energy,
-            bass: a.bass,
-            mid: a.mid,
-            treble: a.treble,
-            beat: a.beat,
-          },
-        });
-        setSnapshot(opened.session.readFrame());
-        readyRef.current?.(true);
+        opened.session.publish(publisher.read(frameRef.current, now, {
+          media: opened.session.has("media.current"),
+          lyrics: opened.session.has("lyrics.current"),
+          audio: opened.session.has("audio.analysis"),
+        }));
+        const value = opened.session.readFrame();
+        // Host active-index lyrics do not render media/audio on every tick.
+        if (publishedLyrics !== value.lyrics) {
+          publishedLyrics = value.lyrics;
+          setSnapshot(value);
+          readyRef.current?.(true);
+        }
       } catch {
         /* expiry is renewed by the host, never changes playback */
       }
@@ -161,7 +115,7 @@ export function InstalledThemeHost({
       ? available.package.coexistence.lyrics.get(reference.id)
       : undefined;
   return (
-    <PluginBoundary key={key} onFailure={failure}>
+    <PluginBoundary key={opened.instance} onFailure={failure}>
       {effect && (
         <AdditiveEffect
           definition={effect}

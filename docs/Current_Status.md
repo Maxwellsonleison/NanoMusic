@@ -1,0 +1,38 @@
+# 当前集成与验收索引
+
+本页记录可定位的源码和证据范围；历史实验保留原结论。更新验收状态时必须同时记录产品提交、平台和证据，不能用工具通过替代产品通过。
+
+## 分支基线（2026-10-23）
+
+| 分支 | 基线 | 范围 |
+| --- | --- | --- |
+| `main` | `998d5c6` | 已有播放器与 Scene；不含新插件系统 |
+| `codex/p4-candidate-20261017` | `8624311` | main 之后 51 个提交，插件实现及冻结验收快照；仅本地分支 |
+| `codex/scene-regressions-20261023` | `92db5e9` | 上述候选之后 8 个提交，场景、设置、预览和 Windows CI 修复 |
+| `codex/architecture-consolidation-20261023` | 基于 `92db5e9` | 架构收敛；独立工作区，已同步完成的 Saber / Make It Rain / 预览入口修复 |
+
+`codex/macos-scene-regression`、`codex/cevil`、`feat/fetch-bilibili-progress` 的已检查分支头均为 main 的祖先。此记录不授权删除分支，也不将候选视为已合入 main。
+
+## 已有证据的边界
+
+| 项目 | 可确认范围 | 独立保留项 |
+| --- | --- | --- |
+| Windows 构建与事务 | [构建运行 39911509201](https://github.com/Maxwellsonleison/NanoMusic/actions/runs/39911509201)，产品 `a99755e` | 该次原生 UI 步骤失败，不能把整个运行记为通过 |
+| Windows 原生 UI | [运行 39916439663](https://github.com/Maxwellsonleison/NanoMusic/actions/runs/39916439663)，`7f4c520`，复用源码一致的 `a99755e` 构建 | 25 项冒烟不替代全量 Scene 忠实度、长期内存及 P4 共存矩阵 |
+| 插件 P4 | [冻结候选结论](Plugin_P4_Candidate_Validation_2026-10-17.md)、[后续诊断](Plugin_Implementation_Plan.md) | P4 未关闭；正式性能、缓存上界、部分原生交互及平台矩阵继续独立验收 |
+| Scene | [架构契约](../architecture/ADR-0001-scene-rendering-native-truth-and-resource-graph.md)、[Mac 兼容记录](WallpaperEngine_Scene_Mac_Compatibility_2026-10-11.md) | NanoMusic 捕获是回归诊断，不能充当 Wallpaper Engine 原生真值 |
+
+## 发布与开发职责
+
+- 原背景、播放会话和插件槽位分别拥有生命周期。插件变更不得重建背景或改变媒体源、队列、音量与进度。
+- 普通发布包不安装 Scene 验收全局入口；开发或显式诊断构建才安装。
+- 跨平台纯逻辑、原生事务、真实 WebView 行为和视觉忠实度分别报告，未执行项保留为待验证。
+- 历史原始文件不原地编辑、不删除。新增大型证据优先归档于 CI artifacts 或独立存储，仓库记录来源、哈希、源码与复算方法；唯一原件迁移须另行处理。
+
+## 架构推进顺序
+
+1. 维护本索引，先确认集成候选和本轮证据范围。
+2. 统一 Scene 启动/失败决策与资源契约；逐步用帧状态替换 Graph 对运行时对象的读取。
+3. 将播放决策从 App 提取为可测业务逻辑；插件按各自选择和包版本重建。
+4. 诊断入口退出普通发布路径，固定依赖版本，补 macOS 原生构建检查。
+5. 在上述边界稳定后扩展插件表达能力。P5、在线商店和自动更新尚未开放。

@@ -53,6 +53,8 @@ export type VisualAdapterFrame = Readonly<{
   lyricIndex: number;
   text: string;
   track: { title: string; artist: string };
+  /** Private identity; the publisher replaces it with a random public token. */
+  trackIdentity?: string;
   playing: boolean;
   position: number;
   duration: number;

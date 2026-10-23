@@ -121,3 +121,18 @@ export function isThemeSelection(value: unknown): value is ThemeSelectionV1 {
     (v.preset === null || typeof v.preset === "string")
   );
 }
+
+/** Only the selected contribution and its package invalidate a running slot. */
+export function pluginInstanceKey(
+  reference: ThemeRef | null,
+  available: { version: { digest: string; settings: Readonly<Record<string, unknown>>; grants: readonly string[] } } | undefined | false,
+  packageGenerations: Readonly<Record<string, number>> = {},
+): string | null {
+  if (!reference || !available) return null;
+  const { version } = available;
+  return JSON.stringify([
+    reference.packageId, reference.kind, reference.id, version.digest,
+    Object.entries(version.settings).sort(([a], [b]) => a.localeCompare(b)),
+    [...version.grants].sort(), packageGenerations[reference.packageId] ?? 0,
+  ]);
+}

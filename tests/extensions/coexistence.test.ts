@@ -43,7 +43,12 @@ function changed(file: string, change: (value: any) => void) {
 test("format2 carries explicit separate roles and preserves the original resource inventory", () => {
   const input = inventory(),
     pkg = validateThemePackage(input);
-  assert.equal(pkg.coexistence?.manifest.schemaVersion, 2);
+  assert.equal(pkg.formatVersion, 2);
+  assert.equal(pkg.manifest.schemaVersion, 2);
+  assert.equal(pkg.coexistence?.manifest, pkg.manifest);
+  assert.equal(pkg.visuals.size, 0);
+  assert.equal(pkg.skins.size, 0);
+  assert.equal(pkg.lyrics.size, 0);
   assert.equal(
     pkg.coexistence?.effects.get("glow")?.layers[1].type,
     "particles",

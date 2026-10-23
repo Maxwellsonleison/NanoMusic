@@ -270,6 +270,7 @@ export async function run(probe: AcceptanceProbe) {
       );
       await manager.install(stage.ticket);
       const pkg = stage.package;
+      if (pkg.formatVersion !== 1) throw new Error("Historical fixture must retain format 1");
       await manager.configure(
         pkg.manifest.id,
         pkg.digest,

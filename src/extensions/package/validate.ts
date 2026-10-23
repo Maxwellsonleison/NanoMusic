@@ -7,6 +7,8 @@ import {
   type SettingValue,
   type ThemeSettings,
   type ValidatedThemePackage,
+  type ValidatedLegacyThemePackage,
+  type ValidatedCoexistencePackage,
 } from "../contracts/theme.ts";
 import type {
   ThemeManifestV1,
@@ -351,7 +353,7 @@ function validateInventory(input: InspectedThemePackage) {
 function validateThemePackageV1(
   input: InspectedThemePackage,
   platform?: "macos" | "windows",
-): ValidatedThemePackage {
+): ValidatedLegacyThemePackage {
   const files = validateInventory(input);
   const document = <T>(path: string, kind: keyof typeof validators): T => {
     safeThemePath(path);
@@ -607,7 +609,8 @@ function validateThemePackageV1(
       "estimated render resource budget exceeded",
       "RESOURCE_LIMIT",
     );
-  const pkg: ValidatedThemePackage = Object.freeze({
+  const pkg: ValidatedLegacyThemePackage = Object.freeze({
+    formatVersion: 1,
     digest: input.digest,
     manifest: freezeTree(manifest),
     files: readonlyMap(files),
@@ -757,8 +760,14 @@ function validateCoexistencePackage(
     ),
   };
   const base = validateThemePackageV1(normalized, platform);
-  const pkg = Object.freeze({
+  const pkg: ValidatedCoexistencePackage = Object.freeze({
     ...base,
+    formatVersion: 2,
+    manifest: freezeTree(manifest),
+    // The temporary legacy validation IR never crosses this boundary.
+    skins: readonlyMap(new Map<string, ThemeSkinV1>()),
+    visuals: readonlyMap(new Map<string, ThemeVisualV1>()),
+    lyrics: readonlyMap(new Map<string, ThemeLyricsV1>()),
     files: readonlyMap(
       new Map(input.files.map((f) => [f.path, Object.freeze({ ...f })])),
     ),

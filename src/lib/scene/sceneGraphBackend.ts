@@ -1,3 +1,4 @@
+import { createSceneFrameSnapshot } from "./sceneScriptCompatibility.ts";
 import { particlePerspectiveViewProjection, type ParticlePerspectiveSettings } from "./sceneParticleProjection.ts";
 import * as THREE from "three";
 import { isMediaThumbnailAnimation } from "./sceneMediaTextures.ts";
@@ -953,7 +954,24 @@ export function wpeLayerProjectionTrace(
  * cover-fit crop applied only at the final present blit (matching the legacy
  * camera fit in resize()).
  */
+/** Captured once for a graph execution: passes never observe mixed host frames. */
+export function captureGraphFrameInputs(host: Pick<ResourceGraphBackendHost,
+  "sceneTimeSeconds" | "sceneFrameDeltaSeconds" | "sceneAudioFrame" | "userPropertyValues" | "designSize" | "pointerPositionsNormalized">) {
+  const pointer = host.pointerPositionsNormalized?.();
+  return Object.freeze({
+    state: createSceneFrameSnapshot({
+      runtimeSeconds: host.sceneTimeSeconds(), deltaSeconds: host.sceneFrameDeltaSeconds?.() ?? 1 / 60,
+      canvasSize: host.designSize(), audio: host.sceneAudioFrame?.(), userProperties: host.userPropertyValues(),
+    }),
+    pointer: Object.freeze({
+      current: Object.freeze([...(pointer?.current ?? [0.5, 0.5])]) as readonly [number, number],
+      previous: Object.freeze([...(pointer?.previous ?? [0.5, 0.5])]) as readonly [number, number],
+    }),
+  });
+}
+
 export class ResourceGraphBackend {
+  private frameInputs: ReturnType<typeof captureGraphFrameInputs> | undefined;
   readonly id = "resource-graph" as const;
   private readonly quad = (() => {
     const geometry = new THREE.PlaneGeometry(2, 2);
@@ -2061,14 +2079,14 @@ export class ResourceGraphBackend {
         // timeline-backed RuntimeProperty at a hard-coded zero silently
         // freezes only the resource-graph backend, even though the legacy
         // runtime advances the same property correctly.
-        return evaluateProperty(value as RuntimeProperty<T>, this.host.sceneTimeSeconds(), this.host.userPropertyValues());
+        return evaluateProperty(value as RuntimeProperty<T>, (this.frameInputs?.state.runtimeSeconds ?? this.host.sceneTimeSeconds()), (this.frameInputs?.state.userProperties ?? this.host.userPropertyValues()));
       }
       // Raw Wallpaper Engine binding objects ({"user": prop, "value": x}) ride
       // the effect pass constants; resolve them against the same snapshot.
       if ("user" in (value as Record<string, unknown>) || "value" in (value as Record<string, unknown>)) {
         const binding = value as { user?: string; value?: T };
-        if (binding.user && Object.prototype.hasOwnProperty.call(this.host.userPropertyValues(), binding.user)) {
-          const overridden = this.host.userPropertyValues()[binding.user];
+        if (binding.user && Object.prototype.hasOwnProperty.call((this.frameInputs?.state.userProperties ?? this.host.userPropertyValues()), binding.user)) {
+          const overridden = (this.frameInputs?.state.userProperties ?? this.host.userPropertyValues())[binding.user];
           if (overridden !== undefined) return overridden as T;
         }
         return binding.value ?? fallback;
@@ -2086,7 +2104,7 @@ export class ResourceGraphBackend {
     const property = value as RuntimeProperty<unknown> | undefined;
     if (this.host.designSpaceLayerProjection && property?.kind === "script" && property.timeline && isMediaThumbnailAnimation(property.scriptRef)) {
       const elapsed = this.host.mediaThumbnailElapsedSeconds?.();
-      const result = elapsed === undefined ? property.defaultValue : evaluateProperty({ kind: "timeline", ...property.timeline }, elapsed, this.host.userPropertyValues());
+      const result = elapsed === undefined ? property.defaultValue : evaluateProperty({ kind: "timeline", ...property.timeline }, elapsed, (this.frameInputs?.state.userProperties ?? this.host.userPropertyValues()));
       return { value: normalizeWpeScalarValue(result, uniform), preNormalizationValue: result, source: "media-thumbnail-timeline" };
     }
     const key = `${pass.id}:${name}`;
@@ -2099,8 +2117,8 @@ export class ResourceGraphBackend {
       value,
       fallback,
       this.sceneAudioFrame(),
-      this.host.userPropertyValues(),
-      this.host.sceneTimeSeconds(),
+      (this.frameInputs?.state.userProperties ?? this.host.userPropertyValues()),
+      (this.frameInputs?.state.runtimeSeconds ?? this.host.sceneTimeSeconds()),
       state,
     );
     const preNormalizationValue = audioValue === undefined ? this.evaluateConstant<unknown>(value, fallback) : audioValue;
@@ -2115,7 +2133,7 @@ export class ResourceGraphBackend {
   }
 
   private sceneAudioFrame(): SceneAudioFrame {
-    return this.host.sceneAudioFrame?.() ?? silentSceneAudioFrame();
+    return (this.frameInputs?.state.audio as SceneAudioFrame | undefined) ?? this.host.sceneAudioFrame?.() ?? silentSceneAudioFrame();
   }
 
   /**
@@ -3105,7 +3123,7 @@ export class ResourceGraphBackend {
   ): WpeExecutionResult {
     const program = this.wpeProgramByPass.get(pass.id);
     const bindings: WpeExecutionResult["bindings"] = { samplers: {}, uniforms: {}, materialScripts: {}, combos: { ...(program?.defines ?? {}) } };
-    const pointerPositions = this.host.pointerPositionsNormalized?.() ?? {
+    const pointerPositions = this.frameInputs?.pointer ?? this.host.pointerPositionsNormalized?.() ?? {
       current: [0.5, 0.5] as const,
       previous: [0.5, 0.5] as const,
     };
@@ -3271,14 +3289,14 @@ export class ResourceGraphBackend {
         continue;
       }
       if (uniform.name === "g_Frametime") {
-        destination.value = this.host.sceneFrameDeltaSeconds?.() ?? 1 / 60;
+        destination.value = this.frameInputs?.state.deltaSeconds ?? this.host.sceneFrameDeltaSeconds?.() ?? 1 / 60;
         bindings.uniforms[uniform.name] = destination.value;
         continue;
       }
       if (uniform.name === "g_Time") {
         // The scene clock, not a constant: time-driven effects (waterflow,
         // waves, pulse) must advance with renderAtTime / the rAF loop.
-        const time = this.host.sceneTimeSeconds();
+        const time = (this.frameInputs?.state.runtimeSeconds ?? this.host.sceneTimeSeconds());
         destination.value = time;
         bindings.uniforms[uniform.name] = time;
         continue;
@@ -4231,7 +4249,7 @@ export class ResourceGraphBackend {
           // the legacy gl_FragCoord/uViewport contract without feedback.
           sourceMaterial.uniforms.uSceneColor.value = this.feedbackSafeSource(sceneTexture, target, pass.id);
           (sourceMaterial.uniforms.uViewport.value as THREE.Vector2).set(target.width, target.height);
-          if (sourceMaterial.uniforms.uTime) sourceMaterial.uniforms.uTime.value = this.host.sceneTimeSeconds();
+          if (sourceMaterial.uniforms.uTime) sourceMaterial.uniforms.uTime.value = (this.frameInputs?.state.runtimeSeconds ?? this.host.sceneTimeSeconds());
           let mesh = this.layerMeshes.get(pass.nodeId!);
           if (!mesh || mesh.geometry !== sourceMesh.geometry) {
             mesh = new THREE.Mesh(sourceMesh.geometry, sourceMaterial);
@@ -4389,7 +4407,16 @@ export class ResourceGraphBackend {
   /** Executes the graph into the shared final composite target. */
   renderFrame(finalCompositeTarget: THREE.WebGLRenderTarget) {
     if (!this.executor) return;
-    const time = this.host.sceneTimeSeconds();
+    this.frameInputs = captureGraphFrameInputs(this.host);
+    try {
+      this.renderCommittedFrame(finalCompositeTarget, this.executor);
+    } finally {
+      this.frameInputs = undefined;
+    }
+  }
+
+  private renderCommittedFrame(finalCompositeTarget: THREE.WebGLRenderTarget, executor: SceneRenderExecutor) {
+    const time = (this.frameInputs?.state.runtimeSeconds ?? this.host.sceneTimeSeconds());
     if (this.lastHistorySceneTime !== undefined && time < this.lastHistorySceneTime) this.resetHistory();
     if (this.lastHistorySceneTime !== undefined && time !== this.lastHistorySceneTime) {
       for (const [key, { resource, target }] of this.pendingHistoryWrites) {
@@ -4455,8 +4482,8 @@ export class ResourceGraphBackend {
       this.pinnedSceneTarget = undefined;
     }
     this.host.updateTransforms();
-    this.lastEvents = this.executor.executeResources(this.adapter, {
-      userPropertyValues: this.host.userPropertyValues(),
+    this.lastEvents = executor.executeResources(this.adapter, {
+      userPropertyValues: (this.frameInputs?.state.userProperties ?? this.host.userPropertyValues()),
       profilePasses: this.profilePasses,
     });
     if (this.profilePasses) for (const event of this.lastEvents) {

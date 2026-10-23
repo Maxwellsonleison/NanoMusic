@@ -1,3 +1,4 @@
+import { resolveScenePresentation } from "../lib/scene/scenePresentation";
 import { useSceneProjectPreferences } from "./SceneProjectSettings";
 import { captureSceneDiagnosticHooks } from "../lib/scene/sceneDiagnosticHooks";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -420,19 +421,15 @@ export default function StaticSceneCanvas({ scene, analysisRef, playing, continu
       const scriptSummary = SCENE_DIAGNOSTICS_ENABLED && result.scriptCoverage.inventoryBindings > 0
         ? ` · 脚本 ${result.scriptCoverage.mappedBindings}/${result.scriptCoverage.inventoryBindings}`
         : "";
-      if (result.renderedNodes === 0) {
-        onFailure("没有可渲染的静态图片图层");
+      const presentation = resolveScenePresentation(result);
+      if (presentation.kind === "preview") {
+        runtime.setPlaying(false);
+        onFailure(presentation.reason);
         return;
       }
-      if (!result.hasPrimaryLayer) {
-        if (result.overlayOnly) {
-          if (SCENE_DIAGNOSTICS_ENABLED) setSummary(`预览回退 · ${result.renderedParticleNodes} 粒子效果${scriptSummary} · ${result.diagnostics.length} 项诊断`);
-          onReady(result.renderedParticleNodes);
-          return;
-        }
-        runtime.setPlaying(false);
-        const primaryFailure = result.diagnostics.find((diagnostic) => diagnostic.code.startsWith("Primary"));
-        onFailure(primaryFailure?.message ?? "关键背景层不可渲染，已保持完整预览回退");
+      if (presentation.kind === "overlay") {
+        if (SCENE_DIAGNOSTICS_ENABLED) setSummary(`预览回退 · ${presentation.nodes} 粒子效果${scriptSummary} · ${result.diagnostics.length} 项诊断`);
+        onReady(presentation.nodes);
         return;
       }
       requestAnimationFrame(() => {

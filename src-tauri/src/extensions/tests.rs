@@ -772,3 +772,58 @@ fn coexistence_runtime_fault_releases_only_failed_instance_until_quarantine() {
  r.finish(r.state.revision,a["instance"].as_str().unwrap(),false,"RUNTIME_FAILED").unwrap();
  assert_eq!(r.snapshot()["runtime"]["instances"],1);assert_eq!(r.state.generation,generation);assert_eq!(r.state.packages[0].failures,1);assert!(!r.state.packages[0].quarantined);
 }
+
+#[test]
+fn coexistence_slot_selection_retains_live_authority_and_recovery() {
+    let t = Temp::new();
+    let mut r = local_repo(&t);
+    let d = install_local(&mut r, &example("coexistence-minimal"));
+    approve(&mut r, &d);
+    let id = r.state.packages[0].id.clone();
+    let a = r.begin_coexistent(r.state.revision, &id, &d, false).unwrap();
+    let b = r.begin_coexistent(r.state.revision, &id, &d, false).unwrap();
+    let epoch = r.snapshot()["runtime"]["packageGenerations"][&id].clone();
+    let desired = json!({"schemaVersion":2,"skin":null,"effect":null,"lyrics":null,"enabled":{"skin":true,"effect":true,"lyrics":true},"preset":null});
+    r.select(r.state.revision, desired).unwrap();
+    assert_eq!(r.snapshot()["runtime"]["instances"], 2);
+    assert_eq!(r.snapshot()["runtime"]["packageGenerations"][&id], epoch);
+    assert!(r.state.recovery.is_some());
+    r.healthy(r.state.revision, a["instance"].as_str().unwrap()).unwrap();
+    r.close(a["instance"].as_str().unwrap()).unwrap();
+    r.healthy(r.state.revision, b["instance"].as_str().unwrap()).unwrap();
+    r.toggle(r.state.revision, &id, false).unwrap();
+    assert_eq!(r.healthy(r.state.revision, b["instance"].as_str().unwrap()).unwrap_err().code, "CANCELLED");
+    assert_ne!(r.snapshot()["runtime"]["packageGenerations"][&id], epoch);
+    assert!(serde_json::to_value(&r.state).unwrap()["packages"][0].get("generation").is_none());
+}
+
+#[test]
+fn revoking_one_package_keeps_another_package_instance_and_epoch() {
+    let t = Temp::new();
+    let mut r = local_repo(&t);
+    let first = install_local(&mut r, &example("coexistence-minimal"));
+    approve(&mut r, &first);
+    let first_id = r.state.packages[0].id.clone();
+    let copied = t.0.join("other-package");
+    fs::create_dir_all(&copied).unwrap();
+    for (name, bytes) in inspect_package(&example("coexistence-minimal")).unwrap().content {
+        let path = copied.join(&name);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        if name == "manifest.json" {
+            let mut value: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+            value["id"] = json!("dev.other.plugin");
+            fs::write(path, serde_json::to_vec(&value).unwrap()).unwrap();
+        } else { fs::write(path, bytes.as_slice()).unwrap(); }
+    }
+    let second = install_local(&mut r, &copied);
+    approve(&mut r, &second);
+    let a = r.begin_coexistent(r.state.revision, &first_id, &first, false).unwrap();
+    let b = r.begin_coexistent(r.state.revision, "dev.other.plugin", &second, false).unwrap();
+    let epoch = r.snapshot()["runtime"]["packageGenerations"]["dev.other.plugin"].clone();
+    r.toggle(r.state.revision, &first_id, false).unwrap();
+    assert_eq!(r.healthy(r.state.revision, a["instance"].as_str().unwrap()).unwrap_err().code, "CANCELLED");
+    r.healthy(r.state.revision, b["instance"].as_str().unwrap()).unwrap();
+    assert_eq!(r.snapshot()["runtime"]["packageGenerations"]["dev.other.plugin"], epoch);
+    r.safe(r.state.revision, true).unwrap();
+    assert_eq!(r.healthy(r.state.revision, b["instance"].as_str().unwrap()).unwrap_err().code, "CANCELLED");
+}

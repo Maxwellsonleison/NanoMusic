@@ -245,3 +245,20 @@ test("SceneColor prefill transfers only full identity storage on Mac", () => {
   assert.equal(copies, 1); assert.equal(draws, 2, "Windows prefill stays unchanged");
   material.dispose(); source.dispose(); target.dispose();
 });
+
+test("all passes consume an owned graph input snapshot until the next frame", async () => {
+  const { captureGraphFrameInputs } = await import("../src/lib/scene/sceneGraphBackend.ts");
+  let time = 4;
+  const properties = { strength: 0.5, point: [1, 2] };
+  const current: [number, number] = [0.2, 0.3];
+  const host = { sceneTimeSeconds: () => time, sceneFrameDeltaSeconds: () => 0.02, userPropertyValues: () => properties, designSize: () => [1920, 1080] as [number, number], pointerPositionsNormalized: () => ({ current, previous: [0.1, 0.2] as const }) };
+  const first = captureGraphFrameInputs(host);
+  time = 5; properties.strength = 1; properties.point[0] = 9; current[0] = 0.9;
+  assert.equal(first.state.runtimeSeconds, 4);
+  assert.equal(first.state.userProperties.strength, 0.5);
+  assert.deepEqual(first.state.userProperties.point, [1, 2]);
+  assert.deepEqual(first.pointer.current, [0.2, 0.3]);
+  const next = captureGraphFrameInputs(host);
+  assert.equal(next.state.runtimeSeconds, 5);
+  assert.equal(next.state.userProperties.strength, 1);
+});

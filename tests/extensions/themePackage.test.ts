@@ -445,3 +445,23 @@ test("abort-aware native backends expose CANCELLED, not the DOM numeric error co
   assert.equal(s.statistics.assetBytes, 0);
   assert.equal(s.statistics.objectUrls, 0);
 });
+
+test("immutable lyrics reuse the validated DTO while mutable inputs remain isolated", async () => {
+  const pkg = validateThemePackage(fixture());
+  const session = new ThemeSession(pkg, [...pkg.manifest.capabilities.required, ...pkg.manifest.capabilities.optional], backend());
+  const lyrics = Object.freeze({ ...input.lyrics!, lines: Object.freeze(input.lyrics!.lines.map(line => Object.freeze({ ...line }))) });
+  session.publish({ ...input, lyrics });
+  const first = session.readFrame().lyrics;
+  for (let i = 0; i < 300; i++) session.publish({ ...input, lyrics });
+  assert.equal(session.readFrame().lyrics, first);
+  const mutable = { ...input.lyrics!, lines: [{ startSeconds: 0, text: "safe" }] };
+  session.publish({ ...input, lyrics: mutable });
+  mutable.lines[0].text = "changed";
+  assert.equal(session.readFrame().lyrics?.lines[0].text, "safe");
+  session.publish({ ...input, lyrics: mutable });
+  assert.equal(session.readFrame().lyrics?.lines[0].text, "changed");
+  session.resume();
+  session.publish({ ...input, lyrics });
+  assert.equal(session.readFrame().lyrics?.lines[0].text, "hello");
+  await session.dispose();
+});

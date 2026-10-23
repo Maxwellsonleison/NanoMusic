@@ -1,0 +1,85 @@
+{
+  "baseCommit": "92db5e9",
+  "platform": "macOS WKWebView",
+  "classification": "NanoMusic regression evidence; not Wallpaper Engine Native truth",
+  "scenes": [
+    {
+      "sceneId": "1173201544",
+      "presentation": {
+        "kind": "scene",
+        "nodes": 7
+      },
+      "sampleTimes": [
+        0,
+        1,
+        5
+      ],
+      "visualPass": true,
+      "resourceFailures": 0,
+      "aliasPass": true,
+      "aliasChangedPixels": 0,
+      "compatibilityReasons": [
+        "unresolved-diagnostics:5"
+      ],
+      "reportSha256": "1f3f0ffe96baf78cec915a80ac5a7071a30213c2058f467123fa2475254e117e"
+    },
+    {
+      "sceneId": "2835012244",
+      "presentation": {
+        "kind": "scene",
+        "nodes": 9
+      },
+      "sampleTimes": [
+        0,
+        1,
+        5
+      ],
+      "visualPass": true,
+      "resourceFailures": 0,
+      "aliasPass": true,
+      "aliasChangedPixels": 0,
+      "compatibilityReasons": [],
+      "reportSha256": "8f87fd4e0ff31db3de04bf58b4901911a4c33af9ea2608776781cf47fe96ee1c"
+    },
+    {
+      "sceneId": "3113287126",
+      "presentation": {
+        "kind": "scene",
+        "nodes": 30
+      },
+      "sampleTimes": [
+        0,
+        1,
+        5
+      ],
+      "visualPass": true,
+      "resourceFailures": 0,
+      "aliasPass": true,
+      "aliasChangedPixels": 0,
+      "compatibilityReasons": [
+        "unresolved-diagnostics:17"
+      ],
+      "reportSha256": "6880e0c9d22209cf7c761dee12ef459f1af7c7e46b04666faa1f451af3b6c21f"
+    },
+    {
+      "sceneId": "3476707151",
+      "presentation": {
+        "kind": "scene",
+        "nodes": 27
+      },
+      "sampleTimes": [
+        0,
+        1,
+        5
+      ],
+      "visualPass": true,
+      "resourceFailures": 0,
+      "aliasPass": true,
+      "aliasChangedPixels": 0,
+      "compatibilityReasons": [
+        "unresolved-diagnostics:24"
+      ],
+      "reportSha256": "98f709d6e8097f89e636ef9be28a6f9fd3af76312d3de198792407e228fec859"
+    }
+  ]
+}

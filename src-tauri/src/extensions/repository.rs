@@ -85,6 +85,8 @@ pub struct Repository {
     stages: HashMap<String, Stage>,
     instances: HashMap<String, Instance>,
     read_only: bool,
+    // Runtime-only epochs: do not change the persistent repository schema.
+    package_generations: HashMap<String, u64>,
 }
 #[inline]
 fn checkpoint(phase: &str) {
@@ -172,6 +174,7 @@ impl Repository {
             stages: HashMap::new(),
             instances: HashMap::new(),
             read_only,
+            package_generations: HashMap::new(),
         };
         if !read_only {
             this.persist()?;
@@ -325,7 +328,7 @@ impl Repository {
                 }
             }
         }
-        json!({"state":self.state,"reports":reports,"readOnly":self.read_only,"runtime":{"instances":self.instances.len(),"staging":self.stages.len()}})
+        json!({"state":self.state,"reports":reports,"readOnly":self.read_only,"runtime":{"instances":self.instances.len(),"staging":self.stages.len(),"packageGenerations":self.package_generations}})
     }
     pub fn inspect(&mut self, path: &Path) -> Result<Value> {
         self.stages.retain(|_, s| s.expires > Instant::now());
@@ -552,6 +555,7 @@ impl Repository {
     }
     fn stop(&mut self, id: &str) {
         self.instances.retain(|_, i| i.id != id);
+        *self.package_generations.entry(id.to_owned()).or_default() += 1;
     }
     pub fn preset(
         &mut self,
@@ -585,8 +589,14 @@ impl Repository {
             .settings = settings;
         next.desired = desired;
         next.effective = Value::Null;
-        next.recovery = None;
-        self.instances.clear();
+        // A preset changes this package's settings as well as selection.
+        // Other packages keep their live authorities.
+        if next.desired["schemaVersion"] == 2 {
+            self.stop(id);
+        } else {
+            self.instances.clear();
+        }
+        next.recovery = self.activity();
         next.generation += 1;
         self.save(next)?;
         Ok(self.snapshot())
@@ -678,8 +688,13 @@ impl Repository {
         let mut next = self.state.clone();
         next.desired = desired;
         next.effective = Value::Null;
-        next.recovery = None;
-        self.instances.clear();
+        // Selection is not revocation. The trusted host closes replaced
+        // slots; grants/configuration, package disable and safe mode still
+        // revoke native authorities independently of React cleanup.
+        if next.desired["schemaVersion"] != 2 {
+            self.instances.clear();
+        }
+        next.recovery = self.activity();
         next.generation += 1;
         self.save(next)?;
         Ok(self.snapshot())

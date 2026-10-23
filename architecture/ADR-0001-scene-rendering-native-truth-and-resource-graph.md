@@ -44,7 +44,7 @@ The 2026-10-11 macOS audit found that the implemented Graph default had already 
 | `nodeTexture()` | legacy runtime node | base and virtual texture lookup | Scene resource table keyed by IR resource id |
 | legacy material uniforms | mutable Three material | tint, opacity, UV transform, time and generic-image ABI values | evaluated node/effect values in Frame State plus immutable material ABI |
 | `particlePoints()` | legacy particle object | instance geometry, material and refraction uniforms | normalized particle buffer and Graph-owned particle material |
-| `sceneTimeSeconds()` and `userPropertyValues()` | mutable runtime fields | WPE constants and property evaluation inside Graph | evaluated constants/combos in Frame State; no property evaluation in Graph |
+| clock, user properties, audio and pointer | graph-entry owned input snapshot | pass evaluation reads the same immutable input for the entire traversal | evaluated constants/combos in Frame State; no property evaluation in Graph |
 | `updateTransforms()` | legacy Three scene | world-matrix refresh during Graph render | world matrices committed by Frame Evaluator |
 | `sceneLights()` / ambient | legacy Three lights/runtime | lighting input | immutable evaluated light snapshot |
 
@@ -54,7 +54,7 @@ Graph already owns target pooling, explicit pass execution, history target alloc
 
 `applyFrame(delta)` currently captures a small host-input snapshot, then advances SceneScript, evaluates properties, mutates Three transforms and material uniforms, updates dynamic text/Puppet, and advances particles for positive delta. This is state evaluation mixed with legacy object mutation rather than a pure Frame Evaluator.
 
-`render()` does not normally advance elapsed time or particles, but it is not side-effect free: Graph execution mutates target/resource bookkeeping and commits `scene:color` into history after every `renderFrame()`. `setRenderBackend()` forces a render. Active resize also renders. Initial presentation calls `applyFrame()` and renders twice. Pointer handlers and Puppet controls can call `applyFrame()` outside the animation tick. Consequently, repeated rendering/evaluation at one logical time and history contamination remain possible.
+`render()` does not normally advance elapsed time or particles, but it is not side-effect free: Graph execution mutates target/resource bookkeeping, stages history writes, and promotes the preceding history when scene time advances. Graph-entry clock, properties, audio and pointer are captured once and discarded after execution (including exceptions). `setRenderBackend()` forces a render. Active resize also renders. Initial presentation calls `applyFrame()` and renders twice. Pointer handlers and Puppet controls can call `applyFrame()` outside the animation tick. Consequently, repeated rendering/evaluation at one logical time and history contamination remain possible.
 
 Pause resize is safer: it presents an immutable paused composite without applying state. Absolute capture rewinds SceneScript, Puppet, particles, and Graph history when seeking backward, but its meaning is currently “rewind then simulate bounded delta,” not a general stateless sample. This distinction must remain explicit in tests.
 
@@ -72,3 +72,8 @@ Pause resize is safer: it presents an immutable paused composite without applyin
 Do not switch the application default until all corpus entries have current Native evidence; every corpus scene compiles; the final `scene:color` dependency cone has no unsupported/unimplemented pass, atomic effect failure, missing sampler, `GraphAdapterMissing`, or `ParticleGraphAdapterMissing`; Graph no longer reads legacy mesh/material/particle/FBO state; frame commit semantics pass pause/resume/resize/screenshot/backend-switch tests; Native full-frame, region, and temporal thresholds pass; and Node/build plus desktop GPU corpus runs pass.
 
 After the switch, legacy remains available only behind a development diagnostic control for one full regression cycle. Delete it only after a repository dependency audit proves production code no longer consumes legacy-only objects and the same gates stay green. No per-node mixed fallback is permitted during either period.
+
+
+## 2026-10-23 consolidation scope
+
+Interactive playback and acceptance now share the same primary-layer presentation decision. Inventory labels remain advisory and cannot suppress an executable scene. Graph passes capture an owned input snapshot once per execution; a later host update becomes visible at the next graph entry. Queue policy and plugin DTO publication have independent owners. None of these steps certifies Native fidelity or removes the geometry/material/particle dependencies listed above. Full evaluated-node snapshots and Legacy deletion remain separate migrations with the original gates intact.

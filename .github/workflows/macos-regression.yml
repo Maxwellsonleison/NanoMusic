@@ -1,0 +1,75 @@
+name: macOS regression
+
+on:
+  push:
+    branches: [main, 'codex/**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: macos-regression-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  macos:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.3.0'
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+          cache-on-failure: false
+          shared-key: macos-release-regression-v1
+      - name: Install locked frontend dependencies
+        run: bun install --frozen-lockfile
+      - name: Frontend, shared contracts and release boundary
+        run: |
+          npm run build
+          npm run check:release
+          npm test
+          npm run theme:contracts:check
+      - name: Native macOS and repository regressions
+        working-directory: src-tauri
+        run: cargo test --release --locked --no-default-features --lib
+      - name: Native permission and crash recovery transactions
+        env:
+          NANOMUSIC_THEME_TOOL_BINARY: ${{ github.workspace }}/src-tauri/target/release/theme_tool
+        run: |
+          npm run theme:tool:build -- --release --no-default-features
+          npm run test:theme:faults -- --output "$PWD/tests/.macos-regression/theme-faults"
+          npm run test:theme:transactions -- --output "$PWD/tests/.macos-regression/theme-transactions"
+      - name: Build and verify signed host-architecture application
+        run: |
+          npm run build:mac
+          npm run check:release
+          node scripts/verify-macos-bundle.mjs
+          mkdir -p tests/.macos-regression
+          ditto -c -k --keepParent src-tauri/target/release/bundle/macos/NanoMusic.app tests/.macos-regression/NanoMusic-macos.zip
+      - name: Preserve macOS build
+        uses: actions/upload-artifact@v4
+        with:
+          name: NanoMusic-macos-${{ github.sha }}
+          path: tests/.macos-regression/NanoMusic-macos.zip
+          retention-days: 14
+      - name: Preserve native test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: macos-regression-${{ github.sha }}
+          path: |
+            tests/.macos-regression/**/*.json
+            tests/.macos-regression/**/*.log
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 14

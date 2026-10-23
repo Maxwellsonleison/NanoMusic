@@ -38,9 +38,8 @@ export type InspectedThemePackage = Readonly<{
   digest: string;
   files: readonly ThemeFile[];
 }>;
-export type ValidatedThemePackage = Readonly<{
+type ValidatedThemeBase = Readonly<{
   digest: string;
-  manifest: ThemeManifestV1;
   files: ReadonlyMap<string, ThemeFile>;
   skins: ReadonlyMap<string, ThemeSkinV1>;
   visuals: ReadonlyMap<string, ThemeVisualV1>;
@@ -48,14 +47,24 @@ export type ValidatedThemePackage = Readonly<{
   migrations: readonly ThemeMigrationV1[];
   defaults: ThemeSettings;
   estimatedRenderBytes: number;
-  // Format-1 fields above are a private validation IR, never a format-2 render entry.
-  coexistence?: Readonly<{
-    manifest: ThemeManifestV2;
-    skins: ReadonlyMap<string, ThemeControlSkinV2>;
-    effects: ReadonlyMap<string, ThemeEffectV2>;
-    lyrics: ReadonlyMap<string, ThemeLyricsV2>;
-  }>;
 }>;
+export type CoexistenceContributions = Readonly<{
+  manifest: ThemeManifestV2;
+  skins: ReadonlyMap<string, ThemeControlSkinV2>;
+  effects: ReadonlyMap<string, ThemeEffectV2>;
+  lyrics: ReadonlyMap<string, ThemeLyricsV2>;
+}>;
+export type ValidatedLegacyThemePackage = ValidatedThemeBase & Readonly<{
+  formatVersion: 1;
+  manifest: ThemeManifestV1;
+  coexistence?: undefined;
+}>;
+export type ValidatedCoexistencePackage = ValidatedThemeBase & Readonly<{
+  formatVersion: 2;
+  manifest: ThemeManifestV2;
+  coexistence: CoexistenceContributions;
+}>;
+export type ValidatedThemePackage = ValidatedLegacyThemePackage | ValidatedCoexistencePackage;
 export type MediaSnapshotV1 = Readonly<{
   revision: number;
   trackToken: string | null;

@@ -1,3 +1,4 @@
+import { resolveScenePresentation } from "./scenePresentation.ts";
 import type { RenderGraphIR } from "./sceneRenderGraph.ts";
 import { getMacVisualPolicy, setMacVisualPolicy } from "../macVisualPolicy.ts";
 import { invoke } from "@tauri-apps/api/core";
@@ -1371,8 +1372,7 @@ async function captureScene(
     const unresolvedDiagnostics = unresolvedCompatibilityDiagnostics(loadResult.diagnostics);
     const compatibility = classifySceneCompatibility({
       backendAccepted,
-      primaryLayerUnavailable: !loadResult.hasPrimaryLayer && loadResult.diagnostics.some(({ code }) =>
-        code === "PrimaryVisualLayerMissing" || code === "PrimaryTextureArtifactMissing" || code === "PrimaryTextureLoadFailed"),
+      primaryLayerUnavailable: resolveScenePresentation(loadResult).kind === "preview",
       visual: visualGate,
       effectFailureCount: Math.max(status?.effectFailures?.length ?? 0, (startup?.effectFailures as unknown[] | undefined)?.length ?? 0),
       resourceFailureCount: availabilityFailures.length,
@@ -1487,6 +1487,7 @@ async function captureScene(
       requestedUserPropertyOverrides: options?.userPropertyOverrides ?? {},
       lightInputs: runtime.lightInputSnapshot,
       load: {
+        presentation: resolveScenePresentation(loadResult),
         hasPrimaryLayer: loadResult.hasPrimaryLayer,
         renderedNodes: loadResult.renderedNodes,
         renderedImageNodes: loadResult.renderedImageNodes,
