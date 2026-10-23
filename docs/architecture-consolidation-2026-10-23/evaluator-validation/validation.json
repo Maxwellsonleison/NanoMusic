@@ -1,0 +1,63 @@
+{
+  "recordedAtUtc": "2026-10-23T16:03:33.051789+00:00",
+  "localDate": "2026-10-24",
+  "productCommit": "9389710f8101a439a389ed50d7447e3c07089f2a",
+  "qaCommit": "e2a634b7d189823047928257fecd1fb1b87e6e23",
+  "node": {
+    "total": 824,
+    "pass": 807,
+    "skip": 17,
+    "fail": 0
+  },
+  "chromiumGpu": {
+    "checks": 36,
+    "status": "passed"
+  },
+  "wkwebviewGpu": {
+    "checks": 36,
+    "sentinel": 6,
+    "status": "passed"
+  },
+  "packagedMacFunctional": {
+    "cases": 12,
+    "groups": 264,
+    "faults": 12,
+    "resourceRounds": 4,
+    "status": "passed within owned fixture matrix; explicit support probes; concurrent independent corpus workload"
+  },
+  "macApp": {
+    "binarySha256": "05c94347a50ff54ad85ccd2b3617c1ba307ba8d4d354b4c6662f04e265fd729a",
+    "architectures": "arm64",
+    "identifier": "com.nanomusic.player",
+    "signature": "strict ad hoc verification passed",
+    "notarized": false
+  },
+  "corpus": {
+    "scenes": 69,
+    "frames": 276,
+    "exactMatches": 276,
+    "sourceAndPreparedHashesUnchanged": true,
+    "nativeTruth": 0,
+    "excluded": {
+      "sceneId": "2870486914",
+      "title": "Luna PGR Refresh",
+      "reason": "no available package/declared scene entry"
+    },
+    "compatibility": {
+      "bounded-degradation": 64,
+      "pass": 4,
+      "unsupported": 1
+    },
+    "resourceAvailabilityFailureCount": 2,
+    "resourceAvailabilityFailuresMatchReference": true
+  },
+  "gates": {
+    "pureCpuEvaluator": "incomplete; Runtime preparation adapter still mutates compatibility Three state",
+    "geometryAndParticleOwnership": "implemented within current runtime resource formats",
+    "p4Formal": "incomplete; exact reasons in README",
+    "nativeTruth": "incomplete; 0/69 current baselines",
+    "windowsCi": "deferred by user",
+    "merged": false,
+    "released": false
+  }
+}

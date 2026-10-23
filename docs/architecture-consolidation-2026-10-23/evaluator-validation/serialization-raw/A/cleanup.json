@@ -1,0 +1,28 @@
+{
+  "hostPid": 88662,
+  "hostExited": true,
+  "ownedProcessesChecked": [
+    {
+      "pid": 88662,
+      "birthKey": "88662:1792769491:907110"
+    },
+    {
+      "pid": 88687,
+      "birthKey": "88687:1792769492:623650"
+    },
+    {
+      "pid": 88688,
+      "birthKey": "88688:1792769492:631604"
+    },
+    {
+      "pid": 88689,
+      "birthKey": "88689:1792769492:647292"
+    }
+  ],
+  "remainingBoundProcesses": [],
+  "birthObserverExited": true,
+  "awakeStopped": true,
+  "rawAndQaStoreRetained": true,
+  "ordinaryStoreTouched": false,
+  "errors": []
+}

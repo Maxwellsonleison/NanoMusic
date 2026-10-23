@@ -1,0 +1,381 @@
+{
+  "sourceCommit": "e2a634b7d189823047928257fecd1fb1b87e6e23",
+  "productSource": "e2a634b7d189823047928257fecd1fb1b87e6e23",
+  "historicalProductSource": "04721827c8bcba4312af8fe685666bc3307ba1a5",
+  "handleFix": "94096bc",
+  "sources": [
+    {
+      "path": "src/dev/nativeSerializationReplay.ts",
+      "sha256": "fc39f01da276d26f26e2f9c056a9a059e6f7e4308c9331a714151d81338e8abc"
+    },
+    {
+      "path": "src/dev/NativeWarmRecoveryControl.ts",
+      "sha256": "73054055e3fe192cd9d59da32c45099260d66b1fc38ad90a6771cc4ac2b6151f"
+    },
+    {
+      "path": "src/dev/nativeWarmObservedCore.ts",
+      "sha256": "067ff5f3c12c69658c38b0fe92c9a85ef88fb1d6bf29607d34079dfcf0226fe7"
+    },
+    {
+      "path": "src/dev/nativeControlWitness.ts",
+      "sha256": "1330bbeaa74535e6620bcbc3ce5c250d7421a1dc2da39881f81fb9a9207abe62"
+    },
+    {
+      "path": "scripts/extensions/native-serialization-plan.v1.json",
+      "sha256": "bad63f1bb43b329dc024d6e06aee21ca34ea098512e1205362f729a551c528a7"
+    },
+    {
+      "path": "scripts/extensions/warm-recovery-native.html",
+      "sha256": "37e751598dd69da6285fcb0b88d4be296c3bcf7cf3f4de55305171b5afb47f7d"
+    },
+    {
+      "path": "scripts/extensions/theme-warm-recovery-build.mjs",
+      "sha256": "d2e6c82f25dd6608b0c5298937f40fb68c44d309e94ef0842b3f7565d6c3bc5e"
+    },
+    {
+      "path": "scripts/extensions/theme-warm-recovery-run.py",
+      "sha256": "0da8da2bb544f9f72b4d25b6b345d7b59d0a8ece6d5bd3d5a3e0f5bcad40dec8"
+    },
+    {
+      "path": "scripts/extensions/theme-process-births.py",
+      "sha256": "814f5c6bc6024d3609fb1593882af650600b679bb4ce94d65094585c03e20a2b"
+    }
+  ],
+  "dependencies": [
+    {
+      "path": "package.json",
+      "sha256": "247393ac78eb2b4f1a2430c1f30d45923887207162160b0b9360f0d85d27e6f3"
+    },
+    {
+      "path": "bun.lock",
+      "sha256": "fac4881c883784a5909b3a7c20a429f0cc9322e129092b8e983e1665bbc13440"
+    },
+    {
+      "path": "src-tauri/Cargo.lock",
+      "sha256": "86fb111d37da9abafeb5fa18455292e295e85f0366a9ffdc0b177d5e020234c7"
+    },
+    {
+      "path": "src-tauri/Cargo.toml",
+      "sha256": "9e66d43e8d5e1b4b6f81dbc354e52e72556b869f928c6f241b0f9422bc08fedc"
+    },
+    {
+      "path": "src-tauri/tauri.conf.json",
+      "sha256": "c305e9554b37f582e0726e7ac6417933900ec1a384c3408a166e9b67db1a2928"
+    },
+    {
+      "path": "src-tauri/tauri.macos.conf.json",
+      "sha256": "956dd2cdcd66a5cf7fbe99e9a51577406d859ac4db0f2befdb6eb3c7bb76a484"
+    }
+  ],
+  "versions": {
+    "node": "v24.19.0",
+    "rust": "rustc 1.99.0 (b940084d7 2026-09-28)",
+    "cargo": "cargo 1.99.0 (5f94df478 2026-08-27)",
+    "os": "ProductName:\t\tmacOS\nProductVersion:\t\t27.0.1\nBuildVersion:\t\t26A434\n",
+    "react": "19.2.7",
+    "react-dom": "19.2.7",
+    "three": "0.185.1",
+    "vite": "8.1.5",
+    "typescript": "7.0.2",
+    "@tauri-apps/api": "2.11.1",
+    "@tauri-apps/cli": "2.11.4"
+  },
+  "fixtureRoot": "/private/tmp/nanomusic-evaluator-p4-fixtures",
+  "fixtureSha256": "746a871a09b76abd2b715f2a519e614cddaaaa8aa8a37a46678ba8841020c4e5",
+  "policySha256": "d459e8d2777bb6198ca4513682f6b6009c1bf00b490bc45b2574e2e1bf99c832",
+  "planSha256": "bad63f1bb43b329dc024d6e06aee21ca34ea098512e1205362f729a551c528a7",
+  "arms": [
+    {
+      "arm": "A",
+      "serializationMode": "S",
+      "identifier": "com.nanomusic.p4warm.ar1792769352971",
+      "productName": "NanoMusic P4 Warm ar1792769352971",
+      "app": "/Users/cevil/.codex/worktrees/architecture-consolidation/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Warm ar1792769352971.app",
+      "binary": "/Users/cevil/.codex/worktrees/architecture-consolidation/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Warm ar1792769352971.app/Contents/MacOS/nanomusic",
+      "binarySha256": "848abcff58bb2043beee490121af93323de95164644547f1485be148ac2497f6",
+      "frontend": "/var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-warm-recovery-JZgqN4/frontend",
+      "configFile": "/var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-warm-recovery-JZgqN4/tauri.warm.conf.json",
+      "sourceCommit": "e2a634b7d189823047928257fecd1fb1b87e6e23",
+      "productionBuild": true,
+      "embeddedAssets": true,
+      "backendFeatures": "--no-default-features --features tauri/devtools; Inspector never opened",
+      "posthocDiagnosticHold": false,
+      "allocationStackLogging": false,
+      "policySha256": "d459e8d2777bb6198ca4513682f6b6009c1bf00b490bc45b2574e2e1bf99c832"
+    },
+    {
+      "arm": "B",
+      "serializationMode": "P",
+      "identifier": "com.nanomusic.p4warm.br1792769379945",
+      "productName": "NanoMusic P4 Warm br1792769379945",
+      "app": "/Users/cevil/.codex/worktrees/architecture-consolidation/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Warm br1792769379945.app",
+      "binary": "/Users/cevil/.codex/worktrees/architecture-consolidation/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Warm br1792769379945.app/Contents/MacOS/nanomusic",
+      "binarySha256": "6360b0a197202a0af08caa0af419ec30c0631dff5ebdf2884f982e71b06fb1c9",
+      "frontend": "/var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-warm-recovery-oS6x3d/frontend",
+      "configFile": "/var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-warm-recovery-oS6x3d/tauri.warm.conf.json",
+      "sourceCommit": "e2a634b7d189823047928257fecd1fb1b87e6e23",
+      "productionBuild": true,
+      "embeddedAssets": true,
+      "backendFeatures": "--no-default-features --features tauri/devtools; Inspector never opened",
+      "posthocDiagnosticHold": false,
+      "allocationStackLogging": false,
+      "policySha256": "d459e8d2777bb6198ca4513682f6b6009c1bf00b490bc45b2574e2e1bf99c832"
+    }
+  ],
+  "productUnchanged": false,
+  "thresholdsChanged": false,
+  "windows": "pending",
+  "p5Started": false,
+  "serialization": {
+    "source": "docs/plugin-p04-evidence/posthoc-live-heap-2026-10-18/run/B/run/warm-recovery/state.json.gz",
+    "sourceSha256": "3af121d14d5eaf9e6e1fd6d5fe7b6ee09ab23a3b312f543b70f22700c5b4bbe5",
+    "recordCount": 49,
+    "records": [
+      {
+        "index": 0,
+        "sha256": "e3f4677d1bf226985f9f8d229a2dbd5337c3c722f1d77959bd028358fa1e1d8c",
+        "bytes": 10364
+      },
+      {
+        "index": 1,
+        "sha256": "5d5517881ea9d7f223148ed2d85f776b37d23d4e4dc162de39f14b162e2536a8",
+        "bytes": 15083
+      },
+      {
+        "index": 2,
+        "sha256": "a3285c92f9b38ebe84c29b42616a375413e2375e47ee963316e25417bf62d82d",
+        "bytes": 19801
+      },
+      {
+        "index": 3,
+        "sha256": "996046e473f0eaa6ba743760f0fc14029cd022d459d880012565d82782ae5070",
+        "bytes": 24519
+      },
+      {
+        "index": 4,
+        "sha256": "9a067911808f04e9466d555bb2086e4a3af9ee8b165617c537d86410e0a61577",
+        "bytes": 29236
+      },
+      {
+        "index": 5,
+        "sha256": "cb900335d58b8eb52d8e566e8d6a8f0027e169a3e43ec6f714c5a0bdedda69c0",
+        "bytes": 33954
+      },
+      {
+        "index": 6,
+        "sha256": "f0dc8a585d0c40436636877610caac508446f1d68b19b92a1f6c7f35ada29cb6",
+        "bytes": 38672
+      },
+      {
+        "index": 7,
+        "sha256": "4e4a6b728239426c3cbe4e0040fe02f3efc431d6132d2533cd05e50b10400ef1",
+        "bytes": 43393
+      },
+      {
+        "index": 8,
+        "sha256": "0043ffa7012217fc4c3806e1cac0c72c1045fcc49024b1c5e76258f6c92eb766",
+        "bytes": 48114
+      },
+      {
+        "index": 9,
+        "sha256": "ff837856081ddb4694568407b3b93d9fac43d103cb960e5f85aa8c29e6227626",
+        "bytes": 52835
+      },
+      {
+        "index": 10,
+        "sha256": "a04c0d7ec0fe71d3d8b0518e601c1804de35cc5fbb07eb773ee913e8f8af98fc",
+        "bytes": 57555
+      },
+      {
+        "index": 11,
+        "sha256": "65886ccc3b4a366b63bf2beae77decaf276db10f376a126af6da28055e446ce3",
+        "bytes": 62274
+      },
+      {
+        "index": 12,
+        "sha256": "2c6d35c2014ccc3f862ad6c5688b998cfdb66c37e2c3fee062ce8b1372c7ee17",
+        "bytes": 66995
+      },
+      {
+        "index": 13,
+        "sha256": "e7341c6c24a8b98763f4a169cccbb58478c080b9e21664d7dd57fda7e22b7294",
+        "bytes": 71716
+      },
+      {
+        "index": 14,
+        "sha256": "6ce66d63436fc428542f70cf9446a5af5a6b38113760cbfb4d22808ec44d9fcd",
+        "bytes": 76437
+      },
+      {
+        "index": 15,
+        "sha256": "162d01b1958a4ab5362d829aaa6734ed3a2d879fe6bedf73fe9f73882c312150",
+        "bytes": 81158
+      },
+      {
+        "index": 16,
+        "sha256": "6980239f9e061598e23f1d61565103c5b9ae1d67e961d1e653685f6310012ada",
+        "bytes": 85879
+      },
+      {
+        "index": 17,
+        "sha256": "be8ff6e664ffa6015ac9da04f0ff2a6720c8acf74b685d0169c279021341a2ec",
+        "bytes": 90600
+      },
+      {
+        "index": 18,
+        "sha256": "9b1c78159f679b394912e0a3d6365c95914eedb161eb914b3f0c9ec2fd6b9e73",
+        "bytes": 95320
+      },
+      {
+        "index": 19,
+        "sha256": "21b87abfa3273c497c714cc0b596807d269e4621bb3db7c59502827669d754c3",
+        "bytes": 100040
+      },
+      {
+        "index": 20,
+        "sha256": "1cb26651a710ae896d64be979cfa1f568b99be86f1536e0a75ee87dcaaeb7ad4",
+        "bytes": 104761
+      },
+      {
+        "index": 21,
+        "sha256": "a73b1bc0e4105560c0de34ac797509418e47b3286aebd5c48d6a16f51243a42f",
+        "bytes": 110414
+      },
+      {
+        "index": 22,
+        "sha256": "998f9b81747fb7d8867a4a4e8cb3500acec53577668554a7b7ffdbf81ef52855",
+        "bytes": 116074
+      },
+      {
+        "index": 23,
+        "sha256": "04ac8ce01978e0ff3671592cffa14f1319c3606463ffbb103907e826bcde795e",
+        "bytes": 121853
+      },
+      {
+        "index": 24,
+        "sha256": "2c90379d46d3b7297afd2100a2e5d2b1d4a340ffc8458222a18fd34c086e754e",
+        "bytes": 127631
+      },
+      {
+        "index": 25,
+        "sha256": "dc3fc5b22dd4418ed55a68e111e3773c5ef69f8c868ebb7f8fd5b10e04215973",
+        "bytes": 133411
+      },
+      {
+        "index": 26,
+        "sha256": "d44bdf56b7cd56547ad02a298add24c9714aa90b0527b483473474865d8593ea",
+        "bytes": 139181
+      },
+      {
+        "index": 27,
+        "sha256": "e6b359eef1086909f491a532b451397c46c1268f53f2659cb674c5e8145a1115",
+        "bytes": 144959
+      },
+      {
+        "index": 28,
+        "sha256": "73408ff24e81956f8144e18244e6219bd57d481b53375ad51dac2a5511607a17",
+        "bytes": 150394
+      },
+      {
+        "index": 29,
+        "sha256": "dfc6ed63126b4889b2f6c16055e6b4595720f93bce54e5b7fd91f73aff6deae7",
+        "bytes": 155829
+      },
+      {
+        "index": 30,
+        "sha256": "0a5e06c093304dcfb7fff488dab2edcb26f9e14fd377d617c375ffa8b711e24c",
+        "bytes": 161264
+      },
+      {
+        "index": 31,
+        "sha256": "30055094c9db6ab2a3eceab5e809625f642d4ba932e6c6be097603ffedb5456f",
+        "bytes": 166699
+      },
+      {
+        "index": 32,
+        "sha256": "6524fe2ab5e18fcb0e6132c1973b099c05ba189c46875c7e7d53012e5104786e",
+        "bytes": 172134
+      },
+      {
+        "index": 33,
+        "sha256": "73d3d10f2a726deb8939c7fbde46b75de02eb8cd01ba53168b42d0cfce9978b4",
+        "bytes": 177572
+      },
+      {
+        "index": 34,
+        "sha256": "e54c0c7f72c2e5f4d5a06977144f84cf4aec7b3a2548fa14110f82c55b3b9078",
+        "bytes": 183010
+      },
+      {
+        "index": 35,
+        "sha256": "9b9c5e18deb61c817c2a47f2ee8bf03e22f9b97c8a841132b689a9423c1c73cb",
+        "bytes": 189382
+      },
+      {
+        "index": 36,
+        "sha256": "fd5f054ceafc40aa10ab83f0a566b2a36cdef93e79768632f278a6bf27547412",
+        "bytes": 195762
+      },
+      {
+        "index": 37,
+        "sha256": "3d5d05e24b83b98f34a10247154d48c210e0ad0ea4d0c62eaa044c5930ed5252",
+        "bytes": 202142
+      },
+      {
+        "index": 38,
+        "sha256": "ae3fa142df23e30211a03eb08ee14f0b3f8a52d56f8eda3b27483ce5194fc8a2",
+        "bytes": 208522
+      },
+      {
+        "index": 39,
+        "sha256": "83d650c352b817ee9990f6f1a89fab734b9aacb0c072cc3a10cf5194927d5d98",
+        "bytes": 214902
+      },
+      {
+        "index": 40,
+        "sha256": "99688196d1588c55516c66fcd0445996ea08875f99e99c962334e29e04678989",
+        "bytes": 221271
+      },
+      {
+        "index": 41,
+        "sha256": "8db9c70021bcf70cefe6431b6fd5fdb1ff62c29f00e3668ae1b6c2b98729ae55",
+        "bytes": 227307
+      },
+      {
+        "index": 42,
+        "sha256": "a08a95d72ab9fa51b79fef7532413f3c27837462196820a97a3dbba302add987",
+        "bytes": 233343
+      },
+      {
+        "index": 43,
+        "sha256": "a516564ddb66b450413268c59c47cd19cf24fb6ba76e40e8d4bc15c2b0ddd2d4",
+        "bytes": 239378
+      },
+      {
+        "index": 44,
+        "sha256": "75537b4dd2e071b46835a086d41a2f39ed4e4f66f6954b173f815d160a577627",
+        "bytes": 245414
+      },
+      {
+        "index": 45,
+        "sha256": "72b2d5bff6923d5994e4eeb9bbfdcb931b12bf1470adff92966a78f44055592b",
+        "bytes": 251450
+      },
+      {
+        "index": 46,
+        "sha256": "05fa42247373479952df2ec6885334b9c758f697f2c122ce369cc5e3472f2950",
+        "bytes": 257486
+      },
+      {
+        "index": 47,
+        "sha256": "9d08777e5f33010b5be0c23873d6451e0ca9a156c298826abd1ef511521c6be2",
+        "bytes": 263524
+      },
+      {
+        "index": 48,
+        "sha256": "327273cc1ef907857611b254054687c65e7c7354c46ba51834c691f46768777b",
+        "bytes": 269562
+      }
+    ]
+  }
+}

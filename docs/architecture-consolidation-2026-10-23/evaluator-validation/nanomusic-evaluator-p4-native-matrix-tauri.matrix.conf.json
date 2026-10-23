@@ -1,0 +1,56 @@
+{
+  "productName": "NanoMusic P4 Matrix r1792768484353",
+  "identifier": "com.nanomusic.p4matrix.r1792768484353",
+  "build": {
+    "beforeBuildCommand": "",
+    "frontendDist": "/var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-native-matrix-HGdf5h/frontend"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "NanoMusic P4 Matrix r1792768484353",
+        "width": 1280,
+        "height": 820,
+        "minWidth": 960,
+        "minHeight": 640,
+        "resizable": true,
+        "dragDropEnabled": true,
+        "decorations": true,
+        "titleBarStyle": "Overlay",
+        "hiddenTitle": true,
+        "trafficLightPosition": {
+          "x": 18,
+          "y": 24
+        },
+        "theme": "Dark",
+        "url": "scripts/extensions/coexistence-native.html"
+      }
+    ],
+    "security": {
+      "capabilities": [
+        "default",
+        "macos",
+        "macos-settings-commands",
+        {
+          "identifier": "native-matrix-window",
+          "windows": [
+            "main"
+          ],
+          "permissions": [
+            "core:window:allow-show",
+            "core:window:allow-set-focus",
+            "core:window:allow-set-always-on-top"
+          ]
+        }
+      ]
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": [
+      "app"
+    ],
+    "fileAssociations": []
+  }
+}

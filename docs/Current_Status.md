@@ -28,7 +28,9 @@
 - `a3ebf48`：新增卡片点击命中修复及交互回归；本地 137 项浏览器/真实 Rust 仓库检查和 macOS 签名构建通过。[macOS 运行](https://github.com/Maxwellsonleison/NanoMusic/actions/runs/39930700331)与[Windows 运行](https://github.com/Maxwellsonleison/NanoMusic/actions/runs/39930700243)均因 GitHub 账户付款/支出限制未启动。不得把上一提交的 CI 通过扩展到此提交。
 - 首轮文档归档提交 `d1f21f2` 不含产品修改，跳过重复 CI。解除 GitHub 账户运行限制后，应对最终产品源码重新运行两端检查。
 - 后续产品候选 `806336e`：Graph 节点快照/材质所有权、播放统计生命周期和原生在线信息模块继续收敛。依用户要求暂缓 GitHub CI；后续事项完成后统一验证 Windows，不能沿用 `cb028d8` 的平台结论。提交包含跳过 CI 标记。
-- 最新产品候选 `b1094a6`：补帧提交标识、重复绘制/缩放/失败时的历史资源隔离、渲染状态与 GPU 查询清理；Graph 改为接收独立材质描述，世界矩阵更新移回求值阶段。本地与原生证据单独记录，GitHub CI 继续暂缓。
+- 此前产品候选 `b1094a6`：补帧提交标识、重复绘制/缩放/失败时的历史资源隔离、渲染状态与 GPU 查询清理；Graph 改为接收独立材质描述，世界矩阵更新移回求值阶段。本地与原生证据单独记录，GitHub CI 继续暂缓。
+
+- 产品 `9389710`：提交帧内发布节点/常量/可见性/灯光及几何/粒子资源描述，Graph 自有上传缓冲；完整纯 CPU 准备层仍未完成。QA `e2a634b` 下 69 场景/276 张 WKWebView 图与前版完全一致，兼容门槛仍为 4 通过/64 降级/1 空黑。完整 macOS 功能矩阵 264 组通过，等字节无插件对照完成但未取得产品持有链。Native 真值 0/69，P4 正式门槛继续未关闭，详见[本轮验收](architecture-consolidation-2026-10-23/evaluator-validation/README.md)。
 
 完整范围见[本轮记录](architecture-consolidation-2026-10-23/README.md)。
 
