@@ -1,0 +1,358 @@
+{
+  "productCommit": "b1094a6b67b83b3a247d839f35afed7729f64149",
+  "qaCommit": "9fe9595d847b83cf1ac1b530e5bae3a0be9d9254",
+  "recordedAt": "2026-10-23T14:13:15.210476+00:00",
+  "githubCi": "deferred by user; commits skip CI, no final Windows result claimed",
+  "logic": {
+    "total": 817,
+    "passed": 800,
+    "skipped": 17,
+    "failed": 0
+  },
+  "chromiumGpu": {
+    "checks": 32,
+    "profiles": [
+      "original-copy",
+      "design-space-copy"
+    ],
+    "status": "passed"
+  },
+  "nativeGpu": {
+    "platform": "macOS WKWebView development build with isolated application identity",
+    "checks": 32,
+    "colorSentinelChecks": 6,
+    "status": "passed",
+    "launcherExitCode": 0,
+    "gates": [
+      "redraw preserves canonical feedback",
+      "resize resamples history without advancing",
+      "failed revision retains successful history",
+      "successful revision can replace history",
+      "reset at identical shader time",
+      "repeated redraw target count bounded",
+      "failed draw restores renderer state"
+    ]
+  },
+  "browserApp": {
+    "scope": "full App in Chromium + real Rust repository, loopback test entry; not native platform or full external corpus",
+    "checks": 137,
+    "errors": 0,
+    "status": "passed within stated browser/repository scope"
+  },
+  "macBundle": {
+    "app": "/Users/cevil/.codex/worktrees/architecture-consolidation/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app",
+    "architectures": [
+      "arm64"
+    ],
+    "executables": [
+      "nanomusic"
+    ],
+    "version": "0.1.0",
+    "minimumSystemVersion": "11.0",
+    "signature": "verified",
+    "binarySha256": "7350e90a518abbca9409f49e8832599f31227c8989a7f2c611f6015fa6386135"
+  },
+  "sceneRegression": {
+    "referenceProduct": "806336e7e509c64548e8c78bfa820e8e247842ea",
+    "referenceRoot": "/private/tmp/nanomusic-architecture-followup-scenes-final",
+    "candidateRoot": "/private/tmp/nanomusic-frame-resource-scenes-final",
+    "scope": "NanoMusic regression only; not Wallpaper Engine Native truth",
+    "scenes": [
+      {
+        "sceneId": "1173201544",
+        "aliasEquivalence": {
+          "repeatability": "exact-match",
+          "pass": true,
+          "comparison": "final-composite-pixels",
+          "changedPixels": 0,
+          "meanChannelDelta": 0,
+          "maxChannelDelta": 0,
+          "pngHash": "exact-match",
+          "referenceRepeat": {
+            "repeatability": "exact-match",
+            "pass": true,
+            "comparison": "final-composite-pixels",
+            "changedPixels": 0,
+            "meanChannelDelta": 0,
+            "maxChannelDelta": 0,
+            "pngHash": "exact-match"
+          }
+        },
+        "resourceFailures": 0,
+        "comparisons": [
+          {
+            "timeSeconds": 0,
+            "changedPixels": 0,
+            "maxChannelDelta": 0,
+            "candidateSha256": "64ccb65585ec6ae8df1d064cb048a203c225bf4dfc3232f6c49fb25673707327",
+            "referenceSha256": "64ccb65585ec6ae8df1d064cb048a203c225bf4dfc3232f6c49fb25673707327"
+          },
+          {
+            "timeSeconds": 1,
+            "changedPixels": 0,
+            "maxChannelDelta": 0,
+            "candidateSha256": "9e1d8f295ecd934b1769a3dfa22102b6aff6eca5de200371e8cb1e063e616806",
+            "referenceSha256": "9e1d8f295ecd934b1769a3dfa22102b6aff6eca5de200371e8cb1e063e616806"
+          },
+          {
+            "timeSeconds": 5,
+            "changedPixels": 0,
+            "maxChannelDelta": 0,
+            "candidateSha256": "70fe59d52f9715f70f7705af14df29b7365e10c481ac07846355f7ec6b80a6b0",
+            "referenceSha256": "70fe59d52f9715f70f7705af14df29b7365e10c481ac07846355f7ec6b80a6b0"
+          }
+        ],
+        "reportSha256": "d971542f5ca63e95fbd5842180e76cece03ffb37383643eb326031e263e9d0d8"
+      },
+      {
+        "sceneId": "3476707151",
+        "aliasEquivalence": {
+          "repeatability": "exact-match",
+          "pass": true,
+          "comparison": "final-composite-pixels",
+          "changedPixels": 0,
+          "meanChannelDelta": 0,
+          "maxChannelDelta": 0,
+          "pngHash": "exact-match",
+          "referenceRepeat": {
+            "repeatability": "exact-match",
+            "pass": true,
+            "comparison": "final-composite-pixels",
+            "changedPixels": 0,
+            "meanChannelDelta": 0,
+            "maxChannelDelta": 0,
+            "pngHash": "exact-match"
+          }
+        },
+        "resourceFailures": 0,
+        "comparisons": [
+          {
+            "timeSeconds": 0,
+            "changedPixels": 0,
+            "maxChannelDelta": 0,
+            "candidateSha256": "6b96e5d478daacb7d11768a48867684e338048ae2aa546814b926bf5398d1332",
+            "referenceSha256": "6b96e5d478daacb7d11768a48867684e338048ae2aa546814b926bf5398d1332"
+          },
+          {
+            "timeSeconds": 1,
+            "changedPixels": 0,
+            "maxChannelDelta": 0,
+            "candidateSha256": "babde79679c1dc6460abc5bb6a56af1da62f27f540c71c7bc67f6617fc04a20c",
+            "referenceSha256": "babde79679c1dc6460abc5bb6a56af1da62f27f540c71c7bc67f6617fc04a20c"
+          },
+          {
+            "timeSeconds": 5,
+            "changedPixels": 0,
+            "maxChannelDelta": 0,
+            "candidateSha256": "4f2e5276047463f4669b01e47de20e5da4a067daaa0b24c621e55336abf93513",
+            "referenceSha256": "4f2e5276047463f4669b01e47de20e5da4a067daaa0b24c621e55336abf93513"
+          }
+        ],
+        "reportSha256": "6f651e6f918d44c36c7de0829e6d60632a3cd7adabf06aa2e73f44f0045b5627"
+      },
+      {
+        "sceneId": "2835012244",
+        "aliasEquivalence": {
+          "repeatability": "exact-match",
+          "pass": true,
+          "comparison": "final-composite-pixels",
+          "changedPixels": 0,
+          "meanChannelDelta": 0,
+          "maxChannelDelta": 0,
+          "pngHash": "exact-match",
+          "referenceRepeat": {
+            "repeatability": "exact-match",
+            "pass": true,
+            "comparison": "final-composite-pixels",
+            "changedPixels": 0,
+            "meanChannelDelta": 0,
+            "maxChannelDelta": 0,
+            "pngHash": "exact-match"
+          }
+        },
+        "resourceFailures": 0,
+        "comparisons": [
+          {
+            "timeSeconds": 0,
+            "changedPixels": 0,
+            "maxChannelDelta": 0,
+            "candidateSha256": "5356d0b1ece459afe1ad2587777d7cce5f079b9a3d56ed9db616b3ed3d902b75",
+            "referenceSha256": "5356d0b1ece459afe1ad2587777d7cce5f079b9a3d56ed9db616b3ed3d902b75"
+          },
+          {
+            "timeSeconds": 1,
+            "changedPixels": 0,
+            "maxChannelDelta": 0,
+            "candidateSha256": "8a77def7563e4c340190b00555545810aba765a0b11cb41b4bb0abe202e94148",
+            "referenceSha256": "8a77def7563e4c340190b00555545810aba765a0b11cb41b4bb0abe202e94148"
+          },
+          {
+            "timeSeconds": 5,
+            "changedPixels": 0,
+            "maxChannelDelta": 0,
+            "candidateSha256": "2cbe2e355d1c2e7a559e94c9e780a31021b41a2ab0dc1d0b343a06bc4a304672",
+            "referenceSha256": "2cbe2e355d1c2e7a559e94c9e780a31021b41a2ab0dc1d0b343a06bc4a304672"
+          }
+        ],
+        "reportSha256": "a11e61ec718515802cfa7fb955e25f87c117c63affdecb349f0ea4f089ce3c59"
+      },
+      {
+        "sceneId": "3113287126",
+        "aliasEquivalence": {
+          "repeatability": "exact-match",
+          "pass": true,
+          "comparison": "final-composite-pixels",
+          "changedPixels": 0,
+          "meanChannelDelta": 0,
+          "maxChannelDelta": 0,
+          "pngHash": "exact-match",
+          "referenceRepeat": {
+            "repeatability": "exact-match",
+            "pass": true,
+            "comparison": "final-composite-pixels",
+            "changedPixels": 0,
+            "meanChannelDelta": 0,
+            "maxChannelDelta": 0,
+            "pngHash": "exact-match"
+          }
+        },
+        "resourceFailures": 0,
+        "comparisons": [
+          {
+            "timeSeconds": 0,
+            "changedPixels": 0,
+            "maxChannelDelta": 0,
+            "candidateSha256": "8c4d9708e0bd116ef0a0fafef6c72af6e24a6a36c5cee5e8731a740a13ffc61c",
+            "referenceSha256": "8c4d9708e0bd116ef0a0fafef6c72af6e24a6a36c5cee5e8731a740a13ffc61c"
+          },
+          {
+            "timeSeconds": 1,
+            "changedPixels": 0,
+            "maxChannelDelta": 0,
+            "candidateSha256": "16b51c24a0d0465a538ade7e933174a092a3891d942a46a553e81d2923cb3484",
+            "referenceSha256": "16b51c24a0d0465a538ade7e933174a092a3891d942a46a553e81d2923cb3484"
+          },
+          {
+            "timeSeconds": 5,
+            "changedPixels": 0,
+            "maxChannelDelta": 0,
+            "candidateSha256": "50a8d29d0506f77706661dc1c0d61e07aa7c620ae6f84f0b3f1909a71c37769e",
+            "referenceSha256": "50a8d29d0506f77706661dc1c0d61e07aa7c620ae6f84f0b3f1909a71c37769e"
+          }
+        ],
+        "reportSha256": "72897942d237fa51fb2aa81222a992786577be366827ede894b413e3ec11ad03"
+      }
+    ],
+    "index": {
+      "capturedAt": "2026-10-23T14:06:08.969Z",
+      "attemptedDirectories": [
+        "/Users/cevil/wallpaper scene/431960/1173201544",
+        "/Users/cevil/wallpaper scene/431960/3476707151",
+        "/Users/cevil/wallpaper scene/431960/2835012244",
+        "/Users/cevil/wallpaper scene/431960/3113287126"
+      ],
+      "results": [
+        {
+          "sceneId": "1173201544",
+          "status": "captured",
+          "backendAccepted": true,
+          "visualAccepted": true,
+          "compatibilityStatus": "bounded-degradation",
+          "compatibilityReasons": [
+            "unresolved-diagnostics:5"
+          ]
+        },
+        {
+          "sceneId": "3476707151",
+          "status": "captured",
+          "backendAccepted": true,
+          "visualAccepted": true,
+          "compatibilityStatus": "bounded-degradation",
+          "compatibilityReasons": [
+            "unresolved-diagnostics:24"
+          ]
+        },
+        {
+          "sceneId": "2835012244",
+          "status": "captured",
+          "backendAccepted": true,
+          "visualAccepted": true,
+          "compatibilityStatus": "pass",
+          "compatibilityReasons": []
+        },
+        {
+          "sceneId": "3113287126",
+          "status": "captured",
+          "backendAccepted": true,
+          "visualAccepted": true,
+          "compatibilityStatus": "bounded-degradation",
+          "compatibilityReasons": [
+            "unresolved-diagnostics:17"
+          ]
+        }
+      ]
+    }
+  },
+  "negativeEvidence": {
+    "initialNativeFailure": "28 new checks passed; 3 old sentinel checks failed because the synthetic base pass lacked the layer geometry declaration. Fixed fixture metadata, original thresholds unchanged.",
+    "nativeTeardownFailure": "Product checks passed; launcher cleanup returned EPERM after the dedicated app exited. Final launcher waits for CLI teardown and exited 0.",
+    "resizeUnitChange": "Now asserts that the two temporal target identities survive presentation release; final dispose still releases all six owned test targets."
+  },
+  "evidence": {
+    "logic": {
+      "path": "/private/tmp/nanomusic-frame-resource-tests-final.log",
+      "sha256": "bd8a48cda7a56db790b148ef8d009818e69f7e44c7f4cc9a13277087bd9a51f3"
+    },
+    "build": {
+      "path": "/private/tmp/nanomusic-frame-resource-build-final.log",
+      "sha256": "e273308b8e4dc934b29117d19e65405c6e4046876498a6d08606d8255a59de0c"
+    },
+    "release": {
+      "path": "/private/tmp/nanomusic-frame-resource-release-final.log",
+      "sha256": "6ad7ddfd5be2f849c53b598bc1a6cfc790f55324da0ab110c006ebb628272b77"
+    },
+    "chromiumGpu": {
+      "path": "/private/tmp/nanomusic-frame-resource-gpu-final.json",
+      "sha256": "6a8c98594dc9142b455653ed2414fdbd8839a007004ffe3151255352f207dd1e"
+    },
+    "nativeGpu": {
+      "path": "/private/tmp/nanomusic-frame-resource-native-clean-exit/frame-commit/report.json",
+      "sha256": "a2dce136bb90062f736e9c473b3ddde8175c7efeacc08af593f21687b97ceed3"
+    },
+    "nativeLauncher": {
+      "path": "/private/tmp/nanomusic-frame-resource-native-clean-exit.log",
+      "sha256": "6598c07ce1597e5ea6c83df63133f9982df3cadda6646922f7eb6ef310e3d08e"
+    },
+    "browserApp": {
+      "path": "/private/tmp/nanomusic-frame-resource-coexistence-final/summary.json",
+      "sha256": "9fc00e2a3cd825d0ebf5771003348e11958900d0e191c9025593d6fba3395cb7"
+    },
+    "macBuild": {
+      "path": "/private/tmp/nanomusic-frame-resource-mac-build.log",
+      "sha256": "5f39e67f1279ec42a10fe92a8bbc8bd3e3e71a715abc6a2953a8f257514c7942"
+    },
+    "macBundle": {
+      "path": "/private/tmp/nanomusic-frame-resource-bundle.json",
+      "sha256": "ce987bdb4240fd1138201d86527f02d17cfccfc7118f05fe5bfa9aaa6ea8bee1"
+    },
+    "sceneIndex": {
+      "path": "/private/tmp/nanomusic-frame-resource-scenes-final/_index/batch1_index.json",
+      "sha256": "bddea739fb4671be1bd4b6c00e024589ac837c912ed80f97c34325af2f0fe42d"
+    },
+    "initialNativeFailure": {
+      "path": "/private/tmp/nanomusic-frame-commit-native/frame-commit/report.json",
+      "sha256": "6b2368c9f8ff46e049eb4f47920323c320fb5f943704fd38ddbdd9b946d1fb9e"
+    },
+    "nativeTeardownFailure": {
+      "path": "/private/tmp/nanomusic-frame-resource-native-final.log",
+      "sha256": "85160cfa23eb1c172deb6232665ff7730b9708d1502a87db53cd29011e7d581a"
+    }
+  },
+  "retention": "Raw captures, logs and app are local/temporary; this hash summary is not a long-term independent archive.",
+  "remaining": [
+    "Complete pure Frame Evaluator and normalized geometry/particle resource table",
+    "Full Wallpaper Engine Native visual/temporal corpus qualification",
+    "P4 serialization control, holding-chain diagnosis, resource/eviction boundary, formal performance and keyboard/VoiceOver acceptance",
+    "Final Windows CI, integration and release"
+  ]
+}
