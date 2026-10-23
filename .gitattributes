@@ -1,3 +1,7 @@
 # These fixtures are a byte-for-byte format/API compatibility baseline.
 # Windows autocrlf must not rewrite text inside the frozen packages.
 tests/extensions/fixtures/frozen-v1/** -text
+
+# Contract generation compares canonical output, including its LF newlines.
+src/extensions/contracts/*.generated.ts text eol=lf
+src/extensions/contracts/schemas/*.schema.json text eol=lf
