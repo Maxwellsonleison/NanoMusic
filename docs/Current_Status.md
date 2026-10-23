@@ -26,7 +26,8 @@
 
 - `cb028d8`：[macOS 全部通过](https://github.com/Maxwellsonleison/NanoMusic/actions/runs/39927714884)、[Windows 全部通过](https://github.com/Maxwellsonleison/NanoMusic/actions/runs/39927715097)。Windows 包含原生 UI，macOS 为原生测试、事务、构建和签名检查。
 - `a3ebf48`：新增卡片点击命中修复及交互回归；本地 137 项浏览器/真实 Rust 仓库检查和 macOS 签名构建通过。[macOS 运行](https://github.com/Maxwellsonleison/NanoMusic/actions/runs/39930700331)与[Windows 运行](https://github.com/Maxwellsonleison/NanoMusic/actions/runs/39930700243)均因 GitHub 账户付款/支出限制未启动。不得把上一提交的 CI 通过扩展到此提交。
-- 本次记录之后的文档归档提交不含产品修改，跳过重复 CI。解除 GitHub 账户运行限制后，应对最终产品源码重新运行两端检查。
+- 首轮文档归档提交 `d1f21f2` 不含产品修改，跳过重复 CI。解除 GitHub 账户运行限制后，应对最终产品源码重新运行两端检查。
+- 后续产品候选 `806336e`：Graph 节点快照/材质所有权、播放统计生命周期和原生在线信息模块继续收敛。依用户要求暂缓 GitHub CI；后续事项完成后统一验证 Windows，不能沿用 `cb028d8` 的平台结论。提交包含跳过 CI 标记。
 
 完整范围见[本轮记录](architecture-consolidation-2026-10-23/README.md)。
 
@@ -44,3 +45,5 @@
 3. 将播放决策从 App 提取为可测业务逻辑；插件按各自选择和包版本重建。
 4. 诊断入口退出普通发布路径，固定依赖版本，补 macOS 原生构建检查。
 5. 在上述边界稳定后扩展插件表达能力。P5、在线商店和自动更新尚未开放。
+
+后续轮次已完成节点位置/可见性快照和 Graph 绘制材质隔离，App 只编排播放统计的建立/销毁，在线歌词/封面/艺术家信息拥有独立原生模块。完整求值节点描述、几何与粒子缓冲的资源表，以及 P4 正式长测仍保留原验收门槛；不以拆分文件或本地回归通过作为关闭条件。

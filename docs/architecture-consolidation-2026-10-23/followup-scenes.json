@@ -1,0 +1,250 @@
+{
+  "productCommit": "806336e",
+  "platform": "macOS WKWebView",
+  "scope": "NanoMusic regression only, not Wallpaper Engine Native truth",
+  "referenceProduct": null,
+  "referenceRoot": "/private/tmp/nanomusic-architecture-scenes",
+  "candidateRoot": "/private/tmp/nanomusic-architecture-followup-scenes-final",
+  "thresholdsChanged": false,
+  "scenes": [
+    {
+      "sceneId": "1173201544",
+      "reportSha256": "8bc0c823a29f785b831f844c5d20e53d90c4bea9f9ef28232463b8c4eaf4665a",
+      "aliasEquivalence": {
+        "repeatability": "exact-match",
+        "pass": true,
+        "comparison": "final-composite-pixels",
+        "changedPixels": 0,
+        "meanChannelDelta": 0,
+        "maxChannelDelta": 0,
+        "pngHash": "exact-match",
+        "referenceRepeat": {
+          "repeatability": "exact-match",
+          "pass": true,
+          "comparison": "final-composite-pixels",
+          "changedPixels": 0,
+          "meanChannelDelta": 0,
+          "maxChannelDelta": 0,
+          "pngHash": "exact-match"
+        }
+      },
+      "pixelComparisons": [
+        {
+          "timeSeconds": 0,
+          "changedPixels": 0,
+          "maxChannelDelta": 0,
+          "candidateSha256": "64ccb65585ec6ae8df1d064cb048a203c225bf4dfc3232f6c49fb25673707327",
+          "referenceSha256": "64ccb65585ec6ae8df1d064cb048a203c225bf4dfc3232f6c49fb25673707327"
+        },
+        {
+          "timeSeconds": 1,
+          "changedPixels": 0,
+          "maxChannelDelta": 0,
+          "candidateSha256": "9e1d8f295ecd934b1769a3dfa22102b6aff6eca5de200371e8cb1e063e616806",
+          "referenceSha256": "9e1d8f295ecd934b1769a3dfa22102b6aff6eca5de200371e8cb1e063e616806"
+        },
+        {
+          "timeSeconds": 5,
+          "changedPixels": 0,
+          "maxChannelDelta": 0,
+          "candidateSha256": "70fe59d52f9715f70f7705af14df29b7365e10c481ac07846355f7ec6b80a6b0",
+          "referenceSha256": "70fe59d52f9715f70f7705af14df29b7365e10c481ac07846355f7ec6b80a6b0"
+        }
+      ],
+      "resourceAvailabilityFailures": [],
+      "referenceReportSha256": "1f3f0ffe96baf78cec915a80ac5a7071a30213c2058f467123fa2475254e117e"
+    },
+    {
+      "sceneId": "3476707151",
+      "reportSha256": "5e98a6e4fdc56f7dedd23b82275d7365b9d25fc9120b8128ee244504c58df09f",
+      "aliasEquivalence": {
+        "repeatability": "exact-match",
+        "pass": true,
+        "comparison": "final-composite-pixels",
+        "changedPixels": 0,
+        "meanChannelDelta": 0,
+        "maxChannelDelta": 0,
+        "pngHash": "exact-match",
+        "referenceRepeat": {
+          "repeatability": "exact-match",
+          "pass": true,
+          "comparison": "final-composite-pixels",
+          "changedPixels": 0,
+          "meanChannelDelta": 0,
+          "maxChannelDelta": 0,
+          "pngHash": "exact-match"
+        }
+      },
+      "pixelComparisons": [
+        {
+          "timeSeconds": 0,
+          "changedPixels": 0,
+          "maxChannelDelta": 0,
+          "candidateSha256": "6b96e5d478daacb7d11768a48867684e338048ae2aa546814b926bf5398d1332",
+          "referenceSha256": "6b96e5d478daacb7d11768a48867684e338048ae2aa546814b926bf5398d1332"
+        },
+        {
+          "timeSeconds": 1,
+          "changedPixels": 0,
+          "maxChannelDelta": 0,
+          "candidateSha256": "babde79679c1dc6460abc5bb6a56af1da62f27f540c71c7bc67f6617fc04a20c",
+          "referenceSha256": "babde79679c1dc6460abc5bb6a56af1da62f27f540c71c7bc67f6617fc04a20c"
+        },
+        {
+          "timeSeconds": 5,
+          "changedPixels": 0,
+          "maxChannelDelta": 0,
+          "candidateSha256": "4f2e5276047463f4669b01e47de20e5da4a067daaa0b24c621e55336abf93513",
+          "referenceSha256": "4f2e5276047463f4669b01e47de20e5da4a067daaa0b24c621e55336abf93513"
+        }
+      ],
+      "resourceAvailabilityFailures": [],
+      "referenceReportSha256": "98f709d6e8097f89e636ef9be28a6f9fd3af76312d3de198792407e228fec859"
+    },
+    {
+      "sceneId": "2835012244",
+      "reportSha256": "644bdafa4c56856fb6bc46f357988d23ab537f85874f559c0fe3ded2ee1656c7",
+      "aliasEquivalence": {
+        "repeatability": "exact-match",
+        "pass": true,
+        "comparison": "final-composite-pixels",
+        "changedPixels": 0,
+        "meanChannelDelta": 0,
+        "maxChannelDelta": 0,
+        "pngHash": "exact-match",
+        "referenceRepeat": {
+          "repeatability": "exact-match",
+          "pass": true,
+          "comparison": "final-composite-pixels",
+          "changedPixels": 0,
+          "meanChannelDelta": 0,
+          "maxChannelDelta": 0,
+          "pngHash": "exact-match"
+        }
+      },
+      "pixelComparisons": [
+        {
+          "timeSeconds": 0,
+          "changedPixels": 0,
+          "maxChannelDelta": 0,
+          "candidateSha256": "5356d0b1ece459afe1ad2587777d7cce5f079b9a3d56ed9db616b3ed3d902b75",
+          "referenceSha256": "5356d0b1ece459afe1ad2587777d7cce5f079b9a3d56ed9db616b3ed3d902b75"
+        },
+        {
+          "timeSeconds": 1,
+          "changedPixels": 0,
+          "maxChannelDelta": 0,
+          "candidateSha256": "8a77def7563e4c340190b00555545810aba765a0b11cb41b4bb0abe202e94148",
+          "referenceSha256": "8a77def7563e4c340190b00555545810aba765a0b11cb41b4bb0abe202e94148"
+        },
+        {
+          "timeSeconds": 5,
+          "changedPixels": 0,
+          "maxChannelDelta": 0,
+          "candidateSha256": "2cbe2e355d1c2e7a559e94c9e780a31021b41a2ab0dc1d0b343a06bc4a304672",
+          "referenceSha256": "2cbe2e355d1c2e7a559e94c9e780a31021b41a2ab0dc1d0b343a06bc4a304672"
+        }
+      ],
+      "resourceAvailabilityFailures": [],
+      "referenceReportSha256": "8f87fd4e0ff31db3de04bf58b4901911a4c33af9ea2608776781cf47fe96ee1c"
+    },
+    {
+      "sceneId": "3113287126",
+      "reportSha256": "0dd9d24f9db0e01765cfd9d42d9254ee3ad745dd9b0f81a30ac4dc4e49dc0b40",
+      "aliasEquivalence": {
+        "repeatability": "exact-match",
+        "pass": true,
+        "comparison": "final-composite-pixels",
+        "changedPixels": 0,
+        "meanChannelDelta": 0,
+        "maxChannelDelta": 0,
+        "pngHash": "exact-match",
+        "referenceRepeat": {
+          "repeatability": "exact-match",
+          "pass": true,
+          "comparison": "final-composite-pixels",
+          "changedPixels": 0,
+          "meanChannelDelta": 0,
+          "maxChannelDelta": 0,
+          "pngHash": "exact-match"
+        }
+      },
+      "pixelComparisons": [
+        {
+          "timeSeconds": 0,
+          "changedPixels": 0,
+          "maxChannelDelta": 0,
+          "candidateSha256": "8c4d9708e0bd116ef0a0fafef6c72af6e24a6a36c5cee5e8731a740a13ffc61c",
+          "referenceSha256": "8c4d9708e0bd116ef0a0fafef6c72af6e24a6a36c5cee5e8731a740a13ffc61c"
+        },
+        {
+          "timeSeconds": 1,
+          "changedPixels": 0,
+          "maxChannelDelta": 0,
+          "candidateSha256": "16b51c24a0d0465a538ade7e933174a092a3891d942a46a553e81d2923cb3484",
+          "referenceSha256": "16b51c24a0d0465a538ade7e933174a092a3891d942a46a553e81d2923cb3484"
+        },
+        {
+          "timeSeconds": 5,
+          "changedPixels": 0,
+          "maxChannelDelta": 0,
+          "candidateSha256": "50a8d29d0506f77706661dc1c0d61e07aa7c620ae6f84f0b3f1909a71c37769e",
+          "referenceSha256": "50a8d29d0506f77706661dc1c0d61e07aa7c620ae6f84f0b3f1909a71c37769e"
+        }
+      ],
+      "resourceAvailabilityFailures": [],
+      "referenceReportSha256": "6880e0c9d22209cf7c761dee12ef459f1af7c7e46b04666faa1f451af3b6c21f"
+    }
+  ],
+  "captureIndex": {
+    "capturedAt": "2026-10-23T09:45:30.592Z",
+    "attemptedDirectories": [
+      "/Users/cevil/wallpaper scene/431960/1173201544",
+      "/Users/cevil/wallpaper scene/431960/3476707151",
+      "/Users/cevil/wallpaper scene/431960/2835012244",
+      "/Users/cevil/wallpaper scene/431960/3113287126"
+    ],
+    "results": [
+      {
+        "sceneId": "1173201544",
+        "status": "captured",
+        "backendAccepted": true,
+        "visualAccepted": true,
+        "compatibilityStatus": "bounded-degradation",
+        "compatibilityReasons": [
+          "unresolved-diagnostics:5"
+        ]
+      },
+      {
+        "sceneId": "3476707151",
+        "status": "captured",
+        "backendAccepted": true,
+        "visualAccepted": true,
+        "compatibilityStatus": "bounded-degradation",
+        "compatibilityReasons": [
+          "unresolved-diagnostics:24"
+        ]
+      },
+      {
+        "sceneId": "2835012244",
+        "status": "captured",
+        "backendAccepted": true,
+        "visualAccepted": true,
+        "compatibilityStatus": "pass",
+        "compatibilityReasons": []
+      },
+      {
+        "sceneId": "3113287126",
+        "status": "captured",
+        "backendAccepted": true,
+        "visualAccepted": true,
+        "compatibilityStatus": "bounded-degradation",
+        "compatibilityReasons": [
+          "unresolved-diagnostics:17"
+        ]
+      }
+    ]
+  },
+  "rawEvidenceRetention": "temporary local captures; this summary is not an independent archive of the raw evidence",
+  "referenceProvenance": "Prior local architecture capture; archived summary records base 92db5e9, but exact captured product SHA was not recorded. Do not attribute the reference pixels to a specific product commit."
+}

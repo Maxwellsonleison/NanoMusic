@@ -1,0 +1,96 @@
+{
+  "productCommit": "806336e7e509c64548e8c78bfa820e8e247842ea",
+  "recordedAt": "2026-10-23T09:48:11.241884+00:00",
+  "githubCi": {
+    "status": "deferred-by-user",
+    "windowsFinalCandidate": "pending",
+    "workflowsTriggered": false
+  },
+  "logic": {
+    "total": 811,
+    "passed": 794,
+    "skipped": 17,
+    "failed": 0
+  },
+  "native": {
+    "platform": "macOS arm64",
+    "passed": 112,
+    "ignored": 5,
+    "failed": 0
+  },
+  "browserRepository": {
+    "checks": 137,
+    "errors": 0,
+    "status": "passed within stated browser/repository scope",
+    "scope": "full App in Chromium + real Rust repository, loopback test entry; not native platform or full external corpus"
+  },
+  "frontendBuild": "passed",
+  "releaseBoundary": "passed",
+  "themeContracts": "current",
+  "macBundle": {
+    "app": "/Users/cevil/.codex/worktrees/architecture-consolidation/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app",
+    "architectures": [
+      "arm64"
+    ],
+    "executables": [
+      "nanomusic"
+    ],
+    "version": "0.1.0",
+    "minimumSystemVersion": "11.0",
+    "signature": "verified"
+  },
+  "sceneRegression": {
+    "scenes": 4,
+    "timepoints": [
+      0,
+      1,
+      5
+    ],
+    "comparisonTo": "Prior local capture at /private/tmp/nanomusic-architecture-scenes; exact captured product SHA was not recorded.",
+    "changedPixels": 0,
+    "aliasEquivalence": "exact-match for all four scenes",
+    "compatibilityGate": "fails existing unresolved diagnostics: Saber 5 / So you have come 24 / Dome 17; Make It Rain passes",
+    "nativeEquivalence": "not established"
+  },
+  "evidence": {
+    "logic": {
+      "path": "/private/tmp/nanomusic-architecture-followup-tests-final.log",
+      "sha256": "f0aecdb18427994f65cb7e05a3f909c13213a3e4ffd8a51707606452b251e92e"
+    },
+    "native": {
+      "path": "/private/tmp/nanomusic-architecture-followup-rust-final.log",
+      "sha256": "34187619f66ec4f7c89584f588120c504af5ef864ecc9930d08911077ea64f53"
+    },
+    "frontendBuild": {
+      "path": "/private/tmp/nanomusic-architecture-followup-build-final.log",
+      "sha256": "dd5493264162522ab9e367aa5b05d5cb3215cf0ff3f78da65a52f1a8e62ccd0c"
+    },
+    "releaseBoundary": {
+      "path": "/private/tmp/nanomusic-architecture-followup-release-final.log",
+      "sha256": "6ad7ddfd5be2f849c53b598bc1a6cfc790f55324da0ab110c006ebb628272b77"
+    },
+    "macBundleBuild": {
+      "path": "/private/tmp/nanomusic-architecture-followup-mac-build.log",
+      "sha256": "048c53c0b6ba66e775dc9ced9e3652ea9144163afe2da4aac8ea0ad915af0b8f"
+    },
+    "macBundleVerification": {
+      "path": "/private/tmp/nanomusic-architecture-followup-bundle.json",
+      "sha256": "ce987bdb4240fd1138201d86527f02d17cfccfc7118f05fe5bfa9aaa6ea8bee1"
+    },
+    "browserRepository": {
+      "path": "/private/tmp/nanomusic-architecture-followup-coexistence/summary.json",
+      "sha256": "a9631af9833215bbca58f91102f9428136ece6cac24ad5fa15425e1edf147651"
+    },
+    "scenes": {
+      "path": "/private/tmp/nanomusic-architecture-followup-scenes-final/_index/batch1_index.json",
+      "sha256": "cc9aba36619adba9a03b8bc2df65ac19403195dab8056d44de5e0d2d7e013727"
+    }
+  },
+  "retention": "Raw logs and captures remain temporary local evidence, not long-term archived originals.",
+  "outstanding": [
+    "Full Frame Evaluator and graph resource table migration",
+    "Scene Native fidelity and history commit semantics",
+    "P4 formal long-duration memory/performance and native platform acceptance",
+    "Unified Windows CI for final source, per user request"
+  ]
+}

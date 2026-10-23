@@ -40,12 +40,12 @@ The 2026-10-11 macOS audit found that the implemented Graph default had already 
 
 | Dependency | Current owner | Graph use | Required replacement |
 | --- | --- | --- | --- |
-| `nodeMesh()` | legacy Three scene | world geometry, material, blend state, Puppet rasterization, base/final composition | immutable node transform, mesh/vertex snapshot, material/render-state descriptor |
+| `nodeState()` | runtime resource owner + graph-entry snapshot | copied world matrix, own/ancestor visibility and instance count; borrowed geometry, instance attributes and source material | resource table and immutable evaluated material/render-state descriptor |
 | `nodeTexture()` | legacy runtime node | base and virtual texture lookup | Scene resource table keyed by IR resource id |
-| legacy material uniforms | mutable Three material | tint, opacity, UV transform, time and generic-image ABI values | evaluated node/effect values in Frame State plus immutable material ABI |
-| `particlePoints()` | legacy particle object | instance geometry, material and refraction uniforms | normalized particle buffer and Graph-owned particle material |
+| source material uniforms | mutable Three material, copied into Graph-owned material storage | tint, opacity, UV transform and generic-image/particle ABI values; Graph changes only its own draw uniforms | evaluated node/effect values in Frame State plus immutable material ABI |
+| `particleState()` | runtime particle evaluator + graph-entry snapshot | copied matrix/visibility and borrowed instance geometry/material descriptor | normalized particle buffer and resource table; particle draw material is now Graph-owned |
 | clock, user properties, audio and pointer | graph-entry owned input snapshot | pass evaluation reads the same immutable input for the entire traversal | evaluated constants/combos in Frame State; no property evaluation in Graph |
-| `updateTransforms()` | legacy Three scene | world-matrix refresh during Graph render | world matrices committed by Frame Evaluator |
+| `updateTransforms()` | legacy Three scene | world-matrix refresh at Graph entry before node snapshots | world matrices committed by Frame Evaluator |
 | `sceneLights()` / ambient | legacy Three lights/runtime | lighting input | immutable evaluated light snapshot |
 
 Graph already owns target pooling, explicit pass execution, history target allocation, WPE shader programs, and final scene accumulation. Those are retained. The table above is the remaining semantic coupling; none is an allowed long-term production dependency.
@@ -77,3 +77,5 @@ After the switch, legacy remains available only behind a development diagnostic 
 ## 2026-10-23 consolidation scope
 
 Interactive playback and acceptance now share the same primary-layer presentation decision. Inventory labels remain advisory and cannot suppress an executable scene. Graph passes capture an owned input snapshot once per execution; a later host update becomes visible at the next graph entry. Queue policy and plugin DTO publication have independent owners. None of these steps certifies Native fidelity or removes the geometry/material/particle dependencies listed above. Full evaluated-node snapshots and Legacy deletion remain separate migrations with the original gates intact.
+
+The subsequent ownership step replaces live Mesh/parent traversal with captured draw state. Graph no longer calls world-matrix updates from individual passes. Base, procedural SceneColor and particle shader materials have Graph-owned uniforms; texture handles remain borrowed and are never cloned or disposed by that cache. Arrays, typed arrays, vectors and structured uniform values are copied with storage reuse. This does not yet make geometry/particle buffers or material descriptors immutable resources, and property evaluation/history semantics remain separate migration gates. Four macOS diagnostic scenes at 0/1/5 seconds retain exact pixels against the preceding candidate; this is regression evidence, not Native equivalence.
