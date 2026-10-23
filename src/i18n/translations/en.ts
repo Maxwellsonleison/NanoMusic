@@ -1,4 +1,5 @@
 export default {
+  "controls.progress": "Playback progress",
   // App / meta
   "app.title": "NanoMusic Desktop",
   "app.tagline": "Local media library, synced lyrics, and real-time visuals",

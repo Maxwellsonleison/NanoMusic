@@ -19,7 +19,7 @@ async function snapshot(action:Record<string,unknown>){
  const identity=probe.identity();
  return {at:Date.now(),action,visualMode,legacyBackup,state:structuredClone(manager.snapshot.state),runtime:manager.snapshot.runtime,
   background:nativeIdentitySnapshot<object>(identity,probe.id),main:identity.main?probe.mediaInfo(identity.main):null,
-  resources:probe.resources(),focus:document.activeElement?{tag:document.activeElement.tagName,label:document.activeElement.getAttribute("aria-label"),text:document.activeElement.textContent?.slice(0,120)}:null,
+  resources:probe.resources(),focus:document.activeElement?{tag:document.activeElement.tagName,label:document.activeElement.getAttribute("aria-label"),role:document.activeElement.getAttribute("role"),value:document.activeElement.getAttribute("aria-valuenow"),valueText:document.activeElement.getAttribute("aria-valuetext"),disabled:document.activeElement.getAttribute("aria-disabled"),text:document.activeElement.textContent?.slice(0,120)}:null,
   alerts:[...document.querySelectorAll('[role="alert"]')].map(n=>n.textContent?.slice(0,500)),measureEntries:performance.getEntriesByType("measure").length};
 }
 let chain=Promise.resolve();

@@ -1,3 +1,4 @@
+import { playbackSeekPosition } from "./lib/playbackSeek";
 import { resolvePlaybackStep, type LoopMode } from "./lib/playbackQueue";
 import { pluginInstanceKey } from "./extensions/manager/selection";
 import EffectPicker from "./EffectPicker";
@@ -1378,13 +1379,16 @@ export default function App() {
   };
   togglePlayRef.current = () => { void togglePlay(); };
 
-  const seek = (event: MouseEvent<HTMLDivElement>) => {
-    const audio = activeMediaElement();
-    if (!audio || !hasAudio || !duration) return;
-    const bounds = event.currentTarget.getBoundingClientRect();
-    audio.currentTime = Math.max(0, Math.min(duration, ((event.clientX - bounds.left) / bounds.width) * duration));
-    setPosition(audio.currentTime);
+  const seekTo = (requested: number) => {
+    const media = activeMediaElement();
+    if (!media || !hasAudio || !Number.isFinite(duration) || duration <= 0 || !Number.isFinite(requested)) return;
+    media.currentTime = Math.max(0, Math.min(duration, requested));
+    setPosition(media.currentTime);
     revealControls();
+  };
+  const seek = (event: MouseEvent<HTMLDivElement>) => {
+    const bounds = event.currentTarget.getBoundingClientRect();
+    if (bounds.width > 0) seekTo(((event.clientX - bounds.left) / bounds.width) * duration);
   };
 
   const queueTracks = queue.map((id) => library.find((item) => item.id === id)).filter((item): item is LocalTrack => Boolean(item));
@@ -1943,7 +1947,17 @@ export default function App() {
           <button {...control("previous")} className="player-control-button" title={t("controls.previous")} aria-label={t("controls.previous")} onClick={() => moveTrack(-1)} disabled={library.length < 2}><PlayerIcon name="previous" /></button>
           <button {...control(playing ? "pause" : "play")} className="play-button" onClick={togglePlay} aria-label={playing ? t("controls.pause") : t("controls.play")}>{playing ? "❚❚" : "▶"}</button>
           <button {...control("next")} className="player-control-button" title={t("controls.next")} aria-label={t("controls.next")} onClick={() => moveTrack(1)} disabled={library.length < 2}><PlayerIcon name="next" /></button>
-          <div {...control("progress")} className="progress-wrap" role="slider" aria-valuemin={0} aria-valuemax={duration} aria-valuenow={position} onClick={seek}>
+          <div {...control("progress")} className="progress-wrap" role="slider" tabIndex={hasAudio && Number.isFinite(duration) && duration > 0 ? 0 : -1}
+            aria-label={t("controls.progress")} aria-valuemin={0} aria-valuemax={Number.isFinite(duration) ? Math.max(0, duration) : 0}
+            aria-valuenow={Math.max(0, Math.min(Number.isFinite(duration) ? duration : 0, position))}
+            aria-valuetext={`${readableTime(position)} / ${readableTime(duration)}`}
+            aria-disabled={!hasAudio || !Number.isFinite(duration) || duration <= 0} onClick={seek}
+            onKeyDown={(event) => {
+              if (event.altKey || event.ctrlKey || event.metaKey || !hasAudio) return;
+              const requested = playbackSeekPosition(event.key, activeMediaElement()?.currentTime ?? position, duration);
+              if (requested === undefined) return;
+              event.preventDefault(); seekTo(requested);
+            }}>
             <div className="progress-track"><div className="progress-fill" style={{ width: `${progress * 100}%` }} /><div className="progress-thumb" style={{ left: `${progress * 100}%` }} /></div>
           </div>
           {!activeIsVideo && <div className="player-control-popover lyric-offset-control" ref={playerPopover === "offset" ? playerPopoverRef : undefined}>

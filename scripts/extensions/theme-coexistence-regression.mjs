@@ -561,6 +561,27 @@ try {
   await page.keyboard.press("Space");
   await page.waitForFunction(() => !window.__originalAudio.audio.paused);
   results.push({ name: "host-keyboard-play-pause", passed: true });
+  // Browser-delivered keys through the actual App and original media element.
+  // Tab order and exposed slider state are checked alongside the seek itself.
+  await page.keyboard.press("Space");
+  await page.waitForFunction(() => window.__originalAudio.audio.paused);
+  const progress = page.locator('.progress-wrap[role="slider"]');
+  for (let i = 0; i < 3 && !(await progress.evaluate(el => el === document.activeElement)); i++) await page.keyboard.press("Tab");
+  assert(await progress.evaluate(el => el === document.activeElement), "progress must be reachable through Tab");
+  assert((await progress.getAttribute("aria-label"))?.length > 0);
+  assert.equal(await progress.getAttribute("aria-disabled"), "false");
+  const duration = await page.evaluate(() => window.__originalAudio.audio.duration);
+  for (const [key, expected] of [["Home", 0], ["ArrowRight", 5], ["ArrowLeft", 0], ["PageUp", duration * .1], ["PageDown", 0]]) {
+    await page.keyboard.press(key);
+    await page.waitForFunction(expected => Math.abs(window.__originalAudio.audio.currentTime - expected) < .05, expected);
+    assert(Math.abs(Number(await progress.getAttribute("aria-valuenow")) - expected) < .05);
+  }
+  await page.keyboard.press("Shift+ArrowRight");
+  await page.waitForFunction(() => Math.abs(window.__originalAudio.audio.currentTime - 5) < .05);
+  await page.keyboard.press("Control+ArrowRight");
+  assert(Math.abs(await page.evaluate(() => window.__originalAudio.audio.currentTime) - 5) < .05, "modified platform shortcuts must not seek");
+  assert(await page.evaluate(() => window.__originalAudio.audio === window.__bg.audio), "seeking must retain the original media element");
+  results.push({ name: "host-keyboard-progress-tab-seek-and-accessibility-state", passed: true });
   // External adapter fixture: authentic video element, simulated native web/Scene preparation.
   await page.addInitScript(() => {
     window.__externalCalls = {};

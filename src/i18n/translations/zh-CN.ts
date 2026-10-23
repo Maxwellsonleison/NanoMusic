@@ -1,4 +1,5 @@
 export default {
+  "controls.progress": "播放进度",
   // App / meta
   "app.title": "NanoMusic Desktop",
   "app.tagline": "本地媒体库、歌词同步与实时视觉效果",
