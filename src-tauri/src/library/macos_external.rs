@@ -1,6 +1,7 @@
 //! macOS document opens are buffered until the frontend subscribes. Individual
 //! files keep their identity and history; opening one never imports its folder.
 use super::*;
+use std::sync::Mutex;
 use std::os::unix::fs::MetadataExt;
 use tauri::{Emitter, State};
 
