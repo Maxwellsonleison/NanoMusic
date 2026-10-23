@@ -81,7 +81,7 @@ export default function StaticSceneCanvas({ scene, analysisRef, playing, continu
       renderBackend: preferredBackend,
       nativeMaterialShaderWitnesses: readNativeMaterialShaderWitnesses(),
     });
-    if (SCENE_DIAGNOSTICS_ENABLED) {
+    if (import.meta.env.DEV || import.meta.env.VITE_NANOMUSIC_SCENE_DIAGNOSTICS === "1") {
     (window as unknown as Record<string, unknown>).__nanomusicSetRenderBackend = (id: string) => {
       const accepted = runtime.setRenderBackend(id === "resource-graph" ? "resource-graph" : "legacy-node-pipeline");
       console.info(`[scene] render backend -> ${runtime.renderBackend} (requested ${id}, accepted: ${accepted})`);
@@ -271,7 +271,7 @@ export default function StaticSceneCanvas({ scene, analysisRef, playing, continu
       });
     };
     }
-    const releaseDiagnosticHooks = SCENE_DIAGNOSTICS_ENABLED
+    const releaseDiagnosticHooks = (import.meta.env.DEV || import.meta.env.VITE_NANOMUSIC_SCENE_DIAGNOSTICS === "1")
       ? captureSceneDiagnosticHooks(window as unknown as Record<string, unknown>) : () => {};
     setScriptInspector(null);
     setPassRuntime(null);
