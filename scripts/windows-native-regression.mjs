@@ -196,7 +196,7 @@ try {
   await check('Theme configuration opens in the home content and retains the selected background', async () => {
     await nav('Themes & Plugins');
     await waitFor(`document.querySelector('.theme-settings-page > .settings-group select')`, 'theme configuration');
-    assert.equal(await execute(`return document.querySelector('.theme-settings-page > .settings-group select').value;`), 'wave');
+    assert.equal(await execute(`return document.querySelector('.theme-settings-page > .settings-group select').value;`), 'pkg/org.nanomusic.builtin/visual/wave');
     assert.equal((await command('GET', '/window/handles')).length, 1);
     await screenshot('windows-theme-settings');
     await nav('Settings');

@@ -11,11 +11,11 @@ on:
     inputs:
       build_ref:
         description: Full commit SHA of a completed Windows release build
-        default: d321e28de9f92aec777f3cff5288dd672d6367e7
+        default: a99755e77356822a22793406d5d3f7ae19487f1f
         required: true
       build_run:
         description: Workflow run containing the matching NanoMusic-windows artifact
-        default: '38510407111'
+        default: '39911509201'
         required: true
 
 permissions:
@@ -31,8 +31,8 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 20
     env:
-      BUILD_REF: ${{ inputs.build_ref || 'd321e28de9f92aec777f3cff5288dd672d6367e7' }}
-      BUILD_RUN: ${{ inputs.build_run || '38510407111' }}
+      BUILD_REF: ${{ inputs.build_ref || 'a99755e77356822a22793406d5d3f7ae19487f1f' }}
+      BUILD_RUN: ${{ inputs.build_run || '39911509201' }}
     steps:
       - uses: actions/checkout@v4
         with:
