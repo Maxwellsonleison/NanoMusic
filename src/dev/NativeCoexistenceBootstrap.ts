@@ -638,7 +638,7 @@ async function runNativeSoak(external: ExternalVisualResource[]) {
         assert(digest, "Boundary package must retain an active version");
         const contributions = manager.package(digest).coexistence!;
         const definition = manager.selection.effect ? contributions.effects.get(manager.selection.effect.id) : undefined;
-        return { contributions: contributions.skins.size + contributions.effects.size + contributions.lyrics.size,
+        return { contributions: Object.values(contributions.manifest.contributions).reduce((n, entries) => n + entries.length, 0),
           effectLayers: roles.includes("effect") ? definition?.layers.length ?? 0 : 0,
           particles: roles.includes("effect") ? definition?.layers.reduce((n, layer) => n + (layer.type === "particles" ? layer.count : 0), 0) ?? 0 : 0 };
       })() } : {}),
