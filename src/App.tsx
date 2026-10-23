@@ -27,6 +27,7 @@ import MacBrowseViews from "./MacBrowseViews";
 import NowPlayingIcon from "./NowPlayingIcon";
 import PlayerIcon from "./PlayerIcon";
 import { ListeningTracker } from "./lib/listeningTracker";
+import { bindListeningSession } from "./lib/listeningSession";
 import { syncSystemMediaSession } from "./lib/systemMediaSession";
 import VisualThemeHost from "./extensions/host/VisualThemeHost";
 import { createVisualRegistry, findVisual, visualChoices as createVisualChoices } from "./extensions/registry/visualRegistry";
@@ -512,28 +513,10 @@ export default function App() {
       },
     );
     listeningTrackerRef.current = tracker;
-    const cleanups: Array<() => void> = [];
-    for (const media of [audioRef.current, videoRef.current]) {
-      if (!media) continue;
-      const resume = () => {
-        if (activeMediaElementRef.current === media && !media.paused && !media.seeking && media.readyState >= 3) tracker.resume();
-      };
-      const stop = () => { if (activeMediaElementRef.current === media) tracker.stop(); };
-      for (const event of ["playing", "seeked"]) media.addEventListener(event, resume);
-      for (const event of ["pause", "ended", "waiting", "seeking", "error", "emptied"]) media.addEventListener(event, stop);
-      cleanups.push(() => {
-        for (const event of ["playing", "seeked"]) media.removeEventListener(event, resume);
-        for (const event of ["pause", "ended", "waiting", "seeking", "error", "emptied"]) media.removeEventListener(event, stop);
-      });
-    }
-    const timer = window.setInterval(() => tracker.flush(), 5000);
-    const flush = () => tracker.flush();
-    document.addEventListener("visibilitychange", flush);
-    window.addEventListener("pagehide", flush);
+    const unbind = bindListeningSession(tracker, [audioRef.current, videoRef.current], () => activeMediaElementRef.current);
     return () => {
-      tracker.stop(); cleanups.forEach(cleanup => cleanup()); window.clearInterval(timer);
-      document.removeEventListener("visibilitychange", flush); window.removeEventListener("pagehide", flush);
-      listeningTrackerRef.current = null;
+      unbind();
+      if (listeningTrackerRef.current === tracker) listeningTrackerRef.current = null;
     };
   }, []);
 

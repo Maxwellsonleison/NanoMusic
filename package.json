@@ -40,7 +40,7 @@
     "test:theme:coexistence:native": "node scripts/extensions/theme-native-coexistence.mjs",
     "check:release": "node scripts/check-release.mjs",
     "test": "node --experimental-strip-types --test tests/*.test.ts tests/extensions/*.test.ts",
-    "test:player": "node --experimental-strip-types --test tests/playbackQueue.test.ts tests/listeningReview.test.ts"
+    "test:player": "node --experimental-strip-types --test tests/playbackQueue.test.ts tests/listeningReview.test.ts tests/listeningSession.test.ts"
   },
   "dependencies": {
     "@tauri-apps/api": "2.11.1",
