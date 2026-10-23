@@ -1,0 +1,3 @@
+# These fixtures are a byte-for-byte format/API compatibility baseline.
+# Windows autocrlf must not rewrite text inside the frozen packages.
+tests/extensions/fixtures/frozen-v1/** -text
