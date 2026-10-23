@@ -59,7 +59,8 @@ export function prepareSceneImage(node: ImageNodeIR, frame: SceneFrameSnapshot, 
   // Clamp after the audio multiplier, as in the authored compatibility path.
   const additiveAudio = node.blendMode === "additive" ? 1 + gain * (-0.28 + audio.highMid * 0.28 + audio.beat * 0.12) : 1;
   const surface = prepareSceneSurface(node, frame, additiveAudio);
-  surface.brightness *= (policy.audioPrimary ? 1 + gain * (audio.energy * 0.08 + audio.beat * 0.025) : 1) * effectBrightness;
+  const audioBrightness = policy.audioPrimary ? 1 + gain * (audio.energy * 0.08 + audio.beat * 0.025) : 1;
+  surface.brightness = surface.brightness * audioBrightness * effectBrightness;
   return { transform, surface };
 }
 
@@ -109,7 +110,7 @@ export function prepareSceneAudioBars(profile: NonNullable<ImageNodeIR["audioBar
 
 /** Scene object angles are radians. */
 export function wallpaperSceneEulerRadians(angles: readonly [number, number, number]): Vector3 {
-  return angles.map(value => Number.isFinite(value) ? value : 0) as Vector3;
+  return [Number.isFinite(angles[0]) ? angles[0] : 0, Number.isFinite(angles[1]) ? angles[1] : 0, Number.isFinite(angles[2]) ? angles[2] : 0];
 }
 /** Mapped texture-space shake already owns motion; only unmapped effects
  * retain the compatibility root-transform approximation. */

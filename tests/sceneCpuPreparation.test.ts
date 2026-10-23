@@ -51,6 +51,15 @@ test("audio instance output matches affine matrices for both axes without retain
   }
 });
 
+test("audio brightness retains the compatibility multiplication order", () => {
+  const node = image(); node.brightness = constant(.003); node.effects = [{ kind: "luminance", speed: .7, amount: .17 }];
+  const frame = createSceneFrameSnapshot({ runtimeSeconds: 1.23, audioIntensity: .74, audio: {
+    left: new Float32Array(), right: new Float32Array(), bass: 0, lowMid: 0, mid: 0, highMid: .45, treble: 0, energy: .316, beat: .177,
+  } });
+  const value = prepareSceneImage(node, frame, { audioPrimary: true, mappedShakePassCount: 0, localAnchor: false, suppress: false });
+  assert.equal(value.surface.brightness, .002938184413190804);
+});
+
 test("effect preparation emits bounded owned patches, retaining invalid script fallback", () => {
   const effects: BuiltinEffectIR[] = [{ kind: "water-wave", speed: 1, scale: 1, exponent: 1, strength: .3, direction: 0, maskTextureId: "mask", scriptBindings: [
     { bindingPath: "a", targetProperty: "strength", value: constant(5) }, { bindingPath: "b", targetProperty: "direction", value: constant(3 * Math.PI) },
