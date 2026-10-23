@@ -160,6 +160,14 @@ try {
     },
     { secret },
   );
+  await page.addInitScript(() => {
+    window.__coexistenceClicks = [];
+    document.addEventListener("click", event => {
+      const target = event.target.closest?.("button");
+      window.__coexistenceClicks.push({ label: target?.getAttribute("aria-label"), className: target?.className, x: event.clientX, y: event.clientY });
+      window.__coexistenceClicks = window.__coexistenceClicks.slice(-12);
+    }, true);
+  });
   await page.goto(origin + "/scripts/extensions/coexistence-app.html");
   await page.waitForFunction(() => window.__coexistenceApp?.manager.ready);
   await page.evaluate(async () => {
@@ -330,11 +338,19 @@ try {
     await page.mouse.move(640, 760);
     await page.locator(".effect-control").click();
     assert.equal(await page.locator(".effect-choice").count(), 8);
-    await page
-      .locator(`.effect-choice:has(.effect-thumbnail.${theme})`)
-      .click();
+    // Opening restores focus/scroll and animates the panel. Verify the actual
+    // selection receipt before testing that background's lyric ownership.
+    await page.locator("#effect-picker").evaluate(async (element) => {
+      await Promise.all(element.getAnimations().map(animation => animation.finished.catch(() => undefined)));
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    });
+    const choice = page.locator(`.effect-choice:has(.effect-thumbnail.${theme})`);
+    const chosenLabel = await choice.getAttribute("aria-label");
+    await choice.click();
+    await page.waitForFunction(label => document.querySelector(".notice")?.textContent.includes(label), chosenLabel);
     await page.waitForTimeout(250);
     const before = await background();
+    const integrated = ["spatial", "spectrum", "earth", "rain"].includes(theme);
     for (const roles of [
       ["skin"],
       ["effect"],
@@ -344,9 +360,7 @@ try {
       await action(`${theme}:select:${roles.join("+")}`, () => select(roles));
       if (roles.includes("effect"))
         await page.locator("[data-plugin-effect]").waitFor();
-      const integrated = ["spatial", "spectrum", "earth", "rain"].includes(
-        theme,
-      );
+
       if (roles.includes("lyrics") && !integrated)
         await page.locator("[data-plugin-lyrics]").waitFor();
       if (integrated)
@@ -359,6 +373,22 @@ try {
           1,
         );
       await unchanged(`${theme}:${roles}`);
+    }
+    if (!integrated) {
+      await page.evaluate(() => {
+        window.__retainedPluginNodes = [document.querySelector("[data-plugin-effect]"), document.querySelector("[data-plugin-lyrics]")];
+      });
+      await action(`${theme}:skin-change-retains-other-slots`, () => page.evaluate(() => {
+        const m = window.__coexistenceApp.manager;
+        return m.select({ ...m.selection, skin: null });
+      }));
+      const retained = await page.evaluate(() => ({
+        effect: window.__retainedPluginNodes[0] === document.querySelector("[data-plugin-effect]"),
+        lyrics: window.__retainedPluginNodes[1] === document.querySelector("[data-plugin-lyrics]"),
+        instances: window.__coexistenceApp.manager.snapshot.runtime.instances,
+      }));
+      assert.deepEqual(retained, { effect: true, lyrics: true, instances: 2 });
+      await action(`${theme}:restore-control-skin`, () => select(["skin", "effect", "lyrics"]));
     }
     await action(`${theme}:disable-effect-keep-choice`, () =>
       page.evaluate(async () => {
@@ -854,7 +884,13 @@ try {
   summary.status = "passed within stated browser/repository scope";
 } catch (error) {
   summary.status = "failed";
-  summary.error = String(error);
+  summary.error = error?.stack ?? String(error);
+  summary.uiState = await page.evaluate(() => ({
+    notice: document.querySelector(".notice")?.textContent,
+    selected: document.querySelector(".effect-choice[aria-pressed=true]")?.getAttribute("aria-label"),
+    picker: document.querySelector("#effect-picker")?.className,
+    clicks: window.__coexistenceClicks,
+  })).catch(() => null);
   process.exitCode = 1;
   await page
     .screenshot({ path: path.join(output, "failure.png") })

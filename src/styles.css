@@ -323,6 +323,8 @@ button { color: inherit; }
 .effect-picker-scroll::-webkit-scrollbar-thumb { border-radius: 999px; background: rgba(171,148,217,.4); }
 .effect-picker-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(138px, 1fr)); align-items: start; gap: 20px 18px; }
 .effect-choice { position: relative; min-width: 0; padding: 0; border: 0; border-radius: 13px; background: transparent; color: rgba(255,255,255,.62); cursor: pointer; text-align: left; }
+/* Keep the input target stable while hover swaps poster/video children. */
+.effect-choice > * { pointer-events: none; }
 .effect-choice:focus-visible { outline: 2px solid #c9b4ff; outline-offset: 6px; }
 .effect-thumbnail { position: relative; display: grid; width: 100%; aspect-ratio: 1; place-items: center; overflow: hidden; border-radius: 12px; background: #12131f; box-shadow: inset 0 0 0 1px rgba(255,255,255,.055); transition: box-shadow .18s ease, filter .18s ease; }
 .effect-thumbnail img, .effect-built-in-preview { display: block; width: 100%; height: 100%; object-fit: cover; }
