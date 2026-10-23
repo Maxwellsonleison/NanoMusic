@@ -1,0 +1,38 @@
+{
+  "lastPassingProductCommit": "cb028d8b7baf3cca4755b92cdf909d8df9d04860",
+  "finalProductCommit": "a3ebf486424074d92551fe236308aa5f8bc36b59",
+  "passingRuns": [
+    {
+      "platform": "macOS",
+      "runId": 39927714884,
+      "url": "https://github.com/Maxwellsonleison/NanoMusic/actions/runs/39927714884",
+      "conclusion": "success"
+    },
+    {
+      "platform": "Windows",
+      "runId": 39927715097,
+      "url": "https://github.com/Maxwellsonleison/NanoMusic/actions/runs/39927715097",
+      "conclusion": "success"
+    }
+  ],
+  "finalRuns": [
+    {
+      "platform": "macOS",
+      "runId": 39930700331,
+      "jobId": 120337937703,
+      "url": "https://github.com/Maxwellsonleison/NanoMusic/actions/runs/39930700331",
+      "conclusion": "failure",
+      "stepsStarted": false
+    },
+    {
+      "platform": "Windows",
+      "runId": 39930700243,
+      "jobId": 120337937489,
+      "url": "https://github.com/Maxwellsonleison/NanoMusic/actions/runs/39930700243",
+      "conclusion": "failure",
+      "stepsStarted": false
+    }
+  ],
+  "blocker": "GitHub reports failed account payments or a spending limit requiring adjustment. Jobs were not started; this is not a build or test failure.",
+  "followupScope": "Final product commit adds the effect-card pointer target fix; local 137-check Chromium/Rust coexistence validation and signed macOS build passed. Final commit is not certified by hosted CI."
+}

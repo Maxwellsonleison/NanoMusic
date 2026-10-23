@@ -22,6 +22,14 @@
 | 插件 P4 | [冻结候选结论](Plugin_P4_Candidate_Validation_2026-10-17.md)、[后续诊断](Plugin_Implementation_Plan.md) | P4 未关闭；正式性能、缓存上界、部分原生交互及平台矩阵继续独立验收 |
 | Scene | [架构契约](../architecture/ADR-0001-scene-rendering-native-truth-and-resource-graph.md)、[Mac 兼容记录](WallpaperEngine_Scene_Mac_Compatibility_2026-10-11.md) | NanoMusic 捕获是回归诊断，不能充当 Wallpaper Engine 原生真值 |
 
+## 架构收敛候选的 CI 范围
+
+- `cb028d8`：[macOS 全部通过](https://github.com/Maxwellsonleison/NanoMusic/actions/runs/39927714884)、[Windows 全部通过](https://github.com/Maxwellsonleison/NanoMusic/actions/runs/39927715097)。Windows 包含原生 UI，macOS 为原生测试、事务、构建和签名检查。
+- `a3ebf48`：新增卡片点击命中修复及交互回归；本地 137 项浏览器/真实 Rust 仓库检查和 macOS 签名构建通过。[macOS 运行](https://github.com/Maxwellsonleison/NanoMusic/actions/runs/39930700331)与[Windows 运行](https://github.com/Maxwellsonleison/NanoMusic/actions/runs/39930700243)均因 GitHub 账户付款/支出限制未启动。不得把上一提交的 CI 通过扩展到此提交。
+- 本次记录之后的文档归档提交不含产品修改，跳过重复 CI。解除 GitHub 账户运行限制后，应对最终产品源码重新运行两端检查。
+
+完整范围见[本轮记录](architecture-consolidation-2026-10-23/README.md)。
+
 ## 发布与开发职责
 
 - 原背景、播放会话和插件槽位分别拥有生命周期。插件变更不得重建背景或改变媒体源、队列、音量与进度。
