@@ -158,3 +158,16 @@ test("the acceptance policy still equals all three historical pre-run freezes", 
       ),
     );
 });
+
+test("version 2 timing requires distinct display frames rather than duplicate RAF callbacks", () => {
+  const data = { ...nativeEvidence(), timingSampleVersion: 2 };
+  for (const round of data.performance) round.samples.forEach((sample: any, i: number) => { sample.frameTimeMs = i * 16.67; });
+  assert.equal(evaluateAcceptance(data, policy).renderComparison, "passed");
+  for (const round of data.performance) round.samples.forEach((sample: any, i: number) => { sample.frameTimeMs = Math.floor(i / 2) * 16.67; });
+  const result = evaluateAcceptance(data, policy);
+  assert.equal(result.renderComparison, "failed");
+  assert(result.comparisons.every((c: any) => c.host.minimumFrames === 25));
+  for (const round of data.performance) round.samples.forEach((sample: any, i: number) => { sample.frameTimeMs = i * 16.67; });
+  (data.performance[0]!.samples[0] as any).frameTimeMs = NaN;
+  assert.equal(evaluateAcceptance(data, policy).renderComparison, "failed");
+});

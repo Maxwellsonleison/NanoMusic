@@ -13,7 +13,7 @@ export function installAcceptanceProbe() {
     frames = new Set<number>(),
     urls = new Set<string>(),
     videos: WeakRef<HTMLVideoElement>[] = [];
-  const samples: { durationMs: number; gapMs: number | null }[] = [];
+  const samples: { durationMs: number; gapMs: number | null; frameTimeMs: number }[] = [];
   let recording = false,
     previous: number | undefined;
   window.setTimeout = ((
@@ -42,7 +42,10 @@ export function installAcceptanceProbe() {
         if (recording) {
           samples.push({
             durationMs: performance.now() - start,
-            gapMs: previous === undefined ? null : time - previous,
+            // Several independent callbacks can share one display timestamp.
+            // Such callbacks are not additional frames or zero-length gaps.
+            gapMs: previous === undefined || previous === time ? null : time - previous,
+            frameTimeMs: time,
           });
           previous = time;
         }

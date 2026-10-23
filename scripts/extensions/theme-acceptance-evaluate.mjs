@@ -5,6 +5,10 @@ export function percentile(values, p) {
     : null;
 }
 export function evaluateAcceptance(native, policy, processSamples = []) {
+  const frameCount = samples => native.timingSampleVersion === 2
+    ? samples.every(s => Number.isFinite(s.frameTimeMs) && Number.isFinite(s.durationMs) && s.durationMs >= 0 && (s.gapMs === null || Number.isFinite(s.gapMs) && s.gapMs >= 0))
+      ? new Set(samples.map(s => s.frameTimeMs)).size : 0
+    : samples.length; // Historical version 1 reports retain their recorded scope.
   const viewportMatches = (value) =>
     value?.width === policy.viewport.width &&
     value?.height === policy.viewport.height;
@@ -27,7 +31,7 @@ export function evaluateAcceptance(native, policy, processSamples = []) {
       );
       summary[mode] = {
         rounds: rounds.length,
-        minimumFrames: Math.min(...rounds.map((r) => r.samples.length)),
+        minimumFrames: Math.min(...rounds.map((r) => frameCount(r.samples))),
         callbackP95Ms: percentile(
           rounds.map((r) =>
             percentile(

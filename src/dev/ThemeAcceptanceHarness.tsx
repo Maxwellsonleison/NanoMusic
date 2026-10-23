@@ -134,6 +134,7 @@ const results: Record<string, unknown> = {
   userAgent: navigator.userAgent,
   checks: [],
   performance: [],
+  timingSampleVersion: 2,
   resources: [],
 };
 async function artifact(name: string, value: unknown) {
@@ -568,7 +569,7 @@ export async function run(probe: AcceptanceProbe) {
           await probe.delay(policy.performance.sampleMs);
           const samples = probe.stop();
           ensure(
-            samples.length >= policy.performance.minimumFrames,
+            new Set(samples.map(sample => sample.frameTimeMs)).size >= policy.performance.minimumFrames,
             `insufficient frames for ${theme}/${mode}`,
           );
           (results.performance as unknown[]).push({

@@ -18,10 +18,13 @@ if (!process.argv.includes("--output") || !path.isAbsolute(output))
   throw Error("--output absolute directory required");
 const memoryControl = process.argv.includes("--memory-control");
 const productionBaseline = process.argv.includes("--production-baseline");
-const production = process.argv.includes("--production") || productionBaseline;
+const productionTiming = process.argv.includes("--production-timing");
+if (productionTiming && ["--production-baseline", "--soak", "--memory-control", "--followup", "--long-only"].some(flag => process.argv.includes(flag)))
+  throw Error("--production-timing is a separate component timing/resource run");
+const production = process.argv.includes("--production") || productionBaseline || productionTiming;
 if (production) {
   if (
-    (!process.argv.includes("--soak") && !productionBaseline) ||
+    (!process.argv.includes("--soak") && !productionBaseline && !productionTiming) ||
     memoryControl
   )
     throw Error(
@@ -107,6 +110,11 @@ if (process.platform !== "darwin") {
     path.join(output, "policy-before-run.json"),
     JSON.stringify(policy, null, 2),
   );
+  if (productionTiming) await writeFile(path.join(output, "scope-before-run.json"), JSON.stringify({
+    scope: "Explicit production React/native release component harness: frozen legacy visual versus current VisualThemeHost; not full App/plugin coexistence or ordinary product OS/GPU performance",
+    timingSampleVersion: 2, thresholdsChanged: false, policyVersion: policy.policyVersion,
+    fullProductPerformance: "pending", windows: "pending",
+  }, null, 2) + "\n");
   await cp(
     "scripts/extensions/acceptance-controls.v1.json",
     path.join(output, "controls-before-run.json"),
@@ -122,7 +130,7 @@ if (process.platform !== "darwin") {
             : "scripts/extensions/acceptance-followup.v1.json",
       path.join(output, "followup-before-run.json"),
     );
-  if (production)
+  if (production && !productionTiming)
     await cp(
       productionBaseline
         ? "scripts/extensions/acceptance-production-baseline.v1.json"
