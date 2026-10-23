@@ -106,6 +106,7 @@ await build({
     ],
   },
   define: {
+    "import.meta.env.VITE_NANOMUSIC_SCENE_DIAGNOSTICS": JSON.stringify("1"),
     __NATIVE_FRAME_OWNER_DIAGNOSTICS__: JSON.stringify(frameOwners),
     __NATIVE_COEXISTENCE_CONFIG__: JSON.stringify({
       identifier,
