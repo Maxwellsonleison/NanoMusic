@@ -35,6 +35,17 @@ try {
   if (report.status !== "passed") throw Error(JSON.stringify(report));
   process.stdout.write(JSON.stringify({ status: report.status, checks: report.temporal.reduce((sum, result) => sum + result.checks.length, 0), sentinelChecks: report.sentinel.checks.length }) + "\n");
 } finally {
-  try { process.kill(-child.pid, "SIGTERM"); }
-  catch (error) { if (error.code !== "ESRCH") throw error; }
+  // The app closes itself after flushing its report. Give the CLI time to
+  // reap its own Vite process before signalling the dedicated process group.
+  const deadline = Date.now() + 5000;
+  while (child.exitCode === null && child.signalCode === null && Date.now() < deadline) {
+    await new Promise(resolve => setTimeout(resolve, 100));
+  }
+  if (child.exitCode === null && child.signalCode === null) {
+    try { process.kill(-child.pid, "SIGTERM"); }
+    catch (error) {
+      if (error.code === "EPERM") child.kill("SIGTERM");
+      else if (error.code !== "ESRCH") throw error;
+    }
+  }
 }
