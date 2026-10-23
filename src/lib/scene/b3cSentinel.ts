@@ -1,4 +1,5 @@
 import { captureGraphDrawState } from "./sceneGraphDrawState.ts";
+import { SceneFrameCommitClock } from "./sceneFrameCommit.ts";
 import { invoke } from "@tauri-apps/api/core";
 import * as THREE from "three";
 
@@ -67,7 +68,7 @@ function buildGraph(): RenderGraphIR {
     ],
     passes: [
       pass({ id: "pass:scene:clear", kind: "copy", inputs: [], output: "scene:color:0", clear: [0, 0, 0, 0], target: "scene:color:0", blend: "disabled" }),
-      pass({ id: "pass:1:base", nodeId: "1", kind: "base-texture", inputs: ["node:1:albedo"], output: "node:1:base", samplers: [{ name: "g_Texture0", textureId: "node:1:albedo", colorSpace: "srgb", alphaMode: "straight" }] }),
+      pass({ id: "pass:1:base", nodeId: "1", kind: "base-texture", geometry: "layer", inputs: ["node:1:albedo"], output: "node:1:base", samplers: [{ name: "g_Texture0", textureId: "node:1:albedo", colorSpace: "srgb", alphaMode: "straight" }] }),
       pass({ id: "pass:1:external-sampled", nodeId: "1", kind: "copy", inputs: ["node:1:albedo"], output: "node:1:external-sampled", executionMode: "command", blend: "disabled", colorSpace: "linear" }),
       pass({ id: "pass:1:external-encode", nodeId: "1", kind: "color-convert", inputs: ["node:1:external-sampled"], output: "node:1:external-roundtrip", constants: { from: ["linear", "straight"], to: ["srgb", "straight"] } }),
       pass({ id: "pass:1:history", nodeId: "1", kind: "copy", inputs: ["frame:history"], output: "node:1:histResult", executionMode: "command", blend: "disabled" }),
@@ -98,15 +99,18 @@ export async function runB3cSentinel(
   mesh.position.set(SIZE / 2, SIZE / 2, 0);
   mesh.updateMatrixWorld(true);
 
+  const clock = new SceneFrameCommitClock();
+  clock.commit(0);
+  const targets = new Set<THREE.WebGLRenderTarget>();
   const backend = new ResourceGraphBackend({
     renderer,
     designSize: () => [SIZE, SIZE],
     sceneTimeSeconds: () => 0,
+    sceneFrameCommit: () => clock.snapshot,
     nodeTexture: () => texture,
     nodeState: () => captureGraphDrawState(mesh),
-    registerTarget: () => {},
+    registerTarget: target => { targets.add(target); target.addEventListener("dispose", () => targets.delete(target)); },
     userPropertyValues: () => ({}),
-    updateTransforms: () => { mesh.updateMatrixWorld(true); },
     artifactUrl: () => undefined,
     registerTexture: () => {},
   });
@@ -119,6 +123,7 @@ export async function runB3cSentinel(
 
   backend.renderFrame(finalTarget);
   const frame1 = new Map(backend.readDebugTargets().map((dump) => [dump.resourceId, dump.pixels]));
+  clock.commit(0, true);
   backend.renderFrame(finalTarget);
   const frame2 = new Map(backend.readDebugTargets().map((dump) => [dump.resourceId, dump.pixels]));
 
@@ -172,9 +177,14 @@ export async function runB3cSentinel(
     checks,
     note: "swap is an alias exchange with zero GPU traffic; covered by tests/sceneB3c.test.ts at compiler level.",
   };
-  await invoke<string>("write_acceptance_artifact", { sceneId: "_b3c-sentinel", fileName: "b3c_report.json", contents: Array.from(new TextEncoder().encode(JSON.stringify(report, null, 2))) });
-  renderer.dispose();
-  canvas.remove();
+  try {
+    await invoke<string>("write_acceptance_artifact", { sceneId: "_b3c-sentinel", fileName: "b3c_report.json", contents: Array.from(new TextEncoder().encode(JSON.stringify(report, null, 2))) });
+  } finally {
+    backend.dispose();
+    for (const target of targets) target.dispose();
+    finalTarget.dispose(); texture.dispose(); mesh.geometry.dispose(); mesh.material.dispose();
+    renderer.dispose(); canvas.remove();
+  }
   onProgress(`B3c sentinel: ${report.verdict}（${checks.filter((check) => check.pass).length}/${checks.length}）→ tests/.scene-acceptance/_b3c-sentinel/`);
   return { pass: report.verdict === "PASS", checks };
 }

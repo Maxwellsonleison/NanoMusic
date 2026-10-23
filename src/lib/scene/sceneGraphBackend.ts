@@ -1,5 +1,6 @@
 import { createSceneFrameSnapshot } from "./sceneScriptCompatibility.ts";
-import { GraphMaterialCache } from "./sceneGraphMaterials.ts";
+import { SceneHistoryCommitTracker, type SceneFrameCommit } from "./sceneFrameCommit.ts";
+import { GraphMaterialCache, captureGraphMaterialState, type GraphMaterialState } from "./sceneGraphMaterials.ts";
 import type { GraphDrawState, GraphParticleDrawState } from "./sceneGraphDrawState.ts";
 import { particlePerspectiveViewProjection, type ParticlePerspectiveSettings } from "./sceneParticleProjection.ts";
 import * as THREE from "three";
@@ -307,6 +308,7 @@ export type ResourceGraphBackendHost = {
   };
   /** Absolute scene clock for engine uniforms (g_Time). */
   sceneTimeSeconds(): number;
+  sceneFrameCommit(): SceneFrameCommit;
   sceneFrameDeltaSeconds?(): number;
   /** Player-owned analyser frame, adapted once by SceneAudioBridge. */
   sceneAudioFrame?(): SceneAudioFrame;
@@ -327,7 +329,6 @@ export type ResourceGraphBackendHost = {
   particleState?(nodeId: string): GraphParticleDrawState | undefined;
   registerTarget(target: THREE.WebGLRenderTarget): void;
   userPropertyValues(): Readonly<Record<string, unknown>>;
-  updateTransforms(): void;
   /** Converted-asset URL for a package path (materials/lut.tex etc.). */
   artifactUrl(path: string): string | undefined;
   /** Live media surfaces already decoded by the runtime resource owner. */
@@ -397,7 +398,7 @@ export function packWpeFlowSamplerPixels(
  * code path.
  */
 export function evaluatedLayerTintOpacity(
-  material: THREE.Material | undefined,
+  material: THREE.Material | GraphMaterialState | undefined,
   fallbackColor: readonly [number, number, number],
   fallbackOpacity: number,
 ) {
@@ -405,10 +406,11 @@ export function evaluatedLayerTintOpacity(
     const linear = wpeDisplayColorToLinear([color.r, color.g, color.b]);
     return new THREE.Color(linear[0], linear[1], linear[2]);
   };
-  if (material instanceof THREE.MeshBasicMaterial) return { color: linearTint(material.color), opacity: material.opacity };
-  if (material instanceof THREE.ShaderMaterial) {
-    const tint = material.uniforms.uTint?.value;
-    const opacity = material.uniforms.uOpacity?.value;
+  const state = material instanceof THREE.Material ? captureGraphMaterialState(material) : material;
+  if (state?.kind === "basic") return { color: linearTint(state.color), opacity: state.opacity };
+  if (state?.kind === "shader") {
+    const tint = state.uniforms.uTint?.value;
+    const opacity = state.uniforms.uOpacity?.value;
     if (tint instanceof THREE.Color) {
       return { color: linearTint(tint), opacity: typeof opacity === "number" && Number.isFinite(opacity) ? opacity : fallbackOpacity };
     }
@@ -940,9 +942,10 @@ export function wpeLayerProjectionTrace(
  */
 /** Captured once for a graph execution: passes never observe mixed host frames. */
 export function captureGraphFrameInputs(host: Pick<ResourceGraphBackendHost,
-  "sceneTimeSeconds" | "sceneFrameDeltaSeconds" | "sceneAudioFrame" | "userPropertyValues" | "designSize" | "pointerPositionsNormalized">) {
+  "sceneTimeSeconds" | "sceneFrameCommit" | "sceneFrameDeltaSeconds" | "sceneAudioFrame" | "userPropertyValues" | "designSize" | "pointerPositionsNormalized">) {
   const pointer = host.pointerPositionsNormalized?.();
   return Object.freeze({
+    commit: Object.freeze({ ...host.sceneFrameCommit() }),
     state: createSceneFrameSnapshot({
       runtimeSeconds: host.sceneTimeSeconds(), deltaSeconds: host.sceneFrameDeltaSeconds?.() ?? 1 / 60,
       canvasSize: host.designSize(), audio: host.sceneAudioFrame?.(), userProperties: host.userPropertyValues(),
@@ -994,8 +997,10 @@ export class ResourceGraphBackend {
   private readonly persistentEffectKeyByResource = new Map<string, string>();
   private readonly initializedPersistentEffectKeys = new Set<string>();
   private readonly persistentInitialByResource = new Map<string, "effect-input" | "transparent">();
-  private readonly pendingHistoryWrites = new Map<string, { resource: RenderResourceIR; target: THREE.WebGLRenderTarget }>();
-  private lastHistorySceneTime: number | undefined;
+  private readonly pendingHistoryWrites = new Map<string, { resource: RenderResourceIR; target: THREE.WebGLRenderTarget; owned: boolean }>();
+  private readonly currentHistoryWrites = new Map<string, { resource: RenderResourceIR; target: THREE.WebGLRenderTarget }>();
+  private readonly historyCommits = new SceneHistoryCommitTracker();
+  private hasPendingSceneHistory = false;
   private readonly targetsByResource = new Map<string, THREE.WebGLRenderTarget>();
   private readonly chainByResource = new Map<string, ChainState>();
   private readonly externalTextureByResource = new Map<string, THREE.Texture>();
@@ -1290,10 +1295,10 @@ export class ResourceGraphBackend {
 
   private graphFinalMaterial(
     nodeId: string,
-    sourceMaterial: THREE.Material,
+    sourceMaterial: GraphMaterialState | undefined,
     texture: THREE.Texture,
   ): THREE.Material {
-    if (sourceMaterial instanceof THREE.ShaderMaterial && sourceMaterial.userData.sceneBaseMaterial === true) {
+    if (sourceMaterial?.kind === "shader" && sourceMaterial.userData.sceneBaseMaterial === true) {
       const material = this.graphMaterials.acquire(`base:${nodeId}`, sourceMaterial);
       const sourceUniforms = sourceMaterial.uniforms;
       if (material.uniforms.uMap) material.uniforms.uMap.value = texture;
@@ -1357,7 +1362,7 @@ export class ResourceGraphBackend {
     const sourceMaterial = this.nodeState(nodeId)?.material;
     let runtimeScale = texture.repeat.clone();
     let runtimeOffset = texture.offset.clone();
-    if (sourceMaterial instanceof THREE.ShaderMaterial) {
+    if (sourceMaterial?.kind === "shader") {
       const sourceMap = sourceMaterial.uniforms.uMap?.value;
       const repeat = sourceMaterial.uniforms.uUvRepeat?.value;
       const offset = sourceMaterial.uniforms.uUvOffset?.value;
@@ -1370,7 +1375,7 @@ export class ResourceGraphBackend {
     // identity node-local texture. Only the explicit allocation-failure path
     // loses its runtime autosize transform and needs the compiled sampler as
     // recovery; applying it unconditionally crops that surface a second time.
-    const declaredScale = !Array.isArray(sourceMaterial) && sourceMaterial?.userData.sceneEffectPipelineAllocationFailed === true
+    const declaredScale = sourceMaterial?.userData.sceneEffectPipelineAllocationFailed === true
       ? pass.samplers.find((sampler) => sampler.name === "g_Texture0")?.uvScale
       : undefined;
     const resolved = resolveWpeBaseTextureUvWindow(
@@ -1521,8 +1526,11 @@ export class ResourceGraphBackend {
     this.persistentEffectKeyByResource.clear();
     this.persistentInitialByResource.clear();
     this.initializedPersistentEffectKeys.clear();
+    for (const { target, owned } of this.pendingHistoryWrites.values()) if (owned) target.dispose();
     this.pendingHistoryWrites.clear();
-    this.lastHistorySceneTime = undefined;
+    this.currentHistoryWrites.clear();
+    this.historyCommits.reset();
+    this.hasPendingSceneHistory = false;
     this.passByOutput.clear();
     this.passById.clear();
     this.passOrderById.clear();
@@ -2176,10 +2184,6 @@ export class ResourceGraphBackend {
     this.pinnedSceneTarget?.dispose();
     this.pinnedSceneTarget = undefined;
     this.lastSceneTarget = undefined;
-    this.historyTarget?.dispose();
-    this.historyTarget = undefined;
-    this.historyPendingTarget?.dispose();
-    this.historyPendingTarget = undefined;
     this.historyTargetUsed = false;
   }
 
@@ -2238,6 +2242,10 @@ export class ResourceGraphBackend {
 
   /** GPU memory diagnostics for acceptance reports (item: scene slot budget). */
   get gpuMemory(): Record<string, unknown> {
+    const temporal = new Set(this.persistentEffectTargets.values());
+    if (this.historyTarget) temporal.add(this.historyTarget);
+    if (this.historyPendingTarget) temporal.add(this.historyPendingTarget);
+    for (const { target, owned } of this.pendingHistoryWrites.values()) if (owned) temporal.add(target);
     return {
       sceneOutputSlots: this.sceneOutputSlots,
       sceneOutputEstimatedMiB: Math.round(this.sceneOutputBytes * this.targetRenderScale * this.targetRenderScale / 104857.6) / 10,
@@ -2245,6 +2253,9 @@ export class ResourceGraphBackend {
       pooledMiB: Math.round(this.pooledBytes / 104857.6) / 10,
       peakPooledMiB: Math.round(this.peakPooledBytes / 104857.6) / 10,
       poolBudgetMiB: Math.round(ResourceGraphBackend.MAX_POOLED_BYTES / 1048576),
+      temporalTargetCount: temporal.size,
+      temporalEstimatedMiB: Math.round([...temporal].reduce((sum, target) => sum + graphTargetBytes(target), 0) / 104857.6) / 10,
+      pendingFeedbackSnapshots: [...this.pendingHistoryWrites.values()].filter(value => value.owned).length,
       contextLost: this.host.renderer.getContext().isContextLost(),
     };
   }
@@ -2346,11 +2357,15 @@ export class ResourceGraphBackend {
     const query = context.createQuery();
     if (!query) return undefined;
     context.beginQuery(extension.TIME_ELAPSED_EXT, query);
+    this.activeGpuFrameQuery = query;
     return query;
   }
 
+  private activeGpuFrameQuery: WebGLQuery | undefined;
+
   private endGpuFrameTimer(query: WebGLQuery | undefined) {
     if (!query) return;
+    this.activeGpuFrameQuery = undefined;
     const extension = this.resolveGpuTimerExtension();
     const context = this.host.renderer.getContext() as WebGL2RenderingContext;
     if (!extension || context.isContextLost()) return;
@@ -2358,7 +2373,20 @@ export class ResourceGraphBackend {
     this.pendingGpuFrameQueries.push(query);
   }
 
+  private discardGpuFrameTimer() {
+    const query = this.activeGpuFrameQuery;
+    this.activeGpuFrameQuery = undefined;
+    if (!query) return;
+    const context = this.host.renderer.getContext() as WebGL2RenderingContext;
+    const extension = this.resolveGpuTimerExtension();
+    if (extension && !context.isContextLost()) {
+      context.endQuery(extension.TIME_ELAPSED_EXT);
+      context.deleteQuery(query);
+    }
+  }
+
   private clearGpuFrameQueries() {
+    this.discardGpuFrameTimer();
     const context = this.host.renderer.getContext() as WebGL2RenderingContext;
     if (!context.isContextLost() && typeof context.deleteQuery === "function") {
       for (const query of this.pendingGpuFrameQueries) context.deleteQuery(query);
@@ -2384,15 +2412,18 @@ export class ResourceGraphBackend {
       width: designWidth,
       height: designHeight,
     });
-    if (this.historyTarget && (this.historyTarget.width !== width || this.historyTarget.height !== height)) {
-      this.historyTarget.dispose();
-      this.historyTarget = undefined;
-    }
-    if (!this.historyTarget) {
+    if (!this.historyTarget || this.historyTarget.width !== width || this.historyTarget.height !== height) {
+      const previous = this.historyTarget;
       this.historyTarget = createGraphRenderTarget(width, height, this.targetType({ colorSpace: "linear" }));
       this.host.registerTarget(this.historyTarget);
-      this.host.renderer.setRenderTarget(this.historyTarget);
-      this.host.renderer.clear(true, false, false);
+      if (previous) {
+        this.copyHistoryPixels(previous, this.historyTarget);
+        previous.dispose();
+      } else {
+        this.host.renderer.setRenderTarget(this.historyTarget);
+        this.host.renderer.setClearColor(0x000000, 0);
+        this.host.renderer.clear(true, false, false);
+      }
     }
     this.historyTargetUsed = true;
     return this.historyTarget;
@@ -2422,6 +2453,93 @@ export class ResourceGraphBackend {
     return target;
   }
 
+  private copyHistoryPixels(source: THREE.WebGLRenderTarget, target: THREE.WebGLRenderTarget) {
+    this.blitMaterial.uniforms.uMap.value = source.texture;
+    (this.blitMaterial.uniforms.uUvScale.value as THREE.Vector2).set(1, 1);
+    (this.blitMaterial.uniforms.uUvOffset.value as THREE.Vector2).set(0, 0);
+    this.drawFullscreen(this.blitMaterial, target, false);
+    this.initializedTargets.add(target);
+  }
+
+  /** Only an evaluator commit exchanges temporal resources, never a redraw. */
+  private promoteHistory() {
+    try {
+      for (const [key, { resource, target }] of this.pendingHistoryWrites) {
+        const history = this.persistentEffectTarget({ ...resource, kind: "external-texture" });
+        this.copyHistoryPixels(target, history);
+        this.initializedPersistentEffectKeys.add(key);
+      }
+      if (this.hasPendingSceneHistory) {
+        const previous = this.historyTarget;
+        this.historyTarget = this.historyPendingTarget;
+        this.historyPendingTarget = previous;
+        this.hasPendingSceneHistory = false;
+      }
+    } catch (error) {
+      // A lost context cannot leave partially exchanged feedback readable.
+      this.resetHistory();
+      throw error;
+    }
+    for (const { target, owned } of this.pendingHistoryWrites.values()) if (owned) this.releaseTarget(target);
+    this.pendingHistoryWrites.clear();
+  }
+
+  /** Normal frame outputs already live until promotion. Only a repeated draw
+   * needs a private copy before its passes overwrite those output targets. */
+  private freezePendingHistoryWrites() {
+    const snapshots = new Map<string, { resource: RenderResourceIR; target: THREE.WebGLRenderTarget; owned: boolean }>();
+    try {
+      for (const [key, value] of this.pendingHistoryWrites) {
+        if (value.owned) continue;
+        const target = this.historySnapshotTarget(value.target, key);
+        snapshots.set(key, { resource: value.resource, target, owned: true });
+        this.copyHistoryPixels(value.target, target);
+      }
+    } catch (error) {
+      for (const { target } of snapshots.values()) this.releaseTarget(target);
+      throw error;
+    }
+    for (const [key, value] of snapshots) this.pendingHistoryWrites.set(key, value);
+  }
+
+  private historySnapshotTarget(source: THREE.WebGLRenderTarget, key: string) {
+    return this.acquireTarget({
+      id: `scratch:history:${key}`, kind: "temporary", width: source.width, height: source.height,
+      colorSpace: "linear", format: source.texture.type === THREE.HalfFloatType ? "rgba16f" : "rgba8888",
+    } as RenderResourceIR);
+  }
+
+  /** Accept temporal writes only after successful rendering. Failed attempts
+   * and diagnostic redraws leave the preceding accepted revision untouched. */
+  private stageHistory(sceneTarget: THREE.WebGLRenderTarget | undefined) {
+    if (!this.historyCommits.needsStage) return;
+    let scene: THREE.WebGLRenderTarget | undefined;
+    let reused = false;
+    try {
+      if (sceneTarget && this.historyTarget) {
+        const scratch = this.historyPendingTarget;
+        reused = !this.hasPendingSceneHistory && scratch !== undefined
+          && scratch.width === sceneTarget.width && scratch.height === sceneTarget.height
+          && scratch.texture.type === sceneTarget.texture.type;
+        scene = reused ? scratch : this.historySnapshotTarget(sceneTarget, "scene");
+        this.copyHistoryPixels(sceneTarget, scene!);
+      }
+    } catch (error) {
+      if (scene && !reused) this.releaseTarget(scene);
+      throw error;
+    }
+    for (const { target, owned } of this.pendingHistoryWrites.values()) if (owned) this.releaseTarget(target);
+    this.pendingHistoryWrites.clear();
+    for (const [key, value] of this.currentHistoryWrites) this.pendingHistoryWrites.set(key, { ...value, owned: false });
+    if (scene) {
+      if (this.historyPendingTarget && !reused) this.releaseTarget(this.historyPendingTarget);
+      this.historyPendingTarget = scene;
+      this.hasPendingSceneHistory = true;
+    }
+    this.historyTargetUsed = false;
+    this.historyCommits.staged();
+  }
+
   /** Drops the previous-frame history (deterministic seek/replay). */
   resetHistory() {
     this.historyPendingTarget?.dispose();
@@ -2433,8 +2551,11 @@ export class ResourceGraphBackend {
     this.persistentEffectTargets.clear();
     this.persistentEffectTargetSet.clear();
     this.initializedPersistentEffectKeys.clear();
+    for (const { target, owned } of this.pendingHistoryWrites.values()) if (owned) target.dispose();
     this.pendingHistoryWrites.clear();
-    this.lastHistorySceneTime = undefined;
+    this.currentHistoryWrites.clear();
+    this.historyCommits.reset();
+    this.hasPendingSceneHistory = false;
     this.wpeAudioConstantStates.clear();
   }
 
@@ -2570,7 +2691,7 @@ export class ResourceGraphBackend {
         if (pass.output && this.drawnResources.has(pass.output) && output?.handle.kind === "target") this.initializedTargets.add(output.handle.target);
         const persistenceKey = output?.resource.persistenceKey;
         if (persistenceKey && pass.output && this.drawnResources.has(pass.output)) {
-          this.pendingHistoryWrites.set(persistenceKey, { resource: output!.resource, target: output!.handle.kind === "target" ? output!.handle.target : this.persistentEffectTarget(output!.resource) });
+          this.currentHistoryWrites.set(persistenceKey, { resource: output!.resource, target: output!.handle.kind === "target" ? output!.handle.target : this.persistentEffectTarget(output!.resource) });
         }
       } finally {
         this.activePassOrder = Number.POSITIVE_INFINITY;
@@ -3425,7 +3546,7 @@ export class ResourceGraphBackend {
           record({ error: "puppet-raster-bounds-missing", meshFound: true });
           return;
         }
-        const sourceMaterial = sourceMesh.material as THREE.MeshBasicMaterial | THREE.ShaderMaterial;
+        const sourceMaterial = sourceMesh.material;
         const graphMaterial = this.graphFinalMaterial(pass.nodeId, sourceMaterial, inputChain.texture);
         let mesh = this.layerMeshes.get(pass.nodeId);
         if (!mesh || mesh.geometry !== sourceMesh.geometry) {
@@ -3785,7 +3906,7 @@ export class ResourceGraphBackend {
           height: target.height,
         } as RenderResourceIR);
         try {
-          const sourceMaterial = sourceMesh.material as THREE.Material | undefined;
+          const sourceMaterial = sourceMesh.material;
           const renderer = this.host.renderer;
           renderer.setRenderTarget(layerTarget);
           renderer.setClearColor(0x000000, 0);
@@ -3828,7 +3949,7 @@ export class ResourceGraphBackend {
             // (normally genericimage2) before effectpassthrough combines it
             // with SceneColor. Rendering only a MeshBasic map loses
             // genericimage2's g_Color4 path on alpha-mask assets.
-            const graphLayerMaterial = this.graphFinalMaterial(pass.nodeId!, sourceMaterial ?? this.layerMaterial, layerChain.texture);
+            const graphLayerMaterial = this.graphFinalMaterial(pass.nodeId!, sourceMaterial, layerChain.texture);
             let mesh = this.layerMeshes.get(pass.nodeId!);
             if (!mesh || mesh.geometry !== sourceMesh.geometry) {
               mesh = new THREE.Mesh(sourceMesh.geometry, graphLayerMaterial);
@@ -4183,8 +4304,8 @@ export class ResourceGraphBackend {
           return;
         }
         const directProcedural = this.proceduralSceneCompositeByOutput.get(inputResourceId);
-        const sourceMaterial = sourceMesh.material as THREE.MeshBasicMaterial | THREE.ShaderMaterial;
-        if (directProcedural && sceneTexture && sourceMaterial instanceof THREE.ShaderMaterial
+        const sourceMaterial = sourceMesh.material;
+        if (directProcedural && sceneTexture && sourceMaterial?.kind === "shader"
           && sourceMaterial.uniforms.uSceneColor && sourceMaterial.uniforms.uViewport) {
           // This is intentionally a render-graph *profile*, keyed by the
           // compiler-verified pass kind and its direct final consumer—not by
@@ -4353,7 +4474,11 @@ export class ResourceGraphBackend {
   /** Executes the graph into the shared final composite target. */
   renderFrame(finalCompositeTarget: THREE.WebGLRenderTarget) {
     if (!this.executor) return;
-    this.host.updateTransforms();
+    const renderer = this.host.renderer;
+    const autoClear = renderer.autoClear;
+    const target = renderer.getRenderTarget();
+    const clearColor = renderer.getClearColor(new THREE.Color()).clone();
+    const clearAlpha = renderer.getClearAlpha();
     this.frameInputs = captureGraphFrameInputs(this.host);
     try {
       this.frameNodes = new Map([...this.frameNodeIds].map(id => [id, this.host.nodeState(id)]));
@@ -4363,29 +4488,23 @@ export class ResourceGraphBackend {
       this.frameInputs = undefined;
       this.frameNodes = undefined;
       this.frameParticles = undefined;
+      this.currentHistoryWrites.clear();
+      this.discardGpuFrameTimer();
+      renderer.autoClear = autoClear;
+      renderer.setClearColor(clearColor, clearAlpha);
+      renderer.setRenderTarget(target);
     }
   }
 
   private renderCommittedFrame(finalCompositeTarget: THREE.WebGLRenderTarget, executor: SceneRenderExecutor) {
-    const time = (this.frameInputs?.state.runtimeSeconds ?? this.host.sceneTimeSeconds());
-    if (this.lastHistorySceneTime !== undefined && time < this.lastHistorySceneTime) this.resetHistory();
-    if (this.lastHistorySceneTime !== undefined && time !== this.lastHistorySceneTime) {
-      for (const [key, { resource, target }] of this.pendingHistoryWrites) {
-        const history = this.persistentEffectTarget({ ...resource, kind: "external-texture" });
-        this.blitMaterial.uniforms.uMap.value = target.texture;
-        (this.blitMaterial.uniforms.uUvScale.value as THREE.Vector2).set(1, 1);
-        (this.blitMaterial.uniforms.uUvOffset.value as THREE.Vector2).set(0, 0);
-        this.drawFullscreen(this.blitMaterial, history, false);
-        this.initializedPersistentEffectKeys.add(key);
-      }
-      if (this.historyPendingTarget && this.historyTarget) {
-        const previous = this.historyTarget;
-        this.historyTarget = this.historyPendingTarget;
-        this.historyPendingTarget = previous;
-      }
-      this.pendingHistoryWrites.clear();
-    }
-    this.lastHistorySceneTime = time;
+    const commit = this.frameInputs!.commit;
+    const transition = this.historyCommits.begin(commit);
+    if (transition === "reset") {
+      this.resetHistory();
+      this.historyCommits.begin(commit);
+    } else if (transition === "advance") this.promoteHistory();
+    else if (transition === "redraw") this.freezePendingHistoryWrites();
+    this.currentHistoryWrites.clear();
     const startedAt = performance.now();
     const gpuQuery = this.beginGpuFrameTimer();
     const [designWidth, designHeight] = this.host.designSize();
@@ -4445,21 +4564,6 @@ export class ResourceGraphBackend {
     // final-composite that did not execute must not blank the frame.
     const sceneTarget = this.lastSceneTarget ?? (this.finalSceneResourceId ? this.targetsByResource.get(this.finalSceneResourceId) : undefined);
     this.debugStates.push({ passId: "<present>", sceneTarget: this.textureInfo(sceneTarget?.texture) });
-    if (this.historyTargetUsed && sceneTarget && this.historyTarget) {
-      this.blitMaterial.uniforms.uMap.value = sceneTarget.texture;
-      (this.blitMaterial.uniforms.uUvScale.value as THREE.Vector2).set(1, 1);
-      (this.blitMaterial.uniforms.uUvOffset.value as THREE.Vector2).set(0, 0);
-      if (this.historyPendingTarget && (this.historyPendingTarget.width !== sceneTarget.width || this.historyPendingTarget.height !== sceneTarget.height)) {
-        this.historyPendingTarget.dispose();
-        this.historyPendingTarget = undefined;
-      }
-      if (!this.historyPendingTarget) {
-        this.historyPendingTarget = createGraphRenderTarget(sceneTarget.width, sceneTarget.height, sceneTarget.texture.type);
-        this.host.registerTarget(this.historyPendingTarget);
-      }
-      this.drawFullscreen(this.blitMaterial, this.historyPendingTarget, false);
-      this.historyTargetUsed = false;
-    }
     if (sceneTarget) {
       // The scene accumulator is design-sized; the runtime camera fits the
       // design into the viewport with cover semantics (see resize()). Apply
@@ -4492,6 +4596,7 @@ export class ResourceGraphBackend {
       this.debugStates.push({ passId: "<present-probe>", centerPixel: [...probe] });
     }
     this.host.renderer.setRenderTarget(null);
+    this.stageHistory(sceneTarget);
     this.endGpuFrameTimer(gpuQuery);
     this.lastFrameCpuMs = performance.now() - startedAt;
     this.timedFrameCount += 1;
@@ -4595,7 +4700,10 @@ export class ResourceGraphBackend {
     this.targetsByResource.clear();
     this.chainByResource.clear();
     this.externalTextureByResource.clear();
+    for (const { target, owned } of this.pendingHistoryWrites.values()) if (owned) target.dispose();
     this.pendingHistoryWrites.clear();
+    this.currentHistoryWrites.clear();
+    this.historyCommits.reset();
     this.frameDumps.clear();
     this.quad.dispose();
   }

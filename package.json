@@ -15,6 +15,8 @@
     "previews:record": "node scripts/record-built-in-previews.mjs",
     "previews:encode": "node scripts/encode-built-in-previews.mjs",
     "test:scene": "node --experimental-strip-types --test tests/scene*.test.ts",
+    "test:scene:gpu": "node scripts/scene-frame-commit-regression.mjs",
+    "test:scene:temporal:mac": "node scripts/scene-frame-commit-native.mjs",
     "test:scene:conformance": "node --experimental-strip-types scripts/scene-conformance.ts",
     "scene:native:sync": "node --experimental-strip-types scripts/scene-native-baselines.ts sync",
     "scene:native:check": "node --experimental-strip-types scripts/scene-native-baselines.ts check",

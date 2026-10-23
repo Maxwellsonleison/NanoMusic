@@ -1,4 +1,5 @@
 import { captureGraphDrawState } from "./sceneGraphDrawState.ts";
+import { SceneFrameCommitClock } from "./sceneFrameCommit.ts";
 import { particlePerspectiveViewProjection, type ParticlePerspectiveSettings } from "./sceneParticleProjection.ts";
 import { appendParticleTrail, PARTICLE_TRAIL_SEGMENTS, writeParticleTrailRow, type ParticleTrailSample } from "./sceneParticleTrail.ts";
 import { SceneVideoSurface } from "./sceneVideoSurface.ts";
@@ -1042,6 +1043,7 @@ export class SceneRuntime {
   private dynamicContent = false;
   private readonly videoSurfaces = new Map<string, SceneVideoSurface>();
   private frameDeltaSeconds = 0;
+  private readonly frameCommits = new SceneFrameCommitClock();
   private evaluatedFrameTime: number | undefined;
   private suppressImageLayers = false;
   private audioProvider: SceneAudioProvider | undefined;
@@ -1276,6 +1278,7 @@ export class SceneRuntime {
     this.initialCompositeReady = false;
     this.pausedCompositeCaptured = false;
     this.elapsedSeconds = 0;
+    this.frameCommits.reset();
     this.liveFrameBudget.reset();
     this.mediaFramePending = false;
     this.coalescedMediaUpdates = 0;
@@ -2987,9 +2990,9 @@ export class SceneRuntime {
         this.renderTargets.add(target);
         if (this.macMediaCompatibility) target.addEventListener("dispose", () => { this.renderTargets.delete(target); });
       },
-      userPropertyValues: () => this.userPropertyValues,
-      updateTransforms: () => { this.scene.updateMatrixWorld(true); },
-      sceneTimeSeconds: () => this.elapsedSeconds,
+      userPropertyValues: () => this.frameSnapshot.userProperties,
+      sceneTimeSeconds: () => this.frameSnapshot.runtimeSeconds,
+      sceneFrameCommit: () => this.frameCommits.snapshot,
       sceneFrameDeltaSeconds: () => this.frameDeltaSeconds,
       sceneAudioFrame: () => this.frameSnapshot.audio as SceneAudioFrame,
       artifactUrl: (path) => artifactForPath(path)?.url,
@@ -3403,6 +3406,7 @@ export class SceneRuntime {
       // trace inspector as an integration-test artifact.
       schemaVersion: 2,
       elapsedSeconds: roundTrace(this.elapsedSeconds),
+      frameCommit: this.frameCommits.snapshot,
       videos: this.getVideoSurfaceEvidence(),
       frameCount: this.renderer.info.render.frame,
       lifecycle: this.lifecycle,
@@ -4082,7 +4086,7 @@ export class SceneRuntime {
     // its owned audio provider here too; otherwise audio fixtures are reported
     // as enabled while material gates and spectra actually receive silence.
     if (this.audioProvider && this.audioIntensity > 0) this.audioFrame = this.audioProvider(delta || 1 / 60);
-    this.applyFrame(delta, this.macMediaCompatibility);
+    this.applyFrame(delta, true);
     this.render(true);
   }
 
@@ -4106,6 +4110,7 @@ export class SceneRuntime {
    */
   resetSimulationState() {
     this.elapsedSeconds = 0;
+    this.frameCommits.reset();
     this.particleSimulationRemainderSeconds = 0;
     this.pointerFrameTime = undefined;
     this.evaluatedFrameTime = undefined;
@@ -4778,11 +4783,9 @@ export class SceneRuntime {
    */
   private async presentInitialComposite(loadGeneration: number) {
     if (this.disposed || loadGeneration !== this.loadGeneration || !this.hasUsableContext()) return;
-    this.applyFrame();
     this.render();
     await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
     if (this.disposed || loadGeneration !== this.loadGeneration || !this.hasUsableContext()) return;
-    this.applyFrame();
     this.render();
     this.renderer.getContext().flush();
   }
@@ -5218,6 +5221,8 @@ export class SceneRuntime {
       }
     }
     if (deltaSeconds > 0) this.advanceParticleSimulation(deltaSeconds);
+    this.scene.updateMatrixWorld(true);
+    this.frameCommits.commit(this.elapsedSeconds);
   }
 
   /** Fixed step prevents capture cadence from changing spawn/respawn order.

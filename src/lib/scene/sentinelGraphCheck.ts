@@ -126,10 +126,10 @@ export async function runSentinelGraphCheck(
     designSize: () => [SIZE, SIZE],
     nodeTexture: () => patternTexture,
     sceneTimeSeconds: () => 0,
+    sceneFrameCommit: () => ({ epoch: 0, step: 1, revision: 1 }),
     nodeState: () => captureGraphDrawState(mesh),
     registerTarget: () => {},
     userPropertyValues: () => ({}),
-    updateTransforms: () => { mesh.updateMatrixWorld(true); },
     artifactUrl: () => undefined,
     registerTexture: () => {},
   });

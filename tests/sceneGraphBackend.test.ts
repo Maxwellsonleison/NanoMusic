@@ -251,7 +251,7 @@ test("all passes consume an owned graph input snapshot until the next frame", as
   let time = 4;
   const properties = { strength: 0.5, point: [1, 2] };
   const current: [number, number] = [0.2, 0.3];
-  const host = { sceneTimeSeconds: () => time, sceneFrameDeltaSeconds: () => 0.02, userPropertyValues: () => properties, designSize: () => [1920, 1080] as [number, number], pointerPositionsNormalized: () => ({ current, previous: [0.1, 0.2] as const }) };
+  const host = { sceneFrameCommit: () => ({ epoch: 0, step: 1, revision: 1 }), sceneTimeSeconds: () => time, sceneFrameDeltaSeconds: () => 0.02, userPropertyValues: () => properties, designSize: () => [1920, 1080] as [number, number], pointerPositionsNormalized: () => ({ current, previous: [0.1, 0.2] as const }) };
   const first = captureGraphFrameInputs(host);
   time = 5; properties.strength = 1; properties.point[0] = 9; current[0] = 0.9;
   assert.equal(first.state.runtimeSeconds, 4);

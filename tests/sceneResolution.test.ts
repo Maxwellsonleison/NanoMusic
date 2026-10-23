@@ -142,7 +142,7 @@ test("live Scene resizing toggles 1x/2x, frees old buffers, and restores the non
   }
 });
 
-test("resolution changes release pooled and presentation buffers without deleting authored feedback", () => {
+test("resolution changes release presentation buffers while retaining committed temporal pixels", () => {
   const backend = new ResourceGraphBackend({ renderer: { getContext: () => ({ isContextLost: () => false }) } } as never);
   const state = backend as unknown as Record<string, any>;
   let disposals = 0;
@@ -150,12 +150,15 @@ test("resolution changes release pooled and presentation buffers without deletin
   state.targetPool.set("64x64", [target(), target()]);
   state.pooledBytes = 32768;
   state.pinnedSceneTarget = target(); state.historyTarget = target(); state.historyPendingTarget = target();
+  const history = state.historyTarget, pending = state.historyPendingTarget;
   const authoredFeedback = target();
   state.persistentEffectTargets.set("authored", authoredFeedback);
   backend.releasePresentationTargets();
-  assert.equal(disposals, 5);
+  assert.equal(disposals, 3);
   assert.equal(state.targetPool.size, 0); assert.equal(state.pooledBytes, 0);
   assert.equal(state.persistentEffectTargets.get("authored"), authoredFeedback);
-  backend.releasePresentationTargets(); assert.equal(disposals, 5);
+  assert.equal(state.historyTarget, history);
+  assert.equal(state.historyPendingTarget, pending);
+  backend.releasePresentationTargets(); assert.equal(disposals, 3);
   backend.dispose(); assert.equal(disposals, 6);
 });

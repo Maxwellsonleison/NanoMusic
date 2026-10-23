@@ -1,4 +1,24 @@
 export function installSceneDiagnostics() {
+if (import.meta.env.DEV && import.meta.env.VITE_NANOMUSIC_FRAME_COMMIT_AUTORUN === "1") {
+  queueMicrotask(async () => {
+    let report: unknown;
+    try {
+      const { runSceneFrameCommitRegression } = await import("./sceneFrameCommitRegression.ts");
+      const { runB3cSentinel } = await import("../lib/scene/b3cSentinel.ts");
+      const temporal = [runSceneFrameCommitRegression(), runSceneFrameCommitRegression(true)];
+      const sentinel = await runB3cSentinel();
+      report = { status: sentinel.checks.every(check => check.pass) ? "passed" : "failed", temporal, sentinel };
+    } catch (error) { report = { status: "failed", error: String(error) }; }
+    try {
+      const { invoke } = await import("@tauri-apps/api/core");
+      await invoke("write_acceptance_artifact", { sceneId: "frame-commit", fileName: "report.json",
+        contents: Array.from(new TextEncoder().encode(JSON.stringify(report, null, 2))) });
+    } finally {
+      const { getCurrentWindow } = await import("@tauri-apps/api/window");
+      await getCurrentWindow().close();
+    }
+  });
+}
 // B3a acceptance capture entry: from the dev console, call
 // `__nanomusicRunAcceptance()` (all registered scenes) or
 // `__nanomusicRunAcceptance(["D:/vsproject/NanoMusic/doc/2835498461"])`.

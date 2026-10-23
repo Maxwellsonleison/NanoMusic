@@ -6,7 +6,7 @@ import * as THREE from "three";
 function copyUniformValue(source: unknown, previous?: unknown): unknown {
   if (source instanceof THREE.Texture) return source;
   if (source instanceof THREE.Color || source instanceof THREE.Vector2 || source instanceof THREE.Vector3
-    || source instanceof THREE.Vector4 || source instanceof THREE.Matrix3 || source instanceof THREE.Matrix4) {
+    || source instanceof THREE.Vector4 || source instanceof THREE.Matrix3 || source instanceof THREE.Matrix4 || source instanceof THREE.Plane) {
     if (previous && previous.constructor === source.constructor) {
       // The constructor check keeps math types aligned; each type has copy().
       (previous as THREE.Vector2).copy(source as THREE.Vector2);
@@ -39,42 +39,91 @@ function copyUniformValue(source: unknown, previous?: unknown): unknown {
   return source;
 }
 
-/** One material per graph draw role/node, regardless of frame count. This owns
- * uniforms and shader programs, but never disposes borrowed textures/geometry.
- * SceneRuntime remains the evaluator until the node-state migration is complete. */
+/** Static program metadata is independent of its runtime Material instance.
+ * Weak source keys keep the compatibility adapter from retaining retired scenes. */
+type GraphShaderProgram = Readonly<{
+  raw: boolean;
+  parameters: THREE.ShaderMaterialParameters;
+  groups: ReadonlyArray<Readonly<{ name: string; usage: THREE.Usage; uniforms: Array<{ value: unknown } | Array<{ value: unknown }>> }>>;
+}>;
+
+type MaterialCommon = Readonly<{ type: string; userData: Readonly<Record<string, unknown>> }>;
+export type GraphShaderMaterialState = MaterialCommon & Readonly<{
+  kind: "shader"; program: GraphShaderProgram; uniforms: Readonly<Record<string, Readonly<THREE.IUniform>>>;
+}>;
+export type GraphMaterialState = GraphShaderMaterialState
+  | (MaterialCommon & Readonly<{ kind: "basic"; color: THREE.Color; opacity: number }>)
+  | (MaterialCommon & Readonly<{ kind: "unsupported" }>);
+
+const programs = new WeakMap<THREE.ShaderMaterial, { version: number; program: GraphShaderProgram }>();
+const programKeys = [
+  "name", "blending", "side", "vertexColors", "opacity", "transparent", "blendSrc", "blendDst", "blendEquation",
+  "blendSrcAlpha", "blendDstAlpha", "blendEquationAlpha", "blendColor", "blendAlpha", "depthFunc", "depthTest", "depthWrite",
+  "stencilWriteMask", "stencilFunc", "stencilRef", "stencilFuncMask", "stencilFail", "stencilZFail", "stencilZPass", "stencilWrite",
+  "clippingPlanes", "clipIntersection", "clipShadows", "shadowSide", "colorWrite", "precision", "polygonOffset",
+  "polygonOffsetFactor", "polygonOffsetUnits", "dithering", "alphaTest", "alphaHash", "alphaToCoverage", "premultipliedAlpha",
+  "forceSinglePass", "allowOverride", "visible", "toneMapped", "vertexShader", "fragmentShader", "defines", "extensions",
+  "glslVersion", "wireframe", "wireframeLinewidth", "fog", "lights", "clipping", "defaultAttributeValues", "index0AttributeName",
+] as const satisfies ReadonlyArray<keyof THREE.ShaderMaterial>;
+
+export function captureGraphMaterialState(source: THREE.ShaderMaterial): GraphShaderMaterialState;
+export function captureGraphMaterialState(source: THREE.Material | THREE.Material[]): GraphMaterialState;
+export function captureGraphMaterialState(source: THREE.Material | THREE.Material[]): GraphMaterialState {
+  if (Array.isArray(source)) return Object.freeze({ kind: "unsupported", type: "Material[]", userData: Object.freeze({}) });
+  const userData = Object.freeze(copyUniformValue(source.userData) as Record<string, unknown>);
+  const common = { type: source.type, userData };
+  if (source instanceof THREE.MeshBasicMaterial) return Object.freeze({ ...common, kind: "basic", color: source.color.clone(), opacity: source.opacity });
+  if (!(source instanceof THREE.ShaderMaterial)) return Object.freeze({ ...common, kind: "unsupported" });
+  let cached = programs.get(source);
+  if (!cached || cached.version !== source.version
+    || cached.program.parameters.vertexShader !== source.vertexShader || cached.program.parameters.fragmentShader !== source.fragmentShader) {
+    const parameters = Object.fromEntries(programKeys.filter(key => source[key] !== undefined).map(key => [key, copyUniformValue(source[key])])) as THREE.ShaderMaterialParameters;
+    cached = { version: source.version, program: Object.freeze({
+      raw: source instanceof THREE.RawShaderMaterial,
+      parameters: Object.freeze(parameters),
+      groups: source.uniformsGroups.map(group => Object.freeze({
+        name: (group as unknown as { name?: string }).name ?? "", usage: group.usage,
+        uniforms: group.uniforms.map(uniform => Array.isArray(uniform)
+          ? uniform.map(value => ({ value: copyUniformValue(value.value) }))
+          : { value: copyUniformValue(uniform.value) }),
+      })),
+    }) };
+    programs.set(source, cached);
+  }
+  const uniforms = Object.fromEntries(Object.entries(source.uniforms).map(([name, uniform]) => [name,
+    Object.freeze({ value: copyUniformValue(uniform.value) }),
+  ]));
+  return Object.freeze({ ...common, kind: "shader", program: cached.program, uniforms: Object.freeze(uniforms) });
+}
+
+/** One program per graph draw role/node. Its input is an evaluated descriptor,
+ * never a live Material. GPU texture handles remain with their resource owner. */
 export class GraphMaterialCache {
-  private readonly entries = new Map<string, { source: THREE.ShaderMaterial; version: number; material: THREE.ShaderMaterial }>();
+  private readonly entries = new Map<string, { program: GraphShaderProgram; material: THREE.ShaderMaterial }>();
 
   private release(material: THREE.ShaderMaterial) {
     for (const group of material.uniformsGroups) group.dispose();
     material.dispose();
   }
 
-  acquire(key: string, source: THREE.ShaderMaterial): THREE.ShaderMaterial {
+  acquire(key: string, source: GraphShaderMaterialState): THREE.ShaderMaterial {
     let entry = this.entries.get(key);
-    if (!entry || entry.source !== source || entry.version !== source.version) {
+    if (!entry || entry.program !== source.program) {
       if (entry) this.release(entry.material);
-      const material = source instanceof THREE.RawShaderMaterial ? new THREE.RawShaderMaterial() : new THREE.ShaderMaterial();
-      // ShaderMaterial.copy/clone uses UniformsUtils, which drops render-target
-      // texture uniforms. Copy the base state and this explicit shader ABI.
-      THREE.Material.prototype.copy.call(material, source);
-      material.vertexShader = source.vertexShader;
-      material.fragmentShader = source.fragmentShader;
-      material.defines = { ...source.defines };
-      material.extensions = { ...source.extensions };
-      material.glslVersion = source.glslVersion;
-      material.wireframe = source.wireframe;
-      material.wireframeLinewidth = source.wireframeLinewidth;
-      material.fog = source.fog;
-      material.lights = source.lights;
-      material.clipping = source.clipping;
-      material.defaultAttributeValues = copyUniformValue(source.defaultAttributeValues) as typeof source.defaultAttributeValues;
-      material.index0AttributeName = source.index0AttributeName;
-      material.uniformsGroups = source.uniformsGroups.map(group => group.clone());
-      entry = { source, version: source.version, material };
+      const parameters = copyUniformValue(source.program.parameters) as THREE.ShaderMaterialParameters;
+      const material = source.program.raw ? new THREE.RawShaderMaterial(parameters) : new THREE.ShaderMaterial(parameters);
+      material.uniformsGroups = source.program.groups.map(descriptor => {
+        const group = new THREE.UniformsGroup().setName(descriptor.name).setUsage(descriptor.usage);
+        for (const uniform of descriptor.uniforms) group.add(Array.isArray(uniform)
+          ? uniform.map(value => new THREE.Uniform(copyUniformValue(value.value)))
+          : new THREE.Uniform(copyUniformValue(uniform.value)));
+        return group;
+      });
+      entry = { program: source.program, material };
       this.entries.set(key, entry);
     }
     const { material } = entry;
+    material.userData = copyUniformValue(source.userData, material.userData) as Record<string, unknown>;
     for (const name of Object.keys(material.uniforms)) if (!Object.hasOwn(source.uniforms, name)) delete material.uniforms[name];
     for (const [name, uniform] of Object.entries(source.uniforms)) {
       const destination = material.uniforms[name] ?? (material.uniforms[name] = { value: undefined });
