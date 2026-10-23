@@ -8,12 +8,16 @@ const frameIds = new WeakMap<HTMLIFrameElement, number>();
 const imageWitness = new WeakControlWitness();
 const effectWitness = new WeakControlWitness();
 const effectDraws = new WeakMap<HTMLCanvasElement, { arcs: number; completeFrames2048: number; maximumArcs: number; maximumWidth: number; maximumHeight: number }>();
+// Keep scalar draw receipts after natural DOM collection without retaining
+// the canvas or its context. This registry belongs only to this finite QA run.
+const effectRecords = new Map<number, NonNullable<ReturnType<typeof effectDraws.get>>>();
 const getContext = HTMLCanvasElement.prototype.getContext;
 HTMLCanvasElement.prototype.getContext = function(this: HTMLCanvasElement, ...args: unknown[]) {
   const context = Reflect.apply(getContext, this, args);
   if (args[0] === "2d" && context && this.closest("[data-plugin-effect]") && !effectDraws.has(this)) {
     const state = { arcs: 0, completeFrames2048: 0, maximumArcs: 0, maximumWidth: 0, maximumHeight: 0 };
-    effectDraws.set(this, state); effectWitness.remember(this, { type: "actual-additive-draw" });
+    effectDraws.set(this, state);
+    effectRecords.set(effectWitness.remember(this, { type: "actual-additive-draw" }), state);
     const ctx = context as CanvasRenderingContext2D, arc = ctx.arc, clear = ctx.clearRect;
     ctx.arc = function(...values: Parameters<typeof arc>) {
       Reflect.apply(arc, this, values); state.arcs++;
@@ -51,8 +55,8 @@ function flush() {
     hostPreflight:{decodeCalls,decoded,decodeFailures,images:imageWitness.snapshot(value=>({connected:value instanceof HTMLImageElement && value.isConnected}))},
     effectDraws: effectWitness.snapshot(value => {
       const canvas = value as HTMLCanvasElement;
-      return { ...effectDraws.get(canvas)!, connected: canvas.isConnected, width: canvas.width, height: canvas.height };
-    }),
+      return { connected: canvas.isConnected, width: canvas.width, height: canvas.height };
+    }).map(row => ({ ...effectRecords.get(row.id), ...row })),
     history,
   }, null, 2)));
   void invoke("write_acceptance_artifact", {sceneId:"native-boundary", fileName:"resource-receipts.json", contents})

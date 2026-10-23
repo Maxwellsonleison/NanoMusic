@@ -1225,8 +1225,14 @@ async function captureScene(
       ? window.setInterval(() => runtime.resize(CAPTURE_WIDTH, CAPTURE_HEIGHT), 16)
       : undefined;
     onProgress(`${sceneId}: loading renderer resources`);
+    // QA-only observation of bounded lifecycle metadata. Avoid getTraceSnapshot:
+    // it performs framebuffer readback and would change a stalled load's state.
+    const loadProgress = window.setInterval(() => {
+      const state = runtime as unknown as { loadReady: boolean; lifecycle: readonly unknown[] };
+      onProgress(`${sceneId}: load checkpoint ${JSON.stringify({ hidden: document.hidden, ready: state.loadReady, lifecycle: state.lifecycle.slice(-3) })}`);
+    }, 2_000);
     const loadResult = await runtime.load(ir, buildArtifacts(prepared), graph)
-      .finally(() => { if (resizeDuringLoad !== undefined) window.clearInterval(resizeDuringLoad); });
+      .finally(() => { window.clearInterval(loadProgress); if (resizeDuringLoad !== undefined) window.clearInterval(resizeDuringLoad); });
     onProgress(`${sceneId}: renderer resources ready`);
     runtime.setMediaArtwork(options?.mediaArtworkPath ? visualFileUrl(options.mediaArtworkPath) : undefined);
     if (options?.mediaArtworkPath) await sleep(LEGACY_SETTLE_MS);

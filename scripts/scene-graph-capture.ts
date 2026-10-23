@@ -181,6 +181,10 @@ const capturePort = Number(value("--port") ?? 5173);
 if (!Number.isInteger(capturePort) || capturePort < 1024 || capturePort > 65535) throw Error("--port must be an integer in 1024..65535");
 const captureConfig = JSON.stringify({
   identifier: `com.nanomusic.graph-capture.p${process.pid}`,
+  app: { security: { capabilities: ["default", ...(process.platform === "darwin" ? ["macos", "macos-settings-commands"] : []), {
+    identifier: "isolated-scene-capture-window", windows: ["main"],
+    permissions: ["core:window:allow-show", "core:window:allow-set-focus"],
+  }] } },
   build: { beforeDevCommand: `npm run dev -- --host 127.0.0.1 --port ${capturePort} --strictPort`, devUrl: `http://127.0.0.1:${capturePort}` },
 });
 const portBusy = await new Promise<boolean>((resolve) => {

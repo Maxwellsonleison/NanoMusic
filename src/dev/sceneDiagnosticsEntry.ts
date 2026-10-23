@@ -106,6 +106,9 @@ if (acceptanceAutorun) {
   queueMicrotask(async () => {
     try {
       const request = JSON.parse(acceptanceAutorun) as { directories?: unknown; options?: unknown; assetRoots?: unknown };
+      const { getCurrentWindow } = await import("@tauri-apps/api/window");
+      await getCurrentWindow().show();
+      await getCurrentWindow().setFocus();
       if (!Array.isArray(request.directories) || !request.directories.every((directory) => typeof directory === "string")) {
         throw new Error("VITE_NANOMUSIC_SCENE_ACCEPTANCE_AUTORUN.directories 必须是字符串数组");
       }
@@ -123,6 +126,9 @@ if (acceptanceAutorun) {
     } catch (error) {
       document.documentElement.dataset.sceneAcceptanceAutorun = "failed";
       console.error("[acceptance] unattended capture failed", error);
+      const { invoke } = await import("@tauri-apps/api/core");
+      await invoke("write_acceptance_artifact", { sceneId: "_progress", fileName: "error.json",
+        contents: Array.from(new TextEncoder().encode(JSON.stringify({ at: Date.now(), error: String(error) }))) });
     } finally {
       await progressWrite;
       // The launcher owns this dedicated dev window. Closing it after the
