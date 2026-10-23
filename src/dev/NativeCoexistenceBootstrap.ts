@@ -20,6 +20,7 @@ declare const __NATIVE_COEXISTENCE_CONFIG__: {
   identifier: string;
   fixtureRoot: string;
   boundaryMode?: boolean;
+  finishAfterNatural?: boolean;
   soakPlan: null | {
     durationMs: number;
     sampleEveryMs: number;
@@ -605,6 +606,7 @@ async function runNativeSoak(external: ExternalVisualResource[]) {
     };
   };
   const checkpoint = async (label: string) => {
+    if (config.boundaryMode) window.dispatchEvent(new Event("nano-p4-boundary-checkpoint"));
     const observed = await invariant(base, label);
     assert(
       !!document.querySelector("[data-plugin-effect]") ===
@@ -732,6 +734,7 @@ async function runNativeSoak(external: ExternalVisualResource[]) {
         Math.max(0, second * 1000 - (performance.now() - recoveryStart)),
       );
       const observed = await invariant(base, "soak recovery " + second);
+      if (config.boundaryMode) window.dispatchEvent(new Event("nano-p4-boundary-checkpoint"));
       soak.recovery.push({
         at: Date.now(),
         elapsedMs: performance.now() - recoveryStart,
@@ -744,6 +747,13 @@ async function runNativeSoak(external: ExternalVisualResource[]) {
     }
     await stage("soak-diagnostic-hold");
     await save("soak.json", soak);
+    if (config.finishAfterNatural) {
+      soak.diagnosticStartedAt = Date.now();
+      soak.diagnosticFinishReason = "explicit natural-only run; no post-natural diagnostics";
+      soak.diagnosticEndedAt = Date.now();
+      await save("soak.json", soak);
+      return soak;
+    }
     // This button exists only after the natural run/recovery, never in App.tsx.
     // Inspector/GC investigations are explicitly outside the natural curve.
     const finish = document.createElement("button");
