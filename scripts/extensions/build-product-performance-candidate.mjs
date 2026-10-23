@@ -29,8 +29,8 @@ await writeFile(path.join(output,"frontend-module-graph.json"),JSON.stringify([.
 const files=[];
 async function walk(dir){for(const d of await readdir(dir,{withFileTypes:true})){const file=path.join(dir,d.name);if(d.isDirectory())await walk(file);else{const b=await readFile(file);files.push({path:path.relative(frontend,file),bytes:b.length,sha256:sha(b)});}}}
 await walk(frontend);
-// Ordinary main.tsx retains its existing dormant Scene diagnostic functions;
-// no acceptance autorun or those functions are invoked by this builder.
+// Normal production flags disable the support entry. The recorded module graph
+// must exclude QA modules; building does not measure product performance.
 const forbidden=["NativeCoexistenceBootstrap","nativeCoexistenceProbe","nativeObservedCore","NativeBoundaryReceipts","NativeUserPathBootstrap"];
 for(const f of files.filter(f=>f.path.endsWith('.js'))){const text=(await readFile(path.join(frontend,f.path))).toString();if(forbidden.some(n=>text.includes(n)))throw Error("QA entry leaked into ordinary build");}
 const mac=JSON.parse(await readFile("src-tauri/tauri.macos.conf.json","utf8"));
@@ -42,7 +42,7 @@ catch(error){await writeFile(path.join(output,"native-build.txt"),String(error.s
 await writeFile(path.join(output,"native-build.txt"),result.stdout+result.stderr);
 const app=path.resolve("src-tauri/target/release/bundle/macos/"+productName+".app"),binary=path.join(app,"Contents/MacOS/nanomusic");
 const sign=await exec("codesign",["--verify","--deep","--strict","--verbose=2",app]);await writeFile(path.join(output,"codesign.txt"),sign.stdout+sign.stderr);
-const manifest={sourceCommit:commit,sourceTree:await git(["rev-parse","HEAD^{tree}"]),identifier,app,binary,binarySha256:sha(await readFile(binary)),configurationSha256:sha(await readFile(configFile)),policySha256:sha(policy),frontendFiles:files,productEntry:"index.html → src/main.tsx",backendFeatures:"--locked --no-default-features",qaAliases:[],qaEntry:false,qaArtifactEnvironment:false,devtools:false,diagnostics:"Ordinary dormant Scene hooks unchanged and not invoked; no extra functional/fault observers",performance:"not run by builder",thresholdsChanged:false,windows:"pending"};
+const manifest={sourceCommit:commit,sourceTree:await git(["rev-parse","HEAD^{tree}"]),identifier,app,binary,binarySha256:sha(await readFile(binary)),configurationSha256:sha(await readFile(configFile)),policySha256:sha(policy),frontendFiles:files,productEntry:"index.html → src/main.tsx",backendFeatures:"--locked --no-default-features",qaAliases:[],qaEntry:false,qaArtifactEnvironment:false,devtools:false,diagnostics:"Normal production support entry disabled; recorded module graph excludes QA modules",performance:"not run by builder",thresholdsChanged:false,windows:"pending"};
 await writeFile(path.join(output,"manifest.json"),JSON.stringify(manifest,null,2)+'\n');
 await cp("scripts/extensions/build-product-performance-candidate.mjs",path.join(output,"builder-source.mjs.txt"));
 console.log(JSON.stringify({identifier,app,binarySha256:manifest.binarySha256,sourceCommit:commit,performance:"not run"}));

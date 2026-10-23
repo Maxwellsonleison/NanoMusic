@@ -1,6 +1,7 @@
-import { spawn } from "node:child_process";
+import { spawn, execFile } from "node:child_process";
+import { promisify } from "node:util";
 import { existsSync } from "node:fs";
-import { readFile, mkdtemp, writeFile } from "node:fs/promises";
+import { readFile, mkdtemp, writeFile, mkdir } from "node:fs/promises";
 import os from "node:os";
 import net from "node:net";
 import path from "node:path";
@@ -211,6 +212,15 @@ const baselineWorkspaceProcessIds = process.platform === "win32"
 const configDirectory = await mkdtemp(path.join(os.tmpdir(), "nanomusic-graph-capture-"));
 const configPath = path.join(configDirectory, "capture.conf.json");
 await writeFile(configPath, captureConfig);
+const consoleLocked = async () => /"IOConsoleLocked"\s*=\s*Yes/.test(
+  (await promisify(execFile)("/usr/sbin/ioreg", ["-n", "Root", "-d", "1"])).stdout,
+);
+if (process.platform === "darwin") {
+  const locked = await consoleLocked();
+  await mkdir(outputRoot, { recursive: true });
+  await writeFile(path.join(outputRoot, "console-preflight.json"), JSON.stringify({ locked, at: Date.now() }));
+  if (locked) throw Error("Mac console is locked; no capture app started. Unlock before native capture.");
+}
 const command = process.platform === "win32" ? process.env.ComSpec ?? "cmd.exe" : "npm";
 const commandArgs = process.platform === "win32"
   ? ["/d", "/s", "/c", `npm run tauri -- dev --config "${configPath}"`]
@@ -227,9 +237,14 @@ const child = spawn(command, commandArgs, {
   },
   stdio: "inherit",
 });
+const awake = process.platform === "darwin" ? spawn("/usr/bin/caffeinate", ["-d", "-i", "-u", "-t", String(Math.ceil(timeoutMs / 1000) + 30), "-w", String(child.pid)], { stdio: "ignore" }) : undefined;
+awake?.on("error", error => console.error("Capture sleep assertion unavailable:", error));
 
 let finished = false;
 let timedOut = false;
+let lockedDuringCapture = false;
+let consoleCheckError: unknown;
+let lastConsoleCheck = Date.now();
 const captureRunning = () => child.exitCode === null && child.signalCode === null;
 const startedAt = Date.now();
 while (Date.now() - startedAt < timeoutMs) {
@@ -238,9 +253,15 @@ while (Date.now() - startedAt < timeoutMs) {
     break;
   }
   if (!captureRunning()) break;
+  if (process.platform === "darwin" && Date.now() - lastConsoleCheck >= 5_000) {
+    lastConsoleCheck = Date.now();
+    try { lockedDuringCapture = await consoleLocked(); }
+    catch (error) { consoleCheckError = error; }
+    if (lockedDuringCapture || consoleCheckError) break;
+  }
   await new Promise((resolve) => setTimeout(resolve, 500));
 }
-if (!finished && captureRunning()) timedOut = true;
+if (!finished && captureRunning() && !lockedDuringCapture && !consoleCheckError) timedOut = true;
 
 if (captureRunning()) {
   const gracefulDeadline = Date.now() + 10_000;
@@ -265,6 +286,11 @@ if (captureRunning()) {
 }
 if (process.platform === "win32") {
   await runPowerShell(windowsWorkspaceCaptureCleanupScript(projectRoot, baselineWorkspaceProcessIds));
+}
+awake?.kill("SIGTERM");
+if (lockedDuringCapture || consoleCheckError) {
+  await writeFile(path.join(outputRoot, "capture-environment-stop.json"), JSON.stringify({ at: Date.now(), lockedDuringCapture, error: consoleCheckError ? String(consoleCheckError) : undefined }));
+  throw Error(lockedDuringCapture ? "Mac locked during capture; incomplete native evidence retained, no scene verdict" : "Cannot verify Mac console state; incomplete capture retained");
 }
 if (timedOut) throw new Error(`Graph capture timed out after ${timeoutMs} ms`);
 if (!finished) throw new Error(`Graph capture exited before writing ${indexFile}`);
