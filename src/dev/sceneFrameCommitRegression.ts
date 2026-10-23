@@ -50,6 +50,15 @@ export function runSceneFrameCommitRegression(designSpaceLayerProjection = false
   backend.prepare(executor, graph);
   backend.recordPassDumps = true;
   const final = new THREE.WebGLRenderTarget(32, 32);
+  // Deliberate renderer-only diagnostic override. Authored inputs are frozen
+  // by the evaluator, so changing raw constants alone no longer exercises a
+  // diagnostic redraw that really overwrites the current GPU output.
+  let diagnosticColors: Map<string, number[]> | undefined;
+  const diagnosticBackend = backend as unknown as { evaluateConstant(pass: RenderPassIR, name: string, fallback: unknown): unknown };
+  const evaluateConstant = diagnosticBackend.evaluateConstant;
+  diagnosticBackend.evaluateConstant = function(pass, name, fallback) {
+    return name === "color" && diagnosticColors?.has(pass.id) ? diagnosticColors.get(pass.id) : evaluateConstant.call(this, pass, name, fallback);
+  };
   const checks: Array<{ name: string; pixels: number[] }> = [];
   const render = () => {
     backend.renderFrame(final);
@@ -115,7 +124,11 @@ export function runSceneFrameCommitRegression(designSpaceLayerProjection = false
     render();
     uniqueWrite.constants.color = [0, 0, 0, 1];
     sceneWrite.constants.color = [0, 0, 0, 1];
-    render();
+    diagnosticColors = new Map([[uniqueWrite.id, [0, 0, 0, 1]], [sceneWrite.id, [0, 0, 0, 1]]]);
+    const diagnostic = render();
+    check("diagnostic-redraw-actually-overwrites-effect", diagnostic.get("effect:write"), [0, 0, 0, 255]);
+    check("diagnostic-redraw-actually-overwrites-scene", diagnostic.get("scene:color:0"), [0, 0, 0, 255]);
+    diagnosticColors = undefined;
     clock.commit(3);
     expectHistory("successful-revision-replaces-canonical-output", render(), [179, 179, 179, 255], [230, 230, 230, 255]);
     clock.reset(); clock.commit(3);
