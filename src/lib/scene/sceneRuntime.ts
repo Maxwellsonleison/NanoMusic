@@ -1,3 +1,5 @@
+import { prepareSceneTransform, prepareSceneSurface, prepareSceneLight, prepareSceneImage, prepareSceneEffectPatches, prepareSceneDynamicText, prepareSceneTextStyle, prepareSceneAudioBars, prepareSceneTextureUv, composeSceneTextureUv, imageAnchorPlacement, imageAnchorOffset, wallpaperSceneEulerRadians, hashPhase } from "./sceneCpuPreparation.ts";
+export { composeSceneTextureUv, sceneTextureUvForBackend, imageAnchorPlacement, imageAnchorOffset, wallpaperSceneEulerRadians, shouldApplyRootShake } from "./sceneCpuPreparation.ts";
 import { SceneFrameEvaluator } from "./sceneFrameEvaluator.ts";
 import { SceneFrameCommitClock } from "./sceneFrameCommit.ts";
 import { particlePerspectiveViewProjection, type ParticlePerspectiveSettings } from "./sceneParticleProjection.ts";
@@ -11,11 +13,13 @@ import { getMacVisualPolicy, startVisualAnimation, visualPixelRatio, observeScen
 import { fitSceneLegacyTargets, sceneHighResolutionPixelRatio, SCENE_LEGACY_MAX_PIXELS } from "./sceneResolution.ts";
 import { SceneFrameBudget } from "./sceneFrameBudget.ts";
 import type { AudioNodeIR, BuiltinEffectIR, GroupNodeIR, ImageNodeIR, LightNodeIR, ParticleNodeIR, ParticlePresetIR, PuppetAnimationLayerIR, RuntimeProperty, SceneCameraParallaxIR, SceneCameraShakeIR, SceneCompositeNodeIR, SceneIR, SceneDiagnostic, SceneParticleEnvironmentIR, SolidLayerNodeIR } from "./sceneIr.ts";
-import { evaluateIrisOffset, evaluateProperty, evaluateSceneCameraShake, evaluateSceneParticleEnvironment, evaluateScrollUv, evaluateSpriteSequenceFrame, isBuiltinEffectEnabled, partitionLocalShakeEffects, segmentOrderedLayerEffects, wallpaperLayerHitOrder, wallpaperLayerPaintOrder } from "./sceneIr.ts";
+import { evaluateIrisOffset, evaluateProperty, evaluateSceneCameraShake, evaluateSceneParticleEnvironment, evaluateSpriteSequenceFrame, isBuiltinEffectEnabled, partitionLocalShakeEffects, segmentOrderedLayerEffects, wallpaperLayerHitOrder, wallpaperLayerPaintOrder } from "./sceneIr.ts";
 import { evaluateDynamicText } from "./sceneDynamicText.ts";
 import { captureWallClockDate, captureWallClockMilliseconds } from "./sceneCaptureClock.ts";
+import type { SceneTextureUv } from "./sceneCpuPreparation.ts";
+export type { SceneTextureUv } from "./sceneCpuPreparation.ts";
 import type { SceneAudioFrame } from "./sceneAudioBridge.ts";
-import { silentSceneAudioFrame, wpeAudioSpectrum } from "./sceneAudioBridge.ts";
+import { silentSceneAudioFrame } from "./sceneAudioBridge.ts";
 import { buildSceneScriptCoverageReport, SceneScriptCoreRuntime } from "./sceneScriptCore.ts";
 import type { SceneScriptCoverageReport, SceneScriptRuntimeHealthReport } from "./sceneScriptCore.ts";
 import { createSceneFrameSnapshot, createSceneScriptMediaSnapshot, isScenePackageFontPath, sceneTextCssFamily } from "./sceneScriptCompatibility.ts";
@@ -24,7 +28,7 @@ import { genericImage2PuppetSurfaceBasis, inspectPuppetTrackTimeline, PUPPET_ATL
 import type { PuppetAnimation, PuppetAnimationEvent, PuppetModel } from "./scenePuppet.ts";
 import { advancePuppetLayerClock, composePuppetAttachmentLocal, createPuppetBindPose, puppetEulerToQuaternion, resolvePuppetAttachmentLocal, setPuppetLayerClockPlayback } from "./scenePuppetPose.ts";
 import type { PuppetLayerClock, PuppetLayerPlayback } from "./scenePuppetPose.ts";
-import { puppetAtlasFrameUv, samplePuppetAtlasFrame } from "./scenePuppetAtlas.ts";
+import { samplePuppetAtlasFrame } from "./scenePuppetAtlas.ts";
 import { SceneRenderExecutor } from "./sceneRenderExecutor.ts";
 import type { RenderGraphIR, RenderPassIR } from "./sceneRenderGraph.ts";
 import { configureWpeLutTexture, ResourceGraphBackend, genericImageLightingProfile, packWpeRgSamplerPixels } from "./sceneGraphBackend.ts";
@@ -37,22 +41,6 @@ import type { SceneRenderBackendId } from "./sceneGraphBackend.ts";
 import { wpeAutosizeUvWindow, wpePuppetAtlasUvWindow } from "./sceneTextureUv.ts";
 import { sceneImageBlendKind } from "./sceneImageBlend.ts";
 import { WPE_SCENE_IMAGE_BLEND_FRAGMENT_SHADER } from "./sceneShaderProcess.ts";
-
-export type SceneTextureUv = {
-  repeat: [number, number];
-  offset: [number, number];
-};
-
-/** Apply a top-left source window inside an already selected sprite cell. */
-export function composeSceneTextureUv(frame: SceneTextureUv, window: SceneTextureUv): SceneTextureUv {
-  return {
-    repeat: [frame.repeat[0] * window.repeat[0], frame.repeat[1] * window.repeat[1]],
-    offset: [
-      frame.offset[0] + frame.repeat[0] * window.offset[0],
-      frame.offset[1] + frame.repeat[1] * window.offset[1],
-    ],
-  };
-}
 
 /**
  * Resource Graph is the production renderer. The persisted value is only a
@@ -68,30 +56,6 @@ export function sceneLiveFrameStep(intervalMs: number, continuousClock = false) 
   const elapsed = Number.isFinite(intervalMs) ? Math.max(0, intervalMs) / 1000 : 0;
   const delta = Math.min(0.1, elapsed);
   return { delta, elapsed: continuousClock ? elapsed : delta };
-}
-
-/**
- * Resolves the texture transform owned by the active backend. Legacy applies
- * Scroll through Three's texture transform; Graph restores the immutable
- * source/sequence window because its authored Scroll pass owns the phase.
- * Returning a complete transform also prevents backend switches and fixed
- * seeks from retaining mutable UV state from an earlier Legacy frame.
- */
-export function sceneTextureUvForBackend(
-  base: SceneTextureUv,
-  scrollEffect: Extract<BuiltinEffectIR, { kind: "scroll" }> | undefined,
-  backend: SceneRenderBackendId,
-  timeSeconds: number,
-  userPropertyValues: Readonly<Record<string, unknown>> = {},
-): SceneTextureUv {
-  if (!scrollEffect || backend === "resource-graph") {
-    return { repeat: [...base.repeat], offset: [...base.offset] };
-  }
-  const scroll = evaluateScrollUv(scrollEffect, timeSeconds, userPropertyValues);
-  return {
-    repeat: [scroll.repeat[0] * base.repeat[0], scroll.repeat[1] * base.repeat[1]],
-    offset: [base.offset[0] + scroll.offset[0] * base.repeat[0], base.offset[1] + scroll.offset[1] * base.repeat[1]],
-  };
 }
 
 export type TextureArtifact = {
@@ -1578,7 +1542,8 @@ export class SceneRuntime {
         message: `SceneScript 运行健康度 ${scriptHealth.status}：${scriptHealth.faultedBindings} 个绑定累计 ${scriptHealth.totalFaultEvents} 次故障，${scriptHealth.disabledBindings} 个绑定禁用，${scriptHealth.isolatedHandlers} 个处理器隔离${latest ? `；最近故障 ${latest.domain}/${latest.handler ?? "unknown"}: ${latest.message}` : ""}。`,
       });
     }
-    for (const node of imageNodes) applyEffectScriptBindings(node, 0, this.userPropertyValues);
+    const initialEffectFrame = createSceneFrameSnapshot({ userProperties: this.userPropertyValues });
+    for (const node of imageNodes) applyEffectScriptBindings(node, initialEffectFrame);
     const loader = new THREE.TextureLoader();
     const loadedByUrl = new Map<string, THREE.Texture>();
     const loadedPuppetBuffers = new Map<string, ArrayBuffer>();
@@ -2642,7 +2607,10 @@ export class SceneRuntime {
         ? new THREE.InstancedMesh(geometry, material, node.audioBarInstances.count)
         : new THREE.Mesh(geometry, material);
       if (mesh instanceof THREE.InstancedMesh && node.audioBarInstances) {
-        updateAudioBarInstanceMatrices(mesh, node.audioBarInstances, this.audioFrame, this.elapsedSeconds, this.userPropertyValues);
+        mesh.instanceMatrix.array.set(prepareSceneAudioBars(node.audioBarInstances, createSceneFrameSnapshot({
+          audio: this.audioFrame, runtimeSeconds: this.elapsedSeconds, userProperties: this.userPropertyValues,
+        })));
+        mesh.instanceMatrix.needsUpdate = true;
         // Instance positions span far beyond the source bar's reference
         // bounds; the static geometry sphere cannot safely cull the strip.
         mesh.frustumCulled = false;
@@ -4860,6 +4828,7 @@ export class SceneRuntime {
     this.syncVideoPlayback();
     this.frameSnapshot = createSceneFrameSnapshot({
       runtimeSeconds: this.elapsedSeconds,
+      wallClockEpochMs: this.sceneWallClockMilliseconds(),
       deltaSeconds,
       audioIntensity: this.audioIntensity,
       canvasSize: this.designSize,
@@ -4883,7 +4852,7 @@ export class SceneRuntime {
     this.syncSceneScriptNodeHosts();
     this.scriptCore.advance(
       this.frameSnapshot.runtimeSeconds,
-      this.sceneWallClockDate(),
+      new Date(this.frameSnapshot.wallClockEpochMs),
       this.frameSnapshot.audio,
       this.frameSnapshot.audioIntensity,
       this.frameSnapshot.deltaSeconds,
@@ -4891,56 +4860,39 @@ export class SceneRuntime {
     );
     for (const runtimeGroup of this.groupNodes.values()) {
       const { source } = runtimeGroup;
-      const position = evaluateProperty(source.position, this.elapsedSeconds, this.userPropertyValues);
-      const scale = evaluateProperty(source.scale, this.elapsedSeconds, this.userPropertyValues);
-      const rotation = evaluateProperty(source.rotation, this.elapsedSeconds, this.userPropertyValues);
-      runtimeGroup.root.visible = this.scriptCore.sceneLayerPropertyValue(
-        source.id,
-        "visible",
-        evaluateProperty(source.visible, this.elapsedSeconds, this.userPropertyValues),
-      );
-      runtimeGroup.root.position.set(position[0], position[1], position[2]);
-      runtimeGroup.root.scale.set(scale[0], scale[1], scale[2]);
-      runtimeGroup.root.rotation.set(...wallpaperSceneEulerRadians(rotation));
+      const prepared = prepareSceneTransform(source, this.frameSnapshot, this.scriptCore.sceneLayerPropertyValue<boolean | undefined>(source.id, "visible", undefined));
+      runtimeGroup.root.visible = prepared.visible;
+      runtimeGroup.root.position.set(...prepared.position);
+      runtimeGroup.root.scale.set(...prepared.scale);
+      runtimeGroup.root.rotation.set(...prepared.rotation);
       runtimeGroup.root.updateMatrix();
       runtimeGroup.authoredLocalMatrix.copy(runtimeGroup.root.matrix);
     }
     for (const runtimeLight of this.lightNodes.values()) {
       const node = runtimeLight.source;
-      const position = evaluateProperty(node.position, this.elapsedSeconds, this.userPropertyValues);
-      const rotation = evaluateProperty(node.rotation, this.elapsedSeconds, this.userPropertyValues);
-      const color = evaluateProperty(node.color, this.elapsedSeconds, this.userPropertyValues);
-      runtimeLight.root.visible = evaluateProperty(node.visible, this.elapsedSeconds, this.userPropertyValues);
-      runtimeLight.root.position.set(position[0], position[1], position[2]);
-      runtimeLight.root.rotation.set(...wallpaperSceneEulerRadians(rotation));
-      runtimeLight.light.color.setRGB(color[0], color[1], color[2]);
-      runtimeLight.light.intensity = Math.max(0, evaluateProperty(node.intensity, this.elapsedSeconds, this.userPropertyValues));
-      if (runtimeLight.light instanceof THREE.PointLight && node.radius) runtimeLight.light.distance = Math.max(0, evaluateProperty(node.radius, this.elapsedSeconds, this.userPropertyValues));
+      const prepared = prepareSceneLight(node, this.frameSnapshot);
+      runtimeLight.root.visible = prepared.visible;
+      runtimeLight.root.position.set(...prepared.position);
+      runtimeLight.root.rotation.set(...prepared.rotation);
+      runtimeLight.light.color.setRGB(...prepared.color);
+      runtimeLight.light.intensity = prepared.intensity;
+      if (runtimeLight.light instanceof THREE.PointLight && prepared.radius !== undefined) runtimeLight.light.distance = prepared.radius;
     }
     for (const runtimeNode of this.generatedNodes.values()) {
       const node = runtimeNode.source;
-      applyEffectScriptBindings(node, this.elapsedSeconds, this.userPropertyValues);
-      const position = evaluateProperty(node.position, this.elapsedSeconds, this.userPropertyValues);
-      const scale = evaluateProperty(node.scale, this.elapsedSeconds, this.userPropertyValues);
-      const rotation = evaluateProperty(node.rotation, this.elapsedSeconds, this.userPropertyValues);
-      const color = evaluateProperty(node.color, this.elapsedSeconds, this.userPropertyValues);
-      const brightness = Math.max(0, evaluateProperty(node.brightness, this.elapsedSeconds, this.userPropertyValues));
-      const opacity = THREE.MathUtils.clamp(evaluateProperty(node.opacity, this.elapsedSeconds, this.userPropertyValues), 0, 1);
-      const nodeVisible = this.scriptCore.sceneLayerPropertyValue(
-        node.id,
-        "visible",
-        evaluateProperty(node.visible, this.elapsedSeconds, this.userPropertyValues),
-      );
+      applyEffectScriptBindings(node, this.frameSnapshot);
+      const prepared = prepareSceneTransform(node, this.frameSnapshot, this.scriptCore.sceneLayerPropertyValue<boolean | undefined>(node.id, "visible", undefined));
+      const { color, brightness, opacity } = prepareSceneSurface(node, this.frameSnapshot);
       // A scene-composite LUT has no independent visual layer: disabling it
       // means preserving the already accumulated SceneColor.  The graph
       // achieves that through its trailing select; legacy achieves the same
       // contract by leaving this capture mesh out of the composition pass.
       const lutPass = node.kind === "scene-composite" ? this.legacyLutPassByNode.get(node.id) : undefined;
       const lutVisible = legacySceneCompositeLutVisible(lutPass, this.elapsedSeconds, this.userPropertyValues);
-      runtimeNode.root.visible = nodeVisible && lutVisible;
-      runtimeNode.root.position.set(position[0], position[1], position[2]);
-      runtimeNode.root.scale.set(scale[0], scale[1], scale[2]);
-      runtimeNode.root.rotation.set(...wallpaperSceneEulerRadians(rotation));
+      runtimeNode.root.visible = prepared.visible && lutVisible;
+      runtimeNode.root.position.set(...prepared.position);
+      runtimeNode.root.scale.set(...prepared.scale);
+      runtimeNode.root.rotation.set(...prepared.rotation);
       if (runtimeNode.mesh.material instanceof THREE.MeshBasicMaterial) {
         runtimeNode.mesh.material.color.setRGB(color[0] * brightness, color[1] * brightness, color[2] * brightness);
         runtimeNode.mesh.material.opacity = opacity;
@@ -4953,13 +4905,10 @@ export class SceneRuntime {
     for (const runtimeNode of this.nodes.values()) {
       const node = runtimeNode.source;
       if (runtimeNode.mesh instanceof THREE.InstancedMesh && node.audioBarInstances) {
-        updateAudioBarInstanceMatrices(
-          runtimeNode.mesh,
-          node.audioBarInstances,
-          this.frameSnapshot.audio,
-          this.elapsedSeconds,
-          this.userPropertyValues,
-        );
+        const matrices = prepareSceneAudioBars(node.audioBarInstances!, this.frameSnapshot);
+        runtimeNode.mesh.count = node.audioBarInstances!.count;
+        runtimeNode.mesh.instanceMatrix.array.set(matrices);
+        runtimeNode.mesh.instanceMatrix.needsUpdate = true;
       }
       if (runtimeNode.puppet) {
         updateRuntimePuppet(
@@ -4970,23 +4919,22 @@ export class SceneRuntime {
           this.puppetPlaybackMode === "atlas-only",
         );
       }
-      applyEffectScriptBindings(node, this.elapsedSeconds, this.userPropertyValues);
+      applyEffectScriptBindings(node, this.frameSnapshot);
       if (runtimeNode.dynamicText && node.rasterText?.dynamicBinding) {
-        const now = this.sceneWallClockMilliseconds();
-        if (now >= runtimeNode.dynamicText.nextCheckAt) {
-          const value = evaluateDynamicText(node.rasterText.dynamicBinding, new Date(now), { media: this.mediaSnapshot });
-          if (value !== runtimeNode.dynamicText.lastValue) {
+        const prepared = prepareSceneDynamicText(node.rasterText.dynamicBinding, this.frameSnapshot, runtimeNode.dynamicText.nextCheckAt);
+        if (prepared) {
+          if (prepared.value !== runtimeNode.dynamicText.lastValue) {
             const canvas = runtimeNode.texture.image;
             if (canvas instanceof HTMLCanvasElement) {
-              drawRasterTextCanvas(node, canvas, value, sceneTextRasterStyle(node, this.elapsedSeconds, this.userPropertyValues), {
+              drawRasterTextCanvas(node, canvas, prepared.value, prepareSceneTextStyle(node, this.frameSnapshot), {
                 textBuffer: Boolean(runtimeNode.texture.userData.sceneTextBuffer),
                 fontFamily: runtimeNode.texture.userData.sceneTextFont?.family,
               });
               runtimeNode.texture.needsUpdate = true;
-              runtimeNode.dynamicText.lastValue = value;
+              runtimeNode.dynamicText.lastValue = prepared.value;
             }
           }
-          runtimeNode.dynamicText.nextCheckAt = now + Math.min(1_000, node.rasterText.dynamicBinding.refreshMs);
+          runtimeNode.dynamicText.nextCheckAt = prepared.nextCheckAt;
         }
       }
       if (runtimeNode.scriptText) {
@@ -5003,62 +4951,18 @@ export class SceneRuntime {
           }
         }
       }
-      const position = evaluateProperty(node.position, this.elapsedSeconds, this.userPropertyValues);
-      const scale = evaluateProperty(node.scale, this.elapsedSeconds, this.userPropertyValues);
-      const rotation = evaluateProperty(node.rotation, this.elapsedSeconds, this.userPropertyValues);
-      let offsetX = 0;
-      let offsetY = 0;
-      let scaleMultiplier = 1;
-      let rotationOffsetZ = 0;
-      let effectBrightness = 1;
-      if (runtimeNode.audioPrimary) {
-        scaleMultiplier *= 1 + this.audioIntensity * (this.audioFrame.bass * 0.008 + this.audioFrame.beat * 0.006);
-      }
-      for (const effect of node.effects) {
-        // A mapped shake is a local texture-space pass.  Applying the old
-        // root-transform approximation as well moves the entire cropped
-        // layer twice: once in design space and once in the pass target.  It
-        // is especially visible on facial decal layers whose source atlas
-        // contains several small, disconnected fragments.  Retain the root
-        // fallback only when this runtime has no mapped shake pass.
-        if (effect.kind === "shake" && shouldApplyRootShake(runtimeNode.shakeMaterials.length)) {
-          const audioStrength = 0.55 + this.audioIntensity * (this.audioFrame.energy * 0.8 + this.audioFrame.beat * 0.35);
-          const amplitude = Math.min(node.size[0], node.size[1]) * Math.min(effect.strength, 2) * 0.01 * audioStrength;
-          const phase = this.elapsedSeconds * effect.speed * Math.PI * 2 + hashPhase(node.id);
-          offsetX += Math.sin(phase * 1.73) * amplitude;
-          offsetY += Math.cos(phase * 2.17) * amplitude;
-        } else if (effect.kind === "sway") {
-          const phase = this.elapsedSeconds * Math.min(effect.speed, 12) * Math.PI * 0.2 + hashPhase(node.id);
-          const audioAmount = 0.65 + this.audioIntensity * (this.audioFrame.mid * 0.55 + this.audioFrame.highMid * 0.25);
-          rotationOffsetZ += Math.sin(phase) * Math.min(effect.amount, 1) * 1.5 * audioAmount;
-        } else if (effect.kind === "luminance") {
-          const phase = this.elapsedSeconds * Math.min(effect.speed, 8) * Math.PI * 2 + hashPhase(node.id);
-          const audioAmount = 0.6 + this.audioIntensity * (this.audioFrame.highMid * 0.55 + this.audioFrame.beat * 0.35);
-          effectBrightness *= 1 + Math.sin(phase) * Math.min(effect.amount, 0.25) * audioAmount;
-        }
-      }
-      runtimeNode.root.visible = !this.suppressImageLayers && this.scriptCore.sceneLayerPropertyValue(
-        node.id,
-        "visible",
-        evaluateProperty(node.visible, this.elapsedSeconds, this.userPropertyValues),
-      );
-      const anchorPlacement = imageAnchorPlacement(node, node.size, this.macMediaCompatibility);
-      const anchorOffset = anchorPlacement.rootOffset;
-      runtimeNode.root.position.set(position[0] + anchorOffset[0] + offsetX, position[1] + anchorOffset[1] + offsetY, position[2]);
-      runtimeNode.root.scale.set(scale[0] * scaleMultiplier, scale[1] * scaleMultiplier, scale[2]);
-      const authoredRotation = wallpaperSceneEulerRadians(rotation);
-      runtimeNode.root.rotation.set(
-        authoredRotation[0],
-        authoredRotation[1],
-        authoredRotation[2] + THREE.MathUtils.degToRad(rotationOffsetZ),
-      );
+      const prepared = prepareSceneImage(node, this.frameSnapshot, {
+        audioPrimary: runtimeNode.audioPrimary, mappedShakePassCount: runtimeNode.shakeMaterials.length,
+        localAnchor: this.macMediaCompatibility, suppress: this.suppressImageLayers,
+        visibleOverride: this.scriptCore.sceneLayerPropertyValue<boolean | undefined>(node.id, "visible", undefined),
+      });
+      runtimeNode.root.visible = prepared.transform.visible;
+      runtimeNode.root.position.set(...prepared.transform.position);
+      runtimeNode.root.scale.set(...prepared.transform.scale);
+      runtimeNode.root.rotation.set(...prepared.transform.rotation);
       runtimeNode.root.updateMatrix();
       runtimeNode.authoredLocalMatrix.copy(runtimeNode.root.matrix);
-      const color = evaluateProperty(node.color, this.elapsedSeconds, this.userPropertyValues);
-      const audioBrightness = runtimeNode.audioPrimary ? 1 + this.audioIntensity * (this.audioFrame.energy * 0.08 + this.audioFrame.beat * 0.025) : 1;
-      const brightness = Math.max(0, evaluateProperty(node.brightness, this.elapsedSeconds, this.userPropertyValues)) * audioBrightness * effectBrightness;
-      const additiveAudio = node.blendMode === "additive" ? 1 + this.audioIntensity * (-0.28 + this.audioFrame.highMid * 0.28 + this.audioFrame.beat * 0.12) : 1;
-      const opacity = THREE.MathUtils.clamp(evaluateProperty(node.opacity, this.elapsedSeconds, this.userPropertyValues) * additiveAudio, 0, 1);
+      const { color, brightness, opacity } = prepared.surface;
       for (const shakeMaterial of runtimeNode.shakeMaterials) shakeMaterial.uniforms.uTime.value = this.elapsedSeconds;
       for (const glitterMaterial of runtimeNode.glitterMaterials) glitterMaterial.uniforms.uTime.value = this.elapsedSeconds;
       for (const godRaysMaterial of runtimeNode.godRaysMaterials) {
@@ -5122,62 +5026,8 @@ export class SceneRuntime {
           runtimeNode.mesh.getWorldPosition(new THREE.Vector3()).toArray(),
         );
       }
-      let frameOffsetX = 0;
-      let frameOffsetY = 0;
-      let frameRepeatX = 1;
-      let frameRepeatY = 1;
-      const textureSequence = node.sequence ?? node.puppetSequence;
-      if (textureSequence) {
-        const selected = node.puppetSequence
-          // The predicate proves `source.puppetSequence`; the helper returns
-          // undefined only when that same field is absent.
-          ? this.sampleRuntimePuppetAtlas(runtimeNode)!
-          : evaluateSpriteSequenceFrame(textureSequence, this.elapsedSeconds);
-        if (selected.frame && textureSequence.textureSize) {
-          const [textureWidth, textureHeight] = textureSequence.textureSize;
-          if (node.puppetSequence) {
-            const uv = puppetAtlasFrameUv(selected.frame, textureSequence.textureSize);
-            [frameRepeatX, frameRepeatY] = uv.repeat;
-            [frameOffsetX, frameOffsetY] = uv.offset;
-          } else {
-            // Screen-aligned image sequences retain Three's normal flipped
-            // image convention. Puppet TEXS uses its own top-origin helper.
-            frameRepeatX = selected.frame.width / textureWidth;
-            frameRepeatY = selected.frame.height / textureHeight;
-            frameOffsetX = selected.frame.x / textureWidth;
-            frameOffsetY = 1 - (selected.frame.y + selected.frame.height) / textureHeight;
-          }
-        } else {
-          const column = selected.index % textureSequence.columns;
-          const row = Math.floor(selected.index / textureSequence.columns);
-          frameRepeatX = 1 / textureSequence.columns;
-          frameRepeatY = 1 / textureSequence.rows;
-          frameOffsetX = column / textureSequence.columns;
-          frameOffsetY = 1 - (row + 1) / textureSequence.rows;
-        }
-      }
-      const sourceUv = composeSceneTextureUv(
-        { repeat: [frameRepeatX, frameRepeatY], offset: [frameOffsetX, frameOffsetY] },
-        runtimeNode.sourceWindowUv,
-      );
-      // A scroll effect has two deliberately separate implementations while
-      // the dual backend migration is active.  The legacy node pipeline
-      // applies it through Three's texture transform; the resource-graph
-      // backend executes the authored WPE scroll pass.  Applying both makes
-      // the WPE result get sampled a second time with the same offset, which
-      // is especially visible on cropped/static mesh layers and is not a
-      // valid Scene pass contract.
-      //
-      // Keep sequence framing on the texture in both backends.  It selects
-      // the source cell before an effect pass; only the time-varying scroll
-      // offset belongs exclusively to the legacy shortcut.
-      const textureUv = sceneTextureUvForBackend(
-        sourceUv,
-        runtimeNode.scrollEffect,
-        this.renderBackendId,
-        this.elapsedSeconds,
-        this.userPropertyValues,
-      );
+      const textureUv = prepareSceneTextureUv(node, this.frameSnapshot, runtimeNode.sourceWindowUv,
+        runtimeNode.scrollEffect, this.renderBackendId, node.puppetSequence ? this.sampleRuntimePuppetAtlas(runtimeNode) : undefined);
       runtimeNode.texture.repeat.set(...textureUv.repeat);
       runtimeNode.texture.offset.set(...textureUv.offset);
       if (runtimeNode.mesh.material instanceof THREE.ShaderMaterial && runtimeNode.mesh.material.userData.sceneBaseMaterial === true) {
@@ -5201,17 +5051,11 @@ export class SceneRuntime {
     }
     this.applyPuppetAttachments();
     for (const runtimeParticle of this.particleNodes.values()) {
-      runtimeParticle.points.visible = this.scriptCore.sceneLayerPropertyValue(
-        runtimeParticle.source.id,
-        "visible",
-        evaluateProperty(runtimeParticle.source.visible, this.elapsedSeconds, this.userPropertyValues),
-      );
-      const position = evaluateProperty(runtimeParticle.source.position, this.elapsedSeconds, this.userPropertyValues);
-      const scale = evaluateProperty(runtimeParticle.source.scale, this.elapsedSeconds, this.userPropertyValues);
-      const rotation = evaluateProperty(runtimeParticle.source.rotation, this.elapsedSeconds, this.userPropertyValues);
-      runtimeParticle.points.position.set(position[0], position[1], position[2]);
-      runtimeParticle.points.scale.set(scale[0], scale[1], scale[2]);
-      runtimeParticle.points.rotation.set(...wallpaperSceneEulerRadians(rotation));
+      const prepared = prepareSceneTransform(runtimeParticle.source, this.frameSnapshot, this.scriptCore.sceneLayerPropertyValue<boolean | undefined>(runtimeParticle.source.id, "visible", undefined));
+      runtimeParticle.points.visible = prepared.visible;
+      runtimeParticle.points.position.set(...prepared.position);
+      runtimeParticle.points.scale.set(...prepared.scale);
+      runtimeParticle.points.rotation.set(...prepared.rotation);
       if (runtimeParticle.source.preset.orientation?.worldSpace) {
         runtimeParticle.points.updateWorldMatrix(true, false);
         const basis = particleOrientationBasis(runtimeParticle.source.preset.orientation, runtimeParticle.points.matrixWorld.clone().invert());
@@ -6348,83 +6192,16 @@ function createRuntimeColorPass(material: THREE.ShaderMaterial, target: THREE.We
   return { scene, camera, geometry, material, target };
 }
 
-function applyEffectScriptBindings(node: Pick<ImageNodeIR | SolidLayerNodeIR | SceneCompositeNodeIR, "effects">, timeSeconds: number, userPropertyValues: Readonly<Record<string, unknown>>) {
-  for (const effect of node.effects) {
-    for (const binding of effect.scriptBindings ?? []) {
-      const value = evaluateProperty(binding.value, timeSeconds, userPropertyValues);
-      if (!Number.isFinite(value)) continue;
-      if (effect.kind === "water-wave" && binding.targetProperty === "direction") effect.direction = Math.atan2(Math.sin(value), Math.cos(value));
-      else if (effect.kind === "water-wave" && binding.targetProperty === "strength") effect.strength = THREE.MathUtils.clamp(value, 0, 1);
-      else if (effect.kind === "opacity-mask" && binding.targetProperty === "alpha") effect.alpha = THREE.MathUtils.clamp(value, 0, 1);
-      else if (effect.kind === "fisheye" && binding.targetProperty === "distortion") effect.distortion = THREE.MathUtils.clamp(value, 0, 2.5);
-    }
+function applyEffectScriptBindings(node: Pick<ImageNodeIR | SolidLayerNodeIR | SceneCompositeNodeIR, "effects">, frame: SceneFrameSnapshot) {
+  for (const patch of prepareSceneEffectPatches(node.effects, frame)) {
+    const effect = node.effects[patch.index];
+    if (effect?.kind === "water-wave" && patch.property === "direction") effect.direction = patch.value;
+    else if (effect?.kind === "water-wave" && patch.property === "strength") effect.strength = patch.value;
+    else if (effect?.kind === "opacity-mask" && patch.property === "alpha") effect.alpha = patch.value;
+    else if (effect?.kind === "fisheye" && patch.property === "distortion") effect.distortion = patch.value;
   }
 }
 
-/** Mac preserves the authored anchor as the root/pivot. Scale and rotation
- * must act on the rectangle offset too, and children inherit the authored root. */
-export function imageAnchorPlacement(node: Pick<ImageNodeIR, "alignment" | "rasterText">, size: readonly [number, number], localAnchor = false) {
-  const offset = imageAnchorOffset(node, size);
-  return localAnchor ? { rootOffset: [0, 0] as [number, number], meshOffset: offset }
-    : { rootOffset: offset, meshOffset: [0, 0] as [number, number] };
-}
-
-export function imageAnchorOffset(node: Pick<ImageNodeIR, "alignment" | "rasterText">, size: readonly [number, number]): [number, number] {
-  if (node.rasterText?.anchor === "topleft") return [size[0] / 2, -size[1] / 2];
-  // WPE raster text uses its horizontal/vertical alignment as the bounds
-  // anchor as well as the glyph alignment. A left-aligned text origin is the
-  // left edge of its rectangle, unlike an ordinary centered image mesh.
-  if (node.rasterText) {
-    const x = node.rasterText.horizontalAlign === "left"
-      ? size[0] / 2
-      : node.rasterText.horizontalAlign === "right" ? -size[0] / 2 : 0;
-    const y = node.rasterText.verticalAlign === "top"
-      ? -size[1] / 2
-      : node.rasterText.verticalAlign === "bottom" ? size[1] / 2 : 0;
-    return [x, y];
-  }
-  const alignment = node.alignment ?? "center";
-  const x = alignment.includes("left") ? size[0] / 2 : alignment.includes("right") ? -size[0] / 2 : 0;
-  const y = alignment.includes("top") ? -size[1] / 2 : alignment.includes("bottom") ? size[1] / 2 : 0;
-  return [x, y];
-}
-
-function updateAudioBarInstanceMatrices(
-  mesh: THREE.InstancedMesh<THREE.BufferGeometry, THREE.Material>,
-  profile: NonNullable<ImageNodeIR["audioBarInstances"]>,
-  audio: Readonly<SceneAudioFrame>,
-  timeSeconds: number,
-  userProperties: Readonly<Record<string, unknown>>,
-) {
-  const width = Math.max(0, evaluateProperty(profile.barWidth, timeSeconds, userProperties));
-  const amplitude = Math.max(0, evaluateProperty(profile.amplitude, timeSeconds, userProperties));
-  const spacing = Math.max(0, evaluateProperty(profile.spacing, timeSeconds, userProperties));
-  const left = wpeAudioSpectrum(audio as SceneAudioFrame, "left", profile.count);
-  const right = wpeAudioSpectrum(audio as SceneAudioFrame, "right", profile.count);
-  const position = new THREE.Vector3();
-  const scale = new THREE.Vector3();
-  const rotation = new THREE.Quaternion();
-  const matrix = new THREE.Matrix4();
-  mesh.count = profile.count;
-  for (let index = 0; index < profile.count; index += 1) {
-    const signal = THREE.MathUtils.clamp(((left[index] ?? 0) + (right[index] ?? 0)) * 0.5, 0, 1);
-    position.set(
-      profile.direction[0] * spacing * (index + 1),
-      profile.direction[1] * spacing * (index + 1),
-      0,
-    );
-    scale.set(width, width, 1);
-    scale[profile.scaleAxis] = signal * amplitude;
-    mesh.setMatrixAt(index, matrix.compose(position, rotation, scale));
-  }
-  mesh.instanceMatrix.needsUpdate = true;
-}
-
-/**
- * Root-space shake predates the ordered local-pass adapter.  It remains a
- * compatibility fallback for effects that could not be mapped, but mapped
- * `shake` passes must own the motion exclusively.
- */
 export type SceneCameraProjection = {
   left: number;
   right: number;
@@ -6469,9 +6246,6 @@ export function sceneCameraProjection(
   };
 }
 
-export function shouldApplyRootShake(mappedShakePassCount: number): boolean {
-  return mappedShakePassCount <= 0;
-}
 
 /**
  * Preserve Wallpaper Engine's authored pass order and per-pass resources.
@@ -6810,14 +6584,6 @@ export function wallpaperTextPointSizePixels(pointSize: number, rasterScale = 1)
   return Math.max(1, safePointSize * 4 * safeRasterScale);
 }
 
-/** Scene object `angles` are serialized in radians, matching Three.js Euler. */
-export function wallpaperSceneEulerRadians(angles: readonly [number, number, number]): [number, number, number] {
-  return [
-    Number.isFinite(angles[0]) ? angles[0] : 0,
-    Number.isFinite(angles[1]) ? angles[1] : 0,
-    Number.isFinite(angles[2]) ? angles[2] : 0,
-  ];
-}
 
 function createShakeMaterial(
   map: THREE.Texture,
@@ -8517,11 +8283,6 @@ function configureBlendMode(material: THREE.Material, blendMode: ImageNodeIR["bl
   material.blendDstAlpha = THREE.OneMinusSrcAlphaFactor;
 }
 
-function hashPhase(value: string) {
-  let hash = 2166136261;
-  for (let index = 0; index < value.length; index += 1) hash = Math.imul(hash ^ value.charCodeAt(index), 16777619);
-  return (hash >>> 0) / 0xffffffff * Math.PI * 2;
-}
 
 function roundTrace(value: number) {
   return Number.isFinite(value) ? Math.round(value * 10_000) / 10_000 : 0;

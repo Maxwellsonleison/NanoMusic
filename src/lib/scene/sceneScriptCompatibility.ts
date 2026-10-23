@@ -34,6 +34,8 @@ export type SceneScriptHostSnapshot = {
  */
 export type SceneFrameSnapshot = Readonly<{
   runtimeSeconds: number;
+  /** Civil clock captured once by the host, also under deterministic capture. */
+  wallClockEpochMs: number;
   deltaSeconds: number;
   audioIntensity: number;
   canvasSize: readonly [number, number];
@@ -139,6 +141,7 @@ const copyAudioBins = (bins: Float32Array | undefined) => bins ? new Float32Arra
 
 export function createSceneFrameSnapshot(input: {
   runtimeSeconds?: unknown;
+  wallClockEpochMs?: unknown;
   deltaSeconds?: unknown;
   audioIntensity?: unknown;
   canvasSize?: readonly unknown[];
@@ -168,6 +171,7 @@ export function createSceneFrameSnapshot(input: {
   const media = createSceneScriptMediaSnapshot(input.media ?? {});
   return Object.freeze({
     runtimeSeconds: boundedFrameSeconds(input.runtimeSeconds),
+    wallClockEpochMs: typeof input.wallClockEpochMs === "number" && Number.isFinite(input.wallClockEpochMs) && Math.abs(input.wallClockEpochMs) <= 8.64e15 ? input.wallClockEpochMs : 0,
     deltaSeconds: Math.min(0.1, boundedFrameSeconds(input.deltaSeconds)),
     audioIntensity: boundedUnit(input.audioIntensity),
     canvasSize: Object.freeze([Math.max(1, boundedCoordinate(canvas[0])), Math.max(1, boundedCoordinate(canvas[1]))]) as readonly [number, number],
