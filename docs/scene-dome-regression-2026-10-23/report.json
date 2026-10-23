@@ -1,0 +1,637 @@
+{
+  "date": "2026-10-23",
+  "scope": "Dome 4k {Artwork by WLOP}, Workshop 3113287126: missing character and planet",
+  "fixes": [
+    "Bounded MDLV0017 / MDLS0002 / MDLA0004 decoding, modern 80-byte vertices and short animation trailer",
+    "Puppet custom base shader resolves its graph-owned external albedo with the top-down atlas upload convention",
+    "Painted-opacity Puppet effect chains remain in character-sheet coordinates until the final mesh raster; masks share top-down atlas orientation and retain raw flow channels"
+  ],
+  "models": [
+    {
+      "nodeId": "500",
+      "vertices": 11027,
+      "indices": 64404,
+      "bones": 64,
+      "animationId": 907,
+      "frames": 176
+    },
+    {
+      "nodeId": "109",
+      "vertices": 3533,
+      "indices": 21060,
+      "bones": 1,
+      "animationId": 169,
+      "frames": 201
+    }
+  ],
+  "beforeResourceAvailabilityFailures": [
+    {
+      "passId": "pass:109:base",
+      "nodeId": "109",
+      "reason": "input-unavailable",
+      "inputs": [
+        "node:109:albedo",
+        "scene:color:2"
+      ],
+      "output": "node:109:base"
+    },
+    {
+      "passId": "pass:500:base",
+      "nodeId": "500",
+      "reason": "input-unavailable",
+      "inputs": [
+        "node:500:albedo",
+        "scene:color:5"
+      ],
+      "output": "node:500:base"
+    }
+  ],
+  "validation": {
+    "sceneTests": {
+      "passed": 605,
+      "failed": 0
+    },
+    "macTests": {
+      "passed": 37,
+      "failed": 0
+    },
+    "frontendBuild": "passed",
+    "macReleaseBuild": "passed",
+    "codesignDeepStrict": "passed",
+    "nativeEquivalence": "Not established; local NanoMusic WKWebView captures are diagnostic evidence, not Wallpaper Engine Native oracle frames.",
+    "fullCompatibilityGate": "Still bounded-degradation due to existing particle/script/composition approximations; CLI exits nonzero for remaining diagnostics.",
+    "liveReleaseUi": "Rebuilt release opened with persisted Dome selection. Character, violin and planet visually restored; effect picker exposes 146 effects and closes normally. Left music paused at 00:29 / 04:03."
+  },
+  "scenes": [
+    {
+      "sceneId": "3113287126",
+      "reportPath": "/private/tmp/nanomusic-dome-final-corpus-1023/3113287126/batch1_report.json",
+      "backendAccepted": true,
+      "resourceAvailabilityFailures": [],
+      "aliasEquivalence": {
+        "repeatability": "exact-match",
+        "pass": true,
+        "comparison": "final-composite-pixels",
+        "changedPixels": 0,
+        "meanChannelDelta": 0,
+        "maxChannelDelta": 0,
+        "pngHash": "exact-match",
+        "referenceRepeat": {
+          "repeatability": "exact-match",
+          "pass": true,
+          "comparison": "final-composite-pixels",
+          "changedPixels": 0,
+          "meanChannelDelta": 0,
+          "maxChannelDelta": 0,
+          "pngHash": "exact-match"
+        }
+      },
+      "compatibilityStatus": "bounded-degradation",
+      "compatibilityReasons": [
+        "unresolved-diagnostics:17"
+      ],
+      "visual": {
+        "pass": true,
+        "healthyFrames": 4,
+        "sampledFrames": 4,
+        "classifications": [
+          "healthy"
+        ],
+        "frames": [
+          {
+            "t": 0,
+            "pass": true,
+            "classification": "healthy",
+            "pixelCount": 2073600,
+            "visibleCoverage": 1,
+            "activeColorCoverage": 0.9229943094135803,
+            "nearBlackCoverage": 0.024987461419753085,
+            "meanLuminance": 130.19512825411834,
+            "luminanceDeviation": 73.20822728296729,
+            "luminanceRange": [
+              3.6822,
+              254.99999999999997
+            ],
+            "luminanceCoreRange": [
+              5,
+              250
+            ]
+          },
+          {
+            "t": 1,
+            "pass": true,
+            "classification": "healthy",
+            "pixelCount": 2073600,
+            "visibleCoverage": 1,
+            "activeColorCoverage": 0.9230512152777778,
+            "nearBlackCoverage": 0.024910783179012345,
+            "meanLuminance": 130.173085787969,
+            "luminanceDeviation": 73.1561456564777,
+            "luminanceRange": [
+              3.6822,
+              254.99999999999997
+            ],
+            "luminanceCoreRange": [
+              5,
+              250
+            ]
+          },
+          {
+            "t": 5,
+            "pass": true,
+            "classification": "healthy",
+            "pixelCount": 2073600,
+            "visibleCoverage": 1,
+            "activeColorCoverage": 0.9260117669753086,
+            "nearBlackCoverage": 0.02248553240740741,
+            "meanLuminance": 130.3099498811305,
+            "luminanceDeviation": 73.08361094410094,
+            "luminanceRange": [
+              3.7544,
+              254.99999999999997
+            ],
+            "luminanceCoreRange": [
+              5,
+              249
+            ]
+          },
+          {
+            "t": 15,
+            "pass": true,
+            "classification": "healthy",
+            "pixelCount": 2073600,
+            "visibleCoverage": 1,
+            "activeColorCoverage": 0.9320490933641975,
+            "nearBlackCoverage": 0.01779272762345679,
+            "meanLuminance": 131.00726943958375,
+            "luminanceDeviation": 72.94853482455922,
+            "luminanceRange": [
+              4.1154,
+              254.99999999999997
+            ],
+            "luminanceCoreRange": [
+              5,
+              250
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "sceneId": "3240433477",
+      "reportPath": "/private/tmp/nanomusic-dome-final-corpus-1023/3240433477/batch1_report.json",
+      "backendAccepted": true,
+      "resourceAvailabilityFailures": [],
+      "aliasEquivalence": {
+        "repeatability": "exact-match",
+        "pass": true,
+        "comparison": "final-composite-pixels",
+        "changedPixels": 0,
+        "meanChannelDelta": 0,
+        "maxChannelDelta": 0,
+        "pngHash": "exact-match",
+        "referenceRepeat": {
+          "repeatability": "exact-match",
+          "pass": true,
+          "comparison": "final-composite-pixels",
+          "changedPixels": 0,
+          "meanChannelDelta": 0,
+          "maxChannelDelta": 0,
+          "pngHash": "exact-match"
+        }
+      },
+      "compatibilityStatus": "bounded-degradation",
+      "compatibilityReasons": [
+        "unresolved-diagnostics:7"
+      ],
+      "visual": {
+        "pass": true,
+        "healthyFrames": 4,
+        "sampledFrames": 4,
+        "classifications": [
+          "healthy"
+        ],
+        "frames": [
+          {
+            "t": 0,
+            "pass": true,
+            "classification": "healthy",
+            "pixelCount": 2073600,
+            "visibleCoverage": 1,
+            "activeColorCoverage": 0.6516116898148148,
+            "nearBlackCoverage": 0.32734519675925927,
+            "meanLuminance": 66.06375012571485,
+            "luminanceDeviation": 68.87561178390388,
+            "luminanceRange": [
+              0,
+              253.93699999999998
+            ],
+            "luminanceCoreRange": [
+              0,
+              234
+            ]
+          },
+          {
+            "t": 1,
+            "pass": true,
+            "classification": "healthy",
+            "pixelCount": 2073600,
+            "visibleCoverage": 1,
+            "activeColorCoverage": 0.6549889081790123,
+            "nearBlackCoverage": 0.3241227816358025,
+            "meanLuminance": 66.46155599204143,
+            "luminanceDeviation": 68.79802823723006,
+            "luminanceRange": [
+              0,
+              254.99999999999997
+            ],
+            "luminanceCoreRange": [
+              0,
+              234
+            ]
+          },
+          {
+            "t": 5,
+            "pass": true,
+            "classification": "healthy",
+            "pixelCount": 2073600,
+            "visibleCoverage": 1,
+            "activeColorCoverage": 0.6559211033950617,
+            "nearBlackCoverage": 0.3233719135802469,
+            "meanLuminance": 66.83791895493766,
+            "luminanceDeviation": 69.24986989540177,
+            "luminanceRange": [
+              0,
+              254.99999999999997
+            ],
+            "luminanceCoreRange": [
+              0,
+              237
+            ]
+          },
+          {
+            "t": 15,
+            "pass": true,
+            "classification": "healthy",
+            "pixelCount": 2073600,
+            "visibleCoverage": 1,
+            "activeColorCoverage": 0.6636742862654321,
+            "nearBlackCoverage": 0.31571614583333335,
+            "meanLuminance": 67.69297013235939,
+            "luminanceDeviation": 68.74180367407834,
+            "luminanceRange": [
+              0,
+              254.99999999999997
+            ],
+            "luminanceCoreRange": [
+              0,
+              235
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "sceneId": "2816220722",
+      "reportPath": "/private/tmp/nanomusic-dome-final-corpus-1023/2816220722/batch1_report.json",
+      "backendAccepted": true,
+      "resourceAvailabilityFailures": [],
+      "aliasEquivalence": {
+        "repeatability": "exact-match",
+        "pass": true,
+        "comparison": "final-composite-pixels",
+        "changedPixels": 0,
+        "meanChannelDelta": 0,
+        "maxChannelDelta": 0,
+        "pngHash": "exact-match",
+        "referenceRepeat": {
+          "repeatability": "exact-match",
+          "pass": true,
+          "comparison": "final-composite-pixels",
+          "changedPixels": 0,
+          "meanChannelDelta": 0,
+          "maxChannelDelta": 0,
+          "pngHash": "exact-match"
+        }
+      },
+      "compatibilityStatus": "bounded-degradation",
+      "compatibilityReasons": [
+        "unresolved-diagnostics:3"
+      ],
+      "visual": {
+        "pass": true,
+        "healthyFrames": 4,
+        "sampledFrames": 4,
+        "classifications": [
+          "healthy"
+        ],
+        "frames": [
+          {
+            "t": 0,
+            "pass": true,
+            "classification": "healthy",
+            "pixelCount": 2073600,
+            "visibleCoverage": 1,
+            "activeColorCoverage": 0.986322337962963,
+            "nearBlackCoverage": 0.00546875,
+            "meanLuminance": 114.85924360766487,
+            "luminanceDeviation": 56.42936643511426,
+            "luminanceRange": [
+              0,
+              254.99999999999997
+            ],
+            "luminanceCoreRange": [
+              9,
+              253
+            ]
+          },
+          {
+            "t": 1,
+            "pass": true,
+            "classification": "healthy",
+            "pixelCount": 2073600,
+            "visibleCoverage": 1,
+            "activeColorCoverage": 0.9863946759259259,
+            "nearBlackCoverage": 0.005447530864197531,
+            "meanLuminance": 115.37539819860753,
+            "luminanceDeviation": 56.455798401272006,
+            "luminanceRange": [
+              0,
+              254.99999999999997
+            ],
+            "luminanceCoreRange": [
+              9,
+              253
+            ]
+          },
+          {
+            "t": 5,
+            "pass": true,
+            "classification": "healthy",
+            "pixelCount": 2073600,
+            "visibleCoverage": 1,
+            "activeColorCoverage": 0.9875028935185185,
+            "nearBlackCoverage": 0.00507908950617284,
+            "meanLuminance": 116.83924457816003,
+            "luminanceDeviation": 55.76989711839175,
+            "luminanceRange": [
+              0,
+              254.99999999999997
+            ],
+            "luminanceCoreRange": [
+              10,
+              253
+            ]
+          },
+          {
+            "t": 15,
+            "pass": true,
+            "classification": "healthy",
+            "pixelCount": 2073600,
+            "visibleCoverage": 1,
+            "activeColorCoverage": 0.9873924575617284,
+            "nearBlackCoverage": 0.004986496913580247,
+            "meanLuminance": 116.33418705480862,
+            "luminanceDeviation": 56.211193191235296,
+            "luminanceRange": [
+              0,
+              254.99999999999997
+            ],
+            "luminanceCoreRange": [
+              10,
+              253
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "sceneId": "3359032591",
+      "reportPath": "/private/tmp/nanomusic-dome-final-corpus-1023/3359032591/batch1_report.json",
+      "backendAccepted": true,
+      "resourceAvailabilityFailures": [],
+      "aliasEquivalence": {
+        "repeatability": "exact-match",
+        "pass": true,
+        "comparison": "final-composite-pixels",
+        "changedPixels": 0,
+        "meanChannelDelta": 0,
+        "maxChannelDelta": 0,
+        "pngHash": "exact-match",
+        "referenceRepeat": {
+          "repeatability": "exact-match",
+          "pass": true,
+          "comparison": "final-composite-pixels",
+          "changedPixels": 0,
+          "meanChannelDelta": 0,
+          "maxChannelDelta": 0,
+          "pngHash": "exact-match"
+        }
+      },
+      "compatibilityStatus": "bounded-degradation",
+      "compatibilityReasons": [
+        "unresolved-diagnostics:19"
+      ],
+      "visual": {
+        "pass": true,
+        "healthyFrames": 4,
+        "sampledFrames": 4,
+        "classifications": [
+          "healthy"
+        ],
+        "frames": [
+          {
+            "t": 0,
+            "pass": true,
+            "classification": "healthy",
+            "pixelCount": 2073600,
+            "visibleCoverage": 1,
+            "activeColorCoverage": 0.9227001350308642,
+            "nearBlackCoverage": 0.003509837962962963,
+            "meanLuminance": 60.82459003148265,
+            "luminanceDeviation": 48.391941412038705,
+            "luminanceRange": [
+              2.1391999999999998,
+              254.85559999999998
+            ],
+            "luminanceCoreRange": [
+              7,
+              213
+            ]
+          },
+          {
+            "t": 1,
+            "pass": true,
+            "classification": "healthy",
+            "pixelCount": 2073600,
+            "visibleCoverage": 1,
+            "activeColorCoverage": 0.9224749228395062,
+            "nearBlackCoverage": 0.0035108024691358026,
+            "meanLuminance": 61.649233181377724,
+            "luminanceDeviation": 48.94587302641947,
+            "luminanceRange": [
+              2.1391999999999998,
+              254.85559999999998
+            ],
+            "luminanceCoreRange": [
+              7,
+              213
+            ]
+          },
+          {
+            "t": 5,
+            "pass": true,
+            "classification": "healthy",
+            "pixelCount": 2073600,
+            "visibleCoverage": 1,
+            "activeColorCoverage": 0.9230058834876543,
+            "nearBlackCoverage": 0.0035194830246913582,
+            "meanLuminance": 61.44533891061635,
+            "luminanceDeviation": 48.887027999911176,
+            "luminanceRange": [
+              2.1391999999999998,
+              254.85559999999998
+            ],
+            "luminanceCoreRange": [
+              7,
+              213
+            ]
+          },
+          {
+            "t": 15,
+            "pass": true,
+            "classification": "healthy",
+            "pixelCount": 2073600,
+            "visibleCoverage": 1,
+            "activeColorCoverage": 0.9210522762345679,
+            "nearBlackCoverage": 0.003513213734567901,
+            "meanLuminance": 61.480891351753755,
+            "luminanceDeviation": 48.904844469256645,
+            "luminanceRange": [
+              2.1391999999999998,
+              254.85559999999998
+            ],
+            "luminanceCoreRange": [
+              7,
+              213
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "sceneId": "3457847349",
+      "reportPath": "/private/tmp/nanomusic-dome-final-corpus-1023/3457847349/batch1_report.json",
+      "backendAccepted": true,
+      "resourceAvailabilityFailures": [],
+      "aliasEquivalence": {
+        "repeatability": "exact-match",
+        "pass": true,
+        "comparison": "final-composite-pixels",
+        "changedPixels": 0,
+        "meanChannelDelta": 0,
+        "maxChannelDelta": 0,
+        "pngHash": "exact-match",
+        "referenceRepeat": {
+          "repeatability": "exact-match",
+          "pass": true,
+          "comparison": "final-composite-pixels",
+          "changedPixels": 0,
+          "meanChannelDelta": 0,
+          "maxChannelDelta": 0,
+          "pngHash": "exact-match"
+        }
+      },
+      "compatibilityStatus": "bounded-degradation",
+      "compatibilityReasons": [
+        "unresolved-diagnostics:46"
+      ],
+      "visual": {
+        "pass": true,
+        "healthyFrames": 4,
+        "sampledFrames": 4,
+        "classifications": [
+          "healthy"
+        ],
+        "frames": [
+          {
+            "t": 0,
+            "pass": true,
+            "classification": "healthy",
+            "pixelCount": 2073600,
+            "visibleCoverage": 1,
+            "activeColorCoverage": 0.9809529320987654,
+            "nearBlackCoverage": 0.0033666087962962964,
+            "meanLuminance": 33.8150986390554,
+            "luminanceDeviation": 23.680131554092412,
+            "luminanceRange": [
+              0,
+              238
+            ],
+            "luminanceCoreRange": [
+              11,
+              144
+            ]
+          },
+          {
+            "t": 1,
+            "pass": true,
+            "classification": "healthy",
+            "pixelCount": 2073600,
+            "visibleCoverage": 1,
+            "activeColorCoverage": 0.9870968364197531,
+            "nearBlackCoverage": 0.0028076774691358024,
+            "meanLuminance": 36.00515640728205,
+            "luminanceDeviation": 24.618564982526646,
+            "luminanceRange": [
+              0,
+              237.0722
+            ],
+            "luminanceCoreRange": [
+              12,
+              145
+            ]
+          },
+          {
+            "t": 5,
+            "pass": true,
+            "classification": "healthy",
+            "pixelCount": 2073600,
+            "visibleCoverage": 1,
+            "activeColorCoverage": 0.9878641010802469,
+            "nearBlackCoverage": 0.003350212191358025,
+            "meanLuminance": 38.872829996898574,
+            "luminanceDeviation": 25.646889667514046,
+            "luminanceRange": [
+              0,
+              235.07219999999998
+            ],
+            "luminanceCoreRange": [
+              12,
+              149
+            ]
+          },
+          {
+            "t": 15,
+            "pass": true,
+            "classification": "healthy",
+            "pixelCount": 2073600,
+            "visibleCoverage": 1,
+            "activeColorCoverage": 0.9924594907407407,
+            "nearBlackCoverage": 0.0028679591049382714,
+            "meanLuminance": 39.0162379611296,
+            "luminanceDeviation": 25.50547855705336,
+            "luminanceRange": [
+              0,
+              235.99999999999997
+            ],
+            "luminanceCoreRange": [
+              13,
+              147
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

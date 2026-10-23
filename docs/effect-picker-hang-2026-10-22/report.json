@@ -1,0 +1,191 @@
+{
+  "date": "2026-10-22",
+  "symptom": "Effect picker blank; whole web UI unresponsive after extended testing. Original process retained until forensic sampling completed.",
+  "rootCause": {
+    "observed": "Original renderer had 512 org.webkit.ImageDecoder dispatch workers and libdispatch hard-limit warning. Native main/GPU processes mostly idle. Independent native packaged app reproduced a matching thread-limit stall while repeatedly opening/scanning the original async-image picker.",
+    "scope": "WKWebView async poster decode lifecycle; not wallpaper resource parsing or deletion of the effect library.",
+    "upstreamMechanismSource": "https://raw.githubusercontent.com/WebKit/WebKit/main/Source/WebCore/platform/graphics/ImageFrameWorkQueue.cpp",
+    "attributionLimit": "Native sampling and a reproducible before/after test establish this decode path; no claim of a patched WebKit engine or complete heap/memory acceptance."
+  },
+  "fixes": [
+    "Mac display images use synchronous decoding while retaining lazy/viewport scheduling. Applied to picker posters and shared library/home/stats cover paths.",
+    "Picker creates poster images only within the scroll viewport plus 180px overscan. Leaving the viewport/closing releases src references. Text/card labels remain available.",
+    "Only the two selected animated previews mount video elements; cleanup pauses, clears src/poster, and reloads to release decoder resources."
+  ],
+  "samples": {
+    "live-before": {
+      "source": "/private/tmp/nanomusic-panel-hang-1022/webcontent.sample.txt",
+      "sha256": "48cd1ec33cda63b6cdb1dc6fe97d30f92b8a47aee89dafae9efd4708c49bd987",
+      "imageDecoderQueues": 512,
+      "dispatchHardLimitReported": true
+    },
+    "live-main": {
+      "source": "/private/tmp/nanomusic-main-hang-1022.txt",
+      "sha256": "cf3cc0adf4a1036fb683351536130e67700eada2989e07ad2d7220a251775ae3",
+      "imageDecoderQueues": 0,
+      "dispatchHardLimitReported": false
+    },
+    "live-gpu": {
+      "source": "/private/tmp/nanomusic-gpu-hang-1022.txt",
+      "sha256": "a8bb57da844b2a7929db7cfb653d382d8827a1388d4ac8aabd214a2cd1eaf036",
+      "imageDecoderQueues": 0,
+      "dispatchHardLimitReported": false
+    },
+    "reproduction": {
+      "source": "/private/tmp/nanomusic-panel-baseline3-1022/renderer-mid.sample.txt",
+      "sha256": "05b11ab89fd881a4e68273d7ace75cb31789c291f8771858174ae236a7e4de7b",
+      "imageDecoderQueues": 511,
+      "dispatchHardLimitReported": true
+    },
+    "fixed": {
+      "source": "/private/tmp/nanomusic-panel-final-1022/renderer-late.sample.txt",
+      "sha256": "aafe8ca7ca2eae73358aa7b14f74e50427cb4c175d1885a126a773b521757005",
+      "imageDecoderQueues": 0,
+      "dispatchHardLimitReported": false
+    },
+    "live-repaired": {
+      "source": "/private/tmp/nanomusic-panel-hang-1022/repaired-live.sample.txt",
+      "sha256": "8072debcf493c13b1853cb07bc3fef92baa7df1069ec18b77f8545622b1779bd",
+      "imageDecoderQueues": 1,
+      "dispatchHardLimitReported": false
+    }
+  },
+  "nativeRegression": {
+    "baselineStateLastPhase": {
+      "name": "panel-5",
+      "at": 1792648765775,
+      "beats": 158,
+      "images": 149,
+      "completeImages": 49,
+      "cards": 149
+    },
+    "fixedStateLastPhase": {
+      "name": "complete",
+      "at": 1792649162498,
+      "beats": 514,
+      "images": 0,
+      "completeImages": 0,
+      "cards": 0,
+      "videos": []
+    },
+    "fixedCompleteScenePickerCycles": 16,
+    "fixedPosterImagePeak": 28,
+    "libraryCardCount": 149,
+    "animatedPreviewChecks": [
+      {
+        "name": "animated-0",
+        "at": 1792649157983,
+        "beats": 470,
+        "images": 6,
+        "completeImages": 6,
+        "cards": 8,
+        "videos": [
+          {
+            "source": true,
+            "time": 1.3914412923312218,
+            "paused": false,
+            "muted": true
+          },
+          {
+            "source": true,
+            "time": 1.3916224580002297,
+            "paused": false,
+            "muted": true
+          }
+        ]
+      },
+      {
+        "name": "animated-released-0",
+        "at": 1792649158485,
+        "beats": 475,
+        "images": 0,
+        "completeImages": 0,
+        "cards": 0,
+        "videos": []
+      },
+      {
+        "name": "animated-1",
+        "at": 1792649159988,
+        "beats": 490,
+        "images": 6,
+        "completeImages": 6,
+        "cards": 8,
+        "videos": [
+          {
+            "source": true,
+            "time": 1.4077249170030315,
+            "paused": false,
+            "muted": true
+          },
+          {
+            "source": true,
+            "time": 1.410986208001939,
+            "paused": false,
+            "muted": true
+          }
+        ]
+      },
+      {
+        "name": "animated-released-1",
+        "at": 1792649160490,
+        "beats": 495,
+        "images": 0,
+        "completeImages": 0,
+        "cards": 0,
+        "videos": []
+      },
+      {
+        "name": "animated-2",
+        "at": 1792649161992,
+        "beats": 509,
+        "images": 6,
+        "completeImages": 6,
+        "cards": 8,
+        "videos": [
+          {
+            "source": true,
+            "time": 1.41440458300569,
+            "paused": false,
+            "muted": true
+          },
+          {
+            "source": true,
+            "time": 1.4155876253343682,
+            "paused": false,
+            "muted": true
+          }
+        ]
+      },
+      {
+        "name": "animated-released-2",
+        "at": 1792649162496,
+        "beats": 514,
+        "images": 0,
+        "completeImages": 0,
+        "cards": 0,
+        "videos": []
+      }
+    ],
+    "errors": [],
+    "testIdentity": "separate packaged .app and store, real native WKWebView, original local wallpaper files; no IPC or media mocks"
+  },
+  "validation": {
+    "imageAndPreviewUnitTests": {
+      "passed": 6,
+      "failed": 0
+    },
+    "sceneTests": {
+      "passed": 587,
+      "failed": 0
+    },
+    "macTests": {
+      "passed": 37,
+      "failed": 0
+    },
+    "frontendBuild": "passed",
+    "releaseBundleBuild": "passed",
+    "codesignDeepStrict": "passed",
+    "liveRepair": "Old app quit normally through menu after samples saved. Rebuilt NanoMusic relaunched, 146 effect cards visible, Akali search returned one card, clear/close/reopen succeeded. Left on effect picker with playback paused."
+  },
+  "reproductionCommand": "node scripts/scene-panel-lifecycle.mjs --out NEW_ABSOLUTE_PATH --directory ABSOLUTE_WALLPAPER_ROOT --cycles 16"
+}
