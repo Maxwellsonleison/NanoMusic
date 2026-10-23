@@ -124,6 +124,10 @@ async function nav(label) {
   const element = await command('POST', '/element', { using: 'xpath', value: `//nav[contains(@class, 'app-nav')]//button[contains(., '${label}')]` });
   await command('POST', `/element/${element['element-6066-11e4-a52e-4f735466cecf']}/click`, {});
 }
+async function choosePlaylistTrack(title) {
+  const element = await command('POST', '/element', { using: 'xpath', value: `//div[contains(@class, 'playlist-track-list')]//label[.//strong[text()='${title}']]//input` });
+  await command('POST', `/element/${element['element-6066-11e4-a52e-4f735466cecf']}/click`, {});
+}
 const windowVisible = () => invoke('plugin:window|is_visible', { label: 'main' });
 const reveal = () => execute(`document.querySelector('.player-shell').dispatchEvent(new PointerEvent('pointermove', { bubbles: true }));`);
 async function openPicker() {
@@ -237,9 +241,10 @@ try {
     await waitFor(`document.querySelector('.playlist-dialog .playlist-track-list')`, 'playlist creator');
     await keys('.playlist-dialog-body > label > input', 'Windows 歌单回归');
     await keys('.playlist-dialog-body > label > textarea', '播放、收藏和统计保持完整');
-    const choices = await execute(`return [...document.querySelectorAll('.playlist-track-list label strong')].slice(0, 4).map(el => el.textContent);`);
-    assert.deepEqual(choices, ['000 回归歌曲', '001 回归歌曲', '002 回归歌曲', '003 回归歌曲']);
-    for (const index of [1, 2, 3]) await click(`.playlist-track-list label:nth-child(${index}) input`);
+    const choices = await execute(`return [...document.querySelectorAll('.playlist-track-list label strong')].map(el => el.textContent);`);
+    assert.equal(choices.length, 81);
+    assert.deepEqual(choices.sort().slice(0, 4), ['000 回归歌曲', '001 回归歌曲', '002 回归歌曲', '003 回归歌曲']);
+    for (const title of ['000 回归歌曲', '001 回归歌曲', '002 回归歌曲']) await choosePlaylistTrack(title);
     await click('.playlist-dialog footer .primary-button');
     await waitFor(`!document.querySelector('.playlist-dialog') && [...document.querySelectorAll('.playlist-card strong')].some(el => el.textContent === 'Windows 歌单回归')`, 'saved playlist appears on home');
     regressionPlaylist = (await invoke('list_playlists')).find(item => item.title === 'Windows 歌单回归');
@@ -264,8 +269,8 @@ try {
     await waitFor(`document.querySelector('.playlist-hero h1')?.textContent === 'Windows 歌单已编辑' && !document.querySelector('.playlist-dialog')`, 'playlist title saved');
     await click('.playlist-hero .list-actions > button:nth-child(3)');
     await waitFor(`document.querySelector('.playlist-tracks-dialog')`, 'playlist song picker');
-    await click('.playlist-track-list label:nth-child(2) input');
-    await click('.playlist-track-list label:nth-child(4) input');
+    await choosePlaylistTrack('001 回归歌曲');
+    await choosePlaylistTrack('003 回归歌曲');
     await click('.playlist-tracks-dialog footer .primary-button');
     await waitFor(`!document.querySelector('.playlist-dialog') && document.querySelectorAll('.track-row').length === 3`, 'playlist songs saved');
     const saved = await invoke('get_playlist_tracks', { playlistId: regressionPlaylist.id });
