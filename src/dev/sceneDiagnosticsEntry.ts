@@ -30,6 +30,7 @@ type AcceptanceOptions = import("../lib/scene/acceptanceCapture.ts").AcceptanceO
 // first command pasted into DevTools and report a misleading ReferenceError.
 const acceptanceCaptureModule = import("../lib/scene/acceptanceCapture.ts");
 let acceptanceOverlay: HTMLDivElement | undefined;
+let progressWrite = Promise.resolve();
 const acceptanceProgress = (message: string) => {
   console.info(`[acceptance] ${message}`);
   if (!acceptanceOverlay) {
@@ -38,6 +39,13 @@ const acceptanceProgress = (message: string) => {
     document.body.appendChild(acceptanceOverlay);
   }
   acceptanceOverlay.textContent = `[验收捕获] ${message}`;
+  if (import.meta.env.DEV && import.meta.env.VITE_NANOMUSIC_SCENE_ACCEPTANCE_AUTORUN) {
+    const contents = Array.from(new TextEncoder().encode(JSON.stringify({ at: Date.now(), message })));
+    progressWrite = progressWrite.then(async () => {
+      const { invoke } = await import("@tauri-apps/api/core");
+      await invoke("write_acceptance_artifact", { sceneId: "_progress", fileName: "latest.json", contents });
+    }).catch(error => console.error("[acceptance] progress journal failed", error));
+  }
 };
 (window as unknown as Record<string, unknown>).__nanomusicRunAcceptance = (
   sceneDirectories?: string[],
@@ -116,6 +124,7 @@ if (acceptanceAutorun) {
       document.documentElement.dataset.sceneAcceptanceAutorun = "failed";
       console.error("[acceptance] unattended capture failed", error);
     } finally {
+      await progressWrite;
       // The launcher owns this dedicated dev window. Closing it after the
       // index has been flushed lets `tauri dev` tear down Vite cleanly instead
       // of leaving a stale process with an old autorun payload on port 5173.

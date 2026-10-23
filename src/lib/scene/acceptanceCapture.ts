@@ -1197,7 +1197,9 @@ async function captureScene(
   const wallClockEpochMs = captureWallClockEpochForScene(sceneId, options?.wallClockBySceneId);
   const warmupSeconds = acceptanceWarmupSecondsForScene(sceneId, options);
   const files: string[] = [];
+  onProgress(`${sceneId}: preparing native scene resources`);
   const prepared = await prepareSceneWallpaper(directory);
+  onProgress(`${sceneId}: native scene resources ready`);
   const properties = Object.fromEntries(Object.entries(prepared.projectProperties ?? {}).map(([name, definition]) => [name, definition.value]));
   const projectProperties = withPropertyOverrides(prepared, options?.userPropertyOverrides ?? {});
   const effectivePrepared = { ...prepared, projectProperties };
@@ -1222,8 +1224,10 @@ async function captureScene(
     const resizeDuringLoad = options?.liveStartup
       ? window.setInterval(() => runtime.resize(CAPTURE_WIDTH, CAPTURE_HEIGHT), 16)
       : undefined;
+    onProgress(`${sceneId}: loading renderer resources`);
     const loadResult = await runtime.load(ir, buildArtifacts(prepared), graph)
       .finally(() => { if (resizeDuringLoad !== undefined) window.clearInterval(resizeDuringLoad); });
+    onProgress(`${sceneId}: renderer resources ready`);
     runtime.setMediaArtwork(options?.mediaArtworkPath ? visualFileUrl(options.mediaArtworkPath) : undefined);
     if (options?.mediaArtworkPath) await sleep(LEGACY_SETTLE_MS);
     let liveMusic: Record<string, unknown> | undefined;

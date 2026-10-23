@@ -631,6 +631,15 @@ async function runNativeSoak(external: ExternalVisualResource[]) {
       resources: compact(),
       scheduler: visualSchedulerDiagnostics(),
       frames: probe.frameStatistics(),
+      ...(config.boundaryMode ? { boundary: (() => {
+        const digest = current().current;
+        assert(digest, "Boundary package must retain an active version");
+        const contributions = manager.package(digest).coexistence!;
+        const definition = manager.selection.effect ? contributions.effects.get(manager.selection.effect.id) : undefined;
+        return { contributions: contributions.skins.size + contributions.effects.size + contributions.lyrics.size,
+          effectLayers: roles.includes("effect") ? definition?.layers.length ?? 0 : 0,
+          particles: roles.includes("effect") ? definition?.layers.reduce((n, layer) => n + (layer.type === "particles" ? layer.count : 0), 0) ?? 0 : 0 };
+      })() } : {}),
       receipts: probe.receiptStatistics(),
       measureEntries: 0,
     };

@@ -6,6 +6,28 @@ if (!import.meta.env.PROD || !__NATIVE_BOUNDARY_RECEIPTS__)
   throw Error("Explicit production boundary QA build required");
 const frameIds = new WeakMap<HTMLIFrameElement, number>();
 const imageWitness = new WeakControlWitness();
+const effectWitness = new WeakControlWitness();
+const effectDraws = new WeakMap<HTMLCanvasElement, { arcs: number; completeFrames2048: number; maximumArcs: number; maximumWidth: number; maximumHeight: number }>();
+const getContext = HTMLCanvasElement.prototype.getContext;
+HTMLCanvasElement.prototype.getContext = function(this: HTMLCanvasElement, ...args: unknown[]) {
+  const context = Reflect.apply(getContext, this, args);
+  if (args[0] === "2d" && context && this.closest("[data-plugin-effect]") && !effectDraws.has(this)) {
+    const state = { arcs: 0, completeFrames2048: 0, maximumArcs: 0, maximumWidth: 0, maximumHeight: 0 };
+    effectDraws.set(this, state); effectWitness.remember(this, { type: "actual-additive-draw" });
+    const ctx = context as CanvasRenderingContext2D, arc = ctx.arc, clear = ctx.clearRect;
+    ctx.arc = function(...values: Parameters<typeof arc>) {
+      Reflect.apply(arc, this, values); state.arcs++;
+    };
+    ctx.clearRect = function(...values: Parameters<typeof clear>) {
+      if (state.arcs === 2048) state.completeFrames2048++;
+      state.maximumArcs = Math.max(state.maximumArcs, state.arcs); state.arcs = 0;
+      state.maximumWidth = Math.max(state.maximumWidth, this.canvas.width);
+      state.maximumHeight = Math.max(state.maximumHeight, this.canvas.height);
+      return Reflect.apply(clear, this, values);
+    };
+  }
+  return context;
+} as typeof getContext;
 const imageDecode = HTMLImageElement.prototype.decode;
 let decodeCalls = 0, decoded = 0, decodeFailures = 0;
 const succeeded = () => { decoded++; dirty = true; if (decoded % 128 === 0) flush(); };
@@ -27,6 +49,10 @@ function flush() {
   const contents = Array.from(new TextEncoder().encode(JSON.stringify({
     scope: "Owned current external frame callbacks; decoded nominal payload and weak Image witnesses, not exact cache bytes or pure JS heap",
     hostPreflight:{decodeCalls,decoded,decodeFailures,images:imageWitness.snapshot(value=>({connected:value instanceof HTMLImageElement && value.isConnected}))},
+    effectDraws: effectWitness.snapshot(value => {
+      const canvas = value as HTMLCanvasElement;
+      return { ...effectDraws.get(canvas)!, connected: canvas.isConnected, width: canvas.width, height: canvas.height };
+    }),
     history,
   }, null, 2)));
   void invoke("write_acceptance_artifact", {sceneId:"native-boundary", fileName:"resource-receipts.json", contents})
