@@ -1,9 +1,10 @@
+import type { SceneRenderScale } from "./scene/sceneResolution.ts";
 import { useEffect, useLayoutEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { resolveMacVisualPolicy, setMacVisualPolicy, type MacRenderMode, type MacSystemVisualState } from "./macVisualPolicy";
 
-export function useMacVisualPerformance(enabled: boolean, player: boolean, playing: boolean, reduceMotion: boolean, mode: MacRenderMode) {
+export function useMacVisualPerformance(enabled: boolean, player: boolean, playing: boolean, reduceMotion: boolean, mode: MacRenderMode, sceneRenderScale: SceneRenderScale = 0) {
   const [system, setSystem] = useState<MacSystemVisualState>({ visible: true, reduceMotion: false, lowPower: false, scaleFactor: typeof window === "undefined" ? 1 : window.devicePixelRatio || 1 });
   const [documentVisible, setDocumentVisible] = useState(!document.hidden);
   useEffect(() => {
@@ -21,11 +22,11 @@ export function useMacVisualPerformance(enabled: boolean, player: boolean, playi
     document.addEventListener("visibilitychange", onVisibility);
     return () => { disposed = true; stop?.(); document.removeEventListener("visibilitychange", onVisibility); };
   }, [enabled]);
-  const result = enabled ? resolveMacVisualPolicy(system, { player, playing, reduceMotion, mode, documentVisible }) : undefined;
+  const result = enabled ? resolveMacVisualPolicy(system, { player, playing, reduceMotion, mode, documentVisible, sceneRenderScale }) : undefined;
   useLayoutEffect(() => {
     if (!enabled) return;
-    setMacVisualPolicy(resolveMacVisualPolicy(system, { player, playing, reduceMotion, mode, documentVisible }));
-  }, [enabled, system, player, playing, reduceMotion, mode, documentVisible]);
+    setMacVisualPolicy(resolveMacVisualPolicy(system, { player, playing, reduceMotion, mode, documentVisible, sceneRenderScale }));
+  }, [enabled, system, player, playing, reduceMotion, mode, documentVisible, sceneRenderScale]);
   useEffect(() => () => { if (enabled) setMacVisualPolicy(undefined); }, [enabled]);
   return { policy: result, system };
 }

@@ -1,3 +1,4 @@
+import { useSceneProjectPreferences } from "./SceneProjectSettings";
 import { captureSceneDiagnosticHooks } from "../lib/scene/sceneDiagnosticHooks";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { RefObject } from "react";
@@ -40,12 +41,10 @@ export default function StaticSceneCanvas({ scene, analysisRef, playing, continu
   const musicPlayingRef = useRef(playing);
   musicPlayingRef.current = playing;
   const [debug, setDebug] = useState(false);
-  const [showPropertyControls, setShowPropertyControls] = useState(false);
   const [summary, setSummary] = useState("");
   const [scriptInspector, setScriptInspector] = useState<{ coverage: SceneScriptCoverageReport; health: SceneScriptRuntimeHealthReport } | null>(null);
   const [passRuntime, setPassRuntime] = useState<{ executionPaths: { graphExecutor: number; legacyRuntime: number; isolated: number; preview: number }; diagnostics: import("../lib/scene/sceneIr").SceneDiagnostic[] } | null>(null);
-  const [propertyState, setPropertyState] = useState<{ cacheKey: string; values: Record<string, unknown> }>(() => ({ cacheKey: scene.cacheKey, values: {} }));
-  const propertyOverrides = propertyState.cacheKey === scene.cacheKey ? propertyState.values : {};
+  const { values: propertyOverrides, loaded: propertiesReady } = useSceneProjectPreferences(scene.cacheKey);
   const effectiveProjectProperties = useMemo(() => Object.fromEntries(
     Object.entries(scene.projectProperties ?? {}).flatMap(([name, definition]) => {
       if (!definition || typeof definition !== "object") return [];
@@ -55,13 +54,6 @@ export default function StaticSceneCanvas({ scene, analysisRef, playing, continu
       }]];
     }),
   ), [propertyOverrides, scene.projectProperties]);
-  const booleanProperties = useMemo(() => Object.entries(effectiveProjectProperties)
-    .filter(([, definition]) => definition.type === "bool" && typeof definition.value === "boolean")
-    .sort(([, left], [, right]) => (left.order ?? left.index ?? 0) - (right.order ?? right.index ?? 0)), [effectiveProjectProperties]);
-  const comboProperties = useMemo(() => Object.entries(effectiveProjectProperties)
-    .filter(([, definition]) => definition.type === "combo" && Array.isArray(definition.options) && definition.options.length > 0)
-    .sort(([, left], [, right]) => (left.order ?? left.index ?? 0) - (right.order ?? right.index ?? 0)), [effectiveProjectProperties]);
-  const configurablePropertyCount = booleanProperties.length + comboProperties.length;
   const effectiveUserPropertyValues = useMemo(() => Object.fromEntries(Object.entries(effectiveProjectProperties).map(([name, definition]) => [name, definition.value])), [effectiveProjectProperties]);
   const ir = useMemo(() => scene.scene ? parseSceneIr(
     scene.scene, scene.manifest, scene.particlePresets, effectiveProjectProperties, { macSceneCompatibility: continueWhenPaused },
@@ -70,6 +62,7 @@ export default function StaticSceneCanvas({ scene, analysisRef, playing, continu
 
   useEffect(() => {
     const canvas = canvasRef.current;
+    if (!propertiesReady) return;
     if (!canvas || !ir || !renderGraph) {
       onFailure("scene.json 未进入运行时");
       return;
@@ -482,7 +475,7 @@ export default function StaticSceneCanvas({ scene, analysisRef, playing, continu
       runtimeRef.current = null;
       audioBridgeRef.current = null;
     };
-  }, [analysisRef, continueWhenPaused, ir, onFailure, onReady, renderGraph, scene]);
+  }, [propertiesReady, analysisRef, continueWhenPaused, ir, onFailure, onReady, renderGraph, scene]);
 
   useEffect(() => runtimeRef.current?.setDebug(debug), [debug]);
   useEffect(() => {
@@ -504,49 +497,6 @@ export default function StaticSceneCanvas({ scene, analysisRef, playing, continu
     {SCENE_DIAGNOSTICS_ENABLED && <div className="scene-dev-tools">
       <button type="button" onClick={() => setDebug((value) => !value)}>{debug ? "关闭节点边框" : "显示节点边框"} · {summary || "加载中"}</button>
     </div>}
-    {configurablePropertyCount > 0 && <aside className={`scene-config${showPropertyControls ? " is-open" : ""}`}>
-      <button
-        type="button"
-        className="scene-config-toggle"
-        aria-expanded={showPropertyControls}
-        aria-controls="scene-config-panel"
-        onClick={() => setShowPropertyControls((value) => !value)}
-      >
-        <span aria-hidden="true">⚙</span>
-        <span>场景设置</span>
-        <small>{configurablePropertyCount}</small>
-      </button>
-      {showPropertyControls && <div id="scene-config-panel" className="scene-config-panel">
-        <header>
-          <div>
-            <strong>Scene 配置</strong>
-            <small>来自 Wallpaper Engine 项目属性</small>
-          </div>
-          <button type="button" aria-label="关闭场景设置" onClick={() => setShowPropertyControls(false)}>×</button>
-        </header>
-        <div className="scene-config-fields">
-          {booleanProperties.map(([name, definition]) => <label key={name} className="scene-config-boolean">
-            <span>{definition.text ?? name}</span>
-            <input type="checkbox" checked={Boolean(definition.value)} onChange={() => setPropertyState((current) => ({
-              cacheKey: scene.cacheKey,
-              values: { ...(current.cacheKey === scene.cacheKey ? current.values : {}), [name]: !definition.value },
-            }))} />
-          </label>)}
-          {comboProperties.map(([name, definition]) => <label key={name} className="scene-config-combo">
-            <span>{definition.text ?? name}</span>
-            <select value={String(definition.value ?? "")} onChange={(event) => setPropertyState((current) => ({
-              cacheKey: scene.cacheKey,
-              values: { ...(current.cacheKey === scene.cacheKey ? current.values : {}), [name]: event.target.value },
-            }))}>
-              {definition.options?.map((option) => <option key={String(option.value)} value={String(option.value)}>{option.label ?? String(option.value)}</option>)}
-            </select>
-          </label>)}
-        </div>
-        <footer>
-          <button type="button" onClick={() => setPropertyState({ cacheKey: scene.cacheKey, values: {} })}>恢复项目默认值</button>
-        </footer>
-      </div>}
-    </aside>}
     {SCENE_DIAGNOSTICS_ENABLED && scriptInspector && <SceneScriptInspector
       source={scene.cacheKey}
       coverage={scriptInspector.coverage}

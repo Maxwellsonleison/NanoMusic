@@ -10,7 +10,7 @@
     "build:mac:universal": "tauri build --target universal-apple-darwin -- --locked --no-default-features",
     "test:stats": "node --experimental-strip-types --test tests/listeningReview.test.ts",
     "test:mac": "node --experimental-strip-types --test tests/mac*.test.ts",
-    "test:previews": "node --experimental-strip-types --test tests/effectPreviewPolicy.test.ts",
+    "test:previews": "node --experimental-strip-types --test tests/effectPreviewPolicy.test.ts tests/imageDecodePolicy.test.ts",
     "test:extensions": "node --experimental-strip-types --test tests/extensions/*.test.ts",
     "previews:record": "node scripts/record-built-in-previews.mjs",
     "previews:encode": "node scripts/encode-built-in-previews.mjs",

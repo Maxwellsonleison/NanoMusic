@@ -1,3 +1,4 @@
+import { imageDecodingMode } from "./lib/imageDecodePolicy";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "./i18n";
 import { desktopMediaUrl, getDesktopPlaybackStats, type DesktopPlaybackStats } from "./lib/desktopLibrary";
@@ -18,7 +19,7 @@ const copy = {
 function Artwork({ title, url, small = false }: { title: string; url?: string; small?: boolean }) {
   const hue = Array.from(title).reduce((n, c) => (n * 31 + c.codePointAt(0)!) % 360, 17);
   return <div className={`cover review-art${small ? " small" : ""}${url ? " has-art" : ""}`} style={{ "--cover-hue": String(hue) } as React.CSSProperties} aria-hidden="true">
-    {url && <img src={url} alt="" loading="lazy" decoding="async" onError={event => { event.currentTarget.style.display = "none"; event.currentTarget.parentElement?.classList.remove("has-art"); }} />}
+    {url && <img src={url} alt="" loading="lazy" decoding={imageDecodingMode()} onError={event => { event.currentTarget.style.display = "none"; event.currentTarget.parentElement?.classList.remove("has-art"); }} />}
     <span>{title.slice(0, 1).toUpperCase()}</span>
   </div>;
 }

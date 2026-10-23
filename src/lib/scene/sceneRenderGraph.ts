@@ -102,6 +102,8 @@ export type RenderPassIR = {
   sourceShader?: string;
   /** Package shader files for the generic WebGL2 executor, retained by stage. */
   sourceShaderPaths?: { vertex: string; fragment: string };
+  /** Painted masks in this domain address the top-down, unassembled MDL sheet. */
+  inputDomain?: "puppet-atlas";
   /** Immutable lower-layer SceneColor for the engine FullFrameBuffer sampler ABI. */
   sceneColorInput?: string;
   /** Wallpaper Engine image-level BLENDMODE combo, when present. */
@@ -905,17 +907,16 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest, opt
      * otherwise the exact branch remains inspectable and the last verified
      * node-local image continues to the next optional Effect. */
     const effectMaterialPaths = new Set<string>();
-    // MDL Puppets use sparse atlases.  Every Puppet node must first be
-    // rasterized through its *current deformed mesh* -- not merely Puppets
-    // which declare an Effect dependency.  A node without an Effect can still
-    // be an attachment (eyes, facial parts, accessories) with its own pose or
-    // blink animation.  Passing that atlas to final-composite as a normal
-    // quad drops the model-local transform and leaves those parts displaced.
-    // Keep this as an explicit graph pass, not a legacy material callback or
-    // a per-effect exception.
+    // A painted Puppet opacity mask addresses the unassembled character
+    // sheet. Its image-effect chain must finish in that domain before the
+    // mesh overlaps the parts; a post-assembly mask cannot distinguish an
+    // intentionally hidden atlas part from the visible part behind it.
+    const puppetAtlasEffects = node.kind === "image" && Boolean(node.puppetPath)
+      && node.effects.some((effect) => effect.kind === "opacity-mask" && Boolean(effect.maskTextureId));
     const requiresPuppetRaster = node.kind === "image"
       && Boolean(node.puppetPath);
-    if (requiresPuppetRaster) {
+    const addPuppetRaster = () => {
+      if (!requiresPuppetRaster) return;
       const output = resourceId(node.id, `puppet-raster-${passes.length}`);
       addResource({ id: output, kind: "temporary", width, height, colorSpace: workingColorSpace, alphaMode: "straight" });
       addPass({
@@ -938,7 +939,9 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest, opt
         diagnosticIds: [],
       });
       previous = output;
-    }
+    };
+    if (!puppetAtlasEffects) addPuppetRaster();
+    const effectPassStart = passes.length;
     for (const effectInstance of dependency?.effects ?? []) {
       const effect = effectFor(effectInstance, manifest);
       if (!effect) {
@@ -1365,6 +1368,12 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest, opt
       }
       return undefined;
     };
+    if (puppetAtlasEffects) {
+      for (const pass of passes.slice(effectPassStart)) {
+        if (pass.nodeId === node.id && pass.sourceEffectPath) pass.inputDomain = "puppet-atlas";
+      }
+      addPuppetRaster();
+    }
     if (dependencyOnlyIds.has(node.id)) {
       const output = resourceId(node.id, "layer-output");
       addResource({ id: output, kind: "temporary", width, height, colorSpace: workingColorSpace, alphaMode: "straight" });

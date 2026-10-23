@@ -1,5 +1,7 @@
+import EffectPicker from "./EffectPicker";
+import { normalizeSceneRenderScale, type SceneRenderScale } from "./lib/scene/sceneResolution";
 import { themeManager } from "./extensions/manager/themeManager";
-import ThemeManagerPanel from "./extensions/manager/ThemeManagerPanel";
+import ThemeSettingsPage from "./ThemeSettingsPage";
 import { controlAppearance } from "./extensions/adapters/controlAppearance";
 import { InstalledThemeHost } from "./extensions/host/InstalledThemeHost";
 import { openMacExternalFiles, takeMacExternalOpens, relocateMacExternalFile, MAC_AUDIO_EXTENSIONS, type MacExternalOpenResult } from "./lib/macExternalFiles";
@@ -24,7 +26,6 @@ import NowPlayingIcon from "./NowPlayingIcon";
 import PlayerIcon from "./PlayerIcon";
 import { ListeningTracker } from "./lib/listeningTracker";
 import { syncSystemMediaSession } from "./lib/systemMediaSession";
-import EffectPicker from "./EffectPicker";
 import VisualThemeHost from "./extensions/host/VisualThemeHost";
 import { createVisualRegistry, findVisual, visualChoices as createVisualChoices } from "./extensions/registry/visualRegistry";
 import { resolveVisualSelection, restoreLegacyVisualPreferences } from "./extensions/registry/visualSelection";
@@ -147,8 +148,8 @@ export default function App() {
   const hideTimerRef = useRef<number | null>(null);
   const cursorHideTimerRef = useRef<number | null>(null);
   const overlayHoverRef = useRef(false);
-  const effectsOpenRef = useRef(false);
   const controlsRef = useRef<HTMLElement | null>(null);
+  const effectsOpenRef = useRef(false);
   const playerPopoverRef = useRef<HTMLDivElement | null>(null);
   const playerPopoverOpenRef = useRef(false);
   const moveTrackRef = useRef<(direction: -1 | 1, naturalEnd?: boolean) => void>(() => undefined);
@@ -183,7 +184,6 @@ export default function App() {
   const menuActionsRef = useRef<(action: string) => void>(() => undefined);
 
   const [, setThemeRevision] = useState(0);
-  const [themeManagerOpen, setThemeManagerOpen] = useState(false);
   const [installedEffectReady, setInstalledEffectReady] = useState<string | null>(null);
   const [installedLyricsReady, setInstalledLyricsReady] = useState<string | null>(null);
   useEffect(() => themeManager.subscribe(() => setThemeRevision(v => v + 1)), []);
@@ -258,11 +258,13 @@ export default function App() {
   const [muted, setMuted] = useState(false);
   const [macRenderMode, setMacRenderMode] = useState<MacRenderMode>("auto");
   const [macRenderPreferenceReady, setMacRenderPreferenceReady] = useState(false);
+  const [macSceneRenderScale, setMacSceneRenderScale] = useState<SceneRenderScale>(0);
+  const [macSceneResolutionPreferenceReady, setMacSceneResolutionPreferenceReady] = useState(false);
   const [macVideoCompatibilityEnabled, setMacVideoCompatibilityEnabled] = useState(false);
   const [macVideoPreferenceReady, setMacVideoPreferenceReady] = useState(false);
   const isMac = desktopPlatform?.platform === "macos";
   macAudioDurationRef.current = isMac;
-  const macPerformance = useMacVisualPerformance(isMac, page === "player" || playerTransition === "minimizing", playing, reduceMotion, macRenderMode);
+  const macPerformance = useMacVisualPerformance(isMac, page === "player" || playerTransition === "minimizing", playing, reduceMotion, macRenderMode, macSceneRenderScale);
   useEffect(() => {
     if (!isMac) return;
     let disposed = false;
@@ -274,6 +276,18 @@ export default function App() {
   useEffect(() => {
     if (isMac && macRenderPreferenceReady) void writePreference("macRenderMode", macRenderMode);
   }, [isMac, macRenderPreferenceReady, macRenderMode]);
+
+  useEffect(() => {
+    if (!isMac) return;
+    let disposed = false;
+    void Promise.all([readPreference<unknown>("macSceneRenderScale"), readPreference<boolean>("macSceneHighResolution")]).then(([saved, legacy]) => {
+      if (!disposed) setMacSceneRenderScale(normalizeSceneRenderScale(saved, legacy === true));
+    }).catch(() => undefined).finally(() => { if (!disposed) setMacSceneResolutionPreferenceReady(true); });
+    return () => { disposed = true; };
+  }, [isMac]);
+  useEffect(() => {
+    if (isMac && macSceneResolutionPreferenceReady) void writePreference("macSceneRenderScale", macSceneRenderScale);
+  }, [isMac, macSceneResolutionPreferenceReady, macSceneRenderScale]);
 
   useEffect(() => {
     if (!isMac) return;
@@ -1780,14 +1794,14 @@ export default function App() {
     void emit("nanomusic://playback-state", { hasAudio, canPrevious: macCanPrevious, canNext: macCanNext }).catch(() => undefined);
   }, [desktopPlatform?.platform, hasAudio, macCanPrevious, macCanNext]);
 
-  const macSettingsSnapshot: MacSettingsSnapshot = { themeManager:{revision:themeSnapshot.state.revision,safeMode:themeSnapshot.state.safeMode,packages:themeSnapshot.state.packages.map(p=>({id:p.id,enabled:p.enabled,quarantined:p.quarantined}))}, visualMode, reduceMotion, sceneAudioIntensity, artistImageOnline, lastFmApiKey, fanartApiKey, hideDelay, sleepTimerMinutes, language, libraryFolders, libraryStatus: macImporting ? t("library.scanning") : libraryStatus, visualLibraries, externalVisuals, externalVisualKinds, visualLibraryStatus, externalDisclaimerAccepted, macRenderMode, macVideoCompatibilityEnabled, macVideoCompatibilitySummary: macVideoCompatibility.summary, macVisualSystem: macPerformance.system, macVisualPolicy: macPerformance.policy };
+  const macSettingsSnapshot: MacSettingsSnapshot = { themeManager:{revision:themeSnapshot.state.revision,safeMode:themeSnapshot.state.safeMode,packages:themeSnapshot.state.packages.map(p=>({id:p.id,enabled:p.enabled,quarantined:p.quarantined}))}, visualMode, reduceMotion, sceneAudioIntensity, artistImageOnline, lastFmApiKey, fanartApiKey, hideDelay, sleepTimerMinutes, language, libraryFolders, libraryStatus: macImporting ? t("library.scanning") : libraryStatus, visualLibraries, externalVisuals, externalVisualKinds, visualLibraryStatus, externalDisclaimerAccepted, macRenderMode, macSceneRenderScale, macVideoCompatibilityEnabled, macVideoCompatibilitySummary: macVideoCompatibility.summary, macVisualSystem: macPerformance.system, macVisualPolicy: macPerformance.policy };
   useEffect(() => {
     macSettingsSnapshotRef.current = preferencesReady ? macSettingsSnapshot : undefined;
     macSettingsHandlerRef.current = async command => {
       if (command.action === "theme-manager") {
         await themeManager.run(async () => {
           if (command.revision !== themeManager.snapshot.state.revision) throw new Error("REVISION_CONFLICT: refresh theme settings");
-          if (command.operation === "open") { setThemeManagerOpen(true); await getCurrentWindow().show(); await getCurrentWindow().setFocus(); }
+          if (command.operation === "open") { await navigateToPage("themes"); await getCurrentWindow().show(); await getCurrentWindow().setFocus(); }
           else if (command.operation === "safe") await themeManager.request("safe",{enabled:command.enabled});
           else if (command.operation === "toggle") await themeManager.request("toggle",{id:command.id,enabled:command.enabled});
         });
@@ -1801,6 +1815,7 @@ export default function App() {
           case "visualMode": if (typeof value === "string") switchVisualMode(value as VisualMode); break;
           case "reduceMotion": if (typeof value === "boolean") setReduceMotion(value); break;
           case "macVideoCompatibilityEnabled": if (typeof value === "boolean") setMacVideoCompatibilityEnabled(value); break;
+          case "macSceneRenderScale": if (value === 0 || value === 2 || value === 3 || value === 4) setMacSceneRenderScale(value); break;
           case "macRenderMode": if (value === "auto" || value === "quality" || value === "energy") setMacRenderMode(value); break;
           case "sceneAudioIntensity": if (["off", "subtle", "balanced", "strong"].includes(String(value))) setSceneAudioIntensity(value as SceneAudioIntensity); break;
           case "artistImageOnline": if (typeof value === "boolean") setArtistImageOnline(value); break;
@@ -1849,7 +1864,7 @@ export default function App() {
   }, [desktopPlatform?.platform]);
   useEffect(() => {
     if (desktopPlatform?.platform === "macos" && preferencesReady) void emitTo("mac-settings","nanomusic://settings-state",macSettingsSnapshot).catch(() => undefined);
-  }, [themeSnapshot, desktopPlatform?.platform, preferencesReady, visualMode, reduceMotion, sceneAudioIntensity, artistImageOnline, lastFmApiKey, fanartApiKey, hideDelay, sleepTimerMinutes, language, libraryFolders, libraryStatus, macImporting, visualLibraries, externalVisuals, externalVisualKinds, visualLibraryStatus, externalDisclaimerAccepted, macRenderMode, macVideoCompatibilityEnabled, macVideoCompatibility.summary, macPerformance.system.visible, macPerformance.system.reduceMotion, macPerformance.system.lowPower, macPerformance.system.scaleFactor, macPerformance.policy?.active, macPerformance.policy?.fps, macPerformance.policy?.pixelRatio, macPerformance.policy?.reducedMotion]);
+  }, [themeSnapshot, desktopPlatform?.platform, preferencesReady, visualMode, reduceMotion, sceneAudioIntensity, artistImageOnline, lastFmApiKey, fanartApiKey, hideDelay, sleepTimerMinutes, language, libraryFolders, libraryStatus, macImporting, visualLibraries, externalVisuals, externalVisualKinds, visualLibraryStatus, externalDisclaimerAccepted, macRenderMode, macSceneRenderScale, macVideoCompatibilityEnabled, macVideoCompatibility.summary, macPerformance.system.visible, macPerformance.system.reduceMotion, macPerformance.system.lowPower, macPerformance.system.scaleFactor, macPerformance.policy?.active, macPerformance.policy?.fps, macPerformance.policy?.pixelRatio, macPerformance.policy?.reducedMotion]);
   const macMediaSecond = Math.floor(position);
   useEffect(() => {
     if (desktopPlatform?.platform !== "macos" || "mediaSession" in navigator) return;
@@ -1916,8 +1931,6 @@ export default function App() {
   return (
     <main className={shellClassName} data-plugin-controls-active={controlSkin ? true : undefined} data-platform={desktopPlatform?.platform} data-windows-version={desktopPlatform?.version} onContextMenu={(event) => event.preventDefault()} onMouseDown={handleWindowDragStart} onPointerMove={revealPointerActivity} onPointerDown={revealPointerActivity}>
       {desktopPlatform?.isWindows && <WindowControls platform={desktopPlatform} language={language} />}
-      {isTauriRuntime() && <button className="theme-manager-launcher" onClick={() => setThemeManagerOpen(true)}>{language === "en" ? "Themes / parameters" : "主题 / 参数"}{themeSnapshot.state.safeMode ? " · Safe" : ""}</button>}
-      {themeManagerOpen && <ThemeManagerPanel language={language} lyricsBlocked={!pluginLyricsAllowed} onClose={() => setThemeManagerOpen(false)}/>}
       <video ref={videoRef} className={(page === "player" || playerTransition === "minimizing") && activeIsVideo ? `video-player ${playerTransition === "idle" ? "" : `is-${playerTransition}`}` : "video-player is-hidden"} preload="metadata" playsInline onPlay={onVideoPlay} onPause={onVideoPause} onError={() => { if (videoRef.current) mediaErrorHandlerRef.current(videoRef.current); }} onLoadedMetadata={onVideoMetadata} onEnded={onVideoEnded} onSeeking={onVideoSeeking} onSeeked={onVideoSeeking} />
       {(page === "player" || playerTransition === "minimizing") && <section className={`player-page-layer ${playerTransition === "idle" ? "" : `is-${playerTransition}`}`}>
         {isMac && !fullscreenActive && <div className="player-drag-region" aria-hidden="true" />}
@@ -1986,7 +1999,7 @@ export default function App() {
       {desktopPlatform?.platform === "macos" && macImporting && <div className="mac-import-progress" role="status">{language === "en" ? "Importing Music…" : "正在导入音乐…"}</div>}
       {desktopPlatform?.platform === "macos" && macImportFeedback && <div className="mac-import-result" role="status"><span>{macImportFeedback}</span><button onClick={() => setMacImportFeedback("")} aria-label={language === "en" ? "Dismiss import status" : "关闭导入提示"}>×</button></div>}
       {page !== "player" && <>
-        <BrowseComponent externalFileActions={externalFileActions} macSystemSettings={isMac ? <><MacPerformanceSettings snapshot={macSettingsSnapshot} onChange={setMacRenderMode} /><MacVideoCompatibilitySettings snapshot={macSettingsSnapshot} onChange={setMacVideoCompatibilityEnabled} /></> : undefined} macTrackActions={macTrackActions} macSearchRequest={macSearchRequest} page={page} library={library} playlists={playlists} activePlaylist={activePlaylist} activePlaylistTracks={activePlaylistTracks} activeSmartCollection={activeSmartCollectionView} smartCollectionCovers={smartCollectionCovers} playlistCovers={playlistCovers} homeHeroCoverUrls={homeHeroCoverIds.flatMap((id) => { const coverUrl = library.find((track) => track.id === id)?.coverUrl; return coverUrl ? [coverUrl] : []; })} artistAvatarUrls={artistAvatarUrls} recommendedArtists={artistRecommendations} currentTrackId={activeTrackId} playing={playing} visualMode={visualMode} reduceMotion={reduceMotion} sceneAudioIntensity={sceneAudioIntensity} artistImageOnline={artistImageOnline} lastFmApiKey={lastFmApiKey} fanartApiKey={fanartApiKey} hideDelay={hideDelay} sleepTimerMinutes={sleepTimerMinutes} language={language} libraryFolders={libraryFolders} libraryStatus={libraryStatus} visualLibraries={visualLibraries} externalVisuals={externalVisuals} externalVisualKinds={externalVisualKinds} visualLibraryStatus={visualLibraryStatus} externalDisclaimerAccepted={externalDisclaimerAccepted} onNavigate={destination => { void navigateToPage(destination); }} onOpenPlaylist={(playlistId) => { void openPlaylist(playlistId); }} onOpenSmartCollection={(kind) => { void openSmartCollection(kind); }} onOpenStats={() => setPage("stats")} onOpenArtist={openArtistCollection} onImport={() => { void importMusic(); }} onPlayTrack={(selected, sourceTracks) => { void playTrack(selected, sourceTracks ?? library); }} onPlayPlaylistTrack={(selected, sourceTracks) => { void playTrack(selected, sourceTracks ?? activePlaylistTracks); }} onPlaySmartTrack={(selected, sourceTracks) => { void playTrack(selected, sourceTracks ?? activeSmartCollectionTracks); }} onToggleFavorite={toggleFavorite} onRevealTrack={revealTrack} onUpdateTrackCover={(track) => { void updateTrackCover(track); }} onRemoveLibraryTrack={removeLibraryTrack} onCreatePlaylist={(title, description, cover, trackIds) => createPlaylist(title, description, cover, trackIds)} onUpdatePlaylist={updatePlaylist} onUpdatePlaylistTracks={updatePlaylistTracks} onDeletePlaylist={removePlaylist} onChoosePlaylistCover={() => choosePlaylistCover(t("dialog.choosePlaylistCover"), t("library.imageFilter"))} onVisualMode={(mode) => switchVisualMode(mode as VisualMode)} onReduceMotion={setReduceMotion} onSceneAudioIntensity={setSceneAudioIntensity} onArtistImageOnline={setArtistImageOnline} onLastFmApiKey={setLastFmApiKey} onFanartApiKey={setFanartApiKey} onHideDelay={setHideDelay} onSleepTimer={setSleepTimerMinutes} onLanguage={setLanguage} onAddLibraryFolder={() => { void importMusic(); }} onSyncLibrary={() => { void syncLibrary(); }} onRemoveLibraryFolder={(directory) => { void removeLibraryFolder(directory); }} onAddVisualLibrary={(kinds) => { void addVisualLibrary(kinds); }} onSyncVisualLibraries={(kinds) => { void refreshVisualLibraries(kinds); }} onRemoveVisualLibrary={(directory) => { void deleteVisualLibrary(directory); }} onAcceptExternalDisclaimer={() => { setExternalDisclaimerAccepted(true); void writePreference("externalDisclaimerAccepted", true); }} />
+        <BrowseComponent themeSettings={<ThemeSettingsPage language={language} visualMode={visualMode === "auto" ? "auto" : activeVisualChoiceId} choices={visualChoices} resource={visualSelection.visual.source === "external" ? visualSelection.visual.resource : undefined} lyricsBlocked={!pluginLyricsAllowed} onVisualMode={mode => switchVisualMode(mode as VisualMode)} />} externalFileActions={externalFileActions} macSystemSettings={isMac ? <><MacPerformanceSettings snapshot={macSettingsSnapshot} onChange={setMacRenderMode} onSceneRenderScaleChange={setMacSceneRenderScale} /><MacVideoCompatibilitySettings snapshot={macSettingsSnapshot} onChange={setMacVideoCompatibilityEnabled} /></> : undefined} macTrackActions={macTrackActions} macSearchRequest={macSearchRequest} page={page} library={library} playlists={playlists} activePlaylist={activePlaylist} activePlaylistTracks={activePlaylistTracks} activeSmartCollection={activeSmartCollectionView} smartCollectionCovers={smartCollectionCovers} playlistCovers={playlistCovers} homeHeroCoverUrls={homeHeroCoverIds.flatMap((id) => { const coverUrl = library.find((track) => track.id === id)?.coverUrl; return coverUrl ? [coverUrl] : []; })} artistAvatarUrls={artistAvatarUrls} recommendedArtists={artistRecommendations} currentTrackId={activeTrackId} playing={playing} visualMode={visualMode} reduceMotion={reduceMotion} sceneAudioIntensity={sceneAudioIntensity} artistImageOnline={artistImageOnline} lastFmApiKey={lastFmApiKey} fanartApiKey={fanartApiKey} hideDelay={hideDelay} sleepTimerMinutes={sleepTimerMinutes} language={language} libraryFolders={libraryFolders} libraryStatus={libraryStatus} visualLibraries={visualLibraries} externalVisuals={externalVisuals} externalVisualKinds={externalVisualKinds} visualLibraryStatus={visualLibraryStatus} externalDisclaimerAccepted={externalDisclaimerAccepted} onNavigate={destination => { void navigateToPage(destination); }} onOpenPlaylist={(playlistId) => { void openPlaylist(playlistId); }} onOpenSmartCollection={(kind) => { void openSmartCollection(kind); }} onOpenStats={() => setPage("stats")} onOpenArtist={openArtistCollection} onImport={() => { void importMusic(); }} onPlayTrack={(selected, sourceTracks) => { void playTrack(selected, sourceTracks ?? library); }} onPlayPlaylistTrack={(selected, sourceTracks) => { void playTrack(selected, sourceTracks ?? activePlaylistTracks); }} onPlaySmartTrack={(selected, sourceTracks) => { void playTrack(selected, sourceTracks ?? activeSmartCollectionTracks); }} onToggleFavorite={toggleFavorite} onRevealTrack={revealTrack} onUpdateTrackCover={(track) => { void updateTrackCover(track); }} onRemoveLibraryTrack={removeLibraryTrack} onCreatePlaylist={(title, description, cover, trackIds) => createPlaylist(title, description, cover, trackIds)} onUpdatePlaylist={updatePlaylist} onUpdatePlaylistTracks={updatePlaylistTracks} onDeletePlaylist={removePlaylist} onChoosePlaylistCover={() => choosePlaylistCover(t("dialog.choosePlaylistCover"), t("library.imageFilter"))} onVisualMode={(mode) => switchVisualMode(mode as VisualMode)} onReduceMotion={setReduceMotion} onSceneAudioIntensity={setSceneAudioIntensity} onArtistImageOnline={setArtistImageOnline} onLastFmApiKey={setLastFmApiKey} onFanartApiKey={setFanartApiKey} onHideDelay={setHideDelay} onSleepTimer={setSleepTimerMinutes} onLanguage={setLanguage} onAddLibraryFolder={() => { void importMusic(); }} onSyncLibrary={() => { void syncLibrary(); }} onRemoveLibraryFolder={(directory) => { void removeLibraryFolder(directory); }} onAddVisualLibrary={(kinds) => { void addVisualLibrary(kinds); }} onSyncVisualLibraries={(kinds) => { void refreshVisualLibraries(kinds); }} onRemoveVisualLibrary={(directory) => { void deleteVisualLibrary(directory); }} onAcceptExternalDisclaimer={() => { setExternalDisclaimerAccepted(true); void writePreference("externalDisclaimerAccepted", true); }} />
         {hasAudio && <div className="mini-player" role="button" tabIndex={0} onClick={restorePlayerFromDock} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); restorePlayerFromDock(); } }}>
           <CoverDot coverUrl={library.find((item) => item.id === activeTrackId)?.coverUrl} /><span className="mini-track-meta"><strong>{track.title}</strong><small>{track.artist}</small></span>
           <span className="mini-controls" onClick={(event) => event.stopPropagation()}>

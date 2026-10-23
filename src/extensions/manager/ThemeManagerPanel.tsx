@@ -310,13 +310,16 @@ export default function ThemeManagerPanel({
   language,
   onClose,
   lyricsBlocked = false,
+  embedded = false,
 }: {
   language: string;
   onClose: () => void;
   lyricsBlocked?: boolean;
+  embedded?: boolean;
 }) {
   const dialogRef = useRef<HTMLElement>(null);
   useEffect(() => {
+    if (embedded) return;
     const previous = document.activeElement;
     const key = (event: KeyboardEvent) => {
       if (event.key !== "Tab") return;
@@ -341,7 +344,7 @@ export default function ThemeManagerPanel({
       document.removeEventListener("keydown", key);
       if (previous instanceof HTMLElement) previous.focus();
     };
-  }, []);
+  }, [embedded]);
   const [keepSettings, setKeepSettings] = useState<Record<string, boolean>>({});
   const [error, setError] = useState(""),
     [busy, setBusy] = useState(false),
@@ -391,24 +394,24 @@ export default function ThemeManagerPanel({
     });
   return (
     <div
-      className="theme-manager-backdrop"
+      className={`theme-manager-backdrop${embedded ? " is-embedded" : ""}`}
       data-no-window-drag
       onKeyDown={(e) => {
-        if (e.key === "Escape") onClose();
+        if (!embedded && e.key === "Escape") onClose();
       }}
     >
       <section
         ref={dialogRef}
-        className="theme-manager"
-        role="dialog"
-        aria-modal="true"
+        className={`theme-manager${embedded ? " is-embedded" : ""}`}
+        role={embedded ? "region" : "dialog"}
+        aria-modal={embedded ? undefined : true}
         aria-label={en ? "Local themes" : "本地主题管理"}
       >
         <header>
           <h2>{en ? "Local themes & appearance" : "本地主题与外观"}</h2>
-          <button onClick={onClose} autoFocus>
+          {!embedded && <button onClick={onClose} autoFocus>
             {en ? "Close" : "关闭"}
-          </button>
+          </button>}
         </header>
         <p>
           {en

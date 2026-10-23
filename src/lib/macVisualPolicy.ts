@@ -1,3 +1,4 @@
+import { normalizeSceneRenderScale, type SceneRenderScale } from "./scene/sceneResolution.ts";
 export type MacRenderMode = "auto" | "quality" | "energy";
 export type MacSystemVisualState = {
   visible: boolean;
@@ -11,10 +12,12 @@ export type MacVisualPolicy = {
   pixelRatio: number;
   analysisFps: number;
   reducedMotion: boolean;
+  /** Scene-only opt-in; other renderers continue using pixelRatio. */
+  sceneRenderScale?: SceneRenderScale;
 };
 
 export function resolveMacVisualPolicy(system: MacSystemVisualState, options: {
-  mode: MacRenderMode; player: boolean; playing: boolean; reduceMotion: boolean; documentVisible: boolean;
+  mode: MacRenderMode; player: boolean; playing: boolean; reduceMotion: boolean; documentVisible: boolean; sceneRenderScale?: SceneRenderScale;
 }): MacVisualPolicy {
   const reducedMotion = system.reduceMotion || options.reduceMotion;
   const active = system.visible && options.documentVisible && options.player;
@@ -26,6 +29,7 @@ export function resolveMacVisualPolicy(system: MacSystemVisualState, options: {
     pixelRatio: Math.min(scale, energy ? 1 : options.mode === "quality" ? 2 : 1.5),
     analysisFps: !active || reducedMotion ? 1 : !options.playing ? 5 : energy ? 30 : 60,
     reducedMotion,
+    sceneRenderScale: normalizeSceneRenderScale(options.sceneRenderScale),
   };
 }
 
@@ -54,6 +58,19 @@ export function observeVisualPixelRatio(resize: () => void) {
     const next = policy?.pixelRatio;
     if (next === previous) return;
     previous = next;
+    resize();
+  });
+}
+
+export function observeSceneResolution(resize: () => void) {
+  let previousRatio = policy?.pixelRatio;
+  let previousScale = policy?.sceneRenderScale ?? 0;
+  return subscribeMacVisualPolicy(() => {
+    const ratio = policy?.pixelRatio;
+    const scale = policy?.sceneRenderScale ?? 0;
+    if (ratio === previousRatio && scale === previousScale) return;
+    previousRatio = ratio;
+    previousScale = scale;
     resize();
   });
 }

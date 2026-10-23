@@ -446,6 +446,7 @@ export type ParticleNodeIR = {
   /** Object-level particle modifiers multiply, rather than replace, preset values. */
   instanceOverride: {
     alpha: number;
+    alphaProperty?: RuntimeProperty<number>;
     color: [number, number, number];
     colorProperty?: RuntimeProperty<[number, number, number]>;
     count: number;
@@ -2734,6 +2735,8 @@ export function parseSceneIr(
       }
       if (!textureId) diagnostics.push({ code: "ParticleTextureUnresolved", severity: "warning", nodeId: id, message: `粒子节点 ${name ?? id} 未解析到 Sprite TEX，将使用软圆点降级。` });
       const instanceOverride = isRecord(object.instanceoverride) ? object.instanceoverride : {};
+      const instanceAlphaProperty = runtimeProperty(instanceOverride.alpha, 1,
+        (value, fallback) => Math.min(8, Math.max(0, finite(value, fallback))));
       const instanceRateProperty = runtimeProperty(
         instanceOverride.rate,
         1,
@@ -2757,7 +2760,8 @@ export function parseSceneIr(
         blendMode: particleMaterial?.blendMode === "additive" ? "additive" : particleMaterial?.blendMode === "translucent" ? "translucent" : "normal",
         spawnMode: "independent",
         instanceOverride: {
-          alpha: Math.min(8, Math.max(0, finite(instanceOverride.alpha, 1))),
+          alpha: evaluateProperty(instanceAlphaProperty, 0, userPropertyValues),
+          ...(instanceAlphaProperty.kind !== "constant" ? { alphaProperty: instanceAlphaProperty } : {}),
           color: boundedVec3(instanceOverride.colorn ?? instanceOverride.color, [1, 1, 1], 8),
           ...(options.macSceneCompatibility ? { colorProperty: runtimeProperty(instanceOverride.colorn ?? instanceOverride.color, [1, 1, 1] as [number, number, number], (value, fallback) => boundedVec3(value, fallback, 8)) } : {}),
           count: Math.min(100, Math.max(0, finite(instanceOverride.count, 1))),
@@ -3316,6 +3320,7 @@ export function parseSceneIr(
         // relation scale is an additional child-local size multiplier.
         instanceOverride: {
           alpha: parent.instanceOverride.alpha,
+          ...(parent.instanceOverride.alphaProperty ? { alphaProperty: parent.instanceOverride.alphaProperty } : {}),
           color: [...parent.instanceOverride.color],
           ...(parent.instanceOverride.colorProperty ? { colorProperty: parent.instanceOverride.colorProperty } : {}),
           count: parent.instanceOverride.count,

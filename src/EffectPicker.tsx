@@ -3,6 +3,7 @@ import { useTranslation, type SupportedLanguage } from "./i18n";
 import PlayerIcon from "./PlayerIcon";
 import type { VisualChoice, VisualPreview } from "./extensions/contracts/visuals";
 import { chooseAnimatedPreviews, EFFECT_PREVIEW_ROTATION_MS } from "./lib/effectPreviewPolicy";
+import { imageDecodingMode } from "./lib/imageDecodePolicy";
 
 export default function EffectPicker({ open, themes, theme, reduceMotion, previewsActive = true, language, onSelect, onClose }: {
   open: boolean;
@@ -144,13 +145,34 @@ export default function EffectPicker({ open, themes, theme, reduceMotion, previe
 
 function EffectThumbnail({ item, animate }: { item: VisualChoice; animate: boolean }) {
   const [failedUrl, setFailedUrl] = useState<string>();
+  const [inView, setInView] = useState(false);
+  const hostRef = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    const host = hostRef.current;
+    if (!host) return;
+    const observer = new IntersectionObserver(entries => {
+      setInView(entries.some(entry => entry.isIntersecting));
+    }, { root: host.closest(".effect-picker-scroll"), rootMargin: "180px" });
+    observer.observe(host);
+    return () => observer.disconnect();
+  }, []);
   const preview = item.preview;
-  return <span className={`effect-thumbnail ${item.thumbnailClass}`} data-animated-effect={preview?.video ? item.id : undefined}>
-    {preview?.video ? <AnimatedPreview preview={preview} animate={animate} />
-      : preview?.poster && failedUrl !== preview.poster
-        ? <img src={preview.poster} alt="" loading="lazy" decoding="async" onError={() => setFailedUrl(preview.poster)} />
+  return <span ref={hostRef} className={`effect-thumbnail ${item.thumbnailClass}`} data-animated-effect={preview?.video ? item.id : undefined}>
+    {inView && preview?.video && animate ? <AnimatedPreview preview={preview} animate={animate} />
+      : inView && preview?.poster && failedUrl !== preview.poster
+        ? <PosterImage url={preview.poster} onError={() => setFailedUrl(preview.poster)} />
         : <PlayerIcon name="effects" />}
   </span>;
+}
+
+function PosterImage({ url, onError }: { url: string; onError: () => void }) {
+  const ref = useRef<HTMLImageElement>(null);
+  useEffect(() => {
+    const image = ref.current;
+    if (image && image.getAttribute("src") !== url) image.src = url;
+    return () => { image?.removeAttribute("src"); };
+  }, [url]);
+  return <img ref={ref} src={url} alt="" decoding={imageDecodingMode()} onError={onError} />;
 }
 
 function AnimatedPreview({ preview, animate }: { preview: VisualPreview; animate: boolean }) {
@@ -162,13 +184,22 @@ function AnimatedPreview({ preview, animate }: { preview: VisualPreview; animate
     video.defaultMuted = true;
     video.muted = true;
     video.volume = 0;
-    if (animate && !failed) void video.play().catch(() => undefined);
+    if (video.getAttribute("poster") !== preview.poster) video.poster = preview.poster;
+    if (animate && !failed) {
+      if (video.getAttribute("src") !== preview.video) video.src = preview.video!;
+      void video.play().catch(() => undefined);
+    }
     else {
       video.pause();
       video.removeAttribute("src");
+      video.removeAttribute("poster");
       video.load();
     }
-    return () => video.pause();
-  }, [animate, failed]);
+    return () => {
+      video.pause();
+      video.removeAttribute("src");
+      video.load();
+    };
+  }, [animate, failed, preview.video, preview.poster]);
   return <video ref={videoRef} className="effect-built-in-preview" src={animate && !failed ? preview.video : undefined} poster={preview.poster} muted loop playsInline preload="none" disablePictureInPicture controlsList="nodownload noplaybackrate noremoteplayback" aria-hidden="true" onError={() => setFailed(true)} />;
 }

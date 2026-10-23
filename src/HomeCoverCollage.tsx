@@ -1,3 +1,4 @@
+import { imageDecodingMode } from "./lib/imageDecodePolicy";
 import type { CSSProperties } from "react";
 
 function heroCoverWallStyle(index: number, total: number) {
@@ -19,6 +20,6 @@ function heroCoverWallStyle(index: number, total: number) {
 export default function HomeCoverCollage({ coverUrls, label }: { coverUrls: string[]; label: string }) {
   return <div className={coverUrls.length > 5 ? "hero-cover-collage is-dense" : "hero-cover-collage"} aria-label={label}>
     <span className="hero-collage-glow" />
-    {coverUrls.map((coverUrl, index) => <img src={coverUrl} alt="" key={coverUrl} className={`hero-cover hero-cover-${index + 1}`} style={coverUrls.length > 5 ? heroCoverWallStyle(index, coverUrls.length) : undefined} loading="eager" decoding="async" />)}
+    {coverUrls.map((coverUrl, index) => <img src={coverUrl} alt="" key={coverUrl} className={`hero-cover hero-cover-${index + 1}`} style={coverUrls.length > 5 ? heroCoverWallStyle(index, coverUrls.length) : undefined} loading="eager" decoding={imageDecodingMode()} />)}
   </div>;
 }

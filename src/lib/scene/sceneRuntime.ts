@@ -5,7 +5,8 @@ import { SceneMediaTextureOwner } from "./sceneMediaTextureOwner.ts";
 import * as THREE from "three";
 import { SceneFontOwner } from "./sceneFontOwner.ts";
 import { ImprovedNoise } from "three/examples/jsm/math/ImprovedNoise.js";
-import { getMacVisualPolicy, startVisualAnimation, visualPixelRatio, observeVisualPixelRatio, subscribeMacVisualPolicy } from "../macVisualPolicy.ts";
+import { getMacVisualPolicy, startVisualAnimation, visualPixelRatio, observeSceneResolution, subscribeMacVisualPolicy } from "../macVisualPolicy.ts";
+import { fitSceneLegacyTargets, sceneHighResolutionPixelRatio, SCENE_LEGACY_MAX_PIXELS } from "./sceneResolution.ts";
 import { SceneFrameBudget } from "./sceneFrameBudget.ts";
 import type { AudioNodeIR, BuiltinEffectIR, GroupNodeIR, ImageNodeIR, LightNodeIR, ParticleNodeIR, ParticlePresetIR, PuppetAnimationLayerIR, RuntimeProperty, SceneCameraParallaxIR, SceneCameraShakeIR, SceneCompositeNodeIR, SceneIR, SceneDiagnostic, SceneParticleEnvironmentIR, SolidLayerNodeIR } from "./sceneIr.ts";
 import { evaluateIrisOffset, evaluateProperty, evaluateSceneCameraShake, evaluateSceneParticleEnvironment, evaluateScrollUv, evaluateSpriteSequenceFrame, isBuiltinEffectEnabled, partitionLocalShakeEffects, segmentOrderedLayerEffects, wallpaperLayerHitOrder, wallpaperLayerPaintOrder } from "./sceneIr.ts";
@@ -213,6 +214,7 @@ export function legacyColorPassTargetSize(
   rendererMaximumTextureSize: number,
   viewportWidth: number,
   viewportHeight: number,
+  highResolution = false,
 ): [number, number] {
   const safeWidth = Math.max(1, Number.isFinite(sourceWidth) ? sourceWidth : 1);
   const safeHeight = Math.max(1, Number.isFinite(sourceHeight) ? sourceHeight : 1);
@@ -225,7 +227,7 @@ export function legacyColorPassTargetSize(
   // 1536 preserves supersampling for the 1280x720 acceptance viewport. At
   // larger desktop sizes the compatibility path may grow to 2K, while the
   // graph-owned authored surface remains available at native 4K resolution.
-  const usefulMaximumDimension = Math.min(2048, Math.max(1536, presentationDimension));
+  const usefulMaximumDimension = Math.min(highResolution ? 4096 : 2048, Math.max(1536, presentationDimension));
   const maximumDimension = Math.min(usefulMaximumDimension, safeRendererMaximum);
   const scale = Math.min(1, maximumDimension / Math.max(safeWidth, safeHeight));
   return [
@@ -994,6 +996,9 @@ export class SceneRuntime {
   });
   private atlasPixels = 0;
   private colorPassPixels = 0;
+  private readonly colorPassSourceSizes = new Map<THREE.WebGLRenderTarget, [number, number]>();
+  private legacyHighResolutionApplied = false;
+  private readonly requestedPixelRatio?: number;
   private designSize: [number, number] = [1920, 1080];
   private particlePerspective: ParticlePerspectiveSettings = { fov: 50, near: 0.01, far: 10000, distance: 1000 };
   private ambientColor: [number, number, number] = [0, 0, 0];
@@ -1166,6 +1171,7 @@ export class SceneRuntime {
   };
   private readonly contextRestoredHandler = () => {
     this.contextLost = false;
+    if (getMacVisualPolicy()?.sceneRenderScale) this.resize(this.width, this.height);
     // A restored WebGL context has no retained framebuffer, so this is the
     // sole deliberate exception to the paused-frame rule.
     this.render(true);
@@ -1187,6 +1193,7 @@ export class SceneRuntime {
   private mediaArtworkUrl?: string;
 
   constructor(canvas: HTMLCanvasElement, options: SceneRuntimeOptions = {}) {
+    this.requestedPixelRatio = options.pixelRatio;
     this.macMediaCompatibility = options.macMediaCompatibility === true;
     this.scriptCore = new SceneScriptCoreRuntime({ clockMode: "render-synchronized", macSceneCompatibility: this.macMediaCompatibility });
     this.mediaTextures = this.macMediaCompatibility ? new SceneMediaTextureOwner() : undefined;
@@ -1203,10 +1210,7 @@ export class SceneRuntime {
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.NoToneMapping;
     this.renderer.setPixelRatio(visualPixelRatio(normalizeScenePixelRatio(options.pixelRatio, window.devicePixelRatio || 1)));
-    this.stopMacRatioObserver = observeVisualPixelRatio(() => {
-      this.renderer.setPixelRatio(visualPixelRatio(normalizeScenePixelRatio(options.pixelRatio, window.devicePixelRatio || 1)));
-      this.resize(this.width, this.height);
-    });
+    this.stopMacRatioObserver = observeSceneResolution(() => this.resize(this.width, this.height));
     if (this.macMediaCompatibility) {
       let active = getMacVisualPolicy()?.active ?? true;
       this.stopMacVideoPolicyObserver = subscribeMacVisualPolicy(() => {
@@ -1501,6 +1505,7 @@ export class SceneRuntime {
     ]), particleNodes.flatMap((node) => [
       this.scriptCore.register(node.id, ["visible"], node.visible),
       this.scriptCore.register(node.id, ["position", "origin"], node.position),
+      node.instanceOverride.alphaProperty ? this.scriptCore.register(node.id, ["instanceoverride.alpha"], node.instanceOverride.alphaProperty) : undefined,
       node.instanceOverride.colorProperty && !this.scriptCore.isMapped(node.instanceOverride.colorProperty) ? this.scriptCore.register(node.id, ["instanceoverride.colorn", "instanceoverride.color", "colorn"], node.instanceOverride.colorProperty) : undefined,
       node.instanceOverride.rateProperty
         ? this.scriptCore.register(node.id, ["instanceoverride.rate", "rate"], node.instanceOverride.rateProperty)
@@ -2594,6 +2599,7 @@ export class SceneRuntime {
           colorPasses.length = persistentPassCount;
           for (const target of [...sourceWindowTargets, ...pipelineTargets, ...auxiliaryTargets].filter((candidate): candidate is THREE.WebGLRenderTarget => candidate !== undefined)) {
             this.renderTargets.delete(target);
+            this.colorPassSourceSizes.delete(target);
             this.colorPassPixels -= target.width * target.height;
             target.dispose();
           }
@@ -2954,6 +2960,7 @@ export class SceneRuntime {
     this.graphBackend = renderGraph ? new ResourceGraphBackend({
       renderer: this.renderer,
       designSize: () => this.designSize,
+      sceneHighResolution: () => Boolean(getMacVisualPolicy()?.sceneRenderScale),
       pointerPositionsNormalized: () => {
         if (!this.pointerActive) return { current: [0.5, 0.5], previous: [0.5, 0.5] };
         const normalize = (point: THREE.Vector2): [number, number] => [
@@ -3200,7 +3207,37 @@ export class SceneRuntime {
   resize(width: number, height: number) {
     this.width = Math.max(1, width);
     this.height = Math.max(1, height);
-    this.renderer.setSize(this.width, this.height, false);
+    const highResolution = Boolean(getMacVisualPolicy()?.sceneRenderScale);
+    const original = getMacVisualPolicy() || this.legacyHighResolutionApplied
+      ? visualPixelRatio(normalizeScenePixelRatio(this.requestedPixelRatio, window.devicePixelRatio || 1))
+      : this.renderer.getPixelRatio();
+    const gl = this.renderer.getContext();
+    const viewport = highResolution ? gl.getParameter(gl.MAX_VIEWPORT_DIMS) as Int32Array | null : undefined;
+    const maximum = highResolution ? Math.min(this.renderer.capabilities.maxTextureSize,
+      Number(gl.getParameter(gl.MAX_RENDERBUFFER_SIZE)) || this.renderer.capabilities.maxTextureSize,
+      viewport?.[0] ?? this.renderer.capabilities.maxTextureSize,
+      viewport?.[1] ?? this.renderer.capabilities.maxTextureSize) : 1;
+    const ratio = highResolution
+      ? sceneHighResolutionPixelRatio(this.width, this.height, maximum, this.designSize, this.graphBackend?.presentationBytesAtDesignSize, getMacVisualPolicy()?.sceneRenderScale)
+      : original;
+    const changed = this.renderer.getPixelRatio() !== ratio
+      || this.renderer.domElement.width !== Math.floor(this.width * ratio)
+      || this.renderer.domElement.height !== Math.floor(this.height * ratio);
+    if ((changed || highResolution !== this.legacyHighResolutionApplied) && (highResolution || this.legacyHighResolutionApplied)) {
+      // Release old-sized pooled targets before allocating their replacements.
+      this.graphBackend?.releasePresentationTargets();
+    }
+    if (highResolution || this.legacyHighResolutionApplied) {
+      // setPixelRatio() first resizes using the *old* window size. Changing
+      // both at once avoids a transient oversized framebuffer when a large
+      // window shrinks and its permitted pixel ratio increases.
+      this.renderer.setDrawingBufferSize(this.width, this.height, ratio);
+      this.resizeColorPassTargets(highResolution, highResolution ? maximum : this.renderer.capabilities.maxTextureSize);
+    } else {
+      if (this.renderer.getPixelRatio() !== ratio) this.renderer.setPixelRatio(ratio);
+      this.renderer.setSize(this.width, this.height, false);
+    }
+    this.legacyHighResolutionApplied = highResolution;
     this.updateSceneCameraProjection();
     // Resizing WebGL render targets discards their contents.  While paused,
     // retain the old FinalComposite and scale that immutable image into the
@@ -3864,6 +3901,9 @@ export class SceneRuntime {
         effectFailure: this.graphBackend.effectFailure,
         effectFailures: this.graphBackend.effectFailures,
         gpuMemory: { ...this.graphBackend.gpuMemory, ownedRenderTargets: this.renderTargets.size },
+        resolution: { highResolution: Boolean(getMacVisualPolicy()?.sceneRenderScale), requestedScale: getMacVisualPolicy()?.sceneRenderScale ?? 0,
+          pixelRatio: this.renderer.getPixelRatio(), width: this.renderer.domElement.width, height: this.renderer.domElement.height,
+          compatibilityPixels: this.colorPassPixels },
         frameTiming: this.graphBackend.frameTiming,
         gpuTiming: this.graphBackend.gpuTiming,
         framePacing: this.framePacing,
@@ -4644,6 +4684,7 @@ export class SceneRuntime {
     this.renderTargets.clear();
     this.atlasPixels = 0;
     this.colorPassPixels = 0;
+    this.colorPassSourceSizes.clear();
     for (const texture of this.textures) texture.dispose();
     this.textures.clear();
     this.dynamicContent = this.audioProvider !== undefined && this.audioIntensity > 0;
@@ -5242,7 +5283,7 @@ export class SceneRuntime {
       this.height,
     );
     const pixels = width * height;
-    const maximumColorPassPixels = 33_554_432;
+    const maximumColorPassPixels = SCENE_LEGACY_MAX_PIXELS;
     if (!Number.isSafeInteger(pixels) || pixels <= 0 || this.colorPassPixels + pixels > maximumColorPassPixels) {
       throw new Error(`颜色 Pass 超过 ${maximumColorPassPixels} 像素的全场上限。`);
     }
@@ -5259,7 +5300,25 @@ export class SceneRuntime {
     target.texture.name = `scene-color-pass-${this.renderTargets.size}`;
     this.renderTargets.add(target);
     this.colorPassPixels += pixels;
+    this.colorPassSourceSizes.set(target, [sourceWidth, sourceHeight]);
     return target;
+  }
+
+  private resizeColorPassTargets(highResolution: boolean, maximumDimension: number) {
+    const targets = [...this.colorPassSourceSizes.keys()];
+    const ratio = highResolution ? this.renderer.getPixelRatio() : 1;
+    const sizes = fitSceneLegacyTargets(targets.map(target => {
+      const [width, height] = this.colorPassSourceSizes.get(target)!;
+      return legacyColorPassTargetSize(width, height, maximumDimension,
+        this.width * ratio, this.height * ratio, highResolution);
+    }));
+    // Shrink before growing, so toggling does not temporarily retain both
+    // sets of high-resolution compatibility buffers on the GPU.
+    const changes = targets.map((target, index) => ({ target, size: sizes[index] }))
+      .sort((a, b) => (a.size[0] * a.size[1] - a.target.width * a.target.height)
+        - (b.size[0] * b.size[1] - b.target.width * b.target.height));
+    for (const { target, size } of changes) target.setSize(...size);
+    this.colorPassPixels = sizes.reduce((total, [w, h]) => total + w * h, 0);
   }
 
   private createMaskAtlas(masks: THREE.Texture[]) {
@@ -5966,7 +6025,7 @@ export class SceneRuntime {
     const alphaAttribute = node.points.geometry.getAttribute("particleAlpha") as THREE.BufferAttribute;
     const stretchAttribute = node.points.geometry.getAttribute("particleStretch") as THREE.BufferAttribute;
     node.baseSizes[index] = particleRandomSize(preset.size, preset.sizeExponent ?? 1, random()) * node.source.instanceOverride.size;
-    node.baseAlphas[index] = randomBetween(preset.alpha[0], preset.alpha[1], random) * node.source.instanceOverride.alpha;
+    node.baseAlphas[index] = randomBetween(preset.alpha[0], preset.alpha[1], random);
     sizeAttribute.array[index] = node.baseSizes[index];
     alphaAttribute.array[index] = 0;
     stretchAttribute.array[index] = 1;
@@ -5982,6 +6041,9 @@ export class SceneRuntime {
     for (const node of nodes) {
       const { preset } = node.source;
       if (!node.points.visible) continue;
+      const instanceAlpha = node.source.instanceOverride.alphaProperty
+        ? evaluateProperty(node.source.instanceOverride.alphaProperty, this.elapsedSeconds, this.userPropertyValues)
+        : node.source.instanceOverride.alpha;
       node.points.updateWorldMatrix(true, false);
       node.points.material.uniforms.uParticleModelInverse.value.copy(node.points.matrixWorld).invert();
       const attractors = (preset.attractors ?? (preset.attractor ? [preset.attractor] : [])).map((source) => ({
@@ -6112,7 +6174,7 @@ export class SceneRuntime {
         const alphaOscillation = preset.alphaOscillation
           ? randomWave(age, node.alphaFrequencies[index], node.alphaPhases[index], preset.alphaOscillation.scale)
           : 1;
-        alphaAttribute.array[index] = node.baseAlphas[index] * alphaFade * alphaOscillation
+        alphaAttribute.array[index] = node.baseAlphas[index] * instanceAlpha * alphaFade * alphaOscillation
           * (preset.alphaChange ? particleAlphaChangeMultiplier(preset.alphaChange, age, lifetime) : 1);
         const sizeOscillation = preset.sizeOscillation
           ? randomWave(age, node.sizeFrequencies[index], node.sizePhases[index], preset.sizeOscillation.scale)
@@ -6604,9 +6666,9 @@ function drawRasterTextCanvas(
   const width = canvas.width;
   const height = canvas.height;
   const family = layout.fontFamily ?? sceneTextCssFamily(rasterText.fontPath, node.id);
-  const fontSize = wallpaperTextPointSizePixels(rasterText.pointSize, rasterScale);
+  let fontSize = wallpaperTextPointSizePixels(rasterText.pointSize, rasterScale);
   const letterSpacing = rasterText.spacing[0] * rasterScale;
-  const lineHeight = Math.max(1, fontSize * 1.2 + rasterText.spacing[1] * rasterScale);
+  let lineHeight = Math.max(1, fontSize * 1.2 + rasterText.spacing[1] * rasterScale);
   const contentBox = sceneTextContentBox(width, height, rasterText.padding, rasterScale);
   context.font = `${fontSize}px "${family}", "Microsoft YaHei", "PingFang SC", sans-serif`;
   const maximumWidth = Math.max(1, contentBox.right - contentBox.left);
@@ -6624,6 +6686,14 @@ function drawRasterTextCanvas(
     maxRows: rasterText.maxRows ?? 256,
     ellipsis: rasterText.ellipsis === true,
   }, measureLine);
+  // Direct multiline labels must fit their authored canvas. Effect text
+  // buffers retain the full point-size ABI used by their shader layout.
+  if (!layout.textBuffer && lines.length > 1) {
+    const fit = Math.min(1, (contentBox.bottom - contentBox.top) / (lines.length * lineHeight));
+    fontSize *= fit;
+    lineHeight *= fit;
+    context.font = `${fontSize}px "${family}", "Microsoft YaHei", "PingFang SC", sans-serif`;
+  }
   const contentHeight = lines.length * lineHeight;
   const firstCenterY = rasterText.verticalAlign === "top"
     ? contentBox.top + lineHeight / 2

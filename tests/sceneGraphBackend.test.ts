@@ -26,6 +26,30 @@ test("recognizes an autosize texture clone as the graph's source atlas", () => {
   effectTarget.dispose();
 });
 
+test("a Puppet material base samples the external atlas orientation while effects retain their declared sampler", () => {
+  const atlas = new THREE.Texture();
+  atlas.flipY = false;
+  const ordinarySampler = new THREE.Texture();
+  ordinarySampler.flipY = true;
+  const backend = {
+    host: { nodeIsPuppet: () => true },
+    resourceKindById: new Map([["albedo", "external-texture"], ["raster", "temporary"]]),
+    samplerTextures: new Map([["girl.tex", ordinarySampler]]),
+  };
+  const resolve = (ResourceGraphBackend.prototype as unknown as {
+    textureForWpeSampler(this: typeof backend, pass: unknown, index: number, chain: unknown): { texture: THREE.Texture; origin: string };
+  }).textureForWpeSampler;
+  const pass = { nodeId: "girl", geometry: "layer", inputs: ["albedo"], samplers: [{ name: "g_Texture0", textureId: "girl.tex" }] };
+  const chain = { texture: atlas, color: [1, 1, 1], alpha: 1 };
+  assert.equal(resolve.call(backend, pass, 0, chain).texture, atlas);
+  assert.equal(resolve.call(backend, { ...pass, inputs: ["raster"] }, 0, chain).texture, ordinarySampler);
+  backend.host.nodeIsPuppet = () => false;
+  assert.equal(resolve.call(backend, pass, 0, chain).texture, ordinarySampler);
+  assert.equal(atlas.flipY, false);
+  assert.equal(ordinarySampler.flipY, true);
+  atlas.dispose(); ordinarySampler.dispose();
+});
+
 test("critical coverage does not count author-disabled passes as renderer failures", () => {
   assert.deepEqual(criticalPassCoverage(80, 78, 2), {
     eligibleCriticalPasses: 78,
@@ -39,6 +63,25 @@ test("critical coverage does not count author-disabled passes as renderer failur
     eligibleCriticalPasses: 0,
     coverage: 1,
   });
+});
+
+test("Puppet atlas masks retain raw top-down channels without changing a shared raster sampler", () => {
+  const texture = new THREE.DataTexture(new Uint8Array([127, 254, 0, 255]), 1, 1);
+  texture.flipY = true;
+  const registered: THREE.Texture[] = [];
+  const backend = { puppetAtlasSamplerTextures: new Map(), host: { registerTexture: (value: THREE.Texture) => registered.push(value) } };
+  const adapt = (ResourceGraphBackend.prototype as unknown as {
+    puppetAtlasSamplerTexture(this: typeof backend, texture: THREE.Texture): THREE.Texture;
+  }).puppetAtlasSamplerTexture;
+  const atlas = adapt.call(backend, texture);
+  assert.notEqual(atlas, texture);
+  assert.equal(atlas.flipY, false);
+  assert.equal(texture.flipY, true);
+  assert.equal(atlas.image, texture.image);
+  assert.deepEqual([...atlas.image.data], [127, 254, 0, 255]);
+  assert.equal(adapt.call(backend, texture), atlas);
+  assert.equal(registered.length, 1);
+  texture.dispose(); atlas.dispose();
 });
 
 test("reconstructs an RG88 WPE sampler from its decoded R/G channel images", () => {

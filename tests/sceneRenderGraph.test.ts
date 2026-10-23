@@ -474,6 +474,35 @@ test("rasterizes a Puppet attachment even when it has no effect dependency", () 
   assert.equal(final?.inputs[0], raster?.output);
 });
 
+test("a painted Puppet opacity mask executes in atlas space before mesh parts overlap", () => {
+  const maskedManifest = structuredClone(manifest) as any;
+  const effectFile = "effects/opacity/effect.json";
+  const materialPath = "materials/effects/opacity.json";
+  maskedManifest.dependencies.nodes[0].puppetPath = "models/puppet.mdl";
+  maskedManifest.dependencies.nodes[0].effects = [{ index: 0, file: effectFile, passes: [] }];
+  maskedManifest.assets.push({ path: "materials/masks/opacity.tex", texture: { width: 160, height: 90, channelLayout: "r", colorSpace: "linear", alphaMode: "none" } });
+  maskedManifest.dependencies.materials.push({
+    path: materialPath, textures: [], referencedByNodes: ["base"],
+    passes: [{ index: 0, shader: "effects/opacity", textures: [{ path: "materials/masks/opacity.tex", slot: "pass0[1]" }], combos: { MASK: 1 }, constants: { alpha: 1 } }],
+    shaders: [{ path: "shaders/effects/opacity.frag", source: "package", role: "effect" }],
+  });
+  maskedManifest.dependencies.effects = [{ path: effectFile, framebuffers: [], dependencies: [],
+    passes: [{ index: 0, material: materialPath, compose: false, binds: [] }] }];
+  const scene = parseSceneIr({ general: { orthogonalprojection: { width: 320, height: 180 } }, objects: [{
+    id: "base", image: "models/base.json", size: "320 180",
+    effects: [{ file: effectFile, passes: [{ textures: [null, "masks/opacity"], combos: { MASK: 1 } }] }],
+  }] }, maskedManifest);
+  const graph = compileRenderGraph(scene, maskedManifest);
+  const effect = graph.passes.find((pass) => pass.kind === "opacity-effect");
+  const raster = graph.passes.find((pass) => pass.kind === "puppet-raster");
+  const final = graph.passes.find((pass) => pass.kind === "final-composite");
+  assert.ok(effect?.output);
+  assert.equal(effect.inputDomain, "puppet-atlas");
+  assert.equal(raster?.inputs[0], effect.output);
+  assert.equal(final?.inputs[0], raster?.output);
+  assert.equal(graph.diagnostics.some((diagnostic) => diagnostic.code === "RenderGraphInputMissing"), false);
+});
+
 test("preserves TEX logical/storage UV scale and releases only the exact Iris interface", () => {
   const irisManifest = structuredClone(manifest) as any;
   irisManifest.assets.push({

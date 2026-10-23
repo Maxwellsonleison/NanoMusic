@@ -33,6 +33,7 @@ export default function MacBrowseViews(props: Props) {
     { id: "downloader", label: t("nav.downloader"), icon: "download" },
     { id: "stats", label: t("nav.stats"), icon: "chart" },
     ...(props.externalFileActions ? [{ id: "external" as const, label: text("外部打开", "Opened files"), icon: "music" as const }] : []),
+    { id: "themes", label: text("主题与插件", "Themes & Plugins"), icon: "album" },
     { id: "settings", label: t("nav.settings"), icon: "settings" },
   ];
   const title = props.page === "playlist" ? props.activePlaylist?.title : props.page === "smart" ? props.activeSmartCollection?.title : items.find(item => item.id === props.page)?.label;

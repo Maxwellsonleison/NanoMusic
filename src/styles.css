@@ -736,8 +736,6 @@ button { color: inherit; }
 @media(max-width: 1050px) { .external-file-row { gap: 12px; padding: 14px; } .external-file-play { flex-basis: 48px; width: 48px; height: 48px; } }
 
 /* Host-owned theme management; no package CSS or arbitrary selector injection. */
-.theme-manager-launcher { position:fixed; right:18px; top:42px; z-index:39; padding:7px 11px; border:1px solid #ffffff30; border-radius:9px; background:#151321e8; color:#eeeaf9; cursor:pointer; }
-.is-cursor-hidden .theme-manager-launcher { opacity:0; pointer-events:none; }
 .theme-manager-backdrop { position:fixed; inset:0; z-index:1100; display:grid; place-items:center; background:#0009; padding:24px; }
 .theme-manager { width:min(900px,100%); max-height:90vh; overflow:auto; padding:24px; border:1px solid #ffffff30; border-radius:16px; background:#15131f; color:#f5f0ff; user-select:text; }
 .theme-manager header,.theme-actions { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; }
@@ -766,3 +764,11 @@ button { color: inherit; }
 .progress-wrap[data-plugin-accent] :is(.progress-fill,.progress-thumb) { background:var(--plugin-control-accent); }
 .progress-wrap[data-plugin-track] .progress-track { background:var(--plugin-control-track); }
 @media (prefers-reduced-motion:reduce) { [data-theme-motion] { transition:none; } }
+
+/* Theme configuration lives in the library, outside the immersive player. */
+.theme-manager-backdrop.is-embedded { position:static; display:block; background:none; padding:0; }
+.theme-manager.is-embedded { width:100%; max-height:none; overflow:visible; box-sizing:border-box; }
+.theme-settings-page>header>p:last-child { color:var(--text-secondary, #a39cab); line-height:1.6; }
+.theme-settings-page .setting-row select { max-width:min(50%, 420px); }
+.scene-project-properties>summary { cursor:pointer; padding:12px 0; color:inherit; }
+.theme-settings-page .setting-row strong { white-space:pre-line; }

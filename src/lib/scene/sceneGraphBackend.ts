@@ -204,9 +204,10 @@ export function graphTargetRenderScale(
   designHeight: number,
   outputWidth: number,
   outputHeight: number,
+  highResolution = false,
 ): number {
   return Math.min(
-    1,
+    highResolution ? Infinity : 1,
     Math.max(
       outputWidth / Math.max(1, designWidth),
       outputHeight / Math.max(1, designHeight),
@@ -293,6 +294,7 @@ export function inferWpeNodeCount(constants: Readonly<Record<string, unknown>>):
 export type ResourceGraphBackendHost = {
   renderer: THREE.WebGLRenderer;
   designSize(): [number, number];
+  sceneHighResolution?(): boolean;
   /** Wallpaper Engine's top-left, normalized screen-space pointer ABI. The
    * previous sample is frame-stable so a multi-pass effect cannot consume a
    * different delta in each pass. */
@@ -1150,6 +1152,7 @@ export class ResourceGraphBackend {
     toneMapped: false,
   });
   private readonly samplerTextures = new Map<string, THREE.Texture>();
+  private readonly puppetAtlasSamplerTextures = new Map<string, THREE.Texture>();
   private readonly flowSamplerTextures = new Map<string, THREE.Texture>();
   private readonly wpeProgramsByKey = new Map<string, WpeProgram>();
   private readonly wpeProgramByPass = new Map<string, WpeProgram>();
@@ -1757,6 +1760,20 @@ export class ResourceGraphBackend {
     return texture;
   }
 
+  private puppetAtlasSamplerTexture(texture: THREE.Texture): THREE.Texture {
+    const existing = this.puppetAtlasSamplerTextures.get(texture.uuid);
+    if (existing) return existing;
+    // A character-sheet mask shares the MDL atlas's top-down UV domain.
+    // Keep this clone separate from ordinary image/effect samplers, which
+    // can reference the same TEX in a bottom-left raster domain.
+    const adapted = texture.clone();
+    adapted.flipY = false;
+    adapted.needsUpdate = true;
+    this.puppetAtlasSamplerTextures.set(texture.uuid, adapted);
+    this.host.registerTexture(adapted);
+    return adapted;
+  }
+
   private flowSamplerTexture(texture: THREE.Texture): THREE.Texture {
     if (texture.userData.wpeRgSampler !== true || !(texture instanceof THREE.DataTexture)) return texture;
     const existing = this.flowSamplerTextures.get(texture.uuid);
@@ -2177,6 +2194,27 @@ export class ResourceGraphBackend {
     this.targetPool.set(key, pool);
     this.pooledBytes += bytes;
     this.peakPooledBytes = Math.max(this.peakPooledBytes, this.pooledBytes);
+  }
+
+  /** Includes two full-size history/scratch copies in addition to the graph's
+   * allocated accumulator slots. Authored node/effect FBOs keep their sizes. */
+  get presentationBytesAtDesignSize() {
+    const [width, height] = this.host.designSize();
+    return this.sceneOutputBytes + width * height * 16;
+  }
+
+  releasePresentationTargets() {
+    for (const targets of this.targetPool.values()) for (const target of targets) target.dispose();
+    this.targetPool.clear();
+    this.pooledBytes = 0;
+    this.pinnedSceneTarget?.dispose();
+    this.pinnedSceneTarget = undefined;
+    this.lastSceneTarget = undefined;
+    this.historyTarget?.dispose();
+    this.historyTarget = undefined;
+    this.historyPendingTarget?.dispose();
+    this.historyPendingTarget = undefined;
+    this.historyTargetUsed = false;
   }
 
   /**
@@ -2977,6 +3015,16 @@ export class ResourceGraphBackend {
       }
       const sceneSnapshot = runtimeSceneColor(byBracket.textureId);
       if (sceneSnapshot) return sceneSnapshot;
+      // The base pass's external albedo is the evaluated Puppet atlas, with
+      // its top-down upload convention. Resolving that same slot from the
+      // ordinary sampler cache instead flips it vertically before the mesh
+      // raster, so limbs sample unrelated transparent atlas cells. Effects
+      // consume temporary node-local targets and must keep their own binds.
+      if (index === 0 && inputChain && pass.geometry === "layer" && pass.nodeId
+        && this.host.nodeIsPuppet?.(pass.nodeId)
+        && this.resourceKindById.get(pass.inputs[0] ?? "") === "external-texture") {
+        return { texture: inputChain.texture, origin: `puppet-albedo:${pass.inputs[0]}` };
+      }
       const texture = this.samplerTextures.get(byBracket.textureId.toLowerCase());
       if (texture) return { texture, origin: `sampler:${byBracket.textureId} (${byBracket.name})`, uvScale: byBracket.uvScale };
       // The only explicit-sampler fallback allowed here is the closed set of
@@ -3117,9 +3165,9 @@ export class ResourceGraphBackend {
       if (!resolved) {
         return { error: `sampler-missing:${uniform.name}`, failedSampler: { name: uniform.name, property: uniform.property }, bindings };
       }
-      const samplerTexture = uniform.textureMode === "flowmask"
-        ? this.flowSamplerTexture(resolved.texture)
-        : resolved.texture;
+      const atlasMask = pass.inputDomain === "puppet-atlas" && uniform.textureMode?.includes("mask");
+      const samplerTexture = atlasMask ? this.puppetAtlasSamplerTexture(resolved.texture)
+        : uniform.textureMode === "flowmask" ? this.flowSamplerTexture(resolved.texture) : resolved.texture;
       const safeTexture = this.feedbackSafeSource(samplerTexture, target, pass.id);
       samplerTextures.set(index, safeTexture);
       if (resolved.uvScale) this.wpeSamplerUvScale.set(index, resolved.uvScale);
@@ -3128,7 +3176,7 @@ export class ResourceGraphBackend {
       const declared = pass.samplers.find((sampler) => wpeSamplerIndex(sampler.name) === index);
       bindings.samplers[uniform.name] = {
         ...this.textureInfo(safeTexture),
-        origin: resolved.origin,
+        origin: atlasMask ? `puppet-atlas-mask:${resolved.origin}` : resolved.origin,
         declaredContract: declared && {
           textureId: declared.textureId,
           /** Authored TEX/image storage encoding. */
@@ -3138,7 +3186,8 @@ export class ResourceGraphBackend {
           alphaMode: declared.alphaMode,
           uvScale: declared.uvScale,
           textureMode: uniform.textureMode,
-          uvBasis: uniform.textureMode === "flowmask" ? "top-left-vector-to-bottom-left-vector" : undefined,
+          uvBasis: uniform.textureMode === "flowmask"
+            ? atlasMask ? "top-left-atlas-vector" : "top-left-vector-to-bottom-left-vector" : undefined,
         },
       };
       const destination = program.material.uniforms[uniform.name];
@@ -4376,6 +4425,7 @@ export class ResourceGraphBackend {
       designHeight,
       finalCompositeTarget.width,
       finalCompositeTarget.height,
+      this.host.sceneHighResolution?.() === true,
     );
     // Calculate the exact centred cover window before executing terminal WPE
     // layers. The final blit below already computes the same centred window.
@@ -4558,6 +4608,7 @@ export class ResourceGraphBackend {
     this.wpeProgramsByKey.clear();
     this.wpeProgramByPass.clear();
     this.samplerTextures.clear();
+    this.puppetAtlasSamplerTextures.clear();
     this.flowSamplerTextures.clear();
     this.layerMeshes.clear();
     this.particlePoints.clear();
