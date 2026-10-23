@@ -24,8 +24,9 @@ test("graph draw state retains the committed transform and both visibility contr
   assert.equal(first.visible, false);
   assert.equal(first.ancestorsVisible, true);
   assert.equal(first.instances?.count, 2);
-  assert.equal(first.instances?.matrix, mesh.instanceMatrix, "GPU attributes remain explicitly borrowed");
-  assert.equal(first.geometry, mesh.geometry);
+  assert.notEqual(first.instances?.matrix.values, mesh.instanceMatrix.array);
+  assert.notEqual(first.geometry, mesh.geometry);
+  assert.deepEqual(first.geometry.attributes.position?.values, mesh.geometry.getAttribute("position").array);
   const next = captureGraphDrawState(mesh);
   assert.equal(next.matrixWorld.elements[12], 103);
   assert.equal(next.visible, true);
@@ -141,7 +142,7 @@ test("all node state is captured before graph passes and released even if render
   const mesh = new THREE.Mesh(geometry, material);
   let reads = 0, time = 1;
   const backend = {
-    executor: {}, frameNodeIds: new Set(["layer"]),
+    executor: {}, compatibilityConfigured: true, compatibilityEvaluator: { publish: (v: unknown) => v }, geometryResources: { acquire: () => geometry, retain: () => {} }, frameNodeIds: new Set(["layer"]),
     currentHistoryWrites: new Map(), discardGpuFrameTimer: () => {},
     frameInputs: undefined as unknown, frameNodes: undefined as unknown, frameParticles: undefined as unknown,
     host: {

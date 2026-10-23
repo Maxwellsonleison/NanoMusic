@@ -1,4 +1,4 @@
-import { captureGraphDrawState } from "./sceneGraphDrawState.ts";
+import { SceneFrameEvaluator } from "./sceneFrameEvaluator.ts";
 import { SceneFrameCommitClock } from "./sceneFrameCommit.ts";
 import { particlePerspectiveViewProjection, type ParticlePerspectiveSettings } from "./sceneParticleProjection.ts";
 import { appendParticleTrail, PARTICLE_TRAIL_SEGMENTS, writeParticleTrailRow, type ParticleTrailSample } from "./sceneParticleTrail.ts";
@@ -1043,6 +1043,7 @@ export class SceneRuntime {
   private dynamicContent = false;
   private readonly videoSurfaces = new Map<string, SceneVideoSurface>();
   private frameDeltaSeconds = 0;
+  private readonly frameEvaluator = new SceneFrameEvaluator();
   private readonly frameCommits = new SceneFrameCommitClock();
   private evaluatedFrameTime: number | undefined;
   private suppressImageLayers = false;
@@ -1279,6 +1280,7 @@ export class SceneRuntime {
     this.pausedCompositeCaptured = false;
     this.elapsedSeconds = 0;
     this.frameCommits.reset();
+    this.frameEvaluator.reset();
     this.liveFrameBudget.reset();
     this.mediaFramePending = false;
     this.coalescedMediaUpdates = 0;
@@ -2977,15 +2979,10 @@ export class SceneRuntime {
       systemTexture: (name) => this.mediaTextures?.texture(name),
       mediaThumbnailElapsedSeconds: () => this.mediaTextures?.elapsedSeconds(this.elapsedSeconds),
       designSpaceLayerProjection: this.macMediaCompatibility,
-      nodeState: (nodeId) => {
-        const mesh = this.nodes.get(nodeId)?.mesh ?? this.generatedNodes.get(nodeId)?.mesh;
-        return mesh ? captureGraphDrawState(mesh) : undefined;
-      },
+      sceneFrame: () => this.frameEvaluator.snapshot,
+      nodeState: (nodeId) => this.frameEvaluator.snapshot?.nodes.get(nodeId),
       nodeIsPuppet: (nodeId) => this.nodes.get(nodeId)?.puppet !== undefined,
-      particleState: (nodeId) => {
-        const mesh = this.particleNodes.get(nodeId)?.points;
-        return mesh ? captureGraphDrawState(mesh) : undefined;
-      },
+      particleState: (nodeId) => this.frameEvaluator.snapshot?.particles.get(nodeId),
       registerTarget: (target) => {
         this.renderTargets.add(target);
         if (this.macMediaCompatibility) target.addEventListener("dispose", () => { this.renderTargets.delete(target); });
@@ -3005,6 +3002,7 @@ export class SceneRuntime {
     if (renderGraph) {
       this.graphBackend?.prepare(this.renderExecutor, renderGraph);
       await this.graphBackend?.prepareSamplers(renderGraph);
+      this.frameEvaluator.configure(renderGraph, this.graphBackend?.frameConstantBindings ?? new Map());
       assertLoadActive();
     }
     this.dynamicContent = this.cameraShakeMayAnimate() || this.scriptCore.animatedBindings > 0 || this.particleNodes.size > 0 || (this.audioProvider !== undefined && this.audioIntensity > 0) || [...this.nodes.values()].some(({ source, animatedImage, puppet }) => animatedImage
@@ -4111,6 +4109,7 @@ export class SceneRuntime {
   resetSimulationState() {
     this.elapsedSeconds = 0;
     this.frameCommits.reset();
+    this.frameEvaluator.reset();
     this.particleSimulationRemainderSeconds = 0;
     this.pointerFrameTime = undefined;
     this.evaluatedFrameTime = undefined;
@@ -4642,6 +4641,7 @@ export class SceneRuntime {
   }
 
   private clearScene() {
+    this.frameEvaluator.dispose();
     this.macFonts?.clear();
     // A desktop runtime is reused across wallpaper switches. The graph backend
     // owns per-graph materials, proxy meshes and shader programs; dropping the
@@ -5222,7 +5222,19 @@ export class SceneRuntime {
     }
     if (deltaSeconds > 0) this.advanceParticleSimulation(deltaSeconds);
     this.scene.updateMatrixWorld(true);
-    this.frameCommits.commit(this.elapsedSeconds);
+    const commit = this.frameCommits.commit(this.elapsedSeconds);
+    const normalizePointer = (point: THREE.Vector2): [number, number] => this.pointerActive ? [
+      this.designSize[0] > 0 ? point.x / this.designSize[0] : 0.5,
+      this.designSize[1] > 0 ? point.y / this.designSize[1] : 0.5,
+    ] : [0.5, 0.5];
+    this.frameEvaluator.publish({ commit, state: { ...this.frameSnapshot, deltaSeconds: this.frameDeltaSeconds },
+      pointer: { current: normalizePointer(this.pointerFrameCurrent), previous: normalizePointer(this.pointerFramePrevious) },
+      nodes: [...this.nodes, ...this.generatedNodes].map(([id, node]) => [id, node.mesh] as const),
+      particles: [...this.particleNodes].map(([id, node]) => [id, node.points] as const),
+      lights: this.lightInputSnapshot, ambient: this.ambientColor,
+      designSpaceLayerProjection: this.macMediaCompatibility,
+      mediaThumbnailElapsedSeconds: this.mediaTextures?.elapsedSeconds(this.elapsedSeconds),
+    });
   }
 
   /** Fixed step prevents capture cadence from changing spawn/respawn order.

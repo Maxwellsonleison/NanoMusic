@@ -3,7 +3,7 @@ import * as THREE from "three";
 /** Copy evaluated uniform data into graph-owned storage. Textures are borrowed
  * GPU handles: cloning one would duplicate sampler state (and Three refuses to
  * clone render-target textures). Their lifetime remains with the resource owner. */
-function copyUniformValue(source: unknown, previous?: unknown): unknown {
+export function copySceneUniformValue(source: unknown, previous?: unknown): unknown {
   if (source instanceof THREE.Texture) return source;
   if (source instanceof THREE.Color || source instanceof THREE.Vector2 || source instanceof THREE.Vector3
     || source instanceof THREE.Vector4 || source instanceof THREE.Matrix3 || source instanceof THREE.Matrix4 || source instanceof THREE.Plane) {
@@ -17,7 +17,7 @@ function copyUniformValue(source: unknown, previous?: unknown): unknown {
   if (Array.isArray(source)) {
     const result: unknown[] = Array.isArray(previous) ? previous : [];
     result.length = source.length;
-    for (let index = 0; index < source.length; index++) result[index] = copyUniformValue(source[index], result[index]);
+    for (let index = 0; index < source.length; index++) result[index] = copySceneUniformValue(source[index], result[index]);
     return result;
   }
   if (ArrayBuffer.isView(source) && !(source instanceof DataView)) {
@@ -33,7 +33,7 @@ function copyUniformValue(source: unknown, previous?: unknown): unknown {
       ? previous as Record<string, unknown> : {};
     const values = source as Record<string, unknown>;
     for (const key of Object.keys(result)) if (!Object.hasOwn(values, key)) delete result[key];
-    for (const [key, value] of Object.entries(values)) result[key] = copyUniformValue(value, result[key]);
+    for (const [key, value] of Object.entries(values)) result[key] = copySceneUniformValue(value, result[key]);
     return result;
   }
   return source;
@@ -70,28 +70,28 @@ export function captureGraphMaterialState(source: THREE.ShaderMaterial): GraphSh
 export function captureGraphMaterialState(source: THREE.Material | THREE.Material[]): GraphMaterialState;
 export function captureGraphMaterialState(source: THREE.Material | THREE.Material[]): GraphMaterialState {
   if (Array.isArray(source)) return Object.freeze({ kind: "unsupported", type: "Material[]", userData: Object.freeze({}) });
-  const userData = Object.freeze(copyUniformValue(source.userData) as Record<string, unknown>);
+  const userData = Object.freeze(copySceneUniformValue(source.userData) as Record<string, unknown>);
   const common = { type: source.type, userData };
   if (source instanceof THREE.MeshBasicMaterial) return Object.freeze({ ...common, kind: "basic", color: source.color.clone(), opacity: source.opacity });
   if (!(source instanceof THREE.ShaderMaterial)) return Object.freeze({ ...common, kind: "unsupported" });
   let cached = programs.get(source);
   if (!cached || cached.version !== source.version
     || cached.program.parameters.vertexShader !== source.vertexShader || cached.program.parameters.fragmentShader !== source.fragmentShader) {
-    const parameters = Object.fromEntries(programKeys.filter(key => source[key] !== undefined).map(key => [key, copyUniformValue(source[key])])) as THREE.ShaderMaterialParameters;
+    const parameters = Object.fromEntries(programKeys.filter(key => source[key] !== undefined).map(key => [key, copySceneUniformValue(source[key])])) as THREE.ShaderMaterialParameters;
     cached = { version: source.version, program: Object.freeze({
       raw: source instanceof THREE.RawShaderMaterial,
       parameters: Object.freeze(parameters),
       groups: source.uniformsGroups.map(group => Object.freeze({
         name: (group as unknown as { name?: string }).name ?? "", usage: group.usage,
         uniforms: group.uniforms.map(uniform => Array.isArray(uniform)
-          ? uniform.map(value => ({ value: copyUniformValue(value.value) }))
-          : { value: copyUniformValue(uniform.value) }),
+          ? uniform.map(value => ({ value: copySceneUniformValue(value.value) }))
+          : { value: copySceneUniformValue(uniform.value) }),
       })),
     }) };
     programs.set(source, cached);
   }
   const uniforms = Object.fromEntries(Object.entries(source.uniforms).map(([name, uniform]) => [name,
-    Object.freeze({ value: copyUniformValue(uniform.value) }),
+    Object.freeze({ value: copySceneUniformValue(uniform.value) }),
   ]));
   return Object.freeze({ ...common, kind: "shader", program: cached.program, uniforms: Object.freeze(uniforms) });
 }
@@ -110,24 +110,24 @@ export class GraphMaterialCache {
     let entry = this.entries.get(key);
     if (!entry || entry.program !== source.program) {
       if (entry) this.release(entry.material);
-      const parameters = copyUniformValue(source.program.parameters) as THREE.ShaderMaterialParameters;
+      const parameters = copySceneUniformValue(source.program.parameters) as THREE.ShaderMaterialParameters;
       const material = source.program.raw ? new THREE.RawShaderMaterial(parameters) : new THREE.ShaderMaterial(parameters);
       material.uniformsGroups = source.program.groups.map(descriptor => {
         const group = new THREE.UniformsGroup().setName(descriptor.name).setUsage(descriptor.usage);
         for (const uniform of descriptor.uniforms) group.add(Array.isArray(uniform)
-          ? uniform.map(value => new THREE.Uniform(copyUniformValue(value.value)))
-          : new THREE.Uniform(copyUniformValue(uniform.value)));
+          ? uniform.map(value => new THREE.Uniform(copySceneUniformValue(value.value)))
+          : new THREE.Uniform(copySceneUniformValue(uniform.value)));
         return group;
       });
       entry = { program: source.program, material };
       this.entries.set(key, entry);
     }
     const { material } = entry;
-    material.userData = copyUniformValue(source.userData, material.userData) as Record<string, unknown>;
+    material.userData = copySceneUniformValue(source.userData, material.userData) as Record<string, unknown>;
     for (const name of Object.keys(material.uniforms)) if (!Object.hasOwn(source.uniforms, name)) delete material.uniforms[name];
     for (const [name, uniform] of Object.entries(source.uniforms)) {
       const destination = material.uniforms[name] ?? (material.uniforms[name] = { value: undefined });
-      destination.value = copyUniformValue(uniform.value, destination.value);
+      destination.value = copySceneUniformValue(uniform.value, destination.value);
     }
     material.uniformsNeedUpdate = true;
     return material;

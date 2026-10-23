@@ -186,7 +186,7 @@ test("Mac alias evaluation preserves tint and opacity without drawing or rewriti
     host: { designSpaceLayerProjection: true }, physicalAliasesEnabled: true,
     chainByResource: chains, debugStates: [],
     chainForInput: (_pass: unknown, _inputs: unknown, id: string) => chains.get(id),
-    evaluateConstant: (value: unknown) => value,
+    evaluateConstant: (pass: { constants: Record<string, unknown> }, name: string) => pass.constants[name],
   };
   const execute = (ResourceGraphBackend.prototype as unknown as { executePass(this: typeof backend, pass: unknown, inputs: unknown[], output: unknown): void }).executePass;
   execute.call(backend, { kind: "tint", physicalAlias: true, id: "tint", inputs: ["source"], output: "tinted", constants: { color: [.5, 1, .25] } }, [], { kind: "texture", texture });

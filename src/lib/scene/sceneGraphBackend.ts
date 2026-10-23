@@ -1,22 +1,24 @@
+import { SceneFrameEvaluator, type SceneEvaluatedFrame } from "./sceneFrameEvaluator.ts";
+import { GraphGeometryCache } from "./sceneGeometryResources.ts";
 import { createSceneFrameSnapshot } from "./sceneScriptCompatibility.ts";
 import { SceneHistoryCommitTracker, type SceneFrameCommit } from "./sceneFrameCommit.ts";
 import { GraphMaterialCache, captureGraphMaterialState, type GraphMaterialState } from "./sceneGraphMaterials.ts";
-import type { GraphDrawState, GraphParticleDrawState } from "./sceneGraphDrawState.ts";
+import type { GraphDrawState as CommittedDrawState, GraphParticleDrawState as CommittedParticleState } from "./sceneGraphDrawState.ts";
 import { particlePerspectiveViewProjection, type ParticlePerspectiveSettings } from "./sceneParticleProjection.ts";
 import * as THREE from "three";
-import { isMediaThumbnailAnimation } from "./sceneMediaTextures.ts";
 import type { SceneMediaTexture } from "./sceneMediaTextures.ts";
 
-import { evaluateProperty } from "./sceneIr.ts";
-import type { RuntimeProperty } from "./sceneIr";
 import type { RenderExecutionEvent, RenderPassAdapter, SceneRenderExecutor } from "./sceneRenderExecutor.ts";
 import type { RenderGraphIR, RenderPassIR, RenderResourceIR } from "./sceneRenderGraph.ts";
 import { createGraphRenderTarget, graphColorTargetType, graphTargetBytes, readGraphTargetRgba8, supportsGraphHalfFloat, wpeDisplayColorToLinear } from "./sceneColorBoundary.ts";
 import { harvestWpeCombos, processWpeShader, reconcileWpeVaryingAbi, resolveWpeComboRequirements, wpeActiveCodeReferencesIdentifier, WPE_SCENE_IMAGE_BLEND_FRAGMENT_SHADER } from "./sceneShaderProcess.ts";
 import type { WpeUniformBinding } from "./sceneShaderProcess.ts";
-import { evaluateWpeAudioConstant, silentSceneAudioFrame, wpeAudioSpectrum } from "./sceneAudioBridge.ts";
-import type { SceneAudioFrame, WpeAudioConstantState } from "./sceneAudioBridge.ts";
+import { silentSceneAudioFrame, wpeAudioSpectrum } from "./sceneAudioBridge.ts";
+import type { SceneAudioFrame } from "./sceneAudioBridge.ts";
 import { resolveWpeBaseTextureUvWindow } from "./sceneTextureUv.ts";
+
+type GraphDrawState = CommittedDrawState<THREE.BufferGeometry>;
+type GraphParticleDrawState = CommittedDrawState<THREE.InstancedBufferGeometry, import("./sceneGraphMaterials.ts").GraphShaderMaterialState>;
 
 export type SceneRenderBackendId = "legacy-node-pipeline" | "resource-graph";
 
@@ -309,6 +311,7 @@ export type ResourceGraphBackendHost = {
   /** Absolute scene clock for engine uniforms (g_Time). */
   sceneTimeSeconds(): number;
   sceneFrameCommit(): SceneFrameCommit;
+  sceneFrame?(): SceneEvaluatedFrame | undefined;
   sceneFrameDeltaSeconds?(): number;
   /** Player-owned analyser frame, adapted once by SceneAudioBridge. */
   sceneAudioFrame?(): SceneAudioFrame;
@@ -318,7 +321,7 @@ export type ResourceGraphBackendHost = {
   /** Mac correction: this accumulator still represents the full design
    * rectangle. Cover cropping belongs only in the final presentation blit. */
   designSpaceLayerProjection?: boolean;
-  nodeState(nodeId: string): GraphDrawState | undefined;
+  nodeState(nodeId: string): CommittedDrawState | undefined;
   /** True only for an MDL Puppet mesh.  Its base texture is a sparse parts
    * atlas, so it must be rasterized through the mesh before image-space WPE
    * filters can be applied. */
@@ -326,7 +329,7 @@ export type ResourceGraphBackendHost = {
   /** Generic-particle GPU primitive prepared by SceneRuntime's preset loader.
    * The graph backend owns only its accumulator pass; it never dispatches an
    * effect-name pipeline to render it. */
-  particleState?(nodeId: string): GraphParticleDrawState | undefined;
+  particleState?(nodeId: string): CommittedParticleState | undefined;
   registerTarget(target: THREE.WebGLRenderTarget): void;
   userPropertyValues(): Readonly<Record<string, unknown>>;
   /** Converted-asset URL for a package path (materials/lut.tex etc.). */
@@ -958,13 +961,14 @@ export function captureGraphFrameInputs(host: Pick<ResourceGraphBackendHost,
 }
 
 export class ResourceGraphBackend {
+  private readonly geometryResources = new GraphGeometryCache();
   private frameInputs: ReturnType<typeof captureGraphFrameInputs> | undefined;
   private readonly frameNodeIds = new Set<string>();
   private frameNodes: Map<string, GraphDrawState | undefined> | undefined;
   private frameParticles: Map<string, GraphParticleDrawState | undefined> | undefined;
 
-  private nodeState(id: string) { return this.frameNodes ? this.frameNodes.get(id) : this.host.nodeState(id); }
-  private particleState(id: string) { return this.frameParticles ? this.frameParticles.get(id) : this.host.particleState?.(id); }
+  private nodeState(id: string) { return this.frameNodes?.get(id); }
+  private particleState(id: string) { return this.frameParticles?.get(id); }
   readonly id = "resource-graph" as const;
   private readonly quad = (() => {
     const geometry = new THREE.PlaneGeometry(2, 2);
@@ -1178,7 +1182,10 @@ export class ResourceGraphBackend {
   private lastSceneTarget?: THREE.WebGLRenderTarget;
   private readonly wpeSamplerUvScale = new Map<number, [number, number]>();
   /** Stateful, recognised WPE audio constants keyed by pass and property. */
-  private readonly wpeAudioConstantStates = new Map<string, WpeAudioConstantState>();
+  private compatibilityGraph: RenderGraphIR | undefined;
+  private compatibilityConfigured = false;
+  private readonly compatibilityEvaluator = new SceneFrameEvaluator();
+  private evaluatedFrame: SceneEvaluatedFrame | undefined;
   /** Material-declared samplers that cannot be resolved before program
    * creation.  Keeping this separate from a driver compile error lets us
    * isolate the Effect without ever submitting an invalid program to WebGL. */
@@ -1329,11 +1336,12 @@ export class ResourceGraphBackend {
     const sourceInstanced = sourceInstances !== undefined;
     let mesh = this.layerMeshes.get(nodeId);
     const instanceShapeChanged = sourceInstanced !== (mesh instanceof THREE.InstancedMesh)
-      || (sourceInstances && mesh instanceof THREE.InstancedMesh && mesh.instanceMatrix.count !== sourceInstances.matrix.count);
+      || (sourceInstances && mesh instanceof THREE.InstancedMesh && mesh.instanceMatrix.count !== sourceInstances.matrix.values.length / sourceInstances.matrix.itemSize);
     if (!mesh || mesh.geometry !== sourceMesh.geometry || instanceShapeChanged) {
       mesh?.removeFromParent();
+      if (mesh instanceof THREE.InstancedMesh) mesh.dispose();
       mesh = sourceInstances
-        ? new THREE.InstancedMesh(sourceMesh.geometry, material, sourceInstances.matrix.count)
+        ? new THREE.InstancedMesh(sourceMesh.geometry, material, sourceInstances.matrix.values.length / sourceInstances.matrix.itemSize)
         : new THREE.Mesh(sourceMesh.geometry, material);
       mesh.matrixAutoUpdate = false;
       mesh.matrixWorldAutoUpdate = false;
@@ -1346,11 +1354,17 @@ export class ResourceGraphBackend {
     mesh.matrixWorld.copy(sourceMesh.matrixWorld);
     if (sourceInstanced && mesh instanceof THREE.InstancedMesh) {
       mesh.count = sourceInstances!.count;
-      mesh.instanceMatrix.copy(sourceInstances!.matrix);
+      mesh.instanceMatrix.array.set(sourceInstances!.matrix.values);
       mesh.instanceMatrix.needsUpdate = true;
-      // The evaluator owns attribute updates. Bind its frame-stable handle,
-      // including null when a later frame no longer has instance colours.
-      mesh.instanceColor = sourceInstances!.color;
+      const color = sourceInstances!.color;
+      if (color) {
+        if (!mesh.instanceColor || mesh.instanceColor.array.length !== color.values.length) {
+          // Releasing the mesh also releases its old instance attribute uploads.
+          if (mesh.instanceColor) mesh.dispose();
+          mesh.instanceColor = new THREE.InstancedBufferAttribute(color.values.slice(), color.itemSize, color.normalized, color.meshPerAttribute);
+        } else mesh.instanceColor.array.set(color.values);
+        mesh.instanceColor.needsUpdate = true;
+      } else if (mesh.instanceColor) { mesh.dispose(); mesh.instanceColor = null; }
     }
     return mesh;
   }
@@ -1507,8 +1521,15 @@ export class ResourceGraphBackend {
     this.puppetRasterCamera.lookAt(0, 0, 0);
   }
 
+  get frameConstantBindings(): ReadonlyMap<string, readonly WpeUniformBinding[]> {
+    return new Map([...this.wpeProgramByPass].map(([id, program]) => [id, program.uniforms]));
+  }
+
   prepare(executor: SceneRenderExecutor, graph: RenderGraphIR) {
     this.executor = executor;
+    this.compatibilityGraph = graph;
+    this.compatibilityConfigured = false;
+    this.clearDrawResources();
     // A backend instance is reused by the desktop acceptance harness.  Do not
     // carry RawShaderMaterials across graph preparations: a pass may have
     // become preflight-ineligible (for example an unavailable virtual FBO
@@ -2027,65 +2048,19 @@ export class ResourceGraphBackend {
 
   private debugStates: Record<string, unknown>[] = [];
 
-  private evaluateConstant<T>(value: unknown, fallback: T): T {
-    if (value && typeof value === "object") {
-      if ("kind" in (value as Record<string, unknown>)) {
-        // The graph executor may run at an arbitrary absolute scene time
-        // (interactive rAF or renderAtTime during acceptance).  Evaluating a
-        // timeline-backed RuntimeProperty at a hard-coded zero silently
-        // freezes only the resource-graph backend, even though the legacy
-        // runtime advances the same property correctly.
-        return evaluateProperty(value as RuntimeProperty<T>, (this.frameInputs?.state.runtimeSeconds ?? this.host.sceneTimeSeconds()), (this.frameInputs?.state.userProperties ?? this.host.userPropertyValues()));
-      }
-      // Raw Wallpaper Engine binding objects ({"user": prop, "value": x}) ride
-      // the effect pass constants; resolve them against the same snapshot.
-      if ("user" in (value as Record<string, unknown>) || "value" in (value as Record<string, unknown>)) {
-        const binding = value as { user?: string; value?: T };
-        if (binding.user && Object.prototype.hasOwnProperty.call((this.frameInputs?.state.userProperties ?? this.host.userPropertyValues()), binding.user)) {
-          const overridden = (this.frameInputs?.state.userProperties ?? this.host.userPropertyValues())[binding.user];
-          if (overridden !== undefined) return overridden as T;
-        }
-        return binding.value ?? fallback;
-      }
-    }
-    return (value as T | undefined) ?? fallback;
+  private evaluateConstant<T>(pass: RenderPassIR, name: string, fallback: T): T {
+    return (this.evaluatedFrame?.constants.get(pass.id)?.[name] as T | undefined) ?? fallback;
   }
 
-  /**
-   * Evaluate only the two audited registerAudioBuffers() property contracts.
-   * Any other package script remains an ordinary authored constant; it is
-   * never executed by the renderer.
-   */
-  private evaluateWpePassConstant(pass: RenderPassIR, uniform: WpeUniformBinding, name: string, value: unknown, fallback: unknown): EvaluatedWpePassConstant {
-    const property = value as RuntimeProperty<unknown> | undefined;
-    if (this.host.designSpaceLayerProjection && property?.kind === "script" && property.timeline && isMediaThumbnailAnimation(property.scriptRef)) {
-      const elapsed = this.host.mediaThumbnailElapsedSeconds?.();
-      const result = elapsed === undefined ? property.defaultValue : evaluateProperty({ kind: "timeline", ...property.timeline }, elapsed, (this.frameInputs?.state.userProperties ?? this.host.userPropertyValues()));
-      return { value: normalizeWpeScalarValue(result, uniform), preNormalizationValue: result, source: "media-thumbnail-timeline" };
-    }
-    const key = `${pass.id}:${name}`;
-    let state = this.wpeAudioConstantStates.get(key);
-    if (!state) {
-      state = {};
-      this.wpeAudioConstantStates.set(key, state);
-    }
-    const audioValue = evaluateWpeAudioConstant(
-      value,
-      fallback,
-      this.sceneAudioFrame(),
-      (this.frameInputs?.state.userProperties ?? this.host.userPropertyValues()),
-      (this.frameInputs?.state.runtimeSeconds ?? this.host.sceneTimeSeconds()),
-      state,
-    );
-    const preNormalizationValue = audioValue === undefined ? this.evaluateConstant<unknown>(value, fallback) : audioValue;
-    return {
-      value: normalizeWpeScalarValue(preNormalizationValue, uniform,
-        this.host.designSpaceLayerProjection === true && property?.kind === "script"),
-      preNormalizationValue,
-      source: value && typeof value === "object" && (value as { kind?: unknown }).kind === "script"
-        ? "runtime-property"
-        : audioValue === undefined ? "authored-constant" : "legacy-audio-adapter",
-    };
+  /** Shader ABI normalization is a renderer operation; property/audio state
+   * has already been evaluated once by the committed CPU frame. */
+  private evaluateWpePassConstant(pass: RenderPassIR, uniform: WpeUniformBinding, _name: string, value: unknown, _fallback: unknown): EvaluatedWpePassConstant {
+    const evaluated = this.evaluatedFrame?.shaderConstants.get(pass.id)?.[uniform.name];
+    const preNormalizationValue = evaluated?.value;
+    return { value: normalizeWpeScalarValue(preNormalizationValue, uniform,
+      this.host.designSpaceLayerProjection === true && (value as { kind?: string } | undefined)?.kind === "script"
+        && evaluated?.source !== "media-thumbnail-timeline"),
+      preNormalizationValue, source: evaluated?.source ?? "authored-constant" };
   }
 
   private sceneAudioFrame(): SceneAudioFrame {
@@ -2556,7 +2531,7 @@ export class ResourceGraphBackend {
     this.currentHistoryWrites.clear();
     this.historyCommits.reset();
     this.hasPendingSceneHistory = false;
-    this.wpeAudioConstantStates.clear();
+    this.compatibilityEvaluator.reset();
   }
 
   private captureFrameDump(pass: RenderPassIR, target: THREE.WebGLRenderTarget) {
@@ -3469,8 +3444,8 @@ export class ResourceGraphBackend {
     if (this.host.designSpaceLayerProjection && this.physicalAliasesEnabled && pass.physicalAlias && pass.output && output?.kind === "texture") {
       const inputChain = this.chainForInput(pass, inputs, pass.inputs[0]);
       if (!inputChain) return;
-      const color = pass.kind === "tint" ? this.evaluateConstant<[number, number, number]>(pass.constants.color, [1, 1, 1]) : [1, 1, 1];
-      const opacity = pass.kind === "opacity" ? this.evaluateConstant<number>(pass.constants.opacity, 1) : 1;
+      const color = pass.kind === "tint" ? this.evaluateConstant<[number, number, number]>(pass, "color", [1, 1, 1]) : [1, 1, 1];
+      const opacity = pass.kind === "opacity" ? this.evaluateConstant<number>(pass, "opacity", 1) : 1;
       this.chainByResource.set(pass.output, { texture: inputChain.texture,
         color: [inputChain.color[0] * color[0]!, inputChain.color[1] * color[1]!, inputChain.color[2] * color[2]!], alpha: inputChain.alpha * opacity });
       this.debugStates.push({ passId: pass.id, kind: pass.kind, output: pass.output, alias: pass.inputs[0], physicalAlias: true });
@@ -3657,7 +3632,7 @@ export class ResourceGraphBackend {
           record({ error: "chain-missing" });
           return;
         }
-        const color = this.evaluateConstant<[number, number, number]>(pass.constants.color, [1, 1, 1]);
+        const color = this.evaluateConstant<[number, number, number]>(pass, "color", [1, 1, 1]);
         const materializedAlias = this.isTransientTexture(inputChain.texture);
         if (materializedAlias) {
           this.blitMaterial.uniforms.uMap.value = this.feedbackSafeSource(inputChain.texture, target, pass.id);
@@ -3679,7 +3654,7 @@ export class ResourceGraphBackend {
           record({ error: "chain-missing" });
           return;
         }
-        const opacity = this.evaluateConstant<number>(pass.constants.opacity, 1);
+        const opacity = this.evaluateConstant<number>(pass, "opacity", 1);
         const materializedAlias = this.isTransientTexture(inputChain.texture);
         if (materializedAlias) {
           this.blitMaterial.uniforms.uMap.value = this.feedbackSafeSource(inputChain.texture, target, pass.id);
@@ -3697,7 +3672,7 @@ export class ResourceGraphBackend {
         return;
       }
       case "solid-color": {
-        const color = this.evaluateConstant<[number, number, number, number]>(pass.constants.color, [1, 1, 1, 1]);
+        const color = this.evaluateConstant<[number, number, number, number]>(pass, "color", [1, 1, 1, 1]);
         (this.solidMaterial.uniforms.uColor.value as THREE.Vector4).set(color[0], color[1], color[2], color[3]);
         this.drawFullscreen(this.solidMaterial, target, pass.clear);
         if (pass.output) this.chainByResource.set(pass.output, { texture: target.texture, color: [1, 1, 1], alpha: 1 });
@@ -3770,8 +3745,8 @@ export class ResourceGraphBackend {
         const quadSize = Number(combos.QUAD_SIZE ?? 64) || 64;
         this.lutMaterial.uniforms.uMap.value = this.feedbackSafeSource(inputChain.texture, target, pass.id);
         this.lutMaterial.uniforms.uLut.value = lutTexture;
-        this.lutMaterial.uniforms.uMultiply.value = this.evaluateConstant<number>(pass.constants.multiply1, 1);
-        this.lutMaterial.uniforms.uTranslucentCompensation.value = this.evaluateConstant<number>(pass.constants.tc, 0);
+        this.lutMaterial.uniforms.uMultiply.value = this.evaluateConstant<number>(pass, "multiply1", 1);
+        this.lutMaterial.uniforms.uTranslucentCompensation.value = this.evaluateConstant<number>(pass, "tc", 0);
         this.lutMaterial.uniforms.uQuadSize.value = quadSize;
         this.drawFullscreen(this.lutMaterial, target, pass.clear);
         this.chainByResource.set(pass.output, { texture: target.texture, color: [1, 1, 1], alpha: 1 });
@@ -4464,7 +4439,7 @@ export class ResourceGraphBackend {
           graphFrustumCulled: mesh.frustumCulled,
           ...(puppetAtlasEffectBypass ? { puppetAtlasEffectBypass } : {}),
           terminalLayerRoute: terminalWpeResolution,
-          ...(lightingProfile.lighting ? { lighting: { model: graphMaterial instanceof THREE.ShaderMaterial && graphMaterial.userData.genericImageLighting === "genericimage2-v2" ? "genericimage2-v2-pbr-experimental" : "deferred-unlit-preserved", lightIds: (this.host.sceneLights?.() ?? []).filter((light) => light.visible).map((light) => light.id), ambientColor: this.host.sceneAmbientColor?.() ?? [0, 0, 0], reflection: lightingProfile.reflection ? "deferred" : "off", reason: graphMaterial instanceof THREE.ShaderMaterial && graphMaterial.userData.genericImageLighting === "genericimage2-v2" ? "experimental native tangent-space light-vector ABI plus candidate light composer; requires desktop oracle" : "genericimage LIGHTING ABI is retained; PBR material execution is not available for this profile", ...(graphMaterial.userData.lightingV1Audit ? { abiAudit: graphMaterial.userData.lightingV1Audit } : {}) } } : {}),
+          ...(lightingProfile.lighting ? { lighting: { model: graphMaterial instanceof THREE.ShaderMaterial && graphMaterial.userData.genericImageLighting === "genericimage2-v2" ? "genericimage2-v2-pbr-experimental" : "deferred-unlit-preserved", lightIds: (this.evaluatedFrame?.lights ?? []).filter((light) => light.visible).map((light) => light.id), ambientColor: this.evaluatedFrame?.ambient ?? [0, 0, 0], reflection: lightingProfile.reflection ? "deferred" : "off", reason: graphMaterial instanceof THREE.ShaderMaterial && graphMaterial.userData.genericImageLighting === "genericimage2-v2" ? "experimental native tangent-space light-vector ABI plus candidate light composer; requires desktop oracle" : "genericimage LIGHTING ABI is retained; PBR material execution is not available for this profile", ...(graphMaterial.userData.lightingV1Audit ? { abiAudit: graphMaterial.userData.lightingV1Audit } : {}) } } : {}),
         });
         return;
       }
@@ -4479,13 +4454,33 @@ export class ResourceGraphBackend {
     const target = renderer.getRenderTarget();
     const clearColor = renderer.getClearColor(new THREE.Color()).clone();
     const clearAlpha = renderer.getClearAlpha();
-    this.frameInputs = captureGraphFrameInputs(this.host);
+    this.evaluatedFrame = this.host.sceneFrame?.();
+    this.frameInputs = this.evaluatedFrame ?? captureGraphFrameInputs(this.host);
+    if (!this.evaluatedFrame) {
+      if (!this.compatibilityConfigured && this.compatibilityGraph) {
+        this.compatibilityEvaluator.configure(this.compatibilityGraph, this.frameConstantBindings);
+        this.compatibilityConfigured = true;
+      }
+      this.evaluatedFrame = this.compatibilityEvaluator.publish({ ...this.frameInputs,
+        lights: this.host.sceneLights?.(), ambient: this.host.sceneAmbientColor?.(),
+        designSpaceLayerProjection: this.host.designSpaceLayerProjection,
+        mediaThumbnailElapsedSeconds: this.host.mediaThumbnailElapsedSeconds?.(),
+      });
+    }
     try {
-      this.frameNodes = new Map([...this.frameNodeIds].map(id => [id, this.host.nodeState(id)]));
-      this.frameParticles = new Map([...this.frameNodeIds].map(id => [id, this.host.particleState?.(id)]));
+      const usedGeometry = new Set<string>();
+      const resolve = <T extends CommittedDrawState>(state: T | undefined) => {
+        if (!state) return undefined;
+        usedGeometry.add(state.geometry.id);
+        return { ...state, geometry: this.geometryResources.acquire(state.geometry) };
+      };
+      this.frameNodes = new Map([...this.frameNodeIds].map(id => [id, resolve(this.host.sceneFrame ? this.evaluatedFrame?.nodes.get(id) : this.host.nodeState(id))]));
+      this.frameParticles = new Map([...this.frameNodeIds].map(id => [id, resolve(this.host.sceneFrame ? this.evaluatedFrame?.particles.get(id) : this.host.particleState?.(id)) as GraphParticleDrawState | undefined]));
+      this.geometryResources.retain(usedGeometry);
       this.renderCommittedFrame(finalCompositeTarget, this.executor);
     } finally {
       this.frameInputs = undefined;
+      this.evaluatedFrame = undefined;
       this.frameNodes = undefined;
       this.frameParticles = undefined;
       this.currentHistoryWrites.clear();
@@ -4553,6 +4548,7 @@ export class ResourceGraphBackend {
     }
     this.lastEvents = executor.executeResources(this.adapter, {
       userPropertyValues: (this.frameInputs?.state.userProperties ?? this.host.userPropertyValues()),
+      evaluatedVisibility: this.evaluatedFrame?.visibility,
       profilePasses: this.profilePasses,
     });
     if (this.profilePasses) for (const event of this.lastEvents) {
@@ -4656,6 +4652,16 @@ export class ResourceGraphBackend {
     this.preparationCancelled = true;
   }
 
+  private clearDrawResources() {
+    for (const mesh of this.layerMeshes.values()) {
+      mesh.removeFromParent();
+      if (mesh instanceof THREE.InstancedMesh) mesh.dispose();
+    }
+    for (const mesh of this.particlePoints.values()) mesh.removeFromParent();
+    this.layerMeshes.clear(); this.particlePoints.clear();
+    this.geometryResources.dispose(); this.graphMaterials.dispose();
+  }
+
   dispose() {
     if (this.disposed) return;
     this.disposed = true;
@@ -4677,7 +4683,7 @@ export class ResourceGraphBackend {
     this.colorBlendMaterial.dispose();
     this.solidMaterial.dispose();
     this.convertMaterial.dispose();
-    this.graphMaterials.dispose();
+    this.clearDrawResources();
     for (const mesh of this.puppetCompositeMeshes.values()) {
       mesh.geometry.dispose();
       mesh.material.dispose();

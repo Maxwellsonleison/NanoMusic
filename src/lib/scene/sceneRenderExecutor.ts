@@ -101,6 +101,7 @@ export class SceneRenderExecutor {
    */
   executeResources<T>(adapter: RenderPassAdapter<T>, options?: {
     userPropertyValues?: Readonly<Record<string, unknown>>;
+    evaluatedVisibility?: ReadonlyMap<string, boolean>;
     /** Diagnostic-only: annotate events with CPU submission durations. */
     profilePasses?: boolean;
   }): RenderExecutionEvent[] {
@@ -158,7 +159,9 @@ export class SceneRenderExecutor {
       // A gated pass that evaluates off costs no draw. When it selects between
       // its chain output and a fallback, the output aliases the fallback so
       // downstream consumers read the bypass input transparently.
-      if (pass.visibility !== undefined && evaluateProperty(pass.visibility, 0, options?.userPropertyValues ?? {}) === false) {
+      if ((options?.evaluatedVisibility?.has(pass.id)
+        ? options.evaluatedVisibility.get(pass.id) === false
+        : pass.visibility !== undefined && evaluateProperty(pass.visibility, 0, options?.userPropertyValues ?? {}) === false)) {
         if (pass.output && pass.fallbackInput) {
           const outputResource = resourceById.get(pass.output);
           const fallbackResource = resourceById.get(pass.fallbackInput);
