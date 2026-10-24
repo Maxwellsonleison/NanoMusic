@@ -1101,6 +1101,9 @@ async function renderVariant(
   const runtime = new SceneRuntime(canvas, { enableParticles: true, renderBackend: "legacy-node-pipeline", pixelRatio: 1, macMediaCompatibility });
   try {
     runtime.resize(CAPTURE_WIDTH, CAPTURE_HEIGHT);
+    // load() advances scripts and records their rewind baseline. A later pin
+    // cannot remove civil-time state already retained by cross-layer queries.
+    runtime.setCaptureWallClockEpoch(wallClockEpochMs, warmupSeconds);
     await runtime.load(ir, buildArtifacts(prepared), graph);
     const appliedAudioFixture = applyAcceptanceAudioFixture(runtime, audioFixture);
     runtime.setPuppetPlaybackMode(puppetPlaybackMode ?? "full");
@@ -1150,6 +1153,7 @@ async function renderVariant(
       audioFixture: appliedAudioFixture ?? "silent",
       pointerFixture: pointerFixture ?? "inactive",
       captureWallClock: new Date(wallClockEpochMs).toISOString(),
+      captureInitializationClock: new Date(wallClockEpochMs).toISOString(),
       captureSceneTime: 0,
       simulationWarmupSeconds: warmupSeconds,
       temporalHistoryPrerollFrames: historyFrames,
@@ -1213,8 +1217,10 @@ async function captureScene(
   canvas.height = CAPTURE_HEIGHT;
   const runtime = sharedCaptureRuntime?.runtime
     ?? new SceneRuntime(canvas, { enableParticles: true, renderBackend: options?.liveStartup ? "resource-graph" : "legacy-node-pipeline", pixelRatio: 1, macMediaCompatibility });
+  const fixedInitialization = !(options?.liveStartup || options?.liveMusicPath || options?.liveVideoSeconds);
   try {
     runtime.resize(CAPTURE_WIDTH, CAPTURE_HEIGHT);
+    if (fixedInitialization) runtime.setCaptureWallClockEpoch(wallClockEpochMs, warmupSeconds);
     if (options?.mediaFixture) runtime.setMediaSnapshot(options.mediaFixture);
     let startup: Record<string, unknown> | undefined;
     if (options?.liveStartup) {
@@ -1455,9 +1461,10 @@ async function captureScene(
         };
       })(),
       // Absolute scene time and civil time are separate inputs. The latter is
-      // pinned only for t=0/1/5/10 acceptance seeks, so clock widgets cannot
-      // make a repeated t=0 differ merely because the real second advanced.
+      // Static initialization and t=0/1/5/10 seeks share one civil epoch.
+      // Live startup/media probes retain their real initialization clock.
       captureWallClock: new Date(wallClockEpochMs).toISOString(),
+      captureInitializationClock: fixedInitialization ? new Date(wallClockEpochMs).toISOString() : "live",
       captureSceneTime: 0,
       simulationWarmupSeconds: warmupSeconds,
       temporalHistoryPrerollFrames: historyFrames,
