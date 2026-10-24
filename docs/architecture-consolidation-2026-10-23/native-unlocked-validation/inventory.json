@@ -62,9 +62,9 @@
       "sha256": "566249c69552c751a5f494b1ea7fe3eebeab7983b20b2ecd072d0266dfc3ee0f"
     },
     {
-      "path": "raw/boundary-native-build.txt",
-      "bytes": 4702,
-      "sha256": "002adf84561b4d485801df853a983217613d27f96e1f928fa2519a8f93128570"
+      "path": "raw/boundary-native-build.txt.gz",
+      "bytes": 1516,
+      "sha256": "bc181930899eb430cf5abb9454639c619ed0094a6bd90620942589a58b6890c3"
     },
     {
       "path": "raw/boundary-policy-before-run.json",
@@ -107,19 +107,19 @@
       "sha256": "c056cb8c4e6fa755b8298627d8973cc471fec6d85e21df4d122ab2e317d69b52"
     },
     {
-      "path": "raw/build.log",
-      "bytes": 2491,
-      "sha256": "ca6693e4f97332e148163ebc291a3dfd9d5274de6b0fb1d1580a751747923b0b"
+      "path": "raw/build.log.gz",
+      "bytes": 1059,
+      "sha256": "38dc37fb8255e354b33c534695af78a238c2e89ee306d27aae9cb9babd3cc4e6"
     },
     {
-      "path": "raw/clock-build.log",
-      "bytes": 2491,
-      "sha256": "5b9d323a5b616a851667ecd96e3bcb78d688943fdec9657cdd6e4076fd0bfeca"
+      "path": "raw/clock-build.log.gz",
+      "bytes": 1059,
+      "sha256": "f357e0767e692adad552007eed64323a122615e995426ddced22bad0a11c607b"
     },
     {
-      "path": "raw/clock-release-check.log",
-      "bytes": 148,
-      "sha256": "6ad7ddfd5be2f849c53b598bc1a6cfc790f55324da0ab110c006ebb628272b77"
+      "path": "raw/clock-release-check.log.gz",
+      "bytes": 133,
+      "sha256": "a4072cf81d3894aa4d0f2bf875872c56437ea3ee11fe31f9a63028cdc4fdf077"
     },
     {
       "path": "raw/compare-local-corpus.py",
@@ -277,9 +277,9 @@
       "sha256": "d481c379f5d0c80f8c3ff3416f548bbf548ca374a1b87db05107b02484e67723"
     },
     {
-      "path": "raw/release-check.log",
-      "bytes": 148,
-      "sha256": "6ad7ddfd5be2f849c53b598bc1a6cfc790f55324da0ab110c006ebb628272b77"
+      "path": "raw/release-check.log.gz",
+      "bytes": 133,
+      "sha256": "a4072cf81d3894aa4d0f2bf875872c56437ea3ee11fe31f9a63028cdc4fdf077"
     },
     {
       "path": "raw/timing-awake-plan.json",
