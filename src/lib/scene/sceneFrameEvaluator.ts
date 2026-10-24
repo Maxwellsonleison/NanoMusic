@@ -1,10 +1,8 @@
-import type * as THREE from "three";
 import { createSceneFrameSnapshot, type SceneFrameSnapshot } from "./sceneScriptCompatibility.ts";
 import { evaluateProperty, type RuntimeProperty } from "./sceneIr.ts";
 import { evaluateWpeAudioConstant, type SceneAudioFrame, type WpeAudioConstantState } from "./sceneAudioBridge.ts";
 import { isMediaThumbnailAnimation } from "./sceneMediaTextures.ts";
-import { SceneGeometryResourceTable } from "./sceneGeometryResources.ts";
-import { captureGraphDrawState, type GraphDrawState, type GraphParticleDrawState } from "./sceneGraphDrawState.ts";
+import type { GraphDrawState, GraphParticleDrawState } from "./sceneGraphDrawState.ts";
 import { copySceneUniformValue } from "./sceneGraphMaterials.ts";
 import type { SceneFrameCommit } from "./sceneFrameCommit.ts";
 import type { RenderGraphIR } from "./sceneRenderGraph.ts";
@@ -49,7 +47,6 @@ export function evaluateSceneConstant<T>(value: unknown, fallback: T, state: Sce
  * advancing property/audio state. Seeking still uses the simulation replay
  * policy; publishing a frame does not claim a stateless seek. */
 export class SceneFrameEvaluator {
-  readonly resources = new SceneGeometryResourceTable();
   private graph: RenderGraphIR | undefined;
   private bindings: ReadonlyMap<string, readonly WpeUniformBinding[]> = new Map();
   private readonly audioStates = new Map<string, WpeAudioConstantState>();
@@ -58,13 +55,15 @@ export class SceneFrameEvaluator {
   configure(graph: RenderGraphIR, bindings: ReadonlyMap<string, readonly WpeUniformBinding[]>) {
     this.dispose(); this.graph = graph; this.bindings = bindings;
   }
-  reset() { this.current = undefined; this.epoch = undefined; this.audioStates.clear(); this.resources.reset(); }
+  reset() { this.current = undefined; this.epoch = undefined; this.audioStates.clear(); }
   dispose() { this.reset(); this.graph = undefined; this.bindings = new Map(); }
   get snapshot() { return this.current; }
 
+  /** Draw descriptors are owned snapshots transferred by the preparation
+   * adapter. The publisher never traverses or retains source meshes. */
   publish(input: FrameInput & {
-    nodes?: Iterable<readonly [string, THREE.Mesh]>;
-    particles?: Iterable<readonly [string, THREE.Mesh<THREE.InstancedBufferGeometry, THREE.ShaderMaterial>]>;
+    nodes?: Iterable<readonly [string, GraphDrawState]>;
+    particles?: Iterable<readonly [string, GraphParticleDrawState]>;
     lights?: readonly SceneLightInput[]; ambient?: readonly [number, number, number];
     designSpaceLayerProjection?: boolean; mediaThumbnailElapsedSeconds?: number;
   }): SceneEvaluatedFrame {
@@ -72,8 +71,8 @@ export class SceneFrameEvaluator {
     if (this.epoch !== input.commit.epoch) this.audioStates.clear();
     this.epoch = input.commit.epoch;
     const state = createSceneFrameSnapshot(input.state);
-    const nodes = new Map([...input.nodes ?? []].map(([id, mesh]) => [id, captureGraphDrawState(mesh, this.resources)]));
-    const particles = new Map([...input.particles ?? []].map(([id, mesh]) => [id, captureGraphDrawState(mesh, this.resources)]));
+    const nodes = new Map(input.nodes);
+    const particles = new Map(input.particles);
     const constants = new Map<string, Readonly<Record<string, unknown>>>();
     const shaderConstants = new Map<string, Readonly<Record<string, EvaluatedSceneConstant>>>();
     const visibility = new Map<string, boolean>();

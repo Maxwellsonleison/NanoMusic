@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import * as THREE from "three";
+import { captureGraphDrawState } from "../src/lib/scene/sceneGraphDrawState.ts";
 import { SceneFrameEvaluator } from "../src/lib/scene/sceneFrameEvaluator.ts";
 import { SceneFrameCommitClock } from "../src/lib/scene/sceneFrameCommit.ts";
 import { createSceneFrameSnapshot } from "../src/lib/scene/sceneScriptCompatibility.ts";
@@ -17,7 +18,7 @@ test("published frames isolate draw resources, constants, pointers, light and ho
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(), new THREE.MeshBasicMaterial()); mesh.updateMatrixWorld();
   const input = { commit: clock.commit(0), state: createSceneFrameSnapshot({ userProperties: { opacity: .3, shown: false } }),
     pointer: { current: [.2, .3] as [number, number], previous: [0, 0] as [number, number] },
-    nodes: [["node", mesh]] as const, lights: [{ id: "light", kind: "point" as const, visible: true, intensity: 1,
+    nodes: [["node", captureGraphDrawState(mesh)]] as const, lights: [{ id: "light", kind: "point" as const, visible: true, intensity: 1,
       castShadow: false, color: [1, 0, 0] as [number, number, number], worldPosition: [1, 2, 3] as [number, number, number] }] };
   const first = evaluator.publish(input);
   graph.passes[0]!.constants.color = [0, 1, 0]; input.pointer.current[0] = 1; input.lights[0].color[0] = 0;
@@ -28,7 +29,7 @@ test("published frames isolate draw resources, constants, pointers, light and ho
   assert.equal(first.nodes.get("node")!.matrixWorld.elements[12], 0);
   assert.equal(first.visibility.get("effect"), false);
   assert.equal(evaluator.publish(input), first, "the same commit cannot consume changed inputs");
-  const next = evaluator.publish({ ...input, commit: clock.commit(0) });
+  const next = evaluator.publish({ ...input, nodes: [["node", captureGraphDrawState(mesh)]], commit: clock.commit(0) });
   assert.deepEqual(next.constants.get("effect")!.color, [0, 1, 0]);
   assert.equal(next.nodes.get("node")!.matrixWorld.elements[12], 500);
   mesh.geometry.dispose(); mesh.material.dispose(); evaluator.reset(); assert.equal(evaluator.snapshot, undefined);

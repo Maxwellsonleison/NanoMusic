@@ -4,6 +4,8 @@ import { Matrix4, Vector3 } from "three";
 
 import { particleSizeChangeMultiplier, particleRandomSize, particleOrientationBasis, integrateParticleAngularVelocity, particleAlphaChangeMultiplier, particleAlphaFadeMultiplier, particleColorChangeMultiplier, particleEventFollowDelta, particleMapSequenceAroundControlPoint, particleMapSequenceBetweenControlPoints, particleRandomTrace, particleSpriteFrame, particleTurbulentBirthVelocity, particleSeedForId, particleTurbulenceVelocityDelta, particleVortexVelocityDelta, sampleSphereRandomOffset } from "../src/lib/scene/sceneRuntime.ts";
 import { particleCurlNoise, particleTurbulenceVelocityVector } from "../src/lib/scene/sceneRuntime.ts";
+import { SceneParticleSimulation, createSceneParticle } from "../src/lib/scene/sceneParticleSimulation.ts";
+import { createSceneFrameSnapshot } from "../src/lib/scene/sceneScriptCompatibility.ts";
 import { SceneRuntime } from "../src/lib/scene/sceneRuntime.ts";
 import { parseSceneIr } from "../src/lib/scene/sceneIr.ts";
 import { GRAPH_BACKEND_PASS_KINDS } from "../src/lib/scene/sceneGraphBackend.ts";
@@ -183,8 +185,7 @@ test("two size windows grow petals after birth and shrink them before death", ()
   assert.equal(particleSizeChangeMultiplier(curves, 10, 10), 0);
 });
 
-// Exercise the actual CPU simulation and Three attributes without needing a
-// WebGL context. No alternate lifecycle implementation is used by this test.
+// Exercise the production CPU owner without a renderer, DOM or GPU attributes.
 function particleSimulation(preset: Record<string, unknown>, instanceoverride: Record<string, unknown> = {}) {
   const ir = parseSceneIr({ objects: [{ id: "probe", particle: "particles/probe.json", instanceoverride }] }, undefined, {
     "particles/probe.json": {
@@ -196,36 +197,39 @@ function particleSimulation(preset: Record<string, unknown>, instanceoverride: R
   });
   const source = ir.nodes[0];
   assert.equal(source.kind, "particle");
-  const runtime = Object.create(SceneRuntime.prototype);
-  Object.assign(runtime, {
-    renderer: { getPixelRatio: () => 1 }, height: 180, designSize: [320, 180],
-    userPropertyValues: {}, elapsedSeconds: 0, particleNodes: new Map(),
-    particleEventSpawnChildren: new Map(), particleEventDeathChildren: new Map(), textures: new Set(),
-  });
-  const node = runtime.createParticleNode(source);
-  runtime.particleNodes.set(source.id, node);
-  const advance = (seconds: number) => {
-    for (let frame = 0; frame < Math.round(seconds * 60); frame++) {
-      runtime.elapsedSeconds += 1 / 60;
-      runtime.updateParticles(1 / 60);
-    }
+  const simulation = new SceneParticleSimulation();
+  const node = createSceneParticle(source);
+  simulation.reset(node);
+  simulation.particleNodes.set(source.id, node);
+  let elapsedSeconds = 0, userProperties: Record<string, unknown> = {};
+  const step = (delta: number) => {
+    simulation.setFrame(createSceneFrameSnapshot({ runtimeSeconds: elapsedSeconds, userProperties }), [0, 0, 0]);
+    simulation.update(delta);
   };
-  return { runtime, node, advance };
+  const setInputs = (input: { time?: number; properties?: Record<string, unknown> }) => {
+    if (input.time !== undefined) elapsedSeconds = input.time;
+    if (input.properties !== undefined) userProperties = input.properties;
+  };
+  const advance = (seconds: number) => {
+    for (let frame = 0; frame < Math.round(seconds * 60); frame++) { elapsedSeconds += 1 / 60; step(1 / 60); }
+  };
+  return { simulation, node, advance, step, setInputs };
+
 }
 
 test("particle opacity follows linked settings for living sprites without multiplying twice", () => {
-  const { runtime, node, advance } = particleSimulation({
+  const { setInputs, node, advance } = particleSimulation({
     emitter: [{ name: "boxrandom", rate: 0, instantaneous: 1 }],
     initializer: [{ name: "lifetimerandom", min: 10, max: 10 }],
     operator: [{ name: "movement" }],
   }, { alpha: { user: "lightOpacity", value: 0.16 } });
   assert.equal(node.source.instanceOverride.alpha, 0.16);
   advance(0.1);
-  const alphas = node.points.geometry.getAttribute("particleAlpha");
-  assert.ok(Math.abs(alphas.array[0] - node.baseAlphas[0] * 0.16) < 1e-6);
-  runtime.userPropertyValues = { lightOpacity: 0.4 };
+  const alphas = node.alphas;
+  assert.ok(Math.abs(alphas[0] - node.baseAlphas[0] * 0.16) < 1e-6);
+  setInputs({ properties: { lightOpacity: 0.4 } });
   advance(0.1);
-  assert.ok(Math.abs(alphas.array[0] - node.baseAlphas[0] * 0.4) < 1e-6);
+  assert.ok(Math.abs(alphas[0] - node.baseAlphas[0] * 0.4) < 1e-6);
 });
 
 test("a low-rate emitter stays at rate times lifetime instead of accumulating immortal respawns", () => {
@@ -233,7 +237,6 @@ test("a low-rate emitter stays at rate times lifetime instead of accumulating im
   for (let second = 0; second < 20; second++) {
     advance(1);
     assert.ok(node.activeCount <= 1, `second ${second}: ${node.activeCount}`);
-    assert.equal(node.points.geometry.instanceCount, node.activeCount);
   }
 });
 
@@ -252,20 +255,20 @@ test("an instantaneous burst dies once and a saturated emitter does not bank fut
   assert.equal(saturated.node.activeCount, 0);
 });
 
-test("retiring a particle moves all GPU state and remaps EventFollow parent slots", () => {
-  const { runtime, node } = particleSimulation({ emitter: [{ name: "boxrandom", rate: 0, instantaneous: 3 }] });
-  runtime.updateParticles(1 / 60);
+test("retiring a particle moves all CPU output channels and remaps EventFollow parent slots", () => {
+  const { simulation, step, node } = particleSimulation({ emitter: [{ name: "boxrandom", rate: 0, instantaneous: 3 }] });
+  step(1 / 60);
   node.positions.set([1, 2, 3], 6);
   node.tilts.set([0.7, 0.8], 4);
-  const colors = node.points.geometry.getAttribute("particleColor");
-  colors.array.set([0.1, 0.2, 0.3], 6);
+  const colors = node.colors;
+  colors.set([0.1, 0.2, 0.3], 6);
   const child = { source: { id: "child", parentId: "probe", spawnMode: "event-follow" },
     activeCount: 3, followParentIndices: new Int32Array([0, 1, 2]) };
-  runtime.particleNodes.set("child", child);
-  runtime.retireParticle(node, 0);
+  simulation.particleNodes.set("child", child);
+  simulation.retireParticle(node, 0);
   assert.equal(node.activeCount, 2);
   assert.deepEqual([...child.followParentIndices], [-1, 1, 0]);
-  for (const [actual, expected] of [[node.positions[0], 1], [node.tilts[0], 0.7], [colors.array[0], 0.1]]) {
+  for (const [actual, expected] of [[node.positions[0], 1], [node.tilts[0], 0.7], [colors[0], 0.1]]) {
     assert.ok(Math.abs(actual - expected) < 1e-6);
   }
   assert.equal(node.colorDirty && node.frameDirty && node.stretchDirty, true);
@@ -293,8 +296,8 @@ test("EventDeath creates one finite child burst instead of an autonomous repeati
   child.source.id = "child";
   child.source.parentId = "probe";
   child.source.spawnMode = "event-death";
-  parent.runtime.particleNodes.set("child", child);
-  parent.runtime.rebuildParticleEventSpawnChildren();
+  parent.simulation.particleNodes.set("child", child);
+  parent.simulation.rebuildEventChildren();
   parent.advance(0.3);
   assert.equal(parent.node.activeCount, 0);
   assert.equal(child.activeCount, 3);
@@ -323,11 +326,11 @@ test("turbulence uses the scene clock for different particle ages and respects s
     const result = particleSimulation({ emitter: [{ name: "boxrandom", rate: 0, instantaneous: 2, min: "0 0 0", max: "0 0 0" }],
       initializer: [{ name: "lifetimerandom", min: 10, max: 10 }], operator: [{ name: "movement" },
         { name: "turbulence", scale: 0.005, speedmin: 100, speedmax: 100, phasemin: 0, phasemax: 0 }] });
-    result.runtime.updateParticles(0);
+    result.step(0);
     result.node.ages[0] = 0.1; result.node.ages[1] = 2;
     result.node.source.instanceOverride.speed = speed;
-    result.runtime.elapsedSeconds = 4;
-    result.runtime.updateParticles(0.01);
+    result.setInputs({ time: 4 });
+    result.step(0.01);
     return result.node;
   };
   const node = setup(1);
@@ -348,4 +351,45 @@ test("Mac particle toggles seed a user-linked script value before graph visibili
     assert.equal('defaultValue' in mac.nodes[0].visible && mac.nodes[0].visible.defaultValue,true);
     assert.equal('defaultValue' in old.nodes[0].visible && old.nodes[0].visible.defaultValue,false);
   }
+});
+
+test("CPU particle rewind restores births, PRNG and output without consulting ambient time or randomness", () => {
+  const { simulation, node } = particleSimulation({ emitter: [{ name: "boxrandom", rate: 25, min: "-2 -3 -4", max: "2 3 4" }],
+    initializer: [{ name: "lifetimerandom", min: 0.5, max: 1.5 }, { name: "velocityrandom", min: "-5 0 1", max: "5 8 2" }] });
+  const previousRandom = Math.random, previousNow = Date.now;
+  Math.random = () => { throw Error("ambient random"); }; Date.now = () => { throw Error("ambient clock"); };
+  const capture = () => ({ births: node.spawnSequence, random: node.randomState, active: node.activeCount,
+    positions: [...node.positions.slice(0, node.activeCount * 3)], ages: [...node.ages.slice(0, node.activeCount)],
+    colors: [...node.colors.slice(0, node.activeCount * 3)], alpha: [...node.alphas.slice(0, node.activeCount)] });
+  try {
+    simulation.setFrame(createSceneFrameSnapshot({ runtimeSeconds: 3 }), [0, 0, 0]);
+    simulation.advance(3); const expected = capture();
+    assert.ok(expected.births > expected.active && expected.active > 0);
+    simulation.resetClock(); simulation.reset(node); simulation.advance(3);
+    assert.deepEqual(capture(), expected);
+    const retained = node.positions.slice(); simulation.advance(1);
+    assert.notDeepEqual(node.positions, retained);
+  } finally { Math.random = previousRandom; Date.now = previousNow; }
+});
+
+test("particle render adapter copies CPU channels and does not return GPU backing arrays to simulation", () => {
+  const { node: cpu } = particleSimulation({ emitter: [{ name: "boxrandom", rate: 0, instantaneous: 1 }] });
+  const runtime = Object.create(SceneRuntime.prototype);
+  const simulation = new SceneParticleSimulation();
+  Object.assign(runtime, { renderer: { getPixelRatio: () => 1 }, height: 180, designSize: [320, 180],
+    userPropertyValues: {}, elapsedSeconds: 0, textures: new Set(), particleSimulation: simulation,
+    frameSnapshot: createSceneFrameSnapshot({}), pointerActive: false, camera: { left: 0, right: 320, top: 180, bottom: 0 } });
+  const adapter = runtime.createParticleNode(cpu.source);
+  const state = adapter.state;
+  simulation.update(1 / 60); runtime.uploadParticleState(adapter);
+  assert.equal(adapter.points.geometry.instanceCount, state.activeCount);
+  const uploaded = adapter.points.geometry.getAttribute("particlePosition").array;
+  assert.notEqual(uploaded.buffer, state.positions.buffer);
+  assert.deepEqual(uploaded, state.positions);
+  const value = state.positions[0]; uploaded[0] = 1234;
+  assert.equal(state.positions[0], value);
+  state.positions[0] = 42; state.dirty = true; runtime.uploadParticleState(adapter);
+  assert.equal(uploaded[0], 42);
+  adapter.points.geometry.dispose(); adapter.points.material.dispose();
+  simulation.clear(); assert.equal(simulation.particleNodes.size, 0);
 });

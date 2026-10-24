@@ -750,3 +750,49 @@ test("applies documented Puppet layer play, pause, stop and explicit frame curso
   assert.deepEqual(setPuppetLayerClockPlayback({ playback: "paused", elapsedSeconds: 3 }, "stopped"), { playback: "stopped", elapsedSeconds: 0 });
   assert.deepEqual(setPuppetLayerClockPlayback({ playback: "stopped", elapsedSeconds: 0 }, "paused", 1.25), { playback: "paused", elapsedSeconds: 1.25 });
 });
+
+test("CPU Puppet state skins owned output, preserves stopped poses and rewinds independently", async () => {
+  const { createScenePuppet, advanceScenePuppet, resetScenePuppet } = await import("../src/lib/scene/scenePuppetSimulation.ts");
+  const model = parsePuppetModel(syntheticPuppet(), [42]);
+  const constant = <T>(value: T) => ({ kind: "constant" as const, value });
+  const layer = { animationId: 42, visible: constant(true), blend: constant(1), rate: constant(1), additive: false };
+  const state = createScenePuppet(model, [layer]), independent = createScenePuppet(model, [layer]);
+  const authored = new Float32Array(model.positions);
+  advanceScenePuppet(state, 1 / 60, 1 / 60, {});
+  assert.deepEqual([...state.positions], [7, 1.5, 0]);
+  assert.deepEqual(model.positions, authored);
+  assert.notEqual(state.positions.buffer, model.positions.buffer);
+  assert.notEqual(state.positions.buffer, independent.positions.buffer);
+  const retained = state.positions.slice();
+  advanceScenePuppet(state, 1 / 60, 2 / 60, {});
+  assert.deepEqual([...retained], [7, 1.5, 0]);
+  resetScenePuppet(state, {});
+  assert.deepEqual([...state.positions], [2, 3, 0]);
+  assert.equal(state.layers[0].clock.elapsedSeconds, 0);
+  state.layers[0].clock.playback = "stopped";
+  advanceScenePuppet(state, 1, 20, {});
+  assert.deepEqual([...state.positions], [2, 3, 0]);
+  assert.deepEqual([...state.normals], [0, 0, 1]);
+});
+
+test("Puppet producer events release a stopped consumer once and reset clears its gate", async () => {
+  const { createScenePuppet, advanceScenePuppet, resetScenePuppet } = await import("../src/lib/scene/scenePuppetSimulation.ts");
+  const model = parsePuppetModel(syntheticPuppet(), [42]);
+  model.animations[0].events = [{ name: "start-head", frame: 0.25, timeSeconds: 1 / 120 }];
+  model.animations.push({ ...model.animations[0], id: 43, events: [] });
+  const constant = <T>(value: T) => ({ kind: "constant" as const, value });
+  const source = { animationId: 42, visible: constant(true), blend: constant(1), rate: constant(1), additive: false };
+  const state = createScenePuppet(model, [source, { ...source, animationId: 43, additive: true,
+    initialPlayback: "stopped", startOnAnimationEvent: { name: "start-head", once: true } }]);
+  advanceScenePuppet(state, 1 / 60, 1 / 60, {}, true);
+  assert.equal(state.layers[0].clock.elapsedSeconds, 1 / 60);
+  assert.equal(state.layers[1].clock.playback, "running");
+  assert.equal(state.layers[1].clock.elapsedSeconds, 0);
+  assert.deepEqual(state.lastAnimationEvents.map(e => e.name), ["start-head"]);
+  assert.equal(state.layers[1].consumedAnimationEvents.size, 1);
+  assert.deepEqual([...state.positions], [2, 3, 0], "atlas isolation holds pose without stopping clocks");
+  resetScenePuppet(state, {});
+  assert.equal(state.layers[1].clock.playback, "stopped");
+  assert.equal(state.layers[1].consumedAnimationEvents.size, 0);
+  assert.deepEqual(state.lastAnimationEvents, []);
+});
