@@ -1,0 +1,28 @@
+{
+  "capturedAt": "2026-10-24T09:21:37.086Z",
+  "attemptedDirectories": [
+    "/Users/cevil/wallpaper scene/431960/3288381550",
+    "/Users/cevil/wallpaper scene/431960/3509806978"
+  ],
+  "results": [
+    {
+      "sceneId": "3288381550",
+      "status": "captured",
+      "backendAccepted": true,
+      "visualAccepted": true,
+      "compatibilityStatus": "bounded-degradation",
+      "compatibilityReasons": [
+        "unresolved-diagnostics:1"
+      ]
+    },
+    {
+      "sceneId": "3509806978",
+      "status": "failed",
+      "compatibilityStatus": "capture-failed",
+      "compatibilityReasons": [
+        "Embedded video presentation timed out"
+      ],
+      "error": "Embedded video presentation timed out"
+    }
+  ]
+}

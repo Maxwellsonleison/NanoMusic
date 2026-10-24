@@ -1,0 +1,2 @@
+There has been no change in the accessibility tree for Window: "NanoMusic P4 Product r1792834040254".
+The focused UI element is 17 slider (settable, float) 播放进度, Value: 16.64839, Details: 00:16 / 60:00

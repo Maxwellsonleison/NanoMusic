@@ -35,6 +35,8 @@
 
 - 2026-10-24 解锁后，产品仍为 `68349d0`：完成完整 macOS App 的 264 组/12 故障/四轮资源门槛，以及 10 分钟最大层数/粒子/唯一资源自然窗口和 3 分钟恢复；仅带探针的受管资源范围通过。wave/spatial/earth 组件共 18 个计时臂按原阈值通过，不替代普通完整产品性能。修正旧格式包测试入口和捕获初始化时钟（QA `2815d91` / `971f97d`），新旧产品各 69 景、276/276 图完全一致，保留 4 通过/64 降级/1 空黑。最终 WKWebView GPU 36 项/6 哨兵和 Node 839 项（822 通过/17 跳过）通过。WebContent 恢复后 RSS 未回到自然起点，尚无产品持有链，不能宣告缓存淘汰或内存稳态。P4、完整 CPU 迁移、正式完整产品性能/精确显存、VoiceOver、Windows 和 Wallpaper Engine 真值 0/69 继续保留，GitHub CI 暂缓。详见[解锁后原生续验](architecture-consolidation-2026-10-23/native-unlocked-validation/README.md)。
 
+- 2026-10-24 产品 `a4eb640`：Puppet/粒子改为独立 CPU 数值 owner 与复制上传，Frame Evaluator 发布器不再接收 Mesh。最终 Node 843 项（826 通过/17 跳过）、WKWebView GPU 36 项/6 哨兵、普通签名发布包构建通过。69 景 Graph 272/276 张、全部输出 751/760 张一致；67 景全部 PNG 一致，两个嵌入视频景仍有 9 张差异。迁移前独立源码也出现视频采样不确定性，但尚未逐张排除回归；呈现等待实验因暂停回调超时撤回。普通包进度条 Tab/左右键实测通过；VoiceOver 实际播报未验证，临时控制授权待用户决定，旁白已确认关闭、字幕恢复为首次直接读值（最初快捷键前未留证）。Game Memory 能力采集超时，无精确显存。完整 CPU、P4 六项、Windows 及 Native 真值 0/69 继续未关闭，不沿用旧完整产品验收结果。详见[本轮 CPU 模拟与 P4 续验](architecture-consolidation-2026-10-23/cpu-simulation-validation/README.md)。
+
 完整范围见[本轮记录](architecture-consolidation-2026-10-23/README.md)。
 
 ## 发布与开发职责

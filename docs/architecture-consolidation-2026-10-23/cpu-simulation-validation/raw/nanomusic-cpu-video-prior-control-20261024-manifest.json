@@ -1,0 +1,27 @@
+{
+  "command": [
+    "node",
+    "--experimental-strip-types",
+    "scripts/scene-graph-capture.ts",
+    "--port",
+    "1494",
+    "--asset-root",
+    "/Users/cevil/we engine/assets",
+    "--out",
+    "/private/tmp/nanomusic-cpu-video-prior-control-20261024",
+    "--wall-clock",
+    "2024-01-02T04:00:00Z",
+    "--directory",
+    "/Users/cevil/wallpaper scene/431960/3288381550",
+    "--directory",
+    "/Users/cevil/wallpaper scene/431960/3509806978",
+    "--timeout-ms",
+    "300000"
+  ],
+  "sourceCommit": "927425f",
+  "productCommit": "68349d0",
+  "startedAt": 1792833273.0494301,
+  "sourceArchiveSha256": "466e7e676212cfcb1677d9e5bb2c158abd6402381f233914c578477304f73c8a",
+  "exitCode": 1,
+  "endedAt": 1792833325.348094
+}

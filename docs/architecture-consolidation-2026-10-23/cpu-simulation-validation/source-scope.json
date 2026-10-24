@@ -1,0 +1,13 @@
+{
+  "productCommit": "a4eb640233a8eb08d6b9fee8c9d196cfc177a85a",
+  "hashes": {
+    "src/lib/scene/sceneRuntime.ts": "bd4f380564e14546d780ed0b6ddd99321926580c4dd1dacaa67fe4e6432d432a",
+    "src/lib/scene/sceneFrameEvaluator.ts": "3ab456f05e344e6d23eeacbcbbfdb3b820dab98ec0135aaa00220bb608cf35fc",
+    "src/lib/scene/scenePuppetSimulation.ts": "01a6bf06aa94cdbde573b7cd91ebf9a432a42c2ed212440ee5c72da8bb9bdc75",
+    "src/lib/scene/sceneParticleSimulation.ts": "e9c3e94bd28b89dbd3886e06b66ca42723de52809b33d045e5aa134c8a657c2f",
+    "src/lib/scene/sceneVideoSurface.ts": "a6a4163245aa759cfad1615772f0a7c4724c36c8f9fcbedbf49b6a91cbf993f4"
+  },
+  "finalProductMatchesCommit": true,
+  "withdrawnExperiment": "raw/withdrawn-video-presentation-fence.patch.gz",
+  "CI": "not run; deferred"
+}

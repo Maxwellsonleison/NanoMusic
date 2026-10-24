@@ -1,0 +1,30 @@
+{
+  "command": [
+    "node",
+    "--experimental-strip-types",
+    "scripts/scene-graph-capture.ts",
+    "--port",
+    "1496",
+    "--asset-root",
+    "/Users/cevil/we engine/assets",
+    "--out",
+    "/private/tmp/nanomusic-cpu-video-fence-final-candidate-20261024",
+    "--wall-clock",
+    "2024-01-02T04:00:00Z",
+    "--directory",
+    "/Users/cevil/wallpaper scene/431960/3288381550",
+    "--directory",
+    "/Users/cevil/wallpaper scene/431960/3509806978",
+    "--timeout-ms",
+    "300000"
+  ],
+  "cwd": "/Users/cevil/.codex/worktrees/architecture-consolidation/NanoMusic",
+  "sourceCommit": "a4eb640",
+  "diagnosticOverlay": {
+    "path": "src/lib/scene/sceneVideoSurface.ts",
+    "sha256": "1f207a785134ffca2f5d17c4a0edda07cf90482cfc59365539f8ae4fccfe23d5"
+  },
+  "startedAt": 1792833819.099954,
+  "exitCode": 1,
+  "endedAt": 1792833878.755302
+}

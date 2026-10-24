@@ -1,0 +1,4 @@
+The following is a diff from the previous accessibility tree for Window: "NanoMusic P4 Product r1792834040254" with ~ and + representing changed and added elements, respectively. Removed elements are summarized by ID range.
+~					17 slider (settable, float) 播放进度, Value: 21.64839, Details: 00:21 / 60:00
+~					22 text 00:21 / 60:00
+The focused UI element is 17 slider (settable, float) 播放进度, Value: 21.64839, Details: 00:21 / 60:00

@@ -1,0 +1,68 @@
+Window: "旁白实用工具", App: 旁白实用工具.
+0 标准窗口 旁白实用工具, Secondary Actions: Raise
+	1 分离组
+		2 滚动区
+			3 表格 实用工具类别
+				4 row (selected)
+					5 单元格 (selected)
+						6 文本 通用
+				7 row (selectable)
+					8 单元格
+						9 文本 详细度
+				10 row (selectable)
+					11 单元格
+						12 文本 语音
+				13 row (selectable)
+					14 单元格
+						15 文本 导览
+				16 row (selectable)
+					17 单元格
+						18 文本 网页
+				19 row (selectable)
+					20 单元格
+						21 文本 声音
+				22 row (selectable)
+					23 单元格
+						24 文本 视觉效果
+				25 row (selectable)
+					26 单元格
+						27 文本 命令
+				28 row (selectable)
+					29 单元格
+						30 文本 盲文
+				31 row (selectable)
+					32 单元格
+						33 文本 活动
+				34 row (selectable)
+					35 单元格
+						36 文本 旁白识别
+				37 row (selectable)
+					38 单元格
+						39 文本 屏幕共享
+		40 文本 登录后朗读以下问候语：
+		41 文本栏 (settable) Description: 问候语, Value: 欢迎使用macOS。“旁白”已打开。
+		42 复选框 “旁白”启动时显示“欢迎使用”对话框, Value: 1
+		43 图像 便携设备偏好设置关闭
+		44 text 便携设备偏好设置：关闭 “便携设备偏好设置”使你无论前往何处均可使用相同的旁白偏好设置。
+		45 按钮 设置…, Help: 设置便携设备偏好设置
+		46 复选框 允许使用AppleScript来控制旁白, Value: 0
+		47 按钮 帮助
+	48 工具栏
+		49 搜索文本栏 (settable)
+			50 按钮 搜索
+	51 关闭按钮
+	52 缩放按钮 (disabled)
+	53 最小化按钮
+	54 文本 旁白实用工具
+55 menu bar
+	56 旁白实用工具
+	57 文件
+	58 编辑
+	59 显示
+	60 窗口
+	61 帮助
+
+Selected:
+	4 row (selected)
+
+Note: Pay special attention to the content selected by the user. If the user asks a question or refers to the content they are looking at on-screen, they might be referring to the selected content (but they might be referring to something else that's visible, too).

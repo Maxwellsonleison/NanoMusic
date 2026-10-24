@@ -1,0 +1,27 @@
+{
+  "sourceCommit": "a4eb640",
+  "hostPid": 98658,
+  "gpuPid": 98662,
+  "rendererPid": 98663,
+  "coalitionId": 4156,
+  "scope": "Four-second ordinary product capability discovery only. Paused audio, VoiceOver active, current default quality; not P0 comparison or performance acceptance.",
+  "command": [
+    "xcrun",
+    "xctrace",
+    "record",
+    "--template",
+    "Game Memory",
+    "--attach",
+    "98658",
+    "--time-limit",
+    "4s",
+    "--no-prompt",
+    "--output",
+    "/private/tmp/nanomusic-cpu-game-memory-20261024/capability.trace"
+  ],
+  "beforeAt": 1792834639.198499,
+  "gc": "not requested",
+  "cachePressure": "not requested",
+  "permissions": "no changes or prompts",
+  "releaseAcceptance": "pending"
+}

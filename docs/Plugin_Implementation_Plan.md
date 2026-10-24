@@ -1,5 +1,10 @@
 # NanoMusic 插件化实施计划
 
+## 2026-10-24：CPU 模拟与 P4 续验（仍未关闭）
+
+产品 `a4eb640` 已分离 Puppet/粒子数值 owner，发布帧不接收 Mesh；兼容材质/层级和场景准备编排仍需迁移。Node 843 项（826 通过/17 跳过）、WKWebView GPU 36+6、普通签名包构建通过。全语料 Graph 272/276、全部输出 751/760 一致，两个视频景的 9 张差异保留为未解决；呈现等待尝试因真实暂停场景超时已撤回。普通进度条键盘路径通过，VoiceOver 播报未验证；临时控制权限待用户决定，旁白已关闭、字幕恢复为首次直接读值（最初快捷键前未留证）。Game Memory 未产生完成采集，不能给出精确显存。完整产品性能/实际缓存淘汰/Windows 未跑，P4 不关闭，GitHub CI 仍暂缓。详见[本轮证据](architecture-consolidation-2026-10-23/cpu-simulation-validation/README.md)。
+
+
 2026-10-24 解锁后[原生续验](architecture-consolidation-2026-10-23/native-unlocked-validation/README.md)：产品仍为 `68349d0`；完整 App 264 组、12 故障、四轮受管释放及原宿主 RSS 门槛通过；独立边界夹具完成 600064ms 自然窗口/31 点和 180045ms 恢复/4 点，两次真实网页各完成 128 个唯一图像与 32 次重复加载。18 臂内置组件计时在原阈值下通过，但不是普通完整产品性能。QA 修复旧 format 1 激活入口及加载前时钟固定；新旧实现 69 景/276 图全部一致，保留 64 降级/1 空黑。最终原生 GPU 36+6、Node 839 项（822 通过/17 跳过）通过。精确显存、浏览器解码缓存淘汰、剩余最坏组合、VoiceOver、Windows 及完整 CPU 准备仍未关闭；WebContent RSS 恢复后仍高于自然起点，未取得产品持有链。Wallpaper Engine 真值 0/69，CI 暂缓，P4 未关闭，P5/发布未启动。
 
 2026-10-24 [CPU 准备层及本机续验](architecture-consolidation-2026-10-23/cpu-preparation-validation/README.md)：产品 `68349d0`。图层/灯光/音频条/文字/纹理窗口改为显式帧输入的 CPU 准备，资源别名/实例参数与进度条键盘已修复；完整 VM/Puppet/粒子准备迁移仍未完成。837 项 Node、36 项最终 Chromium GPU、普通 macOS 签名包通过，原生键盘/可访问值检查完成。四轮真实 Rust 句柄及 Node URL 缓存通过（512 个字节哈希、516 个句柄全释放），不等于浏览器解码缓存淘汰。较早冻结候选 51 景/204 图与前版一致；锁屏阻止后续捕获及正式原生计时/边界自然窗口，新增锁屏前检和中断记录。用户确认暂无 Wallpaper Engine 环境，真值保持 0/69；GitHub/Windows CI 暂缓。P4 未关闭，P5/发布未启动。以下历史范围不扩大。

@@ -1,0 +1,16 @@
+{
+  "checkedPids": [
+    98658,
+    98662,
+    98663
+  ],
+  "remainingOwnedProcesses": "",
+  "ordinaryLauncherExit": {
+    "code": 0,
+    "signal": null,
+    "at": 1792834962867
+  },
+  "voiceOverSwitchProof": "ordinary-ui-system-voiceover-switch-restored.txt",
+  "captionProof": "ordinary-ui-voiceover-caption-first-observed-restored.txt",
+  "permissionProof": "ordinary-ui-voiceover-script-permission-untouched.txt"
+}

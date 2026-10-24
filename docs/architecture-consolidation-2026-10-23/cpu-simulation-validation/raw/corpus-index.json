@@ -1,0 +1,762 @@
+{
+  "capturedAt": "2026-10-24T09:12:14.090Z",
+  "attemptedDirectories": [
+    "/Users/cevil/wallpaper scene/431960/1173201544",
+    "/Users/cevil/wallpaper scene/431960/1338606106",
+    "/Users/cevil/wallpaper scene/431960/1375031246",
+    "/Users/cevil/wallpaper scene/431960/1583040279",
+    "/Users/cevil/wallpaper scene/431960/1590442625",
+    "/Users/cevil/wallpaper scene/431960/1633032662",
+    "/Users/cevil/wallpaper scene/431960/1731565403",
+    "/Users/cevil/wallpaper scene/431960/1983692999",
+    "/Users/cevil/wallpaper scene/431960/2216268590",
+    "/Users/cevil/wallpaper scene/431960/2256909779",
+    "/Users/cevil/wallpaper scene/431960/2273190282",
+    "/Users/cevil/wallpaper scene/431960/2398915163",
+    "/Users/cevil/wallpaper scene/431960/2645592994",
+    "/Users/cevil/wallpaper scene/431960/2704773569",
+    "/Users/cevil/wallpaper scene/431960/2780710296",
+    "/Users/cevil/wallpaper scene/431960/2800248288",
+    "/Users/cevil/wallpaper scene/431960/2804817823",
+    "/Users/cevil/wallpaper scene/431960/2805836733",
+    "/Users/cevil/wallpaper scene/431960/2807856301",
+    "/Users/cevil/wallpaper scene/431960/2816220722",
+    "/Users/cevil/wallpaper scene/431960/2834973884",
+    "/Users/cevil/wallpaper scene/431960/2835012244",
+    "/Users/cevil/wallpaper scene/431960/2835498461",
+    "/Users/cevil/wallpaper scene/431960/2851150377",
+    "/Users/cevil/wallpaper scene/431960/2865822120",
+    "/Users/cevil/wallpaper scene/431960/2869409186",
+    "/Users/cevil/wallpaper scene/431960/2902406982",
+    "/Users/cevil/wallpaper scene/431960/2910422008",
+    "/Users/cevil/wallpaper scene/431960/2938612768",
+    "/Users/cevil/wallpaper scene/431960/2951738789",
+    "/Users/cevil/wallpaper scene/431960/2976564375",
+    "/Users/cevil/wallpaper scene/431960/3001191986",
+    "/Users/cevil/wallpaper scene/431960/3003318777",
+    "/Users/cevil/wallpaper scene/431960/3014351069",
+    "/Users/cevil/wallpaper scene/431960/3113287126",
+    "/Users/cevil/wallpaper scene/431960/3240433477",
+    "/Users/cevil/wallpaper scene/431960/3258032485",
+    "/Users/cevil/wallpaper scene/431960/3279031088",
+    "/Users/cevil/wallpaper scene/431960/3287715210",
+    "/Users/cevil/wallpaper scene/431960/3288381550",
+    "/Users/cevil/wallpaper scene/431960/3304643740",
+    "/Users/cevil/wallpaper scene/431960/3310545673",
+    "/Users/cevil/wallpaper scene/431960/3340707146",
+    "/Users/cevil/wallpaper scene/431960/3351179520",
+    "/Users/cevil/wallpaper scene/431960/3359032591",
+    "/Users/cevil/wallpaper scene/431960/3403771915",
+    "/Users/cevil/wallpaper scene/431960/3437487219",
+    "/Users/cevil/wallpaper scene/431960/3440777586",
+    "/Users/cevil/wallpaper scene/431960/3457659064",
+    "/Users/cevil/wallpaper scene/431960/3457847349",
+    "/Users/cevil/wallpaper scene/431960/3463692991",
+    "/Users/cevil/wallpaper scene/431960/3471294034",
+    "/Users/cevil/wallpaper scene/431960/3476707151",
+    "/Users/cevil/wallpaper scene/431960/3476868923",
+    "/Users/cevil/wallpaper scene/431960/3480280808",
+    "/Users/cevil/wallpaper scene/431960/3480481965",
+    "/Users/cevil/wallpaper scene/431960/3482520234",
+    "/Users/cevil/wallpaper scene/431960/3484360173",
+    "/Users/cevil/wallpaper scene/431960/3493992395",
+    "/Users/cevil/wallpaper scene/431960/3509243656",
+    "/Users/cevil/wallpaper scene/431960/3509806978",
+    "/Users/cevil/wallpaper scene/431960/3566880847",
+    "/Users/cevil/wallpaper scene/431960/3581882134",
+    "/Users/cevil/wallpaper scene/431960/3602673806",
+    "/Users/cevil/wallpaper scene/431960/3610728777",
+    "/Users/cevil/wallpaper scene/431960/3615984066",
+    "/Users/cevil/wallpaper scene/431960/3618509271",
+    "/Users/cevil/wallpaper scene/431960/3761159935",
+    "/Users/cevil/wallpaper scene/431960/3766310551"
+  ],
+  "results": [
+    {
+      "sceneId": "1173201544",
+      "status": "captured",
+      "backendAccepted": true,
+      "visualAccepted": true,
+      "compatibilityStatus": "bounded-degradation",
+      "compatibilityReasons": [
+        "unresolved-diagnostics:5"
+      ]
+    },
+    {
+      "sceneId": "1338606106",
+      "status": "captured",
+      "backendAccepted": true,
+      "visualAccepted": true,
+      "compatibilityStatus": "bounded-degradation",
+      "compatibilityReasons": [
+        "unresolved-diagnostics:2"
+      ]
+    },
+    {
+      "sceneId": "1375031246",
+      "status": "captured",
+      "backendAccepted": true,
+      "visualAccepted": true,
+      "compatibilityStatus": "bounded-degradation",
+      "compatibilityReasons": [
+        "unresolved-diagnostics:11"
+      ]
+    },
+    {
+      "sceneId": "1583040279",
+      "status": "captured",
+      "backendAccepted": true,
+      "visualAccepted": true,
+      "compatibilityStatus": "bounded-degradation",
+      "compatibilityReasons": [
+        "unresolved-diagnostics:3"
+      ]
+    },
+    {
+      "sceneId": "1590442625",
+      "status": "captured",
+      "backendAccepted": true,
+      "visualAccepted": true,
+      "compatibilityStatus": "bounded-degradation",
+      "compatibilityReasons": [
+        "unresolved-diagnostics:3"
+      ]
+    },
+    {
+      "sceneId": "1633032662",
+      "status": "captured",
+      "backendAccepted": true,
+      "visualAccepted": true,
+      "compatibilityStatus": "bounded-degradation",
+      "compatibilityReasons": [
+        "unresolved-diagnostics:7"
+      ]
+    },
+    {
+      "sceneId": "1731565403",
+      "status": "captured",
+      "backendAccepted": true,
+      "visualAccepted": true,
+      "compatibilityStatus": "bounded-degradation",
+      "compatibilityReasons": [
+        "unresolved-diagnostics:4"
+      ]
+    },
+    {
+      "sceneId": "1983692999",
+      "status": "captured",
+      "backendAccepted": true,
+      "visualAccepted": true,
+      "compatibilityStatus": "bounded-degradation",
+      "compatibilityReasons": [
+        "unresolved-diagnostics:3"
+      ]
+    },
+    {
+      "sceneId": "2216268590",
+      "status": "captured",
+      "backendAccepted": true,
+      "visualAccepted": true,
+      "compatibilityStatus": "bounded-degradation",
+      "compatibilityReasons": [
+        "unresolved-diagnostics:2"
+      ]
+    },
+    {
+      "sceneId": "2256909779",
+      "status": "captured",
+      "backendAccepted": true,
+      "visualAccepted": true,
+      "compatibilityStatus": "bounded-degradation",
+      "compatibilityReasons": [
+        "unresolved-diagnostics:1"
+      ]
+    },
+    {
+      "sceneId": "2273190282",
+      "status": "captured",
+      "backendAccepted": true,
+      "visualAccepted": true,
+      "compatibilityStatus": "bounded-degradation",
+      "compatibilityReasons": [
+        "unresolved-diagnostics:1"
+      ]
+    },
+    {
+      "sceneId": "2398915163",
+      "status": "captured",
+      "backendAccepted": true,
+      "visualAccepted": true,
+      "compatibilityStatus": "bounded-degradation",
+      "compatibilityReasons": [
+        "unresolved-diagnostics:3"
+      ]
+    },
+    {
+      "sceneId": "2645592994",
+      "status": "captured",
+      "backendAccepted": true,
+      "visualAccepted": true,
+      "compatibilityStatus": "bounded-degradation",
+      "compatibilityReasons": [
+        "unresolved-diagnostics:11"
+      ]
+    },
+    {
+      "sceneId": "2704773569",
+      "status": "captured",
+      "backendAccepted": true,
+      "visualAccepted": true,
+      "compatibilityStatus": "bounded-degradation",
+      "compatibilityReasons": [
+        "unresolved-diagnostics:4"
+      ]
+    },
+    {
+      "sceneId": "2780710296",
+      "status": "captured",
+      "backendAccepted": true,
+      "visualAccepted": true,
+      "compatibilityStatus": "bounded-degradation",
+      "compatibilityReasons": [
+        "unresolved-diagnostics:7"
+      ]
+    },
+    {
+      "sceneId": "2800248288",
+      "status": "captured",
+      "backendAccepted": true,
+      "visualAccepted": true,
+      "compatibilityStatus": "bounded-degradation",
+      "compatibilityReasons": [
+        "unresolved-diagnostics:3"
+      ]
+    },
+    {
+      "sceneId": "2804817823",
+      "status": "captured",
+      "backendAccepted": true,
+      "visualAccepted": true,
+      "compatibilityStatus": "bounded-degradation",
+      "compatibilityReasons": [
+        "unresolved-diagnostics:2"
+      ]
+    },
+    {
+      "sceneId": "2805836733",
+      "status": "captured",
+      "backendAccepted": true,
+      "visualAccepted": true,
+      "compatibilityStatus": "bounded-degradation",
+      "compatibilityReasons": [
+        "unresolved-diagnostics:4"
+      ]
+    },
+    {
+      "sceneId": "2807856301",
+      "status": "captured",
+      "backendAccepted": true,
+      "visualAccepted": true,
+      "compatibilityStatus": "bounded-degradation",
+      "compatibilityReasons": [
+        "unresolved-diagnostics:1"
+      ]
+    },
+    {
+      "sceneId": "2816220722",
+      "status": "captured",
+      "backendAccepted": true,
+      "visualAccepted": true,
+      "compatibilityStatus": "bounded-degradation",
+      "compatibilityReasons": [
+        "unresolved-diagnostics:3"
+      ]
+    },
+    {
+      "sceneId": "2834973884",
+      "status": "captured",
+      "backendAccepted": true,
+      "visualAccepted": true,
+      "compatibilityStatus": "bounded-degradation",
+      "compatibilityReasons": [
+        "unresolved-diagnostics:3"
+      ]
+    },
+    {
+      "sceneId": "2835012244",
+      "status": "captured",
+      "backendAccepted": true,
+      "visualAccepted": true,
+      "compatibilityStatus": "pass",
+      "compatibilityReasons": []
+    },
+    {
+      "sceneId": "2835498461",
+      "status": "captured",
+      "backendAccepted": true,
+      "visualAccepted": true,
+      "compatibilityStatus": "bounded-degradation",
+      "compatibilityReasons": [
+        "unresolved-diagnostics:1"
+      ]
+    },
+    {
+      "sceneId": "2851150377",
+      "status": "captured",
+      "backendAccepted": true,
+      "visualAccepted": true,
+      "compatibilityStatus": "bounded-degradation",
+      "compatibilityReasons": [
+        "unresolved-diagnostics:6"
+      ]
+    },
+    {
+      "sceneId": "2865822120",
+      "status": "captured",
+      "backendAccepted": true,
+      "visualAccepted": true,
+      "compatibilityStatus": "bounded-degradation",
+      "compatibilityReasons": [
+        "unresolved-diagnostics:5"
+      ]
+    },
+    {
+      "sceneId": "2869409186",
+      "status": "captured",
+      "backendAccepted": true,
+      "visualAccepted": true,
+      "compatibilityStatus": "pass",
+      "compatibilityReasons": []
+    },
+    {
+      "sceneId": "2902406982",
+      "status": "captured",
+      "backendAccepted": true,
+      "visualAccepted": true,
+      "compatibilityStatus": "bounded-degradation",
+      "compatibilityReasons": [
+        "unresolved-diagnostics:22"
+      ]
+    },
+    {
+      "sceneId": "2910422008",
+      "status": "captured",
+      "backendAccepted": true,
+      "visualAccepted": true,
+      "compatibilityStatus": "bounded-degradation",
+      "compatibilityReasons": [
+        "unresolved-diagnostics:3"
+      ]
+    },
+    {
+      "sceneId": "2938612768",
+      "status": "captured",
+      "backendAccepted": true,
+      "visualAccepted": true,
+      "compatibilityStatus": "bounded-degradation",
+      "compatibilityReasons": [
+        "unresolved-diagnostics:93"
+      ]
+    },
+    {
+      "sceneId": "2951738789",
+      "status": "captured",
+      "backendAccepted": true,
+      "visualAccepted": true,
+      "compatibilityStatus": "bounded-degradation",
+      "compatibilityReasons": [
+        "unresolved-diagnostics:103"
+      ]
+    },
+    {
+      "sceneId": "2976564375",
+      "status": "captured",
+      "backendAccepted": true,
+      "visualAccepted": true,
+      "compatibilityStatus": "bounded-degradation",
+      "compatibilityReasons": [
+        "unresolved-diagnostics:40"
+      ]
+    },
+    {
+      "sceneId": "3001191986",
+      "status": "captured",
+      "backendAccepted": true,
+      "visualAccepted": true,
+      "compatibilityStatus": "bounded-degradation",
+      "compatibilityReasons": [
+        "unresolved-diagnostics:10"
+      ]
+    },
+    {
+      "sceneId": "3003318777",
+      "status": "captured",
+      "backendAccepted": true,
+      "visualAccepted": true,
+      "compatibilityStatus": "bounded-degradation",
+      "compatibilityReasons": [
+        "unresolved-diagnostics:6"
+      ]
+    },
+    {
+      "sceneId": "3014351069",
+      "status": "captured",
+      "backendAccepted": true,
+      "visualAccepted": true,
+      "compatibilityStatus": "bounded-degradation",
+      "compatibilityReasons": [
+        "resource-failures:2",
+        "unresolved-diagnostics:9",
+        "critical-coverage:0.981"
+      ]
+    },
+    {
+      "sceneId": "3113287126",
+      "status": "captured",
+      "backendAccepted": true,
+      "visualAccepted": true,
+      "compatibilityStatus": "bounded-degradation",
+      "compatibilityReasons": [
+        "unresolved-diagnostics:17"
+      ]
+    },
+    {
+      "sceneId": "3240433477",
+      "status": "captured",
+      "backendAccepted": true,
+      "visualAccepted": true,
+      "compatibilityStatus": "bounded-degradation",
+      "compatibilityReasons": [
+        "unresolved-diagnostics:7"
+      ]
+    },
+    {
+      "sceneId": "3258032485",
+      "status": "captured",
+      "backendAccepted": true,
+      "visualAccepted": true,
+      "compatibilityStatus": "bounded-degradation",
+      "compatibilityReasons": [
+        "unresolved-diagnostics:1"
+      ]
+    },
+    {
+      "sceneId": "3279031088",
+      "status": "captured",
+      "backendAccepted": true,
+      "visualAccepted": true,
+      "compatibilityStatus": "bounded-degradation",
+      "compatibilityReasons": [
+        "unresolved-diagnostics:4"
+      ]
+    },
+    {
+      "sceneId": "3287715210",
+      "status": "captured",
+      "backendAccepted": true,
+      "visualAccepted": true,
+      "compatibilityStatus": "bounded-degradation",
+      "compatibilityReasons": [
+        "unresolved-diagnostics:4"
+      ]
+    },
+    {
+      "sceneId": "3288381550",
+      "status": "captured",
+      "backendAccepted": true,
+      "visualAccepted": true,
+      "compatibilityStatus": "bounded-degradation",
+      "compatibilityReasons": [
+        "unresolved-diagnostics:1"
+      ]
+    },
+    {
+      "sceneId": "3304643740",
+      "status": "captured",
+      "backendAccepted": true,
+      "visualAccepted": true,
+      "compatibilityStatus": "bounded-degradation",
+      "compatibilityReasons": [
+        "unresolved-diagnostics:2"
+      ]
+    },
+    {
+      "sceneId": "3310545673",
+      "status": "captured",
+      "backendAccepted": true,
+      "visualAccepted": true,
+      "compatibilityStatus": "pass",
+      "compatibilityReasons": []
+    },
+    {
+      "sceneId": "3340707146",
+      "status": "captured",
+      "backendAccepted": true,
+      "visualAccepted": true,
+      "compatibilityStatus": "bounded-degradation",
+      "compatibilityReasons": [
+        "unresolved-diagnostics:31"
+      ]
+    },
+    {
+      "sceneId": "3351179520",
+      "status": "captured",
+      "backendAccepted": true,
+      "visualAccepted": true,
+      "compatibilityStatus": "bounded-degradation",
+      "compatibilityReasons": [
+        "unresolved-diagnostics:19"
+      ]
+    },
+    {
+      "sceneId": "3359032591",
+      "status": "captured",
+      "backendAccepted": true,
+      "visualAccepted": true,
+      "compatibilityStatus": "bounded-degradation",
+      "compatibilityReasons": [
+        "unresolved-diagnostics:19"
+      ]
+    },
+    {
+      "sceneId": "3403771915",
+      "status": "captured",
+      "backendAccepted": true,
+      "visualAccepted": true,
+      "compatibilityStatus": "bounded-degradation",
+      "compatibilityReasons": [
+        "unresolved-diagnostics:6"
+      ]
+    },
+    {
+      "sceneId": "3437487219",
+      "status": "captured",
+      "backendAccepted": true,
+      "visualAccepted": true,
+      "compatibilityStatus": "bounded-degradation",
+      "compatibilityReasons": [
+        "unsupported-passes:3",
+        "unresolved-diagnostics:12"
+      ]
+    },
+    {
+      "sceneId": "3440777586",
+      "status": "captured",
+      "backendAccepted": true,
+      "visualAccepted": true,
+      "compatibilityStatus": "bounded-degradation",
+      "compatibilityReasons": [
+        "unresolved-diagnostics:9"
+      ]
+    },
+    {
+      "sceneId": "3457659064",
+      "status": "captured",
+      "backendAccepted": true,
+      "visualAccepted": true,
+      "compatibilityStatus": "bounded-degradation",
+      "compatibilityReasons": [
+        "unresolved-diagnostics:44"
+      ]
+    },
+    {
+      "sceneId": "3457847349",
+      "status": "captured",
+      "backendAccepted": true,
+      "visualAccepted": true,
+      "compatibilityStatus": "bounded-degradation",
+      "compatibilityReasons": [
+        "unresolved-diagnostics:46"
+      ]
+    },
+    {
+      "sceneId": "3463692991",
+      "status": "captured",
+      "backendAccepted": true,
+      "visualAccepted": true,
+      "compatibilityStatus": "bounded-degradation",
+      "compatibilityReasons": [
+        "unresolved-diagnostics:5"
+      ]
+    },
+    {
+      "sceneId": "3471294034",
+      "status": "captured",
+      "backendAccepted": true,
+      "visualAccepted": true,
+      "compatibilityStatus": "bounded-degradation",
+      "compatibilityReasons": [
+        "unresolved-diagnostics:38"
+      ]
+    },
+    {
+      "sceneId": "3476707151",
+      "status": "captured",
+      "backendAccepted": true,
+      "visualAccepted": true,
+      "compatibilityStatus": "bounded-degradation",
+      "compatibilityReasons": [
+        "unresolved-diagnostics:24"
+      ]
+    },
+    {
+      "sceneId": "3476868923",
+      "status": "captured",
+      "backendAccepted": true,
+      "visualAccepted": true,
+      "compatibilityStatus": "bounded-degradation",
+      "compatibilityReasons": [
+        "unresolved-diagnostics:13"
+      ]
+    },
+    {
+      "sceneId": "3480280808",
+      "status": "captured",
+      "backendAccepted": true,
+      "visualAccepted": true,
+      "compatibilityStatus": "pass",
+      "compatibilityReasons": []
+    },
+    {
+      "sceneId": "3480481965",
+      "status": "captured",
+      "backendAccepted": true,
+      "visualAccepted": true,
+      "compatibilityStatus": "bounded-degradation",
+      "compatibilityReasons": [
+        "unresolved-diagnostics:10"
+      ]
+    },
+    {
+      "sceneId": "3482520234",
+      "status": "captured",
+      "backendAccepted": true,
+      "visualAccepted": true,
+      "compatibilityStatus": "bounded-degradation",
+      "compatibilityReasons": [
+        "unresolved-diagnostics:10"
+      ]
+    },
+    {
+      "sceneId": "3484360173",
+      "status": "captured",
+      "backendAccepted": true,
+      "visualAccepted": true,
+      "compatibilityStatus": "bounded-degradation",
+      "compatibilityReasons": [
+        "unresolved-diagnostics:6"
+      ]
+    },
+    {
+      "sceneId": "3493992395",
+      "status": "captured",
+      "backendAccepted": true,
+      "visualAccepted": true,
+      "compatibilityStatus": "bounded-degradation",
+      "compatibilityReasons": [
+        "unresolved-diagnostics:10"
+      ]
+    },
+    {
+      "sceneId": "3509243656",
+      "status": "captured",
+      "backendAccepted": true,
+      "visualAccepted": false,
+      "compatibilityStatus": "unsupported",
+      "compatibilityReasons": [
+        "visual-health:empty-black",
+        "unresolved-diagnostics:56"
+      ]
+    },
+    {
+      "sceneId": "3509806978",
+      "status": "captured",
+      "backendAccepted": true,
+      "visualAccepted": true,
+      "compatibilityStatus": "bounded-degradation",
+      "compatibilityReasons": [
+        "unresolved-diagnostics:26"
+      ]
+    },
+    {
+      "sceneId": "3566880847",
+      "status": "captured",
+      "backendAccepted": true,
+      "visualAccepted": true,
+      "compatibilityStatus": "bounded-degradation",
+      "compatibilityReasons": [
+        "unresolved-diagnostics:10"
+      ]
+    },
+    {
+      "sceneId": "3581882134",
+      "status": "captured",
+      "backendAccepted": true,
+      "visualAccepted": true,
+      "compatibilityStatus": "bounded-degradation",
+      "compatibilityReasons": [
+        "unresolved-diagnostics:19"
+      ]
+    },
+    {
+      "sceneId": "3602673806",
+      "status": "captured",
+      "backendAccepted": true,
+      "visualAccepted": true,
+      "compatibilityStatus": "bounded-degradation",
+      "compatibilityReasons": [
+        "unresolved-diagnostics:4"
+      ]
+    },
+    {
+      "sceneId": "3610728777",
+      "status": "captured",
+      "backendAccepted": true,
+      "visualAccepted": true,
+      "compatibilityStatus": "bounded-degradation",
+      "compatibilityReasons": [
+        "unresolved-diagnostics:5"
+      ]
+    },
+    {
+      "sceneId": "3615984066",
+      "status": "captured",
+      "backendAccepted": true,
+      "visualAccepted": true,
+      "compatibilityStatus": "bounded-degradation",
+      "compatibilityReasons": [
+        "unresolved-diagnostics:5"
+      ]
+    },
+    {
+      "sceneId": "3618509271",
+      "status": "captured",
+      "backendAccepted": true,
+      "visualAccepted": true,
+      "compatibilityStatus": "bounded-degradation",
+      "compatibilityReasons": [
+        "unresolved-diagnostics:6"
+      ]
+    },
+    {
+      "sceneId": "3761159935",
+      "status": "captured",
+      "backendAccepted": true,
+      "visualAccepted": true,
+      "compatibilityStatus": "bounded-degradation",
+      "compatibilityReasons": [
+        "unresolved-diagnostics:19"
+      ]
+    },
+    {
+      "sceneId": "3766310551",
+      "status": "captured",
+      "backendAccepted": true,
+      "visualAccepted": true,
+      "compatibilityStatus": "bounded-degradation",
+      "compatibilityReasons": [
+        "unresolved-diagnostics:11"
+      ]
+    }
+  ]
+}

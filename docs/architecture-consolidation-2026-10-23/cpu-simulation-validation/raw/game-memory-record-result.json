@@ -1,0 +1,9 @@
+{
+  "status": "unavailable",
+  "reason": "xctrace Game Memory did not finish its 4-second requested trace within the 60-second command timeout; no completed recording or exported metric obtained",
+  "tracePartial": true,
+  "exactGpuMemoryBytes": null,
+  "notAPerformanceMeasurement": true,
+  "profileProcessExited": true,
+  "endedAtRecordedAfterTimeout": 1792834855.713006
+}

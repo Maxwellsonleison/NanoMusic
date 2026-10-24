@@ -1,0 +1,99 @@
+{
+  "scope": "OS LaunchServices coalition matched to separately ancestry-verified acceptance host; RSS is process residency, GPU service RSS is not total VRAM",
+  "startedAt": 1792834602845,
+  "plan": {
+    "intervalMs": 2000,
+    "verifyEveryMs": 30000,
+    "durationMs": 3000,
+    "thresholds": "none added; diagnostic data only"
+  },
+  "hostPid": 98658,
+  "verifications": [
+    {
+      "at": 1792834602877,
+      "host": {
+        "pid": 98658,
+        "coalitionId": 4156
+      },
+      "members": [
+        {
+          "pid": 98658,
+          "coalitionId": 4156,
+          "kind": "host"
+        },
+        {
+          "pid": 98662,
+          "coalitionId": 4156,
+          "kind": "gpu"
+        },
+        {
+          "pid": 98663,
+          "coalitionId": 4156,
+          "kind": "renderer"
+        }
+      ]
+    }
+  ],
+  "samples": [
+    {
+      "at": 1792834602877,
+      "processes": [
+        {
+          "pid": 98658,
+          "rssKiB": 232000,
+          "cpuTime": "0:15.05",
+          "coalitionId": 4156,
+          "kind": "host",
+          "verifiedAt": 1792834602877
+        },
+        {
+          "pid": 98662,
+          "rssKiB": 126832,
+          "cpuTime": "0:07.26",
+          "coalitionId": 4156,
+          "kind": "gpu",
+          "verifiedAt": 1792834602877
+        },
+        {
+          "pid": 98663,
+          "rssKiB": 181280,
+          "cpuTime": "0:22.12",
+          "coalitionId": 4156,
+          "kind": "renderer",
+          "verifiedAt": 1792834602877
+        }
+      ]
+    },
+    {
+      "at": 1792834604971,
+      "processes": [
+        {
+          "pid": 98658,
+          "rssKiB": 232000,
+          "cpuTime": "0:15.11",
+          "coalitionId": 4156,
+          "kind": "host",
+          "verifiedAt": 1792834602877
+        },
+        {
+          "pid": 98662,
+          "rssKiB": 126832,
+          "cpuTime": "0:07.29",
+          "coalitionId": 4156,
+          "kind": "gpu",
+          "verifiedAt": 1792834602877
+        },
+        {
+          "pid": 98663,
+          "rssKiB": 181280,
+          "cpuTime": "0:22.22",
+          "coalitionId": 4156,
+          "kind": "renderer",
+          "verifiedAt": 1792834602877
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "endedAt": 1792834606972
+}

@@ -1,0 +1,70 @@
+{
+  "productCommit": "a4eb640233a8eb08d6b9fee8c9d196cfc177a85a",
+  "policySha256": "d459e8d2777bb6198ca4513682f6b6009c1bf00b490bc45b2574e2e1bf99c832",
+  "thresholdsChanged": false,
+  "sourceChanges": [
+    "src/lib/scene/sceneRuntime.ts",
+    "src/lib/scene/sceneFrameEvaluator.ts",
+    "src/lib/scene/sceneParticleSimulation.ts",
+    "src/lib/scene/scenePuppetSimulation.ts"
+  ],
+  "cpuMigration": "Puppet and particle numeric ownership complete within these modules; whole CPU evaluator still partial",
+  "node": {
+    "tests": 843,
+    "pass": 826,
+    "skipped": 17,
+    "failed": 0
+  },
+  "nativeGpu": {
+    "checks": 36,
+    "sentinels": 6,
+    "status": "passed"
+  },
+  "ordinaryBuild": {
+    "status": "passed",
+    "entry": "src/main.tsx",
+    "qaEntry": false,
+    "devtools": false,
+    "binarySha256": "2a9c2717eb045ea6d9e81d956b8ba0f1b0a976180207d3b39fa15ab5bb4e2b57"
+  },
+  "sceneCorpus": {
+    "reports": 69,
+    "graphFrames": 276,
+    "graphExact": 272,
+    "allPngs": 760,
+    "allPngExact": 751,
+    "scenesAllPngExact": 67,
+    "unresolvedVideoScenes": [
+      "3288381550",
+      "3509806978"
+    ],
+    "verdict": "incomplete; do not report the corpus as exact/pass",
+    "compatibility": {
+      "pass": 4,
+      "bounded-degradation": 64,
+      "unsupported": 1
+    }
+  },
+  "voiceOver": {
+    "status": "started; spoken output not verified",
+    "appleScriptControl": "not enabled; explicit user decision pending",
+    "captionAndSystemSwitch": {
+      "voiceOverEnabled": false,
+      "captionPreference": true,
+      "captionRestorationBasis": "first directly observed value, after an earlier shortcut attempt; original pre-shortcut value was not recorded",
+      "appleScriptControl": false
+    },
+    "keyboardOnOrdinaryProduct": "Tab focus and Right/Left 16.64839 → 21.64839 → 16.64839 seconds verified; paused audio",
+    "voModifierAttempt": "no observed value change; unverified input/output, not attributed as a product failure"
+  },
+  "performance": "ordinary product full P0 comparison not run; prior evidence not extended",
+  "decodedCacheEviction": "unverified; no new holding-chain evidence or forced GC/cache pressure",
+  "exactGpuMemory": "unavailable; Game Memory capability attempt timed out without completed metrics",
+  "windows": "not run; CI remains deferred by user",
+  "wallpaperEngineNativeTruth": {
+    "complete": 0,
+    "total": 69
+  },
+  "p4": "open",
+  "p5Started": false
+}
