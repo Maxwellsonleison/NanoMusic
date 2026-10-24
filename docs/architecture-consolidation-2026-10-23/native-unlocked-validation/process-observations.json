@@ -1,0 +1,103 @@
+{
+  "scope": "Diagnostic process residency only; no new performance/leak/cache gate, GPU service RSS is NOT VRAM",
+  "source": "raw/boundary-coalition-process-samples.json.gz",
+  "points": [
+    {
+      "label": "natural-start",
+      "targetAt": 1792805866432,
+      "sampleAt": 1792805865459,
+      "distanceMs": 973,
+      "processes": [
+        {
+          "pid": 50426,
+          "rssKiB": 250496,
+          "cpuTime": "0:26.09",
+          "coalitionId": 4156,
+          "kind": "host",
+          "verifiedAt": 1792805847036
+        },
+        {
+          "pid": 50459,
+          "rssKiB": 112080,
+          "cpuTime": "0:22.23",
+          "coalitionId": 4156,
+          "kind": "gpu",
+          "verifiedAt": 1792805847036
+        },
+        {
+          "pid": 50460,
+          "rssKiB": 588176,
+          "cpuTime": "0:35.28",
+          "coalitionId": 4156,
+          "kind": "renderer",
+          "verifiedAt": 1792805847036
+        }
+      ]
+    },
+    {
+      "label": "natural-end",
+      "targetAt": 1792806466121,
+      "sampleAt": 1792806466954,
+      "distanceMs": 833,
+      "processes": [
+        {
+          "pid": 50426,
+          "rssKiB": 282048,
+          "cpuTime": "0:54.38",
+          "coalitionId": 4156,
+          "kind": "host",
+          "verifiedAt": 1792806462814
+        },
+        {
+          "pid": 50459,
+          "rssKiB": 111232,
+          "cpuTime": "2:04.37",
+          "coalitionId": 4156,
+          "kind": "gpu",
+          "verifiedAt": 1792806462814
+        },
+        {
+          "pid": 50460,
+          "rssKiB": 610000,
+          "cpuTime": "1:53.12",
+          "coalitionId": 4156,
+          "kind": "renderer",
+          "verifiedAt": 1792806462814
+        }
+      ]
+    },
+    {
+      "label": "recovery-end",
+      "targetAt": 1792806646496,
+      "sampleAt": 1792806645849,
+      "distanceMs": 647,
+      "processes": [
+        {
+          "pid": 50426,
+          "rssKiB": 250224,
+          "cpuTime": "1:03.57",
+          "coalitionId": 4156,
+          "kind": "host",
+          "verifiedAt": 1792806617094
+        },
+        {
+          "pid": 50459,
+          "rssKiB": 111376,
+          "cpuTime": "2:19.13",
+          "coalitionId": 4156,
+          "kind": "gpu",
+          "verifiedAt": 1792806617094
+        },
+        {
+          "pid": 50460,
+          "rssKiB": 611392,
+          "cpuTime": "2:15.91",
+          "coalitionId": 4156,
+          "kind": "renderer",
+          "verifiedAt": 1792806617094
+        }
+      ]
+    }
+  ],
+  "interpretation": "Renderer residency did not return to the natural start value. No JS retaining chain or cache eviction attribution; functional/resource verdicts do not certify memory stability."
+}

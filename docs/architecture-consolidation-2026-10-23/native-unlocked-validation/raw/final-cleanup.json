@@ -1,0 +1,11 @@
+{
+  "at": "2026-10-24T02:40:56.643382+00:00",
+  "scope": "Only isolated optimization/reference native hosts and QA loopback ports; no user process terminated",
+  "ownedNativeHostsRemaining": [],
+  "qaPorts": {
+    "1472": "free",
+    "1493": "free",
+    "1494": "free",
+    "1496": "free"
+  }
+}

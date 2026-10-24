@@ -1,0 +1,14 @@
+{
+  "at": "2026-10-24T01:56:08.271067+00:00",
+  "checkedPids": [
+    50426,
+    50459,
+    50460,
+    62167,
+    65278,
+    65279
+  ],
+  "psExitCode": 1,
+  "remainingPsOutput": "",
+  "scope": "Only completed boundary and component timing run PIDs; active scene capture excluded"
+}

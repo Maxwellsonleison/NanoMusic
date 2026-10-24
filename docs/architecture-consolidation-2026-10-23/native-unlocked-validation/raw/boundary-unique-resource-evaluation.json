@@ -1,0 +1,30 @@
+{
+  "status": "passed within explicit owned boundary fixture",
+  "missing": [],
+  "scope": "Format2 contribution/layer/particle limits, package preflight and real external web unique/repeat resource receipts; native managed release and recovery",
+  "samples": 31,
+  "frames": [
+    {
+      "frameId": 2,
+      "rotation": 1,
+      "loaded": 160,
+      "unique": 128,
+      "nominalUniqueRgbaBytes": 536870912
+    },
+    {
+      "frameId": 3,
+      "rotation": 3,
+      "loaded": 160,
+      "unique": 128,
+      "nominalUniqueRgbaBytes": 536870912
+    }
+  ],
+  "thresholdsChanged": false,
+  "releaseAcceptance": "pending",
+  "pending": [
+    "Browser decoded-cache eviction/residency is not proved by nominal RGBA or weak DOM witnesses",
+    "All worst-case CPU/video/byte combinations",
+    "Ordinary full-product timing and precise GPU memory",
+    "VoiceOver and Windows"
+  ]
+}

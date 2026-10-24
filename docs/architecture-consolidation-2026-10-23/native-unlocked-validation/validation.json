@@ -1,0 +1,92 @@
+{
+  "schemaVersion": 1,
+  "recordedAtUtc": "2026-10-24T02:40:56.643854+00:00",
+  "productCommit": "68349d0",
+  "qaTimingCommit": "2815d91",
+  "qaInitializationClockCommit": "971f97d",
+  "nativeBoundarySourceCommit": "444cfaf",
+  "ordinaryProductSourceChangedThisTurn": false,
+  "node": {
+    "total": 839,
+    "passed": 822,
+    "skipped": 17,
+    "failed": 0
+  },
+  "typescript": "passed",
+  "ordinaryFrontendBuild": "passed",
+  "ordinaryReleaseBoundary": "passed",
+  "wkwebviewGpu": {
+    "temporalChecks": 36,
+    "sentinelChecks": 6,
+    "status": "passed"
+  },
+  "nativeFullApp": {
+    "cases": 12,
+    "operationGroups": 264,
+    "injectedFaults": 12,
+    "resourceRounds": 4,
+    "resourceSelections": 100,
+    "managedRelease": "passed",
+    "hostRssGate": "passed within native Rust/UI host scope"
+  },
+  "nativeBoundary": {
+    "status": "passed within owned fixture scope",
+    "naturalMs": 600064,
+    "wallMs": 600067,
+    "naturalSamples": 31,
+    "recoveryMs": 180045,
+    "recoverySamples": 4,
+    "contributionsIncludingPreset": 64,
+    "effectLayers": 32,
+    "actualParticleDrawCount": 2048,
+    "uniqueInputImages": 128,
+    "completeIndependentWebFrames": 2,
+    "uniqueLoadsPerFrame": 128,
+    "repeatLoadsPerFrame": 32,
+    "decodeFailures": 0,
+    "browserDecodedCacheEviction": "not proved"
+  },
+  "componentTiming": {
+    "status": "passed within builtin component scope",
+    "themes": [
+      "wave",
+      "spatial",
+      "earth"
+    ],
+    "roundsPerModePerTheme": 3,
+    "arms": 18,
+    "minimumUniqueDisplayFrames": 150,
+    "fullProductPerformance": "not measured"
+  },
+  "sceneRegression": {
+    "candidateProduct": "68349d0",
+    "referenceProduct": "b1094a6",
+    "scenes": 69,
+    "frames": 276,
+    "exactMatches": 276,
+    "initializationClockPinnedBeforeLoad": true,
+    "compatibilityCounts": {
+      "pass": 4,
+      "bounded-degradation": 64,
+      "unsupported": 1
+    },
+    "scope": "NanoMusic WKWebView comparison, not Wallpaper Engine native truth"
+  },
+  "wallpaperEngineNative": {
+    "available": 0,
+    "usableScenes": 69,
+    "environment": "unavailable, confirmed by user"
+  },
+  "p4": "open",
+  "fullCpuPreparation": "incomplete; VM/Puppet/particle preparation still coupled to compatibility runtime",
+  "pending": [
+    "Ordinary full-product/P0 OS/GPU performance comparison",
+    "Precise GPU memory",
+    "Browser decoded-cache residency/eviction and remaining worst-case combinations",
+    "VoiceOver",
+    "Windows"
+  ],
+  "githubWindowsCi": "deferred by user, not run",
+  "p5Started": false,
+  "policySha256": "d459e8d2777bb6198ca4513682f6b6009c1bf00b490bc45b2574e2e1bf99c832"
+}

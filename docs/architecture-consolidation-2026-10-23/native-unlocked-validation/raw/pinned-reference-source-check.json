@@ -1,0 +1,176 @@
+{
+  "productCommit": "b1094a6",
+  "verifiedFiles": [
+    {
+      "path": "src/lib/scene/b3cSentinel.ts",
+      "sha256": "3115712230d0d159461ae3a4fcf8b145746cb50396153b7cebd192645a5cac22"
+    },
+    {
+      "path": "src/lib/scene/sceneAssetPath.ts",
+      "sha256": "b8d364d6726e0a3da574b1bbc9c62222223105d049843f5aa034a50719adc48a"
+    },
+    {
+      "path": "src/lib/scene/sceneAudioBridge.ts",
+      "sha256": "7e630467b9c933ef0c66a30135a57b387e565e4171841b8f4824e374524a0e83"
+    },
+    {
+      "path": "src/lib/scene/sceneCaptureClock.ts",
+      "sha256": "f3746a4ce054523876a7c29a2d901da25bae85454b0d2b0ab3418afbfd936fe9"
+    },
+    {
+      "path": "src/lib/scene/sceneColorBoundary.ts",
+      "sha256": "b1ebf165ec08db57146b24d64f2eef3572074c7651879ce3abf7b3c5215edb5d"
+    },
+    {
+      "path": "src/lib/scene/sceneDiagnosticHooks.ts",
+      "sha256": "3dabfd6b389828af34e677ab4bec050acc64846ed21fe503d61b75ff8cf4c3c6"
+    },
+    {
+      "path": "src/lib/scene/sceneDiagnostics.ts",
+      "sha256": "df4f60191e12ca16c5b1eb977404eb8be2c159e4b66304416b819c9bab594cf5"
+    },
+    {
+      "path": "src/lib/scene/sceneDynamicText.ts",
+      "sha256": "e5bb8a53642c628d2599b26b20741a9e55cab9e9b75a19a366c452c9492783dc"
+    },
+    {
+      "path": "src/lib/scene/sceneFontOwner.ts",
+      "sha256": "3a2c2d0edf78e1b2beb8cbfbcbabf1c3f9bf0467c1d8c22771aff4f98f11caaa"
+    },
+    {
+      "path": "src/lib/scene/sceneFrameBudget.ts",
+      "sha256": "fb9e240c3ea196b0ce00c5db765d63ff2e0171b7bbffc9fa1e1de5436afd219f"
+    },
+    {
+      "path": "src/lib/scene/sceneFrameCommit.ts",
+      "sha256": "930ff3c5ddfb205ca88bbcea421c232a9a8d1b24c590b2154044bb88ecacf612"
+    },
+    {
+      "path": "src/lib/scene/sceneGraphBackend.ts",
+      "sha256": "f35a38f8c34b3f588a345f6a73660483bd718a3e7a37d6f44f27d3e27d88abe5"
+    },
+    {
+      "path": "src/lib/scene/sceneGraphDrawState.ts",
+      "sha256": "9db27043dc2aeb32332f4796c16a918a3f71f7517cae939d6839a16c1de56d3c"
+    },
+    {
+      "path": "src/lib/scene/sceneGraphMaterials.ts",
+      "sha256": "b5936a6804bc99914cd288506d4c4ea4d2d3d65d7c7ca1ad257de75ae35efa6b"
+    },
+    {
+      "path": "src/lib/scene/sceneImageBlend.ts",
+      "sha256": "ad32ce4df145f431e1c7c9382f17b3fc1b14f592f0bc91cc3ded1698f50288af"
+    },
+    {
+      "path": "src/lib/scene/sceneIr.ts",
+      "sha256": "102e6f9ade90814a0a70f68a3020481ddb097bc42b28cfdce071c413ad2d0c45"
+    },
+    {
+      "path": "src/lib/scene/sceneLightingCandidate.ts",
+      "sha256": "c174e5ece960c80b810360e5896902e1c39f641ceb85049ce6c3955697d3e8a5"
+    },
+    {
+      "path": "src/lib/scene/sceneLightingV1.ts",
+      "sha256": "cf4ee818d279729d074d652594b12f0d69b3ded4e7fcb2b1e2a629912c8f2f7d"
+    },
+    {
+      "path": "src/lib/scene/sceneLivePlaybackProbe.ts",
+      "sha256": "fd987f20e8406d99e40072f26abbc603ed969191708daa7a63a1ef89e56a81a9"
+    },
+    {
+      "path": "src/lib/scene/sceneMediaTextureOwner.ts",
+      "sha256": "678fd7d589f8327202d2577dd419f7c553e103a91de82ce2d8c163e22c8d1230"
+    },
+    {
+      "path": "src/lib/scene/sceneMediaTextures.ts",
+      "sha256": "fb16d61ba95d9e759c9e814520a2cdf9377cdcfac1b33eac2bec06b3907d0da4"
+    },
+    {
+      "path": "src/lib/scene/sceneNativeMaterialWitness.ts",
+      "sha256": "f2b76aed06dcaf01b8b0d1e7f841373291665570a42c385f42c267bd3be03896"
+    },
+    {
+      "path": "src/lib/scene/sceneParticleProjection.ts",
+      "sha256": "53692df0f4c0893393b3569491e79e82556d8e4b05661c95a560a53bc9f48e86"
+    },
+    {
+      "path": "src/lib/scene/sceneParticleTrail.ts",
+      "sha256": "d5cb3dabb3bdcdd41a1e97509fc3d1d4bca948b89476ec18836c54ec75b952ea"
+    },
+    {
+      "path": "src/lib/scene/scenePresentation.ts",
+      "sha256": "f88103b0cd73e28a2b28614f4688e86262bb41bdea914e8f21e90ec707f28f3d"
+    },
+    {
+      "path": "src/lib/scene/sceneProjectPreferences.ts",
+      "sha256": "1a6c71ed6dad519e0c66a1e2e7c530b1510e3c8f73e89f5b40f7fcbda2581326"
+    },
+    {
+      "path": "src/lib/scene/scenePuppet.ts",
+      "sha256": "466e76e33eb96578284269749079a9094eaa04b82c46454320b56d693e618503"
+    },
+    {
+      "path": "src/lib/scene/scenePuppetAtlas.ts",
+      "sha256": "9ae1e87e2ad0e23d7c99e3435899d5d9c61dc73a418dfb54fe8e652b75b23155"
+    },
+    {
+      "path": "src/lib/scene/scenePuppetPose.ts",
+      "sha256": "886a4559c16d3e72760ac28c1ba8075f5d680ec4ae1d0638fe0703773ebd619f"
+    },
+    {
+      "path": "src/lib/scene/sceneRenderExecutor.ts",
+      "sha256": "9e690ebd17a7b27d7647717c4759c5d9fca9c18639261c9f4d0af838f02fae76"
+    },
+    {
+      "path": "src/lib/scene/sceneRenderGraph.ts",
+      "sha256": "a0452620ade3074b75b36ccda5c2635e8d062a444076112ac62eaa62c115cefc"
+    },
+    {
+      "path": "src/lib/scene/sceneResolution.ts",
+      "sha256": "af16a22af1193d79f18669b08f72d94432daedd1301119131b172ba374bffad8"
+    },
+    {
+      "path": "src/lib/scene/sceneRuntime.ts",
+      "sha256": "fe2785744cec50ea88ee66316b3e83b82070e0816b5d598301c6ffd8285d94c3"
+    },
+    {
+      "path": "src/lib/scene/sceneScriptCompatibility.ts",
+      "sha256": "b646ea493f58a1d5671069888b874711fdba376137c5a112199c47594493573b"
+    },
+    {
+      "path": "src/lib/scene/sceneScriptCore.ts",
+      "sha256": "25e3c5f252c688fd43ef7021ee5c04eeadb00465809c71409668e4d2aeae3b7c"
+    },
+    {
+      "path": "src/lib/scene/sceneScriptInspectorModel.ts",
+      "sha256": "0b1b9fc8ed1fced97a92f4ced9c8e8c922aad12e6f7bd9a72df0af1a4eef113a"
+    },
+    {
+      "path": "src/lib/scene/sceneScriptInventory.ts",
+      "sha256": "35ec8bd5a084cdd269b6588bf3f426a8f4891f840e666a9c97e6413faf5eca71"
+    },
+    {
+      "path": "src/lib/scene/sceneScriptVm.ts",
+      "sha256": "b2555440c14dba97002a1567432a2669d44009658746ff8a8d46bfe32f19e6d1"
+    },
+    {
+      "path": "src/lib/scene/sceneShaderProcess.ts",
+      "sha256": "eeb6a586500439e7f85e5df25fe7f8922fc2b1ce6a63a6ac7e002550692a8c61"
+    },
+    {
+      "path": "src/lib/scene/sceneTextureUv.ts",
+      "sha256": "56886bd07162592d66d26f5d9775bc841e10b0114f6ae9cfd38c0c7f7da370bb"
+    },
+    {
+      "path": "src/lib/scene/sceneVideoSurface.ts",
+      "sha256": "a6a4163245aa759cfad1615772f0a7c4724c36c8f9fcbedbf49b6a91cbf993f4"
+    },
+    {
+      "path": "src/lib/scene/sentinelGraphCheck.ts",
+      "sha256": "8ca0b453734b71c8f78a76e5d4862722087f02c3dc40013a6f0012de01b99c76"
+    }
+  ],
+  "excludedQaModule": "src/lib/scene/acceptanceCapture.ts",
+  "qaCaptureSha256": "c23f81580c13e016355e257bd4923ae2cc87cdc1c7fbe843052567f578778044",
+  "launcherSha256": "39339bf35a34b65dd114031897505b0ac079355e245cd7b3df02ec67991f1683"
+}

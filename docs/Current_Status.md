@@ -33,6 +33,8 @@
 - 产品 `9389710`：提交帧内发布节点/常量/可见性/灯光及几何/粒子资源描述，Graph 自有上传缓冲；完整纯 CPU 准备层仍未完成。QA `e2a634b` 下 69 场景/276 张 WKWebView 图与前版完全一致，兼容门槛仍为 4 通过/64 降级/1 空黑。完整 macOS 功能矩阵 264 组通过，等字节无插件对照完成但未取得产品持有链。Native 真值 0/69，P4 正式门槛继续未关闭，详见[本轮验收](architecture-consolidation-2026-10-23/evaluator-validation/README.md)。
 - 2026-10-24 产品 `68349d0`：增加实际调用的纯 CPU 图层准备函数、统一帧民用时钟，修复属性别名重复上传和交错实例分组信息丢失，补齐进度条键盘/可访问状态。Node 837 项（820 通过/17 跳过）、最终 Chromium GPU 36 项和普通 macOS 签名构建通过。原生键盘检查及四轮真实 Rust 句柄/Node URL 缓存检查完成；较早冻结候选完成 51 景/204 图零差异，其余原生捕获和正式 P4 被 Mac 锁屏阻止，不能沿用旧候选全部通过。Puppet/粒子完整 CPU 迁移、浏览器解码缓存淘汰、正式性能/显存、VoiceOver 和最终全量回归仍待验证。用户暂无 Wallpaper Engine 环境，Native 仍为 0/69，GitHub/Windows CI 暂缓。详见[本轮续验记录](architecture-consolidation-2026-10-23/cpu-preparation-validation/README.md)。
 
+- 2026-10-24 解锁后，产品仍为 `68349d0`：完成完整 macOS App 的 264 组/12 故障/四轮资源门槛，以及 10 分钟最大层数/粒子/唯一资源自然窗口和 3 分钟恢复；仅带探针的受管资源范围通过。wave/spatial/earth 组件共 18 个计时臂按原阈值通过，不替代普通完整产品性能。修正旧格式包测试入口和捕获初始化时钟（QA `2815d91` / `971f97d`），新旧产品各 69 景、276/276 图完全一致，保留 4 通过/64 降级/1 空黑。最终 WKWebView GPU 36 项/6 哨兵和 Node 839 项（822 通过/17 跳过）通过。WebContent 恢复后 RSS 未回到自然起点，尚无产品持有链，不能宣告缓存淘汰或内存稳态。P4、完整 CPU 迁移、正式完整产品性能/精确显存、VoiceOver、Windows 和 Wallpaper Engine 真值 0/69 继续保留，GitHub CI 暂缓。详见[解锁后原生续验](architecture-consolidation-2026-10-23/native-unlocked-validation/README.md)。
+
 完整范围见[本轮记录](architecture-consolidation-2026-10-23/README.md)。
 
 ## 发布与开发职责

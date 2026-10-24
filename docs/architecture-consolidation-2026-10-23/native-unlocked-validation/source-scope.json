@@ -1,0 +1,13 @@
+{
+  "productCommit": "68349d0",
+  "finalQaCommit": "971f97d",
+  "changedSourcePaths": [
+    "src/dev/NativeCoexistenceBootstrap.ts",
+    "src/dev/ThemeAcceptanceHarness.tsx",
+    "src/dev/ThemeProductionAcceptanceBootstrap.ts",
+    "src/lib/scene/acceptanceCapture.ts"
+  ],
+  "ordinaryProductSourceChanges": [],
+  "scope": "The changed dev modules and acceptanceCapture are explicit QA only; ordinary build/release check passes. Native runs retain their individual QA source bindings.",
+  "policySha256": "d459e8d2777bb6198ca4513682f6b6009c1bf00b490bc45b2574e2e1bf99c832"
+}

@@ -1,0 +1,50 @@
+{
+  "mode": "production",
+  "nativeProfile": "release",
+  "transport": "Tauri dev launcher with --release and static loopback preview; not an embedded/signed product app",
+  "environmentOverrides": "No import.meta.env.DEV/PROD or NODE_ENV overrides",
+  "reactModules": [
+    "node_modules/react-dom/client.js",
+    "node_modules/react/cjs/react-jsx-runtime.production.js",
+    "node_modules/react/index.js",
+    "node_modules/react-dom/index.js",
+    "node_modules/react-dom/cjs/react-dom-client.production.js",
+    "node_modules/react-dom/cjs/react-dom.production.js",
+    "node_modules/react/cjs/react.production.js",
+    "node_modules/react/jsx-runtime.js"
+  ],
+  "files": {
+    "assets/ThemeAcceptanceHarness-DnthCZ76.css": {
+      "bytes": 104511,
+      "sha256": "73383b522fc4701bd8b3114f1b69ba2436ad732c1d8ea5e8fc34f3ef79572720"
+    },
+    "assets/ThemeAcceptanceHarness-DsHZIn-h.js": {
+      "bytes": 2063376,
+      "sha256": "8d5bf24a161a2210d02eded05589b340853edbff39f603ec9b23820c2c0f2ce6"
+    },
+    "assets/core-SwWLTXZB.js": {
+      "bytes": 2706,
+      "sha256": "dc85f7a86c39d33c35fbe88fd339813a2c05c9ccf25a1bdd8691d7866355dd74"
+    },
+    "assets/earth-land-points-CLAE9KtE.bin": {
+      "bytes": 241956,
+      "sha256": "b08e2a617c7e1e342306317980d8376cd4a3e5c2103da6f640defbbd9de83fcc"
+    },
+    "assets/rainwindow-BOhXqfws.mp4": {
+      "bytes": 4541068,
+      "sha256": "1973498059af976702fd4875bcd3a91bd7ec4b3f3b9160d8da68d830c98e2a2f"
+    },
+    "assets/react-Bxox7UZN.js": {
+      "bytes": 7551,
+      "sha256": "822a03cc5f6654cdace2c82e3f56ac0b402a5be456f39172d8084f5c0849168b"
+    },
+    "assets/theme-acceptance-Cpsgj8OM.js": {
+      "bytes": 5371,
+      "sha256": "452b5c63b5d79517c8c491ddc76291ebbab68aab982c757b86f682328c7be1a2"
+    },
+    "scripts/extensions/theme-acceptance.html": {
+      "bytes": 211,
+      "sha256": "35747a0c4719ef3632125bfad352c222d33a83c88a96b8f05bedbbc8665d0648"
+    }
+  }
+}

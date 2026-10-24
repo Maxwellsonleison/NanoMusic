@@ -1,0 +1,37 @@
+--- a/src/lib/scene/acceptanceCapture.ts
++++ b/src/lib/scene/acceptanceCapture.ts
+@@ -1101,6 +1101,7 @@
+   const runtime = new SceneRuntime(canvas, { enableParticles: true, renderBackend: "legacy-node-pipeline", pixelRatio: 1, macMediaCompatibility });
+   try {
+     runtime.resize(CAPTURE_WIDTH, CAPTURE_HEIGHT);
++    runtime.setCaptureWallClockEpoch(wallClockEpochMs, warmupSeconds);
+     await runtime.load(ir, buildArtifacts(prepared), graph);
+     const appliedAudioFixture = applyAcceptanceAudioFixture(runtime, audioFixture);
+     runtime.setPuppetPlaybackMode(puppetPlaybackMode ?? "full");
+@@ -1150,6 +1151,7 @@
+       audioFixture: appliedAudioFixture ?? "silent",
+       pointerFixture: pointerFixture ?? "inactive",
+       captureWallClock: new Date(wallClockEpochMs).toISOString(),
++      captureInitializationClock: new Date(wallClockEpochMs).toISOString(),
+       captureSceneTime: 0,
+       simulationWarmupSeconds: warmupSeconds,
+       temporalHistoryPrerollFrames: historyFrames,
+@@ -1211,8 +1213,10 @@
+   canvas.height = CAPTURE_HEIGHT;
+   const runtime = sharedCaptureRuntime?.runtime
+     ?? new SceneRuntime(canvas, { enableParticles: true, renderBackend: options?.liveStartup ? "resource-graph" : "legacy-node-pipeline", pixelRatio: 1, macMediaCompatibility });
++  const fixedInitialization = !(options?.liveStartup || options?.liveMusicPath || options?.liveVideoSeconds);
+   try {
+     runtime.resize(CAPTURE_WIDTH, CAPTURE_HEIGHT);
++    if (fixedInitialization) runtime.setCaptureWallClockEpoch(wallClockEpochMs, warmupSeconds);
+     if (options?.mediaFixture) runtime.setMediaSnapshot(options.mediaFixture);
+     let startup: Record<string, unknown> | undefined;
+     if (options?.liveStartup) {
+@@ -1448,6 +1452,7 @@
+       // pinned only for t=0/1/5/10 acceptance seeks, so clock widgets cannot
+       // make a repeated t=0 differ merely because the real second advanced.
+       captureWallClock: new Date(wallClockEpochMs).toISOString(),
++      captureInitializationClock: fixedInitialization ? new Date(wallClockEpochMs).toISOString() : "live",
+       captureSceneTime: 0,
+       simulationWarmupSeconds: warmupSeconds,
+       temporalHistoryPrerollFrames: historyFrames,

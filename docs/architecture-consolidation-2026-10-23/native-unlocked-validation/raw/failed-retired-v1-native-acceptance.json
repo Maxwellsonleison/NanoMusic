@@ -1,0 +1,44 @@
+{
+  "policyVersion": 1,
+  "controls": {
+    "protocol": "matched-random-input-v1",
+    "randomSeed": 123456789,
+    "reason": "Reset random geometry/particle input before each legacy/host timing trial; numerical thresholds remain acceptance-policy.v1.json unchanged.",
+    "preserveEarlierRuns": "Unseeded first pass and unseeded failed repeat remain evidence; this controlled follow-up does not overwrite them."
+  },
+  "platform": "MacIntel",
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko)",
+  "checks": [],
+  "performance": [],
+  "timingSampleVersion": 2,
+  "resources": [],
+  "failureContext": {
+    "documentHidden": false,
+    "probe": {
+      "documentHidden": false,
+      "connectedVideosWithSource": 0,
+      "playingVideos": 0,
+      "timers": 0,
+      "raf": 0,
+      "objectUrls": 0,
+      "videosWithSource": 0,
+      "detachedPlayingVideos": 0,
+      "canvases": 0,
+      "iframes": 0
+    }
+  },
+  "failure": "Error: INCOMPATIBLE: format 1 is retained for migration; activation is disabled",
+  "complete": false,
+  "final": {
+    "documentHidden": false,
+    "connectedVideosWithSource": 0,
+    "playingVideos": 0,
+    "timers": 0,
+    "raf": 0,
+    "objectUrls": 0,
+    "videosWithSource": 0,
+    "detachedPlayingVideos": 0,
+    "canvases": 0,
+    "iframes": 0
+  }
+}

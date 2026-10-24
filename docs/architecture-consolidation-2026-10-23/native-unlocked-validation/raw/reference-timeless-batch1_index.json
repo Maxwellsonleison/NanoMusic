@@ -1,0 +1,18 @@
+{
+  "capturedAt": "2026-10-24T02:08:17.087Z",
+  "attemptedDirectories": [
+    "/Users/cevil/wallpaper scene/431960/2256909779"
+  ],
+  "results": [
+    {
+      "sceneId": "2256909779",
+      "status": "captured",
+      "backendAccepted": true,
+      "visualAccepted": true,
+      "compatibilityStatus": "bounded-degradation",
+      "compatibilityReasons": [
+        "unresolved-diagnostics:1"
+      ]
+    }
+  ]
+}

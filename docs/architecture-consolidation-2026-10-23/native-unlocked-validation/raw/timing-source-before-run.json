@@ -1,0 +1,14 @@
+{
+  "commit": "2815d91adf788909f204102fe295a4ed981e143b",
+  "diffSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "files": {
+    "src/dev/ThemeAcceptanceHarness.tsx": "8c3260da444c26646bd1d49d9070813529490c37c195554bf9ae3888b1766215",
+    "src/dev/ThemeProductionAcceptanceBootstrap.ts": "d655a42a587084509210ccfb1c899e9dd2986d5fe39d0a4cc7cfb64437e2a78b",
+    "src/dev/themeAcceptanceProbe.ts": "eaa504d99d3f4ea95dcde39b85e79fa2e083b0ed5d2b01392d995a0a6783b211",
+    "tests/extensions/fixtures/LegacyVisualBaseline.tsx": "4ad72a800189b208a736934c62f7ebf4b6ada461b21c5651d340aa64a2e0b02c",
+    "scripts/extensions/theme-acceptance-evaluate.mjs": "d2b87256fbeb1176738371bf2c4094922fa082d29da1e0fe38dfce5c7b7ea3d0",
+    "scripts/extensions/theme-native-acceptance.mjs": "611bf8015e0297d0919a1a627dd3d4a4a9cc72b9fb90eb902accfa3e23982957",
+    "scripts/extensions/acceptance-policy.v1.json": "d459e8d2777bb6198ca4513682f6b6009c1bf00b490bc45b2574e2e1bf99c832",
+    "scripts/extensions/acceptance-controls.v1.json": "d09ec9513f77bb82bea8e75ca281a96e94cf588fcb1d387346f883fd31465517"
+  }
+}

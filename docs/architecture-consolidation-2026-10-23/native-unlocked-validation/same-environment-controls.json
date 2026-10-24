@@ -1,0 +1,66 @@
+[
+  {
+    "sceneId": "2256909779",
+    "candidateProductCommit": "68349d0",
+    "oldProductCommit": "b1094a6",
+    "scope": "Same-host daytime fresh old product using original late-pin QA, before the clock fix; not a replacement native-engine baseline",
+    "images": [
+      {
+        "timeSeconds": 0,
+        "candidateSha256": "56e3ec0eb5c248bbe324b4b2b2fe2467f20bc3f2d89a512a00bc2cf6595679c5",
+        "freshOldProductSha256": "56e3ec0eb5c248bbe324b4b2b2fe2467f20bc3f2d89a512a00bc2cf6595679c5",
+        "exactMatch": true
+      },
+      {
+        "timeSeconds": 1,
+        "candidateSha256": "35372936f38bf323c1c16e1908db82a5296794493a26e28528463eaddcf24714",
+        "freshOldProductSha256": "35372936f38bf323c1c16e1908db82a5296794493a26e28528463eaddcf24714",
+        "exactMatch": true
+      },
+      {
+        "timeSeconds": 5,
+        "candidateSha256": "714eb25b87ef42e90ccc7cf296dbf634ef67698e1f22c757068716247be8630f",
+        "freshOldProductSha256": "714eb25b87ef42e90ccc7cf296dbf634ef67698e1f22c757068716247be8630f",
+        "exactMatch": true
+      },
+      {
+        "timeSeconds": 10,
+        "candidateSha256": "a7c29d5ad2a2aa46309a2c1eecef1959a08badd63fd599567a2892d60c31d31e",
+        "freshOldProductSha256": "a7c29d5ad2a2aa46309a2c1eecef1959a08badd63fd599567a2892d60c31d31e",
+        "exactMatch": true
+      }
+    ]
+  },
+  {
+    "sceneId": "3288381550",
+    "candidateProductCommit": "68349d0",
+    "oldProductCommit": "b1094a6",
+    "scope": "Same-host daytime fresh old product using original late-pin QA, before the clock fix; not a replacement native-engine baseline",
+    "images": [
+      {
+        "timeSeconds": 0,
+        "candidateSha256": "7e58605d50b8ffc6095a64b58ac5bb89ffedaf65b2937c73435a82899717585f",
+        "freshOldProductSha256": "7e58605d50b8ffc6095a64b58ac5bb89ffedaf65b2937c73435a82899717585f",
+        "exactMatch": true
+      },
+      {
+        "timeSeconds": 1,
+        "candidateSha256": "2d9fcafbf940830c979b67b2ffd1738759f1baf51e90a9958352fea75bae486b",
+        "freshOldProductSha256": "2d9fcafbf940830c979b67b2ffd1738759f1baf51e90a9958352fea75bae486b",
+        "exactMatch": true
+      },
+      {
+        "timeSeconds": 5,
+        "candidateSha256": "904f8d912fa3f91a0bbc7ffd7d161c0ff498a704fad504b9bd46ac8d4d6d8633",
+        "freshOldProductSha256": "904f8d912fa3f91a0bbc7ffd7d161c0ff498a704fad504b9bd46ac8d4d6d8633",
+        "exactMatch": true
+      },
+      {
+        "timeSeconds": 10,
+        "candidateSha256": "d537147672952d2bb6606e15b2f78fab36368c2cb2be3fdb92972161818c6b3e",
+        "freshOldProductSha256": "d537147672952d2bb6606e15b2f78fab36368c2cb2be3fdb92972161818c6b3e",
+        "exactMatch": true
+      }
+    ]
+  }
+]

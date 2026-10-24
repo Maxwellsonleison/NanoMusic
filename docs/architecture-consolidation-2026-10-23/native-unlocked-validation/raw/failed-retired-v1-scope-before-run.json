@@ -1,0 +1,8 @@
+{
+  "scope": "Explicit production React/native release component harness: frozen legacy visual versus current VisualThemeHost; not full App/plugin coexistence or ordinary product OS/GPU performance",
+  "timingSampleVersion": 2,
+  "thresholdsChanged": false,
+  "policyVersion": 1,
+  "fullProductPerformance": "pending",
+  "windows": "pending"
+}

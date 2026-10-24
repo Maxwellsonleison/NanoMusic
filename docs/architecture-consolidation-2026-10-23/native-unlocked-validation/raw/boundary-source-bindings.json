@@ -1,0 +1,31 @@
+{
+  "sourceCommit": "444cfaf",
+  "productCommit": "68349d0",
+  "files": [
+    {
+      "path": "src/dev/NativeCoexistenceBootstrap.ts",
+      "sha256": "bc28d1dba83b9b093c047614e7de4f93341f457c20e1d5a222e674d7950ecd9a",
+      "matchesSourceCommit": true
+    },
+    {
+      "path": "src/dev/NativeBoundaryReceipts.ts",
+      "sha256": "39759433ab5bffe6cc82eef49c6a08b00248cb3590df552735334a9f3667e90b",
+      "matchesSourceCommit": true
+    },
+    {
+      "path": "scripts/extensions/theme-native-coexistence.mjs",
+      "sha256": "5b2d282c7030a411905b065354ac19c229acf6dce48710a96585eee01d6f4da3",
+      "matchesSourceCommit": true
+    },
+    {
+      "path": "scripts/extensions/native-coexistence-evaluate.mjs",
+      "sha256": "017a9b54912742a1a3019f1cbd45a5f257114daf48a1fa78558e9d0f3cfa7583",
+      "matchesSourceCommit": true
+    },
+    {
+      "path": "scripts/extensions/native-boundary-plan.v1.json",
+      "sha256": "8b7417dbc05c9193a35dacdf481b270f983b88ebee9bff03bec432d833adb330",
+      "matchesSourceCommit": true
+    }
+  ]
+}
