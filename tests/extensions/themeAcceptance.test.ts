@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 // This JS evaluator is also used by the native runner. Keep missing evidence distinct from zero.
-const { evaluateAcceptance, percentile } =
+const { evaluateAcceptance, evaluateComponentTiming, percentile } =
   await import("../../scripts/extensions/theme-acceptance-evaluate.mjs");
 const policy = JSON.parse(
   readFileSync("scripts/extensions/acceptance-policy.v1.json", "utf8"),
@@ -169,5 +169,47 @@ test("version 2 timing requires distinct display frames rather than duplicate RA
   assert(result.comparisons.every((c: any) => c.host.minimumFrames === 25));
   for (const round of data.performance) round.samples.forEach((sample: any, i: number) => { sample.frameTimeMs = i * 16.67; });
   (data.performance[0]!.samples[0] as any).frameTimeMs = NaN;
+  assert.equal(evaluateAcceptance(data, policy).renderComparison, "failed");
+});
+
+test("component timing keeps package/process gates unmeasured and rejects missing controls or cleanup", () => {
+  const data: any = {
+    ...nativeEvidence(), scope: "builtin-component-timing-v1", timingSampleVersion: 2,
+    resources: [], pageErrors: [], audio: { sameSource: true, paused: false, positionBefore: 0, currentTime: 80 },
+    final: { raf: 0, objectUrls: 0, videosWithSource: 0, detachedPlayingVideos: 0, canvases: 0, iframes: 0, subscriptions: 0 },
+  };
+  for (const round of data.performance) round.samples.forEach((sample: any, i: number) => { sample.frameTimeMs = i * 16.67; });
+  let result = evaluateComponentTiming(data, policy);
+  assert.equal(result.functional, "passed");
+  assert.equal(result.renderComparison, "passed");
+  assert.equal(result.managedResources, "not run");
+  assert.equal(result.hostRssTrend.status, "not run");
+  assert.equal(result.releaseAcceptance, "pending");
+  for (const mutate of [
+    (d: any) => { delete d.scope; },
+    (d: any) => { delete d.timingSampleVersion; },
+    (d: any) => { d.audio.sameSource = false; },
+    (d: any) => { d.audio.paused = true; },
+    (d: any) => { d.audio.currentTime = 0; },
+    (d: any) => { d.final.raf = 1; },
+    (d: any) => { delete d.final; },
+    (d: any) => { d.cleanupFailure = "release failed"; },
+    (d: any) => { delete d.pageErrors; },
+  ]) {
+    const invalid = structuredClone(data);
+    mutate(invalid);
+    assert.equal(evaluateComponentTiming(invalid, policy).functional, "failed");
+  }
+  data.performance[0].samples = [];
+  result = evaluateComponentTiming(data, policy);
+  assert.equal(result.renderComparison, "failed");
+});
+
+test("version 2 timing rejects repeated round evidence", () => {
+  const data = { ...nativeEvidence(), timingSampleVersion: 2 };
+  for (const round of data.performance) {
+    round.samples.forEach((sample: any, i: number) => { sample.frameTimeMs = i * 16.67; });
+    round.round = 0;
+  }
   assert.equal(evaluateAcceptance(data, policy).renderComparison, "failed");
 });

@@ -4,6 +4,30 @@ export function percentile(values, p) {
     ? list[Math.min(list.length - 1, Math.ceil(p * list.length) - 1)]
     : null;
 }
+// This is deliberately not full package/resource acceptance. Reuse the exact
+// frozen timing gates while keeping unmeasured gates visibly pending.
+export function evaluateComponentTiming(native, policy) {
+  const timing = evaluateAcceptance(native, policy);
+  const scopeMatches = native.scope === "builtin-component-timing-v1" && native.timingSampleVersion === 2;
+  const audio = native.audio;
+  const playbackContinuous = audio?.sameSource === true && audio.paused === false &&
+    Number.isFinite(audio.positionBefore) && Number.isFinite(audio.currentTime) && audio.currentTime > audio.positionBefore;
+  const cleanup = native.final;
+  const componentCleanup = !!cleanup && ["raf", "objectUrls", "videosWithSource", "detachedPlayingVideos", "canvases", "iframes", "subscriptions"]
+    .every(key => cleanup[key] === 0);
+  return {
+    scope: "Builtin component timing only; not full App/package acceptance",
+    functional: scopeMatches && native.complete === true && Array.isArray(native.pageErrors) && native.pageErrors.length === 0 && playbackContinuous && componentCleanup && timing.functional === "passed" ? "passed" : "failed",
+    playbackContinuous, componentCleanup,
+    managedResources: "not run",
+    protocolConformance: timing.protocolConformance,
+    renderComparison: scopeMatches ? timing.renderComparison : "failed",
+    comparisons: timing.comparisons,
+    hostRssTrend: { status: "not run" },
+    releaseAcceptance: "pending",
+    pending: [...timing.pending, "Current-format package release/cache gates in separate full-App matrix"],
+  };
+}
 export function evaluateAcceptance(native, policy, processSamples = []) {
   const frameCount = samples => native.timingSampleVersion === 2
     ? samples.every(s => Number.isFinite(s.frameTimeMs) && Number.isFinite(s.durationMs) && s.durationMs >= 0 && (s.gapMs === null || Number.isFinite(s.gapMs) && s.gapMs >= 0))
@@ -31,6 +55,7 @@ export function evaluateAcceptance(native, policy, processSamples = []) {
       );
       summary[mode] = {
         rounds: rounds.length,
+        ...(native.timingSampleVersion === 2 ? { distinctRounds: new Set(rounds.filter(r => Number.isInteger(r.round) && r.round >= 0 && r.round < policy.performance.rounds).map(r => r.round)).size } : {}),
         minimumFrames: Math.min(...rounds.map((r) => frameCount(r.samples))),
         callbackP95Ms: percentile(
           rounds.map((r) =>
@@ -57,6 +82,7 @@ export function evaluateAcceptance(native, policy, processSamples = []) {
       complete =
         b.rounds === policy.performance.rounds &&
         a.rounds === policy.performance.rounds &&
+        (native.timingSampleVersion !== 2 || b.distinctRounds === policy.performance.rounds && a.distinctRounds === policy.performance.rounds) &&
         b.minimumFrames >= policy.performance.minimumFrames &&
         a.minimumFrames >= policy.performance.minimumFrames;
     const callbackLimit =

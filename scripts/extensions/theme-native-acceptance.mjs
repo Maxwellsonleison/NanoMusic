@@ -6,8 +6,9 @@ import { promisify } from "node:util";
 import { readFile, writeFile, mkdir, mkdtemp, cp, rm } from "node:fs/promises";
 import path from "node:path";
 import os from "node:os";
+import { createHash } from "node:crypto";
 import { createServer } from "vite";
-import { evaluateAcceptance } from "./theme-acceptance-evaluate.mjs";
+import { evaluateAcceptance, evaluateComponentTiming } from "./theme-acceptance-evaluate.mjs";
 import {
   evaluateFollowup,
   evaluateProcessObservations,
@@ -20,7 +21,8 @@ const memoryControl = process.argv.includes("--memory-control");
 const productionBaseline = process.argv.includes("--production-baseline");
 const productionTiming = process.argv.includes("--production-timing");
 if (productionTiming && ["--production-baseline", "--soak", "--memory-control", "--followup", "--long-only"].some(flag => process.argv.includes(flag)))
-  throw Error("--production-timing is a separate component timing/resource run");
+  throw Error("--production-timing is a separate component timing run");
+if (productionTiming) process.env.VITE_THEME_P4_COMPONENT_TIMING = "1";
 const production = process.argv.includes("--production") || productionBaseline || productionTiming;
 if (production) {
   if (
@@ -95,14 +97,16 @@ if (process.platform !== "darwin") {
   }
   const temp = await mkdtemp(path.join(os.tmpdir(), "nanomusic-p4-native-")),
     packages = path.join(temp, "中文 测试主题 与 空格");
-  await mkdir(packages);
-  for (const name of ["skin-minimal", "video-spectrum", "integrated-lyrics"])
-    await cp(
-      path.resolve("tests/extensions/fixtures/frozen-v1", name),
-      path.join(packages, name),
-      { recursive: true },
-    );
-  process.env.VITE_THEME_P4_PACKAGE_ROOT = packages;
+  if (!productionTiming) {
+    await mkdir(packages);
+    for (const name of ["skin-minimal", "video-spectrum", "integrated-lyrics"])
+      await cp(
+        path.resolve("tests/extensions/fixtures/frozen-v1", name),
+        path.join(packages, name),
+        { recursive: true },
+      );
+    process.env.VITE_THEME_P4_PACKAGE_ROOT = packages;
+  }
   const policy = JSON.parse(
     await readFile("scripts/extensions/acceptance-policy.v1.json", "utf8"),
   );
@@ -110,11 +114,20 @@ if (process.platform !== "darwin") {
     path.join(output, "policy-before-run.json"),
     JSON.stringify(policy, null, 2),
   );
-  if (productionTiming) await writeFile(path.join(output, "scope-before-run.json"), JSON.stringify({
-    scope: "Explicit production React/native release component harness: frozen legacy visual versus current VisualThemeHost; not full App/plugin coexistence or ordinary product OS/GPU performance",
-    timingSampleVersion: 2, thresholdsChanged: false, policyVersion: policy.policyVersion,
-    fullProductPerformance: "pending", windows: "pending",
-  }, null, 2) + "\n");
+  if (productionTiming) {
+    await writeFile(path.join(output, "scope-before-run.json"), JSON.stringify({
+      scope: "Explicit production React/native release builtin component harness: frozen legacy dispatch versus current VisualThemeHost; no format 1 activation, no package/process acceptance; not full App/plugin coexistence or ordinary product OS/GPU performance",
+      timingSampleVersion: 2, thresholdsChanged: false, policyVersion: policy.policyVersion,
+      fullProductPerformance: "pending", windows: "pending",
+    }, null, 2) + "\n");
+    const files = ["src/dev/ThemeAcceptanceHarness.tsx", "src/dev/ThemeProductionAcceptanceBootstrap.ts", "src/dev/themeAcceptanceProbe.ts", "tests/extensions/fixtures/LegacyVisualBaseline.tsx", "scripts/extensions/theme-acceptance-evaluate.mjs", "scripts/extensions/theme-native-acceptance.mjs", "scripts/extensions/acceptance-policy.v1.json", "scripts/extensions/acceptance-controls.v1.json"];
+    const sha = value => createHash("sha256").update(value).digest("hex");
+    await writeFile(path.join(output, "source-before-run.json"), JSON.stringify({
+      commit: (await promisify(execFile)("git", ["rev-parse", "HEAD"])).stdout.trim(),
+      diffSha256: sha((await promisify(execFile)("git", ["diff", "--binary", "HEAD"])).stdout),
+      files: Object.fromEntries(await Promise.all(files.map(async file => [file, sha(await readFile(file))]))),
+    }, null, 2) + "\n");
+  }
   await cp(
     "scripts/extensions/acceptance-controls.v1.json",
     path.join(output, "controls-before-run.json"),
@@ -219,7 +232,7 @@ if (process.platform !== "darwin") {
       stdio: ["ignore", "pipe", "pipe"],
     },
   );
-  const awake = followup
+  const awake = followup || productionTiming
     ? spawn(
         "/usr/bin/caffeinate",
         ["-d", "-i", "-u", "-t", "2400", "-w", String(child.pid)],
@@ -247,11 +260,21 @@ if (process.platform !== "darwin") {
     stream.on("data", (d) => (log = (log + d).slice(-131072)));
   const samples = [];
   let lastPhase = "",
-    native;
+    native,
+    lastConsoleCheck = 0;
+  const requireUnlocked = async () => {
+    const state = (await promisify(execFile)("/usr/sbin/ioreg", ["-n", "Root", "-d", "1"])).stdout;
+    if (/"IOConsoleLocked"\s*=\s*Yes/.test(state)) {
+      await writeFile(path.join(output, "capture-environment-stop.json"), JSON.stringify({ at: Date.now(), consoleLocked: true, verdict: "incomplete; no timing verdict" }) + "\n");
+      throw Error("Console locked during native acceptance; incomplete evidence retained");
+    }
+    lastConsoleCheck = Date.now();
+  };
   try {
     const deadline =
       Date.now() + (soak ? 2400000 : followup ? 1200000 : 300000);
     while (!native) {
+      if (Date.now() - lastConsoleCheck >= 5000) await requireUnlocked();
       try {
         native = JSON.parse(await readFile(artifact, "utf8"));
         break;
@@ -323,6 +346,7 @@ if (process.platform !== "darwin") {
         throw Error("Native acceptance timeout: " + log.slice(-2500));
       await new Promise((r) => setTimeout(r, 450));
     }
+    await requireUnlocked();
     await writeFile(
       path.join(output, "process-samples.json"),
       JSON.stringify(
@@ -349,7 +373,7 @@ if (process.platform !== "darwin") {
           scope:
             "Short core baseline, not a numerical performance acceptance run",
         }
-      : evaluateAcceptance(native, policy, samples);
+      : productionTiming ? evaluateComponentTiming(native, policy) : evaluateAcceptance(native, policy, samples);
     if (production) {
       const runtime = JSON.parse(
         await readFile(
@@ -454,13 +478,13 @@ if (process.platform !== "darwin") {
     assert.equal(native.cleanupFailure, undefined);
     assert.equal(evaluation.functional, "passed");
     if (!productionBaseline) {
-      assert.equal(evaluation.managedResources, "passed");
+      if (!productionTiming) assert.equal(evaluation.managedResources, "passed");
       assert.equal(
         evaluation.renderComparison,
         "passed",
         JSON.stringify(evaluation.comparisons),
       );
-      assert.equal(
+      if (!productionTiming) assert.equal(
         evaluation.hostRssTrend.status,
         "passed",
         JSON.stringify(evaluation.hostRssTrend),

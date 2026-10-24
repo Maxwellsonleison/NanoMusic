@@ -32,6 +32,8 @@ async function start() {
     ],
   });
   const module = await import("./ThemeAcceptanceHarness");
-  await module.run(probe);
+  if (import.meta.env.VITE_THEME_P4_COMPONENT_TIMING === "1")
+    await module.runComponentTiming(probe);
+  else await module.run(probe);
 }
 void start();

@@ -176,6 +176,142 @@ function tone() {
     );
   return new Blob([b], { type: "audio/wav" });
 }
+// Shared timing protocol: the historical full harness and the explicit component
+// runner use the same frozen seed, windows, order and numeric policy.
+async function runTimingTrials(probe: AcceptanceProbe, core: () => Promise<void>) {
+  // Timing threshold is read from the policy committed BEFORE this run.
+  for (const theme of policy.performance.themes) {
+    for (let round = 0; round < policy.performance.rounds; round++) {
+      for (const mode of (round % 2
+        ? ["host", "legacy"]
+        : ["legacy", "host"]) as ("host" | "legacy")[]) {
+        ensure(!document.hidden, "timing window became hidden");
+        ensure(
+          innerWidth === policy.viewport.width &&
+            innerHeight === policy.viewport.height,
+          "timing trial viewport mismatch",
+        );
+        await phase(`performance-${theme}-${round}-${mode}`);
+        const previousRandom = Math.random;
+        let seed = controls.randomSeed;
+        Math.random = () => {
+          seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+          return seed / 4294967296;
+        };
+        try {
+          configure({ mode, theme: theme as ThemeId });
+          await probe.delay(policy.performance.warmupMs);
+          probe.start();
+          await probe.delay(policy.performance.sampleMs);
+          const samples = probe.stop();
+          ensure(
+            new Set(samples.map(sample => sample.frameTimeMs)).size >= policy.performance.minimumFrames,
+            `insufficient frames for ${theme}/${mode}`,
+          );
+          (results.performance as unknown[]).push({
+            theme,
+            round,
+            mode,
+            viewport: { width: innerWidth, height: innerHeight },
+            samples,
+          });
+          await core();
+        } finally {
+          Math.random = previousRandom;
+        }
+      }
+    }
+  }
+}
+
+// Format 1 package activation is intentionally unsupported by the current host.
+// This explicit runner measures only builtin component dispatch. Current format 2
+// package activation/release belongs to the separate full-App native matrix.
+export async function runComponentTiming(probe: AcceptanceProbe) {
+  results.scope = "builtin-component-timing-v1";
+  results.resourcesScope = "not run; separate current-format full-App matrix";
+  let audioUrl: string | undefined;
+  let context: AudioContext | undefined;
+  let analysisTimer: number | undefined;
+  let root: ReturnType<typeof createRoot> | undefined;
+  const interval = window.setInterval.bind(window);
+  const clearInterval = window.clearInterval.bind(window);
+  const core = async () => {
+    configure({ mode: "core", reference: undefined });
+    await probe.delay(policy.resources.settleMs);
+  };
+  try {
+    const window = getCurrentWindow();
+    await window.setAlwaysOnTop(true);
+    await window.show();
+    await window.setFocus();
+    await window.setSize(new LogicalSize(policy.viewport.width, policy.viewport.height));
+    const deadline = performance.now() + 12000;
+    while (document.hidden || innerWidth !== policy.viewport.width || innerHeight !== policy.viewport.height) {
+      ensure(performance.now() < deadline, "visible policy viewport timeout");
+      await probe.delay(100);
+    }
+    root = createRoot(document.getElementById("root")!);
+    flushSync(() => root!.render(<View />));
+    audio = document.createElement("audio");
+    audioUrl = URL.createObjectURL(tone());
+    audio.src = audioUrl;
+    audio.volume = 0.02;
+    document.body.appendChild(audio);
+    await audio.play();
+    context = new AudioContext();
+    await context.resume();
+    const analyser = context.createAnalyser();
+    analyser.fftSize = 2048;
+    context.createMediaElementSource(audio).connect(analyser);
+    analyser.connect(context.destination);
+    analysisTimer = interval(() => {
+      analyser.getByteFrequencyData(frameData.frequency);
+      analyser.getByteTimeDomainData(frameData.timeDomain);
+    }, 33);
+    const originalSource = audio.src;
+    const positionBefore = audio.currentTime;
+    setMacVisualPolicy(resolveMacVisualPolicy(
+      { visible: true, reduceMotion: false, lowPower: false, scaleFactor: 1 },
+      { mode: "quality", player: true, playing: true, reduceMotion: false, documentVisible: true },
+    ));
+    await runTimingTrials(probe, core);
+    results.viewport = { width: innerWidth, height: innerHeight, devicePixelRatio };
+    results.audio = {
+      sameSource: audio.src === originalSource,
+      paused: audio.paused,
+      positionBefore,
+      currentTime: audio.currentTime,
+    };
+    ensure(audio.src === originalSource && !audio.paused && audio.currentTime > positionBefore, "continuous component timing audio");
+    ensure(probe.errors.length === 0, "component timing page errors: " + probe.errors.join("; "));
+    results.complete = true;
+  } catch (error) {
+    results.failure = String(error);
+    results.failureContext = { documentHidden: document.hidden, probe: probe.snapshot() };
+    results.complete = false;
+  } finally {
+    probe.stop();
+    try {
+      if (root) flushSync(() => root!.unmount());
+      if (analysisTimer !== undefined) clearInterval(analysisTimer);
+      audio?.pause();
+      audio?.removeAttribute("src");
+      audio?.load();
+      audio?.remove();
+      if (audioUrl) URL.revokeObjectURL(audioUrl);
+      await context?.close();
+      setMacVisualPolicy(undefined);
+      await probe.delay(policy.resources.settleMs);
+      results.final = { ...probe.snapshot(), subscriptions: visualSchedulerDiagnostics().subscribers };
+    } catch (error) {
+      results.cleanupFailure = String(error);
+    }
+    results.pageErrors = [...probe.errors];
+    await artifact("native-acceptance.json", results);
+  }
+}
+
 export async function run(probe: AcceptanceProbe) {
   const check = (name: string, detail: unknown = true) => {
     (results.checks as unknown[]).push({ name, passed: true, detail });
@@ -544,46 +680,7 @@ export async function run(probe: AcceptanceProbe) {
         innerHeight === policy.viewport.height,
       "performance viewport mismatch",
     );
-    // Timing threshold is read from the policy committed BEFORE this run.
-    for (const theme of policy.performance.themes) {
-      for (let round = 0; round < policy.performance.rounds; round++) {
-        for (const mode of (round % 2
-          ? ["host", "legacy"]
-          : ["legacy", "host"]) as ("host" | "legacy")[]) {
-          ensure(!document.hidden, "timing window became hidden");
-          ensure(
-            innerWidth === policy.viewport.width &&
-              innerHeight === policy.viewport.height,
-            "timing trial viewport mismatch",
-          );
-          await phase(`performance-${theme}-${round}-${mode}`);
-          const previousRandom = Math.random;
-          let seed = controls.randomSeed;
-          Math.random = () => {
-            seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-            return seed / 4294967296;
-          };
-          configure({ mode, theme: theme as ThemeId });
-          await probe.delay(policy.performance.warmupMs);
-          probe.start();
-          await probe.delay(policy.performance.sampleMs);
-          const samples = probe.stop();
-          ensure(
-            new Set(samples.map(sample => sample.frameTimeMs)).size >= policy.performance.minimumFrames,
-            `insufficient frames for ${theme}/${mode}`,
-          );
-          (results.performance as unknown[]).push({
-            theme,
-            round,
-            mode,
-            viewport: { width: innerWidth, height: innerHeight },
-            samples,
-          });
-          await core();
-          Math.random = previousRandom;
-        }
-      }
-    }
+    await runTimingTrials(probe, core);
     ensure(
       audio.src === originalSource && !audio.paused,
       "continuous source across acceptance",
