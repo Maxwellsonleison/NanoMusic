@@ -1672,7 +1672,7 @@ export class SceneScriptCoreRuntime {
     const safeRuntime = Math.max(0, Number.isFinite(runtimeSeconds) ? runtimeSeconds : 0);
     const safeFrameTime = Math.min(0.1, Math.max(0, Number.isFinite(frameTimeSeconds) ? frameTimeSeconds : 1 / FIXED_HZ));
     const fixedTick = this.clockMode === "fixed-deterministic" || absoluteTimeTick;
-    // Mac acceptance draws must not advance a frame-counted callback twice
+    // Acceptance draws must not advance a frame-counted callback twice
     // at one absolute time. Negative live ticks cannot collide with seeks.
     const tick = fixedTick ? Math.floor(safeRuntime * FIXED_HZ + 1e-6)
       : this.macSceneCompatibility ? -(this.frameSequence++ + 2) : this.frameSequence++;

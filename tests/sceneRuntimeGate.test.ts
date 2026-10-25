@@ -238,16 +238,26 @@ test("resize and frame submission cannot execute a loading or disposed scene gra
   }
 });
 
-test("Mac exact video seeks invalidate all UV texture clones before capture, Windows keeps its path", async () => {
+test("exact video seeks invalidate every UV clone before capture on Windows and Mac", async () => {
   for (const mac of [true, false]) {
     const video = new THREE.VideoTexture({} as HTMLVideoElement), clone = video.clone();
     const calls: string[] = [], versions = [video.version, clone.version];
     const runtime = { macMediaCompatibility: mac, textures: new Set([video, clone]),
       videoSurfaces: new Map([["video", { seek: async () => { calls.push("seek"); } }]]),
-      renderAtTime: () => { calls.push("render"); assert.equal(video.version, versions[0]! + Number(mac)); assert.equal(clone.version, versions[1]! + Number(mac)); },
+      renderAtTime: () => { calls.push("render"); assert.equal(video.version, versions[0]! + 1); assert.equal(clone.version, versions[1]! + 1); },
     };
     await SceneRuntime.prototype.renderAtTimeAsync.call(runtime as never, 1);
     assert.deepEqual(calls, ["seek", "render"]);
     video.dispose(); clone.dispose();
   }
+});
+
+test("Windows absolute captures use deterministic script ticks even for repeated draws", () => {
+  const calls: unknown[][] = [];
+  const runtime = { macMediaCompatibility: false, elapsedSeconds: 5, audioIntensity: 0,
+    applyFrame: (...args: unknown[]) => calls.push(args), render: () => {},
+  };
+  SceneRuntime.prototype.renderAtTime.call(runtime as never, 5);
+  SceneRuntime.prototype.renderAtTime.call(runtime as never, 5);
+  assert.deepEqual(calls, [[0, true], [0, true]]);
 });

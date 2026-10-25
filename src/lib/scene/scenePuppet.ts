@@ -142,10 +142,13 @@ export type PuppetTrackTimelineAudit = {
 };
 
 export type PuppetModel = {
-  version: "MDLV0013" | "MDLV0016" | "MDLV0021" | "MDLV0023";
-  skeletonVersion: "MDLS0001" | "MDLS0002" | "MDLS0004" | "none";
-  animationVersion: "MDLA0001" | "MDLA0003" | "MDLA0006" | "none";
+  version: "MDLV0013" | "MDLV0014" | "MDLV0016" | "MDLV0017" | "MDLV0019" | "MDLV0021" | "MDLV0023";
+  skeletonVersion: "MDLS0001" | "MDLS0002" | "MDLS0003" | "MDLS0004" | "none";
+  animationVersion: "MDLA0001" | "MDLA0002" | "MDLA0003" | "MDLA0004" | "MDLA0005" | "MDLA0006" | "none";
   codecProfile: "legacy-character-sheet" | "indexed-puppet-v2" | "reference-pose-v2" | "static-mesh";
+  /** Verified packed character sheets keep author masks/effects in atlas UVs
+   * until the final skinned draw; raster-space masks would cut limbs away. */
+  effectCoordinateSpace?: "atlas";
   positions: Float32Array;
   /** Authored object-space normals when the MDL profile supplies them.
    * Legacy character-sheet MDLs omit them and use the canonical 2D basis. */
@@ -163,6 +166,8 @@ export type PuppetModel = {
   attachments: PuppetAttachment[];
   animations: PuppetAnimation[];
 };
+
+type PuppetAnimationVersion = Exclude<PuppetModel["animationVersion"], "none">;
 
 /**
  * genericimage2.vert starts every Puppet with this 2D surface basis before
@@ -324,7 +329,7 @@ function inspectMdlsExtension(view: DataView, recordsEndOffset: number, declared
 
 function parseBones(view: DataView, bytes: Uint8Array, mdlsOffset: number, sectionLimit: number) {
   const sectionVersion = readAscii(bytes, mdlsOffset, 8);
-  if (sectionVersion !== "MDLS0001" && sectionVersion !== "MDLS0002" && sectionVersion !== "MDLS0004") fail(`不支持骨骼段 ${sectionVersion}`);
+  if (sectionVersion !== "MDLS0001" && sectionVersion !== "MDLS0002" && sectionVersion !== "MDLS0003" && sectionVersion !== "MDLS0004") fail(`不支持骨骼段 ${sectionVersion}`);
   let offset = mdlsOffset + MDL_MARKER_BYTES;
   checkedEnd(offset, 8, sectionLimit, "MDLS 头");
   const declaredEnd = view.getUint32(offset, true);
@@ -471,11 +476,11 @@ function skipAnimationTranslationBlock(view: DataView, offset: number, limit: nu
   return offset;
 }
 
-function parseAnimationTail(view: DataView, bytes: Uint8Array, offset: number, limit: number, boneCount: number, frameCount: number, version: "MDLA0001" | "MDLA0003" | "MDLA0006") {
+function parseAnimationTail(view: DataView, bytes: Uint8Array, offset: number, limit: number, boneCount: number, frameCount: number, version: PuppetAnimationVersion) {
   // Older valid fixtures intentionally omit the MDLA0006 extension fields.
   // Return undefined in that case so the strict event fallback below keeps
   // parsing them without guessing a newer layout.
-  if (version === "MDLA0001") return undefined;
+  if (version === "MDLA0001" || version === "MDLA0002") return undefined;
   try {
     let cursor = skipAnimationTranslationBlock(view, offset, limit, frameCount);
     if (cursor === undefined) return undefined;
@@ -539,7 +544,7 @@ function parseAnimationTail(view: DataView, bytes: Uint8Array, offset: number, l
   }
 }
 
-function parseAnimationAt(view: DataView, bytes: Uint8Array, offset: number, limit: number, boneCount: number, version: "MDLA0001" | "MDLA0003" | "MDLA0006") {
+function parseAnimationAt(view: DataView, bytes: Uint8Array, offset: number, limit: number, boneCount: number, version: PuppetAnimationVersion) {
   const start = offset;
   checkedEnd(offset, 8, limit, "MDLA 动画头");
   const id = view.getUint32(offset, true);
@@ -642,7 +647,7 @@ function findAnimationEventTrailer(view: DataView, bytes: Uint8Array, offset: nu
   return [] as PuppetAnimationEvent[];
 }
 
-function findRequestedAnimations(view: DataView, bytes: Uint8Array, mdlaOffset: number, boneCount: number, requestedIds: readonly number[], version: "MDLA0001" | "MDLA0003" | "MDLA0006") {
+function findRequestedAnimations(view: DataView, bytes: Uint8Array, mdlaOffset: number, boneCount: number, requestedIds: readonly number[], version: PuppetAnimationVersion) {
   const declaredEnd = view.getUint32(mdlaOffset + MDL_MARKER_BYTES, true);
   const limit = declaredEnd > mdlaOffset && declaredEnd <= bytes.byteLength ? declaredEnd : bytes.byteLength;
   const declaredCount = view.getUint32(mdlaOffset + MDL_MARKER_BYTES + 4, true);
@@ -678,20 +683,19 @@ export function parsePuppetModel(source: ArrayBuffer, requestedAnimationIds: rea
   const bytes = new Uint8Array(source);
   const view = new DataView(source);
   const version = readAscii(bytes, 0, 8);
-  if (version !== "MDLV0013" && version !== "MDLV0016" && version !== "MDLV0021" && version !== "MDLV0023") fail(`不支持版本 ${version}`);
+  if (version !== "MDLV0013" && version !== "MDLV0014" && version !== "MDLV0016" && version !== "MDLV0017" && version !== "MDLV0019" && version !== "MDLV0021" && version !== "MDLV0023") fail(`不支持版本 ${version}`);
   if (bytes[8] !== 0) fail("MDLV 标记未终止");
-  if (version === "MDLV0016") {
-    checkedEnd(9, 12, bytes.byteLength, "MDLV0016 头");
+  const indexedProfile = version === "MDLV0014" || version === "MDLV0016" || version === "MDLV0017" || version === "MDLV0019";
+  if (indexedProfile) {
+    checkedEnd(9, 12, bytes.byteLength, `${version} 头`);
     const meshFlags = view.getUint32(9, true);
     const skinCount = view.getUint32(13, true);
     const meshCount = view.getUint32(17, true);
-    // This exact exported profile is independently described by the open
-    // parser and present in every audited real MDLV16 fixture: position,
-    // four u32 bone indices, four float weights and one UV (52-byte stride).
-    // Other MDLV16 vertex-flag combinations remain isolated until their
-    // attribute offsets and draw semantics have their own conformance proof.
+    // The top-level flags describe the skin, not the per-mesh vertex stride.
+    // Verified v14/v16 exports use 52 bytes; v17/v19 exports in the same
+    // profile add the normal/tangent basis and use 80 bytes per vertex.
     if (meshFlags !== 0x01800009 || skinCount !== 1 || meshCount !== 1) {
-      fail(`MDLV0016 网格配置 0x${meshFlags.toString(16)}/${skinCount}/${meshCount} 未经验证`);
+      fail(`${version} 网格配置 0x${meshFlags.toString(16)}/${skinCount}/${meshCount} 未经验证`);
     }
   }
   const mdlsOffset = findMarker(bytes, "MDLS", MDL_MARKER_BYTES);
@@ -701,21 +705,28 @@ export function parsePuppetModel(source: ArrayBuffer, requestedAnimationIds: rea
   const animationVersion = mdlaOffset >= 0 ? readAscii(bytes, mdlaOffset, 8) : "none";
   const codecProfile = version === "MDLV0013"
     ? "legacy-character-sheet"
-    : version === "MDLV0016"
+    : indexedProfile
       ? "indexed-puppet-v2"
     : mdlsOffset >= 0
       ? "reference-pose-v2"
       : "static-mesh";
   if (version === "MDLV0013" && skeletonVersion !== "MDLS0001") fail(`版本组合 ${version}/${skeletonVersion} 未经验证`);
   if (version === "MDLV0013" && animationVersion !== "none" && animationVersion !== "MDLA0001") fail(`版本组合 ${version}/${animationVersion} 未经验证`);
-  if (version === "MDLV0016" && skeletonVersion !== "MDLS0002") fail(`版本组合 ${version}/${skeletonVersion} 未经验证`);
-  if (version === "MDLV0016" && animationVersion !== "none" && animationVersion !== "MDLA0003") fail(`版本组合 ${version}/${animationVersion} 未经验证`);
-  if (version !== "MDLV0013" && version !== "MDLV0016" && skeletonVersion !== "none" && skeletonVersion !== "MDLS0004") fail(`版本组合 ${version}/${skeletonVersion} 未经验证`);
-  if (version !== "MDLV0013" && version !== "MDLV0016" && animationVersion !== "none" && animationVersion !== "MDLA0006") fail(`版本组合 ${version}/${animationVersion} 未经验证`);
-  const layouts = version === "MDLV0013" || version === "MDLV0016"
+  const indexedAnimationVersion = { MDLV0014: "MDLA0002", MDLV0016: "MDLA0003", MDLV0017: "MDLA0004", MDLV0019: "MDLA0005" };
+  if (indexedProfile && skeletonVersion !== "MDLS0002") fail(`版本组合 ${version}/${skeletonVersion} 未经验证`);
+  if (indexedProfile && animationVersion !== "none" && animationVersion !== indexedAnimationVersion[version]) fail(`版本组合 ${version}/${animationVersion} 未经验证`);
+  const referenceProfile = version === "MDLV0021" || version === "MDLV0023";
+  if (referenceProfile && skeletonVersion !== "none" && skeletonVersion !== "MDLS0004" && !(version === "MDLV0021" && skeletonVersion === "MDLS0003")) fail(`版本组合 ${version}/${skeletonVersion} 未经验证`);
+  if (referenceProfile && animationVersion !== "none" && animationVersion !== "MDLA0006") fail(`版本组合 ${version}/${animationVersion} 未经验证`);
+  const layouts = version === "MDLV0013" || version === "MDLV0014" || version === "MDLV0016"
     ? [LEGACY_VERTEX_LAYOUT]
+    : indexedProfile ? [MODERN_VERTEX_LAYOUT]
     : [MODERN_VERTEX_LAYOUT, MODERN_VERTEX_LAYOUT_WITH_AUXILIARY_SCALAR];
   const mesh = findMeshBlock(view, bytes, mdlsOffset >= 0 ? mdlsOffset : bytes.byteLength, layouts);
+  if (indexedProfile) {
+    const expectedFlags = version === "MDLV0014" ? 0 : version === "MDLV0016" ? 0x01800009 : 0x0180000f;
+    if (view.getUint32(mesh.headerOffset, true) !== expectedFlags) fail(`${version} 顶点布局标志未经验证`);
+  }
   const layout = mesh.layout;
   const parsedSkeleton = mdlsOffset >= 0
     ? parseBones(view, bytes, mdlsOffset, mdlaOffset >= 0 ? mdlaOffset : bytes.byteLength)
@@ -723,11 +734,13 @@ export function parsePuppetModel(source: ArrayBuffer, requestedAnimationIds: rea
       bones: [{ parent: -1, bindMatrix: Float32Array.from([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]) }],
       audit: undefined,
     };
-  // MDLV0021 stores sprite parts in puppet-local/world-anchored bind space,
-  // while its file parent chain still describes animated inheritance (eyes and
-  // lashes must follow a blinking head).  Treating one parent field as both
-  // chains double-applies the bind transform and visibly displaces the parts.
-  const bones = version === "MDLV0021"
+  // The audited MDLV0021/MDLS0004 profile stores sprite parts in
+  // puppet-local/world-anchored bind space. MDLS0003 retains local parents,
+  // like MDLS0002; flattening it disconnects the torso and limb chains. The
+  // MDLS0004 profile still uses its file parents for animated inheritance
+  // (eyes and lashes must follow a blinking head), so its two chains remain
+  // separate to avoid double-applying the bind transform.
+  const bones = version === "MDLV0021" && skeletonVersion === "MDLS0004"
     ? parsedSkeleton.bones.map((bone) => ({ ...bone, bindParent: -1, animationParent: bone.parent }))
     : parsedSkeleton.bones.map((bone) => ({ ...bone, bindParent: bone.parent, animationParent: bone.parent }));
   const attachments = mdlsOffset >= 0
@@ -772,12 +785,14 @@ export function parsePuppetModel(source: ArrayBuffer, requestedAnimationIds: rea
   }
   const indices = new Uint16Array(mesh.indexCount);
   for (let index = 0; index < mesh.indexCount; index += 1) indices[index] = view.getUint16(mesh.indicesOffset + index * 2, true);
-  const animations = mdlaOffset >= 0 ? findRequestedAnimations(view, bytes, mdlaOffset, bones.length, requestedAnimationIds, animationVersion as "MDLA0001" | "MDLA0003" | "MDLA0006") : [];
+  const animations = mdlaOffset >= 0 ? findRequestedAnimations(view, bytes, mdlaOffset, bones.length, requestedAnimationIds, animationVersion as PuppetAnimationVersion) : [];
   return {
     version,
     skeletonVersion: skeletonVersion as PuppetModel["skeletonVersion"],
     animationVersion: animationVersion as PuppetModel["animationVersion"],
     codecProfile,
+    ...((version === "MDLV0014" || version === "MDLV0017" || version === "MDLV0019" || (version === "MDLV0021" && skeletonVersion === "MDLS0003"))
+      ? { effectCoordinateSpace: "atlas" as const } : {}),
     positions,
     normals,
     tangents,

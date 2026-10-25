@@ -98,7 +98,15 @@ async function waitFor(script, message, timeout = 20000) {
 }
 async function click(selector) {
   const element = await command('POST', '/element', { using: 'css selector', value: selector });
-  await command('POST', `/element/${element['element-6066-11e4-a52e-4f735466cecf']}/click`, {});
+  const route = `/element/${element['element-6066-11e4-a52e-4f735466cecf']}/click`;
+  try { await command('POST', route, {}); }
+  catch (error) {
+    if (!error.message.includes('element click intercepted')) throw error;
+    // Native scrolling can leave a target beneath the floating mini-player,
+    // especially on displays with scaling. Keep the retry a real driver click.
+    await execute(`document.querySelector(arguments[0]).scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });`, [selector]);
+    await command('POST', route, {});
+  }
 }
 async function keys(selector, text) {
   const element = await command('POST', '/element', { using: 'css selector', value: selector });
@@ -155,6 +163,14 @@ try {
     assert.ok(first); assert.equal(first.durationMs, 600000);
     assert.match(await invoke('load_track_lyrics', { path: first.path }), /Windows 歌词验证/);
   });
+  const readPreferences = () => asyncExecute(`
+    const done = arguments[arguments.length - 1], open = indexedDB.open('nanomusic', 1);
+    open.onsuccess = () => { const db = open.result, request = db.transaction('preferences').objectStore('preferences').getAll(); request.onsuccess = () => { db.close(); done(request.result); }; request.onerror = () => done({ error: String(request.error) }); };
+    open.onerror = () => done({ error: String(open.error) });
+  `);
+  // Drain the initial preference transactions before replacing their values.
+  // The Windows shell can become visible before those writes have completed.
+  report.preferencesBeforeSeed = await readPreferences();
   const seeded = await asyncExecute(`
     const done = arguments[arguments.length - 1];
     const open = indexedDB.open('nanomusic', 1);
@@ -165,7 +181,11 @@ try {
     }; open.onerror = () => done(false);
   `);
   assert.equal(seeded, true);
+  report.preferencesAfterSeed = await readPreferences();
+  assert.ok(report.preferencesAfterSeed.includes('en'), 'English preference is committed before refresh');
   await command('POST', '/refresh', {});
+  report.preferencesAfterRefresh = await readPreferences();
+  await writeFile(path.join(evidence, 'report.json'), `${JSON.stringify(report, null, 2)}\n`);
   await waitFor(`document.querySelector('.app-nav')?.textContent.includes('Settings')`, 'preferences and library reload');
   // This VM has software graphics. Render the real themes at 5 fps for functional
   // UI checks; native video decoding and CSS transitions retain their own clocks.

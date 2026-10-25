@@ -316,6 +316,8 @@ export type ResourceGraphBackendHost = {
    * atlas, so it must be rasterized through the mesh before image-space WPE
    * filters can be applied. */
   nodeIsPuppet?(nodeId: string): boolean;
+  /** Format-verified packed atlases apply author masks before mesh assembly. */
+  nodePuppetEffectSpace?(nodeId: string): "atlas" | undefined;
   /** Generic-particle GPU primitive prepared by SceneRuntime's preset loader.
    * The graph backend owns only its accumulator pass; it never dispatches an
    * effect-name pipeline to render it. */
@@ -951,6 +953,25 @@ export function wpeLayerProjectionTrace(
  * cover-fit crop applied only at the final present blit (matching the legacy
  * camera fit in resize()).
  */
+/** MDL UVs address image rows from the top. A materialized atlas is an FBO
+ * with bottom-left UVs; convert that sampling boundary exactly once. Keep
+ * the shared graph texture/material state unchanged for later consumers. */
+export function withPuppetAtlasRasterUv(material: THREE.Material, texture: THREE.Texture, draw: () => void) {
+  if (!texture.isRenderTargetTexture) { draw(); return; }
+  if (material instanceof THREE.ShaderMaterial && material.uniforms.uUvRepeat && material.uniforms.uUvOffset) {
+    const repeat = material.uniforms.uUvRepeat.value as THREE.Vector2;
+    const offset = material.uniforms.uUvOffset.value as THREE.Vector2;
+    const previousRepeat = repeat.clone(), previousOffset = offset.clone();
+    repeat.set(1, -1); offset.set(0, 1);
+    try { draw(); } finally { repeat.copy(previousRepeat); offset.copy(previousOffset); }
+    return;
+  }
+  const previousMatrix = texture.matrix.clone(), previousAutoUpdate = texture.matrixAutoUpdate;
+  texture.matrixAutoUpdate = false;
+  texture.matrix.set(1, 0, 0, 0, -1, 1, 0, 0, 1);
+  try { draw(); } finally { texture.matrix.copy(previousMatrix); texture.matrixAutoUpdate = previousAutoUpdate; }
+}
+
 export class ResourceGraphBackend {
   readonly id = "resource-graph" as const;
   private readonly quad = (() => {
@@ -3401,6 +3422,22 @@ export class ResourceGraphBackend {
           record({ error: "puppet-raster-input-missing", inputResource: inputResourceId });
           return;
         }
+        if (this.host.nodePuppetEffectSpace?.(pass.nodeId) === "atlas") {
+          this.blitMaterial.uniforms.uMap!.value = inputChain.texture;
+          const scale = this.blitMaterial.uniforms.uUvScale!.value as THREE.Vector2;
+          const offset = this.blitMaterial.uniforms.uUvOffset!.value as THREE.Vector2;
+          scale.set(1, 1); offset.set(0, 0);
+          if (!inputChain.texture.isRenderTargetTexture && !inputChain.texture.flipY) {
+            const atlas = this.host.nodeTexture(pass.nodeId) ?? inputChain.texture;
+            scale.copy(atlas.repeat); offset.copy(atlas.offset);
+            offset.y += scale.y; scale.y *= -1;
+          }
+          this.drawFullscreen(this.blitMaterial, target, true);
+          this.chainByResource.set(pass.output, { ...inputChain, texture: target.texture });
+          this.drawnResources.add(pass.output);
+          record({ execution: "puppet-atlas-effects", effectCoordinateSpace: "atlas" });
+          return;
+        }
         const sourceMesh = this.host.nodeMesh(pass.nodeId);
         if (!sourceMesh) {
           record({ error: "puppet-raster-mesh-missing", meshFound: false });
@@ -3448,7 +3485,7 @@ export class ResourceGraphBackend {
         renderer.setRenderTarget(target);
         renderer.setClearColor(new THREE.Color(0, 0, 0), 0);
         renderer.clear(true, false, false);
-        renderer.render(this.layerScene, this.puppetRasterCamera);
+        withPuppetAtlasRasterUv(graphMaterial, inputChain.texture, () => renderer.render(this.layerScene, this.puppetRasterCamera));
         renderer.setClearColor(previousClearColor, previousClearAlpha);
         renderer.autoClear = previousAutoClear;
         this.chainByResource.set(pass.output, { texture: target.texture, color: [1, 1, 1], alpha: 1 });
@@ -4122,7 +4159,8 @@ export class ResourceGraphBackend {
           record({ skipped: "layer-hidden" });
           return;
         }
-        const puppetRasterBounds = pass.nodeId && this.host.nodeIsPuppet?.(pass.nodeId)
+        const atlasPuppet = pass.nodeId && this.host.nodePuppetEffectSpace?.(pass.nodeId) === "atlas";
+        const puppetRasterBounds = !atlasPuppet && pass.nodeId && this.host.nodeIsPuppet?.(pass.nodeId)
           ? this.puppetRasterAncestor(inputResourceId)
           : undefined;
         if (puppetRasterBounds) {
@@ -4213,7 +4251,7 @@ export class ResourceGraphBackend {
         }
         const terminalWpeResolution = this.terminalLayerWpePass(inputResourceId);
         const terminalWpe = terminalWpeResolution.pass;
-        if (terminalWpe) {
+        if (terminalWpe && !atlasPuppet) {
           // The compiler retains this source as a named lifetime edge for the
           // direct layer draw. Final-composite may also carry a Puppet base
           // atlas, so input position is not a stable ABI.
@@ -4269,7 +4307,7 @@ export class ResourceGraphBackend {
         // effect chain. This is keyed solely on Puppet capability, never on a
         // scene, node name, or effect name.
         let puppetAtlasEffectBypass: Record<string, unknown> | undefined;
-        if (pass.nodeId && this.host.nodeIsPuppet?.(pass.nodeId)) {
+        if (!atlasPuppet && pass.nodeId && this.host.nodeIsPuppet?.(pass.nodeId)) {
           // Do not resolve a Puppet atlas from the global chain map here.
           // That was an undeclared late read, so its temporary allocation
           // could already contain a later effect output. The compiler supplies
@@ -4313,7 +4351,8 @@ export class ResourceGraphBackend {
         const previousAutoClear = this.host.renderer.autoClear;
         this.host.renderer.autoClear = false;
         this.host.renderer.setRenderTarget(target);
-        this.host.renderer.render(this.layerScene, this.designCamera);
+        if (atlasPuppet) withPuppetAtlasRasterUv(graphMaterial, safeLayerTexture, () => this.host.renderer.render(this.layerScene, this.designCamera));
+        else this.host.renderer.render(this.layerScene, this.designCamera);
         this.host.renderer.autoClear = previousAutoClear;
         if (pass.output) this.chainByResource.set(pass.output, { texture: target.texture, color: [1, 1, 1], alpha: 1 });
         if (pass.output) this.drawnResources.add(pass.output);

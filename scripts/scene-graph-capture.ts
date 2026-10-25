@@ -24,6 +24,14 @@ const value = (name: string) => {
 };
 const values = (name: string) => args.flatMap((entry, index) => entry === name && args[index + 1] ? [args[index + 1]!] : []);
 const projectRoot = path.resolve(import.meta.dirname, "..");
+const tauriConfig = value("--tauri-config");
+if (tauriConfig && (!path.isAbsolute(tauriConfig) || !existsSync(tauriConfig))) {
+  throw new Error("--tauri-config must identify an existing absolute configuration file");
+}
+const tauriOptions = [
+  ...(args.includes("--release") ? ["--release"] : []),
+  ...(tauriConfig ? ["--config", tauriConfig] : []),
+];
 const requestedOutput = value("--out");
 if (!requestedOutput) throw new Error("Usage: npm run scene:graph:capture -- --out <absolute-directory> [--scene <corpus-id> | --directory <absolute-scene-directory>] [--live-startup] [--live-video-seconds <0..60>] [--live-music-path <absolute-audio-path>] [--profile-live] [--check-alias-equivalence] [--diagnose-aliases] [--check-probe-independence] [--media-artwork <absolute-image-path>] [--media-title <title>] [--media-artist <artist>] [--media-playing] [--state-preroll-frames <0..600>] [--audio-level <0..1>] [--audio-profile <flat|music> | --audio-wav <absolute-pcm16-wav>] [--pointer <normalized-x,normalized-y>] [--puppet-mode <full|atlas-only|pose-only>] [--user-property <name=value>] [--wall-clock <ISO>] [--timepoint <seconds>] [--dump-node <id>] [--dump-resource-prefix <prefix>] [--dump-time <seconds>] [--timeout-ms <ms>]");
 const outputRoot = path.resolve(requestedOutput);
@@ -195,10 +203,10 @@ const baselineWorkspaceProcessIds = process.platform === "win32"
     .map(Number)
     .filter(Number.isSafeInteger)
   : [];
-const command = process.platform === "win32" ? process.env.ComSpec ?? "cmd.exe" : "npm";
-const commandArgs = process.platform === "win32"
-  ? ["/d", "/s", "/c", "npm run tauri -- dev"]
-  : ["run", "tauri", "--", "dev"];
+// Launch the local CLI directly so configuration paths containing spaces or
+// cmd.exe metacharacters remain literal arguments on Windows.
+const command = process.execPath;
+const commandArgs = [path.join(projectRoot, "node_modules", "@tauri-apps", "cli", "tauri.js"), "dev", ...tauriOptions];
 const child = spawn(command, commandArgs, {
   cwd: projectRoot,
   // Own one isolated process group on POSIX so cleanup includes Cargo, the
@@ -237,14 +245,13 @@ if (process.platform !== "win32" && child.pid) {
   catch (error) { if ((error as NodeJS.ErrnoException).code !== "ESRCH") throw error; }
 }
 if (captureRunning()) {
-  child.kill();
   if (process.platform === "win32" && child.pid) {
     await new Promise<void>((resolve) => {
       const killer = spawn("taskkill", ["/PID", String(child.pid), "/T", "/F"], { stdio: "ignore" });
       killer.once("exit", () => resolve());
       killer.once("error", () => resolve());
     });
-  }
+  } else child.kill();
 }
 if (process.platform === "win32") {
   await runPowerShell(windowsWorkspaceCaptureCleanupScript(projectRoot, baselineWorkspaceProcessIds));

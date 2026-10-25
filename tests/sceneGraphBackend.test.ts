@@ -2,6 +2,33 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import * as THREE from "three";
+import { withPuppetAtlasRasterUv } from "../src/lib/scene/sceneGraphBackend.ts";
+
+test("Puppet atlas rasters convert FBO UV rows and restore shared sampler state even on failure", () => {
+  const target = new THREE.WebGLRenderTarget(16, 16), material = new THREE.MeshBasicMaterial({ map: target.texture });
+  target.texture.matrix.makeTranslation(.1, .2);
+  const original = target.texture.matrix.clone();
+  assert.throws(() => withPuppetAtlasRasterUv(material, target.texture, () => {
+    assert.deepEqual(new THREE.Vector2(.25, .1).applyMatrix3(target.texture.matrix).toArray(), [.25, .9]);
+    assert.equal(target.texture.matrixAutoUpdate, false);
+    throw Error("draw failed");
+  }), /draw failed/);
+  assert.deepEqual(target.texture.matrix.elements, original.elements);
+  assert.equal(target.texture.matrixAutoUpdate, true);
+  target.dispose(); material.dispose();
+});
+
+test("Puppet image uploads keep their UVs while shader-backed FBO rasters flip only for the draw", () => {
+  const image = new THREE.Texture(), target = new THREE.WebGLRenderTarget(16, 16);
+  const repeat = new THREE.Vector2(.8, .7), offset = new THREE.Vector2(.1, .2);
+  const material = new THREE.ShaderMaterial({ uniforms: { uUvRepeat: { value: repeat }, uUvOffset: { value: offset } } });
+  withPuppetAtlasRasterUv(material, image, () => assert.deepEqual(repeat.toArray(), [.8, .7]));
+  withPuppetAtlasRasterUv(material, target.texture, () => {
+    assert.deepEqual(repeat.toArray(), [1, -1]); assert.deepEqual(offset.toArray(), [0, 1]);
+  });
+  assert.deepEqual(repeat.toArray(), [.8, .7]); assert.deepEqual(offset.toArray(), [.1, .2]);
+  image.dispose(); target.dispose(); material.dispose();
+});
 
 import { ResourceGraphBackend, canReadProducedResourceAtPassOrder, criticalPassCoverage, packWpeFlowSamplerPixels, packWpeRgSamplerPixels, texturesShareImageSource } from "../src/lib/scene/sceneGraphBackend.ts";
 

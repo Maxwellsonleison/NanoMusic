@@ -173,7 +173,7 @@ function syntheticLegacyStaticPuppet() {
   return Uint8Array.from(bytes).buffer;
 }
 
-function syntheticMdlv16Puppet() {
+function syntheticMdlv16Puppet(version: "MDLV0014" | "MDLV0016" | "MDLV0017" | "MDLV0019" = "MDLV0016", childBone = false) {
   const bytes: number[] = [];
   const pushAscii = (value: string) => {
     for (const character of value) bytes.push(character.charCodeAt(0));
@@ -194,15 +194,19 @@ function syntheticMdlv16Puppet() {
     bytes[offset + 3] = (value >>> 24) & 0xff;
   };
 
-  pushAscii("MDLV0016");
+  const modernVertex = version === "MDLV0017" || version === "MDLV0019";
+  pushAscii(version);
   pushU32(0x01800009); // position + skin indices + skin weights + UV
   pushU32(1); // skin count
   pushU32(1); // mesh count
   pushAscii("materials/test");
   pushU32(0); // flag_a
-  pushU32(0x01800009); // per-mesh flags in MDLV > 14
-  pushU32(52);
+  if (version !== "MDLV0014") pushU32(modernVertex ? 0x0180000f : 0x01800009);
+  pushU32(modernVertex ? 80 : 52);
   pushF32(2); pushF32(3); pushF32(0);
+  if (modernVertex) {
+    for (const value of [0, 0, 1, 1, 0, 0, 1]) pushF32(value);
+  }
   pushU32(0); pushU32(0); pushU32(0); pushU32(0);
   pushF32(1); pushF32(0); pushF32(0); pushF32(0);
   pushF32(0.25); pushF32(0.75);
@@ -212,13 +216,16 @@ function syntheticMdlv16Puppet() {
   pushAscii("MDLS0002");
   const mdlsEndPatch = bytes.length;
   pushU32(0);
-  pushU16(1); pushU16(0);
-  pushAscii("root");
-  pushU32(0); // simulation type
-  pushU32(0xffffffff); // parent
-  pushU32(64);
-  for (const value of [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]) pushF32(value);
-  pushAscii("");
+  pushU16(childBone ? 2 : 1); pushU16(0);
+  for (let bone = 0; bone < (childBone ? 2 : 1); bone++) {
+    pushAscii(bone === 0 ? "root" : "child");
+    pushU32(0); // simulation type
+    pushU32(bone === 0 ? 0xffffffff : 0);
+    pushU32(64);
+    const x = childBone ? (bone === 0 ? 10 : 5) : 0;
+    for (const value of [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, x, 0, 0, 1]) pushF32(value);
+    pushAscii("");
+  }
   pushU16(0); // extras flag
   pushU8(0); // no world-bind table
   for (let index = 0; index < 8; index += 1) pushU8(0);
@@ -226,7 +233,7 @@ function syntheticMdlv16Puppet() {
   pushU8(0); // no bone-index table
   patchU32(mdlsEndPatch, bytes.length);
 
-  pushAscii("MDLA0003");
+  pushAscii({ MDLV0014: "MDLA0002", MDLV0016: "MDLA0003", MDLV0017: "MDLA0004", MDLV0019: "MDLA0005" }[version]);
   const mdlaEndPatch = bytes.length;
   pushU32(0);
   pushU32(1);
@@ -409,6 +416,58 @@ test("parses the verified MDLV0016/MDLS0002/MDLA0003 indexed-puppet profile", ()
   assert.deepEqual([...model.uvs], [0.25, 0.75]);
   assert.equal(model.bones.length, 1);
   assert.equal(model.animations[0]?.id, 7);
+});
+
+test("older indexed Puppets retain skinning, UVs and animated transforms across both vertex strides", () => {
+  for (const version of ["MDLV0014", "MDLV0017", "MDLV0019"] as const) {
+    const model = parsePuppetModel(syntheticMdlv16Puppet(version), [7]);
+    assert.equal(model.version, version);
+    assert.equal(model.effectCoordinateSpace, "atlas");
+    assert.equal(model.skeletonVersion, "MDLS0002");
+    assert.deepEqual([...model.positions], [2, 3, 0]);
+    assert.deepEqual([...model.normals!], [0, 0, 1]);
+    assert.deepEqual([...model.tangents!], [1, 0, 0]);
+    assert.deepEqual([...model.uvs], [0.25, 0.75]);
+    assert.deepEqual([...model.skinWeights], [1, 0, 0, 0]);
+    const animation = model.animations[0]!;
+    assert.equal(animation.id, 7);
+    assert.equal(animation.tracks.length, 1);
+    assert.equal(animation.fps, 30);
+    assert.deepEqual([...samplePuppetTrack(animation, animation.tracks[0]!, 0)], [0, 0, 0, 0, 0, 0, 1, 1, 1]);
+  }
+});
+
+test("MDLV0021 accepts its verified MDLS0003 hierarchy without accepting that tuple for newer meshes", () => {
+  const source = syntheticPuppet();
+  const bytes = new Uint8Array(source);
+  const skeleton = Buffer.from(source).indexOf("MDLS0004");
+  bytes.set(new TextEncoder().encode("MDLV0021"));
+  bytes.set(new TextEncoder().encode("MDLS0003"), skeleton);
+  const model = parsePuppetModel(source, [42]);
+  assert.equal(model.skeletonVersion, "MDLS0003");
+  assert.equal(model.effectCoordinateSpace, "atlas");
+  assert.equal(model.bones[0]!.bindParent, -1);
+  assert.equal(model.animations[0]!.id, 42);
+  bytes.set(new TextEncoder().encode("MDLV0023"));
+  assert.throws(() => parsePuppetModel(source), /版本组合/);
+
+  const hierarchy = syntheticMdlv16Puppet("MDLV0017", true);
+  const hierarchyBytes = new Uint8Array(hierarchy);
+  hierarchyBytes.set(new TextEncoder().encode("MDLV0021"));
+  hierarchyBytes.set(new TextEncoder().encode("MDLS0003"), Buffer.from(hierarchy).indexOf("MDLS0002"));
+  hierarchyBytes.set(new TextEncoder().encode("MDLA0006"), Buffer.from(hierarchy).indexOf("MDLA0004"));
+  const inherited = parsePuppetModel(hierarchy);
+  assert.equal(inherited.bones[1]!.bindParent, 0);
+  assert.equal(createPuppetBindPose(inherited).globalBindMatrices[1]!.elements[12], 15);
+});
+
+test("indexed Puppet profiles reject unverified header flags and truncated vertex data", () => {
+  for (const version of ["MDLV0014", "MDLV0017", "MDLV0019"] as const) {
+    const source = syntheticMdlv16Puppet(version);
+    assert.throws(() => parsePuppetModel(source.slice(0, 80)), /网格块|版本组合/);
+    new DataView(source).setUint32(9, 0x0180000f, true);
+    assert.throws(() => parsePuppetModel(source), /网格配置/);
+  }
 });
 
 test("rejects Puppet data whose weighted bone index is out of range", () => {

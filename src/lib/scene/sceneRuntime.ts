@@ -1969,7 +1969,7 @@ export class SceneRuntime {
       // MDL UVs normalize the logical image, while padded TEX bytes use a
       // larger physical surface. Puppets upload top-down, so their matching
       // window starts at UV zero (ordinary planes use bottom-left UVs).
-      const puppetAutosizeUv = this.macMediaCompatibility && node.puppetPath && !textureSequence && node.modelAutosize
+      const puppetAutosizeUv = node.puppetPath && !textureSequence && node.modelAutosize
         ? wpePuppetAtlasUvWindow(node.size, [sourceWidth, sourceHeight]) : undefined;
       if (puppetAutosizeUv) { autosizeUv.scale = puppetAutosizeUv.scale; autosizeUv.offset = puppetAutosizeUv.offset; }
       const hasAutosizeWindow = autosizeUv.scale[0] < 1 - 1e-8 || autosizeUv.scale[1] < 1 - 1e-8;
@@ -2968,6 +2968,7 @@ export class SceneRuntime {
       designSpaceLayerProjection: this.macMediaCompatibility,
       nodeMesh: (nodeId) => this.nodes.get(nodeId)?.mesh ?? this.generatedNodes.get(nodeId)?.mesh,
       nodeIsPuppet: (nodeId) => this.nodes.get(nodeId)?.puppet !== undefined,
+      nodePuppetEffectSpace: (nodeId) => this.nodes.get(nodeId)?.puppet?.model.effectCoordinateSpace,
       particlePoints: (nodeId) => this.particleNodes.get(nodeId)?.points,
       registerTarget: (target) => {
         this.renderTargets.add(target);
@@ -4035,7 +4036,7 @@ export class SceneRuntime {
     // its owned audio provider here too; otherwise audio fixtures are reported
     // as enabled while material gates and spectra actually receive silence.
     if (this.audioProvider && this.audioIntensity > 0) this.audioFrame = this.audioProvider(delta || 1 / 60);
-    this.applyFrame(delta, this.macMediaCompatibility);
+    this.applyFrame(delta, true);
     this.render(true);
   }
 
@@ -4044,7 +4045,7 @@ export class SceneRuntime {
     // Exact seek invalidates every UV clone, not only the decoder owner's
     // Texture. The rVFC callback may arrive after seeked; otherwise acceptance
     // samples the previous GPU frame while reporting the requested video time.
-    if (this.macMediaCompatibility) for (const texture of this.textures) if (texture instanceof THREE.VideoTexture) texture.needsUpdate = true;
+    for (const texture of this.textures) if (texture instanceof THREE.VideoTexture) texture.needsUpdate = true;
     this.renderAtTime(seconds);
   }
 
