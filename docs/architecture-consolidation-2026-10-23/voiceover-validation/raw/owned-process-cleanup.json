@@ -1,0 +1,5 @@
+{
+  "matchingProcesses": [],
+  "method": "filtered ps comm after native UI cleanup and scoped owned-process SIGTERM",
+  "notEvidenceOf": "speech correctness or memory/performance acceptance"
+}

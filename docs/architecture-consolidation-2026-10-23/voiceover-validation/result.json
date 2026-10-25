@@ -1,0 +1,59 @@
+{
+  "date": "2026-10-25",
+  "productCommit": "a4eb640233a8eb08d6b9fee8c9d196cfc177a85a",
+  "binarySha256": "2a9c2717eb045ea6d9e81d956b8ba0f1b0a976180207d3b39fa15ab5bb4e2b57",
+  "identifier": "com.nanomusic.p4perf.r1792834040254",
+  "qaEntry": false,
+  "devtools": false,
+  "sourceChanged": false,
+  "authorization": {
+    "userApprovedTemporaryVoiceOverScriptControl": true,
+    "userCompletedSystemAuthorization": true,
+    "utilityCheckboxObservedEnabled": true,
+    "automationVoiceOverObservedBefore": "off",
+    "automationVoiceOverObservedDuring": "on",
+    "automationVoiceOverObservedAfter": "off",
+    "utilityDisable": "confirmed off by native UI after user completed macOS authorization"
+  },
+  "keyboard": {
+    "role": "slider",
+    "label": "播放进度",
+    "tabFocus": true,
+    "beforeSeconds": 38.19449,
+    "arrowRightSeconds": 43.19449,
+    "arrowLeftSeconds": 38.19449,
+    "valueTextBefore": "00:38 / 60:00",
+    "valueTextRight": "00:43 / 60:00",
+    "valueTextLeft": "00:38 / 60:00",
+    "result": "pass, ordinary keyboard only"
+  },
+  "voiceover": {
+    "captionEnabledRead": true,
+    "captionPreferenceChanged": false,
+    "moveRightCommandExit": 0,
+    "lastPhrase": "AppleEvent timed out (-1712), 5s and 20s attempts",
+    "cursorText": "AppleEvent timed out (-1712)",
+    "cursorBounds": "AppleEvent timed out (-1712)",
+    "speechCaptured": false,
+    "assistiveAdjustmentVerified": false,
+    "result": "not verified",
+    "noSyntheticSpeech": true
+  },
+  "cleanup": {
+    "voiceOverSystemSwitch": "off, observed in UI",
+    "automationVoiceOver": "off, observed in UI",
+    "utilityScriptControl": "off, observed in native UI",
+    "hostExit": {
+      "code": null,
+      "signal": "SIGTERM",
+      "at": 1792858300948
+    },
+    "hostCleanup": "Cmd-Q closed accessible window but host remained; scoped SIGTERM used",
+    "automationFollowup": "Followup UI initially showed on again; disabled again and fresh full AX confirmed off. Cause of intervening state change was not established.",
+    "captionPreference": "1, unchanged in this continuation, confirmed in native UI",
+    "quickstart": "owned residual tutorial process terminated by scoped SIGTERM after UI window closed",
+    "pending": false
+  },
+  "scope": "UI continuation only; does not close P4, full CPU migration, product performance, decoded-cache eviction, precise VRAM, Windows or WE native truth (0/69).",
+  "provenance": "Structured transcript summary; AX files are actual tool observations. This summary is not a speech recording."
+}

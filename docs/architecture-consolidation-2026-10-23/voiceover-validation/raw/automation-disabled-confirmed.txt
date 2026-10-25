@@ -1,0 +1,10 @@
+Window: "自动化", App: 系统设置.
+0 标准窗口 自动化, ID: Main, Secondary Actions: Raise
+						57 row (selectable, expanded) Description: ChatGPT, Secondary Actions: Collapse
+						59 row (selectable) 旁白
+							60 转换 Value: off, ID: 旁白_Toggle
+						61 row (selectable) 访达
+							62 转换 Value: on, ID: 访达_Toggle
+						63 row (selectable) System Events
+							64 转换 Value: on, ID: System Events_Toggle
+	72 文本 自动化

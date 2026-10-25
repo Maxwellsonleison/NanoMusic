@@ -37,6 +37,8 @@
 
 - 2026-10-24 产品 `a4eb640`：Puppet/粒子改为独立 CPU 数值 owner 与复制上传，Frame Evaluator 发布器不再接收 Mesh。最终 Node 843 项（826 通过/17 跳过）、WKWebView GPU 36 项/6 哨兵、普通签名发布包构建通过。69 景 Graph 272/276 张、全部输出 751/760 张一致；67 景全部 PNG 一致，两个嵌入视频景仍有 9 张差异。迁移前独立源码也出现视频采样不确定性，但尚未逐张排除回归；呈现等待实验因暂停回调超时撤回。普通包进度条 Tab/左右键实测通过；VoiceOver 实际播报未验证，临时控制授权待用户决定，旁白已确认关闭、字幕恢复为首次直接读值（最初快捷键前未留证）。Game Memory 能力采集超时，无精确显存。完整 CPU、P4 六项、Windows 及 Native 真值 0/69 继续未关闭，不沿用旧完整产品验收结果。详见[本轮 CPU 模拟与 P4 续验](architecture-consolidation-2026-10-23/cpu-simulation-validation/README.md)。
 
+- 2026-10-25 产品仍为 `a4eb640`：获用户临时授权后继续普通包 VoiceOver 验收；进度条 Tab/左右键及 AX 时间值复核通过，但最后一句与旁白光标读取在授权、正常重启后仍超时，实际播报和 VO 调整未验证。用户确认系统授权后，两处临时控制权限及旁白均已通过 UI 确认关闭，字幕偏好保持 1，测试进程已退出。本轮仅归档证据，没有产品修改，不关闭 P4，Windows/CI 继续暂缓。详见[授权后续验记录](architecture-consolidation-2026-10-23/voiceover-validation/README.md)。
+
 完整范围见[本轮记录](architecture-consolidation-2026-10-23/README.md)。
 
 ## 发布与开发职责

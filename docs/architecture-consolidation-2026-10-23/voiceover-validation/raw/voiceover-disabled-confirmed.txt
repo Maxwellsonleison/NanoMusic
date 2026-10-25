@@ -1,0 +1,15 @@
+The following is a diff from the previous accessibility tree for Window: "旁白" with ~ and + representing changed and added elements, respectively. Removed elements are summarized by ID range.
+Removed element IDs: 86, 89-125
+~0 标准窗口 旁白, ID: Main, Secondary Actions: Raise
+~			41 滚动条 (settable, float) 0.06841216216216216
+~				42 值指示器 (settable, float) 0.06841216216216216
+~		84 滚动区 Secondary Actions: Cancel
+~			85 转换 开关旁白：⌘F5, Value: off, ID: AX_VOICEOVER_ENABLED
++			86 按钮 Description: 打开旁白教程…, ID: AX_VO_OPEN_TRAINING
+~			87 按钮 Description: 打开旁白实用工具…, ID: AX_VO_OPEN_UTILITY
+~			88 按钮 帮助
+~	72 文本 旁白
+Selected:
+	14 row (selected)
+
+Note: Pay special attention to the content selected by the user. If the user asks a question or refers to the content they are looking at on-screen, they might be referring to the selected content (but they might be referring to something else that's visible, too).

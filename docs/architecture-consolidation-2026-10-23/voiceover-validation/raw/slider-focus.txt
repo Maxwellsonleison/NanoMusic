@@ -1,0 +1,35 @@
+Window: "NanoMusic P4 Product r1792834040254", App: NanoMusic P4 Product r1792834040254.
+0 standard window NanoMusic P4 Product r1792834040254, Secondary Actions: Raise
+	1 scroll area
+		2 HTML content Description: NanoMusic, URL: tauri://localhost
+			3 container
+				4 container 空间歌词特效
+				5 heading Coex Audio, Value: 1
+					6 text Coex Audio
+				7 text 未知艺术家
+				8 button 主页
+				9 button (collapsed) 播放队列, Help: 播放队列 (1), Secondary Actions: Expand
+				10 button (collapsed) 更多选项, Secondary Actions: Expand
+				11 button 全屏
+				12 text 已自动匹配同名歌词 · 360 行
+				13 container 播放控制
+					14 button 上一首
+					15 button 播放
+					16 button 下一首
+					17 slider (settable, float) 播放进度, Value: 38.19449, Details: 00:38 / 60:00
+					18 button (collapsed) 偏移 0.0s, Secondary Actions: Expand
+					19 button 切换：全部循环, Help: 全部循环
+					20 button (collapsed) 特效切换器 (T), Secondary Actions: Expand
+					21 button (collapsed) 音量, Help: 音量 72%, Secondary Actions: Expand
+					22 text 00:38 / 60:00
+	23 close button
+	24 full screen button Help: this button also has an action to zoom the window, Secondary Actions: zoom the window
+	25 minimize button
+26 menu bar
+	27 NanoMusic P4 Product r1792834040254
+	28 文件
+	29 编辑
+	30 播放
+	31 窗口
+
+The focused UI element is 17 slider (settable, float) 播放进度, Value: 38.19449, Details: 00:38 / 60:00
