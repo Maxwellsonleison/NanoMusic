@@ -5,6 +5,7 @@ import MacSettingsWindow from "./MacSettingsWindow";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import "./styles.css";
 import "./macos.css";
+import "./browse.css";
 
 // B3a acceptance capture entry: from the dev console, call
 // `__nanomusicRunAcceptance()` (all registered scenes) or

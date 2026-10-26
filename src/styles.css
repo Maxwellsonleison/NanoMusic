@@ -24,8 +24,7 @@ button { color: inherit; }
 .window-icon.close-icon::before, .window-icon.close-icon::after { position: absolute; top: 5.5px; left: 0; width: 12px; height: 1px; background: currentColor; content: ""; }
 .window-icon.close-icon::before { transform: rotate(45deg); }
 .window-icon.close-icon::after { transform: rotate(-45deg); }
-.player-shell.is-player-page .window-chrome { opacity: 0; transform: translateY(-4px); transition: opacity .16s ease, transform .16s ease; }
-.player-shell.is-player-page .window-chrome:hover, .player-shell.is-player-page .window-chrome:focus-within { opacity: 1; transform: translateY(0); }
+.player-shell.is-player-page .window-chrome { display: none; }
 :fullscreen .window-chrome { display: none; }
 .video-player { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; background: #000; object-fit: contain; outline: 0; }.video-player.is-hidden { display: none; }
 .visual-layer, .visual-stage, .visual-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -123,8 +122,6 @@ button { color: inherit; }
 .track-meta h1 { max-width: min(48vw, 680px); margin: 8px 0 3px; overflow: hidden; font-size: clamp(18px, 2vw, 25px); letter-spacing: .01em; text-overflow: ellipsis; white-space: nowrap; }
 .track-meta p { margin: 0; color: rgba(255,255,255,.58); font-size: 14px; }
 .top-actions { position: absolute; top: 12px; right: 20px; display: flex; align-items: center; gap: 9px; }
-.player-shell.is-windows .top-actions { right: 158px; }
-:fullscreen .player-shell.is-windows .top-actions, .player-shell.is-windows:fullscreen .top-actions { right: 20px; }
 .player-icon { display: block; width: 19px; height: 19px; flex: 0 0 auto; pointer-events: none; }
 .top-actions .icon-only { flex: 0 0 34px; width: 34px; height: 34px; padding: 0; }
 .outline-button, .theme-button, .offset-button, .icon-button { border: 1px solid rgba(255,255,255,.14); background: rgba(18,16,29,.44); backdrop-filter: blur(16px); border-radius: 999px; cursor: pointer; transition: background .16s ease, transform .16s ease, border-color .16s ease; }
@@ -389,14 +386,6 @@ button { color: inherit; }
   .setting-row { align-items: flex-start; }
   .setting-row select { min-width: 105px; max-width: 120px; }
   .mini-player { right: 12px; bottom: 76px; width: calc(100vw - 24px); }
-}
-
-.player-shell.is-windows.is-browse-page .browse-shell { top: 36px; height: calc(100% - 36px); }
-.player-shell.is-windows.is-browse-page .app-nav { top: 37px; }
-.player-shell.is-windows.is-player-page .topbar { padding-right: 176px; }
-@media (max-width: 700px) {
-  .player-shell.is-windows.is-browse-page .app-nav { top: auto; }
-  .player-shell.is-windows.is-player-page .topbar { padding-right: 158px; }
 }
 
 /* Listening journal — shared by the macOS and Windows browse layouts. */

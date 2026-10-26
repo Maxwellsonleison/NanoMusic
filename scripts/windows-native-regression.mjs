@@ -223,9 +223,18 @@ try {
     const size = await execute(`const rect = document.querySelector('.list-float-nav button').getBoundingClientRect(); return [rect.width, rect.height];`);
     assert.deepEqual(size, [28, 28]);
     await click('.list-float-nav button:last-child');
-    await waitFor(`document.querySelector('.browse-content').scrollTop > 500`, 'list bottom');
+    await waitFor(`document.querySelector('.track-table').scrollTop > 500`, 'list bottom');
+    const pinned = await execute(`
+      const table = document.querySelector('.track-table'), header = table.querySelector('.track-header');
+      const center = el => { const range = document.createRange(); range.selectNodeContents(el); const r = range.getBoundingClientRect(); return r.x + r.width / 2; };
+      const row = table.querySelector('.track-row'), heart = row.querySelector('.heart').getBoundingClientRect();
+      return { headerTop: header.getBoundingClientRect().top, tableTop: table.getBoundingClientRect().top, outerScroll: document.querySelector('.browse-content').scrollTop, shellTop: document.querySelector('.browse-shell').getBoundingClientRect().top, caption: getComputedStyle(document.querySelector('.window-chrome')).position, favoriteDelta: Math.abs(center(header.querySelector('.track-heading-favorite')) - heart.x - heart.width / 2), durationDelta: Math.abs(center(header.querySelector('.track-heading-duration')) - center(row.querySelector('.track-duration'))) };
+    `);
+    assert.ok(Math.abs(pinned.headerTop - pinned.tableTop) <= 1);
+    assert.equal(pinned.outerScroll, 0); assert.ok(pinned.shellTop < 2); assert.equal(pinned.caption, 'fixed');
+    assert.ok(pinned.favoriteDelta <= 1.5); assert.ok(pinned.durationDelta <= 1.5);
     await click('.list-float-nav button:first-child');
-    await waitFor(`document.querySelector('.browse-content').scrollTop < 2`, 'list top');
+    await waitFor(`document.querySelector('.track-table').scrollTop < 2`, 'list top');
   });
   await check('Selecting songs and manual next retain the library page', async () => {
     await click(longAudio);
@@ -415,14 +424,31 @@ try {
     await waitFor(`Number(document.querySelector('.progress-wrap')?.getAttribute('aria-valuenow')) > 1`, 'audio progress');
     assert.equal(await execute(`return document.querySelector('.play-button').getAttribute('aria-label');`), 'Pause');
   });
+  await check('Home uses compact cards and continues the current track without resetting playback', async () => {
+    const before = await execute(`return Number(document.querySelector('.progress-wrap').getAttribute('aria-valuenow'));`);
+    await click('.top-actions button[aria-label="Home"]');
+    await waitFor(`document.querySelector('.home-continue') && !document.querySelector('.player-page-layer')`, 'home playback action');
+    const home = await execute(`return { heroHeight: document.querySelector('.home-hero').getBoundingClientRect().height, icons: document.querySelectorAll('.app-nav .nav-button svg').length, current: document.querySelectorAll('.app-nav [aria-current="page"]').length };`);
+    assert.ok(home.heroHeight <= 210); assert.equal(home.icons, 5); assert.equal(home.current, 1);
+    await click('.home-continue');
+    await waitFor(`document.querySelector('.player-shell.is-player-page')`, 'continue returns to player');
+    assert.ok(await execute(`return Number(document.querySelector('.progress-wrap').getAttribute('aria-valuenow')) >= ${before - .15};`));
+    assert.equal(await execute(`return document.querySelector('.play-button').getAttribute('aria-label');`), 'Pause');
+  });
   await check('Player buttons preserve top and right margins at both window sizes', async () => {
     for (const [width, height] of [[1280, 820], [960, 640]]) {
       await nativeWindow('resize', width, height); await sleep(400); await reveal();
-      const metrics = await execute(`const buttons = [...document.querySelectorAll('.top-actions .icon-only')].map(el => { const r = el.getBoundingClientRect(); return { w: r.width, h: r.height, top: r.top, right: r.right }; }); const chrome = document.querySelector('.window-chrome').getBoundingClientRect(); return { buttons, chromeLeft: chrome.left, width: innerWidth, scroll: document.querySelector('.player-shell').scrollTop };`);
+      const metrics = await execute(`const buttons = [...document.querySelectorAll('.top-actions .icon-only')].map(el => { const r = el.getBoundingClientRect(); return { w: r.width, h: r.height, top: r.top, right: r.right, reachable: el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)) }; }); const chrome = document.querySelector('.window-chrome'); return { buttons, chromeDisplay: getComputedStyle(chrome).display, chromeBoxes: chrome.getClientRects().length, width: innerWidth, scroll: document.querySelector('.player-shell').scrollTop };`);
       assert.equal(metrics.buttons.length, 4);
-      for (const button of metrics.buttons) { assert.equal(button.w, 34); assert.equal(button.h, 34); assert.ok(Math.abs(button.top - 12) <= 2); }
-      assert.ok(metrics.buttons.at(-1).right < metrics.chromeLeft);
-      assert.ok(Math.abs(metrics.width - metrics.buttons.at(-1).right - 158) <= 2);
+      assert.equal(metrics.chromeDisplay, 'none'); assert.equal(metrics.chromeBoxes, 0);
+      for (const button of metrics.buttons) { assert.equal(button.w, 34); assert.equal(button.h, 34); assert.ok(Math.abs(button.top - 12) <= 2); assert.ok(button.reachable); }
+      assert.ok(Math.abs(metrics.width - metrics.buttons.at(-1).right - 20) <= 2);
+      await click('.top-actions button[aria-label="Queue"]');
+      await waitFor(`document.querySelector('.queue-drawer')`, 'queue opens below its trigger');
+      const queue = await execute(`return { top: document.querySelector('.queue-drawer').getBoundingClientRect().top, actionsBottom: document.querySelector('.top-actions').getBoundingClientRect().bottom };`);
+      assert.ok(queue.top >= queue.actionsBottom + 10);
+      await click('.top-actions button[aria-label="Queue"]');
+      await screenshot(`windows-player-layout-${width}`);
       assert.equal(metrics.scroll, 0);
     }
   });
@@ -498,13 +524,20 @@ try {
     await click('.mini-player'); await waitFor(`document.querySelector('.player-shell.is-player-page')`, 'restore player');
     await sleep(300);
   });
-  await check('Windows maximize and restore preserve the player layout', async () => {
+  await check('Browse window controls maximize and restore while the player retains a single action row', async () => {
+    await reveal(); await click('.top-actions button[aria-label="Home"]');
+    await waitFor(`document.querySelector('.player-shell.is-browse-page')`, 'browse window controls');
     await click('.window-control:nth-child(2)');
     await waitFor(`document.querySelector('.window-control:nth-child(2)').getAttribute('aria-label') === 'Restore window'`, 'maximize');
     assert.equal(await invoke('plugin:window|is_maximized', { label: 'main' }), true);
+    await click('.mini-player'); await waitFor(`document.querySelector('.player-shell.is-player-page')`, 'maximized player');
+    assert.equal(await execute(`return getComputedStyle(document.querySelector('.window-chrome')).display;`), 'none');
+    await reveal(); await click('.top-actions button[aria-label="Home"]');
+    await waitFor(`document.querySelector('.player-shell.is-browse-page')`, 'browse restore control');
     await click('.window-control:nth-child(2)');
     await waitFor(`document.querySelector('.window-control:nth-child(2)').getAttribute('aria-label') === 'Maximize'`, 'restore');
     assert.equal(await invoke('plugin:window|is_maximized', { label: 'main' }), false);
+    await click('.mini-player'); await waitFor(`document.querySelector('.player-shell.is-player-page')`, 'restored player');
   });
   await check('Dragging the empty player header moves the native window', async () => {
     const before = await nativeWindow();
@@ -534,10 +567,10 @@ try {
     await screenshot('windows-video-player');
   });
   await check('Minimize and close buttons hide the native window without terminating the app', async () => {
+    await reveal(); await click('.top-actions button[aria-label="Home"]');
+    await waitFor(`document.querySelector('.player-shell.is-browse-page')`, 'browse caption controls');
     for (const selector of ['.window-control:first-child', '.window-control.close']) {
-      // Player chrome fades in on focus; wait for that transition before clicking.
-      await execute(`document.querySelector(arguments[0]).focus({ preventScroll: true });`, [selector]);
-      await sleep(250); await click(selector);
+      await click(selector);
       const deadline = Date.now() + 10000;
       while (await windowVisible()) { if (Date.now() >= deadline) throw Error(`${selector} did not hide the native window`); await sleep(150); }
       await nativeWindow('show');
