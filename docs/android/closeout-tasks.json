@@ -90,9 +90,9 @@
       "title": "ColorOS 长期播放和恢复",
       "status": "IN_PROGRESS",
       "progress": {
-        "package": "v4 451bc046 only",
-        "window": "v4 PASS30min(15Home+15forcedIDLE), originalforcefalse/power15 restored; this is HISTORICAL, v5 freshwindow stillpending",
-        "evidence": "tests/.android-closeout/recovery-v4/background-long/",
+        "package": "currentv6 b48e659c",
+        "window": "PASS current30min:15Home+15forceddeepIDLE;1801.44s,60samplesallplaying,samePID;forcefalse/power15 restored",
+        "evidence": "tests/.android-closeout/journal-v6/background-long/result.json",
         "limitations": "Not overnight, natural noncharging Doze, real call, low-battery or headset acceptance",
         "scope": "No overnight/naturalunpluggedDoze/realcall/lowbattery/headset inference"
       }
@@ -134,15 +134,27 @@
       "id": "P1-JOURNAL",
       "priority": "P1",
       "title": "后台收听持久记录",
-      "status": "IN_PROGRESS",
+      "status": "COMPLETE_CURRENT_SCOPE",
       "progress": {
         "baseline": "v4 background1800.57s nativeprogress butonly68.306s UIstatistics; rawv4background-long/result.json",
-        "implementation": "IMPLEMENTED in v5 f06ae6f...;407source snapshot, no desktop tracker replacement",
+        "implementation": "IMPLEMENTED v6b48/commit61158ce; independent nativeWAL journal and atomic replay-safe import. Desktop original tracker retained.",
         "unit": "9JVM,4newSQLitereplay/rollback/removal/corruption tests,2newfrontend lifecycle tests PASS; wholeNode854/Rust1125ignored/macPASS",
         "package": "v6b48 current installed; v5historical captures retained",
         "deviceEvidence": "tests/.android-closeout/journal-v5/journal/verification.json + phases.json",
         "shortAcceptance": "tests/.android-closeout/journal-v6/journal-fixed-window/verification.json",
-        "longAcceptance": "RUNNING; target99..102percent nativeposition/recordedtime coverage,0IOerrors/gaps, fixed intervalbeforecleanup"
+        "longAcceptance": {
+          "status": "PASS",
+          "evidence": "tests/.android-closeout/journal-v6/background-long/result.json",
+          "seconds": 1801.439845459,
+          "nativePositionProgressMs": 1799843,
+          "recordedListeningMs": 1804020,
+          "coverage": 1.0023207579772235,
+          "writeFailures": 0,
+          "skippedIntervals": 0,
+          "capacityRejections": 0,
+          "restoredForce": "false",
+          "userStateRestored": true
+        }
       }
     },
     {
@@ -245,8 +257,16 @@
       "skippedIntervals": 0,
       "evidence": "tests/.android-closeout/journal-v6/journal-fixed-window/verification.json"
     },
-    "background30min": "IN_PROGRESS currentb48package; separateNodeDriver40043",
-    "heavy20min": "PENDING scheduled afterbackground",
+    "background30min": {
+      "status": "PASS",
+      "seconds": 1801.439845459,
+      "all60ObservedPlaying": true,
+      "samePlaybackPid": true,
+      "nativeListeningCoverage": 1.0023207579772235,
+      "forcedIdleObserved": true,
+      "originalStateRestored": true
+    },
+    "heavy20min": "IN_PROGRESS; automatic sequential runner, actualGuoJingM4A/AutumnMiku portrait, no readback or parallel phone validation",
     "full149corpusBothPoses": "PENDING scheduled afterheavy20min",
     "uniqueScenePresentation": "NOT_VERIFIED",
     "endToEndAv": "NOT_VERIFIED",
@@ -254,7 +274,7 @@
     "unsignedReleaseStatic": "PASS95827ea0:current407source files unchanged, package/min24/target36, ZIP/ELF16K alignment; runtime NOT_VERIFIED",
     "sourceCommitContainingAppChanges": "61158ce20f08f77a62c95464629bd673849da2d8"
   },
-  "updatedAt": "2026-10-28T20:47:01.596159+00:00",
+  "updatedAt": "2026-10-28T21:01:16.915208+00:00",
   "priorValidation": {
     "apkSha256": "77792cebe9bd7c5558c9408e519cac957a899505a14741c37c4e0dd54b202182",
     "rootAndExtensionTests": {
