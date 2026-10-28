@@ -128,6 +128,10 @@ pub struct SyncResult {
     capacity_rejections: Option<i64>,
     io_failures: Option<i64>,
     cleanup_error: Option<String>,
+    clock_adjustments: Option<i64>,
+    last_clock_adjustment_ms: Option<i64>,
+    last_clock_adjustment_at_ms: Option<i64>,
+    last_gap_reason_code: Option<i64>,
 }
 
 #[cfg(target_os = "android")]
@@ -138,7 +142,9 @@ pub fn sync(app: tauri::AppHandle) -> Result<SyncResult, String> {
         .join("databases/native-listening.sqlite3");
     let empty = |state| SyncResult { journal_state: state, imported: ImportResult::default(),
         pending_rows: None, has_more: false, skipped_ms: None, skipped_intervals: None,
-        capacity_rejections: None, io_failures: None, cleanup_error: None };
+        capacity_rejections: None, io_failures: None, cleanup_error: None,
+        clock_adjustments: None, last_clock_adjustment_ms: None,
+        last_clock_adjustment_at_ms: None, last_gap_reason_code: None };
     if !path.exists() { return Ok(empty("NOT_CREATED")); }
     let mut journal = Connection::open_with_flags(path,
         rusqlite::OpenFlags::SQLITE_OPEN_READ_WRITE | rusqlite::OpenFlags::SQLITE_OPEN_NO_MUTEX)
@@ -175,7 +181,10 @@ pub fn sync(app: tauri::AppHandle) -> Result<SyncResult, String> {
     Ok(SyncResult { journal_state: "OBSERVED", has_more: pending.is_some_and(|n| n >= MAX_BATCH as i64) && progress && cleanup.is_ok(),
         pending_rows: pending, skipped_ms: meta("skipped_ms"), skipped_intervals: meta("skipped_intervals"),
         capacity_rejections: meta("capacity_rejections"), io_failures: meta("io_failures"),
-        cleanup_error: cleanup.err(), imported })
+        cleanup_error: cleanup.err(), clock_adjustments: meta("clock_adjustments"),
+        last_clock_adjustment_ms: meta("last_clock_adjustment_ms"),
+        last_clock_adjustment_at_ms: meta("last_clock_adjustment_at_ms"),
+        last_gap_reason_code: meta("last_gap_reason_code"), imported })
 }
 
 #[cfg(test)]

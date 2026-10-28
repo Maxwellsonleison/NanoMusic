@@ -14,6 +14,7 @@ internal class NativeListeningClock(
     fun open(id: String, path: String, atMs: Long): Boolean
     fun advance(id: String, endMs: Long, closed: Boolean)
     fun gap(milliseconds: Long, reason: String)
+    fun clockAdjusted(milliseconds: Long, atWallMs: Long)
   }
   private data class Segment(val id: String, val path: String, val start: Long, val elapsed: Long, var end: Long)
   private var active: Segment? = null
@@ -32,15 +33,20 @@ internal class NativeListeningClock(
     val previous = active
     if (previous != null) {
       val mappedEnd = previous.start + elapsedMs - previous.elapsed
-      val valid = delta >= 0 && delta <= MAX_GAP_MS && abs(wallMs - mappedEnd) <= MAX_CLOCK_DRIFT_MS
+      val valid = delta >= 0 && delta <= MAX_GAP_MS
       if (valid) {
+        // Network/manual wall-clock correction does not make the observed
+        // monotonic playing interval disappear. Close the old epoch at its
+        // verified elapsed end, then anchor a new segment to the new clock.
+        val clockShifted = abs(wallMs - mappedEnd) > MAX_CLOCK_DRIFT_MS
         previous.end = mappedEnd.coerceAtLeast(previous.end)
-        val closed = !audible || changed || previous.end - previous.start >= MAX_SEGMENT_MS
+        val closed = !audible || changed || clockShifted || previous.end - previous.start >= MAX_SEGMENT_MS
         sink.advance(previous.id, previous.end, closed)
         if (closed) active = null
+        if (clockShifted) sink.clockAdjusted(wallMs - mappedEnd, wallMs)
       } else {
         sink.advance(previous.id, previous.end, true)
-        sink.gap(delta.coerceAtLeast(0), if (delta > MAX_GAP_MS) "observation-gap" else "clock-discontinuity")
+        sink.gap(delta.coerceAtLeast(0), if (delta > MAX_GAP_MS) "observation-gap" else "monotonic-clock-reversed")
         active = null
       }
     } else if (wasPlaying && delta > 0) {

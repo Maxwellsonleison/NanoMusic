@@ -2,6 +2,14 @@
 .operation-error { position: fixed; z-index: 1200; left: 16px; right: 16px; bottom: 82px; display: flex; align-items: center; gap: 12px; max-width: 600px; margin-inline: auto; padding: 14px 16px; border: 1px solid #8f68ca; border-radius: 12px; background: #211931; color: #f8f7ff; font-size: 14px; line-height: 1.5; box-shadow: 0 8px 24px #0008; }
 .operation-error span { flex: 1; }
 .operation-error button { flex: none; min-width: 36px; min-height: 36px; border: 0; border-radius: 8px; background: #ffffff12; cursor: pointer; }
+.is-android .operation-error { max-height: min(30dvh, 180px); overflow: auto; align-items: flex-start; }
+.is-android .operation-error span { min-width: 0; overflow-wrap: anywhere; }
+.is-android .operation-error button { position: sticky; top: 0; }
+@media (max-width: 700px) {
+  /* The narrow browse mini-player occupies bottom76px plus its56px height.
+     Keep real errors visible above it instead of intercepting its taps. */
+  .is-android.is-browse-page .operation-error { bottom: calc(152px + var(--mobile-safe-bottom, 0px)); }
+}
 * { box-sizing: border-box; }
 html, body, #root { width: 100%; min-width: 320px; min-height: 100%; margin: 0; }
 body { overflow: hidden; }

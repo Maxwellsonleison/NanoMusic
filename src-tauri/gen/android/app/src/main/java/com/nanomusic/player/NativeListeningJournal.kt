@@ -62,9 +62,27 @@ internal class NativeListeningJournal(context: Context) {
       check(changed == 1) { "Active listening checkpoint is unavailable" }
     }
     override fun gap(milliseconds: Long, reason: String) {
-      database().execSQL("UPDATE journal_meta SET value=value+? WHERE key='skipped_ms'", arrayOf(milliseconds))
-      database().execSQL("UPDATE journal_meta SET value=value+1 WHERE key='skipped_intervals'")
+      val db = database()
+      db.beginTransactionNonExclusive()
+      try {
+        db.execSQL("UPDATE journal_meta SET value=value+? WHERE key='skipped_ms'", arrayOf(milliseconds))
+        db.execSQL("UPDATE journal_meta SET value=value+1 WHERE key='skipped_intervals'")
+        val code = when (reason) { "observation-gap" -> 1; "monotonic-clock-reversed" -> 2; "unrecorded" -> 3; else -> 0 }
+        db.execSQL("UPDATE journal_meta SET value=? WHERE key='last_gap_reason_code'", arrayOf(code))
+        db.setTransactionSuccessful()
+      } finally { db.endTransaction() }
       Log.w("NanoMusic-listening", "Skipped listening interval: $reason (${milliseconds}ms)")
+    }
+    override fun clockAdjusted(milliseconds: Long, atWallMs: Long) {
+      val db = database()
+      db.beginTransactionNonExclusive()
+      try {
+        db.execSQL("UPDATE journal_meta SET value=value+1 WHERE key='clock_adjustments'")
+        db.execSQL("UPDATE journal_meta SET value=? WHERE key='last_clock_adjustment_ms'", arrayOf(milliseconds))
+        db.execSQL("UPDATE journal_meta SET value=? WHERE key='last_clock_adjustment_at_ms'", arrayOf(atWallMs))
+        db.setTransactionSuccessful()
+      } finally { db.endTransaction() }
+      Log.i("NanoMusic-listening", "Wall clock corrected by ${milliseconds}ms; verified monotonic listening retained")
     }
   })
 
@@ -103,6 +121,11 @@ internal class NativeListeningJournal(context: Context) {
     }
     override fun onOpen(db: SQLiteDatabase) {
       super.onOpen(db)
+      // Additive diagnostics for existing v1 journals. Historical gap and
+      // failure counters are never cleared or rewritten by an upgrade.
+      for (key in listOf("clock_adjustments", "last_clock_adjustment_ms", "last_clock_adjustment_at_ms", "last_gap_reason_code")) {
+        db.execSQL("INSERT OR IGNORE INTO journal_meta(key,value) VALUES(?,0)", arrayOf(key))
+      }
       // A previous process may have died between checkpoints. Keep its last
       // durable end; never count the time while no playback process existed.
       db.execSQL("UPDATE journal_events SET closed=1 WHERE kind=1 AND closed=0")

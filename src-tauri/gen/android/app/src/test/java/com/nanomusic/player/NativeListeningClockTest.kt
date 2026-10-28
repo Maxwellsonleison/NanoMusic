@@ -8,11 +8,13 @@ class NativeListeningClockTest {
     val plays = mutableSetOf<String>()
     val segments = mutableMapOf<String, Triple<Long, Long, Boolean>>()
     var skipped = 0L
+    val corrections = mutableListOf<Pair<Long, Long>>()
     var admit = true
     override fun play(id: String, path: String, atMs: Long): Boolean = admit.also { if (it) plays.add(id) }
     override fun open(id: String, path: String, atMs: Long): Boolean = admit.also { if (it) segments[id] = Triple(atMs, atMs, false) }
     override fun advance(id: String, endMs: Long, closed: Boolean) { segments[id] = Triple(segments.getValue(id).first, endMs, closed) }
     override fun gap(milliseconds: Long, reason: String) { skipped += milliseconds }
+    override fun clockAdjusted(milliseconds: Long, atWallMs: Long) { corrections.add(milliseconds to atWallMs) }
     val duration get() = segments.values.sumOf { it.second - it.first }
   }
 
@@ -30,13 +32,14 @@ class NativeListeningClockTest {
     assertEquals(16000L, sink.duration); assertEquals(2, sink.plays.size)
   }
 
-  @Test fun longObserverGapsAndWallClockChangesAreExplicitlySkipped() {
+  @Test fun longUnobservedGapsStaySkippedAcrossLaterClockCorrections() {
     val sink = Records(); val clock = NativeListeningClock(sink)
     clock.observe("track", true, 1000, 0)
     clock.observe("track", true, 21000, 20000)
     clock.observe("track", true, 26000, 25000)
     clock.observe("track", true, 100000, 30000)
-    assertEquals(5000L, sink.duration); assertEquals(25000L, sink.skipped)
+    assertEquals(10000L, sink.duration); assertEquals(20000L, sink.skipped)
+    assertEquals(listOf(69000L to 100000L), sink.corrections)
     assertEquals(1, sink.plays.size)
   }
 
@@ -51,5 +54,32 @@ class NativeListeningClockTest {
     clock.observe("other", true, 602000, 601000)
     clock.observe("other", true, 607000, 606000)
     assertEquals(600000L, sink.duration); assertEquals(5000L, sink.skipped)
+  }
+
+  @Test fun networkWallClockCorrectionDoesNotDiscardVerifiedPlayingTime() {
+    // Device failure: a roughly1.3s network clock step caused the previous
+    //5.003s of continuous isPlaying observations to be discarded.
+    val sink = Records(); val clock = NativeListeningClock(sink)
+    clock.observe("track", true, 1000, 0)
+    clock.observe("track", true, 6000, 5000)
+    clock.observe("track", true, 12298, 10003)
+    clock.observe("track", false, 17298, 15003)
+    assertEquals(15003L, sink.duration)
+    assertEquals(0L, sink.skipped)
+    assertEquals(1, sink.plays.size)
+    assertEquals(listOf(1295L to 12298L), sink.corrections)
+  }
+
+  @Test fun backwardWallClockCorrectionUsesANewEpochWithoutInventingAPauseOrPlay() {
+    val sink = Records(); val clock = NativeListeningClock(sink)
+    clock.observe("track", true, 1000, 0)
+    clock.observe("track", true, 6000, 5000)
+    clock.observe("track", true, 9003, 10003)
+    clock.observe("track", false, 14003, 15003)
+    assertEquals(15003L, sink.duration); assertEquals(0L, sink.skipped)
+    assertEquals(1, sink.plays.size)
+    assertEquals(listOf(-2000L to 9003L), sink.corrections)
+    assertEquals(2, sink.segments.size)
+    assertTrue(sink.segments.values.all { it.third })
   }
 }
