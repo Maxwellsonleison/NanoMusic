@@ -1,4 +1,11 @@
 import EffectPicker from "./EffectPicker";
+import { runtimePlatform } from "./lib/platform";
+import { playerPresentation } from "./lib/playerPresentation";
+import { useAndroidPlayerLayout } from "./lib/useAndroidPlayerLayout";
+import { platformMediaAccess } from "./lib/platformMedia";
+import { platformPlaybackAdapter, type NativePlaybackState } from "./lib/platformPlayback";
+import { applyNativeAnalysis, clearNativeAnalysis } from "./lib/nativeAnalysis";
+import { useMobileVisualBudget } from "./lib/useMobileVisualBudget";
 import { normalizeSceneRenderScale, type SceneRenderScale } from "./lib/scene/sceneResolution";
 import { themeManager } from "./extensions/manager/themeManager";
 import ThemeSettingsPage from "./ThemeSettingsPage";
@@ -72,11 +79,12 @@ const interactiveWindowTargets = "button, a, input, select, textarea, label, [ro
 
 function detectDesktopPlatform(): DesktopPlatform | undefined {
   if (!isTauriRuntime()) return undefined;
-  const isWindows = /Windows/i.test(navigator.userAgent);
-  const isMac = /Macintosh|Mac OS X/i.test(navigator.userAgent);
+  const platform = runtimePlatform();
+  const isWindows = platform === "windows";
+  const isMac = platform === "macos";
   return {
-    platform: isWindows ? "windows" : isMac ? "macos" : "desktop",
-    version: isWindows ? "Windows" : isMac ? "macOS" : "Desktop",
+    platform: platform === "other" ? "desktop" : platform,
+    version: isWindows ? "Windows" : isMac ? "macOS" : platform,
     major: 0,
     minor: 0,
     build: 0,
@@ -134,6 +142,11 @@ function recommendedArtists(library: LocalTrack[], unknownArtist: string) {
 }
 
 export default function App() {
+  const presentation = useMemo(() => playerPresentation(), []);
+  useAndroidPlayerLayout(presentation.android);
+  const platformMedia = useMemo(platformMediaAccess, []);
+  const platformPlayback = useMemo(platformPlaybackAdapter, []);
+  const [nativePlaybackState, setNativePlaybackState] = useState<NativePlaybackState>();
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const macAudioDurationRef = useRef(false);
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -213,6 +226,23 @@ export default function App() {
   const [track, setTrack] = useState({ title: t("player.demoTitle"), artist: t("player.demoArtist") });
   const [controlsVisible, setControlsVisible] = useState(true);
   const [notice, setNotice] = useState(t("player.noAudioNotice"));
+  const [operationFailure, setOperationFailure] = useState<string>();
+  useEffect(() => {
+    if (!platformPlayback) return;
+    const snapshot = () => ({ ...platformPlayback.diagnostics(), source: analysisRef.current.source,
+      sourceActive: analysisRef.current.sourceActive, energy: analysisRef.current.energy,
+      presentationMs: analysisRef.current.presentationMs });
+    const diagnostics = window as unknown as Record<string, unknown>;
+    diagnostics.__nanomusicNativePlaybackStats = snapshot;
+    const unsubscribe = platformPlayback.subscribe(state => {
+      applyNativeAnalysis(analysisRef.current, state);
+      setNativePlaybackState(state);
+    }, error => { clearNativeAnalysis(analysisRef.current); setOperationFailure(String(error)); });
+    return () => {
+      unsubscribe();
+      if (diagnostics.__nanomusicNativePlaybackStats === snapshot) delete diagnostics.__nanomusicNativePlaybackStats;
+    };
+  }, [platformPlayback]);
   const [page, setPage] = useState<AppPage>("home");
   const [macSearchRequest, setMacSearchRequest] = useState(0);
   const [desktopPlatform, setDesktopPlatform] = useState<DesktopPlatform | undefined>(detectDesktopPlatform);
@@ -239,10 +269,23 @@ export default function App() {
   const [externalVisualKinds, setExternalVisualKinds] = useState<ExternalVisualKind[]>([...ALL_EXTERNAL_VISUAL_KINDS]);
   const [visualResourcesReady, setVisualResourcesReady] = useState(false);
   const [visualLibraryStatus, setVisualLibraryStatus] = useState("");
+  useEffect(() => {
+    const progress = (event: Event) => {
+      const data = (event as CustomEvent<{ bytes: number; files: number }>).detail;
+      setVisualLibraryStatus(t("settings.resourceImportProgress", { mb: Math.round(data.bytes / 1024 / 1024), count: data.files }));
+    };
+    window.addEventListener("nanomusic:resource-import-progress", progress);
+    return () => window.removeEventListener("nanomusic:resource-import-progress", progress);
+  }, [t]);
   const [externalDisclaimerAccepted, setExternalDisclaimerAccepted] = useState(false);
   const [activeExternalVisualId, setActiveExternalVisualId] = useState<string>();
   const [activeTrackId, setActiveTrackId] = useState<string>();
   const [reduceMotion, setReduceMotion] = useState(false);
+  const mobileAnalysisActive = useMobileVisualBudget(Boolean(platformPlayback), page === "player" || playerTransition === "minimizing", playing, reduceMotion);
+  useEffect(() => {
+    platformPlayback?.setAnalysisEnabled(mobileAnalysisActive);
+    if (platformPlayback && !mobileAnalysisActive) clearNativeAnalysis(analysisRef.current);
+  }, [platformPlayback, mobileAnalysisActive]);
   const [sceneAudioIntensity, setSceneAudioIntensity] = useState<SceneAudioIntensity>("balanced");
   const [hideDelay, setHideDelay] = useState<number | null>(3000);
   const [queue, setQueue] = useState<string[]>([]);
@@ -349,6 +392,7 @@ export default function App() {
   const activeMediaElement = () => activeIsVideo ? videoRef.current : audioRef.current;
 
   const ensureAudioGraph = useCallback(() => {
+    if (platformPlayback) return;
     const audio = audioRef.current;
     if (!audio) return;
     if (!audioContextRef.current) {
@@ -542,7 +586,8 @@ export default function App() {
       media.volume = volume;
       media.muted = muted;
     }
-  }, [muted, volume]);
+    if (platformPlayback && preferencesReady) void platformPlayback.command("volume", { volume: muted ? 0 : volume }).catch(error => setOperationFailure(String(error)));
+  }, [muted, volume, preferencesReady, platformPlayback]);
 
   useEffect(() => {
     const handleKey = (event: KeyboardEvent) => {
@@ -568,14 +613,14 @@ export default function App() {
   }, [activeIsVideo, desktopPlatform, page, revealControls]);
 
   useEffect(() => {
-    if (!playing || !sleepTimerMinutes) return;
+    if (platformPlayback || !playing || !sleepTimerMinutes) return;
     const timer = window.setTimeout(() => {
       audioRef.current?.pause();
       setSleepTimerMinutes(0);
       setNotice(t("notice.timerEnded"));
     }, sleepTimerMinutes * 60_000);
     return () => window.clearTimeout(timer);
-  }, [playing, sleepTimerMinutes]);
+  }, [playing, sleepTimerMinutes, platformPlayback]);
 
   const toLocalTrack = (item: DesktopLibraryTrack): LocalTrack => ({
       id: item.path,
@@ -629,6 +674,41 @@ export default function App() {
       return retainedQueue.length ? retainedQueue : nextLibrary.map((item) => item.id);
     });
     return nextLibrary;
+  };
+
+  useEffect(() => {
+    const state = nativePlaybackState;
+    if (!state || !platformPlayback) return;
+    const selected = library.find(track => track.id === state.mediaId);
+    if (selected) {
+      const changed = activeMediaTrackRef.current?.id !== selected.id;
+      if (changed) {
+        listeningTrackerRef.current?.select(selected.nativePath);
+        activeMediaTrackRef.current = selected;
+        setActiveTrackId(selected.id);
+        setTrack({ title: selected.title, artist: selected.artist });
+        setLyrics([]); setLyricState("loading");
+        void loadMatchedLyrics(selected, ++lyricRequestRef.current);
+      }
+      setHasAudio(true);
+      setDuration(state.durationMs / 1000);
+      setPosition(state.positionMs / 1000);
+      setQueue(current => current.join("\n") === state.queue.join("\n") ? current : state.queue);
+      if (state.playing) listeningTrackerRef.current?.resume();
+      else listeningTrackerRef.current?.stop();
+    } else if (!state.mediaId) {
+      setHasAudio(false); setActiveTrackId(undefined); setPosition(0); setDuration(0);
+      listeningTrackerRef.current?.stop();
+    }
+    setPlaying(state.playing);
+    setLoopMode(state.shuffle ? "shuffle" : state.repeatMode === 1 ? "single" : state.repeatMode === 2 ? "all" : "order");
+    setSleepTimerMinutes(Math.ceil(state.sleepRemainingMs / 60000));
+    if (state.error) { setNotice(state.error); setOperationFailure(state.error); }
+  }, [nativePlaybackState, library, platformPlayback]);
+
+  const changeSleepTimer = (minutes: number) => {
+    setSleepTimerMinutes(minutes);
+    if (platformPlayback) void platformPlayback.command("sleep", { milliseconds: Math.round(minutes * 60000) }).catch(error => setOperationFailure(String(error)));
   };
 
   useEffect(() => {
@@ -832,6 +912,7 @@ export default function App() {
   }, [artistImageOnline, externalVisualKinds, fanartApiKey, hideDelay, homeHeroCoverIds, language, lastFmApiKey, loopMode, muted, preferencesReady, reduceMotion, sceneAudioIntensity, theme, visualMode, volume]);
 
   useEffect(() => {
+    if (platformPlayback) return;
     let lastUiUpdate = 0;
     const tick = (now: number) => {
       const analyser = analyserRef.current;
@@ -875,7 +956,7 @@ export default function App() {
       }
     };
     return startVisualAnimation(tick, "analysis");
-  }, [activeIsVideo, hasAudio]);
+  }, [activeIsVideo, hasAudio, platformPlayback]);
 
   useEffect(() => {
     document.documentElement.lang = getLocale(language);
@@ -942,7 +1023,37 @@ export default function App() {
     event.target.value = "";
   };
 
+  const importPlatformMusic = async () => {
+    if (!platformMedia) return;
+    try {
+      setLibraryStatus(language === "en" ? "Choose audio documents…" : "请选择音频文件…");
+      const result = await platformMedia.importMusic();
+      if (result.cancelled) { setLibraryStatus(""); return; }
+      applyDesktopLibrary(result.tracks ?? []);
+      setLibraryFolders(await listDesktopLibraryFolders());
+      const message = language === "en" ? `Imported ${result.importedCount ?? 0} audio files` : `已导入 ${result.importedCount ?? 0} 个音频文件`;
+      setLibraryStatus(message); setNotice(message); setPage("list");
+      if (result.errors?.length) setOperationFailure(result.errors.join("\n"));
+    } catch (error) {
+      const message = operationError(error, language === "en" ? "Import failed" : "导入失败");
+      setLibraryStatus(message); setOperationFailure(message);
+    }
+  };
+
+  const importPlatformLyrics = async () => {
+    const selected = activeMediaTrackRef.current;
+    if (!platformMedia || !selected?.nativePath) return;
+    try {
+      const result = await platformMedia.importLyrics(selected.nativePath);
+      if (result.cancelled) return;
+      if (result.errors?.length) throw new Error(result.errors.join("\n"));
+      if (result.tracks) applyDesktopLibrary(result.tracks);
+      await loadMatchedLyrics(selected, ++lyricRequestRef.current);
+    } catch (error) { setOperationFailure(operationError(error, language === "en" ? "Lyric import failed" : "歌词导入失败")); }
+  };
+
   const chooseAudio = async () => {
+    if (platformMedia) { await importPlatformMusic(); return; }
     if (!isTauriRuntime()) {
       audioInputRef.current?.click();
       return;
@@ -953,12 +1064,15 @@ export default function App() {
         if (isMac) await externalOpenHandlerRef.current([selected.path]);
         else addAudioSource(selected.url, selected.name, selected.path);
       }
-    } catch {
-      setNotice(t("dialog.chooseAudioFailed"));
+    } catch (error) {
+      const message = operationError(error, t("dialog.chooseAudioFailed"));
+      setNotice(message);
+      setOperationFailure(message);
     }
   };
 
   const importMusic = async () => {
+    if (platformMedia) { await importPlatformMusic(); return; }
     if (!isTauriRuntime()) {
       await chooseAudio();
       return;
@@ -986,6 +1100,7 @@ export default function App() {
       const message = operationError(error, t("library.scanFailed"));
       setNotice(message);
       setLibraryStatus(message);
+      setOperationFailure(message);
     }
   };
 
@@ -1204,7 +1319,16 @@ export default function App() {
   const onVideoSeeking = () => setPosition(videoRef.current?.currentTime ?? 0);
   const onVideoEnded = () => moveTrackRef.current(1, true);
 
-  const startTrack = async (selected: LocalTrack, recoverOnUnavailable = false) => {
+  const startTrack = async (selected: LocalTrack, recoverOnUnavailable = false, sourceQueue = queueTracks) => {
+    if (platformPlayback) {
+      if (!selected.nativePath) return false;
+      const tracks = sourceQueue.some(track => track.id === selected.id) ? sourceQueue : [selected];
+      try {
+        audioRef.current?.pause(); videoRef.current?.pause();
+        await platformPlayback.load(tracks.map(track => ({ path: track.nativePath!, title: track.title, artist: track.artist, album: track.album })), tracks.findIndex(track => track.id === selected.id));
+        return true;
+      } catch (error) { setOperationFailure(String(error)); return false; }
+    }
     const isVideo = selected.mediaKind === "video";
     const audio = audioRef.current;
     const video = videoRef.current;
@@ -1284,7 +1408,7 @@ export default function App() {
 
   const playTrack = (selected: LocalTrack, sourceTracks = library) => {
     const nextQueue = sourceTracks.some((item) => item.id === selected.id) ? sourceTracks : [...sourceTracks, selected];
-    void startTrack(selected).then((started) => {
+    void startTrack(selected, false, nextQueue).then((started) => {
       if (started) setQueue(nextQueue.map((item) => item.id));
     });
   };
@@ -1379,6 +1503,10 @@ export default function App() {
   };
 
   const togglePlay = async () => {
+    if (platformPlayback) {
+      try { await platformPlayback.toggle(); } catch (error) { setOperationFailure(String(error)); }
+      revealControls(); return;
+    }
     const audio = activeMediaElement();
     if (!audio || !hasAudio) {
       setNotice(t("player.selectFileFirst"));
@@ -1395,6 +1523,11 @@ export default function App() {
   togglePlayRef.current = () => { void togglePlay(); };
 
   const seek = (event: MouseEvent<HTMLDivElement>) => {
+    if (platformPlayback && duration) {
+      const bounds = event.currentTarget.getBoundingClientRect();
+      void platformPlayback.seek(Math.max(0, Math.min(duration, (event.clientX - bounds.left) / bounds.width * duration)) * 1000).catch(error => setOperationFailure(String(error)));
+      revealControls(); return;
+    }
     const audio = activeMediaElement();
     if (!audio || !hasAudio || !duration) return;
     const bounds = event.currentTarget.getBoundingClientRect();
@@ -1449,6 +1582,7 @@ export default function App() {
     setQueue((items) => items.filter((id) => id !== selected.id));
     setActivePlaylistTrackIds((items) => items.filter((id) => id !== selected.id));
     if (selected.id === activeTrackId) {
+      if (platformPlayback) void platformPlayback.command("clear").catch(error => setOperationFailure(String(error)));
       activeMediaElement()?.pause();
       setActiveTrackId(undefined);
       setHasAudio(false);
@@ -1498,7 +1632,10 @@ export default function App() {
   const handleUnavailableMedia = (media: HTMLMediaElement) => {
     const failedTrack = activeMediaTrackRef.current;
     if (!failedTrack || media !== activeMediaElementRef.current) return;
-    if (failedTrack.externalOpenedAtMs && failedTrack.nativePath) {
+    // A codec error or an aborted WebView load must not delete an imported
+    // document's library record while its app-private copy is still readable.
+    if (platformMedia && media.error?.code === 1) return;
+    if ((failedTrack.externalOpenedAtMs || platformMedia) && failedTrack.nativePath) {
       void isDesktopTrackAccessible(failedTrack.nativePath).then(accessible => {
         if (activeMediaTrackRef.current?.id !== failedTrack.id || activeMediaElementRef.current !== media) return;
         if (!accessible) removeUnavailableTrack(failedTrack, true, true);
@@ -1510,6 +1647,10 @@ export default function App() {
   mediaErrorHandlerRef.current = handleUnavailableMedia;
 
   const moveTrack = (direction: -1 | 1, naturalEnd = false) => {
+    if (platformPlayback) {
+      void platformPlayback.command(direction > 0 ? "next" : "previous").catch(error => setOperationFailure(String(error)));
+      return;
+    }
     const audio = activeMediaElement();
     if (!audio || !activeTrackId || !queueTracks.length) return;
     const currentIndex = queueTracks.findIndex((item) => item.id === activeTrackId);
@@ -1611,7 +1752,7 @@ export default function App() {
   // JS handlers before its OS listener exists, losing those early capabilities.
   // Republish on playback/track changes, after metadata and state are current.
   useEffect(() => {
-    if (!("mediaSession" in navigator)) return;
+    if (platformPlayback || !("mediaSession" in navigator)) return;
     const activeTrack = library.find((item) => item.id === activeTrackId);
     const metadata = hasAudio && typeof MediaMetadata !== "undefined"
       ? new MediaMetadata({
@@ -1624,13 +1765,13 @@ export default function App() {
     return syncSystemMediaSession(navigator.mediaSession, {
       metadata, playbackState: hasAudio ? (playing ? "playing" : "paused") : "none",
     }, () => systemMediaHandlerRef.current);
-  }, [activeTrackId, hasAudio, library, playing, track]);
+  }, [activeTrackId, hasAudio, library, playing, track, platformPlayback]);
 
   const currentTime = hasAudio ? position + lyricOffset : position % (getDemoLyrics(language).length * 3.8);
   const activeTrack = library.find((item) => item.id === activeTrackId);
   const canMatchLyrics = lyricState === "missing" && !activeIsVideo && Boolean(activeTrack?.nativePath) && isTauriRuntime();
   const lyricIndex = lyricIndexAt(lyrics, currentTime);
-  const currentLyric = lyrics[lyricIndex]?.text ?? (hasAudio ? lyricState === "loading" ? t("player.lyricLoading") : lyricState === "missing" && showMissingLyricNotice ? t("player.lyricMissing") : "" : "");
+  const currentLyric = lyrics[lyricIndex]?.text ?? (hasAudio ? lyricState === "loading" ? t("player.lyricLoading") : lyricState === "missing" && showMissingLyricNotice && !presentation.inlineLyricActions ? t("player.lyricMissing") : "" : "");
   const progress = duration ? Math.min(position / duration, 1) : 0;
   const visualSelection = resolveVisualSelection(visualRegistry, {
     theme,
@@ -1639,7 +1780,7 @@ export default function App() {
     viewportVersion: visualViewportVersion,
   });
 
-  const themeFrame = { analysisRef, lyrics, lyricIndex, text:currentLyric, track, playing, position, duration, sceneAudioIntensity, coverUrl:library.find(item => item.id === activeTrackId)?.coverUrl, macVideoPlayback:desktopPlatform?.platform === "macos" };
+  const themeFrame = { analysisRef, lyrics, lyricIndex, text:currentLyric, track, playing, position, duration, sceneAudioIntensity, coverUrl:library.find(item => item.id === activeTrackId)?.coverUrl, macVideoPlayback:desktopPlatform?.platform === "macos", independentWallpaperPlayback: presentation.independentWallpaperPlayback };
   const themeReducedMotion = reduceMotion || Boolean(isMac && macPerformance.policy?.reducedMotion);
   const controlSkin = installedSkin ? installedSkin.package.coexistence?.skins.get(desiredTheme.skin!.id) : undefined;
   const control = (slot: import("./extensions/adapters/controlAppearance").ControlSlot) => controlAppearance(controlSkin,slot,themeReducedMotion);
@@ -1918,6 +2059,7 @@ export default function App() {
 
   const shellClassName = [
     "player-shell",
+    presentation.android ? "is-android" : "",
     desktopPlatform?.isWindows ? "is-windows" : "",
     desktopPlatform?.platform === "macos" ? "is-macos" : "",
     isMac && macPerformance.policy?.reducedMotion ? "mac-motion-reduced" : "",
@@ -1946,10 +2088,11 @@ export default function App() {
           </div>
           <div className="top-actions">
             <button className="outline-button icon-only" onClick={() => minimizePlayerTo("home")} aria-label={t("nav.home")} title={t("nav.home")}><PlayerIcon name="home" /></button>
-            {canMatchLyrics && <button className="outline-button lyric-match-button" onClick={() => setLyricMatchOpen(true)}>匹配歌词</button>}
+            {presentation.topLyricActions && canMatchLyrics && <button className="outline-button lyric-match-button" onClick={() => setLyricMatchOpen(true)}>匹配歌词</button>}
             <button className="outline-button icon-only" onClick={() => { setEffectsOpen(false); setQueueOpen((open) => !open); }} aria-label={t("controls.queue")} aria-expanded={queueOpen} title={`${t("controls.queue")} (${queueTracks.length})`}><PlayerIcon name="queue" /></button>
-            <div className="more-wrap"><button className="outline-button icon-only" onClick={() => setMoreOpen((open) => !open)} aria-label={t("controls.moreOptions")} aria-expanded={moreOpen} title={t("controls.moreOptions")}><PlayerIcon name="more" /></button>{moreOpen && <div className="more-menu"><button onClick={() => { void navigateToPage("settings"); }}>{t("nav.settings")}</button><button onClick={() => { setReduceMotion((value) => !value); setMoreOpen(false); }}>{t("controls.reduceMotion")}：{reduceMotion ? t("controls.reduceMotionOn") : t("controls.reduceMotionOff")}</button></div>}</div>
-            <button className="outline-button icon-only" onClick={() => { void toggleFullscreen(); }} aria-label={t("controls.fullscreen")} title={t("controls.fullscreen")}><PlayerIcon name="fullscreen" /></button>
+            {presentation.moreMenu && <div className="more-wrap"><button className="outline-button icon-only" onClick={() => setMoreOpen((open) => !open)} aria-label={t("controls.moreOptions")} aria-expanded={moreOpen} title={t("controls.moreOptions")}><PlayerIcon name="more" /></button>{moreOpen && <div className="more-menu"><button onClick={() => { void navigateToPage("settings"); }}>{t("nav.settings")}</button><button onClick={() => { setReduceMotion((value) => !value); setMoreOpen(false); }}>{t("controls.reduceMotion")}：{reduceMotion ? t("controls.reduceMotionOn") : t("controls.reduceMotionOff")}</button></div>}</div>}
+            {presentation.topLyricActions && platformMedia && hasAudio && <button className="outline-button" onClick={() => { void importPlatformLyrics(); }}>{language === "en" ? "Import lyrics" : "导入歌词"}</button>}
+            {presentation.fullscreenButton && <button className="outline-button icon-only" onClick={() => { void toggleFullscreen(); }} aria-label={t("controls.fullscreen")} title={t("controls.fullscreen")}><PlayerIcon name="fullscreen" /></button>}
           </div>
         </header>
 
@@ -1963,7 +2106,13 @@ export default function App() {
           {!queueTracks.length && <div className="queue-empty">{t("queue.empty")}</div>}
         </aside>}
 
-        <p className={`notice ${controlsVisible ? "" : "is-hidden"}`}>{notice}</p>
+        <div className={`notice ${presentation.inlineLyricActions ? "mobile-lyric-notice " : ""}${controlsVisible ? "" : "is-hidden"}`}>
+          {presentation.inlineLyricActions && hasAudio && !activeIsVideo ? <>
+            <span>{lyricState === "missing" ? (language === "en" ? "No matching LRC lyrics found" : "未找到可用的 LRC 同名歌词") : notice}</span>
+            {canMatchLyrics && <button className="lyric-inline-action" onClick={() => setLyricMatchOpen(true)}>{language === "en" ? "Match lyrics" : "匹配歌词"}</button>}
+            {platformMedia && <button className="lyric-inline-action" onClick={() => { void importPlatformLyrics(); }}>{language === "en" ? "Import lyrics" : "导入歌词"}</button>}
+          </> : notice}
+        </div>
         <section ref={controlsRef} inert={effectsOpen || undefined} className={`controls ${controlsVisible ? "" : "is-hidden"}`} aria-label={t("controls.playback")} onPointerEnter={() => { overlayHoverRef.current = true; revealControls(); }} onPointerLeave={() => { overlayHoverRef.current = false; revealControls(); }} onFocusCapture={revealControls} onBlurCapture={revealControls}>
           <button {...control("previous")} className="player-control-button" title={t("controls.previous")} aria-label={t("controls.previous")} onClick={() => moveTrack(-1)} disabled={library.length < 2}><PlayerIcon name="previous" /></button>
           <button {...control(playing ? "pause" : "play")} className="play-button" onClick={togglePlay} aria-label={playing ? t("controls.pause") : t("controls.play")}>{playing ? "❚❚" : "▶"}</button>
@@ -1979,7 +2128,7 @@ export default function App() {
               <button className="player-control-button" aria-label={t("controls.offsetPlus")} title={t("controls.offsetPlus")} onClick={() => { setLyricOffset((value) => Number((value + 0.5).toFixed(1))); revealControls(); }}><PlayerIcon name="plus" /></button>
             </div>}
           </div>}
-          <button className="player-control-button loop-control" onClick={() => { const order: LoopMode[] = ["order", "all", "single", "shuffle"]; const next = order[(order.indexOf(loopMode) + 1) % order.length]; setLoopMode(next); setNotice(t("notice.switchedLoopMode", { name: t(`loopMode.${next}`) })); }} aria-label={`${t("controls.switch")}：${t(`loopMode.${loopMode}`)}`} title={t(`loopMode.${loopMode}`)}><PlayerIcon name={loopMode} /></button>
+          <button className="player-control-button loop-control" onClick={() => { const order: LoopMode[] = ["order", "all", "single", "shuffle"]; const next = order[(order.indexOf(loopMode) + 1) % order.length]; setLoopMode(next); if (platformPlayback) void platformPlayback.command("repeat", { repeatMode: next }).catch(error => setOperationFailure(String(error))); setNotice(t("notice.switchedLoopMode", { name: t(`loopMode.${next}`) })); }} aria-label={`${t("controls.switch")}：${t(`loopMode.${loopMode}`)}`} title={t(`loopMode.${loopMode}`)}><PlayerIcon name={loopMode} /></button>
           {!activeIsVideo && <button className={`player-control-button effect-control ${effectsOpen ? "is-active" : ""}`} onClick={() => { setPlayerPopover(null); setQueueOpen(false); setMoreOpen(false); setEffectsOpen((open) => !open); }} aria-label={t("controls.effectSwitcher")} aria-expanded={effectsOpen} aria-controls="effect-picker" title={t("controls.effectSwitcher")}><PlayerIcon name="effects" /></button>}
           <div className="player-control-popover volume-control" ref={playerPopover === "volume" ? playerPopoverRef : undefined} onWheel={(event) => { const next = Math.max(0, Math.min(1, volume + (event.deltaY < 0 ? .05 : -.05))); setVolume(next); setMuted(next === 0); revealControls(); }}>
             <button {...control("volume")} className="player-control-button" onClick={() => setPlayerPopover((open) => open === "volume" ? null : "volume")} aria-label={t("controls.volume")} title={`${t("controls.volume")} ${Math.round((muted ? 0 : volume) * 100)}%`} aria-expanded={playerPopover === "volume"} aria-controls="volume-popover"><PlayerIcon name={muted || volume === 0 ? "muted" : "volume"} /></button>
@@ -1989,7 +2138,7 @@ export default function App() {
               <output>{Math.round((muted ? 0 : volume) * 100)}%</output>
             </div>}
           </div>
-          {sleepTimerMinutes > 0 && <button className="timer-chip" onClick={() => setSleepTimerMinutes(0)} title={t("controls.timerTitle")}>{t("controls.timer", { minutes: sleepTimerMinutes })}</button>}
+          {sleepTimerMinutes > 0 && <button className="timer-chip" onClick={() => changeSleepTimer(0)} title={t("controls.timerTitle")}>{t("controls.timer", { minutes: sleepTimerMinutes })}</button>}
           <span className="time-box">{readableTime(position)} / {readableTime(duration)}</span>
         </section>
         {!activeIsVideo && <EffectPicker open={effectsOpen} themes={visualChoices} theme={activeVisualChoiceId} reduceMotion={reduceMotion || Boolean(isMac && macPerformance.policy?.reducedMotion)} previewsActive={!isMac || Boolean(macPerformance.policy?.active)} language={language} onSelect={switchVisualChoice} onClose={() => { setEffectsOpen(false); revealControls(); }} />}
@@ -1999,7 +2148,7 @@ export default function App() {
       {desktopPlatform?.platform === "macos" && macImporting && <div className="mac-import-progress" role="status">{language === "en" ? "Importing Music…" : "正在导入音乐…"}</div>}
       {desktopPlatform?.platform === "macos" && macImportFeedback && <div className="mac-import-result" role="status"><span>{macImportFeedback}</span><button onClick={() => setMacImportFeedback("")} aria-label={language === "en" ? "Dismiss import status" : "关闭导入提示"}>×</button></div>}
       {page !== "player" && <>
-        <BrowseComponent themeSettings={<ThemeSettingsPage language={language} visualMode={visualMode === "auto" ? "auto" : activeVisualChoiceId} choices={visualChoices} resource={visualSelection.visual.source === "external" ? visualSelection.visual.resource : undefined} lyricsBlocked={!pluginLyricsAllowed} onVisualMode={mode => switchVisualMode(mode as VisualMode)} />} externalFileActions={externalFileActions} macSystemSettings={isMac ? <><MacPerformanceSettings snapshot={macSettingsSnapshot} onChange={setMacRenderMode} onSceneRenderScaleChange={setMacSceneRenderScale} /><MacVideoCompatibilitySettings snapshot={macSettingsSnapshot} onChange={setMacVideoCompatibilityEnabled} /></> : undefined} macTrackActions={macTrackActions} macSearchRequest={macSearchRequest} page={page} library={library} playlists={playlists} activePlaylist={activePlaylist} activePlaylistTracks={activePlaylistTracks} activeSmartCollection={activeSmartCollectionView} smartCollectionCovers={smartCollectionCovers} playlistCovers={playlistCovers} homeHeroCoverUrls={homeHeroCoverIds.flatMap((id) => { const coverUrl = library.find((track) => track.id === id)?.coverUrl; return coverUrl ? [coverUrl] : []; })} artistAvatarUrls={artistAvatarUrls} recommendedArtists={artistRecommendations} currentTrackId={activeTrackId} playing={playing} visualMode={visualMode} reduceMotion={reduceMotion} sceneAudioIntensity={sceneAudioIntensity} artistImageOnline={artistImageOnline} lastFmApiKey={lastFmApiKey} fanartApiKey={fanartApiKey} hideDelay={hideDelay} sleepTimerMinutes={sleepTimerMinutes} language={language} libraryFolders={libraryFolders} libraryStatus={libraryStatus} visualLibraries={visualLibraries} externalVisuals={externalVisuals} externalVisualKinds={externalVisualKinds} visualLibraryStatus={visualLibraryStatus} externalDisclaimerAccepted={externalDisclaimerAccepted} onNavigate={destination => { void navigateToPage(destination); }} onOpenPlaylist={(playlistId) => { void openPlaylist(playlistId); }} onOpenSmartCollection={(kind) => { void openSmartCollection(kind); }} onOpenStats={() => setPage("stats")} onOpenArtist={openArtistCollection} onImport={() => { void importMusic(); }} onPlayTrack={(selected, sourceTracks) => { void playTrack(selected, sourceTracks ?? library); }} onPlayPlaylistTrack={(selected, sourceTracks) => { void playTrack(selected, sourceTracks ?? activePlaylistTracks); }} onPlaySmartTrack={(selected, sourceTracks) => { void playTrack(selected, sourceTracks ?? activeSmartCollectionTracks); }} onToggleFavorite={toggleFavorite} onRevealTrack={revealTrack} onUpdateTrackCover={(track) => { void updateTrackCover(track); }} onRemoveLibraryTrack={removeLibraryTrack} onCreatePlaylist={(title, description, cover, trackIds) => createPlaylist(title, description, cover, trackIds)} onUpdatePlaylist={updatePlaylist} onUpdatePlaylistTracks={updatePlaylistTracks} onDeletePlaylist={removePlaylist} onChoosePlaylistCover={() => choosePlaylistCover(t("dialog.choosePlaylistCover"), t("library.imageFilter"))} onVisualMode={(mode) => switchVisualMode(mode as VisualMode)} onReduceMotion={setReduceMotion} onSceneAudioIntensity={setSceneAudioIntensity} onArtistImageOnline={setArtistImageOnline} onLastFmApiKey={setLastFmApiKey} onFanartApiKey={setFanartApiKey} onHideDelay={setHideDelay} onSleepTimer={setSleepTimerMinutes} onLanguage={setLanguage} onAddLibraryFolder={() => { void importMusic(); }} onSyncLibrary={() => { void syncLibrary(); }} onRemoveLibraryFolder={(directory) => { void removeLibraryFolder(directory); }} onAddVisualLibrary={(kinds) => { void addVisualLibrary(kinds); }} onSyncVisualLibraries={(kinds) => { void refreshVisualLibraries(kinds); }} onRemoveVisualLibrary={(directory) => { void deleteVisualLibrary(directory); }} onAcceptExternalDisclaimer={() => { setExternalDisclaimerAccepted(true); void writePreference("externalDisclaimerAccepted", true); }} />
+        <BrowseComponent themeSettings={<ThemeSettingsPage language={language} visualMode={visualMode === "auto" ? "auto" : activeVisualChoiceId} choices={visualChoices} resource={visualSelection.visual.source === "external" ? visualSelection.visual.resource : undefined} lyricsBlocked={!pluginLyricsAllowed} onVisualMode={mode => switchVisualMode(mode as VisualMode)} />} externalFileActions={externalFileActions} macSystemSettings={isMac ? <><MacPerformanceSettings snapshot={macSettingsSnapshot} onChange={setMacRenderMode} onSceneRenderScaleChange={setMacSceneRenderScale} /><MacVideoCompatibilitySettings snapshot={macSettingsSnapshot} onChange={setMacVideoCompatibilityEnabled} /></> : undefined} macTrackActions={macTrackActions} macSearchRequest={macSearchRequest} page={page} library={library} playlists={playlists} activePlaylist={activePlaylist} activePlaylistTracks={activePlaylistTracks} activeSmartCollection={activeSmartCollectionView} smartCollectionCovers={smartCollectionCovers} playlistCovers={playlistCovers} homeHeroCoverUrls={homeHeroCoverIds.flatMap((id) => { const coverUrl = library.find((track) => track.id === id)?.coverUrl; return coverUrl ? [coverUrl] : []; })} artistAvatarUrls={artistAvatarUrls} recommendedArtists={artistRecommendations} currentTrackId={activeTrackId} playing={playing} visualMode={visualMode} reduceMotion={reduceMotion} sceneAudioIntensity={sceneAudioIntensity} artistImageOnline={artistImageOnline} lastFmApiKey={lastFmApiKey} fanartApiKey={fanartApiKey} hideDelay={hideDelay} sleepTimerMinutes={sleepTimerMinutes} language={language} libraryFolders={libraryFolders} libraryStatus={libraryStatus} visualLibraries={visualLibraries} externalVisuals={externalVisuals} externalVisualKinds={externalVisualKinds} visualLibraryStatus={visualLibraryStatus} externalDisclaimerAccepted={externalDisclaimerAccepted} onNavigate={destination => { void navigateToPage(destination); }} onOpenPlaylist={(playlistId) => { void openPlaylist(playlistId); }} onOpenSmartCollection={(kind) => { void openSmartCollection(kind); }} onOpenStats={() => setPage("stats")} onOpenArtist={openArtistCollection} onImport={() => { void importMusic(); }} onPlayTrack={(selected, sourceTracks) => { void playTrack(selected, sourceTracks ?? library); }} onPlayPlaylistTrack={(selected, sourceTracks) => { void playTrack(selected, sourceTracks ?? activePlaylistTracks); }} onPlaySmartTrack={(selected, sourceTracks) => { void playTrack(selected, sourceTracks ?? activeSmartCollectionTracks); }} onToggleFavorite={toggleFavorite} onRevealTrack={revealTrack} onUpdateTrackCover={(track) => { void updateTrackCover(track); }} onRemoveLibraryTrack={removeLibraryTrack} onCreatePlaylist={(title, description, cover, trackIds) => createPlaylist(title, description, cover, trackIds)} onUpdatePlaylist={updatePlaylist} onUpdatePlaylistTracks={updatePlaylistTracks} onDeletePlaylist={removePlaylist} onChoosePlaylistCover={() => choosePlaylistCover(t("dialog.choosePlaylistCover"), t("library.imageFilter"))} onVisualMode={(mode) => switchVisualMode(mode as VisualMode)} onReduceMotion={setReduceMotion} onSceneAudioIntensity={setSceneAudioIntensity} onArtistImageOnline={setArtistImageOnline} onLastFmApiKey={setLastFmApiKey} onFanartApiKey={setFanartApiKey} onHideDelay={setHideDelay} onSleepTimer={changeSleepTimer} onLanguage={setLanguage} onAddLibraryFolder={() => { void importMusic(); }} onSyncLibrary={() => { void syncLibrary(); }} onRemoveLibraryFolder={(directory) => { void removeLibraryFolder(directory); }} onAddVisualLibrary={(kinds) => { void addVisualLibrary(kinds); }} onSyncVisualLibraries={(kinds) => { void refreshVisualLibraries(kinds); }} onRemoveVisualLibrary={(directory) => { void deleteVisualLibrary(directory); }} onAcceptExternalDisclaimer={() => { setExternalDisclaimerAccepted(true); void writePreference("externalDisclaimerAccepted", true); }} />
         {hasAudio && <div className="mini-player" role="button" tabIndex={0} onClick={restorePlayerFromDock} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); restorePlayerFromDock(); } }}>
           <CoverDot coverUrl={library.find((item) => item.id === activeTrackId)?.coverUrl} /><span className="mini-track-meta"><strong>{track.title}</strong><small>{track.artist}</small></span>
           <span className="mini-controls" onClick={(event) => event.stopPropagation()}>
@@ -2011,6 +2160,7 @@ export default function App() {
       </>}
 
       <input ref={audioInputRef} className="file-input" type="file" accept="audio/*" onChange={loadAudio} />
+      {operationFailure && <div role="alert" className="operation-error"><span>{operationFailure}</span><button aria-label={language === "en" ? "Dismiss" : "关闭"} onClick={() => setOperationFailure(undefined)}>×</button></div>}
     </main>
   );
 }

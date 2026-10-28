@@ -15,6 +15,10 @@ export type LyricLine = {
 };
 
 export type AnalysisFrame = {
+  backend?: "web-audio" | "media3";
+  sampleRate?: number;
+  fftSize?: number;
+  presentationMs?: number;
   source: "none" | "nanomusic-current-media";
   sourceActive: boolean;
   frequency: Uint8Array<ArrayBuffer>;

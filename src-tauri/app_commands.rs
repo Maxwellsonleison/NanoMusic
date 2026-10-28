@@ -1,5 +1,6 @@
 // Explicit application command ACL. Keep in sync with generate_handler; checked by tests.
 pub const APP_COMMANDS: &[&str] = &[
+    "android_media",
     "theme_repository",
     "desktop_platform",
     "open_macos_settings",

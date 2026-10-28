@@ -36,8 +36,10 @@ test("each registered native command has an explicit app ACL; no remote or visua
   const allow = permissions.split("commands.allow = [")[1].split("]")[0];
   assert.deepEqual(
     [...allow.matchAll(/"([a-z_]+)"/g)].map((match) => match[1]).sort(),
-    commands,
+    commands.filter(command => command !== "android_media"),
   );
+  assert.match(read("src-tauri/permissions/android.toml"), /"android_media"/);
+  assert.deepEqual(capabilities.find(c => c.identifier === "android-m0").platforms, ["android"]);
   const settings = permissions.split(
     'identifier = "trusted-settings-commands"',
   )[1];

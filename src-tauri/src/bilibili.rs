@@ -779,5 +779,8 @@ pub async fn reveal_bilibili_download(path: String) -> Result<(), String> {
             .map_err(|e| format!("Failed to open file: {}", e))?;
     }
 
-    Ok(())
+    #[cfg(desktop)]
+    { Ok(()) }
+    #[cfg(mobile)]
+    { Err(format!("Revealing downloads is unavailable on mobile: {path}")) }
 }

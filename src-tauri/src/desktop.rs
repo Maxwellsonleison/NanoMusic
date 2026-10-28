@@ -150,7 +150,7 @@ pub fn setup_windows_desktop(app: &tauri::App, window: &tauri::WebviewWindow) ->
     Ok(())
 }
 
-#[cfg(not(target_os = "windows"))]
+#[cfg(all(desktop, not(target_os = "windows")))]
 pub fn setup_windows_desktop(
     _app: &tauri::App,
     _window: &tauri::WebviewWindow,

@@ -10,6 +10,47 @@ function matrixMaxDelta(left: THREE.Matrix4, right: THREE.Matrix4) {
   return Math.max(...left.elements.map((value, index) => Math.abs(value - right.elements[index]!)));
 }
 
+function syntheticStaticMesh() {
+  const buffer = new ArrayBuffer(80 + 3 * 48 + 4 + 6 + 7);
+  const bytes = new Uint8Array(buffer);
+  const view = new DataView(buffer);
+  bytes.set(new TextEncoder().encode("MDLV0023\0"));
+  [9, 1, 1].forEach((value, index) => view.setUint32(9 + index * 4, value, true));
+  bytes.set(new TextEncoder().encode("materials/test.json\0"), 21);
+  view.setUint32(72, 15, true);
+  view.setUint32(76, 3 * 48, true);
+  [[2, 3, 0], [4, 3, 0], [2, 5, 0]].forEach((position, vertex) => {
+    [...position, 0, 0, 1, 1, 0, 0, 1, vertex / 2, 0.75].forEach((value, index) => view.setFloat32(80 + vertex * 48 + index * 4, value, true));
+  });
+  view.setUint32(224, 6, true);
+  [0, 1, 2].forEach((value, index) => view.setUint16(228 + index * 2, value, true));
+  return buffer;
+}
+
+test("MDLV0023 unskinned meshes preserve authored triangles and use an identity bind pose", () => {
+  const model = parsePuppetModel(syntheticStaticMesh());
+  assert.equal(model.codecProfile, "static-mesh");
+  assert.equal(model.skeletonVersion, "none");
+  assert.deepEqual([...model.positions], [2, 3, 0, 4, 3, 0, 2, 5, 0]);
+  assert.deepEqual([...model.indices], [0, 1, 2]);
+  assert.deepEqual([...model.uvs], [0, 0.75, 0.5, 0.75, 1, 0.75]);
+  assert.deepEqual([...model.skinWeights], [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0]);
+  assert.ok(model.skinIndices.every(value => value === 0));
+  assert.deepEqual([...model.bones[0]!.bindMatrix], [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
+  assert.equal(model.animations.length, 0);
+});
+
+test("unskinned meshes reject unknown profiles, invalid indices and nonfinite geometry", () => {
+  for (const [offset, value] of [[9, 10], [72, 14], [76, 100000], [228, 5]]) {
+    const buffer = syntheticStaticMesh();
+    new DataView(buffer).setUint32(offset!, value!, true);
+    assert.throws(() => parsePuppetModel(buffer), /Puppet MDL 无效/);
+  }
+  const buffer = syntheticStaticMesh();
+  new DataView(buffer).setFloat32(80, NaN, true);
+  assert.throws(() => parsePuppetModel(buffer), /Puppet MDL 无效/);
+});
+
 test("genericimage2 keeps Wallpaper Engine's canonical skinned Puppet surface basis", () => {
   assert.deepEqual(genericImage2PuppetSurfaceBasis(), { normal: [0, 0, 1], tangent: [1, 0, 0], bitangentSign: 1 });
 });

@@ -37,7 +37,7 @@ required-features = ["theme-tools"]
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
-tauri = { version = "2", features = ["protocol-asset", "tray-icon"] }
+tauri = { version = "2", features = ["protocol-asset"] }
 tauri-plugin-dialog = "2"
 lofty = "0.24"
 encoding_rs = "0.8"
@@ -46,7 +46,6 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 reqwest = { version = "0.13.4", features = ["json", "stream", "query"] }
 tauri-plugin-fs = "2"
-tauri-plugin-persisted-scope = { version = "2", features = ["protocol-asset"] }
 walkdir = "2"
 blake3 = "1"
 lz4_flex = "0.12"
@@ -63,6 +62,10 @@ image = { version = "=0.25.10", default-features = false, features = ["png", "jp
 getrandom = "0.3"
 base64 = "0.22"
 unicode-normalization = "0.1"
+
+[target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
+tauri = { version = "2", features = ["tray-icon"] }
+tauri-plugin-persisted-scope = { version = "2", features = ["protocol-asset"] }
 
 [target.'cfg(windows)'.dependencies]
 windows-version = "0.1"

@@ -1,6 +1,7 @@
 import { migrateThemeSettings } from "../package/validate";
 import { useState, useEffect, useRef } from "react";
 import { open } from "@tauri-apps/plugin-dialog";
+import { requireDesktopFileAccess } from "../../lib/platform.ts";
 import { themeManager as manager } from "./themeManager";
 import type { PackageEntry, Version } from "./themeManager";
 import type {
@@ -373,6 +374,7 @@ export default function ThemeManagerPanel({
   }, [staged?.ticket]);
   const choose = (directory: boolean) =>
     perform(async () => {
+      requireDesktopFileAccess();
       const path = await open({
         directory,
         multiple: false,

@@ -1,3 +1,5 @@
+import { SceneModelRuntime } from "./sceneModelRuntime.ts";
+import { SceneMobileGpuFence } from "./sceneMobileGpuFence.ts";
 import { particlePerspectiveViewProjection, type ParticlePerspectiveSettings } from "./sceneParticleProjection.ts";
 import { appendParticleTrail, PARTICLE_TRAIL_SEGMENTS, writeParticleTrailRow, type ParticleTrailSample } from "./sceneParticleTrail.ts";
 import { SceneVideoSurface } from "./sceneVideoSurface.ts";
@@ -146,6 +148,7 @@ export function sceneArtifactPathKeys(path: string): string[] {
 export type PuppetPlaybackMode = "full" | "atlas-only" | "pose-only";
 
 export type RuntimeLoadResult = {
+  loadedModelNodes?: number;
   renderedNodes: number;
   renderedImageNodes: number;
   renderedParticleNodes: number;
@@ -518,6 +521,10 @@ export function normalizeScenePixelRatio(requested: number | undefined, fallback
 }
 
 export type SceneRuntimeOptions = {
+  mobileMediaCompatibility?: boolean;
+  enableModels3D?: boolean;
+  modelShaderUrls?: (path: string) => string[];
+  onModelFailure?: (message: string) => void;
   /** Opt-in Mac host media bindings and design-space layer projection. */
   macMediaCompatibility?: boolean;
   enableParticles?: boolean;
@@ -898,6 +905,9 @@ function resetRuntimePuppet(puppet: RuntimePuppet, userPropertyValues: Readonly<
 export class SceneRuntime {
   private readonly renderer: THREE.WebGLRenderer;
   private readonly scene = new THREE.Scene();
+  private modelRuntime?: SceneModelRuntime;
+  private modelScripts?: import("./sceneModelScripts.ts").SceneModelScripts;
+  private readonly modelOptions: Pick<SceneRuntimeOptions, "enableModels3D" | "modelShaderUrls" | "onModelFailure">;
   private readonly camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 20_000);
   private readonly nodes = new Map<string, RuntimeNode>();
   private readonly generatedNodes = new Map<string, RuntimeGeneratedNode>();
@@ -1019,6 +1029,10 @@ export class SceneRuntime {
   private readonly framePacingIntervalsMs: number[] = [];
   private lastFramePacingMs = 0;
   private readonly liveFrameBudget = new SceneFrameBudget();
+  // Android may promote spare capacity to 60, but saturated scenes retain
+  // the original 30fps ceiling to leave native IPC delivery headroom. No
+  // graph work is omitted, and the two-frame GPU fence remains authoritative.
+  private readonly mobileFrameBudget = new SceneFrameBudget(30);
   private livePerformanceProbe = false;
   private mediaFramePending = false;
   private coalescedMediaUpdates = 0;
@@ -1167,10 +1181,12 @@ export class SceneRuntime {
   private readonly contextLostHandler = (event: Event) => {
     event.preventDefault();
     this.contextLost = true;
+    if (this.mobileMediaCompatibility) this.mobileGpuFence.resetContext();
     this.stopLoop();
   };
   private readonly contextRestoredHandler = () => {
     this.contextLost = false;
+    if (this.mobileMediaCompatibility) { this.mobileGpuFence.resetContext(); this.graphBackend?.restoreMobileTargetContext(); }
     if (getMacVisualPolicy()?.sceneRenderScale) this.resize(this.width, this.height);
     // A restored WebGL context has no retained framebuffer, so this is the
     // sole deliberate exception to the paused-frame rule.
@@ -1187,15 +1203,21 @@ export class SceneRuntime {
   private stopMacRatioObserver?: () => void;
   private stopMacVideoPolicyObserver?: () => void;
   private readonly macMediaCompatibility: boolean;
+  private readonly mobileMediaCompatibility: boolean;
+  private readonly mobileFrameWork: Array<{ at: number; applyMs: number; renderMs: number; totalMs: number }> = [];
+  private mobileTickFrames = 0;
+  private readonly mobileGpuFence = new SceneMobileGpuFence();
   private readonly mediaTextures?: SceneMediaTextureOwner;
   private readonly macFonts?: SceneFontOwner;
   private mediaTexturesRequested = false;
   private mediaArtworkUrl?: string;
 
   constructor(canvas: HTMLCanvasElement, options: SceneRuntimeOptions = {}) {
+    this.modelOptions = options;
     this.requestedPixelRatio = options.pixelRatio;
     this.macMediaCompatibility = options.macMediaCompatibility === true;
-    this.scriptCore = new SceneScriptCoreRuntime({ clockMode: "render-synchronized", macSceneCompatibility: this.macMediaCompatibility });
+    this.mobileMediaCompatibility = options.mobileMediaCompatibility === true;
+    this.scriptCore = new SceneScriptCoreRuntime({ clockMode: "render-synchronized", macSceneCompatibility: this.macMediaCompatibility, mobileHostData: this.mobileMediaCompatibility });
     this.mediaTextures = this.macMediaCompatibility ? new SceneMediaTextureOwner() : undefined;
     this.macFonts = this.macMediaCompatibility ? new SceneFontOwner() : undefined;
     this.enableParticles = options.enableParticles !== false;
@@ -1273,11 +1295,15 @@ export class SceneRuntime {
     this.mediaTextures?.setUrl(this.mediaTexturesRequested ? this.mediaArtworkUrl : undefined);
     this.stopLoop();
     this.initialCompositeReady = false;
+    if (this.mobileMediaCompatibility) this.mobileGpuFence.dispose(this.renderer.getContext());
     this.pausedCompositeCaptured = false;
     this.elapsedSeconds = 0;
     this.liveFrameBudget.reset();
+    this.mobileFrameBudget.reset();
     this.mediaFramePending = false;
     this.coalescedMediaUpdates = 0;
+    this.mobileFrameWork.length = 0;
+    this.mobileTickFrames = 0;
     this.resetLiveFramePacingEvidence();
     this.lifecycle.length = 0;
     this.firstFramebufferContribution.clear();
@@ -1426,6 +1452,17 @@ export class SceneRuntime {
     }
     this.scriptCore.reset(ir.scriptInventory, ir.userPropertyValues);
     this.scriptCore.setMediaSnapshot(this.mediaSnapshot);
+    if (ir.modelScene && this.modelOptions.enableModels3D) {
+      const { SceneModelScripts } = await import("./sceneModelScripts.ts");
+      this.modelScripts = new SceneModelScripts(ir.modelScene.scriptObjects ?? []);
+      this.scriptCore.useModelScripts(this.modelScripts);
+    }
+    if (ir.modelScene && this.modelOptions.enableModels3D) this.modelRuntime = new SceneModelRuntime({
+      renderer: this.renderer, ir, artifacts, core: this.scriptCore, userPropertyValues: () => this.userPropertyValues, dynamicLayers: () => this.modelScripts?.dynamicLayers ?? [],
+      shaderUrls: this.modelOptions.modelShaderUrls ?? (() => []), outputSize: () => [this.width, this.height],
+      parent: (id) => { const root = this.groupNodes.get(id)?.root ?? this.nodes.get(id)?.root ?? this.generatedNodes.get(id)?.root; if (!root) return undefined; root.updateWorldMatrix(true, false); let visible = root.visible; for (let parent = root.parent; parent; parent = parent.parent) visible &&= parent.visible; return { matrix: root.matrixWorld, visible }; },
+      registerTexture: texture => { this.textures.add(texture); },
+    });
     const registeredNodeIds = new Set([
       ...imageNodes.map((node) => node.id),
       ...generatedNodes.map((node) => node.id),
@@ -1511,6 +1548,7 @@ export class SceneRuntime {
         ? this.scriptCore.register(node.id, ["instanceoverride.rate", "rate"], node.instanceOverride.rateProperty)
         : undefined,
     ]), graphMaterialScriptRegistrations).filter((registration) => registration !== undefined);
+    this.modelRuntime?.registerBindings();
     const mappedScripts = scriptRegistrations.filter((registration) => registration.status === "mapped");
     if (this.macMediaCompatibility && mappedScripts.some(registration => ir.scriptInventory.bindings.some(binding => binding.id === registration.bindingId && binding.exports.includes("mediaThumbnailChanged")))) {
       diagnostics.push({ code: "SceneMediaPrimaryColorApproximated", severity: "warning", message: "媒体封面 primaryColor 使用每次解码一次的 16×16 透明度加权 RGB 均值；原生引擎的主色选择算法尚未验证，粒子及材质取色为近似还原。" });
@@ -1522,7 +1560,7 @@ export class SceneRuntime {
     const mappedAudioClickScripts = mappedScripts.filter((registration) => registration.profile === "double-click-audio");
     const deferredScripts = scriptRegistrations.filter((registration) => registration.status === "deferred");
     const rejectedScripts = scriptRegistrations.filter((registration) => registration.status === "rejected");
-    const scriptCoverage = buildSceneScriptCoverageReport(ir.scriptInventory, scriptRegistrations);
+    let scriptCoverage = buildSceneScriptCoverageReport(ir.scriptInventory, scriptRegistrations);
     if (mappedScripts.length > 0) diagnostics.push({ code: "SceneScriptCoreMapped", severity: "warning", message: `已将 ${mappedScripts.length} 个属性绑定映射到受限 SceneScript Core；支持用户属性事件、有界 shared、getLayer 查询和静态目标 visible 写回。` });
     if (mappedAudioScripts.length > 0) diagnostics.push({ code: "SceneScriptAudioMapped", severity: "warning", message: `其中 ${mappedAudioScripts.length} 个绑定通过只读 Audio Host Adapter 进入 Opcode VM，支持 16/32/64 频段且仅使用 NanoMusic 当前曲目频谱。` });
     if (mappedInputScripts.length > 0) diagnostics.push({ code: "SceneScriptInputMapped", severity: "warning", message: `其中 ${mappedInputScripts.length} 个绑定使用受限拖拽或输入事件 VM；仅命中所属图层时分发指针事件，thisLayer 写入仅能进入绑定所有权队列。` });
@@ -1562,7 +1600,7 @@ export class SceneRuntime {
     // leaves module locals and script-owned layer mutations at their t=10
     // values, which is observably not a t=0 seek.
     this.scriptCore.captureDeterministicBaseline();
-    const scriptHealth = this.scriptCore.runtimeHealth;
+    let scriptHealth = this.scriptCore.runtimeHealth;
     if (scriptHealth.status !== "healthy") {
       const latest = scriptHealth.recentFaults.at(-1);
       diagnostics.push({
@@ -2930,7 +2968,9 @@ export class SceneRuntime {
     // heuristic only as a fallback for manifests without a primary id; if the
     // authored primary failed to load it is absent here and preview fallback
     // safety remains unchanged.
-    const hasPrimaryLayer = authoredPrimary !== undefined || (
+    if (this.modelRuntime) { await awaitLoad(this.modelRuntime.load()); this.recordLifecycle("model-resources-ready", undefined, `${this.modelRuntime.count} model nodes`);
+      if (this.modelScripts) { const wasm = await import("@jitl/quickjs-wasmfile-release-sync/wasm?url"); await awaitLoad(this.modelScripts.initialize(ir.designSize, this.userPropertyValues, wasm.default)); this.scriptCore.advance(0, this.sceneWallClockDate(), this.audioFrame, this.audioIntensity); scriptCoverage = buildSceneScriptCoverageReport(ir.scriptInventory, this.modelScripts.registrations(ir.scriptInventory)); scriptHealth = this.scriptCore.runtimeHealth; } }
+    const hasPrimaryLayer = (this.modelRuntime?.count ?? 0) > 0 || authoredPrimary !== undefined || (
       graphPrimary !== undefined
       && visibleCoverage(graphPrimary) >= this.designSize[0] * this.designSize[1] * 0.7
     );
@@ -2973,20 +3013,23 @@ export class SceneRuntime {
       systemTexture: (name) => this.mediaTextures?.texture(name),
       mediaThumbnailElapsedSeconds: () => this.mediaTextures?.elapsedSeconds(this.elapsedSeconds),
       designSpaceLayerProjection: this.macMediaCompatibility,
+      mobileResourcePool: this.mobileMediaCompatibility,
       nodeMesh: (nodeId) => this.nodes.get(nodeId)?.mesh ?? this.generatedNodes.get(nodeId)?.mesh,
       nodeIsPuppet: (nodeId) => this.nodes.get(nodeId)?.puppet !== undefined,
       particlePoints: (nodeId) => this.particleNodes.get(nodeId)?.points,
       registerTarget: (target) => {
         this.renderTargets.add(target);
-        if (this.macMediaCompatibility) target.addEventListener("dispose", () => { this.renderTargets.delete(target); });
+        if (this.macMediaCompatibility || this.mobileMediaCompatibility) target.addEventListener("dispose", () => { this.renderTargets.delete(target); });
       },
       userPropertyValues: () => this.userPropertyValues,
-      updateTransforms: () => { this.scene.updateMatrixWorld(true); },
+      updateTransforms: () => { this.scene.updateMatrixWorld(true); this.modelRuntime?.update(this.elapsedSeconds, this.frameDeltaSeconds); },
+      modelScene: Boolean(this.modelRuntime),
+      renderModelLayer: (id, width, height, textures) => this.modelRuntime?.renderLayer(id, width, height, textures),
       sceneTimeSeconds: () => this.elapsedSeconds,
       sceneFrameDeltaSeconds: () => this.frameDeltaSeconds,
       sceneAudioFrame: () => this.frameSnapshot.audio as SceneAudioFrame,
       artifactUrl: (path) => artifactForPath(path)?.url,
-      artifactTexture: (path) => { const url = artifactForPath(path)?.url; return url ? this.videoSurfaces.get(url)?.texture : undefined; },
+      artifactTexture: (path) => { const model = this.modelRuntime?.textureForPath(path); if (model) return model; const url = artifactForPath(path)?.url; return url ? this.videoSurfaces.get(url)?.texture : undefined; },
       artifact: artifactForPath,
       registerTexture: (texture) => { this.textures.add(texture); },
       sceneLights: () => this.lightInputSnapshot,
@@ -2997,7 +3040,7 @@ export class SceneRuntime {
       await this.graphBackend?.prepareSamplers(renderGraph);
       assertLoadActive();
     }
-    this.dynamicContent = this.cameraShakeMayAnimate() || this.scriptCore.animatedBindings > 0 || this.particleNodes.size > 0 || (this.audioProvider !== undefined && this.audioIntensity > 0) || [...this.nodes.values()].some(({ source, animatedImage, puppet }) => animatedImage
+    this.dynamicContent = Boolean(this.modelRuntime) || this.cameraShakeMayAnimate() || this.scriptCore.animatedBindings > 0 || this.particleNodes.size > 0 || (this.audioProvider !== undefined && this.audioIntensity > 0) || [...this.nodes.values()].some(({ source, animatedImage, puppet }) => animatedImage
       || puppet !== undefined
       || source.rasterText?.dynamicBinding !== undefined
       || source.sequence !== undefined
@@ -3018,12 +3061,14 @@ export class SceneRuntime {
     // lifecycle based -- it has no knowledge of a Workshop asset or node.
     await this.presentInitialComposite(loadGeneration);
     assertLoadActive();
+    if (this.modelRuntime?.snapshot().failures.length) throw new Error(this.modelRuntime.snapshot().failures.join("; "));
     this.initialCompositeReady = true;
     this.recordLifecycle("initial-composite-submitted", undefined, `${this.nodes.size} image nodes, ${this.generatedNodes.size} generated nodes`);
     this.startLoop();
     this.recordLifecycle("loop-started", undefined, this.dynamicContent ? "dynamic" : "static");
     return {
-      renderedNodes: this.nodes.size + this.generatedNodes.size + this.particleNodes.size,
+      loadedModelNodes: this.modelRuntime?.count,
+      renderedNodes: this.nodes.size + this.generatedNodes.size + this.particleNodes.size + (this.modelRuntime?.count ?? 0),
       renderedImageNodes: this.nodes.size,
       renderedParticleNodes: this.particleNodes.size,
       hasPrimaryLayer,
@@ -3073,7 +3118,7 @@ export class SceneRuntime {
 
   setAudioProvider(provider: SceneAudioProvider | undefined) {
     this.audioProvider = provider;
-    this.dynamicContent = this.cameraShakeMayAnimate() || this.scriptCore.animatedBindings > 0 || this.particleNodes.size > 0 || (provider !== undefined && this.audioIntensity > 0) || [...this.nodes.values()].some(({ source, animatedImage, puppet }) => animatedImage
+    this.dynamicContent = Boolean(this.modelRuntime) || this.cameraShakeMayAnimate() || this.scriptCore.animatedBindings > 0 || this.particleNodes.size > 0 || (provider !== undefined && this.audioIntensity > 0) || [...this.nodes.values()].some(({ source, animatedImage, puppet }) => animatedImage
       || puppet !== undefined
       || source.rasterText?.dynamicBinding !== undefined
       || source.sequence !== undefined
@@ -3085,7 +3130,7 @@ export class SceneRuntime {
   setAudioIntensity(intensity: number) {
     this.audioIntensity = THREE.MathUtils.clamp(Number.isFinite(intensity) ? intensity : 1, 0, 2);
     if (this.audioIntensity === 0) this.audioFrame = silentSceneAudioFrame();
-    this.dynamicContent = this.cameraShakeMayAnimate() || this.scriptCore.animatedBindings > 0 || this.particleNodes.size > 0 || (this.audioProvider !== undefined && this.audioIntensity > 0) || [...this.nodes.values()].some(({ source, animatedImage, puppet }) => animatedImage
+    this.dynamicContent = Boolean(this.modelRuntime) || this.cameraShakeMayAnimate() || this.scriptCore.animatedBindings > 0 || this.particleNodes.size > 0 || (this.audioProvider !== undefined && this.audioIntensity > 0) || [...this.nodes.values()].some(({ source, animatedImage, puppet }) => animatedImage
       || puppet !== undefined
       || source.rasterText?.dynamicBinding !== undefined
       || source.sequence !== undefined
@@ -3135,6 +3180,8 @@ export class SceneRuntime {
     if (this.mediaTexturesRequested) this.mediaTextures?.setUrl(url);
   }
 
+  patchUserPropertyValues(values: Readonly<Record<string, unknown>>) { this.setUserPropertyValues({ ...this.userPropertyValues, ...values }); }
+
   setUserPropertyValues(values: Readonly<Record<string, unknown>>) {
     this.userPropertyValues = { ...values };
     this.syncSceneScriptNodeHosts();
@@ -3149,6 +3196,7 @@ export class SceneRuntime {
   }
 
   private syncSceneScriptNodeHosts() {
+    this.modelRuntime?.syncScriptHosts();
     for (const { source } of this.nodes.values()) this.scriptCore.registerNodeIdentity(source.id, source.name, {
       visible: evaluateProperty(source.visible, this.elapsedSeconds, this.userPropertyValues),
       origin: evaluateProperty(source.position, this.elapsedSeconds, this.userPropertyValues),
@@ -3303,6 +3351,22 @@ export class SceneRuntime {
    * conformance work distinguish a hidden node, an off-screen Puppet and a
    * transparent sampler without relying on clickable overlay controls.
    */
+  /** Model telemetry must not trigger the full trace's synchronous GPU readbacks.
+   * In particular, polling transforms while native audio plays must not stall
+   * the WebView long enough to expire the timestamped PCM bridge. */
+  getModelTraceSnapshot() {
+    return { elapsedSeconds: this.elapsedSeconds, frameCount: this.renderer.info.render.frame,
+      models: this.modelRuntime?.snapshot(), modelScripts: this.modelScripts?.snapshot(), stageTiming: this.mobileFrameTiming };
+  }
+
+  private get mobileFrameTiming() {
+    if (!this.mobileMediaCompatibility || !this.mobileFrameWork.length) return undefined;
+    const samples = this.mobileFrameWork;
+    return { totalFrames: this.mobileTickFrames, gpuPacing: this.mobileGpuFence.snapshot(), recent: samples.slice(), samples: samples.length, last: samples.at(-1), mean: Object.fromEntries(
+      (["applyMs", "renderMs", "totalMs"] as const).map(key => [key, samples.reduce((sum, frame) => sum + frame[key], 0) / samples.length])),
+      peakMs: Math.max(...samples.map(frame => frame.totalMs)) };
+  }
+
   getTraceSnapshot() {
     this.scene.updateMatrixWorld(true);
     const puppetComposite = this.measurePuppetCompositeContribution();
@@ -3395,6 +3459,8 @@ export class SceneRuntime {
       // Versioned because layer timeline evidence is consumed by the local
       // trace inspector as an integration-test artifact.
       schemaVersion: 2,
+      models: this.modelRuntime?.snapshot(),
+      modelScripts: this.modelScripts?.snapshot(),
       elapsedSeconds: roundTrace(this.elapsedSeconds),
       videos: this.getVideoSurfaceEvidence(),
       frameCount: this.renderer.info.render.frame,
@@ -3907,7 +3973,7 @@ export class SceneRuntime {
         frameTiming: this.graphBackend.frameTiming,
         gpuTiming: this.graphBackend.gpuTiming,
         framePacing: this.framePacing,
-        liveSubmissionBudget: this.liveFrameBudget.evidence(this.liveFrameCeiling()),
+        liveSubmissionBudget: (this.mobileMediaCompatibility ? this.mobileFrameBudget : this.liveFrameBudget).evidence(this.liveFrameCeiling()),
         coalescedMediaUpdates: this.coalescedMediaUpdates,
         criticalOutputCoverage: this.graphBackend.criticalOutputCoverage,
       }
@@ -4010,7 +4076,136 @@ export class SceneRuntime {
     if (this.graphBackend) { this.graphBackend.physicalAliasesEnabled = enabled; this.graphBackend.physicalTargetCopiesEnabled = enabled && !passIds; this.graphBackend.physicalAliasPassIds = passIds ? new Set(passIds) : undefined; }
   }
 
+  /** Explicit acceptance readback only. Freeze the existing scene clock and
+   * compare storage reuse against materialized operations with identical
+   * geometry, uniforms, resolution, effects and audio input. Never polled. */
+  compareGraphAliases() {
+    if (!this.mobileMediaCompatibility || !this.graphBackend || !this.loadReady || document.hidden) throw new Error("Active mobile Scene required");
+    const enabled = this.graphBackend.physicalAliasesEnabled;
+    const copies = this.graphBackend.physicalTargetCopiesEnabled;
+    const mobilePool = this.graphBackend.mobilePoolReuseEnabled;
+    const demandPruning = this.graphBackend.mobileDemandPruningEnabled;
+    const passIds = this.graphBackend.physicalAliasPassIds;
+    const resume = this.playing;
+    this.stopLoop();
+    const gl = this.renderer.getContext(), width = this.renderer.domElement.width, height = this.renderer.domElement.height;
+    const capture = (aliases: boolean) => {
+      this.graphBackend!.physicalAliasesEnabled = aliases;
+      this.graphBackend!.physicalTargetCopiesEnabled = aliases;
+      this.graphBackend!.mobilePoolReuseEnabled = aliases;
+      this.graphBackend!.mobileDemandPruningEnabled = aliases;
+      // Exercise cached frame-demand traversal across repeated frozen frames.
+      if (aliases) { this.render(true); this.render(true); }
+      this.render(true);
+      this.renderer.setRenderTarget(null);
+      const pixels = new Uint8Array(width * height * 4);
+      gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+      return pixels;
+    };
+    const digest = (pixels: Uint8Array) => {
+      let hash = 2166136261, lit = 0;
+      for (let i = 0; i < pixels.length; i++) { hash = Math.imul(hash ^ pixels[i]!, 16777619); if (i % 4 !== 3 && pixels[i]! > 0) lit++; }
+      return { hash: (hash >>> 0).toString(16), litChannels: lit };
+    };
+    const difference = (a: Uint8Array, b: Uint8Array) => {
+      let changed = 0, total = 0, max = 0;
+      for (let i = 0; i < a.length; i++) { const d = Math.abs(a[i]! - b[i]!); if (d) changed++; total += d; max = Math.max(max, d); }
+      return { changedChannels: changed, meanAbsolute: total / a.length, max };
+    };
+    try {
+      const reference = capture(false), optimized = capture(true), control = capture(false);
+      return { comparison: "mobile-pool-and-demand", width, height, time: this.elapsedSeconds, reference: digest(reference), optimized: digest(optimized),
+        difference: difference(reference, optimized), controlDifference: difference(reference, control),
+        loadedModels: this.modelRuntime?.count ?? 0, coverage: this.graphBackend.criticalOutputCoverage };
+    } finally {
+      this.graphBackend.physicalAliasesEnabled = enabled;
+      this.graphBackend.physicalTargetCopiesEnabled = copies;
+      this.graphBackend.mobilePoolReuseEnabled = mobilePool;
+      this.graphBackend.mobileDemandPruningEnabled = demandPruning;
+      this.graphBackend.physicalAliasPassIds = passIds;
+      this.render(true);
+      if (resume) this.startLoop();
+    }
+  }
+
   getPerformanceProbeContext() { return this.renderer.getContext(); }
+
+  /** Acceptance-only A/B controls. Desktop rendering never enters this path. */
+  setMobileRenderOptimizations(demand: boolean) {
+    if (!this.mobileMediaCompatibility || !this.graphBackend) throw new Error("Mobile Scene required");
+    this.graphBackend.mobileDemandPruningEnabled = demand;
+    return { demand };
+  }
+
+  setMobileTargetResidency(enabled: boolean) {
+    if (!this.mobileMediaCompatibility || !this.graphBackend) throw new Error("Mobile Scene required");
+    this.graphBackend.setTargetResidency(enabled);
+    return { enabled, budgetMiB:256 };
+  }
+
+  beginMobileTargetWindow() { if(this.mobileMediaCompatibility)this.graphBackend?.beginTargetWindow(); }
+
+  /** Submission/flush probe only. Chromium's finish() does not wait for GPU. */
+  async profileMobilePassCompletion(iterations = 3, passIds?: readonly string[]) {
+    if (!this.mobileMediaCompatibility || !this.graphBackend || !this.loadReady || document.hidden) throw new Error("Ready mobile Scene required");
+    if (this.graphBackend.passDrainProfile) throw new Error("Pass profile already running");
+    const count = Math.max(1, Math.min(5, Math.floor(iterations)));
+    const resume = this.playing;
+    this.stopLoop();
+    const gl = this.renderer.getContext();
+    const emptyFinishMs: number[] = [];
+    const profile = { selected: passIds ? new Set(passIds) : undefined, samples: [] as Array<Record<string, unknown>> };
+    try {
+      this.render(true); gl.finish();
+      for (let i = 0; i < 8; i++) { const started = performance.now(); gl.finish(); emptyFinishMs.push(performance.now() - started); }
+      this.graphBackend.passDrainProfile = profile;
+      for (let i = 0; i < count; i++) {
+        this.render(true);
+        await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+      }
+      return { mode: "pass-submission-with-flush", note: "Chromium WebGL finish is a flush. These are submission costs, not GPU completion/time.",
+        iterations: count, emptyFinishMs, samples: profile.samples, coverage: this.graphBackend.criticalOutputCoverage,
+        resolution: { width: this.renderer.domElement.width, height: this.renderer.domElement.height, pixelRatio: this.renderer.getPixelRatio() } };
+    } finally {
+      this.graphBackend.passDrainProfile = undefined;
+      if (resume) this.startLoop();
+    }
+  }
+
+  /** GPU-fence-confirmed full-frame sensitivity. Replay only idempotent
+   * fullscreen NoBlending writes; do not remove/change any authored work. */
+  async profileMobilePassSensitivity(passIds: readonly string[], repeats = 16, iterations = 3) {
+    if (!this.mobileMediaCompatibility || !this.graphBackend || !this.loadReady || document.hidden) throw new Error("Ready mobile Scene required");
+    const backend = this.graphBackend, gl = this.renderer.getContext();
+    if (!("fenceSync" in gl) || backend.passReplayProfile || backend.passDrainProfile) throw new Error("Idle WebGL2 profiler required");
+    const resume = this.playing, demand = backend.mobileDemandPruningEnabled;
+    this.stopLoop();backend.mobileDemandPruningEnabled = false;
+    const results: Array<Record<string, unknown>> = [];
+    const wait = async () => {
+      const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);if (!sync) throw new Error("GPU fence unavailable");gl.flush();
+      const started = performance.now();let polls = 0;
+      try { for (;;) {
+        const status = gl.clientWaitSync(sync, 0, 0);polls++;
+        if (status === gl.ALREADY_SIGNALED || status === gl.CONDITION_SATISFIED) return { polls, waitMs: performance.now() - started };
+        if (status === gl.WAIT_FAILED || gl.isContextLost() || performance.now() - started > 20000) throw new Error("GPU completion probe failed/timed out");
+        await new Promise(resolve => setTimeout(resolve, 1));
+      } } finally {gl.deleteSync(sync);}
+    };
+    try {
+      await wait();this.render(true);await wait();
+      for (let i=0;i<Math.max(1,Math.min(5,iterations));i++) for (const repeat of [0,Math.max(1,Math.min(64,repeats))]) {
+        backend.passReplayProfile = { selected:new Set(passIds),repeats:repeat,extraDraws:0 };
+        const start=performance.now();this.render(true);const submitted=performance.now(),extraDraws=backend.passReplayProfile.extraDraws;
+        const completed=await wait();results.push({ repeat,extraDraws,submissionMs:submitted-start,completionWaitMs:completed.waitMs,totalMs:performance.now()-start,polls:completed.polls });
+        backend.passReplayProfile=undefined;
+      }
+      return { mode:"full-frame-fence-replay-sensitivity",note:"Full-frame GPU completion confirmed by fence; incremental wall-time sensitivity includes CPU/driver, not isolated shader GPU timestamp.",
+        passIds,results,coverage:backend.criticalOutputCoverage,resolution:{width:this.renderer.domElement.width,height:this.renderer.domElement.height} };
+    } finally {
+      backend.passReplayProfile=undefined;backend.mobileDemandPruningEnabled=demand;
+      this.render(true);if(resume)this.startLoop();
+    }
+  }
 
   resetGraphPerformanceEvidence() { this.graphBackend?.resetPerformanceEvidence(); }
 
@@ -4119,6 +4314,8 @@ export class SceneRuntime {
   }
 
   /** Per-pass graph target pixels for acceptance debugging (graph backend only). */
+  requestModelProbes() { this.modelRuntime?.requestProbes(); }
+
   dumpGraphPassTargets(): { resourceId: string; width: number; height: number; pixels: Uint8Array }[] {
     return this.graphBackend?.readDebugTargets()
       .map(({ resourceId, target, pixels }) => ({ resourceId, width: target.width, height: target.height, pixels })) ?? [];
@@ -4524,6 +4721,7 @@ export class SceneRuntime {
   }
 
   dispose() {
+    if (this.mobileMediaCompatibility) this.mobileGpuFence.dispose(this.renderer.getContext());
     this.disposed = true;
     this.mediaTextures?.dispose();
     this.loadReady = false;
@@ -4549,7 +4747,7 @@ export class SceneRuntime {
     // resources and only release our JS references.
     const contextLost = !this.hasUsableContext();
     if (!contextLost) this.clearScene();
-    else this.macFonts?.clear();
+    else { this.macFonts?.clear(); this.graphBackend?.finishTargetTelemetry(); }
     this.finalCompositeTarget = contextLost ? undefined : (this.finalCompositeTarget?.dispose(), undefined);
     this.sceneLayerTarget = contextLost ? undefined : (this.sceneLayerTarget?.dispose(), undefined);
     this.sceneBlendScratchTarget = contextLost ? undefined : (this.sceneBlendScratchTarget?.dispose(), undefined);
@@ -4630,12 +4828,15 @@ export class SceneRuntime {
   }
 
   private clearScene() {
+    this.modelRuntime?.dispose(); this.modelRuntime = undefined;
+    this.modelScripts?.dispose(); this.modelScripts = undefined;
     this.macFonts?.clear();
     // A desktop runtime is reused across wallpaper switches. The graph backend
     // owns per-graph materials, proxy meshes and shader programs; dropping the
     // reference without disposal leaked them on every switch and eventually
     // exhausted GPU/driver resources during broad Workshop corpus runs.
-    this.graphBackend?.dispose();
+    const disposingBackend = this.graphBackend;
+    disposingBackend?.dispose(true);
     this.graphBackend = undefined;
     for (const surface of this.videoSurfaces.values()) {
       this.textures.delete(surface.texture);
@@ -4687,6 +4888,7 @@ export class SceneRuntime {
     this.colorPassSourceSizes.clear();
     for (const texture of this.textures) texture.dispose();
     this.textures.clear();
+    disposingBackend?.finishTargetTelemetry();
     this.dynamicContent = this.audioProvider !== undefined && this.audioIntensity > 0;
     this.clearDebugOverlay();
   }
@@ -4758,8 +4960,9 @@ export class SceneRuntime {
   private startLoop() {
     if (this.disposed || !this.loadReady || !this.playing || !this.dynamicContent || document.hidden || this.frameHandle !== undefined || this.stopMacAnimation) return;
     this.lastFrameTime = undefined;
-    if (getMacVisualPolicy()) this.stopMacAnimation = startVisualAnimation(this.tick, "visual", undefined,
-      this.macMediaCompatibility ? () => this.livePerformanceProbe ? this.liveFrameCeiling() : this.liveFrameBudget.limit(this.liveFrameCeiling()) : undefined);
+    if (getMacVisualPolicy()) this.stopMacAnimation = startVisualAnimation(this.tick, this.mobileMediaCompatibility ? "scene" : "visual", undefined,
+      this.mobileMediaCompatibility ? () => this.mobileFrameBudget.limit(this.liveFrameCeiling())
+        : this.macMediaCompatibility ? () => this.livePerformanceProbe ? this.liveFrameCeiling() : this.liveFrameBudget.limit(this.liveFrameCeiling()) : undefined);
     else this.frameHandle = requestAnimationFrame(this.tick);
   }
 
@@ -4800,13 +5003,17 @@ export class SceneRuntime {
   private readonly tick = (now: number) => {
     this.frameHandle = undefined;
     if (this.disposed || !this.loadReady || !this.playing || document.hidden) return;
+    if (this.mobileMediaCompatibility && !this.mobileGpuFence.ready(this.renderer.getContext())) {
+      if (!this.stopMacAnimation) this.frameHandle = requestAnimationFrame(this.tick);
+      return;
+    }
     let delta = 0;
     const interval = this.lastFrameTime === undefined ? undefined : now - this.lastFrameTime;
-    const started = this.macMediaCompatibility ? performance.now() : 0;
+    const started = this.macMediaCompatibility || this.mobileMediaCompatibility ? performance.now() : 0;
     if (this.lastFrameTime !== undefined) {
       const intervalMs = Math.max(0, now - this.lastFrameTime);
       this.recordFramePacing(intervalMs);
-      const step = sceneLiveFrameStep(intervalMs, this.macMediaCompatibility);
+      const step = sceneLiveFrameStep(intervalMs, this.macMediaCompatibility || this.mobileMediaCompatibility);
       delta = step.delta;
       this.elapsedSeconds += step.elapsed;
       if (this.audioProvider && this.audioIntensity > 0) this.audioFrame = this.audioProvider(delta);
@@ -4814,8 +5021,27 @@ export class SceneRuntime {
       this.audioFrame = this.audioProvider(1 / 60);
     }
     this.lastFrameTime = now;
-    this.applyFrame(delta);
-    this.render();
+    try {
+      this.applyFrame(delta);
+      const applied = this.mobileMediaCompatibility ? performance.now() : 0;
+      this.render();
+      if (this.mobileMediaCompatibility) {
+        this.mobileGpuFence.submitted(this.renderer.getContext());
+        this.mobileTickFrames++;
+        const finished = performance.now();
+        this.mobileFrameWork.push({ at: finished, applyMs: applied - started, renderMs: finished - applied, totalMs: finished - started });
+        if (this.mobileFrameWork.length > 240) this.mobileFrameWork.shift();
+        if (interval !== undefined) this.mobileFrameBudget.observe(interval, finished - started, this.liveFrameCeiling());
+      }
+    }
+    catch (error) {
+      if (!this.modelRuntime) throw error;
+      this.recordLifecycle("model-frame-failed", undefined, String(error));
+      this.stopLoop();
+      this.loadReady = false;
+      this.modelOptions.onModelFailure?.(String(error));
+      return;
+    }
     if (this.macMediaCompatibility && !this.livePerformanceProbe && interval !== undefined) this.liveFrameBudget.observe(interval, performance.now() - started, this.liveFrameCeiling());
     if (!this.stopMacAnimation) this.frameHandle = requestAnimationFrame(this.tick);
   };
@@ -4823,7 +5049,9 @@ export class SceneRuntime {
   private liveFrameCeiling() {
     // A conservative 30fps submission ceiling for embedded video scenes
     // leaves decoder/compositor headroom; it does not alter playback speed.
-    return Math.min(getMacVisualPolicy()?.fps ?? 60, this.videoSurfaces.size > 0 ? 30 : 60);
+    const policy = getMacVisualPolicy();
+    const fps = this.mobileMediaCompatibility ? policy?.sceneFps ?? policy?.fps : policy?.fps;
+    return Math.min(fps ?? 60, this.videoSurfaces.size > 0 ? 30 : 60);
   }
 
   private commitMediaFrame() {

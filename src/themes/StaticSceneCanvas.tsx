@@ -27,14 +27,15 @@ type Props = {
   analysisRef: RefObject<AnalysisFrame>;
   playing: boolean;
   continueWhenPaused?: boolean;
+  animateWhenPaused?: boolean;
   audioIntensity: SceneAudioIntensity;
   media: SceneScriptMediaSnapshot;
   mediaArtworkUrl?: string;
-  onReady: (renderedNodes: number) => void;
+  onReady: (renderedNodes: number, loadedModels?: number) => void;
   onFailure: (message: string) => void;
 };
 
-export default function StaticSceneCanvas({ scene, analysisRef, playing, continueWhenPaused = false, audioIntensity, media, mediaArtworkUrl, onReady, onFailure }: Props) {
+export default function StaticSceneCanvas({ scene, analysisRef, playing, continueWhenPaused = false, animateWhenPaused = false, audioIntensity, media, mediaArtworkUrl, onReady, onFailure }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const runtimeRef = useRef<SceneRuntime | null>(null);
   const audioBridgeRef = useRef<SceneAudioBridge | null>(null);
@@ -56,9 +57,15 @@ export default function StaticSceneCanvas({ scene, analysisRef, playing, continu
   ), [propertyOverrides, scene.projectProperties]);
   const effectiveUserPropertyValues = useMemo(() => Object.fromEntries(Object.entries(effectiveProjectProperties).map(([name, definition]) => [name, definition.value])), [effectiveProjectProperties]);
   const ir = useMemo(() => scene.scene ? parseSceneIr(
-    scene.scene, scene.manifest, scene.particlePresets, effectiveProjectProperties, { macSceneCompatibility: continueWhenPaused },
-  ) : undefined, [effectiveProjectProperties, scene.manifest, scene.particlePresets, scene.scene, continueWhenPaused]);
-  const renderGraph = useMemo(() => ir ? compileRenderGraph(ir, scene.manifest, { mediaTextures: continueWhenPaused, hiddenCompositionProducers: continueWhenPaused, identityProjectCopies: continueWhenPaused, logicalLayerAliases: continueWhenPaused }) : undefined, [ir, scene.manifest, continueWhenPaused]);
+    scene.scene, scene.manifest, scene.particlePresets, effectiveProjectProperties, { macSceneCompatibility: continueWhenPaused, standaloneModels: animateWhenPaused },
+  ) : undefined, [effectiveProjectProperties, scene.manifest, scene.particlePresets, scene.scene, continueWhenPaused, animateWhenPaused]);
+  const renderGraph = useMemo(() => ir ? compileRenderGraph(ir, scene.manifest, {
+    mediaTextures: continueWhenPaused,
+    // A hidden mask may still feed a visible layer. Android needs the same
+    // dependency producers as the existing desktop live renderer.
+    hiddenCompositionProducers: continueWhenPaused || animateWhenPaused,
+    identityProjectCopies: continueWhenPaused, logicalLayerAliases: continueWhenPaused,
+  }) : undefined, [ir, scene.manifest, continueWhenPaused, animateWhenPaused]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -76,6 +83,10 @@ export default function StaticSceneCanvas({ scene, analysisRef, playing, continu
     );
     const runtime = new SceneRuntime(canvas, {
       macMediaCompatibility: continueWhenPaused,
+      mobileMediaCompatibility: animateWhenPaused,
+      enableModels3D: animateWhenPaused,
+      onModelFailure: onFailure,
+      modelShaderUrls: path => (scene.assetRoots ?? []).filter(root => root.available).map(root => sceneCacheFileUrl(root.path, path)).filter((url): url is string => Boolean(url)),
       enableParticles: true,
       renderBackend: preferredBackend,
       nativeMaterialShaderWitnesses: readNativeMaterialShaderWitnesses(),
@@ -96,7 +107,16 @@ export default function StaticSceneCanvas({ scene, analysisRef, playing, continu
     // Geometry-only, one-shot state witness for diagnosing parented Puppet
     // details (eyes, hair ornaments, etc.).  It performs no capture/readback
     // and is deliberately available regardless of the active backend.
-    (window as unknown as Record<string, unknown>).__nanomusicSceneTrace = () => runtime.getTraceSnapshot();
+    (window as unknown as Record<string, unknown>).__nanomusicSceneTrace = (modelsOnly = false) => modelsOnly ? runtime.getModelTraceSnapshot() : runtime.getTraceSnapshot();
+    (window as unknown as Record<string, unknown>).__nanomusicRefreshModelProbes = () => runtime.requestModelProbes();
+    (window as unknown as Record<string, unknown>).__nanomusicSetGraphPhysicalAliases = (enabled: boolean) => runtime.setGraphPhysicalAliases(enabled);
+    (window as unknown as Record<string, unknown>).__nanomusicCompareGraphAliases = () => runtime.compareGraphAliases();
+    (window as unknown as Record<string, unknown>).__nanomusicProfilePassCompletion = (iterations?: number, passIds?: readonly string[]) => runtime.profileMobilePassCompletion(iterations, passIds);
+    (window as unknown as Record<string, unknown>).__nanomusicProfilePassSensitivity = (passIds: readonly string[], repeats?: number, iterations?: number) => runtime.profileMobilePassSensitivity(passIds, repeats, iterations);
+    (window as unknown as Record<string, unknown>).__nanomusicSetMobileRenderOptimizations = (demand: boolean) => runtime.setMobileRenderOptimizations(demand);
+    (window as unknown as Record<string, unknown>).__nanomusicSetMobileTargetResidency = (enabled: boolean) => runtime.setMobileTargetResidency(enabled);
+    (window as unknown as Record<string, unknown>).__nanomusicBeginTargetWindow = () => runtime.beginMobileTargetWindow();
+    (window as unknown as Record<string, unknown>).__nanomusicSetSceneUserProperties = (values: Readonly<Record<string, unknown>>) => runtime.patchUserPropertyValues(values);
     // Deterministic cursor input for native-vs-Nano camera-parallax forensics.
     // Calling without finite coordinates clears the injected test pointer.
     (window as unknown as Record<string, unknown>).__nanomusicSetScenePointerForTest = (x?: number, y?: number) => runtime.setPointerForTest(x, y);
@@ -277,7 +297,7 @@ export default function StaticSceneCanvas({ scene, analysisRef, playing, continu
     runtime.setAudioProvider((deltaSeconds) => audioBridge.update(analysisRef.current, deltaSeconds, !continueWhenPaused || musicPlayingRef.current));
     runtime.setMediaSnapshot(media);
     runtime.setMediaArtwork(mediaArtworkUrl);
-    runtime.setPlaying(playing || continueWhenPaused);
+    runtime.setPlaying(playing || continueWhenPaused || animateWhenPaused);
     runtimeRef.current = runtime;
     // The SceneRuntime starts with a 1×1 backing store.  ResizeObserver is
     // asynchronous and a texture-heavy Scene can finish its first frame before
@@ -289,11 +309,13 @@ export default function StaticSceneCanvas({ scene, analysisRef, playing, continu
     const incompatibleFontPaths = new Set(scene.manifest.assets
       .filter((asset) => asset.fontWebCompatible === false)
       .map((asset) => asset.path.toLocaleLowerCase()));
+    const modelMaterialPaths = new Set(ir.nodes.flatMap(node => node.kind === "model" ? node.materials.map(material => material.path.toLowerCase()) : []));
+    const modelCameraPaths = new Set(ir.modelScene?.cameras.flatMap(camera => camera.path ? [camera.path.toLowerCase()] : []) ?? []);
     for (const asset of scene.manifest.assets) {
       if (!asset.texture) {
         const supportedMedia = /\.(?:mp3|ogg|wav|m4a|aac|flac|mdl)$/i.test(asset.path);
         const loadablePackageFont = isScenePackageFontPath(asset.path) && asset.fontWebCompatible !== false;
-        if (supportedMedia || loadablePackageFont) {
+        if ((ir.modelScene && asset.kind === "json") || supportedMedia || loadablePackageFont || modelMaterialPaths.has(asset.path.toLowerCase()) || modelCameraPaths.has(asset.path.toLowerCase())) {
           const url = sceneCacheFileUrl(scene.rootDir, asset.resolvedPath ?? asset.path);
           if (url) artifacts.set(asset.path.toLocaleLowerCase(), { id: asset.path, url, colorSpace: "linear" });
         }
@@ -443,7 +465,7 @@ export default function StaticSceneCanvas({ scene, analysisRef, playing, continu
           return;
         }
         if (SCENE_DIAGNOSTICS_ENABLED) setSummary(`${result.renderedImageNodes} 图片 · ${result.renderedParticleNodes} 粒子层${scriptSummary} · ${result.diagnostics.length} 项节点诊断`);
-        onReady(result.renderedNodes);
+        onReady(result.renderedNodes, result.loadedModelNodes);
         // The trace performs deliberate readback/visibility probes.  Let the
         // just-presented FinalComposite settle first; otherwise development
         // diagnostics can compete with the first visible GPU frame.
@@ -482,8 +504,8 @@ export default function StaticSceneCanvas({ scene, analysisRef, playing, continu
     if (!playing) audioBridgeRef.current?.reset();
     // The Mac player owns the music clock; a wallpaper has an independent
     // visual clock. Script media state still receives the real music state.
-    runtimeRef.current?.setPlaying(playing || continueWhenPaused);
-  }, [playing, continueWhenPaused]);
+    runtimeRef.current?.setPlaying(playing || continueWhenPaused || animateWhenPaused);
+  }, [playing, continueWhenPaused, animateWhenPaused]);
   useEffect(() => {
     if (audioIntensity === "off") audioBridgeRef.current?.reset();
     runtimeRef.current?.setAudioIntensity(SCENE_AUDIO_INTENSITY_SCALE[audioIntensity]);

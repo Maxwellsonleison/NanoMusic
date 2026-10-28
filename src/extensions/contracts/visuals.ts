@@ -59,4 +59,5 @@ export type VisualAdapterFrame = Readonly<{
   sceneAudioIntensity: SceneAudioIntensity;
   coverUrl?: string;
   macVideoPlayback: boolean;
+  independentWallpaperPlayback?: boolean;
 }>;

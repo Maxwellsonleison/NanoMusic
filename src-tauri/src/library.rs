@@ -1000,7 +1000,10 @@ pub fn reveal_library_track(path: String) -> Result<(), String> {
         .arg(Path::new(&path).parent().unwrap_or(Path::new(".")))
         .spawn()
         .map_err(|error| format!("无法打开文件位置：{error}"))?;
-    Ok(())
+    #[cfg(desktop)]
+    { Ok(()) }
+    #[cfg(mobile)]
+    { Err("Revealing files in a desktop file manager is unavailable on mobile".into()) }
 }
 
 #[tauri::command]
@@ -1332,6 +1335,13 @@ pub async fn download_online_lyrics(
     source: String,
     song_id: String,
 ) -> Result<String, String> {
+    #[cfg(target_os = "android")]
+    {
+        let root = app.path().app_data_dir().map_err(|e| e.to_string())?.join("files/imported-music")
+            .canonicalize().map_err(|e| e.to_string())?;
+        let file = PathBuf::from(&path).canonicalize().map_err(|e| e.to_string())?;
+        if !file.is_file() || !file.starts_with(root) { return Err("只能为已导入的音乐保存歌词".into()); }
+    }
     let lyric = if source == "netease" {
         netease_client()?
             .get("https://music.163.com/api/song/lyric")

@@ -9,6 +9,8 @@ export type MacSystemVisualState = {
 export type MacVisualPolicy = {
   active: boolean;
   fps: number;
+  /** Optional Android wallpaper clock, independent of native music pause. */
+  sceneFps?: number;
   pixelRatio: number;
   analysisFps: number;
   reducedMotion: boolean;
@@ -92,12 +94,12 @@ const browserClock: AnimationClock = {
 
 // Sleep between capped frames; hidden visuals have no animation or timer wakeups.
 // Audio position/analysis uses its own small budget and never controls playback.
-export function startVisualAnimation(draw: FrameRequestCallback, kind: "visual" | "analysis" = "visual", clock = browserClock, localFps?: () => number) {
+export function startVisualAnimation(draw: FrameRequestCallback, kind: "visual" | "analysis" | "scene" = "visual", clock = browserClock, localFps?: () => number) {
   let frame: number | undefined;
   let timer: number | undefined;
   let previous: number | undefined;
   let disposed = false;
-  const fps = () => !policy ? undefined : kind === "analysis" ? policy.analysisFps : policy.active ? Math.min(policy.fps, localFps?.() ?? policy.fps) : 0;
+  const fps = () => !policy ? undefined : kind === "analysis" ? policy.analysisFps : policy.active ? Math.min(kind === "scene" ? policy.sceneFps ?? policy.fps : policy.fps, localFps?.() ?? Infinity) : 0;
   const cancel = () => {
     if (frame !== undefined) clock.cancel(frame);
     if (timer !== undefined) clock.clear(timer);
@@ -124,7 +126,15 @@ export function startVisualAnimation(draw: FrameRequestCallback, kind: "visual" 
     // 66ms sample is the expected 15fps boundary, not a whole frame early.
     const tolerance = limit && limit < 60 ? 2 : .5;
     if (limit && previous !== undefined && now - previous < 1000 / limit - tolerance) { schedule(); return; }
-    previous = now;
+    // Android panels can switch between 60/90/120 Hz. Resetting the
+    // deadline to every accepted rAF locks a 60 fps budget to 45 fps at
+    // 90 Hz (every second callback). Retain only the fractional phase;
+    // advance across missed deadlines without catch-up draws. Simulation
+    // still receives the actual display timestamp. Desktop keeps its clock.
+    if (kind === "scene" && policy?.sceneFps !== undefined && limit && previous !== undefined) {
+      const interval = 1000 / limit;
+      previous += Math.max(1, Math.floor((now - previous + tolerance) / interval)) * interval;
+    } else previous = now;
     draw(now);
     schedule();
   };

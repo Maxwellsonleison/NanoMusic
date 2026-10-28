@@ -44,7 +44,7 @@ export default function SpatialLyricsTheme({ analysisRef, lyrics, lyricIndex }: 
     const host = hostRef.current; if (!host) return;
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     renderer.setPixelRatio(visualPixelRatio(Math.min(window.devicePixelRatio, 2))); renderer.outputColorSpace = THREE.SRGBColorSpace; host.appendChild(renderer.domElement);
-    const scene = new THREE.Scene(); scene.fog = new THREE.Fog(0x07070b, 34, 80);
+    const scene = new THREE.Scene(); const fog = new THREE.Fog(0x07070b, 34, 80); scene.fog = fog;
     const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 200); camera.position.set(0, 0, 30);
     const world = new THREE.Group(); scene.add(world);
     const bars: Bar[] = [];
@@ -85,7 +85,16 @@ export default function SpatialLyricsTheme({ analysisRef, lyrics, lyricIndex }: 
       tween({ duration: 0.4, delay: index * 0.07, ease: (value) => value * value * value, update: (value) => { bar.mesh.position.x = direction * 42 * value; setOpacity(bar, 1 - value); }, complete: () => { settle(); tween({ duration: 0.55, delay: 0, ease: (value) => 1 - Math.pow(1 - value, 3), update: (value) => { bar.mesh.position.x = -direction * 42 * (1 - value); setOpacity(bar, value); } }); } });
     });
     applyLayout(0, false);
-    const resize = () => { const bounds = host.getBoundingClientRect(); applyMacVisualPixelRatio(renderer, Math.min(window.devicePixelRatio, 2)); camera.aspect = Math.max(bounds.width / Math.max(1, bounds.height), 0.1); camera.updateProjectionMatrix(); renderer.setSize(bounds.width, bounds.height, false); };
+    let cameraDistance = 30;
+    const resize = () => { const bounds = host.getBoundingClientRect(); applyMacVisualPixelRatio(renderer, Math.min(window.devicePixelRatio, 2)); camera.aspect = Math.max(bounds.width / Math.max(1, bounds.height), 0.1);
+      // Preserve the desktop composition; portrait view needs a wider frustum
+      // to fit the existing 44–52 unit lyric bars instead of clipping them.
+      cameraDistance = camera.aspect >= 1 ? 30 : 68 / camera.aspect;
+      camera.far = Math.max(200, cameraDistance + 100);
+      // Fog is measured from the camera too. Keep lyric contrast when the
+      // portrait camera moves back, while preserving the desktop distances.
+      fog.near = cameraDistance + 4; fog.far = cameraDistance + 50;
+      camera.updateProjectionMatrix(); renderer.setSize(bounds.width, bounds.height); };
     const observer = new ResizeObserver(resize); observer.observe(host); resize(); const stopRatio = observeVisualPixelRatio(resize);
     let pointerX = 0; let pointerY = 0; let smoothX = 0; let smoothY = 0;
     const onMove = (event: PointerEvent) => { const bounds = host.getBoundingClientRect(); pointerX = ((event.clientX - bounds.left) / bounds.width - 0.5) * 2; pointerY = ((event.clientY - bounds.top) / bounds.height - 0.5) * 2; };
@@ -101,7 +110,7 @@ export default function SpatialLyricsTheme({ analysisRef, lyrics, lyricIndex }: 
       } else if (update === "advance") { currentIndex = indexRef.current; presetIndex = (presetIndex + 1) % presets.length; applyLayout(presetIndex, true); }
       const energy = analysisRef.current?.energy ?? 0;
       smoothX += (pointerX - smoothX) * 0.04; smoothY += (pointerY - smoothY) * 0.04;
-      camera.position.x = smoothX * 2.4; camera.position.y = -smoothY * 1.5; camera.position.z = 30 - energy * 2.2; camera.lookAt(0, 0, 0);
+      camera.position.x = smoothX * 2.4; camera.position.y = -smoothY * 1.5; camera.position.z = cameraDistance - energy * 2.2; camera.lookAt(0, 0, 0);
       world.rotation.y = Math.sin(clock * 0.1) * 0.05 + smoothX * 0.08; world.rotation.x = Math.sin(clock * 0.13) * 0.03 - smoothY * 0.05; world.scale.setScalar(1 + energy * 0.05);
       bars.forEach((bar, index) => { bar.mesh.position.y = Math.sin(clock * 0.7 + index * 1.31) * 0.22; bar.mesh.position.z = Math.cos(clock * 0.5 + index * 1.97) * 0.15; bar.mesh.rotation.x = Math.sin(clock * 0.4 + index) * 0.03; });
       stepTweens(delta); renderer.render(scene, camera); 

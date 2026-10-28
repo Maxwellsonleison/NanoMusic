@@ -6,8 +6,9 @@ type PuppetVertexLayout = {
    * genericimage2 transforms with the Puppet skin matrices. */
   normalOffset?: number;
   tangentOffset?: number;
-  skinIndexOffset: number;
-  skinWeightOffset: number;
+  skinIndexOffset?: number;
+  skinWeightOffset?: number;
+  meshFlags?: number;
   uvOffset: number;
 };
 
@@ -42,6 +43,9 @@ const MODERN_VERTEX_LAYOUT_WITH_AUXILIARY_SCALAR: PuppetVertexLayout = {
   uvOffset: 76,
 };
 const LEGACY_VERTEX_LAYOUT: PuppetVertexLayout = { stride: 52, positionOffset: 0, skinIndexOffset: 12, skinWeightOffset: 28, uvOffset: 44 };
+// Audited MDLV0023 unskinned profile: position, normal, signed tangent, UV.
+// Keep the authored geometry; one identity bone adapts it to our mesh renderer.
+const STATIC_VERTEX_LAYOUT: PuppetVertexLayout = { stride: 48, positionOffset: 0, normalOffset: 12, tangentOffset: 24, uvOffset: 40, meshFlags: 0x0f };
 const PUPPET_TRANSFORM_FLOATS = 9;
 const PUPPET_TRANSFORM_BYTES = PUPPET_TRANSFORM_FLOATS * 4;
 
@@ -229,6 +233,7 @@ function findMeshBlock(view: DataView, bytes: Uint8Array, meshLimit: number, lay
   // accepting the modern 84-byte profile below.
   for (const layout of layouts) {
     for (let headerOffset = MDL_MARKER_BYTES; headerOffset + 12 <= meshLimit; headerOffset += 1) {
+      if (layout.meshFlags !== undefined && view.getUint32(headerOffset, true) !== layout.meshFlags) continue;
       const vertexBytes = view.getUint32(headerOffset + 4, true);
       if (vertexBytes === 0 || vertexBytes % layout.stride !== 0) continue;
       const vertexCount = vertexBytes / layout.stride;
@@ -719,9 +724,11 @@ export function parsePuppetModel(source: ArrayBuffer, requestedAnimationIds: rea
   if (version === "MDLV0016" && animationVersion !== "none" && animationVersion !== "MDLA0003") fail(`版本组合 ${version}/${animationVersion} 未经验证`);
   if (version !== "MDLV0013" && version !== "MDLV0014" && version !== "MDLV0016" && version !== "MDLV0017" && version !== "MDLV0019" && skeletonVersion !== "none" && !(version === "MDLV0021" && skeletonVersion === "MDLS0003") && skeletonVersion !== "MDLS0004") fail(`版本组合 ${version}/${skeletonVersion} 未经验证`);
   if (version !== "MDLV0013" && version !== "MDLV0014" && version !== "MDLV0016" && version !== "MDLV0017" && version !== "MDLV0019" && animationVersion !== "none" && animationVersion !== "MDLA0006") fail(`版本组合 ${version}/${animationVersion} 未经验证`);
+  const staticMesh = version === "MDLV0023" && skeletonVersion === "none" && animationVersion === "none"
+    && view.getUint32(9, true) === 9 && view.getUint32(13, true) === 1 && view.getUint32(17, true) === 1;
   const layouts = version === "MDLV0013" || version === "MDLV0014" || version === "MDLV0016"
     ? [LEGACY_VERTEX_LAYOUT]
-    : [MODERN_VERTEX_LAYOUT, MODERN_VERTEX_LAYOUT_WITH_AUXILIARY_SCALAR];
+    : [MODERN_VERTEX_LAYOUT, MODERN_VERTEX_LAYOUT_WITH_AUXILIARY_SCALAR, ...(staticMesh ? [STATIC_VERTEX_LAYOUT] : [])];
   const mesh = findMeshBlock(view, bytes, mdlsOffset >= 0 ? mdlsOffset : bytes.byteLength, layouts);
   const layout = mesh.layout;
   const parsedSkeleton = mdlsOffset >= 0
@@ -764,14 +771,19 @@ export function parsePuppetModel(source: ArrayBuffer, requestedAnimationIds: rea
       }
     }
     let weightSum = 0;
-    for (let influence = 0; influence < 4; influence += 1) {
-      const boneIndex = view.getUint32(vertexOffset + layout.skinIndexOffset + influence * 4, true);
-      const weight = finiteFloat(view, vertexOffset + layout.skinWeightOffset + influence * 4, `顶点 ${vertexIndex} 权重`);
-      if (boneIndex >= bones.length && Math.abs(weight) > 1e-6) fail(`顶点 ${vertexIndex} 引用了越界骨骼 ${boneIndex}`);
-      if (boneIndex > 0xffff || weight < -1e-5 || weight > 1.00001) fail(`顶点 ${vertexIndex} 的蒙皮数据无效`);
-      skinIndices[vertexIndex * 4 + influence] = boneIndex;
-      skinWeights[vertexIndex * 4 + influence] = weight;
-      weightSum += weight;
+    if (layout.skinIndexOffset === undefined || layout.skinWeightOffset === undefined) {
+      skinWeights[vertexIndex * 4] = 1;
+      weightSum = 1;
+    } else {
+      for (let influence = 0; influence < 4; influence += 1) {
+        const boneIndex = view.getUint32(vertexOffset + layout.skinIndexOffset + influence * 4, true);
+        const weight = finiteFloat(view, vertexOffset + layout.skinWeightOffset + influence * 4, `顶点 ${vertexIndex} 权重`);
+        if (boneIndex >= bones.length && Math.abs(weight) > 1e-6) fail(`顶点 ${vertexIndex} 引用了越界骨骼 ${boneIndex}`);
+        if (boneIndex > 0xffff || weight < -1e-5 || weight > 1.00001) fail(`顶点 ${vertexIndex} 的蒙皮数据无效`);
+        skinIndices[vertexIndex * 4 + influence] = boneIndex;
+        skinWeights[vertexIndex * 4 + influence] = weight;
+        weightSum += weight;
+      }
     }
     if (weightSum < 0.999 || weightSum > 1.001) fail(`顶点 ${vertexIndex} 的权重和为 ${weightSum}`);
     for (let component = 0; component < 2; component += 1) {

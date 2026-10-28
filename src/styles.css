@@ -1,4 +1,7 @@
 :root { font-family: Inter, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; color: #f8f7ff; background: #0b0a12; font-synthesis: none; }
+.operation-error { position: fixed; z-index: 1200; left: 16px; right: 16px; bottom: 82px; display: flex; align-items: center; gap: 12px; max-width: 600px; margin-inline: auto; padding: 14px 16px; border: 1px solid #8f68ca; border-radius: 12px; background: #211931; color: #f8f7ff; font-size: 14px; line-height: 1.5; box-shadow: 0 8px 24px #0008; }
+.operation-error span { flex: 1; }
+.operation-error button { flex: none; min-width: 36px; min-height: 36px; border: 0; border-radius: 8px; background: #ffffff12; cursor: pointer; }
 * { box-sizing: border-box; }
 html, body, #root { width: 100%; min-width: 320px; min-height: 100%; margin: 0; }
 body { overflow: hidden; }
@@ -42,6 +45,7 @@ button { color: inherit; }
 .scene-dev-tools { position: absolute; z-index: 5; left: 18px; top: 18px; display: flex; flex-wrap: wrap; gap: 6px; max-width: calc(100% - 36px); pointer-events: auto; }
 .static-scene-host.scene-dev-interactive { pointer-events: auto; }
 .static-scene-host.scene-dev-interactive .static-scene-canvas { pointer-events: none; }
+.static-scene-host.scene-model-interactive, .static-scene-host.scene-model-interactive .static-scene-canvas { pointer-events: auto; touch-action: none; }
 .scene-dev-tools button { padding: 7px 10px; border: 1px solid rgba(255,255,255,.2); border-radius: 8px; color: #fff; background: rgba(7,9,18,.8); cursor: pointer; }
 .scene-config { position: absolute; z-index: 18; left: 18px; top: 50%; display: flex; align-items: flex-start; gap: 8px; transform: translateY(-50%); color: #f8f7ff; pointer-events: auto; }
 .scene-config-toggle { display: inline-flex; align-items: center; gap: 7px; padding: 9px 11px; border: 1px solid rgba(255,255,255,.2); border-radius: 10px; color: inherit; background: rgba(7,9,18,.72); box-shadow: 0 10px 28px rgba(0,0,0,.25); backdrop-filter: blur(12px); cursor: pointer; }
@@ -127,6 +131,24 @@ button { color: inherit; }
 :fullscreen .player-shell.is-windows .top-actions, .player-shell.is-windows:fullscreen .top-actions { right: 20px; }
 .player-icon { display: block; width: 19px; height: 19px; flex: 0 0 auto; pointer-events: none; }
 .top-actions .icon-only { flex: 0 0 34px; width: 34px; height: 34px; padding: 0; }
+.is-android .topbar { padding: calc(12px + var(--mobile-safe-top, 0px)) calc(16px + var(--mobile-safe-right, 0px)) 12px calc(16px + var(--mobile-safe-left, 0px)); }
+.is-android .top-actions { top: calc(12px + var(--mobile-safe-top, 0px)); right: calc(16px + var(--mobile-safe-right, 0px)); gap: 8px; }
+.is-android .track-meta { max-width: calc(100% - 100px); }
+.is-android .track-meta h1 { max-width: 100%; font-size: clamp(16px, 2vw, 24px); margin-top: 4px; }
+.is-android .track-meta p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.is-android .controls { bottom: calc(12px + var(--mobile-safe-bottom, 0px)); width: calc(100% - 24px - var(--mobile-safe-left, 0px) - var(--mobile-safe-right, 0px)); left: calc(50% + (var(--mobile-safe-left, 0px) - var(--mobile-safe-right, 0px)) / 2); }
+.is-android .mobile-lyric-notice { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 4px 10px; max-width: none; width: calc(100% - 40px - var(--mobile-safe-left, 0px) - var(--mobile-safe-right, 0px)); bottom: calc(120px + var(--mobile-safe-bottom, 0px)); line-height: 1.6; letter-spacing: 0; }
+.lyric-inline-action { padding: 0; border: 0; border-radius: 0; background: transparent; color: #8b5cf6; font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.lyric-inline-action:focus-visible { outline: 2px solid #bca2ff; outline-offset: 4px; }
+.mobile-visual-status { position: absolute; z-index: 2; top: 38%; left: 50%; transform: translateX(-50%); max-width: calc(100% - 40px); padding: 10px 14px; border-radius: 12px; background: #100c20cc; color: #f8f7ff; font-size: 13px; text-align: center; }
+.mobile-visual-status button { margin-left: 12px; border: 0; background: transparent; color: #a888ff; font: inherit; text-decoration: underline; cursor: pointer; }
+.is-android .mobile-visual-limitation { top: calc(82px + var(--mobile-safe-top, 0px)); transform: translateX(-50%); font-size: 12px; }
+.is-android .queue-drawer { top: calc(58px + var(--mobile-safe-top, 0px)); right: calc(16px + var(--mobile-safe-right, 0px)); bottom: calc(130px + var(--mobile-safe-bottom, 0px)); }
+.is-android .queue-drawer + .mobile-lyric-notice { right: auto; left: 50%; transform: translateX(-50%); }
+.is-android .lyric-match-dialog { min-height: 0; max-height: calc(100dvh - 24px - var(--mobile-safe-top, 0px) - var(--mobile-safe-bottom, 0px)); grid-template-rows: auto auto auto minmax(60px, 1fr); gap: 12px; padding: 16px; overflow: auto; }
+.is-android .lyric-match-backdrop { padding: calc(12px + var(--mobile-safe-top, 0px)) calc(12px + var(--mobile-safe-right, 0px)) calc(12px + var(--mobile-safe-bottom, 0px)) calc(12px + var(--mobile-safe-left, 0px)); }
+@media (max-width: 700px) { .is-android .browse-content { padding-top: calc(26px + var(--mobile-safe-top, 0px)); padding-left: calc(18px + var(--mobile-safe-left, 0px)); padding-right: calc(18px + var(--mobile-safe-right, 0px)); } }
+@media (max-width: 700px) { .is-android .mobile-lyric-notice { bottom: calc(142px + var(--mobile-safe-bottom, 0px)); } }
 .outline-button, .theme-button, .offset-button, .icon-button { border: 1px solid rgba(255,255,255,.14); background: rgba(18,16,29,.44); backdrop-filter: blur(16px); border-radius: 999px; cursor: pointer; transition: background .16s ease, transform .16s ease, border-color .16s ease; }
 .outline-button { padding: 9px 14px; color: rgba(255,255,255,.88); font-size: 12px; }
 .outline-button:hover, .theme-button:hover, .offset-button:hover { background: rgba(255,255,255,.14); border-color: rgba(255,255,255,.32); }

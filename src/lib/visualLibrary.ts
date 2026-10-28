@@ -1,5 +1,7 @@
 import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { open } from "@tauri-apps/plugin-dialog";
+import { requireDesktopFileAccess } from "./platform.ts";
+import { platformMediaAccess } from "./platformMedia.ts";
 import { sceneCacheAssetPath } from "./scene/sceneAssetPath.ts";
 
 export type ExternalVisualKind = "video" | "web" | "scene";
@@ -268,6 +270,12 @@ export async function listExternalVisualResources() {
 }
 
 export async function chooseAndScanVisualDirectory(title?: string, kinds: readonly ExternalVisualKind[] = ALL_EXTERNAL_VISUAL_KINDS) {
+  const platform = platformMediaAccess();
+  if (platform) {
+    const result = await platform.importVisuals(false, normalizeExternalVisualKinds(kinds));
+    return result.cancelled ? null : result.resources ?? [];
+  }
+  requireDesktopFileAccess();
   const directory = await open({
     multiple: false,
     directory: true,
@@ -302,6 +310,9 @@ export function removeSceneAssetRoot(directory: string) {
 }
 
 export async function chooseSceneAssetRoot(title?: string) {
+  const platform = platformMediaAccess();
+  if (platform) { const result = await platform.importVisuals(true); return result.cancelled ? null : result.roots ?? []; }
+  requireDesktopFileAccess();
   const directory = await open({ multiple: false, directory: true, title });
   if (!directory || Array.isArray(directory)) return null;
   return addSceneAssetRoot(directory);

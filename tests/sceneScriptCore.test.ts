@@ -1130,3 +1130,23 @@ test("Mac read-only layer angles expose degrees to another binding", () => {
   assert.equal(registration?.status,"mapped");runtime.advance(0);assert.ok(Math.abs(Number(property.defaultValue)-90)<1e-9);
   const old=macBinding("alpha",source,0,false);old.runtime.registerNodeIdentity("node","node",{angles:[0,0,Math.PI/2]});old.runtime.advance(0);assert.equal(old.property.defaultValue,Math.PI/2);
 });
+
+test('Android omits unused scene-layer snapshots without changing audio callback state or frequency',()=>{
+ const run=(enabled:boolean)=>{
+  const property:RuntimeProperty<number>={kind:'script',defaultValue:1,scriptRef:AUDIO_RESPONSE_SOURCE,scriptProperties:{maxvalue:1,minvalue:.2,frequency:2,smoothing:5}};
+  const runtime=runtimeFor('audio-host','opacity',property);runtime.mobileHostDataEnabled=enabled;
+  for(let i=0;i<100;i++)runtime.registerNodeIdentity(String(i),'layer'+i,{visible:true,origin:[i,i,0],color:[1,1,1]});
+  assert.equal(runtime.register('audio-host',['opacity'],property)?.status,'mapped');
+  const values:number[]=[];for(let i=0;i<40;i++){runtime.advance(i/60,new Date(2026,9,28),audioFrame(i%3/3),1,1/60);values.push(property.defaultValue)}
+  return values;
+ };
+ assert.deepEqual(run(true),run(false));
+});
+test('Android keeps live scene queries and implicit cross-layer visibility writes',()=>{
+ const run=(enabled:boolean)=>{
+  const p:RuntimeProperty<string>={kind:'script',defaultValue:'',scriptRef:'export function update(value) { return thisScene.getLayer("Background").visible ? "on" : "off"; }'};
+  const runtime=runtimeFor('query-host','text',p);runtime.mobileHostDataEnabled=enabled;runtime.registerNodeIdentity('bg','Background',{visible:true});assert.equal(runtime.register('query-host',['text'],p)?.status,'mapped');
+  runtime.advance(0);const a=p.defaultValue;runtime.registerNodeIdentity('bg','Background',{visible:false});runtime.advance(1/60);return[a,p.defaultValue];
+ };
+ assert.deepEqual(run(true),['on','off']);assert.deepEqual(run(true),run(false));
+});

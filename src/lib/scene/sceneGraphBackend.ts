@@ -1,5 +1,9 @@
+import type { ModelLayerResult } from "./sceneModelRuntime.ts";
 import { particlePerspectiveViewProjection, type ParticlePerspectiveSettings } from "./sceneParticleProjection.ts";
 import * as THREE from "three";
+import { mobileTargetKey, targetStorageSignature } from "./sceneTargetResidency.ts";
+import { SceneTargetTelemetry } from "./sceneTargetTelemetry.ts";
+import { buildSceneFrameDemand, type SceneFrameDemand } from "./sceneFrameDemand.ts";
 import { isMediaThumbnailAnimation } from "./sceneMediaTextures.ts";
 import type { SceneMediaTexture } from "./sceneMediaTextures.ts";
 
@@ -10,7 +14,7 @@ import type { RenderGraphIR, RenderPassIR, RenderResourceIR } from "./sceneRende
 import { createGraphRenderTarget, graphColorTargetType, graphTargetBytes, readGraphTargetRgba8, supportsGraphHalfFloat, wpeDisplayColorToLinear } from "./sceneColorBoundary.ts";
 import { harvestWpeCombos, processWpeShader, reconcileWpeVaryingAbi, resolveWpeComboRequirements, wpeActiveCodeReferencesIdentifier, WPE_SCENE_IMAGE_BLEND_FRAGMENT_SHADER } from "./sceneShaderProcess.ts";
 import type { WpeUniformBinding } from "./sceneShaderProcess.ts";
-import { evaluateWpeAudioConstant, silentSceneAudioFrame, wpeAudioSpectrum } from "./sceneAudioBridge.ts";
+import { evaluateWpeAudioConstant, silentSceneAudioFrame, wpeAudioSpectrum, wpeAudioConstantKind } from "./sceneAudioBridge.ts";
 import type { SceneAudioFrame, WpeAudioConstantState } from "./sceneAudioBridge.ts";
 import { resolveWpeBaseTextureUvWindow } from "./sceneTextureUv.ts";
 
@@ -109,7 +113,7 @@ export function criticalPassCoverage(
  * reported through `unimplementedKinds` — the backend never falls back to the
  * legacy effect-name pipeline.
  */
-export const GRAPH_BACKEND_PASS_KINDS = new Set(["copy", "base-texture", "video-texture", "puppet-raster", "tint", "opacity", "solid-color", "final-composite", "color-blend", "particle-sprite", "particle-refract", "lut-color-grade", "scene-capture", "wpe-shader", "refraction", "water-flow", "perspective", "procedural-worley", "multi-stage-wave", "iris", "opacity-effect", "pulse", "spin", "fisheye", "uv-displacement", "water-ripple", "scroll", "shake", "swing", "effect-compose", "color-convert"]);
+export const GRAPH_BACKEND_PASS_KINDS = new Set(["model-layer", "copy", "base-texture", "video-texture", "puppet-raster", "tint", "opacity", "solid-color", "final-composite", "color-blend", "particle-sprite", "particle-refract", "lut-color-grade", "scene-capture", "wpe-shader", "refraction", "water-flow", "perspective", "procedural-worley", "multi-stage-wave", "iris", "opacity-effect", "pulse", "spin", "fisheye", "uv-displacement", "water-ripple", "scroll", "shake", "swing", "effect-compose", "color-convert"]);
 
 /**
  * Native WPE LUTs are sampled as ordinary RGBA8_UNORM lookup tables, rather
@@ -292,7 +296,9 @@ export function inferWpeNodeCount(constants: Readonly<Record<string, unknown>>):
 }
 
 export type ResourceGraphBackendHost = {
+  modelScene?: boolean;
   renderer: THREE.WebGLRenderer;
+  renderModelLayer?(id: string, width: number, height: number, textures: ReadonlyMap<string, THREE.Texture>): ModelLayerResult | undefined;
   designSize(): [number, number];
   sceneHighResolution?(): boolean;
   /** Wallpaper Engine's top-left, normalized screen-space pointer ABI. The
@@ -313,6 +319,8 @@ export type ResourceGraphBackendHost = {
   /** Mac correction: this accumulator still represents the full design
    * rectangle. Cover cropping belongs only in the final presentation blit. */
   designSpaceLayerProjection?: boolean;
+  /** Mobile idle-pool policy, independent of desktop storage/projection. */
+  mobileResourcePool?: boolean;
   nodeMesh(nodeId: string): THREE.Mesh | undefined;
   /** True only for an MDL Puppet mesh.  Its base texture is a sparse parts
    * atlas, so it must be rasterized through the mesh before image-space WPE
@@ -970,6 +978,7 @@ export class ResourceGraphBackend {
   private readonly puppetRasterCamera = new THREE.OrthographicCamera(0, 1, 1, 0, 0.1, 20_000);
   private readonly layerScene = new THREE.Scene();
   private readonly layerMeshes = new Map<string, THREE.Mesh>();
+  private modelCompositeMaterial?: THREE.ShaderMaterial;
   private readonly puppetCompositeScene = new THREE.Scene();
   private readonly puppetCompositeMeshes = new Map<string, THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>>();
   /** Graph-owned copies of verified runtime generic-image materials used only
@@ -979,6 +988,17 @@ export class ResourceGraphBackend {
   private readonly particleScene = new THREE.Scene();
   private readonly particlePoints = new Map<string, THREE.Mesh<THREE.InstancedBufferGeometry, THREE.ShaderMaterial>>();
   private readonly targetPool = new Map<string, THREE.WebGLRenderTarget[]>();
+  private readonly pooledTargetOrder = new Set<THREE.WebGLRenderTarget>();
+  mobileTargetResidencyEnabled = true;
+  mobilePreciseLifetimesEnabled = true;
+  private poolFrame = 0;
+  private readonly mobileTargetRecords = new WeakMap<THREE.WebGLRenderTarget, { key: string; signature: string; lastAcquiredFrame: number }>();
+  private poolEvictions = 0;
+  private poolAdmissionRejects = 0;
+  private poolDescriptorRejects = 0;
+  private declaredTargetBytes = 0;
+  private peakDeclaredTargetBytes = 0;
+  private readonly targetTelemetry?: SceneTargetTelemetry;
   /** Authored `unique` effect framebuffers. These retain node-local history
    * across frames and are never returned to the transient target pool. */
   private readonly persistentEffectTargets = new Map<string, THREE.WebGLRenderTarget>();
@@ -1197,6 +1217,8 @@ export class ResourceGraphBackend {
   private readonly initializedTargets = new WeakSet<THREE.WebGLRenderTarget>();
   physicalAliasesEnabled = true;
   physicalTargetCopiesEnabled = true;
+  /** Diagnostic comparison only; production keeps the mobile pool enabled. */
+  mobilePoolReuseEnabled = true;
   physicalAliasPassIds?: ReadonlySet<string>;
   /** Scratch targets used only for a single guarded draw; never retain them
    * across frames or they become an unbounded source of GPU memory pressure. */
@@ -1245,6 +1267,15 @@ export class ResourceGraphBackend {
   private activePassOrder = Number.POSITIVE_INFINITY;
   /** Opt-in CPU pass attribution. It never issues GPU timer queries/readback. */
   profilePasses = false;
+  mobileDemandPruningEnabled = true;
+  private demandGraph?: RenderGraphIR;
+  private demandKey?: string;
+  private demandPlan?: SceneFrameDemand;
+  private demandPlanBuilds = 0;
+  /** Explicit frozen-frame submission/flush diagnosis only. Chromium maps
+   * WebGL finish() to Flush(); this is NOT GPU completion or timer-query time. */
+  passDrainProfile?: { selected?: ReadonlySet<string>; samples: Array<Record<string, unknown>> };
+  passReplayProfile?: { selected: ReadonlySet<string>; repeats: number; extraDraws: number };
   private readonly passCosts = new Map<string, { calls: number; cpuMs: number; peakMs: number }>();
   private targetAllocations = 0;
   private targetReuses = 0;
@@ -1531,6 +1562,7 @@ export class ResourceGraphBackend {
 
   constructor(host: ResourceGraphBackendHost) {
     this.host = host;
+    if (host.mobileResourcePool && (globalThis as Record<string, unknown>).__nmGpuStorageDiagnostics === true) this.targetTelemetry = new SceneTargetTelemetry(host.renderer);
     this.fullscreenScene.add(new THREE.Mesh(this.quad, this.blitMaterial));
     this.designCamera.position.z = 10_000;
     this.designCamera.lookAt(0, 0, 0);
@@ -1539,6 +1571,7 @@ export class ResourceGraphBackend {
   }
 
   prepare(executor: SceneRenderExecutor, graph: RenderGraphIR) {
+    this.demandGraph = graph; this.demandKey = undefined; this.demandPlan = undefined; this.demandPlanBuilds = 0;
     this.executor = executor;
     // A backend instance is reused by the desktop acceptance harness.  Do not
     // carry RawShaderMaterials across graph preparations: a pass may have
@@ -1873,6 +1906,19 @@ export class ResourceGraphBackend {
         processedFragment = processWpeShader(fragmentSource, { stage: "fragment", combos: effectiveCombos, resolveInclude });
       }
       const declaredUniforms = [...processedVertex.uniforms, ...processedFragment.uniforms];
+      // The standalone model scenes can retain the original LUT shader
+      // (including authored blend modes) instead of selecting the restricted
+      // LUT adapter. Its numeric rgbmask atlas still needs the same data ABI.
+      if (this.host.modelScene && [16, 64].includes(Number(effectiveCombos.QUAD_SIZE)) && declaredUniforms.some(u => u.property === "framebuffer")) {
+        for (const uniform of declaredUniforms.filter(u => u.type === "sampler2D" && u.textureMode === "rgbmask")) {
+          const slot = wpeSamplerIndex(uniform.name);
+          const sampler = pass.samplers.find(s => wpeSamplerIndex(s.name) === slot);
+          const texture = sampler ? this.samplerTextures.get(sampler.textureId.toLowerCase()) : undefined;
+          const image = texture?.image as {width?:number;height?:number}|undefined;
+          const side = Number(effectiveCombos.QUAD_SIZE) === 64 ? 512 : 64;
+          if (texture && image?.width === side && image.height === side) configureWpeLutTexture(texture, this.host.renderer.capabilities.getMaxAnisotropy());
+        }
+      }
       const activeUniforms = declaredUniforms.filter((uniform) => uniform.type !== "sampler2D"
         // Engine include macros such as blur13a expand to g_Texture0 after our
         // lightweight active-code scan. The primary framebuffer sampler is
@@ -2182,16 +2228,48 @@ export class ResourceGraphBackend {
 
   private releaseTarget(target: THREE.WebGLRenderTarget) {
     const bytes = graphTargetBytes(target);
-    if ((this.host.designSpaceLayerProjection && !this.initializedTargets.has(target))
+    const descriptor = this.mobileTargetRecords.get(target);
+    if (this.host.mobileResourcePool && this.mobileTargetResidencyEnabled && descriptor && descriptor.signature !== targetStorageSignature(target)) {
+      this.poolDescriptorRejects++; this.targetDisposals++; target.dispose(); return;
+    }
+    // Mobile viewports and animated layer bounds change texture sizes. A
+    // first-admitted pool otherwise keeps old-sized attachments indefinitely
+    // while allocating/discarding the current working set every frame.
+    // Evict only idle pool entries; live/aliased/history targets never enter
+    // this set. Keep the existing desktop policy and the same byte budget.
+    const mobilePooling = this.host.mobileResourcePool && this.mobilePoolReuseEnabled !== false;
+    if (mobilePooling && this.initializedTargets.has(target)
+      && bytes <= ResourceGraphBackend.MAX_POOLED_BYTES) {
+      for (const oldest of this.pooledTargetOrder) {
+        if (this.pooledBytes + bytes <= ResourceGraphBackend.MAX_POOLED_BYTES) break;
+        const entry = this.mobileTargetRecords.get(oldest);
+        // Coupled with slot retirement: do not evict a last-frame target
+        // which this frame has not acquired yet to admit a just-retired one.
+        // Resized/unused entries expire after one intervening frame.
+        if (this.mobileTargetResidencyEnabled && (entry?.lastAcquiredFrame ?? 0) >= this.poolFrame - 1) continue;
+        this.pooledTargetOrder.delete(oldest);
+        const key = this.mobileTargetResidencyEnabled ? entry?.key ?? `${oldest.width}x${oldest.height}:${oldest.texture.type}` : `${oldest.width}x${oldest.height}:${oldest.texture.type}`;
+        const bucket = this.targetPool.get(key)!;
+        bucket.splice(bucket.indexOf(oldest), 1);
+        if (!bucket.length) this.targetPool.delete(key);
+        this.pooledBytes -= graphTargetBytes(oldest);
+        this.targetDisposals++;
+        this.poolEvictions++;
+        oldest.dispose();
+      }
+    }
+    if (((this.host.designSpaceLayerProjection || mobilePooling) && !this.initializedTargets.has(target))
       || this.pooledBytes + bytes > ResourceGraphBackend.MAX_POOLED_BYTES) {
+      if (mobilePooling && this.initializedTargets.has(target)) this.poolAdmissionRejects++;
       this.targetDisposals++;
       target.dispose();
       return;
     }
-    const key = `${target.width}x${target.height}:${target.texture.type}`;
+    const key = this.host.mobileResourcePool && this.mobileTargetResidencyEnabled ? descriptor?.key ?? `${target.width}x${target.height}:${target.texture.type}` : `${target.width}x${target.height}:${target.texture.type}`;
     const pool = this.targetPool.get(key) ?? [];
     pool.push(target);
     this.targetPool.set(key, pool);
+    if (this.host.mobileResourcePool) this.pooledTargetOrder.add(target);
     this.pooledBytes += bytes;
     this.peakPooledBytes = Math.max(this.peakPooledBytes, this.pooledBytes);
   }
@@ -2206,6 +2284,7 @@ export class ResourceGraphBackend {
   releasePresentationTargets() {
     for (const targets of this.targetPool.values()) for (const target of targets) target.dispose();
     this.targetPool.clear();
+    this.pooledTargetOrder.clear();
     this.pooledBytes = 0;
     this.pinnedSceneTarget?.dispose();
     this.pinnedSceneTarget = undefined;
@@ -2215,6 +2294,27 @@ export class ResourceGraphBackend {
     this.historyPendingTarget?.dispose();
     this.historyPendingTarget = undefined;
     this.historyTargetUsed = false;
+  }
+
+  restoreMobileTargetContext() {
+    if (!this.host.mobileResourcePool) return;
+    this.releasePresentationTargets();
+    this.resetHistory();
+    this.demandKey = undefined; this.demandPlan = undefined;
+  }
+
+  beginTargetWindow() {
+    this.peakDeclaredTargetBytes=this.declaredTargetBytes;
+    this.targetTelemetry?.beginWindow();
+  }
+
+  setTargetResidency(enabled: boolean) {
+    if (!this.host.mobileResourcePool || this.mobileTargetResidencyEnabled === enabled) return;
+    // Diagnostic A/B switches key namespaces. Only idle entries are flushed;
+    // active/present/history ownership and the GPU in-flight cap are retained.
+    for(const targets of this.targetPool.values())for(const target of targets){this.targetDisposals++;target.dispose();}
+    this.targetPool.clear();this.pooledTargetOrder.clear();this.pooledBytes=0;
+    this.mobileTargetResidencyEnabled=enabled;
   }
 
   /**
@@ -2279,7 +2379,12 @@ export class ResourceGraphBackend {
       pooledMiB: Math.round(this.pooledBytes / 104857.6) / 10,
       peakPooledMiB: Math.round(this.peakPooledBytes / 104857.6) / 10,
       poolBudgetMiB: Math.round(ResourceGraphBackend.MAX_POOLED_BYTES / 1048576),
+      ...(this.host.mobileResourcePool ? { residency: { enabled: this.mobileTargetResidencyEnabled, frame: this.poolFrame,
+        evictions: this.poolEvictions, admissionRejects: this.poolAdmissionRejects, descriptorRejects: this.poolDescriptorRejects,
+        declaredTargetBytes: this.declaredTargetBytes, peakDeclaredTargetBytes: this.peakDeclaredTargetBytes,
+        note: "Declared graph attachment bytes, not physical GPU residency; disposal may be deferred by the driver." } } : {}),
       contextLost: this.host.renderer.getContext().isContextLost(),
+      ...(this.targetTelemetry ? { storageTelemetry:this.targetTelemetry.snapshot() } : {}),
     };
   }
 
@@ -2302,6 +2407,7 @@ export class ResourceGraphBackend {
       meanCpuMs: Math.round(this.meanFrameCpuMs * 100) / 100,
       peakCpuMs: Math.round(this.peakFrameCpuMs * 100) / 100,
       samples: this.timedFrameCount,
+      ...(this.host.mobileResourcePool ? { demandPrunedPasses: this.lastEvents.filter(e => e.demandPruned).length, demandPlanBuilds: this.demandPlanBuilds } : {}),
       ...(topPassCpu ? { topPassCpu,
         targetAllocations: this.targetAllocations, targetReuses: this.targetReuses, targetDisposals: this.targetDisposals, targetAllocatedMiB: this.targetAllocatedBytes / 1048576,
         passCosts: [...this.passCosts].map(([passId, cost]) => ({ passId, kind: this.passById.get(passId)?.kind, ...cost })).sort((a, b) => b.cpuMs - a.cpuMs),
@@ -2554,22 +2660,50 @@ export class ResourceGraphBackend {
     const physical = /^(?:scratch:|color-blend-layer:|particle-refract:)/.test(resource.id);
     const [width, height] = this.targetDimensions(resource, physical);
     const type = this.targetType(resource);
-    const key = `${width}x${height}:${type}`;
-    const pooled = this.targetPool.get(key)?.pop();
+    const completeKey = this.host.mobileResourcePool ? mobileTargetKey(width,height,type,resource.colorSpace,resource.alphaMode) : "";
+    const key = this.host.mobileResourcePool && this.mobileTargetResidencyEnabled ? completeKey : `${width}x${height}:${type}`;
+    const bucket = this.targetPool.get(key);
+    const pooled = bucket?.pop();
+    if (this.host.mobileResourcePool && bucket?.length === 0) this.targetPool.delete(key);
     if (pooled) {
+      if (this.host.mobileResourcePool) this.pooledTargetOrder.delete(pooled);
       this.targetReuses++;
       this.pooledBytes -= graphTargetBytes(pooled);
+      const entry = this.mobileTargetRecords.get(pooled);
+      if (entry) {
+        if (this.mobileTargetResidencyEnabled && entry.signature !== targetStorageSignature(pooled)) {
+          this.poolDescriptorRejects++; this.targetDisposals++; pooled.dispose(); return this.acquireTarget(resource);
+        }
+        entry.lastAcquiredFrame = this.poolFrame;
+        entry.key = completeKey;
+      }
       return pooled;
     }
     this.targetAllocations++;
     const target = createGraphRenderTarget(width, height, this.targetType(resource));
     this.targetAllocatedBytes += graphTargetBytes(target);
     target.texture.name = `graph-${resource.id}`;
+    this.targetTelemetry?.mark(target);
+    if (this.host.mobileResourcePool) {
+      this.mobileTargetRecords.set(target,{key:completeKey,signature:targetStorageSignature(target),lastAcquiredFrame:this.poolFrame});
+      const bytes=graphTargetBytes(target); this.declaredTargetBytes+=bytes;
+      this.peakDeclaredTargetBytes=Math.max(this.peakDeclaredTargetBytes,this.declaredTargetBytes);
+      let live=true; target.addEventListener("dispose",()=>{if(live){live=false;this.declaredTargetBytes-=bytes;}});
+    }
     this.host.registerTarget(target);
     return target;
   }
 
   private readonly adapter: RenderPassAdapter<Handle> = {
+    borrowedOutput: ({ pass, inputs, output }) => {
+      if (!pass.output || !output || output.resource.kind === "scene-output") return undefined;
+      const texture = this.chainByResource.get(pass.output)?.texture;
+      if (!texture || texture === handleTexture(output.handle)) return undefined;
+      // Returning a source only reports what executePass already did. Every
+      // transient copy/tint/opacity still draws into its original format and
+      // dimensions. External asset borrowing never transfers GPU ownership.
+      return inputs.find(input => handleTexture(input.handle) === texture)?.handle;
+    },
     resolveExternal: (resource) => {
       if (resource.id === "frame:history") return { kind: "target", target: this.historyFrameTarget() };
       if (resource.persistenceKey) return { kind: "target", target: this.persistentEffectTarget(resource) };
@@ -2599,6 +2733,11 @@ export class ResourceGraphBackend {
     }),
     execute: ({ pass, inputs, output }) => {
       this.activePassOrder = this.passOrderById.get(pass.id) ?? Number.POSITIVE_INFINITY;
+      const drain = this.passDrainProfile;
+      const measure = drain && (!drain.selected || drain.selected.has(pass.id));
+      const gl = measure ? this.host.renderer.getContext() : undefined;
+      if (gl) gl.finish();
+      const measuredAt = gl ? performance.now() : 0;
       try {
         this.executePass(pass, inputs.map((input) => input.handle), output?.handle);
         if (pass.output && this.drawnResources.has(pass.output) && output?.handle.kind === "target") this.initializedTargets.add(output.handle.target);
@@ -2607,6 +2746,17 @@ export class ResourceGraphBackend {
           this.pendingHistoryWrites.set(persistenceKey, { resource: output!.resource, target: output!.handle.kind === "target" ? output!.handle.target : this.persistentEffectTarget(output!.resource) });
         }
       } finally {
+        if (gl && drain) {
+          const submittedAt = performance.now();
+          gl.finish();
+          const finishedAt = performance.now();
+          const target = output?.handle.kind === "target" ? output.handle.target : undefined;
+          drain.samples.push({ passId: pass.id, nodeId: pass.nodeId, kind: pass.kind,
+            sourceEffectPath: pass.sourceEffectPath, sourceMaterialPath: pass.sourceMaterialPath,
+            width: target?.width, height: target?.height,
+            submissionMs: submittedAt - measuredAt, completionWaitMs: finishedAt - submittedAt,
+            wallMs: finishedAt - measuredAt, wroteTarget: pass.output ? this.drawnResources.has(pass.output) : false });
+        }
         this.activePassOrder = Number.POSITIVE_INFINITY;
         this.releaseFeedbackScratchTargets();
       }
@@ -2862,6 +3012,14 @@ export class ResourceGraphBackend {
       renderer.clear(true, false, false);
     }
     renderer.render(this.fullscreenScene, this.fullscreenCamera);
+    const replay = this.passReplayProfile;
+    if (replay && material.blending === THREE.NoBlending && !material.depthTest && !material.depthWrite
+      && this.activePassOrder >= 0 && replay.selected.has(this.demandGraph?.passes[this.activePassOrder]?.id ?? "")
+      && source !== target.texture) {
+      // Diagnostic-only repeated writes with fixed uniforms and no blend:
+      // retain every original pass and the exact final framebuffer contents.
+      for (let i = 0; i < replay.repeats; i++) { renderer.render(this.fullscreenScene, this.fullscreenCamera); replay.extraDraws++; }
+    }
     this.initializedTargets.add(target);
     return false;
   }
@@ -4123,6 +4281,36 @@ export class ResourceGraphBackend {
         });
         return;
       }
+      case "model-layer": {
+        const previousAutoClear = this.host.renderer.autoClear; this.host.renderer.autoClear = false;
+        try {
+        const scene = this.chainForInput(pass, inputs, pass.inputs[0]);
+        if (scene?.texture) {
+          this.blitMaterial.uniforms.uMap.value = this.feedbackSafeSource(scene.texture, target, pass.id);
+          (this.blitMaterial.uniforms.uUvScale.value as THREE.Vector2).set(1, 1);
+          (this.blitMaterial.uniforms.uUvOffset.value as THREE.Vector2).set(0, 0);
+          this.drawFullscreen(this.blitMaterial, target, false);
+        } else { this.host.renderer.setRenderTarget(target); this.host.renderer.clear(true, false, false); }
+        const textures = new Map<string, THREE.Texture>();
+        for (const sampler of pass.samplers) {
+          const resource = sampler.resourceId ? this.chainForInput(pass, inputs, sampler.resourceId) : undefined;
+          const texture = resource?.texture ?? this.host.artifactTexture?.(sampler.textureId);
+          if (texture) textures.set(sampler.textureId.toLowerCase(), texture);
+        }
+        const model = pass.nodeId ? this.host.renderModelLayer?.(pass.nodeId, target.width, target.height, textures) : undefined;
+        if (!model || model.error) { record({ error: model?.error ?? "model-owner-missing" }); return; }
+        if (model.texture) {
+          const material = this.modelCompositeMaterial ??= this.blitMaterial.clone();
+          material.uniforms.uMap.value = model.texture;
+          (material.uniforms.uUvScale.value as THREE.Vector2).set(1, 1); (material.uniforms.uUvOffset.value as THREE.Vector2).set(0, 0);
+          material.blending = THREE.NormalBlending; material.transparent = true;
+          this.drawFullscreen(material, target, false);
+        }
+        if (pass.output) { this.chainByResource.set(pass.output, { texture: target.texture, color: [1, 1, 1], alpha: 1 }); this.drawnResources.add(pass.output); }
+        record({ ...(model.hidden ? { skipped: "layer-hidden" } : {}), model: { id: model.id, triangles: model.triangles, drawCalls: model.drawCalls } });
+        } finally { this.host.renderer.autoClear = previousAutoClear; }
+        return;
+      }
       case "final-composite": {
         // Accumulator semantics: preserve the previous scene:color, then draw
         // the layer on top with the authored node transform. The scene input
@@ -4436,6 +4624,7 @@ export class ResourceGraphBackend {
     if (viewportAspect > designAspect) viewHeight = designWidth / viewportAspect;
     else viewWidth = designHeight * viewportAspect;
     this.presentUvScale = [viewWidth / designWidth, viewHeight / designHeight];
+    if (this.host.mobileResourcePool) this.poolFrame++;
     this.targetsByResource.clear();
     this.chainByResource.clear();
     this.puppetRasterBoundsByOutput.clear();
@@ -4455,9 +4644,39 @@ export class ResourceGraphBackend {
       this.pinnedSceneTarget = undefined;
     }
     this.host.updateTransforms();
+    let frameDemand: SceneFrameDemand | undefined;
+    if (this.host.mobileResourcePool && this.mobileDemandPruningEnabled && this.demandGraph) {
+      const hidden = new Set<string>();
+      for (const pass of this.demandGraph.passes) if (pass.kind === "final-composite" && pass.nodeId) {
+        const mesh = this.host.nodeMesh(pass.nodeId);
+        if (!mesh) continue;
+        let visible = true;
+        for (let parent = mesh.parent; visible && parent; parent = parent.parent) visible = parent.visible;
+        if (!visible) hidden.add(pass.id);
+      }
+      const key = [...hidden].join("|");
+      if (key !== this.demandKey) {
+        this.demandKey = key; this.demandPlan = buildSceneFrameDemand(this.demandGraph, hidden); this.demandPlanBuilds++;
+      }
+      frameDemand = this.demandPlan;
+      // Pruning is GPU-only. Keep recognised audio envelopes evolving even
+      // while their image is invisible, so revealing it has identical state.
+      for (const pass of this.demandGraph.passes) if (!frameDemand?.required.has(pass.id)) {
+        const program = this.wpeProgramByPass.get(pass.id);
+        if (!program) continue;
+        for (const uniform of program.uniforms) {
+          if (uniform.type === "sampler2D" || !this.wpeUniformEnabled(program, uniform)) continue;
+          const name = uniform.property ?? uniform.name, raw = pass.constants[name];
+          if (wpeAudioConstantKind(raw)) this.evaluateWpePassConstant(pass, uniform, name, raw, uniform.defaultValue);
+        }
+      }
+    }
     this.lastEvents = this.executor.executeResources(this.adapter, {
       userPropertyValues: this.host.userPropertyValues(),
       profilePasses: this.profilePasses,
+      frameDemand,
+      releaseExpiredSlots: this.host.mobileResourcePool && this.mobileTargetResidencyEnabled,
+      preciseMaterializedLifetimes: this.host.mobileResourcePool && !this.host.modelScene && this.mobilePreciseLifetimesEnabled,
     });
     if (this.profilePasses) for (const event of this.lastEvents) {
       const cost = this.passCosts.get(event.passId) ?? { calls: 0, cpuMs: 0, peakMs: 0 };
@@ -4574,7 +4793,18 @@ export class ResourceGraphBackend {
     this.preparationCancelled = true;
   }
 
-  dispose() {
+  finishTargetTelemetry() {
+    if (!this.targetTelemetry) return;
+    const global = globalThis as Record<string, unknown>;
+    const history = (global.__nmDisposedTargetTelemetry as unknown[] | undefined) ?? [];
+    history.push({at:Date.now(),storage:this.targetTelemetry.snapshot(),rendererTextures:this.host.renderer.info.memory.textures});
+    global.__nmDisposedTargetTelemetry = history.slice(-8);
+    this.targetTelemetry.dispose();
+  }
+
+  dispose(deferTelemetry = false) {
+    if (!deferTelemetry) this.finishTargetTelemetry();
+    this.demandGraph = undefined; this.demandPlan = undefined;
     if (this.disposed) return;
     this.disposed = true;
     this.cancelPreparation();
@@ -4589,7 +4819,7 @@ export class ResourceGraphBackend {
     this.persistentEffectTargets.clear();
     this.persistentEffectTargetSet.clear();
     this.layerMaterial.dispose();
-    this.blitMaterial.dispose();
+    this.blitMaterial.dispose(); this.modelCompositeMaterial?.dispose();
     this.regionCaptureMaterial.dispose();
     this.compositeMaterial.dispose();
     this.colorBlendMaterial.dispose();
@@ -4613,6 +4843,7 @@ export class ResourceGraphBackend {
     this.layerMeshes.clear();
     this.particlePoints.clear();
     this.targetPool.clear();
+    this.pooledTargetOrder.clear();
     this.targetsByResource.clear();
     this.chainByResource.clear();
     this.externalTextureByResource.clear();

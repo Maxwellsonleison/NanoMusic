@@ -1376,6 +1376,8 @@ fn inspect_scene_value(value: &Value, capabilities: &mut SceneCapabilities) {
                 capabilities.image_layers += 1;
             } else if values.get("particle").and_then(Value::as_str).is_some() {
                 capabilities.particle_layers += 1;
+            } else if values.get("model").and_then(Value::as_str).is_some() {
+                capabilities.model_layers += 1;
             } else if values.contains_key("text") {
                 capabilities.text_layers += 1;
             } else if values.get("sound").and_then(Value::as_str).is_some() {
@@ -2122,6 +2124,45 @@ fn referenced_scene_font_paths(scene: &Value) -> Vec<(String, Vec<String>)> {
 fn json_asset(root: &Path, path: &str) -> Option<Value> {
     let path = safe_output_path(root, path).ok()?;
     json_file(&path)
+}
+
+/// Read only the bounded material table. Geometry validation belongs to the
+/// independent model decoder; a material filename is never inferred from a mesh name.
+fn standalone_model_material(root: &Path, path: &str) -> Option<String> {
+    let root = root.canonicalize().ok()?;
+    let path = safe_output_path(&root, path).ok()?.canonicalize().ok()?;
+    if !path.starts_with(&root) { return None; }
+    let mut bytes = Vec::new();
+    File::open(path).ok()?.take(8192).read_to_end(&mut bytes).ok()?;
+    if bytes.len() < 24 || !matches!(&bytes[..9], b"MDLV0016\0" | b"MDLV0023\0") { return None; }
+    if [9, 13, 17].into_iter().zip([15, 1, 1]).any(|(offset, expected)| u32::from_le_bytes(bytes[offset..offset+4].try_into().unwrap()) != expected) { return None; }
+    let end = bytes[21..].iter().position(|byte| *byte == 0)? + 21;
+    let material = std::str::from_utf8(&bytes[21..end]).ok()?;
+    if material.len() > 4096 || !material.starts_with("materials/") || !material.ends_with(".json") || safe_relative_path(material).is_none() { return None; }
+    Some(material.to_owned())
+}
+
+/// Hydrate derived fields even for older caches, without invalidating decoded
+/// textures or replacing user assets. Image/Puppet dependencies stay unchanged.
+fn hydrate_standalone_models(root: &Path, scene: &Value, manifest: &mut CachedSceneManifest) {
+    let Some(objects) = scene.get("objects").and_then(Value::as_array) else { return; };
+    let mut count = 0;
+    for object in objects {
+        let Some(path) = object.get("model").and_then(Value::as_str) else { continue; };
+        count += 1;
+        let Some(id) = scalar_id(object.get("id")) else { continue; };
+        let Some(material_path) = standalone_model_material(root, path) else { continue; };
+        let Some(material) = manifest.dependencies.materials.iter_mut().find(|m| m.path.eq_ignore_ascii_case(&material_path)) else { continue; };
+        push_unique_string(&mut material.referenced_by_nodes, id.clone());
+        let shaders = material.shaders.iter().map(|shader| shader.path.clone()).collect();
+        if let Some(node) = manifest.dependencies.nodes.iter_mut().find(|node| node.id == id) {
+            node.resource_path = Some(path.to_owned());
+            node.visual_kind = "model3d".to_owned();
+            node.materials = vec![material.path.clone()];
+            node.shaders = shaders;
+        }
+    }
+    manifest.capabilities.model_layers = count;
 }
 
 fn json_file(path: &Path) -> Option<Value> {
@@ -3621,7 +3662,7 @@ fn prepare_scene_sync(
             .map_err(|error| format!("无法完成场景缓存：{error}"))?;
     }
 
-    let package: CachedSceneManifest = serde_json::from_slice(
+    let mut package: CachedSceneManifest = serde_json::from_slice(
         &fs::read(&manifest_path).map_err(|error| format!("无法读取场景清单：{error}"))?,
     )
     .map_err(|error| format!("场景清单格式无效：{error}"))?;
@@ -3641,6 +3682,7 @@ fn prepare_scene_sync(
             .ok()
             .and_then(|bytes| serde_json::from_slice(&bytes).ok())
     });
+    if let Some(source) = scene.as_ref() { hydrate_standalone_models(&final_dir, source, &mut package); }
     let particle_presets = load_particle_presets(&final_dir, scene.as_ref());
     let project_properties = fs::read(final_dir.join("project.json"))
         .ok()
@@ -3787,6 +3829,28 @@ mod tests {
         let path = std::env::temp_dir().join(format!("nanomusic-visual-{name}-{}", now_ms()));
         fs::create_dir_all(&path).unwrap();
         path
+    }
+
+    #[test]
+    fn standalone_material_table_is_bounded_and_does_not_escape_package() {
+        let root = fixture("standalone-material");
+        let bytes = |version: &[u8], material: &[u8]| {
+            let mut bytes = version.to_vec();
+            for value in [15u32, 1, 1] { bytes.extend_from_slice(&value.to_le_bytes()); }
+            bytes.extend_from_slice(material); bytes.push(0); bytes
+        };
+        for version in [b"MDLV0016\0", b"MDLV0023\0"] {
+            fs::write(root.join("model.mdl"), bytes(version, b"materials/real.json")).unwrap();
+            assert_eq!(standalone_model_material(&root, "model.mdl"), Some("materials/real.json".to_owned()));
+        }
+        for material in [b"materials/../outside.json".as_slice(), b"/outside.json", b"materials/invalid\xff.json"] {
+            fs::write(root.join("model.mdl"), bytes(b"MDLV0023\0", material)).unwrap();
+            assert!(standalone_model_material(&root, "model.mdl").is_none());
+        }
+        fs::write(root.join("model.mdl"), b"MDLV0023\0").unwrap();
+        assert!(standalone_model_material(&root, "model.mdl").is_none());
+        assert!(standalone_model_material(&root, "../model.mdl").is_none());
+        fs::remove_dir_all(root).unwrap();
     }
 
     fn test_texture_descriptor(width: u32, height: u32) -> TextureDescriptor {

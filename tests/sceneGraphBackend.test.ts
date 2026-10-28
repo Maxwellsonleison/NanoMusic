@@ -222,6 +222,9 @@ test("Mac GPU storage copies retain distinct targets and fall back for conversio
   backend.host.designSpaceLayerProjection = false;
   execute.call(backend, pass, [], { kind: "target", target });
   assert.equal(transfers, 1); assert.equal(draws, 2, "Windows keeps the original path");
+  Object.assign(backend.host, { mobileResourcePool: true });
+  execute.call(backend, pass, [], { kind: "target", target });
+  assert.equal(transfers, 1); assert.equal(draws, 3, "mobile aliases do not enable desktop GPU copies");
   source.dispose(); target.dispose();
 });
 
@@ -243,5 +246,36 @@ test("SceneColor prefill transfers only full identity storage on Mac", () => {
   backend.host.designSpaceLayerProjection = false;
   draw.call(backend, material, target, false);
   assert.equal(copies, 1); assert.equal(draws, 2, "Windows prefill stays unchanged");
+  Object.assign(backend.host, { mobileResourcePool: true });
+  draw.call(backend, material, target, false);
+  assert.equal(copies, 1); assert.equal(draws, 3, "mobile prefill keeps shader sampling after failed pixel acceptance");
   material.dispose(); source.dispose(); target.dispose();
+});
+
+test("mobile pool cannot retain unused logical attachments at the expense of rendered targets", () => {
+  const unused = new THREE.WebGLRenderTarget(8, 8), rendered = new THREE.WebGLRenderTarget(8, 8);
+  let disposed = 0; unused.addEventListener("dispose", () => disposed++);
+  const backend = { host: { mobileResourcePool: true }, initializedTargets: new WeakSet([rendered]),
+    targetDisposals: 0, pooledBytes: 0, peakPooledBytes: 0, targetPool: new Map(), pooledTargetOrder: new Set<THREE.WebGLRenderTarget>(),
+    mobileTargetRecords: new WeakMap(), mobileTargetResidencyEnabled: false, poolFrame: 1, poolEvictions: 0, poolAdmissionRejects: 0 };
+  const release = (ResourceGraphBackend.prototype as unknown as { releaseTarget(this: typeof backend, target: THREE.WebGLRenderTarget): void }).releaseTarget;
+  release.call(backend, unused); assert.equal(disposed, 1); assert.equal(backend.pooledBytes, 0);
+  release.call(backend, rendered); assert(backend.pooledBytes > 0); assert.equal(backend.targetDisposals, 1);
+  assert.equal([...backend.targetPool.values()].flat()[0], rendered);
+  rendered.dispose();
+});
+
+test("mobile idle-target eviction admits the current working set within the unchanged budget", () => {
+  const targets = Array.from({ length: 3 }, () => new THREE.WebGLRenderTarget(4096, 4096, { type: THREE.HalfFloatType }));
+  const disposed: number[] = []; targets.forEach((t, i) => t.addEventListener("dispose", () => disposed.push(i)));
+  const backend = { host: { mobileResourcePool: true }, initializedTargets: new WeakSet(targets),
+    targetDisposals: 0, pooledBytes: 0, peakPooledBytes: 0, targetPool: new Map(), pooledTargetOrder: new Set<THREE.WebGLRenderTarget>(),
+    mobileTargetRecords: new WeakMap(), mobileTargetResidencyEnabled: false, poolFrame: 1, poolEvictions: 0, poolAdmissionRejects: 0 };
+  const release = (ResourceGraphBackend.prototype as unknown as { releaseTarget(this: typeof backend, target: THREE.WebGLRenderTarget): void }).releaseTarget;
+  targets.forEach(t => release.call(backend, t));
+  assert.deepEqual(disposed, [0], "only the oldest idle attachment is evicted");
+  assert.equal(backend.pooledBytes, 256 * 1024 * 1024);
+  assert.deepEqual([...backend.targetPool.values()].flat(), targets.slice(1));
+  assert.equal(backend.pooledTargetOrder.size, 2);
+  targets.slice(1).forEach(t => t.dispose());
 });

@@ -1,4 +1,6 @@
 pub mod extensions;
+#[cfg(target_os = "android")]
+mod android;
 mod playback_stats;
 #[cfg(target_os = "macos")]
 mod macos_media;
@@ -26,7 +28,12 @@ use tauri::{Manager, WebviewUrl, WebviewWindowBuilder};
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    let builder = tauri::Builder::default();
+    // persisted-scope reads fs scope during plugin setup; keep fs registered first.
+    let builder = tauri::Builder::default().plugin(tauri_plugin_fs::init());
+    #[cfg(target_os = "android")]
+    let builder = builder.plugin(android::init());
+    #[cfg(desktop)]
+    let builder = builder.plugin(tauri_plugin_persisted_scope::init());
     // AppKit can deliver Opened before setup/Ready. Manage the inbox at builder
     // creation so a cold document launch never loses or panics on its event.
     #[cfg(target_os = "macos")]
@@ -35,22 +42,23 @@ pub fn run() {
         .register_uri_scheme_protocol("nanovisual", |context, request| {
             visuals::serve_visual_resource(context.app_handle(), request)
         })
-        .plugin(tauri_plugin_fs::init())
-        .plugin(tauri_plugin_persisted_scope::init())
         .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
             let window = match app.get_webview_window("main") {
                 Some(window) => window,
                 None => {
-                    WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
+                    let builder = WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()));
+                    #[cfg(desktop)]
+                    let builder = builder
                         .title("NanoMusic")
                         .inner_size(1280.0, 820.0)
                         .min_inner_size(960.0, 640.0)
                         .resizable(true)
-                        .decorations(cfg!(target_os = "macos"))
-                        .build()?
+                        .decorations(cfg!(target_os = "macos"));
+                    builder.build()?
                 }
             };
+            #[cfg(desktop)]
             desktop::setup_windows_desktop(app, &window)?;
             #[cfg(target_os = "macos")]
             {
@@ -63,11 +71,18 @@ pub fn run() {
                 macos_media::setup(app.handle());
                 macos_visual::setup(app.handle())?;
             }
-            window.show()?;
-            window.set_focus()?;
+            #[cfg(desktop)]
+            {
+                window.show()?;
+                window.set_focus()?;
+            }
+            #[cfg(mobile)]
+            let _ = window;
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            #[cfg(target_os = "android")]
+            android::android_media,
             extensions::commands::theme_repository,
             desktop::desktop_platform,
             #[cfg(target_os = "macos")]

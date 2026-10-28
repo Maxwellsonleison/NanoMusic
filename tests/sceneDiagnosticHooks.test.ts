@@ -9,7 +9,7 @@ test("Scene teardown removes its own diagnostic closures, leaving unrelated hook
   for (const name of SCENE_RUNTIME_DIAGNOSTIC_HOOKS)
     target[name] = () => ({ disposedRuntime: true });
   const release = captureSceneDiagnosticHooks(target);
-  assert.equal(Object.keys(target).length, 12);
+  assert.equal(Object.keys(target).length, SCENE_RUNTIME_DIAGNOSTIC_HOOKS.length + 1);
   release();
   release();
   assert.deepEqual(Object.keys(target), ["unrelated"]);

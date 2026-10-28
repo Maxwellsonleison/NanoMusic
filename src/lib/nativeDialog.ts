@@ -1,3 +1,5 @@
+import { requireDesktopFileAccess } from "./platform.ts";
+
 export function isTauriRuntime() {
   return "__TAURI_INTERNALS__" in window;
 }
@@ -6,6 +8,7 @@ export async function chooseDesktopAudio(
   title?: string,
   filterName?: string,
 ): Promise<{ name: string; url: string; path: string } | null> {
+  requireDesktopFileAccess();
   const [{ open }, { convertFileSrc }] = await Promise.all([
     import("@tauri-apps/plugin-dialog"),
     import("@tauri-apps/api/core"),
