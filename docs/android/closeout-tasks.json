@@ -52,8 +52,8 @@
             "https://developer.android.com/reference/android/webkit/WebViewClient#onRenderProcessGone(android.webkit.WebView,%20android.webkit.RenderProcessGoneDetail)"
           ]
         },
-        "containmentStatus": "PASS six real exits in currentb48; spontaneous original root stillNOT_VERIFIED",
-        "containmentEvidence": "tests/.android-closeout/journal-v6/crash/fatal-scope-check.json",
+        "containmentStatus": "PASS6real induced exits current7667; spontaneous originalrootNOT_VERIFIED",
+        "containmentEvidence": "tests/.android-closeout/journal-v8/crash/result.json + crash/reentry.json + background-crash/result.json + background-paused-am/result.json",
         "backgroundFailure": "v3 realHome25sec renderer crash: Android16 silentlyblocked recoveryActivitylaunch; oldUI PIDremained. RawFAIL preserved tests/.android-closeout/recovery-v3/background-crash/result.json",
         "backgroundFix": "v4: actualLifecycle visible owner check; hidden callback returns handled thenposts ownUI retirement, persists notice; foreground isolation screen retained; same playback service"
       }
@@ -71,7 +71,7 @@
         "lookaheadDecision": "REJECTED: stable Chisa andAkali regressions; all12frozen cases exact but unacceptable perf. No renderer optimization adopted.",
         "allocationEvidence": "tests/.android-closeout/recovery-v3/allocation-findings.json",
         "currentRenderingOptimization": "NONE_ADOPTED_THIS_ITERATION; existing scene execution semantics retained",
-        "current20min": {
+        "historicalV6TwentyMin": {
           "status": "FAIL_MINIMUM_PERFORMANCE",
           "evidence": "tests/.android-closeout/journal-v6/stability-analysis.json",
           "submissionsPerSecond": 4.004727727230864,
@@ -79,6 +79,61 @@
           "graphAndScriptHealthy": true,
           "noFrameSampleGaps": true,
           "note": "No renderer optimization adopted; no causal performance gain claim from historical packages."
+        },
+        "currentV8": {
+          "status": "COMPLETE_WITH_FAILED_GATES",
+          "evidence": "tests/.android-closeout/journal-v8/stability-analysis.json",
+          "apkSha256": "7667f30c81094a797428f0e6cf065d037dcf255d5e8c31b4ce1cada9ba0d1b93",
+          "seconds": 1200.425,
+          "submissionsPerSecond": 4.02607409875669,
+          "submittedIntervalsMs": {
+            "samples": 4832,
+            "p50": 251.80000001192093,
+            "p95": 300.9000000357628,
+            "p99": 498.19999998807907,
+            "max": 551.1000000238419
+          },
+          "rttMs": {
+            "samples": 6804,
+            "p50": 141.30000001192093,
+            "p95": 278.5999999642372,
+            "p99": 346.89999997615814,
+            "max": 548.8000000119209
+          },
+          "pcmValidFraction": 0.9948559670781894,
+          "staleDiscards": 20,
+          "fullRenderingHealthy": true,
+          "gates": {
+            "duration20min": true,
+            "minimumSubmittedRate27": false,
+            "p95SubmittedInterval50ms": false,
+            "pcm99": true,
+            "zeroStaleDiscards": false,
+            "memoryPlateau": false,
+            "noSeriousThermalObserved": true,
+            "lastQuarterAtLeast90Percent": true,
+            "scriptHealth": "PASS",
+            "hardwarePresentation": "NOT_VERIFIED",
+            "endToEndAv": "NOT_VERIFIED",
+            "controlledPower": "NOT_VERIFIED"
+          },
+          "appPssPeakMiB": 1640.7822265625,
+          "appPssMedianMiB": 303.1650390625,
+          "appPssPlateauSlopeMiBPerMinute": 3.470402877620574,
+          "appPssPlateauGrowthMiB": 148.10693359375,
+          "freshHalSkinC": {
+            "samples": 38,
+            "p50": 42.653,
+            "p95": 43.282,
+            "p99": 43.52,
+            "min": 32.854,
+            "max": 43.52
+          },
+          "thermalStatuses": [
+            0
+          ],
+          "exactGpuTiming": "NOT_VERIFIED extensionunsupported",
+          "limits": "Submissionnotactualpresentation/RTTnotacousticAV; USBfulluncontrolled, no renderingoptimizationadopted; currentmemorygateFAIL, notproofmonotonicleak"
         }
       }
     },
@@ -88,8 +143,9 @@
       "title": "重负载桥接新鲜度与尾延迟",
       "status": "IN_PROGRESS",
       "progress": {
-        "shortWindow": "Latest APK XiaKe/Ninja 30.78s: PCM100%, RTT33.4/51.7/62.1ms,0reject,carry-in conserved. Not heavy-load certification.",
-        "heavy20min": {
+        "hardwarePresentationAndAcousticToDisplaySync": "NOT_VERIFIED",
+        "historicalShortWindow": "Historical APK XiaKe/Ninja 30.78s: PCM100%, RTT33.4/51.7/62.1ms,0reject,carry-in conserved. Not heavy-load certification.",
+        "historicalV6TwentyMin": {
           "status": "FAIL_FRESHNESS_GATE",
           "evidence": "tests/.android-closeout/journal-v6/stability-analysis.json",
           "seconds": 1200.8306999999882,
@@ -105,21 +161,97 @@
           "transportTimeouts": "NOT_VERIFIED; no imposed deadline",
           "renderingHealthy": true
         },
-        "hardwarePresentationAndAcousticToDisplaySync": "NOT_VERIFIED"
+        "currentV8": {
+          "status": "COMPLETE_WITH_FAILED_GATES",
+          "evidence": "tests/.android-closeout/journal-v8/stability-analysis.json",
+          "apkSha256": "7667f30c81094a797428f0e6cf065d037dcf255d5e8c31b4ce1cada9ba0d1b93",
+          "seconds": 1200.425,
+          "submissionsPerSecond": 4.02607409875669,
+          "submittedIntervalsMs": {
+            "samples": 4832,
+            "p50": 251.80000001192093,
+            "p95": 300.9000000357628,
+            "p99": 498.19999998807907,
+            "max": 551.1000000238419
+          },
+          "rttMs": {
+            "samples": 6804,
+            "p50": 141.30000001192093,
+            "p95": 278.5999999642372,
+            "p99": 346.89999997615814,
+            "max": 548.8000000119209
+          },
+          "pcmValidFraction": 0.9948559670781894,
+          "staleDiscards": 20,
+          "fullRenderingHealthy": true,
+          "gates": {
+            "duration20min": true,
+            "minimumSubmittedRate27": false,
+            "p95SubmittedInterval50ms": false,
+            "pcm99": true,
+            "zeroStaleDiscards": false,
+            "memoryPlateau": false,
+            "noSeriousThermalObserved": true,
+            "lastQuarterAtLeast90Percent": true,
+            "scriptHealth": "PASS",
+            "hardwarePresentation": "NOT_VERIFIED",
+            "endToEndAv": "NOT_VERIFIED",
+            "controlledPower": "NOT_VERIFIED"
+          },
+          "appPssPeakMiB": 1640.7822265625,
+          "appPssMedianMiB": 303.1650390625,
+          "appPssPlateauSlopeMiBPerMinute": 3.470402877620574,
+          "appPssPlateauGrowthMiB": 148.10693359375,
+          "freshHalSkinC": {
+            "samples": 38,
+            "p50": 42.653,
+            "p95": 43.282,
+            "p99": 43.52,
+            "min": 32.854,
+            "max": 43.52
+          },
+          "thermalStatuses": [
+            0
+          ],
+          "exactGpuTiming": "NOT_VERIFIED extensionunsupported",
+          "limits": "Submissionnotactualpresentation/RTTnotacousticAV; USBfulluncontrolled, no renderingoptimizationadopted; currentmemorygateFAIL, notproofmonotonicleak"
+        }
       }
     },
     {
       "id": "P1-BACKGROUND",
       "priority": "P1",
       "title": "ColorOS 长期播放和恢复",
-      "status": "IN_PROGRESS",
+      "status": "PASS_CURRENT30MIN_EXTENDED_CONDITIONS_PENDING",
       "progress": {
         "package": "currentv6 b48e659c",
         "window": "PASS current30min:15Home+15forceddeepIDLE;1801.44s,60samplesallplaying,samePID;forcefalse/power15 restored",
         "evidence": "tests/.android-closeout/journal-v6/background-long/result.json",
         "limitations": "Not overnight, natural noncharging Doze, real call, low-battery or headset acceptance",
         "scope": "No overnight/naturalunpluggedDoze/realcall/lowbattery/headset inference",
-        "currentV8": "PENDING; historicalv6PASS/v7FAIL remain scoped to their APK"
+        "currentV8": {
+          "status": "PASS_CURRENT_WINDOW",
+          "evidence": "tests/.android-closeout/journal-v8/background-long/result.json",
+          "seconds": 1801.042942666,
+          "observedPlayingCheckpoints": 60,
+          "samePlaybackPid": true,
+          "recordedListeningMs": 1803579,
+          "nativeCheckpointProgressMs": 1799235,
+          "coverage": 1.0024143594360937,
+          "newFailureCounters": {
+            "ioFailures": 0,
+            "skippedIntervals": 0,
+            "skippedMs": 0,
+            "capacityRejections": 0
+          },
+          "historicalSkippedIntervals": 1,
+          "historicalSkippedMs": 5003,
+          "clockAdjustmentsDuringWindow": 0,
+          "naturalPostFixClockStep": "NOT_VERIFIED",
+          "restoredForce": "false",
+          "userStateRestored": true,
+          "scope": "15minHome+15minforceddeepIDLE; USBfull, not naturalunpluggedovernight/calls/headsets. Fixedbeforecleanup historywindow; checkpointprogress hasnative5s persistence quantization."
+        }
       }
     },
     {
@@ -160,7 +292,7 @@
       "id": "P1-JOURNAL",
       "priority": "P1",
       "title": "后台收听持久记录",
-      "status": "CLOCK_CORRECTION_FIX_UNIT_VERIFIED_DEVICE_PENDING",
+      "status": "PASS_CURRENT_SHORT_AND_LONG_WINDOWS_NATURAL_CLOCK_REPEAT_NOT_VERIFIED",
       "progress": {
         "baseline": "v4 background1800.57s nativeprogress butonly68.306s UIstatistics; rawv4background-long/result.json",
         "implementation": "IMPLEMENTED v6b48/commit61158ce; independent nativeWAL journal and atomic replay-safe import. Desktop original tracker retained.",
@@ -220,7 +352,30 @@
           "clockFix": "Use valid observed monotonic interval across wallclock correction; reanchor epoch, preserve true gaps and historical counters",
           "unit": "11JVMpass including actualproduction5003ms/+1305ms forward and reverse timeline",
           "concurrent": "PASS60/0errors",
-          "device": "Short and long new-window acceptance executing; must record baseline and exactzero newloss, neverreset oldhistory"
+          "device": "Short and long new-window acceptance executing; must record baseline and exactzero newloss, neverreset oldhistory",
+          "longWindow": {
+            "status": "PASS_CURRENT_WINDOW",
+            "evidence": "tests/.android-closeout/journal-v8/background-long/result.json",
+            "seconds": 1801.042942666,
+            "observedPlayingCheckpoints": 60,
+            "samePlaybackPid": true,
+            "recordedListeningMs": 1803579,
+            "nativeCheckpointProgressMs": 1799235,
+            "coverage": 1.0024143594360937,
+            "newFailureCounters": {
+              "ioFailures": 0,
+              "skippedIntervals": 0,
+              "skippedMs": 0,
+              "capacityRejections": 0
+            },
+            "historicalSkippedIntervals": 1,
+            "historicalSkippedMs": 5003,
+            "clockAdjustmentsDuringWindow": 0,
+            "naturalPostFixClockStep": "NOT_VERIFIED",
+            "restoredForce": "false",
+            "userStateRestored": true,
+            "scope": "15minHome+15minforceddeepIDLE; USBfull, not naturalunpluggedovernight/calls/headsets. Fixedbeforecleanup historywindow; checkpointprogress hasnative5s persistence quantization."
+          }
         }
       }
     },
@@ -228,13 +383,13 @@
       "id": "P1-CORPUS",
       "priority": "P1",
       "title": "最终同包 Scene/Video/Web 回归",
-      "status": "PENDING_FRESH_V8"
+      "status": "IN_PROGRESS_FRESH_V8"
     },
     {
       "id": "P1-RELEASE",
       "priority": "P1",
       "title": "发行构建、签名、升级与CI",
-      "status": "IN_PROGRESS",
+      "status": "UNSIGNED_BUILD_STATIC_PASS_SIGNING_AND_RUNTIME_PENDING",
       "progress": {
         "sixteenKiBStatic": "PASS zipalign16K and ELF PT_LOAD16K in current APK; device actually4K,16K execution NOT_VERIFIED",
         "releaseSigningIdentity": "NOT_CONFIGURED; do not create a substitute identity or overwrite debug installation",
@@ -242,21 +397,39 @@
         "ciEvidence": "tests/.android-closeout/ci-details.json",
         "ciRun": "https://github.com/Maxwellsonleison/NanoMusic/actions/runs/40743477935",
         "unsignedReleaseBuild": "PASS current407-file v6 source; R8 release95827ea0; unsigned and not installed. Debug runtime results never transferred.",
-        "unsignedReleaseEvidence": "tests/.android-closeout/journal-v6/release/artifact.json",
-        "releaseRuntime": "NOT_VERIFIED; this unsigned Release was not installed"
+        "unsignedReleaseEvidence": "tests/.android-closeout/journal-v8/release/artifact.json",
+        "releaseRuntime": "NOT_VERIFIED unsigned/notinstalled; currentDebugruntime nottransferred",
+        "currentV8": {
+          "status": "PASS_STATIC_ONLY",
+          "sha256": "acfab6fc63fd9d4c25d336824ad6f818a66f674722e9e77cd95322bedad52930",
+          "bytes": 38868575,
+          "evidence": "tests/.android-closeout/journal-v8/release/artifact.json",
+          "r8Hooks": "PASS_STATIC_INLINED_BODIES release/hooks/verification.json",
+          "source": "Independent exact3127tracked commit plus407frozen generatedoverlay, both407inputlistsunchanged",
+          "runtime": "NOT_VERIFIED unsigned/notinstalled; Debugruntime nottransferred"
+        }
       }
     },
     {
       "id": "P2-COMPAT",
       "priority": "P2",
       "title": "音频和设备兼容范围",
-      "status": "PENDING"
+      "status": "AUDITED_SAMPLE_PLAN_FIXED_DEVICE_PENDING",
+      "progress": {
+        "plan": "tests/.android-closeout/journal-v8/library-storage-audit/codec-acceptance-plan.json",
+        "nativeDuration": "Read-only actualMMRprobe testAPK aab211ce built/notrun; sourceinindependentcopy, production7667unchanged",
+        "limits": "Only chosenreal files/start+middle seek+actualPCM, notallfiledecode/allcodec/otherhardware/headsets"
+      }
     },
     {
       "id": "P2-FEATURES",
       "priority": "P2",
       "title": "桌面功能的移动端支持范围",
-      "status": "PENDING"
+      "status": "SOURCE_COVERAGE_AUDITED_RUNTIME_GAPS_PENDING",
+      "progress": {
+        "sourceCoverage": "tests/.android-closeout/journal-v8/source-feature-coverage.json",
+        "scope": "Commandregistration/sourceimplementationdoesnotcertifyAndroidUI/provider/download/install/rollback parity"
+      }
     },
     {
       "id": "HW-BLUETOOTH",
@@ -325,8 +498,84 @@
     },
     "historicalWarningLayout": "PASS realwarning bothposes nonoverlap+actualmini tap; alert-layout/result.json",
     "shortJournalPcmSmokeFocusSixExits": "PASS fresh7667; short-complete.json and all12stages0, originalstate restored",
-    "background30min": "IN_PROGRESS",
-    "heavy20min": "PENDING fresh7667",
+    "background30min": {
+      "status": "PASS_CURRENT_WINDOW",
+      "evidence": "tests/.android-closeout/journal-v8/background-long/result.json",
+      "seconds": 1801.042942666,
+      "observedPlayingCheckpoints": 60,
+      "samePlaybackPid": true,
+      "recordedListeningMs": 1803579,
+      "nativeCheckpointProgressMs": 1799235,
+      "coverage": 1.0024143594360937,
+      "newFailureCounters": {
+        "ioFailures": 0,
+        "skippedIntervals": 0,
+        "skippedMs": 0,
+        "capacityRejections": 0
+      },
+      "historicalSkippedIntervals": 1,
+      "historicalSkippedMs": 5003,
+      "clockAdjustmentsDuringWindow": 0,
+      "naturalPostFixClockStep": "NOT_VERIFIED",
+      "restoredForce": "false",
+      "userStateRestored": true,
+      "scope": "15minHome+15minforceddeepIDLE; USBfull, not naturalunpluggedovernight/calls/headsets. Fixedbeforecleanup historywindow; checkpointprogress hasnative5s persistence quantization."
+    },
+    "heavy20min": {
+      "status": "COMPLETE_WITH_FAILED_GATES",
+      "evidence": "tests/.android-closeout/journal-v8/stability-analysis.json",
+      "apkSha256": "7667f30c81094a797428f0e6cf065d037dcf255d5e8c31b4ce1cada9ba0d1b93",
+      "seconds": 1200.425,
+      "submissionsPerSecond": 4.02607409875669,
+      "submittedIntervalsMs": {
+        "samples": 4832,
+        "p50": 251.80000001192093,
+        "p95": 300.9000000357628,
+        "p99": 498.19999998807907,
+        "max": 551.1000000238419
+      },
+      "rttMs": {
+        "samples": 6804,
+        "p50": 141.30000001192093,
+        "p95": 278.5999999642372,
+        "p99": 346.89999997615814,
+        "max": 548.8000000119209
+      },
+      "pcmValidFraction": 0.9948559670781894,
+      "staleDiscards": 20,
+      "fullRenderingHealthy": true,
+      "gates": {
+        "duration20min": true,
+        "minimumSubmittedRate27": false,
+        "p95SubmittedInterval50ms": false,
+        "pcm99": true,
+        "zeroStaleDiscards": false,
+        "memoryPlateau": false,
+        "noSeriousThermalObserved": true,
+        "lastQuarterAtLeast90Percent": true,
+        "scriptHealth": "PASS",
+        "hardwarePresentation": "NOT_VERIFIED",
+        "endToEndAv": "NOT_VERIFIED",
+        "controlledPower": "NOT_VERIFIED"
+      },
+      "appPssPeakMiB": 1640.7822265625,
+      "appPssMedianMiB": 303.1650390625,
+      "appPssPlateauSlopeMiBPerMinute": 3.470402877620574,
+      "appPssPlateauGrowthMiB": 148.10693359375,
+      "freshHalSkinC": {
+        "samples": 38,
+        "p50": 42.653,
+        "p95": 43.282,
+        "p99": 43.52,
+        "min": 32.854,
+        "max": 43.52
+      },
+      "thermalStatuses": [
+        0
+      ],
+      "exactGpuTiming": "NOT_VERIFIED extensionunsupported",
+      "limits": "Submissionnotactualpresentation/RTTnotacousticAV; USBfulluncontrolled, no renderingoptimizationadopted; currentmemorygateFAIL, notproofmonotonicleak"
+    },
     "all70Scene76Video3WebBothPoses": "PENDING fresh7667",
     "naturalClockStepAfterFix": "NOT_VERIFIED; no globalclockchanges. Unit reproduces actual +1305ms productiontimeline",
     "uniquePresentation": "NOT_VERIFIED",
@@ -350,9 +599,18 @@
     "nativePcm": "FunctionalPASS10/12samplesvalid known440Hz bin19;2waiting-for-pcm retained. No>=99%availability inference. Pause/seek/hidden/resumePASS; notacousticAV.",
     "freshSmoke": "PASS9steps",
     "nativeAudioFocus": "PASS1actualAudioManagerinstrumentation",
-    "sixNativeRendererExits": "PASS fg2/reentry2/bgplaying1/bgpausedAM1; sameplaybackservice"
+    "sixNativeRendererExits": "PASS fg2/reentry2/bgplaying1/bgpausedAM1; sameplaybackservice",
+    "unsignedReleaseStatic": {
+      "status": "PASS_STATIC_ONLY",
+      "sha256": "acfab6fc63fd9d4c25d336824ad6f818a66f674722e9e77cd95322bedad52930",
+      "bytes": 38868575,
+      "evidence": "tests/.android-closeout/journal-v8/release/artifact.json",
+      "r8Hooks": "PASS_STATIC_INLINED_BODIES release/hooks/verification.json",
+      "source": "Independent exact3127tracked commit plus407frozen generatedoverlay, both407inputlistsunchanged",
+      "runtime": "NOT_VERIFIED unsigned/notinstalled; Debugruntime nottransferred"
+    }
   },
-  "updatedAt": "2026-10-28T22:48:30.301354+00:00",
+  "updatedAt": "2026-10-28T23:50:19.157492+00:00",
   "priorValidation": {
     "apkSha256": "77792cebe9bd7c5558c9408e519cac957a899505a14741c37c4e0dd54b202182",
     "rootAndExtensionTests": {
