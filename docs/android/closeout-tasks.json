@@ -118,7 +118,8 @@
         "window": "PASS current30min:15Home+15forceddeepIDLE;1801.44s,60samplesallplaying,samePID;forcefalse/power15 restored",
         "evidence": "tests/.android-closeout/journal-v6/background-long/result.json",
         "limitations": "Not overnight, natural noncharging Doze, real call, low-battery or headset acceptance",
-        "scope": "No overnight/naturalunpluggedDoze/realcall/lowbattery/headset inference"
+        "scope": "No overnight/naturalunpluggedDoze/realcall/lowbattery/headset inference",
+        "currentV8": "PENDING; historicalv6PASS/v7FAIL remain scoped to their APK"
       }
     },
     {
@@ -159,7 +160,7 @@
       "id": "P1-JOURNAL",
       "priority": "P1",
       "title": "后台收听持久记录",
-      "status": "SHORT_DEVICE_VERIFIED_LONG_PENDING",
+      "status": "CLOCK_CORRECTION_FIX_UNIT_VERIFIED_DEVICE_PENDING",
       "progress": {
         "baseline": "v4 background1800.57s nativeprogress butonly68.306s UIstatistics; rawv4background-long/result.json",
         "implementation": "IMPLEMENTED v6b48/commit61158ce; independent nativeWAL journal and atomic replay-safe import. Desktop original tracker retained.",
@@ -200,14 +201,34 @@
           "tests": "856Node,113Rustpass5ignored,contractsPASS; actualheld-writer oldtestfailsBUSY/newtestPASS",
           "device": "Newv7build, notyetinstalled/verified; v6results historical forv7"
         },
-        "current8daAcceptance": "Actual60concurrent0lock errors, fixedshort45082ms vs45256estimate,0IO/gap; savedPCMimagegenericbannerabsent; frontend recovery/ownednotice tested. Long8da pending; oldb48completewindow notinherited."
+        "current8daAcceptance": "Actual60concurrent0lock errors, fixedshort45082ms vs45256estimate,0IO/gap; savedPCMimagegenericbannerabsent; frontend recovery/ownednotice tested. Long8da pending; oldb48completewindow notinherited.",
+        "current8daLong": {
+          "status": "FAIL_NEW_GAP",
+          "evidence": "tests/.android-closeout/journal-v7/background-long/result.json",
+          "elapsedSeconds": 1801.230619125,
+          "coverage": 0.999823247018961,
+          "skippedIntervals": 1,
+          "skippedMs": 5003,
+          "ioFailures": 0,
+          "restoredForce": "false",
+          "userStateRestored": true
+        },
+        "clockRootCause": "tests/.android-closeout/journal-v8/clock-root-cause-and-criteria.json",
+        "currentV8": {
+          "fixCommit": "3127bd26da756f584c0ded28f10b48b074775fae",
+          "package": "7667f30c81094a797428f0e6cf065d037dcf255d5e8c31b4ce1cada9ba0d1b93",
+          "clockFix": "Use valid observed monotonic interval across wallclock correction; reanchor epoch, preserve true gaps and historical counters",
+          "unit": "11JVMpass including actualproduction5003ms/+1305ms forward and reverse timeline",
+          "concurrent": "PASS60/0errors",
+          "device": "Short and long new-window acceptance executing; must record baseline and exactzero newloss, neverreset oldhistory"
+        }
       }
     },
     {
       "id": "P1-CORPUS",
       "priority": "P1",
       "title": "最终同包 Scene/Video/Web 回归",
-      "status": "PENDING"
+      "status": "PENDING_FRESH_V8"
     },
     {
       "id": "P1-RELEASE",
@@ -258,24 +279,24 @@
     "Bluetooth and special3D remain deferred per user"
   ],
   "currentApk": {
-    "at": "2026-10-28T21:34:25.560678+00:00",
-    "path": "tests/.android-closeout/journal-v7/NanoMusic-JournalRecovery-debug.apk",
-    "sha256": "8da8fc5442729e287cf6c331623185b5fbc385eed127d6fd006c71700fec020f",
+    "at": "2026-10-28T22:40:56.921074+00:00",
+    "path": "tests/.android-closeout/journal-v8/NanoMusic-Clock-debug.apk",
+    "sha256": "7667f30c81094a797428f0e6cf065d037dcf255d5e8c31b4ce1cada9ba0d1b93",
     "sourceFiles": 407,
-    "sourceManifest": "tests/.android-closeout/journal-v7/source-at-build.json",
-    "sourceArchive": "tests/.android-closeout/journal-v7/source-at-build.tgz",
-    "sourceArchiveSha256": "2b6ac672469166bbd56642ff53b1e43553cbeb6ba6daa34eeeb5bc3778fc92c7",
-    "sourceCommit": "c34f9fc4df5a55a6f8c40b82cefa6130ef40d72f",
-    "scope": "Only native listening import lock admission and owned transient warning recovery; no audio analysis or rendering policy changes. New APK requires fresh independent acceptance. v6fullcorpus was NOT RUN due actualstickywarning blocking restore.",
+    "sourceManifest": "tests/.android-closeout/journal-v8/source-at-build.json",
+    "sourceArchive": "tests/.android-closeout/journal-v8/source-at-build.tgz",
+    "sourceArchiveSha256": "063c52ee3fc4ec4616a0a91273106f98a48c20db030c8e088559b7c198acf006",
+    "sourceCommit": "3127bd26da756f584c0ded28f10b48b074775fae",
+    "scope": "Native wallclock correction retains verified monotonic playing interval; long unobserved gaps/storage failures remain gaps. Add bounded numeric diagnostics without resetting historical counters. Android narrow alerts stayabove mini-player. No PCM/FFT/rendering/resource/cadence changes. Fresh independent APK acceptance required.",
     "sourceChangedAfterFinalBuild": false,
-    "buildGeneratedFileNote": "First build regenerated the ignored Wry file after cached Kotlin compilation; actualDEX confirmedbothhooks. Existing Gradle hook forcedKotlinrecompile, final407hashesmatchoriginalcanonicalsnapshot. Firstartifact/provenance retained separately."
+    "buildGeneratedFileNote": "Final package compiled with existing guarded Gradlehooks after explicit Kotlin recompile; final407canonical input hashes match frozen snapshot. FinalDEX compatibilitycalls verified separately."
   },
   "currentValidation": {
-    "apkSha256": "8da8fc5442729e287cf6c331623185b5fbc385eed127d6fd006c71700fec020f",
+    "apkSha256": "7667f30c81094a797428f0e6cf065d037dcf255d5e8c31b4ce1cada9ba0d1b93",
+    "sourceCommit": "3127bd26da756f584c0ded28f10b48b074775fae",
     "sourceSnapshotFiles": 407,
     "compiledAppSourceChangedAfterBuild": false,
-    "sourceCommit": "c34f9fc4df5a55a6f8c40b82cefa6130ef40d72f",
-    "upgradePreservesExistingData": "PASS 3music paths/149resource IDs/fixedpaststats",
+    "upgradePreservesExistingData": "PASS 3music/149resources/fixedpaststatistics; journal-v8/install-run.log",
     "coldStartPausedAndNoHtmlAudio": "PASS",
     "rootAndExtensionTests": {
       "pass": 856,
@@ -288,36 +309,50 @@
       "ignored": 5
     },
     "androidJvm": {
-      "pass": 9,
+      "pass": 11,
       "fail": 0,
       "skipped": 0
     },
-    "macArm64Build": "PASS",
+    "macArm64Build": "PASS journal-v8/mac-build.log",
     "macSignature": "ad-hoc strictdeepPASS; notarizationNOT_PERFORMED",
-    "existingRangeAndRecoveryHooks": "PASS final APK DEXonGone/rangeinvoke calls; final-hooks/verification.json",
-    "concurrentNativeJournalSync": "PASS60real concurrent requests,0locked (oldv6:7/60); provenanceerrataexplicit",
-    "shortJournalPcmSmokeFocusSixExits": "PASS freshsame8da; allshortstages0 andoriginalstate restored",
-    "background30min": "IN_PROGRESS8da since21:44:31 UTC; 15Home+15forcedIDLE; no parallelphonework",
-    "heavy20min": "PENDING current8da; oldb48failedrate/stale",
-    "all70Scene76Video3WebBothPoses": "PENDING current8da; v6corpusNOT_RUN",
+    "existingRangeAndRecoveryHooks": "PASS final-hooks/verification.json actual finalDEX",
+    "concurrentNativeJournalSync": "PASS60requests0errors; no newfailurecounters; journal-v8/concurrency/result.json",
+    "historicalCounterBaseline": {
+      "skippedIntervals": 1,
+      "skippedMs": 5003,
+      "ioFailures": 0,
+      "capacityRejections": 0
+    },
+    "historicalWarningLayout": "PASS realwarning bothposes nonoverlap+actualmini tap; alert-layout/result.json",
+    "shortJournalPcmSmokeFocusSixExits": "PASS fresh7667; short-complete.json and all12stages0, originalstate restored",
+    "background30min": "IN_PROGRESS",
+    "heavy20min": "PENDING fresh7667",
+    "all70Scene76Video3WebBothPoses": "PENDING fresh7667",
+    "naturalClockStepAfterFix": "NOT_VERIFIED; no globalclockchanges. Unit reproduces actual +1305ms productiontimeline",
     "uniquePresentation": "NOT_VERIFIED",
     "endToEndAv": "NOT_VERIFIED",
     "controlledPower": "NOT_VERIFIED",
     "nativeListening": {
       "status": "PASS_SHORT_WINDOW",
-      "actualListeningMs": 45082,
-      "nativeWindowEstimateMs": 45256,
+      "actualListeningMs": 44850,
+      "nativeWindowEstimateMs": 45056,
       "plays": 2,
-      "ioFailures": 0,
-      "skippedIntervals": 0,
-      "evidence": "tests/.android-closeout/journal-v7/journal-fixed-window/verification.json"
+      "newFailureCounters": {
+        "ioFailures": 0,
+        "skippedIntervals": 0,
+        "skippedMs": 0,
+        "capacityRejections": 0
+      },
+      "historicalSkippedIntervals": 1,
+      "historicalSkippedMs": 5003,
+      "evidence": "tests/.android-closeout/journal-v8/journal-fixed-window/verification.json"
     },
-    "nativePcm": "PASS12real48k440Hzframes, seekgeneration/pause/hidden/restore; notacousticAV",
-    "sixNativeRendererExits": "PASS fg2/reentry2/bgplaying1/bgpausedAM1; hostfatal scopecheckPASS",
+    "nativePcm": "FunctionalPASS10/12samplesvalid known440Hz bin19;2waiting-for-pcm retained. No>=99%availability inference. Pause/seek/hidden/resumePASS; notacousticAV.",
     "freshSmoke": "PASS9steps",
-    "nativeAudioFocus": "PASS1actualAudioManagerinstrumentation"
+    "nativeAudioFocus": "PASS1actualAudioManagerinstrumentation",
+    "sixNativeRendererExits": "PASS fg2/reentry2/bgplaying1/bgpausedAM1; sameplaybackservice"
   },
-  "updatedAt": "2026-10-28T21:47:08.963842+00:00",
+  "updatedAt": "2026-10-28T22:48:30.301354+00:00",
   "priorValidation": {
     "apkSha256": "77792cebe9bd7c5558c9408e519cac957a899505a14741c37c4e0dd54b202182",
     "rootAndExtensionTests": {
@@ -515,5 +550,66 @@
     "sourceArchiveSha256": "e5ec39fe52ecc8b062414c929875930210ddb1183f460314be48d7ca31baabbc",
     "baseCommit": "fa1238662c577953a52e4b55992adcb1c1c177cf",
     "scope": "Native listening journal; only actual isPlaying/media transitions and existing5s heartbeat generate observations. Volume/metadata events do not add journal writes. No audio analysis/rendering changes. New APK needs fresh acceptance; v5 outcomes historical."
+  },
+  "priorValidationV7": {
+    "apkSha256": "8da8fc5442729e287cf6c331623185b5fbc385eed127d6fd006c71700fec020f",
+    "sourceSnapshotFiles": 407,
+    "compiledAppSourceChangedAfterBuild": true,
+    "sourceCommit": "c34f9fc4df5a55a6f8c40b82cefa6130ef40d72f",
+    "upgradePreservesExistingData": "PASS 3music paths/149resource IDs/fixedpaststats",
+    "coldStartPausedAndNoHtmlAudio": "PASS",
+    "rootAndExtensionTests": {
+      "pass": 856,
+      "fail": 0,
+      "skipped": 0
+    },
+    "rustTests": {
+      "pass": 113,
+      "fail": 0,
+      "ignored": 5
+    },
+    "androidJvm": {
+      "pass": 9,
+      "fail": 0,
+      "skipped": 0
+    },
+    "macArm64Build": "PASS",
+    "macSignature": "ad-hoc strictdeepPASS; notarizationNOT_PERFORMED",
+    "existingRangeAndRecoveryHooks": "PASS final APK DEXonGone/rangeinvoke calls; final-hooks/verification.json",
+    "concurrentNativeJournalSync": "PASS60real concurrent requests,0locked (oldv6:7/60); provenanceerrataexplicit",
+    "shortJournalPcmSmokeFocusSixExits": "PASS freshsame8da; allshortstages0 andoriginalstate restored",
+    "background30min": "FAIL8da:networkwallclock+1305ms caused5003ms stats omission; actualplaybackcontinuous. Rawfailurepreserved, originalstate/power/idle restored.",
+    "heavy20min": "NOT_RUN8da afterbackgroundgate failed",
+    "all70Scene76Video3WebBothPoses": "NOT_RUN8da afterbackgroundgate failed",
+    "uniquePresentation": "NOT_VERIFIED",
+    "endToEndAv": "NOT_VERIFIED",
+    "controlledPower": "NOT_VERIFIED",
+    "nativeListening": {
+      "status": "PASS_SHORT_WINDOW",
+      "actualListeningMs": 45082,
+      "nativeWindowEstimateMs": 45256,
+      "plays": 2,
+      "ioFailures": 0,
+      "skippedIntervals": 0,
+      "evidence": "tests/.android-closeout/journal-v7/journal-fixed-window/verification.json"
+    },
+    "nativePcm": "PASS12real48k440Hzframes, seekgeneration/pause/hidden/restore; notacousticAV",
+    "sixNativeRendererExits": "PASS fg2/reentry2/bgplaying1/bgpausedAM1; hostfatal scopecheckPASS",
+    "freshSmoke": "PASS9steps",
+    "nativeAudioFocus": "PASS1actualAudioManagerinstrumentation",
+    "sourceChangeExplanation": "v8followupclock andAndroidalertlayout nowinworkingtree; allv7measurementcaptured beforechanges; no newv8 APK yet."
+  },
+  "priorApkV7": {
+    "at": "2026-10-28T21:34:25.560678+00:00",
+    "path": "tests/.android-closeout/journal-v7/NanoMusic-JournalRecovery-debug.apk",
+    "sha256": "8da8fc5442729e287cf6c331623185b5fbc385eed127d6fd006c71700fec020f",
+    "sourceFiles": 407,
+    "sourceManifest": "tests/.android-closeout/journal-v7/source-at-build.json",
+    "sourceArchive": "tests/.android-closeout/journal-v7/source-at-build.tgz",
+    "sourceArchiveSha256": "2b6ac672469166bbd56642ff53b1e43553cbeb6ba6daa34eeeb5bc3778fc92c7",
+    "sourceCommit": "c34f9fc4df5a55a6f8c40b82cefa6130ef40d72f",
+    "scope": "Only native listening import lock admission and owned transient warning recovery; no audio analysis or rendering policy changes. New APK requires fresh independent acceptance. v6fullcorpus was NOT RUN due actualstickywarning blocking restore.",
+    "sourceChangedAfterFinalBuild": false,
+    "buildGeneratedFileNote": "First build regenerated the ignored Wry file after cached Kotlin compilation; actualDEX confirmedbothhooks. Existing Gradle hook forcedKotlinrecompile, final407hashesmatchoriginalcanonicalsnapshot. Firstartifact/provenance retained separately."
   }
 }
