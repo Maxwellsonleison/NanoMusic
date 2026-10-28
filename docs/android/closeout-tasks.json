@@ -110,7 +110,10 @@
           "Each successful picker result rescans full private import root; metadata unchanged fast path exists",
           "Music copier has2GiB cap and atomic pending rename but no preflight free-space reserve; error per file",
           "Metadata fallback is not codec support; originalGuoJing M4A native playback does not prove Lofty tags/duration"
-        ]
+        ],
+        "hostFullSha256": "473 source audio files,6592940070bytes;5content-identical pairs(468unique),358same-nameLRCs. Host-only read, no Android import claim. source-audio-hashes.json",
+        "acceptancePlan": "tests/.android-closeout/journal-v6/library-storage-audit/import-acceptance-plan.json; actualSAF after all frozen acceptance, no parallel device work",
+        "metadataFinding": "Host cachedLofty0.24:473parseOK but50bilibiliM4A durations0; all50fragmentedMP4/mdhd0. afinfo50positiveestimates hostonly. metadata-findings.json; no Android fallback adopted yet."
       }
     },
     {
