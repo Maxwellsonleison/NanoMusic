@@ -21,6 +21,26 @@ export function touchNative(predicate) {
   adb(["shell", "input", "tap", String((bounds[0] + bounds[2]) / 2 | 0), String((bounds[1] + bounds[3]) / 2 | 0)]);
   return node;
 }
+
+// Resolve the installed Scene instance through its explicit diagnostic closure,
+// without assuming Vite's minified variable names or running a pixel trace.
+export async function sceneRuntimeObject(call) {
+  const f = await call('Runtime.evaluate', { expression: 'window.__nanomusicSetSceneUserProperties' });
+  if (!f.result?.objectId) throw Error('Scene diagnostic function unavailable');
+  const p = await call('Runtime.getProperties', { objectId: f.result.objectId });
+  const scopes = p.internalProperties?.find(p => p.name === '[[Scopes]]');
+  if (!scopes?.value?.objectId) throw Error('Scene diagnostic closure unavailable');
+  const entries = await call('Runtime.getProperties', { objectId: scopes.value.objectId });
+  for (const scope of entries.result.filter(p => p.value?.objectId)) {
+    const props = await call('Runtime.getProperties', { objectId: scope.value.objectId });
+    for (const candidate of props.result.filter(p => p.value?.type === 'object' && p.value?.objectId)) {
+      const test = await call('Runtime.callFunctionOn', { objectId: candidate.value.objectId, returnByValue: true,
+        functionDeclaration: 'function(){return typeof this.patchUserPropertyValues === "function" && typeof this.getSceneScriptHealth === "function"}' });
+      if (test.result?.value) return candidate.value.objectId;
+    }
+  }
+  throw Error('Active SceneRuntime instance unavailable');
+}
 export async function withAndroidWebview(work, { timeoutMs = 15000 } = {}) {
   const pid = adb(["shell", "pidof", "com.nanomusic.player"]).toString().trim();
   const port = adb(["forward", "tcp:0", `localabstract:webview_devtools_remote_${pid}`]).toString().trim();

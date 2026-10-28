@@ -19,7 +19,9 @@
         "evidence": "tests/.android-closeout/recovery-v3/request-accounting.json",
         "logicalCounters": "REAL_DEVICE_VERIFIED without Pass profiling; logical-counter-live/summary.json",
         "actualPresentation": "NOT_VERIFIED; no presentation claims from submission counts",
-        "realGpuStorageRequests": "REAL_DEVICE_DIAGNOSTIC_VERIFIED two natural frames per four Scenes; allocation-findings.json. GL requests/estimated bytes are not physical driver allocation/residency"
+        "realGpuStorageRequests": "REAL_DEVICE_DIAGNOSTIC_VERIFIED two natural frames per four Scenes; allocation-findings.json. GL requests/estimated bytes are not physical driver allocation/residency",
+        "ordinaryScriptMetrics": "HOST_SAMPLER_IMPLEMENTED_UNIT_AND_REAL_DEVICE_VERIFIED; ordinary SceneScriptCore.advance CPU/health, bounded samples, noGPUreads/replay. Legacy v3long ordinary script metric remains NOT_VERIFIED.",
+        "currentEvidence": "tests/.android-closeout/recovery-v4/script-observer-live/summary.json"
       }
     },
     {
@@ -50,8 +52,10 @@
             "https://developer.android.com/reference/android/webkit/WebViewClient#onRenderProcessGone(android.webkit.WebView,%20android.webkit.RenderProcessGoneDetail)"
           ]
         },
-        "containmentStatus": "PASS four real induced renderer crashes including recovery task reentry; original playback PID retained",
-        "containmentEvidence": "tests/.android-closeout/recovery-v3/crash/result.json + reentry.json + fatal-scope-check.json"
+        "containmentStatus": "PASS six injected renderer exits on v4; natural historical SIGTRAP root remains NOT_VERIFIED",
+        "containmentEvidence": "tests/.android-closeout/recovery-v4/crash/{result,reentry,fatal-scope-check}.json + background-crash/result.json playing row + background-paused-am/result.json",
+        "backgroundFailure": "v3 realHome25sec renderer crash: Android16 silentlyblocked recoveryActivitylaunch; oldUI PIDremained. RawFAIL preserved tests/.android-closeout/recovery-v3/background-crash/result.json",
+        "backgroundFix": "v4: actualLifecycle visible owner check; hidden callback returns handled thenposts ownUI retirement, persists notice; foreground isolation screen retained; same playback service"
       }
     },
     {
@@ -76,7 +80,7 @@
       "status": "IN_PROGRESS",
       "progress": {
         "shortWindow": "Latest APK XiaKe/Ninja 30.78s: PCM100%, RTT33.4/51.7/62.1ms,0reject,carry-in conserved. Not heavy-load certification.",
-        "heavy20min": "IN_PROGRESS; Autumn Miku portrait",
+        "heavy20min": "v3 historicalFAIL3.95497submissions/s,99.608%PCM,13stale; sameactualM4A source, not Ogg. v4 fresh measurement PENDING.",
         "hardwarePresentationAndAcousticToDisplaySync": "NOT_VERIFIED"
       }
     },
@@ -114,11 +118,16 @@
       "id": "P1-RELEASE",
       "priority": "P1",
       "title": "发行构建、签名、升级与CI",
-      "status": "PENDING",
+      "status": "IN_PROGRESS",
       "progress": {
         "sixteenKiBStatic": "PASS zipalign16K and ELF PT_LOAD16K in current APK; device actually4K,16K execution NOT_VERIFIED",
         "releaseSigningIdentity": "NOT_CONFIGURED; do not create a substitute identity or overwrite debug installation",
-        "ci": "PENDING"
+        "ci": "CONFIGURED_AND_PUSHED fd2e9e1; GitHub job not started due account billing/spending limit. No CI execution PASS claimed.",
+        "ciEvidence": "tests/.android-closeout/ci-details.json",
+        "ciRun": "https://github.com/Maxwellsonleison/NanoMusic/actions/runs/40743477935",
+        "unsignedReleaseBuild": "Prior v3 app source R8 compile PASS f330f671...; v4 native fix not in that package; fresh release rebuild required. Production key not configured; account billing blocks CI.",
+        "unsignedReleaseEvidence": "tests/.android-closeout/release-audit/artifact.json",
+        "releaseRuntime": "NOT_VERIFIED; debug77792 results never transferred to unsigned release"
       }
     },
     {
@@ -154,16 +163,46 @@
     "Bluetooth and special3D remain deferred per user"
   ],
   "currentApk": {
-    "at": "2026-10-28T17:47:49.236117+00:00",
-    "path": "tests/.android-closeout/recovery-v3/NanoMusic-Recovery-debug.apk",
-    "sha256": "77792cebe9bd7c5558c9408e519cac957a899505a14741c37c4e0dd54b202182",
-    "sourceFiles": 399,
-    "sourceManifest": "tests/.android-closeout/recovery-v3/source-at-build.json",
-    "sourceArchive": "tests/.android-closeout/recovery-v3/source-at-build.tgz",
-    "sourceArchiveSha256": "0b5ba4bae6556e1e92e8ba46e41ecc9ba1815399124949669fdb277c9bdeb843",
-    "scope": "Native recovery includes re-entry into an existing recovery task. All v2 device PASS outcomes are historical; v3 needs fresh acceptance."
+    "at": "2026-10-28T18:32:39.405598+00:00",
+    "path": "tests/.android-closeout/recovery-v4/NanoMusic-Recovery-debug.apk",
+    "sha256": "451bc046b76e00a15457ba8579f8d3c53c8f6716a5add6377014c5a0196b82dd",
+    "sourceFiles": 401,
+    "sourceManifest": "tests/.android-closeout/recovery-v4/source-at-build.json",
+    "sourceArchive": "tests/.android-closeout/recovery-v4/source-at-build.tgz",
+    "sourceArchiveSha256": "17b96b10b026d8d725028fa194918e8ba390b33ec37aeed86c9f5ac1b5ffde3b",
+    "baseCommit": "fd2e9e168943494e8a40551290f84f7f5821766c",
+    "scope": "Native background renderer exit retires failed UI after returning callback; no background Activity start; playback retained; next user launcher tap cold-opens and reports recovery. Host sampler now observes ordinary scripts. All v3 PASS outcomes historical; v4 fresh acceptance required."
   },
   "currentValidation": {
+    "apkSha256": "451bc046b76e00a15457ba8579f8d3c53c8f6716a5add6377014c5a0196b82dd",
+    "rootAndExtensionTests": {
+      "pass": 852,
+      "fail": 0,
+      "skipped": 0
+    },
+    "androidJvm": {
+      "pass": 6,
+      "fail": 0,
+      "skipped": 0
+    },
+    "macArm64Build": "PASS",
+    "macSignature": "ad-hoc strict deep PASS",
+    "freshForegroundRecovery": "PASS four real injected renderer crashes",
+    "backgroundPlayingRendererCrash": "PASS; same playback PID; next user launcher tap yields fresh UI",
+    "backgroundPausedRendererExit": "PASS guarded ActivityManager VM crash of privately bound renderer; callback delivered after user reopens cached UI; native recovery then cold new UI; same playback PID and paused position preserved",
+    "nativeFocus": "PASS (1 test)",
+    "fresh70Scene76VideoCorpus": "PENDING",
+    "fresh20min": "PENDING; v3 results historical only",
+    "rustTests": {
+      "pass": 108,
+      "ignored": 5,
+      "fail": 0
+    },
+    "ordinaryScriptShortWindow": "PASS actual SceneScriptCore health and CPU observations; 31s XiaKe has0authored bindings; no missing metric coerced to zero",
+    "completeNativeRequestAccounting": "PASS real state/resolved/intentional invalid-action rejection/pending; fresh short performance ledger conserved"
+  },
+  "updatedAt": "2026-10-28T18:51:43.567556+00:00",
+  "priorValidation": {
     "apkSha256": "77792cebe9bd7c5558c9408e519cac957a899505a14741c37c4e0dd54b202182",
     "rootAndExtensionTests": {
       "pass": 850,
@@ -188,6 +227,5 @@
       "fail": 0,
       "evidence": "tests/.android-closeout/recovery-v3/rust-tests.log"
     }
-  },
-  "updatedAt": "2026-10-28T18:13:11.849453+00:00"
+  }
 }
