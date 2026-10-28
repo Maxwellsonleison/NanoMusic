@@ -33,6 +33,7 @@ import org.json.JSONObject
 class PlaybackService : MediaSessionService() {
   private var session: MediaSession? = null
   private lateinit var player: ExoPlayer
+  private lateinit var listening: NativeListeningJournal
   private val analysis = PcmAnalysis { SystemClock.elapsedRealtime() }
   private var queueRevision = 0L
   private var queueIds = emptyList<String>()
@@ -41,7 +42,10 @@ class PlaybackService : MediaSessionService() {
   private var sleepDeadline = 0L
   private val sleep = Runnable { player.pause(); sleepDeadline = 0L; saveState() }
   private val persist = object : Runnable {
-    override fun run() { if (player.isPlaying) saveState(); handler.postDelayed(this, 5000) }
+    override fun run() {
+      if (player.isPlaying) { saveState(); listening.observe(player.currentMediaItem?.mediaId, true) }
+      handler.postDelayed(this, 5000)
+    }
   }
 
   companion object {
@@ -51,6 +55,7 @@ class PlaybackService : MediaSessionService() {
 
   override fun onCreate() {
     super.onCreate()
+    listening = NativeListeningJournal(this)
     val renderers = object : DefaultRenderersFactory(this) {
       override fun buildAudioSink(context: Context, enableFloatOutput: Boolean, enableAudioOutputPlaybackParams: Boolean): AudioSink {
         return AnalysisAudioSink(DefaultAudioSink.Builder(context).setEnableFloatOutput(false)
@@ -63,7 +68,17 @@ class PlaybackService : MediaSessionService() {
       setWakeMode(C.WAKE_MODE_LOCAL)
       repeatMode = Player.REPEAT_MODE_ALL
       addListener(object : Player.Listener {
-        override fun onEvents(player: Player, events: Player.Events) { saveState() }
+        override fun onEvents(player: Player, events: Player.Events) {
+          saveState()
+          // Volume/metadata changes must not become extra journal writes.
+          // The existing 5s heartbeat checkpoints uninterrupted playback.
+          if (events.contains(Player.EVENT_IS_PLAYING_CHANGED)) {
+            listening.observe(player.currentMediaItem?.mediaId, player.isPlaying)
+          }
+        }
+        override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+          listening.observe(mediaItem?.mediaId, this@PlaybackService.player.isPlaying, newPlay = true)
+        }
       })
     }
     val activity = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
@@ -140,6 +155,7 @@ class PlaybackService : MediaSessionService() {
         .put("offsetMs", frame.offsetMs).put("ageMs", frame.ageMs).put("sequence", frame.sequence).put("generation", frame.generation).put("rms", frame.rms))
     }
     if (BuildConfig.DEBUG) state.put("analysisStats", JSONObject(analysis.statistics()))
+    if (BuildConfig.DEBUG) state.put("listeningJournal", JSONObject(listening.diagnostics()))
     return state
   }
 
@@ -195,6 +211,7 @@ class PlaybackService : MediaSessionService() {
 
   override fun onDestroy() {
     saveState()
+    listening.close()
     handler.removeCallbacksAndMessages(null)
     session?.release(); session = null
     player.release()

@@ -40,10 +40,12 @@ class AndroidPlayback {
 
   private publish(state: NativePlaybackState) {
     if (this.state && state.sampledAtMs < this.state.sampledAtMs) return this.state;
+    const started = state.playing && (!this.state?.playing || this.state.mediaId !== state.mediaId);
     state.queue ??= this.state?.queue ?? [];
     this.state = state;
     this.lastError = undefined;
     for (const listener of this.listeners) listener(state);
+    if (started) window.dispatchEvent(new Event("nanomusic:native-playback-started"));
     return state;
   }
   async command(action: string, args: Record<string, unknown> = {}) {

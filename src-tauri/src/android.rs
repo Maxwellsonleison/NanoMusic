@@ -24,6 +24,7 @@ pub enum Request {
     PickVisualFolder { #[serde(default)] assets: bool, #[serde(default)] kinds: Option<Vec<String>> },
     ImportStatus,
     DisplayInsets,
+    SyncListening,
     Playback { action: String, #[serde(default)] tracks: Vec<Value>, #[serde(default)] index: usize, #[serde(default, rename = "positionMs")] position_ms: u64, #[serde(default)] volume: f64, #[serde(default, rename = "repeatMode")] repeat_mode: String, #[serde(default)] milliseconds: u64, #[serde(default, rename = "includeAnalysis")] include_analysis: bool, #[serde(default = "unknown_revision", rename = "knownQueueRevision")] known_queue_revision: i64 },
 }
 
@@ -32,7 +33,12 @@ fn unknown_revision() -> i64 { -1 }
 #[tauri::command]
 pub async fn android_media(app: AppHandle, request: Request) -> Result<Value, String> {
     if matches!(request, Request::Capabilities) {
-        return Ok(json!({"mediaImport": true, "lyricImport": true, "visualImport": true, "nativePlayback": true, "nativeAnalysis": true}));
+        return Ok(json!({"mediaImport": true, "lyricImport": true, "visualImport": true, "nativePlayback": true, "nativeAnalysis": true, "nativeListening": true}));
+    }
+    if matches!(request, Request::SyncListening) {
+        let value = tauri::async_runtime::spawn_blocking(move || crate::native_listening::sync(app))
+            .await.map_err(|e| e.to_string())??;
+        return serde_json::to_value(value).map_err(|e| e.to_string());
     }
     if matches!(request, Request::ImportStatus) {
         return app.state::<AndroidMedia>().0.run_mobile_plugin_async("importStatus", json!({})).await.map_err(|e| e.to_string());
@@ -64,7 +70,7 @@ pub async fn android_media(app: AppHandle, request: Request) -> Result<Value, St
         Request::PickLyrics { path } => ("pickLyrics", json!({"path": path})),
         Request::Capabilities => unreachable!(),
         Request::Playback { .. } => unreachable!(),
-        Request::PickVisualFolder { .. } | Request::ImportStatus | Request::DisplayInsets => unreachable!(),
+        Request::PickVisualFolder { .. } | Request::ImportStatus | Request::DisplayInsets | Request::SyncListening => unreachable!(),
     };
     let response: Value = app.state::<AndroidMedia>().0
         .run_mobile_plugin_async(method, args).await.map_err(|e| e.to_string())?;

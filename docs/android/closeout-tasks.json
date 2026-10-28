@@ -52,8 +52,8 @@
             "https://developer.android.com/reference/android/webkit/WebViewClient#onRenderProcessGone(android.webkit.WebView,%20android.webkit.RenderProcessGoneDetail)"
           ]
         },
-        "containmentStatus": "PASS six injected renderer exits on v4; natural historical SIGTRAP root remains NOT_VERIFIED",
-        "containmentEvidence": "tests/.android-closeout/recovery-v4/crash/{result,reentry,fatal-scope-check}.json + background-crash/result.json playing row + background-paused-am/result.json",
+        "containmentStatus": "PASS six real exits in currentb48; spontaneous original root stillNOT_VERIFIED",
+        "containmentEvidence": "tests/.android-closeout/journal-v6/crash/fatal-scope-check.json",
         "backgroundFailure": "v3 realHome25sec renderer crash: Android16 silentlyblocked recoveryActivitylaunch; oldUI PIDremained. RawFAIL preserved tests/.android-closeout/recovery-v3/background-crash/result.json",
         "backgroundFix": "v4: actualLifecycle visible owner check; hidden callback returns handled thenposts ownUI retirement, persists notice; foreground isolation screen retained; same playback service"
       }
@@ -88,7 +88,14 @@
       "id": "P1-BACKGROUND",
       "priority": "P1",
       "title": "ColorOS 长期播放和恢复",
-      "status": "PENDING"
+      "status": "IN_PROGRESS",
+      "progress": {
+        "package": "v4 451bc046 only",
+        "window": "v4 PASS30min(15Home+15forcedIDLE), originalforcefalse/power15 restored; this is HISTORICAL, v5 freshwindow stillpending",
+        "evidence": "tests/.android-closeout/recovery-v4/background-long/",
+        "limitations": "Not overnight, natural noncharging Doze, real call, low-battery or headset acceptance",
+        "scope": "No overnight/naturalunpluggedDoze/realcall/lowbattery/headset inference"
+      }
     },
     {
       "id": "P1-LIBRARY",
@@ -106,7 +113,16 @@
       "id": "P1-JOURNAL",
       "priority": "P1",
       "title": "后台收听持久记录",
-      "status": "PENDING"
+      "status": "IN_PROGRESS",
+      "progress": {
+        "baseline": "v4 background1800.57s nativeprogress butonly68.306s UIstatistics; rawv4background-long/result.json",
+        "implementation": "IMPLEMENTED in v5 f06ae6f...;407source snapshot, no desktop tracker replacement",
+        "unit": "9JVM,4newSQLitereplay/rollback/removal/corruption tests,2newfrontend lifecycle tests PASS; wholeNode854/Rust1125ignored/macPASS",
+        "package": "v6b48 current installed; v5historical captures retained",
+        "deviceEvidence": "tests/.android-closeout/journal-v5/journal/verification.json + phases.json",
+        "shortAcceptance": "tests/.android-closeout/journal-v6/journal-fixed-window/verification.json",
+        "longAcceptance": "RUNNING; target99..102percent nativeposition/recordedtime coverage,0IOerrors/gaps, fixed intervalbeforecleanup"
+      }
     },
     {
       "id": "P1-CORPUS",
@@ -163,17 +179,86 @@
     "Bluetooth and special3D remain deferred per user"
   ],
   "currentApk": {
-    "at": "2026-10-28T18:32:39.405598+00:00",
-    "path": "tests/.android-closeout/recovery-v4/NanoMusic-Recovery-debug.apk",
-    "sha256": "451bc046b76e00a15457ba8579f8d3c53c8f6716a5add6377014c5a0196b82dd",
-    "sourceFiles": 401,
-    "sourceManifest": "tests/.android-closeout/recovery-v4/source-at-build.json",
-    "sourceArchive": "tests/.android-closeout/recovery-v4/source-at-build.tgz",
-    "sourceArchiveSha256": "17b96b10b026d8d725028fa194918e8ba390b33ec37aeed86c9f5ac1b5ffde3b",
-    "baseCommit": "fd2e9e168943494e8a40551290f84f7f5821766c",
-    "scope": "Native background renderer exit retires failed UI after returning callback; no background Activity start; playback retained; next user launcher tap cold-opens and reports recovery. Host sampler now observes ordinary scripts. All v3 PASS outcomes historical; v4 fresh acceptance required."
+    "at": "2026-10-28T20:16:06.259638+00:00",
+    "path": "tests/.android-closeout/journal-v6/NanoMusic-Journal-debug.apk",
+    "sha256": "b48e659c5e30841ecf5ddfc6b3421db7413dba32848a1ce2259537aa852c917c",
+    "sourceFiles": 407,
+    "sourceManifest": "tests/.android-closeout/journal-v6/source-at-build.json",
+    "sourceArchive": "tests/.android-closeout/journal-v6/source-at-build.tgz",
+    "sourceArchiveSha256": "e5ec39fe52ecc8b062414c929875930210ddb1183f460314be48d7ca31baabbc",
+    "baseCommit": "fa1238662c577953a52e4b55992adcb1c1c177cf",
+    "scope": "Native listening journal; only actual isPlaying/media transitions and existing5s heartbeat generate observations. Volume/metadata events do not add journal writes. No audio analysis/rendering changes. New APK needs fresh acceptance; v5 outcomes historical."
   },
   "currentValidation": {
+    "apkSha256": "b48e659c5e30841ecf5ddfc6b3421db7413dba32848a1ce2259537aa852c917c",
+    "sourceSnapshotFiles": 407,
+    "compiledAppSourceChangedAfterBuild": false,
+    "upgradePreservesExistingData": "PASS fixed past statistics,3music paths and149resource IDs; coldstartpaused/noHTMLAudio",
+    "rootAndExtensionTests": {
+      "pass": 854,
+      "fail": 0,
+      "skipped": 0
+    },
+    "androidJvm": {
+      "pass": 9,
+      "fail": 0,
+      "skipped": 0
+    },
+    "rustTests": {
+      "pass": 112,
+      "fail": 0,
+      "ignored": 5
+    },
+    "macArm64Build": "PASS",
+    "macSignature": "ad-hoc strict deep PASS; notarization not performed",
+    "freshSmoke": "PASS 9steps",
+    "nativeAudioFocus": "PASS 1real instrumentation test",
+    "nativePcm": "PASS12valid real48kHz440HzWAV samples;peak18..19; backgroundwindow/FFTcounts stable; not AVlatency proof",
+    "sixNativeRendererExits": "PASS foreground4/backgroundplaying1/backgroundpausedVM1; same playbackPID preserved",
+    "nativeListening": {
+      "status": "PASS",
+      "actualListeningMs": 45165,
+      "nativeWindowEstimateMs": 45316,
+      "plays": 2,
+      "ioFailures": 0,
+      "skippedIntervals": 0,
+      "evidence": "tests/.android-closeout/journal-v6/journal-fixed-window/verification.json"
+    },
+    "background30min": "IN_PROGRESS currentb48package; separateNodeDriver40043",
+    "heavy20min": "PENDING scheduled afterbackground",
+    "full149corpusBothPoses": "PENDING scheduled afterheavy20min",
+    "uniqueScenePresentation": "NOT_VERIFIED",
+    "endToEndAv": "NOT_VERIFIED",
+    "controlledPower": "NOT_VERIFIED"
+  },
+  "updatedAt": "2026-10-28T20:40:24.067616+00:00",
+  "priorValidation": {
+    "apkSha256": "77792cebe9bd7c5558c9408e519cac957a899505a14741c37c4e0dd54b202182",
+    "rootAndExtensionTests": {
+      "pass": 850,
+      "fail": 0,
+      "skipped": 0
+    },
+    "androidJvm": {
+      "pass": 6,
+      "fail": 0,
+      "skipped": 0
+    },
+    "androidRealAudioFocusInstrumentation": "PASS (1 test), fresh recovery-v3/focus-instrumentation.log",
+    "macArm64Build": "PASS",
+    "macSignature": "ad-hoc strict deep PASS",
+    "nativeRendererContainment": "PASS four induced real crashes: playing, paused, leave recovery with Home, relaunch Main and crash again; same playback PID retained. Historical spontaneous SIGTRAP root NOT_VERIFIED",
+    "freshFull70SceneAnd76VideoCorpus": "PENDING; no inherited E9/v1/v2 PASS",
+    "representative20min": "IN_PROGRESS; fixed Autumn Miku portrait real Ogg; no concurrent device acceptance",
+    "sourceChangedAfterBuild": false,
+    "rustTests": {
+      "pass": 108,
+      "ignored": 5,
+      "fail": 0,
+      "evidence": "tests/.android-closeout/recovery-v3/rust-tests.log"
+    }
+  },
+  "priorValidationV4": {
     "apkSha256": "451bc046b76e00a15457ba8579f8d3c53c8f6716a5add6377014c5a0196b82dd",
     "rootAndExtensionTests": {
       "pass": 852,
@@ -201,31 +286,55 @@
     "ordinaryScriptShortWindow": "PASS actual SceneScriptCore health and CPU observations; 31s XiaKe has0authored bindings; no missing metric coerced to zero",
     "completeNativeRequestAccounting": "PASS real state/resolved/intentional invalid-action rejection/pending; fresh short performance ledger conserved"
   },
-  "updatedAt": "2026-10-28T18:51:43.567556+00:00",
-  "priorValidation": {
-    "apkSha256": "77792cebe9bd7c5558c9408e519cac957a899505a14741c37c4e0dd54b202182",
+  "priorApkV4": {
+    "at": "2026-10-28T18:32:39.405598+00:00",
+    "path": "tests/.android-closeout/recovery-v4/NanoMusic-Recovery-debug.apk",
+    "sha256": "451bc046b76e00a15457ba8579f8d3c53c8f6716a5add6377014c5a0196b82dd",
+    "sourceFiles": 401,
+    "sourceManifest": "tests/.android-closeout/recovery-v4/source-at-build.json",
+    "sourceArchive": "tests/.android-closeout/recovery-v4/source-at-build.tgz",
+    "sourceArchiveSha256": "17b96b10b026d8d725028fa194918e8ba390b33ec37aeed86c9f5ac1b5ffde3b",
+    "baseCommit": "fd2e9e168943494e8a40551290f84f7f5821766c",
+    "scope": "Native background renderer exit retires failed UI after returning callback; no background Activity start; playback retained; next user launcher tap cold-opens and reports recovery. Host sampler now observes ordinary scripts. All v3 PASS outcomes historical; v4 fresh acceptance required."
+  },
+  "priorApkV5": {
+    "at": "2026-10-28T19:25:54.272580+00:00",
+    "path": "tests/.android-closeout/journal-v5/NanoMusic-Journal-debug.apk",
+    "sha256": "f06ae6f0813bc03eabb62bf9749184bf14a4f02a675a0330dd18a328361d6f14",
+    "sourceFiles": 407,
+    "sourceManifest": "tests/.android-closeout/journal-v5/source-at-build.json",
+    "sourceArchive": "tests/.android-closeout/journal-v5/source-at-build.tgz",
+    "sourceArchiveSha256": "39dd368325dd33aff8c984a7582d43287f66fefda99dd8e987ebdac5e4070dfd",
+    "baseCommit": "fa1238662c577953a52e4b55992adcb1c1c177cf",
+    "scope": "Native independent listening WAL journal, bounded8192rows, separate worker and atomic replay-safe library import; Android UI tracker disabled to avoid duplicates; desktop tracker unchanged. Not yet installed or device-verified; previous APK PASS not inherited."
+  },
+  "priorValidationV5": {
+    "apkSha256": "f06ae6f0813bc03eabb62bf9749184bf14a4f02a675a0330dd18a328361d6f14",
+    "upgradePreservesLibraryAndVisualsAndFixedPastStats": "PASS actual in-place installation;3librarypaths/149visualIDs preserved",
+    "coldStartPausedAndNoHtmlAudio": "PASS",
     "rootAndExtensionTests": {
-      "pass": 850,
+      "pass": 854,
       "fail": 0,
       "skipped": 0
     },
     "androidJvm": {
-      "pass": 6,
+      "pass": 9,
       "fail": 0,
       "skipped": 0
     },
-    "androidRealAudioFocusInstrumentation": "PASS (1 test), fresh recovery-v3/focus-instrumentation.log",
+    "rustTests": {
+      "pass": 112,
+      "fail": 0,
+      "ignored": 5
+    },
     "macArm64Build": "PASS",
     "macSignature": "ad-hoc strict deep PASS",
-    "nativeRendererContainment": "PASS four induced real crashes: playing, paused, leave recovery with Home, relaunch Main and crash again; same playback PID retained. Historical spontaneous SIGTRAP root NOT_VERIFIED",
-    "freshFull70SceneAnd76VideoCorpus": "PENDING; no inherited E9/v1/v2 PASS",
-    "representative20min": "IN_PROGRESS; fixed Autumn Miku portrait real Ogg; no concurrent device acceptance",
-    "sourceChangedAfterBuild": false,
-    "rustTests": {
-      "pass": 108,
-      "ignored": 5,
-      "fail": 0,
-      "evidence": "tests/.android-closeout/recovery-v3/rust-tests.log"
-    }
+    "nativeListeningShortRealDevice": "PASS real M4A seek/pause/repeat/20sUIabsent/duplicate sync;45162ms actual vsnativeState estimate tolerance1s,2plays;zero native IO failures/gaps",
+    "freshNativeFocusAndSmoke": "IN_PROGRESS",
+    "freshSixRendererExitCases": "PENDING",
+    "fresh30minBackgroundAndJournal": "PENDING",
+    "fresh20minHeavyPerformance": "PENDING",
+    "fresh70Scene76Video3WebCorpus": "PENDING",
+    "actualHardwarePresentationAndAcousticSyncAndControlledPower": "NOT_VERIFIED"
   }
 }

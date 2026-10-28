@@ -2,6 +2,8 @@ pub mod extensions;
 #[cfg(target_os = "android")]
 mod android;
 mod playback_stats;
+#[cfg(any(target_os = "android", test))]
+mod native_listening;
 #[cfg(target_os = "macos")]
 mod macos_media;
 #[cfg(target_os = "macos")]

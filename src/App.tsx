@@ -32,6 +32,7 @@ import MacBrowseViews from "./MacBrowseViews";
 import NowPlayingIcon from "./NowPlayingIcon";
 import PlayerIcon from "./PlayerIcon";
 import { ListeningTracker } from "./lib/listeningTracker";
+import { platformOwnsListeningHistory, startPlatformListeningSync } from "./lib/platformListening";
 import { syncSystemMediaSession } from "./lib/systemMediaSession";
 import VisualThemeHost from "./extensions/host/VisualThemeHost";
 import { createVisualRegistry, findVisual, visualChoices as createVisualChoices } from "./extensions/registry/visualRegistry";
@@ -546,6 +547,7 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    if (platformOwnsListeningHistory()) return;
     const tracker = new ListeningTracker(
       (path, startMs, endMs) => { if (isTauriRuntime()) void recordDesktopListeningSegment(path, startMs, endMs).catch(() => undefined); },
       (path) => {
@@ -579,6 +581,20 @@ export default function App() {
       listeningTrackerRef.current = null;
     };
   }, []);
+
+  useEffect(() => startPlatformListeningSync((updates) => {
+    const byPath = new Map(updates.map(item => [item.path, item]));
+    setLibrary(current => {
+      let modified = false;
+      const next = current.map(item => {
+        const update = item.nativePath ? byPath.get(item.nativePath) : undefined;
+        if (!update || item.playCount === update.playCount && item.lastPlayedMs === (update.lastPlayedMs ?? undefined)) return item;
+        modified = true;
+        return { ...item, playCount: update.playCount, lastPlayedMs: update.lastPlayedMs ?? undefined };
+      });
+      return modified ? next : current;
+    });
+  }, message => setOperationFailure(message), language), [language]);
 
   useEffect(() => {
     for (const media of [audioRef.current, videoRef.current]) {
