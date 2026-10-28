@@ -1,6 +1,6 @@
 # Android M1 → M2 → M3
 
-当前收尾任务与状态见 [closeout-tasks.json](closeout-tasks.json)。恢复验证包 `56058c378e6bc6d628cb2a94b813264d70be82bdc785280937fef682f060dfbf` 新增完整请求计数、无需逐Pass计时的Android逻辑目标计数，以及原生渲染器故障恢复；播放中与暂停时的真实故障注入均已通过，独立音乐服务保留。原始自发SIGTRAP根因、普通Scene流畅度与重负载桥接仍未解决，不能将恢复能力写成M3 READY。以下e9数据仍是最近一次完整性能基线，不能继承为恢复包验收。
+当前收尾任务与状态见 [closeout-tasks.json](closeout-tasks.json)。当前恢复验证包 `77792cebe9bd7c5558c9408e519cac957a899505a14741c37c4e0dd54b202182` 新增完整请求计数、无需逐Pass计时的Android逻辑目标计数，以及独立原生故障恢复界面。播放中、暂停、离开恢复界面后重新进入并再次故障的四次真实渲染器故障注入均通过，音乐服务进程保留；9步界面烟测、真实音频焦点、850项核心测试、6项Android JVM测试、macOS构建及签名检查通过，Rust为108通过、5忽略。源码399文件内容快照、APK及原始记录位于 `tests/.android-closeout/recovery-v3/`。原始自发SIGTRAP根因未确定，恢复能力不等于根因修复。本轮两个缓存原型无稳定收益或存在退化，均未采用；普通Scene流畅度仍未解决，20分钟重场景与新包全库验收继续进行。以下e9数据仍是最近一次完整性能基线，不能继承为当前恢复包验收。
 
 最新结果见 [目标生命周期与脚本优化报告](MATERIALIZED-LIFETIMES.md)。新e9包重新完成70 Scene双向烟测与66普通Scene冻结对照，最低门槛为50/132窗口、双向25/66场景；同包OFF/ON/OFF总体中位仅1.01×，仍未解决绝大多数普通场景卡顿。局部减少了目标初始化与无用图层快照；20分钟重场景约2.85次提交/秒、PCM约89%，另有一次WebView崩溃，**整体M3仍为PARTIAL**。特殊3D深度优化继续暂缓。机器状态见 [gpu-performance-verification.json](gpu-performance-verification.json)。[上一轮29/66报告](ORDINARY-SCENE-PERFORMANCE.md)及本页下方均为历史，不可继承为新包通过证据。
 

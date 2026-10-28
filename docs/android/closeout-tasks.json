@@ -16,9 +16,10 @@
       "status": "IN_PROGRESS",
       "progress": {
         "requestAccounting": "IMPLEMENTED_REAL_DEVICE_VERIFIED",
-        "evidence": "tests/.android-closeout/diagnostics-v1/request-accounting.json",
-        "logicalCounters": "IMPLEMENTED_UNIT_VERIFIED; actual new-APK capture next",
-        "actualPresentation": "NOT_VERIFIED; no presentation claims from submission counts"
+        "evidence": "tests/.android-closeout/recovery-v3/request-accounting.json",
+        "logicalCounters": "REAL_DEVICE_VERIFIED without Pass profiling; logical-counter-live/summary.json",
+        "actualPresentation": "NOT_VERIFIED; no presentation claims from submission counts",
+        "realGpuStorageRequests": "REAL_DEVICE_DIAGNOSTIC_VERIFIED two natural frames per four Scenes; allocation-findings.json. GL requests/estimated bytes are not physical driver allocation/residency"
       }
     },
     {
@@ -31,7 +32,7 @@
         "sha256": "20a8d6d30d582f57bc2bf077ed8eaf1406cf085097e10ca081cc6eb7e9de6d74",
         "matchingPublicSymbols": "Four candidates HTTP404",
         "rootCause": "Historical spontaneous SIGTRAP root remains NOT_VERIFIED; successful induced recovery is not a root-cause fix",
-        "appCrashRecovery": "NOT_IMPLEMENTED; do not hide renderer failure",
+        "appCrashRecovery": "IMPLEMENTED_REAL_DEVICE_VERIFIED; native isolated recovery UI and cold reopen",
         "containmentPlan": {
           "implementation": "Native RendererRecoveryActivity in private :recovery process; remove/destroy failed WebView, persist minimal diagnostic, retire only failed same-UID main UI process; user button cold-opens MainActivity. Existing :playback untouched.",
           "reason": "Wry Activity recreation inside old runtime risks the known native lifecycle issue. Isolated native recovery avoids reusing dead WebView/native runtime.",
@@ -49,8 +50,8 @@
             "https://developer.android.com/reference/android/webkit/WebViewClient#onRenderProcessGone(android.webkit.WebView,%20android.webkit.RenderProcessGoneDetail)"
           ]
         },
-        "containmentStatus": "REAL_DEVICE_INDUCED_CRASH_VERIFIED_PLAYING_AND_PAUSED",
-        "containmentEvidence": "tests/.android-closeout/recovery-v2/crash/result.json"
+        "containmentStatus": "PASS four real induced renderer crashes including recovery task reentry; original playback PID retained",
+        "containmentEvidence": "tests/.android-closeout/recovery-v3/crash/result.json + reentry.json + fatal-scope-check.json"
       }
     },
     {
@@ -60,17 +61,24 @@
       "status": "IN_PROGRESS",
       "progress": {
         "colorLayerInitMarker": "Reproduced actual color-blend executePass:2draws,uninitialized layer disposed;12frozen cases exact, no stable FPS benefit due full pool",
-        "lookahead": "Runtime-only bounded previous-frame acquisition trace hypothesis running; no app rendering change shipped",
+        "lookahead": "REJECTED; not shipped. Chisa and Akali regressions despite frozen RGBA equality",
         "allocationTraceCorrection": "Moon39/Chisa16/Autumn5 uninitialized targets/frame never drawn; do not count as GPU allocations or retain them. Bocchi only1actual drawn color layer/frame leaks initialization marker.",
         "offlineReplay": "Original simulation exactly matches measured init97/5/80/37 and byteestimates; alternative count reductions do not imply byte/FPS improvements.",
-        "lookaheadDecision": "REJECTED: stable Chisa andAkali regressions; all12frozen cases exact but unacceptable perf. No renderer optimization adopted."
+        "lookaheadDecision": "REJECTED: stable Chisa andAkali regressions; all12frozen cases exact but unacceptable perf. No renderer optimization adopted.",
+        "allocationEvidence": "tests/.android-closeout/recovery-v3/allocation-findings.json",
+        "currentRenderingOptimization": "NONE_ADOPTED_THIS_ITERATION; existing scene execution semantics retained"
       }
     },
     {
       "id": "P0-AUDIO",
       "priority": "P0",
       "title": "重负载桥接新鲜度与尾延迟",
-      "status": "PENDING"
+      "status": "IN_PROGRESS",
+      "progress": {
+        "shortWindow": "Latest APK XiaKe/Ninja 30.78s: PCM100%, RTT33.4/51.7/62.1ms,0reject,carry-in conserved. Not heavy-load certification.",
+        "heavy20min": "IN_PROGRESS; Autumn Miku portrait",
+        "hardwarePresentationAndAcousticToDisplaySync": "NOT_VERIFIED"
+      }
     },
     {
       "id": "P1-BACKGROUND",
@@ -106,7 +114,12 @@
       "id": "P1-RELEASE",
       "priority": "P1",
       "title": "发行构建、签名、升级与CI",
-      "status": "PENDING"
+      "status": "PENDING",
+      "progress": {
+        "sixteenKiBStatic": "PASS zipalign16K and ELF PT_LOAD16K in current APK; device actually4K,16K execution NOT_VERIFIED",
+        "releaseSigningIdentity": "NOT_CONFIGURED; do not create a substitute identity or overwrite debug installation",
+        "ci": "PENDING"
+      }
     },
     {
       "id": "P2-COMPAT",
@@ -141,17 +154,17 @@
     "Bluetooth and special3D remain deferred per user"
   ],
   "currentApk": {
-    "at": "2026-10-28T17:24:13.147397+00:00",
-    "path": "tests/.android-closeout/recovery-v2/NanoMusic-Recovery-debug.apk",
-    "sha256": "56058c378e6bc6d628cb2a94b813264d70be82bdc785280937fef682f060dfbf",
+    "at": "2026-10-28T17:47:49.236117+00:00",
+    "path": "tests/.android-closeout/recovery-v3/NanoMusic-Recovery-debug.apk",
+    "sha256": "77792cebe9bd7c5558c9408e519cac957a899505a14741c37c4e0dd54b202182",
     "sourceFiles": 399,
-    "sourceManifest": "tests/.android-closeout/recovery-v2/source-at-build.json",
-    "sourceArchive": "tests/.android-closeout/recovery-v2/source-at-build.tgz",
-    "sourceArchiveSha256": "7a74db4194465a34f5a9d2fc0202f7d9caf7abe27e422fbbe011a637db363746",
-    "scope": "Native renderer failure containment + request accounting + unconditional Android logical target counters. No cache/Scene rendering optimization adopted."
+    "sourceManifest": "tests/.android-closeout/recovery-v3/source-at-build.json",
+    "sourceArchive": "tests/.android-closeout/recovery-v3/source-at-build.tgz",
+    "sourceArchiveSha256": "0b5ba4bae6556e1e92e8ba46e41ecc9ba1815399124949669fdb277c9bdeb843",
+    "scope": "Native recovery includes re-entry into an existing recovery task. All v2 device PASS outcomes are historical; v3 needs fresh acceptance."
   },
   "currentValidation": {
-    "apkSha256": "56058c378e6bc6d628cb2a94b813264d70be82bdc785280937fef682f060dfbf",
+    "apkSha256": "77792cebe9bd7c5558c9408e519cac957a899505a14741c37c4e0dd54b202182",
     "rootAndExtensionTests": {
       "pass": 850,
       "fail": 0,
@@ -162,11 +175,19 @@
       "fail": 0,
       "skipped": 0
     },
-    "androidRealAudioFocusInstrumentation": "PASS (1 test)",
+    "androidRealAudioFocusInstrumentation": "PASS (1 test), fresh recovery-v3/focus-instrumentation.log",
     "macArm64Build": "PASS",
     "macSignature": "ad-hoc strict deep PASS",
-    "nativeRendererContainment": "PASS induced real crashes while playing and paused; root cause of spontaneous crash still NOT_VERIFIED",
-    "freshFull70SceneAnd76VideoCorpus": "PENDING",
-    "representative20min": "PENDING"
-  }
+    "nativeRendererContainment": "PASS four induced real crashes: playing, paused, leave recovery with Home, relaunch Main and crash again; same playback PID retained. Historical spontaneous SIGTRAP root NOT_VERIFIED",
+    "freshFull70SceneAnd76VideoCorpus": "PENDING; no inherited E9/v1/v2 PASS",
+    "representative20min": "IN_PROGRESS; fixed Autumn Miku portrait real Ogg; no concurrent device acceptance",
+    "sourceChangedAfterBuild": false,
+    "rustTests": {
+      "pass": 108,
+      "ignored": 5,
+      "fail": 0,
+      "evidence": "tests/.android-closeout/recovery-v3/rust-tests.log"
+    }
+  },
+  "updatedAt": "2026-10-28T18:13:11.849453+00:00"
 }
