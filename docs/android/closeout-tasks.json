@@ -1,0 +1,172 @@
+{
+  "schemaVersion": 1,
+  "startedAt": "2026-10-28T16:34:44.590443+00:00",
+  "baseCommit": "1a9dae6860b4c1585c595c0bb6acdbfe85709c74",
+  "execution": "Sequential; continue independent authorized work when one task requires unavailable hardware. Failed gates remain unresolved, never skipped into PASS.",
+  "status": "IN_PROGRESS",
+  "criteria": [
+    "docs/android/ordinary-scene-acceptance.json",
+    "docs/android/m3-residency-acceptance.json"
+  ],
+  "tasks": [
+    {
+      "id": "P0-OBS",
+      "priority": "P0",
+      "title": "请求、崩溃和呈现观测",
+      "status": "IN_PROGRESS",
+      "progress": {
+        "requestAccounting": "IMPLEMENTED_REAL_DEVICE_VERIFIED",
+        "evidence": "tests/.android-closeout/diagnostics-v1/request-accounting.json",
+        "logicalCounters": "IMPLEMENTED_UNIT_VERIFIED; actual new-APK capture next",
+        "actualPresentation": "NOT_VERIFIED; no presentation claims from submission counts"
+      }
+    },
+    {
+      "id": "P0-CRASH",
+      "priority": "P0",
+      "title": "WebView SIGTRAP 根因与恢复",
+      "status": "IN_PROGRESS",
+      "progress": {
+        "minidump": "Decoded original Crashpad base94+zlib dump,216096bytes; checksum andMDMP verified",
+        "sha256": "20a8d6d30d582f57bc2bf077ed8eaf1406cf085097e10ca081cc6eb7e9de6d74",
+        "matchingPublicSymbols": "Four candidates HTTP404",
+        "rootCause": "Historical spontaneous SIGTRAP root remains NOT_VERIFIED; successful induced recovery is not a root-cause fix",
+        "appCrashRecovery": "NOT_IMPLEMENTED; do not hide renderer failure",
+        "containmentPlan": {
+          "implementation": "Native RendererRecoveryActivity in private :recovery process; remove/destroy failed WebView, persist minimal diagnostic, retire only failed same-UID main UI process; user button cold-opens MainActivity. Existing :playback untouched.",
+          "reason": "Wry Activity recreation inside old runtime risks the known native lifecycle issue. Isolated native recovery avoids reusing dead WebView/native runtime.",
+          "acceptance": [
+            "Induce real renderer crash; native recovery visible",
+            "Main process retirement recorded as intentional, distinguish from unhandled Chromium host crash",
+            "Same playback PID and advancing position while UI absent",
+            "Recovery button yields fresh UI and preserved queue/volume/library",
+            "Repeat when paused; no unwanted playback",
+            "JVM guard prevents targeting playback/recovery/other UID processes",
+            "New APK/hash and fresh evidence; natural SIGTRAP root cause remains NOT_VERIFIED"
+          ],
+          "sources": [
+            "https://developer.android.com/develop/ui/views/layout/webapps/managing-webview#termination-handle",
+            "https://developer.android.com/reference/android/webkit/WebViewClient#onRenderProcessGone(android.webkit.WebView,%20android.webkit.RenderProcessGoneDetail)"
+          ]
+        },
+        "containmentStatus": "REAL_DEVICE_INDUCED_CRASH_VERIFIED_PLAYING_AND_PAUSED",
+        "containmentEvidence": "tests/.android-closeout/recovery-v2/crash/result.json"
+      }
+    },
+    {
+      "id": "P0-SCENE",
+      "priority": "P0",
+      "title": "普通 Scene 共性性能",
+      "status": "IN_PROGRESS",
+      "progress": {
+        "colorLayerInitMarker": "Reproduced actual color-blend executePass:2draws,uninitialized layer disposed;12frozen cases exact, no stable FPS benefit due full pool",
+        "lookahead": "Runtime-only bounded previous-frame acquisition trace hypothesis running; no app rendering change shipped",
+        "allocationTraceCorrection": "Moon39/Chisa16/Autumn5 uninitialized targets/frame never drawn; do not count as GPU allocations or retain them. Bocchi only1actual drawn color layer/frame leaks initialization marker.",
+        "offlineReplay": "Original simulation exactly matches measured init97/5/80/37 and byteestimates; alternative count reductions do not imply byte/FPS improvements.",
+        "lookaheadDecision": "REJECTED: stable Chisa andAkali regressions; all12frozen cases exact but unacceptable perf. No renderer optimization adopted."
+      }
+    },
+    {
+      "id": "P0-AUDIO",
+      "priority": "P0",
+      "title": "重负载桥接新鲜度与尾延迟",
+      "status": "PENDING"
+    },
+    {
+      "id": "P1-BACKGROUND",
+      "priority": "P1",
+      "title": "ColorOS 长期播放和恢复",
+      "status": "PENDING"
+    },
+    {
+      "id": "P1-LIBRARY",
+      "priority": "P1",
+      "title": "大库导入、去重和元数据",
+      "status": "PENDING"
+    },
+    {
+      "id": "P1-STORAGE",
+      "priority": "P1",
+      "title": "资源快照与缓存管理",
+      "status": "PENDING"
+    },
+    {
+      "id": "P1-JOURNAL",
+      "priority": "P1",
+      "title": "后台收听持久记录",
+      "status": "PENDING"
+    },
+    {
+      "id": "P1-CORPUS",
+      "priority": "P1",
+      "title": "最终同包 Scene/Video/Web 回归",
+      "status": "PENDING"
+    },
+    {
+      "id": "P1-RELEASE",
+      "priority": "P1",
+      "title": "发行构建、签名、升级与CI",
+      "status": "PENDING"
+    },
+    {
+      "id": "P2-COMPAT",
+      "priority": "P2",
+      "title": "音频和设备兼容范围",
+      "status": "PENDING"
+    },
+    {
+      "id": "P2-FEATURES",
+      "priority": "P2",
+      "title": "桌面功能的移动端支持范围",
+      "status": "PENDING"
+    },
+    {
+      "id": "HW-BLUETOOTH",
+      "priority": "DEFERRED",
+      "title": "真实蓝牙耳机验收",
+      "status": "DEFERRED_NO_HARDWARE"
+    },
+    {
+      "id": "SPECIAL-3D",
+      "priority": "DEFERRED",
+      "title": "特殊3D深度性能",
+      "status": "DEFERRED_BY_USER"
+    }
+  ],
+  "guardrails": [
+    "Android-only behavior changes; desktop preserved",
+    "No reduction to models/effects/resolution/precision/update cadence",
+    "Native PCM/FFT, 500ms freshness guard, two-frame GPU cap,256MiB pool budget unchanged",
+    "Each APK has fresh independent acceptance; historical evidence not inherited",
+    "Bluetooth and special3D remain deferred per user"
+  ],
+  "currentApk": {
+    "at": "2026-10-28T17:24:13.147397+00:00",
+    "path": "tests/.android-closeout/recovery-v2/NanoMusic-Recovery-debug.apk",
+    "sha256": "56058c378e6bc6d628cb2a94b813264d70be82bdc785280937fef682f060dfbf",
+    "sourceFiles": 399,
+    "sourceManifest": "tests/.android-closeout/recovery-v2/source-at-build.json",
+    "sourceArchive": "tests/.android-closeout/recovery-v2/source-at-build.tgz",
+    "sourceArchiveSha256": "7a74db4194465a34f5a9d2fc0202f7d9caf7abe27e422fbbe011a637db363746",
+    "scope": "Native renderer failure containment + request accounting + unconditional Android logical target counters. No cache/Scene rendering optimization adopted."
+  },
+  "currentValidation": {
+    "apkSha256": "56058c378e6bc6d628cb2a94b813264d70be82bdc785280937fef682f060dfbf",
+    "rootAndExtensionTests": {
+      "pass": 850,
+      "fail": 0,
+      "skipped": 0
+    },
+    "androidJvm": {
+      "pass": 6,
+      "fail": 0,
+      "skipped": 0
+    },
+    "androidRealAudioFocusInstrumentation": "PASS (1 test)",
+    "macArm64Build": "PASS",
+    "macSignature": "ad-hoc strict deep PASS",
+    "nativeRendererContainment": "PASS induced real crashes while playing and paused; root cause of spontaneous crash still NOT_VERIFIED",
+    "freshFull70SceneAnd76VideoCorpus": "PENDING",
+    "representative20min": "PENDING"
+  }
+}

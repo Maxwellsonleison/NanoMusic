@@ -90,5 +90,15 @@ tasks.matching { it.name.matches(Regex("compile(Universal|Arm64|Arm|X86|X86_64)(
             check(code.contains(anchor)) { "Wry request hook changed; review the Android range backport before compiling" }
             source.writeText(code.replace(anchor, "            if (response != null) $hook\n$anchor"))
         }
+        val current = source.readText()
+        val recovery = "AndroidRendererRecovery.onGone(view, detail)"
+        if (!current.contains(recovery)) {
+            check(!current.contains("onRenderProcessGone")) { "Wry now handles renderer exit; review the local recovery hook" }
+            val declaration = "class RustWebViewClient(webView: RustWebView, context: Context): WebViewClient() {"
+            check(current.contains(declaration)) { "Wry WebViewClient changed; review renderer recovery before compiling" }
+            source.writeText(current.replace(declaration, declaration + "\n" +
+                "    override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean =\n" +
+                "        $recovery\n"))
+        }
     }
 }

@@ -18,6 +18,11 @@
                 <action android:name="androidx.media3.session.MediaSessionService" />
             </intent-filter>
         </service>
+        <!-- A native recovery screen must survive retirement of the failed UI
+             process. It never owns or restarts the playback service. -->
+        <activity android:name=".RendererRecoveryActivity" android:process=":recovery"
+            android:exported="false" android:excludeFromRecents="true"
+            android:taskAffinity="com.nanomusic.player.recovery" />
         <activity
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode"
             android:launchMode="singleTask"

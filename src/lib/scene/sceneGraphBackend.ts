@@ -2380,6 +2380,7 @@ export class ResourceGraphBackend {
       peakPooledMiB: Math.round(this.peakPooledBytes / 104857.6) / 10,
       poolBudgetMiB: Math.round(ResourceGraphBackend.MAX_POOLED_BYTES / 1048576),
       ...(this.host.mobileResourcePool ? { residency: { enabled: this.mobileTargetResidencyEnabled, frame: this.poolFrame,
+        logicalTargets: { allocations: this.targetAllocations, reuses: this.targetReuses, disposals: this.targetDisposals },
         evictions: this.poolEvictions, admissionRejects: this.poolAdmissionRejects, descriptorRejects: this.poolDescriptorRejects,
         declaredTargetBytes: this.declaredTargetBytes, peakDeclaredTargetBytes: this.peakDeclaredTargetBytes,
         note: "Declared graph attachment bytes, not physical GPU residency; disposal may be deferred by the driver." } } : {}),

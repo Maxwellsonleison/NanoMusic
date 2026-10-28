@@ -1,5 +1,7 @@
 # Android M1 → M2 → M3
 
+当前收尾任务与状态见 [closeout-tasks.json](closeout-tasks.json)。恢复验证包 `56058c378e6bc6d628cb2a94b813264d70be82bdc785280937fef682f060dfbf` 新增完整请求计数、无需逐Pass计时的Android逻辑目标计数，以及原生渲染器故障恢复；播放中与暂停时的真实故障注入均已通过，独立音乐服务保留。原始自发SIGTRAP根因、普通Scene流畅度与重负载桥接仍未解决，不能将恢复能力写成M3 READY。以下e9数据仍是最近一次完整性能基线，不能继承为恢复包验收。
+
 最新结果见 [目标生命周期与脚本优化报告](MATERIALIZED-LIFETIMES.md)。新e9包重新完成70 Scene双向烟测与66普通Scene冻结对照，最低门槛为50/132窗口、双向25/66场景；同包OFF/ON/OFF总体中位仅1.01×，仍未解决绝大多数普通场景卡顿。局部减少了目标初始化与无用图层快照；20分钟重场景约2.85次提交/秒、PCM约89%，另有一次WebView崩溃，**整体M3仍为PARTIAL**。特殊3D深度优化继续暂缓。机器状态见 [gpu-performance-verification.json](gpu-performance-verification.json)。[上一轮29/66报告](ORDINARY-SCENE-PERFORMANCE.md)及本页下方均为历史，不可继承为新包通过证据。
 
 后续的 Android 自动全屏、播放器控件与歌词链接适配，以及当前导入库全部 Scene/视频的逐项真机回归，见 [沉浸布局与场景回归](IMMERSIVE_SCENES.md)。本页保留 M1–M3 的历史证据。

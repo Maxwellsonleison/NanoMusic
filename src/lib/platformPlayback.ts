@@ -1,6 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { runtimePlatform } from "./platform.ts";
 import type { NativePcmFrame } from "./nativeAnalysis.ts";
+import { NativeRequestAccounting } from "./nativeRequestAccounting.ts";
 
 export type NativePlaybackState = {
   backend: "media3"; mediaId: string | null; queue: string[]; index: number;
@@ -31,8 +32,9 @@ class AndroidPlayback {
   private analysisEnabled = false;
   private sequence = 0;
   private readonly recentCommands: Array<Record<string, unknown>> = [];
+  private readonly requests = new NativeRequestAccounting();
 
-  diagnostics() { return { sequence: this.sequence, recent: this.recentCommands.slice() }; }
+  diagnostics() { return { sequence: this.sequence, recent: this.recentCommands.slice(), requestAccounting: this.requests.snapshot(performance.now()) }; }
 
   setAnalysisEnabled(enabled: boolean) { this.analysisEnabled = enabled; }
 
@@ -46,12 +48,20 @@ class AndroidPlayback {
   }
   async command(action: string, args: Record<string, unknown> = {}) {
     const sent = performance.now();
-    const state = await invoke<NativePlaybackState>("android_media", { request: { op: "playback", action,
-      includeAnalysis: this.analysisEnabled && !document.hidden, knownQueueRevision: this.state?.queueRevision ?? -1, ...args } });
+    const requestId = this.requests.begin(action, sent);
+    let state: NativePlaybackState;
+    try {
+      state = await invoke<NativePlaybackState>("android_media", { request: { op: "playback", action,
+        includeAnalysis: this.analysisEnabled && !document.hidden, knownQueueRevision: this.state?.queueRevision ?? -1, ...args } });
+    } catch (error) {
+      this.requests.settle(requestId, "rejected", performance.now(), error);
+      throw error;
+    }
     const received = performance.now();
+    this.requests.settle(requestId, "resolved", received);
     const rawReason = state.analysis?.reason;
     if (state.analysis && received - sent > 500) state.analysis = { ...state.analysis, available: false, reason: "bridge-delay" };
-    this.recentCommands.push({ sequence: ++this.sequence, action, sent, received, rttMs: received - sent,
+    this.recentCommands.push({ sequence: ++this.sequence, requestId, action, sent, received, rttMs: received - sent,
       playing: state.playing, mediaId: state.mediaId, positionMs: state.positionMs, sampledAtMs: state.sampledAtMs,
       available: state.analysis?.available, reason: state.analysis?.reason, rawReason, ageMs: state.analysis?.ageMs,
       offsetMs: state.analysis?.offsetMs, presentationMs: state.analysis?.presentationMs,

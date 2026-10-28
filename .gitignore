@@ -91,3 +91,6 @@ tests/.android-m3-residency/
 tests/.android-m3-ordinary/
 
 tests/.android-m3-lifetimes/
+
+# Sequential Android closeout device evidence.
+tests/.android-closeout/
