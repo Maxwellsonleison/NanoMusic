@@ -1,0 +1,173 @@
+{
+  "schemaVersion": 1,
+  "recordedAt": "2026-10-26T17:11:41.057258+00:00",
+  "branch": "codex/android-mobile-integration",
+  "gitChanges": "Uncommitted; no assets deleted; no push",
+  "status": {
+    "m0": "NANO_ANDROID_M0_READY",
+    "m1": "CORE_VERIFIED",
+    "m2": "PARTIAL",
+    "m3": "PARTIAL",
+    "overallMobile": "PARTIAL"
+  },
+  "device": {
+    "ro.product.model": "PLU110",
+    "ro.product.manufacturer": "OnePlus",
+    "ro.product.cpu.abi": "arm64-v8a",
+    "ro.build.version.release": "16",
+    "ro.build.version.sdk": "36",
+    "ro.build.version.oplusrom": "V16.1.0",
+    "ro.build.version.oplusrom.display": "16.0.10",
+    "ro.build.version.ota": "PLU110_11.A.55_0550_202609111240",
+    "ro.build.display.id": "PLU110_16.0.10.600(CN01)",
+    "ro.build.version.security_patch": "2026-09-01",
+    "ro.kernel.qemu": ""
+  },
+  "apk": {
+    "path": "/Users/cevil/develop/NanoMusic/tests/.android-m3/artifacts/NanoMusic-M3-debug.apk",
+    "bytes": 187786836,
+    "sha256": "2d3afbb1f2ee65dacf331e7b896b8c35d26923b861aed72dd681db10d3189f98",
+    "packageId": "com.nanomusic.player",
+    "compileSdk": 36,
+    "targetSdk": 36,
+    "minSdk": 24,
+    "abis": [
+      "arm64-v8a"
+    ],
+    "signatureV2": "PASS",
+    "install": "PASS",
+    "coldStartMs": 529
+  },
+  "environmentAudit": "docs/android/M0.md",
+  "finalDevice": {
+    "launch": "PASS",
+    "bundledUiSmoke": "PASS",
+    "smokeSteps": 9,
+    "coreAcceptance": "PASS",
+    "fatalCrashBufferBytes": 0,
+    "evidence": "tests/.android-m3/device-final",
+    "interactionEvidence": "tests/.android-m3/final-acceptance.json"
+  },
+  "library": {
+    "audioCopiedToPublicStorage": 473,
+    "appImportedTracks": 3,
+    "validationTracks": 1,
+    "realLibraryTracks": 2,
+    "visualResourcesIndexed": 149,
+    "indexedKinds": {
+      "scene": 70,
+      "video": 76,
+      "web": 3
+    },
+    "privateVisualFiles": 1112,
+    "privateAssetFiles": 2945,
+    "all149CompatibilityVerified": false,
+    "transferEvidence": "tests/.android-m3/transfer-verification.json",
+    "privateCopyEvidence": "tests/.android-m3/private-resource-verification.json"
+  },
+  "m2": {
+    "nativePlayback": "PASS",
+    "systemMediaSessionAndLockScreen": "PASS",
+    "uiProcessIsolation": "PASS",
+    "transientAudioFocusInstrumentation": "PASS",
+    "backgroundNativeSleepTimer": "PASS",
+    "bluetoothHeadsetAndButtons": "NOT_VERIFIED",
+    "headsetReason": "User has no headset available",
+    "longColorOsDoze": "NOT_VERIFIED",
+    "evidence": [
+      "tests/.android-m2/process-isolation-verification.json",
+      "tests/.android-m2/queue-seek-codecs.json",
+      "tests/.android-m3/focus-instrumentation-final.log",
+      "tests/.android-m3/final-acceptance.json"
+    ]
+  },
+  "m3": {
+    "realPcm": "PASS",
+    "toneSampleRate": 48000,
+    "fftSize": 2048,
+    "expectedToneHz": 440,
+    "measuredPeakBin": 19,
+    "validToneFrames": 12,
+    "offsetRangeMs": [
+      -18.66666666666697,
+      19
+    ],
+    "sharedWebAudioChannel": "PASS",
+    "pauseSeekBackground": "PASS",
+    "builtinVisualsBasicDisplay": 8,
+    "externalSamples": {
+      "video": "PASS_AFTER_ANDROID_RANGE_BACKPORT",
+      "scene": "PASS_BASIC_RENDERING_191_CRITICAL_PASSES",
+      "web": "PASS_WITH_SOURCE_PORTRAIT_CROPPING"
+    },
+    "waveFps": 29.81366459627329,
+    "pausedWaveFps": 15.454545454545453,
+    "hiddenPaints": 0,
+    "releasePerformance": "NOT_VERIFIED",
+    "longTermBattery": "NOT_VERIFIED",
+    "evidence": [
+      "tests/.android-m3/pcm-verification.json",
+      "tests/.android-m3/web-audio-verification.json",
+      "tests/.android-m3/builtin-visuals.json",
+      "tests/.android-m3/video-range-bytes.json",
+      "tests/.android-m3/performance-verification.json"
+    ]
+  },
+  "tests": {
+    "mac": {
+      "passed": 37,
+      "evidence": "tests/.android-m3/mac-tests-final.log"
+    },
+    "scene": {
+      "passed": 607,
+      "evidence": "tests/.android-m3/scene-tests-final.log"
+    },
+    "extensions": {
+      "passed": 136,
+      "evidence": "tests/.android-m3/extensions-final.log"
+    },
+    "stats": {
+      "passed": 8,
+      "evidence": "tests/.android-m3/stats.log"
+    },
+    "previews": {
+      "passed": 6,
+      "evidence": "tests/.android-m3/previews.log"
+    },
+    "nativeAnalysis": {
+      "passed": 2,
+      "evidence": "tests/.android-m3/native-analysis-tests-final.log"
+    }
+  },
+  "desktopRust": {
+    "passed": 107,
+    "ignored": 5,
+    "evidence": "tests/.android-m3/desktop-rust.log"
+  },
+  "androidJvm": {
+    "pcmPassed": 2,
+    "rangePassed": 3,
+    "evidence": "tests/.android-m3/native-unit-final.log"
+  },
+  "androidInstrumentation": {
+    "passed": 1,
+    "evidence": "tests/.android-m3/focus-instrumentation-final.log"
+  },
+  "desktopBuild": {
+    "platform": "macOS ARM64",
+    "status": "PASS",
+    "signature": "PASS",
+    "evidence": "tests/.android-m3/desktop-build-final.log"
+  },
+  "knownLimitations": [
+    "No true Bluetooth hardware validation",
+    "Complex Scene frame time and 256 MiB shared GPU pool need profiling",
+    "No release or sustained battery/thermal certification",
+    "Only 3 app-imported tracks; full copied library not batch-authorized into app",
+    "Old committed visual snapshots are retained; eviction not implemented",
+    "Mono native analysis, mirrored stereo bridge buffers",
+    "Background listening statistics lack persistent native journal",
+    "Some desktop-only operations remain unsupported on Android"
+  ],
+  "report": "docs/android/MOBILE.md"
+}

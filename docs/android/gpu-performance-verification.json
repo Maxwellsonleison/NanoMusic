@@ -1,0 +1,222 @@
+{
+  "status": "NANO_ANDROID_M3_PARTIAL",
+  "iterationStatus": "NANO_ANDROID_M3_LIFETIMES_PARTIAL",
+  "ordinarySmoothnessGoalComplete": false,
+  "onWindows": 140,
+  "ordinaryWindows": 132,
+  "minimumWindows": 50,
+  "minimumBothScenes": 25,
+  "smooth60Windows": 18,
+  "smooth60BothScenes": 8,
+  "abMedianRatio": 1.0100019393619246,
+  "failedOnlyMedianRatio": 1.013072111542099,
+  "gates": {
+    "sceneSwitchStability": {
+      "status": "FAIL",
+      "evidence": "priorRendererCrash"
+    },
+    "ordinary90Percent": {
+      "status": "FAIL",
+      "actual": 0.3787878787878788,
+      "required": 0.9
+    },
+    "representativeMedian1_5": {
+      "status": "FAIL",
+      "actual": 1.0100019393619246
+    },
+    "fpsNoRegressionOver5Percent": {
+      "status": "FAIL",
+      "failures": 2
+    },
+    "bridgeTailsAtMost1_1": {
+      "status": "FAIL",
+      "failures": 30,
+      "limit": "Sparse short-window percentiles do not certify a population P99; failures retained."
+    },
+    "pcm99AndNoDelay": {
+      "status": "FAIL"
+    },
+    "frozenRgbaDimensionsDrawsVm": {
+      "status": "PASS"
+    },
+    "temporalFeedback": {
+      "status": "PASS"
+    },
+    "uniqueScenePresentation": {
+      "status": "NOT_VERIFIED"
+    },
+    "endToEndAv": {
+      "status": "NOT_VERIFIED"
+    },
+    "controlledPower": {
+      "status": "NOT_VERIFIED"
+    },
+    "specialPerModelPixelsAnd20min": {
+      "status": "NOT_VERIFIED",
+      "reason": "Special deep work deferred by user; only current APK smoke + original asset hashes."
+    },
+    "ordinaryHeavy20min": {
+      "status": "FAIL"
+    },
+    "memoryPlateau": {
+      "status": "PASS"
+    },
+    "noSeriousThermalObserved": {
+      "status": "FAIL"
+    },
+    "noLongRunFpsDegradation": {
+      "status": "PASS"
+    }
+  },
+  "source": {
+    "checkedAt": "2026-10-28T09:24:13.050780+00:00",
+    "files": 389,
+    "changed": [],
+    "missing": [],
+    "compiledApplicationSourceChangedAfterBuild": false
+  },
+  "installed": {
+    "capturedAt": "2026-10-28T09:24:13.227Z",
+    "installedPath": "/data/app/~~q-kQJruYq6IEir4FJmLvrA==/com.nanomusic.player-kx0FcXSLevi_yhQbqyReJQ==/base.apk",
+    "apkSha256": "e958d3a8219962410fd7a4727f7bb4e62a3a76f4ae691eeb3563d713d609eb65",
+    "localSha256": "e958d3a8219962410fd7a4727f7bb4e62a3a76f4ae691eeb3563d713d609eb65",
+    "pid": "4504",
+    "unchangedProcessSinceInstallation": false,
+    "unchangedProcessSinceRecovery": true,
+    "priorRendererCrash": true,
+    "processRecovery": {
+      "at": "2026-10-28T07:43:23.495Z",
+      "apkSha256": "e958d3a8219962410fd7a4727f7bb4e62a3a76f4ae691eeb3563d713d609eb65",
+      "originalPid": "20217",
+      "recoveredPid": "4504",
+      "reason": "Preserved actual WebView renderer SIGTRAP/app crash at12:44; same APK cold-launched with user data intact. Original queue/pause/visual already restored. Restart does not erase the scene-switch stability failure."
+    },
+    "state": {
+      "native": {
+        "analysisStats": {
+          "channels": 2,
+          "demandActive": false,
+          "encoding": 2,
+          "fftMaxMs": 124.276771,
+          "fftMs": 0,
+          "fftRuns": 81729,
+          "fftTotalMs": 190880.138879,
+          "generation": 563,
+          "latestPresentationMs": 0,
+          "missedDemandBytes": 2107903352,
+          "offerCalls": 1072493,
+          "offerMaxMs": 11.582656,
+          "offerTotalMs": 92680.791253,
+          "sampleRate": 44100,
+          "selectionMs": 0,
+          "windows": 276986
+        },
+        "backend": "media3",
+        "bridgeTiming": {
+          "controllerEnteredMs": 1259963778.043831,
+          "enteredMs": 1259963777.657424,
+          "resolveMs": 1259963784.049195,
+          "responseEnteredMs": 1259963783.823518,
+          "sentMs": 1259963778.061539,
+          "serviceEncodingStartedMs": 1259963782.512164,
+          "serviceFinishedMs": 1259963783.014716,
+          "serviceStartedMs": 1259963782.293779
+        },
+        "bufferedMs": 197121,
+        "durationMs": 261264,
+        "error": null,
+        "index": 0,
+        "mediaId": "/data/data/com.nanomusic.player/files/imported-music/3a87f8eb08b440ce6515b21b60b9d03cc88b81d64ac69a1da7300724b2f0e7ba/Lily_μ (リリー･ミュー) - I hate me.ogg",
+        "playWhenReady": false,
+        "playbackState": 3,
+        "playing": false,
+        "positionMs": 145127,
+        "queue": [
+          "/data/data/com.nanomusic.player/files/imported-music/3a87f8eb08b440ce6515b21b60b9d03cc88b81d64ac69a1da7300724b2f0e7ba/Lily_μ (リリー･ミュー) - I hate me.ogg",
+          "/data/data/com.nanomusic.player/files/imported-music/39f7f3282faa5085fc02aee88be2672848352b1b700928b23aa11e77ac74cc7a/Nano Validation - M1 Tone.wav",
+          "/data/data/com.nanomusic.player/files/imported-music/1621153cf713f6baf5bd682fae2ed9c84b9f36fda30d4a917f0ab0c87bd55141/【无损音质】精选郭静最好听的50首歌曲 《爱情讯息》《下一个天亮》《心墙》 - 郭静 - 只为遇见你 - 怀旧无损金曲.m4a"
+        ],
+        "queueRevision": 5,
+        "repeatMode": 2,
+        "sampledAtMs": 1259963782,
+        "shuffle": false,
+        "sleepRemainingMs": 0,
+        "volume": 0.7200000286102295
+      },
+      "scene": "we-6d9f9e3ecc0abee1",
+      "state": "ready"
+    },
+    "rotation": "free",
+    "power": "15",
+    "sourceFiles": 389,
+    "sourceChangedAfterBuild": [],
+    "crashBufferEmpty": false,
+    "ownAppCrashObservedSinceRecovery": false,
+    "scope": "Live installed APK hash, original queue/pause/position/volume/visual and original rotation/power verified after all captures; process PID matches the recorded cold recovery. The earlier12:44 renderer/application crash is retained as a Scene-switch stability failure, not erased by recovery. Timed and pixel phases were sequential and no APK reinstall occurred between them."
+  },
+  "limits": [
+    "The historical 29/66 sweep used continuous real music; current windows fixed-seek every time. New/old pass counts are descriptive, not a controlled causal experiment. Current same-APK OFF/ON/OFF is causal evidence with adaptive refresh/thermal limitations.",
+    "Short 4/6 second windows expose broad corpus problems but provide sparse RTT tail samples; they cannot certify P99 population non-regression. Failures are retained.",
+    "No physical unique Scene presentation/AV/controlled power/precise GPU Pass time verified.",
+    "Compiled graph logical resource counts, actual WebGL storage calls, and estimated bytes are different quantities. GL diagnostic audit only covers explicitly named representative Scenes."
+  ],
+  "capturedAt": "2026-10-28T09:24:35.254902+00:00",
+  "apk": {
+    "capturedAt": "2026-10-28T02:08:15.446406+00:00",
+    "path": "tests/.android-m3-lifetimes/artifacts/NanoMusic-Android-M3-Lifetimes-debug.apk",
+    "sha256": "e958d3a8219962410fd7a4727f7bb4e62a3a76f4ae691eeb3563d713d609eb65",
+    "sourceFiles": 389,
+    "sourceArchiveSha256": "2a4acc7b512d5fe635fd8cde3afb6d877139c91d90c9e6d88b260ddf16b1f248",
+    "baselineSha256": "3bf55486d18f7ab85e4de4a2d3838a8c14b944d666f00dff97b0999ae4ebf9ed",
+    "appChanges": [
+      "src/lib/scene/sceneGraphBackend.ts",
+      "src/lib/scene/sceneRenderExecutor.ts",
+      "src/lib/scene/sceneScriptCore.ts",
+      "src/lib/scene/sceneRuntime.ts"
+    ],
+    "mode": "Android ordinary precise slot retirement + unused SceneScript host data omission; model scenes retain original slot retirement; desktop unchanged"
+  },
+  "device": {
+    "ro.product.model": "PLU110",
+    "ro.product.manufacturer": "OnePlus",
+    "ro.product.cpu.abi": "arm64-v8a",
+    "ro.build.version.release": "16",
+    "ro.build.version.sdk": "36",
+    "ro.build.version.oplusrom": "V16.1.0",
+    "ro.build.version.oplusrom.display": "16.0.10",
+    "ro.build.version.ota": "PLU110_11.A.55_0550_202609111240",
+    "ro.build.display.id": "PLU110_16.0.10.600(CN01)",
+    "ro.build.version.security_patch": "2026-09-01",
+    "ro.kernel.qemu": ""
+  },
+  "criteria": "docs/android/ordinary-scene-acceptance.json",
+  "report": "docs/android/MATERIALIZED-LIFETIMES.md",
+  "rawEvidenceRoot": "tests/.android-m3-lifetimes",
+  "fullAnalysis": "tests/.android-m3-lifetimes/analysis-final.json",
+  "appChanges": [
+    "src/lib/scene/sceneGraphBackend.ts",
+    "src/lib/scene/sceneRenderExecutor.ts",
+    "src/lib/scene/sceneScriptCore.ts",
+    "src/lib/scene/sceneRuntime.ts"
+  ],
+  "followupSummary": "tests/.android-m3-lifetimes/followup-summary.json",
+  "coreTests": {
+    "pass": 708,
+    "fail": 0,
+    "skip": 0
+  },
+  "macBuild": "PASS",
+  "macSignature": "ad-hoc hardened strict deep PASS",
+  "uniqueScenePresentation": "NOT_VERIFIED",
+  "endToEndAv": "NOT_VERIFIED",
+  "controlledPower": "NOT_VERIFIED",
+  "full76VideoLibraryRetested": false,
+  "specialDeepWorkDeferred": true,
+  "hybridTransientPrototype": {
+    "adopted": false,
+    "decision": "REJECTED",
+    "summary": "tests/.android-m3-lifetimes/hybrid-transient-summary.json",
+    "reason": "Exact frozen pixels, but severe Moon/Akali FPS and bridge regression"
+  },
+  "followupClarification": "Primary short-window failures retained; longer Aquarium/Rio FPS regressions not reproduced. Jinhsi/Nissan bridge tail gate still fails."
+}

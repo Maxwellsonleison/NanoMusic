@@ -1,0 +1,157 @@
+{
+  "schemaVersion": 1,
+  "status": "NANO_ANDROID_M0_READY",
+  "verifiedAt": "2026-10-26T15:01:49.601Z",
+  "timezone": "Asia/Shanghai",
+  "branch": "codex/android-m0-bootstrap",
+  "baseCommit": "92db5e93c3d02832e9fe486b1aed2ff8b9a15fe8",
+  "initialWorktree": "clean",
+  "scope": "M0 only: physical-device bootstrap; native music integration is not implemented",
+  "artifact": {
+    "path": "tests/.android-m0/artifacts/NanoMusic-M0-debug.apk",
+    "sha256": "db9d1b9ef02e20c2e21726ce229a267bb056bbeacaf5ed3523d0cb43975edd8e",
+    "bytes": 567656713,
+    "packageId": "com.nanomusic.player",
+    "versionName": "0.1.0",
+    "versionCode": 1,
+    "abi": [
+      "arm64-v8a"
+    ],
+    "minSdk": 24,
+    "targetSdk": 36,
+    "compileSdk": 36,
+    "signature": "APK v2 verified",
+    "variant": "universalDebug",
+    "note": "Preserved immutable M0 APK before M1 integration; current build output may contain later milestones."
+  },
+  "device": {
+    "manufacturer": "OnePlus",
+    "model": "PLU110",
+    "android": "16",
+    "api": 36,
+    "colorOS": "16.0.10",
+    "firmware": "PLU110_16.0.10.600(CN01)",
+    "webview": "com.google.android.webview 152.0.7977.64",
+    "physical": true
+  },
+  "acceptance": {
+    "androidBuild": "PASS",
+    "apkExists": "PASS",
+    "packageConfiguration": "PASS",
+    "authorizedPhysicalDevice": "PASS",
+    "install": "PASS",
+    "coldLaunch": "PASS",
+    "mainInterfaceVisualInspection": "PASS",
+    "bundledAssetsWithoutDevServer": "PASS",
+    "logcatCapture": "PASS",
+    "noUnrecoverableStartupErrors": "PASS",
+    "basicOperations": "PASS",
+    "desktopBuildAndCoreRegressions": "PASS"
+  },
+  "operations": {
+    "status": "PASS",
+    "steps": [
+      "bundled-home",
+      "歌曲列表",
+      "下载缓存",
+      "统计",
+      "主题与插件",
+      "设置",
+      "主页",
+      "honest-unsupported-import",
+      "dismiss-import-error",
+      "background-resume"
+    ],
+    "javaScriptErrors": 0,
+    "backgroundResume": "PASS",
+    "note": "No native playback or background audio capability is inferred."
+  },
+  "logs": {
+    "pid": "32446",
+    "observedFrom": "10-26 22:57:34.000",
+    "finalCaptureAt": "2026-10-26T15:01:49.601Z",
+    "lines": 46,
+    "fatalMatches": [],
+    "crashBufferBytes": 0,
+    "note": "OEM property/graphics/scheduler warnings are present; no observed application fatal error.",
+    "startupLines": 388,
+    "startupFatalMatches": [],
+    "startupCrashBufferBytes": 0,
+    "collection": "Startup and final logcat snapshots; not a continuous trace."
+  },
+  "desktop": {
+    "frontendTests": {
+      "stats": {
+        "passed": 8,
+        "failed": 0
+      },
+      "mac": {
+        "passed": 37,
+        "failed": 0
+      },
+      "previews": {
+        "passed": 6,
+        "failed": 0
+      },
+      "scene": {
+        "passed": 607,
+        "failed": 0
+      },
+      "extensions": {
+        "passed": 136,
+        "failed": 0
+      }
+    },
+    "totalFrontendPassed": 794,
+    "rust": {
+      "passed": 107,
+      "failed": 0,
+      "ignored": 5
+    },
+    "themeContracts": "PASS",
+    "typescriptAndVite": "PASS",
+    "macOSReleaseBuild": "PASS",
+    "bundle": {
+      "app": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic.app",
+      "architectures": [
+        "arm64"
+      ],
+      "executables": [
+        "nanomusic"
+      ],
+      "version": "0.1.0",
+      "minimumSystemVersion": "11.0",
+      "signature": "verified"
+    }
+  },
+  "development": {
+    "actualPhysicalDeviceViteLaunch": "PASS",
+    "usbReversePort": 5173,
+    "devEvidence": "tests/.android-m0/android-dev-device.json",
+    "automaticHotReload": "NOT_VERIFIED",
+    "finalInstalledMode": "bundled Debug APK"
+  },
+  "evidence": {
+    "audit": "docs/android/M0.md",
+    "androidBuild": "tests/.android-m0/android-build.log",
+    "manifest": "tests/.android-m0/apk-manifest.xml",
+    "signature": "tests/.android-m0/apk-signature.txt",
+    "deviceCapture": "tests/.android-m0/device/result.json",
+    "deviceSmoke": "tests/.android-m0/device/webview-smoke.json",
+    "home": "tests/.android-m0/device/resumed-home.png",
+    "unsupportedImport": "tests/.android-m0/device/unsupported-import.png",
+    "logcat": "tests/.android-m0/device/logcat-final.txt",
+    "crashBuffer": "tests/.android-m0/device/crash-buffer-final.txt",
+    "desktopBuild": "tests/.android-m0/desktop-build.log",
+    "desktopRust": "tests/.android-m0/desktop-rust.log",
+    "note": "Raw evidence is local and gitignored; this summary is versionable."
+  },
+  "notVerified": [
+    "Android media import / SAF / MediaStore",
+    "Android native playback / Media3 / MediaSession / background audio",
+    "Mobile WebGL / PCM bridge / performance / power",
+    "Windows native UI CI and Intel macOS build",
+    "Other devices, WebView versions, prolonged use and low-memory recovery",
+    "Release signing, publishing and 16 KB page-size certification"
+  ]
+}

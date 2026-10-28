@@ -1,6 +1,6 @@
 # NanoMusic
 
-NanoMusic 是一个基于 **Tauri 2 + React + TypeScript + Three.js** 的跨平台本地音乐播放器原型，支持 Windows 桌面端与 macOS 桌面端，并为后续 Android 端适配保留架构空间。
+NanoMusic 是一个基于 **Tauri 2 + React + TypeScript + Three.js** 的跨平台本地音乐播放器原型，支持 Windows、macOS，并提供正在真机验证的 Android 移植版本。
 
 项目重点是沉浸式音乐播放：本地歌曲库、同目录歌词自动匹配、专辑封面提取、播放队列与歌单，以及可随音频节拍变化的歌词视觉效果。
 
@@ -95,3 +95,14 @@ macOS 适配验证记录和后续设计方案见 [Mac 适配与设计优化方�
 ## 当前状态
 
 这是持续开发中的原型项目。播放器视觉效果与本地媒体扫描功能会继续迭代，发布版本前仍需要完成跨平台测试、媒体兼容性验证和打包配置。
+
+## Android M0
+
+Android bootstrap、工具链审查、真机证据与复用命令见 [Android M0](docs/android/M0.md)。
+`bun run android:build` 构建 ARM64 Debug APK；`bun run android:device` 安装并采集真机日志与截图。
+
+M1 媒体访问、M2 Media3 原生播放、M3 PCM 可视化桥接与资源导入的实现、真机证据和未验证项目见 [Android 移动端进展](docs/android/MOBILE.md)。`bun run android:verify-pcm` 对已通过系统选择器导入的验证音频进行真实手机检查；环境与音频前提见该报告。真实蓝牙耳机、长期 ColorOS 后台和耗电验收仍待完成。
+
+Android 自动全屏、精简播放页控件与歌词链接，以及全部 Scene/视频的横竖屏真机检查见 [沉浸布局与场景回归](docs/android/IMMERSIVE_SCENES.md)。`bun run android:regress-visuals --kinds=scene,video --orientations=0,1 --output=tests/.android-layout-scenes/new-run` 可复用同一逐资源流程。
+
+Earth、Three Body、UnclePanda 独立 3D 模型的共享管线审查、最小改造、真机像素证据与兼容边界见 [Android 独立模型](docs/android/MODEL3D.md)。模型验收使用 `--models`；项目属性与长测命令见报告。

@@ -1,0 +1,47 @@
+{
+  "fixedBeforeImplementation": "2026-10-27T07:42:29.116170+00:00",
+  "fpsTarget": 30,
+  "improvement": {
+    "heavySubmittedFpsGainMedianMin": 0.15,
+    "storageInitOrEvictionReductionMin": 0.5,
+    "otherSceneRegressionMax": 0.05,
+    "heavyCohort": [
+      "UnclePanda UI2",
+      "Zotac",
+      "Three Body full trails"
+    ],
+    "aggregation": "Median of repeated per-scene on/off ratios across the three heavy scenes; report every scene separately. Ordinary Scene regression guard remains 5%."
+  },
+  "bridge": {
+    "freshnessGuardMs": 500,
+    "pcmValidMin": 0.99,
+    "staleDiscardsMax": 0,
+    "p95P99RatioMax": 1.1
+  },
+  "quality": {
+    "maxChannelDifference": 0,
+    "originalAssetHashes": true,
+    "resolutionPrecisionShaderSamplingHistoryUnchanged": true
+  },
+  "stability": {
+    "perHeavySceneSecondsMin": 1200,
+    "scenes": [
+      "UnclePanda UI2",
+      "Zotac",
+      "Three Body full trails"
+    ],
+    "noCrashContextLoss": true,
+    "plateauPssSlopeMiBPerMinuteMax": 1,
+    "lastVsFirstStablePssGrowthMiBMax": 32,
+    "noSustainedSeriousThermalStatus": true,
+    "plateauDefinition": "Regression slope from minute 5 through minute 20; record full run from second 0, exclude first 5 minutes only for settled-memory slope."
+  },
+  "overallReadyRequires": [
+    "key scenes sustained >=27 submitted frames/s, P95 frame interval <=50ms and last-quarter rate >=90% first-quarter rate",
+    "hardware presentation evidence",
+    "end-to-end AV synchronization evidence",
+    "controlled power/thermal evidence",
+    "all completeness/desktop/lifecycle gates"
+  ],
+  "unmeasurable": "NOT_VERIFIED; never substitute submission for presentation, RTT for AV latency, GL calls/estimated bytes for physical GPU residency"
+}
