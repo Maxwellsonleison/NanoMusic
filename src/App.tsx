@@ -594,7 +594,8 @@ export default function App() {
       });
       return modified ? next : current;
     });
-  }, message => setOperationFailure(message), language), [language]);
+  }, message => setOperationFailure(message), language,
+  messages => setOperationFailure(current => current && messages.includes(current) ? undefined : current)), [language]);
 
   useEffect(() => {
     for (const media of [audioRef.current, videoRef.current]) {

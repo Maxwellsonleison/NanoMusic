@@ -44,7 +44,12 @@ pub struct ImportResult {
 
 pub fn import(connection: &mut Connection, entries: &[Entry]) -> Result<ImportResult, String> {
     if entries.len() > MAX_BATCH { return Err("Native journal batch exceeds limit".into()); }
-    let transaction = connection.transaction().map_err(|e| e.to_string())?;
+    // Acquire the writer reservation before reading replay receipts. Two
+    // deferred readers cannot both upgrade their shared lock: SQLite returns
+    // BUSY immediately in that case, even with a configured busy timeout.
+    // This maintenance transaction is separate from playback/PCM ownership.
+    let transaction = connection.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)
+        .map_err(|e| e.to_string())?;
     transaction.execute_batch("CREATE TABLE IF NOT EXISTS android_listening_receipts (
         id TEXT PRIMARY KEY NOT NULL, kind INTEGER NOT NULL, track_path TEXT NOT NULL,
         start_ms INTEGER NOT NULL, imported_end_ms INTEGER NOT NULL
@@ -226,5 +231,41 @@ mod tests {
         assert_eq!(c.query_row("SELECT play_count FROM library_tracks", [], |r| r.get::<_, i64>(0)).unwrap(), 0);
         assert!(import(&mut c, &[entry("segment:3", 1, 0, MAX_SEGMENT_MS + 1, true)]).is_err());
         assert_eq!(duration(&c), 4000);
+    }
+
+    #[test]
+    fn competing_writer_waits_before_reading_replay_receipts() {
+        use std::{sync::mpsc, time::{Duration, SystemTime, UNIX_EPOCH}};
+        let path = std::env::temp_dir().join(format!("nano-listening-lock-{}-{}.sqlite3",
+            std::process::id(), SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos()));
+        let source = database();
+        source.execute("VACUUM INTO ?1", params![path.to_str().unwrap()]).unwrap();
+        let mut owner = Connection::open(&path).unwrap();
+        import(&mut owner, &[]).unwrap();
+        let held = owner.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate).unwrap();
+        let (ready_tx, ready_rx) = mpsc::channel();
+        let (result_tx, result_rx) = mpsc::channel();
+        let worker_path = path.clone();
+        let worker = std::thread::spawn(move || {
+            let mut connection = Connection::open(worker_path).unwrap();
+            connection.busy_timeout(Duration::from_secs(2)).unwrap();
+            ready_tx.send(()).unwrap();
+            result_tx.send(import(&mut connection, &[
+                entry("play:concurrent", 0, 1000, 1000, true),
+                entry("segment:concurrent", 1, 1000, 6000, false),
+            ])).unwrap();
+        });
+        ready_rx.recv_timeout(Duration::from_secs(2)).unwrap();
+        let early = result_rx.recv_timeout(Duration::from_millis(75));
+        held.commit().unwrap();
+        let returned_early = early.is_ok();
+        let result = early.unwrap_or_else(|_| result_rx.recv_timeout(Duration::from_secs(2)).unwrap());
+        worker.join().unwrap();
+        let persisted = duration(&owner);
+        drop(owner); drop(source);
+        std::fs::remove_file(path).unwrap();
+        assert!(!returned_early, "An existing writer must be waited for before reading receipts: {result:?}");
+        let result = result.unwrap();
+        assert_eq!((result.imported_plays, result.listening_ms, persisted), (1, 5000, 5000));
     }
 }

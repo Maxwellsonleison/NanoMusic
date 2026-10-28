@@ -47,3 +47,48 @@ test('Android maintenance is single-flight, stops scheduling when hidden, and ig
     await new Promise<void>(resolve => setImmediate(resolve)); assert.equal(changes, 1);
   } finally { stop(); env.restore(); }
 });
+
+const healthySync = () => ({ journalState: 'OBSERVED', imported: { importedPlays: 0, intervalUpdates: 0, listeningMs: 0, tracks: [] },
+  hasMore: false, pendingRows: 0, skippedMs: 0, skippedIntervals: 0, capacityRejections: 0, ioFailures: 0, cleanupError: null });
+
+test('a verified retry clears only a transient listening banner, including a previous language', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  t.mock.method(console, 'warn', () => {});
+  let reject = true, banner: string | undefined;
+  const env = environment('Android 16', async () => { if (reject) throw new Error('database is locked'); return healthySync(); });
+  let stop = () => {};
+  const recovered = (messages: readonly string[]) => { if (banner && messages.includes(banner)) banner = undefined; };
+  try {
+    stop = startPlatformListeningSync(() => {}, message => { banner = message; }, 'zh-CN', recovered);
+    t.mock.timers.tick(0); await new Promise<void>(resolve => setImmediate(resolve));
+    assert.match(banner!, /暂时无法同步/);
+    stop(); reject = false;
+    // Language replacement must not strand the old instance's message.
+    stop = startPlatformListeningSync(() => {}, message => { banner = message; }, 'en', recovered);
+    t.mock.timers.tick(0); await new Promise<void>(resolve => setImmediate(resolve));
+    assert.equal(banner, undefined);
+    banner = 'An unrelated music import failed';
+    t.mock.timers.tick(30000); await new Promise<void>(resolve => setImmediate(resolve));
+    assert.equal(banner, 'An unrelated music import failed');
+  } finally { stop(); env.restore(); }
+});
+
+test('cleanup retry and missing diagnostics cannot conceal a confirmed record gap', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  t.mock.method(console, 'warn', () => {});
+  let response: unknown = { ...healthySync(), skippedIntervals: 1 }, banner: string | undefined, recoveredCalls = 0;
+  const env = environment('Android 16', async () => response);
+  const stop = startPlatformListeningSync(() => {}, message => { banner = message; }, 'en', () => { recoveredCalls++; });
+  try {
+    t.mock.timers.tick(0); await new Promise<void>(resolve => setImmediate(resolve));
+    assert.match(banner!, /not be saved completely/);
+    response = { ...healthySync(), cleanupError: 'database is locked' };
+    t.mock.timers.tick(30000); await new Promise<void>(resolve => setImmediate(resolve));
+    assert.match(banner!, /not be saved completely/);
+    response = { ...healthySync(), ioFailures: null };
+    t.mock.timers.tick(30000); await new Promise<void>(resolve => setImmediate(resolve));
+    response = healthySync();
+    t.mock.timers.tick(30000); await new Promise<void>(resolve => setImmediate(resolve));
+    assert.equal(recoveredCalls, 0, 'A confirmed gap warning stays visible even after later clean responses');
+  } finally { stop(); env.restore(); }
+});
