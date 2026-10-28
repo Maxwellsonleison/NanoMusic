@@ -101,13 +101,31 @@
       "id": "P1-LIBRARY",
       "priority": "P1",
       "title": "大库导入、去重和元数据",
-      "status": "PENDING"
+      "status": "AUDITED_ACCEPTANCE_PENDING",
+      "progress": {
+        "hostReadOnlyInventory": "473 supported audio files:201m4a/89ogg/122flac/61mp3;366lrc. One.mgg unsupported, never silently counted as imported. tests/.android-closeout/journal-v6/library-storage-audit/host-inventory.json",
+        "deviceScope": "Current app has3 imported songs;473 copied/scanned in shared storage is not473 app import acceptance",
+        "findings": [
+          "Same contentURI uses same directory; aliasURI/content-identical dedup is not implemented",
+          "Each successful picker result rescans full private import root; metadata unchanged fast path exists",
+          "Music copier has2GiB cap and atomic pending rename but no preflight free-space reserve; error per file",
+          "Metadata fallback is not codec support; originalGuoJing M4A native playback does not prove Lofty tags/duration"
+        ]
+      }
     },
     {
       "id": "P1-STORAGE",
       "priority": "P1",
       "title": "资源快照与缓存管理",
-      "status": "PENDING"
+      "status": "AUDITED_IMPLEMENTATION_PENDING",
+      "progress": {
+        "findings": [
+          "Reimport creates new immutable visual snapshot and removes old database root; committed old snapshot directories are preserved, not reclaimed",
+          "Native preference latest-snapshot update precedes Rust indexing success; failed scan can leave unreferenced committed snapshot",
+          "Derived wallpaper-scenes cache is content-addressed with atomic staging; no user-facing size/eviction management found"
+        ],
+        "nextSafeScope": "First add read-only app-owned storage inventory; classify active snapshots versus derived caches. Any later reclamation must prove no active readers/references and never delete source or imported originals automatically."
+      }
     },
     {
       "id": "P1-JOURNAL",
@@ -141,9 +159,9 @@
         "ci": "CONFIGURED_AND_PUSHED fd2e9e1; GitHub job not started due account billing/spending limit. No CI execution PASS claimed.",
         "ciEvidence": "tests/.android-closeout/ci-details.json",
         "ciRun": "https://github.com/Maxwellsonleison/NanoMusic/actions/runs/40743477935",
-        "unsignedReleaseBuild": "Prior v3 app source R8 compile PASS f330f671...; v4 native fix not in that package; fresh release rebuild required. Production key not configured; account billing blocks CI.",
-        "unsignedReleaseEvidence": "tests/.android-closeout/release-audit/artifact.json",
-        "releaseRuntime": "NOT_VERIFIED; debug77792 results never transferred to unsigned release"
+        "unsignedReleaseBuild": "PASS current407-file v6 source; R8 release95827ea0; unsigned and not installed. Debug runtime results never transferred.",
+        "unsignedReleaseEvidence": "tests/.android-closeout/journal-v6/release/artifact.json",
+        "releaseRuntime": "NOT_VERIFIED; this unsigned Release was not installed"
       }
     },
     {
@@ -229,9 +247,11 @@
     "full149corpusBothPoses": "PENDING scheduled afterheavy20min",
     "uniqueScenePresentation": "NOT_VERIFIED",
     "endToEndAv": "NOT_VERIFIED",
-    "controlledPower": "NOT_VERIFIED"
+    "controlledPower": "NOT_VERIFIED",
+    "unsignedReleaseStatic": "PASS95827ea0:current407source files unchanged, package/min24/target36, ZIP/ELF16K alignment; runtime NOT_VERIFIED",
+    "sourceCommitContainingAppChanges": "61158ce20f08f77a62c95464629bd673849da2d8"
   },
-  "updatedAt": "2026-10-28T20:40:24.067616+00:00",
+  "updatedAt": "2026-10-28T20:47:01.596159+00:00",
   "priorValidation": {
     "apkSha256": "77792cebe9bd7c5558c9408e519cac957a899505a14741c37c4e0dd54b202182",
     "rootAndExtensionTests": {
@@ -249,7 +269,7 @@
     "macSignature": "ad-hoc strict deep PASS",
     "nativeRendererContainment": "PASS four induced real crashes: playing, paused, leave recovery with Home, relaunch Main and crash again; same playback PID retained. Historical spontaneous SIGTRAP root NOT_VERIFIED",
     "freshFull70SceneAnd76VideoCorpus": "PENDING; no inherited E9/v1/v2 PASS",
-    "representative20min": "IN_PROGRESS; fixed Autumn Miku portrait real Ogg; no concurrent device acceptance",
+    "representative20min": "HISTORICAL completed; actualGuoJingM4A. See recovery-v3/stability-analysis.json; no Ogg selection claim.",
     "sourceChangedAfterBuild": false,
     "rustTests": {
       "pass": 108,
