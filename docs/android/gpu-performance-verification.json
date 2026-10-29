@@ -218,5 +218,14 @@
     "summary": "tests/.android-m3-lifetimes/hybrid-transient-summary.json",
     "reason": "Exact frozen pixels, but severe Moon/Akali FPS and bridge regression"
   },
-  "followupClarification": "Primary short-window failures retained; longer Aquarium/Rio FPS regressions not reproduced. Jinhsi/Nissan bridge tail gate still fails."
+  "followupClarification": "Primary short-window failures retained; longer Aquarium/Rio FPS regressions not reproduced. Jinhsi/Nissan bridge tail gate still fails.",
+  "currentCloseout": {
+    "apkSha256": "e2e7649bd78e2c0bcdb3621ae5d59b894c4b99f9f11ab0640e8d2b092e4c16d1",
+    "sourceCommit": "28630e467ade6d51bc0a088cc955d12e5604c155",
+    "evidence": "docs/android/duration-verification.json",
+    "renderingOptimization": "NONE; Androidmissingdurationonly",
+    "currentPerformance": "PENDING_FRESH20MIN; no newfull66Sceneperformancematrix",
+    "numericPerformanceScope": "Existingrootcounts/ratios remaintheiroriginalAPK corpus measurements; notcurrente2eperformance",
+    "overallM3": "PARTIAL"
+  }
 }

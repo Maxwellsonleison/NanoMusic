@@ -219,5 +219,6 @@
   ],
   "rawEvidenceRoot": "tests/.android-closeout/journal-v8/",
   "rawEvidenceManifest": "library-evidence-index.json",
-  "status": "REAL_SAF_HASH_REPEAT_COLD_AND_CHOSEN_CODECS_PASS_MISSING_METADATA_FIX_PENDING"
+  "status": "REAL_SAF_HASH_REPEAT_COLD_AND_CHOSEN_CODECS_PASS_MISSING_METADATA_FIX_PENDING",
+  "followup": "Currente2eAPK implementsactualAndroidmissingdurationfallback andfreshSAF50/hash/codecs; see docs/android/duration-verification.json. This7667report remainsitsownhistoricalpackageevidence."
 }

@@ -1,14 +1,24 @@
 # Android 收尾进度（2026-10-29）
 
-当前安装 Debug APK：`7667f30c81094a797428f0e6cf065d037dcf255d5e8c31b4ce1cada9ba0d1b93`，源码提交 `3127bd26da756f584c0ded28f10b48b074775fae`（已推送），分支 `codex/android-mobile-integration`。逐项状态见 `closeout-tasks.json`。**整体 M3 仍为 PARTIAL，项目收尾尚未全部完成。**
+当前安装 Debug APK：`e2e7649bd78e2c0bcdb3621ae5d59b894c4b99f9f11ab0640e8d2b092e4c16d1`，源码提交 `28630e467ade6d51bc0a088cc955d12e5604c155`（已推送），分支 `codex/android-mobile-integration`。逐项状态见 `closeout-tasks.json`。**整体 M3 仍为 PARTIAL，项目收尾尚未全部完成。**
 
-## 当前包与独立证据
+## 当前 e2e 包：仅 Android 缺失时长补齐
+
+产物`tests/.android-closeout/duration-v9/NanoMusic-Duration-debug.apk`，412捕获输入构建前后哈希一致，源码归档SHA `e149733387c929c66e52e3a71051315da368381bf85c8d828893da993a49164f`。实际最终DEX已核对原生元数据读取及原有Range/退出恢复调用。Android独立低优先级有界线程每批最多16份，仅处理私有目录内未变化且索引时长缺失的音频；有效原值、标签、收藏、统计均不覆盖，原生读取在数据库写事务之外执行，自动/手动同步串行补读。
+
+真机已51/51按实际原生结果补齐、425有效值不变、476路径及原设置/固定历史保留；两次并发同步返回完整索引，重复同步不再读取。真实重选50份分片M4A后0导入错误、476路径及时长保持，202条M4A全部正数时长，全部共享源/私有副本/Mac原件再次哈希一致。不同URI内容去重、提供者改名及批量歌词仍是独立缺口。
+
+六类样本首次在曲库页做额外PCM请求时出现4PASS/2FAIL，原失败保留。实际“播放页→主页→播放页→主页”分别8/8、2/8、8/8、4/8：主页原有250ms不含分析的UI轮询关闭生产需求，与工具的临时分析请求竞争；两次播放页均0遗漏需求字节，7个PCM/桥接/App源文件与7667哈希相同。在与旧包相同的真实播放页上下文，按原8次/250ms/起始和中段跳转门槛重测6类全部通过、96次PCM有效。未改生产代码、频率或保护门槛，不能据此宣称重场景99%可用或音画同步。
+
+当前862脚本、Rust118/5忽略、JVM15通过，macOS ARM64及临时签名严格检查通过、未公证。新包后台、重负载、70Scene/76Video/3Web及模型回归正按顺序重新执行；没有继承旧包PASS。逐项证据见`duration-verification.json`。**本轮未采用渲染优化，整体M3仍PARTIAL。**
+
+## 历史 7667 包与独立证据
 
 产物：`tests/.android-closeout/journal-v8/NanoMusic-Clock-debug.apk`。407 文件内容清单与源码归档在同目录，归档 SHA-256 为 `063c52ee3fc4ec4616a0a91273106f98a48c20db030c8e088559b7c198acf006`。应用构建与原回归结束时407文件哈希一致；后续只修复宿主验收CLI退出判断（1个原清单文件及2个新增宿主文件），已编译的前端/Rust/Android应用输入未变化，详见`post-build-harness-change.json`；最终 APK 的视频 Range 和渲染器恢复 DEX 调用、签名和 ZIP 16KB 对齐已核对。
 
 OnePlus PLU110，Android 16 / ColorOS 16.0.10 / WebView 152.0.7977.64，实际内存页 4KB。USB 满电；16KB 硬件执行、受控功耗、物理呈现和声学音画同步未验证。使用原用户队列郭静 M4A，恢复原队列第3首、音量、进度、循环、XiaKe&Ninja、自由旋转及原电源设置。
 
-| 当前包检查 | 结果 |
+| 历史 7667 包检查 | 结果 |
 | --- | --- |
 | 原地升级与冷启动 | PASS，保留3首音乐、149资源与固定过去统计；冷启暂停，无HTMLAudio双播 |
 | 并发收听同步 | PASS，真实60次请求0错误，无新增错误或遗漏 |

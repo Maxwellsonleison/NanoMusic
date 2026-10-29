@@ -1,0 +1,383 @@
+{
+  "at": "2026-10-29T02:13:03.353761+00:00",
+  "apk": {
+    "at": "2026-10-29T01:56:41.339707+00:00",
+    "path": "tests/.android-closeout/duration-v9/NanoMusic-Duration-debug.apk",
+    "sha256": "e2e7649bd78e2c0bcdb3621ae5d59b894c4b99f9f11ab0640e8d2b092e4c16d1",
+    "bytes": 184323156,
+    "baseCommit": "a2cf2d57d751d03671ea5c828d6f4c1cbd304d57",
+    "sourceFiles": 412,
+    "sourceManifest": "tests/.android-closeout/duration-v9/source-at-build.json",
+    "sourceArchive": "tests/.android-closeout/duration-v9/source-at-build.tgz",
+    "sourceArchiveSha256": "e149733387c929c66e52e3a71051315da368381bf85c8d828893da993a49164f",
+    "scope": "Only Android optional missing-duration metadata; private owned unchanged files,16perbatch, boundedworker/backgroundpriority, serialized scans, short conditionalSQL fills. Existing validdurations/userfields preserved. NoPCM/FFT/rendering/cadence/budget changes. NewAPKfreshverification required.",
+    "sourceChangedAfterFinalBuild": false,
+    "applicationChange": "Working application patch+3newfiles allcaptured; latercommitcanbeverifiedagainstmanifest. NewAPK hasnoinheriteddevicePASS.",
+    "sourceCommit": "28630e467ade6d51bc0a088cc955d12e5604c155",
+    "sourceCommitBinding": "Committedafterbuild; all412capturedpathSHAunchanged andcommitcontainscompiledapplicationchanges. Originalbase/diff/archive retained."
+  },
+  "status": "METADATA_SAF50_HASH_AND_CHOSEN_AUDIO_PASS_LONG_AND_CORPUS_IN_PROGRESS",
+  "duration": {
+    "at": "2026-10-29T01:58:24.631Z",
+    "apkSha256": "e2e7649bd78e2c0bcdb3621ae5d59b894c4b99f9f11ab0640e8d2b092e4c16d1",
+    "status": "PASS_REAL_NATIVE_DURATION_INDEX",
+    "library": 476,
+    "actualPreviouslyMissingFilledExactly": 51,
+    "priorValidPreserved": 425,
+    "sourceMetadataFieldsPreserved": true,
+    "fixedPastStatsPreserved": true,
+    "originalQueueSettingsPreserved": true,
+    "coldPaused": true,
+    "noHtmlAudio": true,
+    "concurrentResultsFresh": true,
+    "nativeBatches": [
+      16,
+      16,
+      16,
+      3
+    ],
+    "nativeErrors": 0,
+    "unchangedRepeatExtraNativeReads": 0,
+    "newFailureCounters": {
+      "ioFailures": 0,
+      "skippedIntervals": 0,
+      "skippedMs": 0,
+      "capacityRejections": 0
+    },
+    "visualIds": 149,
+    "limits": "Native actualduration only; no tags fabricated, no fullfile/allcodec/acousticAV or M3performance inference. NewAPK only these steps, previous7667corpus/performance not inherited."
+  },
+  "actualReimport50": {
+    "status": "PASS",
+    "apkSha256": "e2e7649bd78e2c0bcdb3621ae5d59b894c4b99f9f11ab0640e8d2b092e4c16d1",
+    "actualSameURIReimport": 50,
+    "all476pathsAndPositiveDurationsPreserved": true,
+    "scope": "ActualnewAPK SAF50 repick/re-copy/rescan/nativefallback, notold473importPASS"
+  },
+  "fileHashes": {
+    "at": "2026-10-29T02:03:53.669Z",
+    "apkSha256": "e2e7649bd78e2c0bcdb3621ae5d59b894c4b99f9f11ab0640e8d2b092e4c16d1",
+    "label": "after-import",
+    "libraryCount": 476,
+    "preexistingPreserved": true,
+    "privateUnreadable": 0,
+    "privateWithProvenance": 476,
+    "catalogMatchedPrivate": 475,
+    "catalogMissingUniqueContents": 0,
+    "uniquePrivateAudioContents": 469,
+    "sharedSourceFiles": 473,
+    "sharedMismatch": 0,
+    "hostOriginalChanged": [],
+    "formats": {
+      "ogg": {
+        "files": 90,
+        "positiveIndexedDuration": 90,
+        "missingIndexedDuration": 0,
+        "hasIndexedLyrics": 0
+      },
+      "flac": {
+        "files": 122,
+        "positiveIndexedDuration": 122,
+        "missingIndexedDuration": 0,
+        "hasIndexedLyrics": 0
+      },
+      "m4a": {
+        "files": 202,
+        "positiveIndexedDuration": 202,
+        "missingIndexedDuration": 0,
+        "hasIndexedLyrics": 0
+      },
+      "mp3": {
+        "files": 61,
+        "positiveIndexedDuration": 61,
+        "missingIndexedDuration": 0,
+        "hasIndexedLyrics": 0
+      },
+      "wav": {
+        "files": 1,
+        "positiveIndexedDuration": 1,
+        "missingIndexedDuration": 0,
+        "hasIndexedLyrics": 1
+      }
+    },
+    "fixedPastStatsPreserved": true,
+    "scope": "Actual private imported file content versus current shared device source and original host source hash catalog. SourceURI provenance retained; identical content may map to multiple source paths and is not URI deduplication. Nonblank indexed title/artist may be filename fallback, not verified embedded metadata. No writes or deletions to media, index or statistics."
+  },
+  "chosenCodecStatus": "PASS_CHOSEN_SAMPLES",
+  "chosenCodecSamples": [
+    {
+      "group": ".m4a",
+      "path": "/data/data/com.nanomusic.player/files/imported-music/407710f7746d243fc405752e1f5b7932f6478ec8dba63cc24e71d40ef0bd32ca/赵雷 - 成都.m4a",
+      "sha256": "8e9b2ab3663fbe92f4b163c2ebdf017ada633533ce812d27e3fdfd46b701b9ba",
+      "status": "PASS_CHOSEN_SAMPLE",
+      "indexedDurationMs": 328423,
+      "nativeDurationMs": 328423,
+      "actualPcmFormat": {
+        "sampleRate": 44100,
+        "channels": 2,
+        "encoding": 2
+      },
+      "validReadCounts": {
+        "initial": 8,
+        "afterSeek": 8,
+        "total": 16
+      }
+    },
+    {
+      "group": ".ogg",
+      "path": "/data/data/com.nanomusic.player/files/imported-music/d23ac049058246c79cfc5ac09014e4323b03bc400d33b5392cf2cadf16d770c4/Old Gods Of Asgard _ Alan Wake _ Mr_ Door - Herald of Darkness.ogg",
+      "sha256": "173a01758ead2061158bfd522d2d21f4fcedc911116c2562205f745bc7937ea0",
+      "status": "PASS_CHOSEN_SAMPLE",
+      "indexedDurationMs": 814909,
+      "nativeDurationMs": 814909,
+      "actualPcmFormat": {
+        "sampleRate": 44100,
+        "channels": 2,
+        "encoding": 2
+      },
+      "validReadCounts": {
+        "initial": 8,
+        "afterSeek": 8,
+        "total": 16
+      }
+    },
+    {
+      "group": ".flac",
+      "path": "/data/data/com.nanomusic.player/files/imported-music/6b397eecb6a0174ce36bbd01afc75322f5bcb50272a130282fcdec1816377790/MONACA - 遊園施設.flac",
+      "sha256": "d9db67b7a9bca0947a28f09180d576957d1a0ca8b90a89b21d4cd4fc3e014e0e",
+      "status": "PASS_CHOSEN_SAMPLE",
+      "indexedDurationMs": 377566,
+      "nativeDurationMs": 377566,
+      "actualPcmFormat": {
+        "sampleRate": 48000,
+        "channels": 2,
+        "encoding": 2
+      },
+      "validReadCounts": {
+        "initial": 8,
+        "afterSeek": 8,
+        "total": 16
+      }
+    },
+    {
+      "group": ".mp3",
+      "path": "/data/data/com.nanomusic.player/files/imported-music/0de052395eee550280da30826338eef6d3694ee93ab9752e2d274d7da1c6044d/徐秉龙 - 孤身.mp3",
+      "sha256": "645b29b6fccc114c8daef9ba6378556f442e8e266e5c452b339fb708f2a5ac4f",
+      "status": "PASS_CHOSEN_SAMPLE",
+      "indexedDurationMs": 211584,
+      "nativeDurationMs": 211541,
+      "actualPcmFormat": {
+        "sampleRate": 48000,
+        "channels": 2,
+        "encoding": 2
+      },
+      "validReadCounts": {
+        "initial": 8,
+        "afterSeek": 8,
+        "total": 16
+      }
+    },
+    {
+      "group": "fragmented-m4a",
+      "path": "/data/data/com.nanomusic.player/files/imported-music/68dcd1f6529fa9b7abb6f04db3e23c68bc82a013715e53957893b52e8f4e666e/【无损音质】精选郭静最好听的50首歌曲 《爱情讯息》《下一个天亮》《心墙》 - 张信哲&郭静 - 好像 (Live) - 怀旧无损金曲.m4a",
+      "sha256": "633ff989acfd9ec79c3afe0c0c83ddd42feddc738883218c8ce9c745bbc7d4da",
+      "status": "PASS_CHOSEN_SAMPLE",
+      "indexedDurationMs": 238121,
+      "nativeDurationMs": 238120,
+      "actualPcmFormat": {
+        "sampleRate": 44100,
+        "channels": 2,
+        "encoding": 2
+      },
+      "validReadCounts": {
+        "initial": 8,
+        "afterSeek": 8,
+        "total": 16
+      }
+    },
+    {
+      "group": "known-wav",
+      "path": "/data/data/com.nanomusic.player/files/imported-music/39f7f3282faa5085fc02aee88be2672848352b1b700928b23aa11e77ac74cc7a/Nano Validation - M1 Tone.wav",
+      "sha256": "3945568d35574379a3f698024a4e30b6494d5fa9b1869e5635a0209c51aa3176",
+      "status": "PASS_CHOSEN_SAMPLE",
+      "indexedDurationMs": 30000,
+      "nativeDurationMs": 30000,
+      "actualPcmFormat": {
+        "sampleRate": 48000,
+        "channels": 1,
+        "encoding": 2
+      },
+      "validReadCounts": {
+        "initial": 8,
+        "afterSeek": 8,
+        "total": 16
+      }
+    }
+  ],
+  "newJournalFailures": {
+    "ioFailures": 0,
+    "skippedIntervals": 0,
+    "skippedMs": 0,
+    "capacityRejections": 0
+  },
+  "pcmContextErrata": {
+    "status": "REAL_CONTEXT_CAUSE_REPRODUCED",
+    "apkSha256": "e2e7649bd78e2c0bcdb3621ae5d59b894c4b99f9f11ab0640e8d2b092e4c16d1",
+    "conditions": [
+      {
+        "mode": "player-before",
+        "miniPlayer": false,
+        "sceneState": "ready",
+        "validReads": 8,
+        "total": 8,
+        "missedDemandBytesDelta": 0,
+        "uiRequestedAnalysis": true
+      },
+      {
+        "mode": "home",
+        "miniPlayer": true,
+        "sceneState": null,
+        "validReads": 2,
+        "total": 8,
+        "missedDemandBytesDelta": 145920,
+        "uiRequestedAnalysis": false
+      },
+      {
+        "mode": "player-after",
+        "miniPlayer": false,
+        "sceneState": "ready",
+        "validReads": 8,
+        "total": 8,
+        "missedDemandBytesDelta": 0,
+        "uiRequestedAnalysis": true
+      },
+      {
+        "mode": "home-repeat",
+        "miniPlayer": true,
+        "sceneState": null,
+        "validReads": 4,
+        "total": 8,
+        "missedDemandBytesDelta": 72960,
+        "uiRequestedAnalysis": false
+      }
+    ],
+    "cause": "App.tsx onlyplayer&&visible enablesanalysis; HomeUI250msstate snapshots carryincludeAnalysisfalse; PlaybackService.snapshot callsanalysis.demand(false), clearsproducer demand whileoutofbanddiagnostictrue calls at250mscompete. Playbackpage100mscontinuousdemand has8/8 twice and0missedbytes. SamePCM/bridge/App source as7667.",
+    "originalFailurePreserved": "library-storage-audit/codec-device/phases.json andverification.json:4PASS,2FAIL; notrewritten.",
+    "correction": "Restore actualoriginalplayer, assertplayer/readycontext, repeatunchanged8reads/250ms/seek/PCMcriteria in separatecodec-player-repeat. No productionPCM code/guard/cadence changes.",
+    "source": [
+      {
+        "path": "src-tauri/gen/android/app/src/main/java/com/nanomusic/player/PcmAnalysis.kt",
+        "current": "fd5e0c6193d31aadce836989faea33b7339cd1a71046e45e50677efb6a29f8bd",
+        "matches7667source": true
+      },
+      {
+        "path": "src-tauri/gen/android/app/src/main/java/com/nanomusic/player/PlaybackService.kt",
+        "current": "395bdf8795931d5ce14ad42a658b9fbf23cd24ae20c93b0225557e870da2f5da",
+        "matches7667source": true
+      },
+      {
+        "path": "src-tauri/gen/android/app/src/main/java/com/nanomusic/player/NativePlaybackBridge.kt",
+        "current": "5e23e32cc6c48b6e9d17dd6e7bdd8e1447a0051d386284bd494819694831880c",
+        "matches7667source": true
+      },
+      {
+        "path": "src-tauri/gen/android/app/src/main/java/com/nanomusic/player/AnalysisAudioSink.kt",
+        "current": "a00ab0df3c9a170ccc39b14301a8806adadd2011ed6c8d77b021aa25d405cc44",
+        "matches7667source": true
+      },
+      {
+        "path": "src/lib/platformPlayback.ts",
+        "current": "4f50c54874c8440699014147121cfb6a95d38a8db9a15bc932735bf9f08ba921",
+        "matches7667source": true
+      },
+      {
+        "path": "src/lib/useMobileVisualBudget.ts",
+        "current": "60fc7686d2bbdb84f9237a08ed53e34f413a8ee3e77bf30f4fc0f0bbdc504924",
+        "matches7667source": true
+      },
+      {
+        "path": "src/App.tsx",
+        "current": "f2a863d0377e1cee1ac2267143df16f60708d0b2ff5b9927b4e2ed1d3fff6eb6",
+        "matches7667source": true
+      }
+    ],
+    "limits": "ControlledknownWAV contextdiagnostic, notheavyload/99percent/AVcertification."
+  },
+  "tests": {
+    "node": {
+      "pass": 862,
+      "fail": 0,
+      "skip": 0
+    },
+    "rust": {
+      "pass": 118,
+      "fail": 0,
+      "ignored": 5
+    },
+    "jvm": {
+      "pass": 15,
+      "fail": 0,
+      "skip": 0
+    },
+    "mac": "ARM64build+adhocstrictdeepcodesignPASS,notnotarized"
+  },
+  "rawEvidenceRoot": "tests/.android-closeout/duration-v9",
+  "pending": [
+    "30minbackgroundcurrentlyrunning",
+    "20minheavyperformance",
+    "70Scene76Video3Webbothposes",
+    "17modelpixels/fullTrail/lifecycle/assets"
+  ],
+  "overallM3": "NANO_ANDROID_M3_PARTIAL",
+  "limits": [
+    "No renderingoptimization adopted or performancegain claim. Current412inputhashes match newe2eAPK,source28630e4.",
+    "Previous7667performance/corpus onlybelongsoldAPK andsmalllibraryconditions. No currentlong/corpusPASS inherited.",
+    "Raw4PASS2FAIL outofbandPCMtestonHome retained; controllednativeUIpagecauseproved, correctactiveplayerrepeat6PASS/all96valid, no productionaudiochanges.",
+    "Hardwarepresentation/acousticAV/controlledpower/actual16K/production-signing/Bluetooth stillNOT_VERIFIED."
+  ],
+  "currentShort": {
+    "nativeListening": {
+      "status": "PASS",
+      "actualListeningMs": 45126,
+      "nativeEstimateMs": 45288,
+      "plays": 2,
+      "newFailures": {
+        "ioFailures": 0,
+        "skippedIntervals": 0,
+        "skippedMs": 0,
+        "capacityRejections": 0
+      }
+    },
+    "pcm": {
+      "status": "PASS",
+      "valid": 11,
+      "total": 12,
+      "peakBins": [
+        19,
+        19,
+        19,
+        19,
+        19,
+        19,
+        19,
+        19,
+        19,
+        19,
+        19
+      ],
+      "scope": "Functional440Hz/pause/seek/hiddenfreeze/resume,1waitingretained, not99percent orAVproof"
+    },
+    "smoke": "9stepsPASS actual packagedWebView",
+    "audioFocus": "1actualAudioManagerinstrumentationPASS",
+    "sixRendererExitRecovery": "fg2/reentry2/backgroundplaying/backgroundpausedPASS, sameplaybackPID; inducednotnaturalSIGTRAP rootcause",
+    "originalPcmNavigationFailure": "NOT_RUN beforeaudio: hiddenHomecontrol/assumedhomeTonecard; rawlog andpcm-host-locator-errata retained, correctedactualSongslistTone touchinpcm-library."
+  },
+  "unsignedRelease": {
+    "sha256": "fb35ab8b3de65e6ced71e3ed7ae2d653c5ee64363ad29333c548adad3e3fdc51",
+    "bytes": 38963295,
+    "static16KiB": "PASS",
+    "nativeMetadataAndInlinedHooks": "PASS_STATIC_RELEASE_NATIVE_METADATA_AND_INLINED_WEBVIEW_BODIES",
+    "runtime": "NOT_VERIFIED unsigned/notinstalled. Productionidentitynotcreated;Debugruntime nottransferred."
+  },
+  "updatedAt": "2026-10-29T02:29:41.808111+00:00"
+}
