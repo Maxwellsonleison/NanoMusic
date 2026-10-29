@@ -258,10 +258,10 @@
       "id": "P1-LIBRARY",
       "priority": "P1",
       "title": "大库导入、去重和元数据",
-      "status": "AUDITED_ACCEPTANCE_PENDING",
+      "status": "REAL_SAF_HASH_REPEAT_COLD_PASS_NATIVE_DURATION_DIAGNOSTIC_PASS_FIX_PENDING",
       "progress": {
         "hostReadOnlyInventory": "473 supported audio files:201m4a/89ogg/122flac/61mp3;366lrc. One.mgg unsupported, never silently counted as imported. tests/.android-closeout/journal-v6/library-storage-audit/host-inventory.json",
-        "deviceScope": "Current app has3 imported songs;473 copied/scanned in shared storage is not473 app import acceptance",
+        "deviceScope": "Current7667 actuallyimported473sourcefiles viaSAF,476indexed withold3,469uniquecontents; fullprivate/shared/hostSHA audited,0missing. Historicalsharedcopyonly inventory isnotimport evidence.",
         "findings": [
           "Same contentURI uses same directory; aliasURI/content-identical dedup is not implemented",
           "Each successful picker result rescans full private import root; metadata unchanged fast path exists",
@@ -271,7 +271,22 @@
         "hostFullSha256": "473 source audio files,6592940070bytes;5content-identical pairs(468unique),358same-nameLRCs. Host-only read, no Android import claim. source-audio-hashes.json",
         "acceptancePlan": "tests/.android-closeout/journal-v6/library-storage-audit/import-acceptance-plan.json; actualSAF after all frozen acceptance, no parallel device work",
         "metadataFinding": "Host cachedLofty0.24:473parseOK but50bilibiliM4A durations0; all50fragmentedMP4/mdhd0. afinfo50positiveestimates hostonly. metadata-findings.json; no Android fallback adopted yet.",
-        "uriRenameBoundary": "Code audit: destination includes mutable providerdisplayName; sameURI+sameName reused, but rename onstableURI mayleaveoldcopy. Notdeviceverified; no sources renamed ordeleted."
+        "uriRenameBoundary": "Code audit: destination includes mutable providerdisplayName; sameURI+sameName reused, but rename onstableURI mayleaveoldcopy. Notdeviceverified; no sources renamed ordeleted.",
+        "currentV8LibraryEvidence": {
+          "path": "docs/android/library-verification.json",
+          "sourceFiles": 473,
+          "actualIndexed": 476,
+          "uniquePrivateContents": 469,
+          "missingSourceContents": 0,
+          "sharedHashMismatch": 0,
+          "hostOriginalChanged": 0,
+          "repeat2SameURI": "PASS476stablepaths/content",
+          "coldstart": "PASS476/originalqueue/settings/paused/noHTMLAudio",
+          "indexedMissingDurations": 51,
+          "nativeMMR": "51/51positive,0errors,1089ms total; native title/artist absent; productionfallbackpending",
+          "sourcePreservation": "Allold3/fixedpaststats preserved;5originalduplicatepairs+2legacydifferentURIaliases retained; noimplementedcontentdedupclaim",
+          "evidence": "tests/.android-closeout/journal-v8/library-closeout-addendum.json"
+        }
       }
     },
     {
@@ -461,11 +476,24 @@
       "id": "P2-COMPAT",
       "priority": "P2",
       "title": "音频和设备兼容范围",
-      "status": "AUDITED_SAMPLE_PLAN_FIXED_DEVICE_PENDING",
+      "status": "PASS_SIX_CHOSEN_DEVICE_SAMPLES_BROADER_RANGE_PENDING",
       "progress": {
         "plan": "tests/.android-closeout/journal-v8/library-storage-audit/codec-acceptance-plan.json",
-        "nativeDuration": "Read-only actualMMRprobe testAPK aab211ce built/notrun; sourceinindependentcopy, production7667unchanged",
-        "limits": "Only chosenreal files/start+middle seek+actualPCM, notallfiledecode/allcodec/otherhardware/headsets"
+        "nativeDuration": "Read-only actualMMRprobe testAPK aab211ce executed:51/51actualmissingprivatecopies positive,0errors,1089ms total; noindexedmetadatawrites, production7667unchanged. metadata-probe/device/verification.json",
+        "limits": "Only chosenreal files/start+middle seek+actualPCM, notallfiledecode/allcodec/otherhardware/headsets",
+        "currentV8ChosenCodecs": {
+          "evidence": "tests/.android-closeout/journal-v8/library-storage-audit/codec-device/verification.json",
+          "samples": [
+            "M4A",
+            "OGG",
+            "48k24bitFLAC",
+            "MP3",
+            "fragmentedM4A",
+            "knownWAV"
+          ],
+          "status": "6PASS realstart/middleseek/PCM/pause,16/16validPCMperchosenfile",
+          "limits": "Not fullfile/allfiles/allencodings/hardwareDAC/bitperfect/AV orotherdevices"
+        }
       }
     },
     {

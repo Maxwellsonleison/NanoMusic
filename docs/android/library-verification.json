@@ -1,0 +1,223 @@
+{
+  "at": "2026-10-29T01:45:02.285662+00:00",
+  "apkSha256": "7667f30c81094a797428f0e6cf065d037dcf255d5e8c31b4ce1cada9ba0d1b93",
+  "applicationSourceCommit": "3127bd26da756f584c0ded28f10b48b074775fae",
+  "scope": "Same frozen7667 app; finalbulk473sourceimport, repeat/cold,6chosencodecs and51native-duration diagnostics. Earlier20minperformance and149resourcecorpus remain their originalsmall-library conditions, not rerun under476library.",
+  "actualLibrary": {
+    "at": "2026-10-29T01:40:01.349Z",
+    "apkSha256": "7667f30c81094a797428f0e6cf065d037dcf255d5e8c31b4ce1cada9ba0d1b93",
+    "label": "after-import",
+    "libraryCount": 476,
+    "preexistingPreserved": true,
+    "privateUnreadable": 0,
+    "privateWithProvenance": 476,
+    "catalogMatchedPrivate": 475,
+    "catalogMissingUniqueContents": 0,
+    "uniquePrivateAudioContents": 469,
+    "sharedSourceFiles": 473,
+    "sharedMismatch": 0,
+    "hostOriginalChanged": [],
+    "formats": {
+      "ogg": {
+        "files": 90,
+        "positiveIndexedDuration": 90,
+        "missingIndexedDuration": 0,
+        "hasIndexedLyrics": 0
+      },
+      "flac": {
+        "files": 122,
+        "positiveIndexedDuration": 122,
+        "missingIndexedDuration": 0,
+        "hasIndexedLyrics": 0
+      },
+      "m4a": {
+        "files": 202,
+        "positiveIndexedDuration": 151,
+        "missingIndexedDuration": 51,
+        "hasIndexedLyrics": 0
+      },
+      "mp3": {
+        "files": 61,
+        "positiveIndexedDuration": 61,
+        "missingIndexedDuration": 0,
+        "hasIndexedLyrics": 0
+      },
+      "wav": {
+        "files": 1,
+        "positiveIndexedDuration": 1,
+        "missingIndexedDuration": 0,
+        "hasIndexedLyrics": 1
+      }
+    },
+    "fixedPastStatsPreserved": true,
+    "scope": "Actual private imported file content versus current shared device source and original host source hash catalog. SourceURI provenance retained; identical content may map to multiple source paths and is not URI deduplication. Nonblank indexed title/artist may be filename fallback, not verified embedded metadata. No writes or deletions to media, index or statistics."
+  },
+  "duplicates": {
+    "groups": 7,
+    "extraCopies": 7,
+    "differentURIContentDedup": "NOT_IMPLEMENTED"
+  },
+  "repeat": {
+    "status": "PASS_SAME_URI_UNCHANGED_NAME",
+    "countBefore": 476,
+    "countAfter": 476,
+    "selectedFiles": 2
+  },
+  "cold": {
+    "status": "PASS",
+    "library": 476,
+    "originalQueuePreserved": true,
+    "playing": false,
+    "htmlAudio": 0
+  },
+  "codecs": {
+    "status": "PASS_CHOSEN_SAMPLES",
+    "samples": [
+      {
+        "group": ".m4a",
+        "path": "/data/data/com.nanomusic.player/files/imported-music/407710f7746d243fc405752e1f5b7932f6478ec8dba63cc24e71d40ef0bd32ca/赵雷 - 成都.m4a",
+        "sha256": "8e9b2ab3663fbe92f4b163c2ebdf017ada633533ce812d27e3fdfd46b701b9ba",
+        "status": "PASS_CHOSEN_SAMPLE",
+        "indexedDurationMs": 328423,
+        "nativeDurationMs": 328423,
+        "actualPcmFormat": {
+          "sampleRate": 44100,
+          "channels": 2,
+          "encoding": 2
+        },
+        "validReadCounts": {
+          "initial": 8,
+          "afterSeek": 8,
+          "total": 16
+        }
+      },
+      {
+        "group": ".ogg",
+        "path": "/data/data/com.nanomusic.player/files/imported-music/d23ac049058246c79cfc5ac09014e4323b03bc400d33b5392cf2cadf16d770c4/Old Gods Of Asgard _ Alan Wake _ Mr_ Door - Herald of Darkness.ogg",
+        "sha256": "173a01758ead2061158bfd522d2d21f4fcedc911116c2562205f745bc7937ea0",
+        "status": "PASS_CHOSEN_SAMPLE",
+        "indexedDurationMs": 814909,
+        "nativeDurationMs": 814909,
+        "actualPcmFormat": {
+          "sampleRate": 44100,
+          "channels": 2,
+          "encoding": 2
+        },
+        "validReadCounts": {
+          "initial": 8,
+          "afterSeek": 8,
+          "total": 16
+        }
+      },
+      {
+        "group": ".flac",
+        "path": "/data/data/com.nanomusic.player/files/imported-music/6b397eecb6a0174ce36bbd01afc75322f5bcb50272a130282fcdec1816377790/MONACA - 遊園施設.flac",
+        "sha256": "d9db67b7a9bca0947a28f09180d576957d1a0ca8b90a89b21d4cd4fc3e014e0e",
+        "status": "PASS_CHOSEN_SAMPLE",
+        "indexedDurationMs": 377566,
+        "nativeDurationMs": 377566,
+        "actualPcmFormat": {
+          "sampleRate": 48000,
+          "channels": 2,
+          "encoding": 2
+        },
+        "validReadCounts": {
+          "initial": 8,
+          "afterSeek": 8,
+          "total": 16
+        }
+      },
+      {
+        "group": ".mp3",
+        "path": "/data/data/com.nanomusic.player/files/imported-music/0de052395eee550280da30826338eef6d3694ee93ab9752e2d274d7da1c6044d/徐秉龙 - 孤身.mp3",
+        "sha256": "645b29b6fccc114c8daef9ba6378556f442e8e266e5c452b339fb708f2a5ac4f",
+        "status": "PASS_CHOSEN_SAMPLE",
+        "indexedDurationMs": 211584,
+        "nativeDurationMs": 211541,
+        "actualPcmFormat": {
+          "sampleRate": 48000,
+          "channels": 2,
+          "encoding": 2
+        },
+        "validReadCounts": {
+          "initial": 8,
+          "afterSeek": 8,
+          "total": 16
+        }
+      },
+      {
+        "group": "fragmented-m4a",
+        "path": "/data/data/com.nanomusic.player/files/imported-music/68dcd1f6529fa9b7abb6f04db3e23c68bc82a013715e53957893b52e8f4e666e/【无损音质】精选郭静最好听的50首歌曲 《爱情讯息》《下一个天亮》《心墙》 - 张信哲&郭静 - 好像 (Live) - 怀旧无损金曲.m4a",
+        "sha256": "633ff989acfd9ec79c3afe0c0c83ddd42feddc738883218c8ce9c745bbc7d4da",
+        "status": "PASS_CHOSEN_SAMPLE",
+        "indexedDurationMs": null,
+        "nativeDurationMs": 238120,
+        "actualPcmFormat": {
+          "sampleRate": 44100,
+          "channels": 2,
+          "encoding": 2
+        },
+        "validReadCounts": {
+          "initial": 8,
+          "afterSeek": 8,
+          "total": 16
+        }
+      },
+      {
+        "group": "known-wav",
+        "path": "/data/data/com.nanomusic.player/files/imported-music/39f7f3282faa5085fc02aee88be2672848352b1b700928b23aa11e77ac74cc7a/Nano Validation - M1 Tone.wav",
+        "sha256": "3945568d35574379a3f698024a4e30b6494d5fa9b1869e5635a0209c51aa3176",
+        "status": "PASS_CHOSEN_SAMPLE",
+        "indexedDurationMs": 30000,
+        "nativeDurationMs": 30000,
+        "actualPcmFormat": {
+          "sampleRate": 48000,
+          "channels": 1,
+          "encoding": 2
+        },
+        "validReadCounts": {
+          "initial": 8,
+          "afterSeek": 8,
+          "total": 16
+        }
+      }
+    ],
+    "newFailureCounters": {
+      "ioFailures": 0,
+      "skippedIntervals": 0,
+      "skippedMs": 0,
+      "capacityRejections": 0
+    },
+    "limits": "Actual private copies verified after realSAF. Only chosen examples at start and middle seek plus PCM/pause; not full-file decode, all files, all encodings, acoustic AV, Bluetooth or heavy-load validation. Native positive duration does not fill or certify indexed metadata. PCM format describes the configured decoded sink input, not hardware DAC output or bit-perfect certification; analysis remains mono-folded, mirrored for stereo host consumers."
+  },
+  "nativeDuration": {
+    "status": "POSITIVE_NATIVE_DURATION_ALL_AFFECTED_COPIES",
+    "affectedCopies": 51,
+    "positive": 51,
+    "errors": [],
+    "elapsedAllMs": 1089,
+    "maxPerFileMs": 43,
+    "nativeTitleOrArtistCount": 0,
+    "adoptedProductionChange": "NONE in7667. Purediagnostic doesnot filllibrary; nextAndroidonlymissingdurationfix candidate hasrealdevicebasis."
+  },
+  "sourceAfterCapture": {
+    "capturedFiles": 407,
+    "changedCaptured": [
+      "scripts/android-visual-regression.mjs"
+    ],
+    "compiledApplicationSourceChangedAfterBuild": false,
+    "anyCapturedSourceChangedAfterBuild": true
+  },
+  "overallM3": "PARTIAL",
+  "limits": [
+    "First100 rawcallback NOT_CAPTURED;100actualprivatesourcechanges+UI103+fullcontenthash independentlyverified. Later373rawcallbacks captured.",
+    "Source473 plusold3 produce476indexed/469uniquecontents;5originalcontentduplicatepairs+2legacydifferentURIaliases retained, no deletion.",
+    "All51actualmissingcopies nativeMMRpositive; originaltitle/artist absent inall51, no fabricatedtags.",
+    "SameURIrepeat onlytwo unchangednames; providerrename, differentURIcontentdedup andallfiledecode NOT_VERIFIED.",
+    "MMRpositive isnot indexedmetadataimplementation or acousticAV proof.",
+    "Bluetooth/hardwarepresentation/acousticAV/controlledpower/actual16K/production-signing remain NOT_VERIFIED; rendererperformance gates remain FAIL."
+  ],
+  "rawEvidenceRoot": "tests/.android-closeout/journal-v8/",
+  "rawEvidenceManifest": "library-evidence-index.json",
+  "status": "REAL_SAF_HASH_REPEAT_COLD_AND_CHOSEN_CODECS_PASS_MISSING_METADATA_FIX_PENDING"
+}
