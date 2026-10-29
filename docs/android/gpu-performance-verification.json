@@ -224,8 +224,163 @@
     "sourceCommit": "28630e467ade6d51bc0a088cc955d12e5604c155",
     "evidence": "docs/android/duration-verification.json",
     "renderingOptimization": "NONE; Androidmissingdurationonly",
-    "currentPerformance": "PENDING_FRESH20MIN; no newfull66Sceneperformancematrix",
+    "currentPerformance": {
+      "apkSha256": "e2e7649bd78e2c0bcdb3621ae5d59b894c4b99f9f11ab0640e8d2b092e4c16d1",
+      "seconds": 1200.527300000012,
+      "submissionsPerSecond": 3.941601328016408,
+      "submittedIntervalsMs": {
+        "samples": 4731,
+        "p50": 253.0999999642372,
+        "p95": 289.89999997615814,
+        "p99": 443.9000000357628,
+        "max": 541.9000000357628
+      },
+      "rttMs": {
+        "samples": 6764,
+        "p50": 145.69999998807907,
+        "p95": 280.9000000357628,
+        "p99": 322.9000000357628,
+        "max": 550
+      },
+      "pcmValidFraction": 0.9971910112359551,
+      "staleDiscards": 5,
+      "rejectedRequests": 0,
+      "pendingRequests": 1,
+      "transportTimeouts": "NOT_VERIFIED no transportdeadline imposed",
+      "fullRenderingHealthy": true,
+      "scriptSampleDrops": 0,
+      "frameSampleGaps": [],
+      "scriptAdvanceMs": {
+        "samples": 4731,
+        "p50": 0,
+        "p95": 0.19999998807907104,
+        "p99": 0.20000004768371582,
+        "max": 1.800000011920929
+      },
+      "cpuRenderSubmissionMs": {
+        "samples": 4732,
+        "p50": 17.30000001192093,
+        "p95": 20.30000001192093,
+        "p99": 22.600000023841858,
+        "min": 4.599999964237213,
+        "max": 32.60000002384186
+      },
+      "nativeObservedTotalMs": {
+        "samples": 6764,
+        "p50": 12.560521125793457,
+        "p95": 43.05427098274231,
+        "p99": 62.759011030197144,
+        "min": 2.766667127609253,
+        "max": 93.16041707992554
+      },
+      "outsideObservedNativeMs": {
+        "samples": 6764,
+        "p50": 134.5901037454605,
+        "p95": 261.8345309495926,
+        "p99": 305.142187833786,
+        "min": 2.4936459064483643,
+        "max": 535.4416670799255
+      },
+      "logicalTargetCreatesPerSecond": 334.9985559651706,
+      "logicalTargetReusesPerSecond": 39.41159481943183,
+      "logicalTargetDisposalsPerSecond": 334.9985559651706,
+      "evictionsPerSecond": 0,
+      "gpuStorageRequestsPerSecond": null,
+      "physicalGpuResidentBytes": "NOT_VERIFIED",
+      "peakAppPssMiB": 1672.244140625,
+      "appPssMedianMiB": 336.3515625,
+      "appPssSlopeMiBperMinute": 24.002237095111802,
+      "appPssMedianWindowGrowthMiB": 13.275390625,
+      "freshHalSkinC": {
+        "samples": 39,
+        "p50": 45.951,
+        "p95": 48.155,
+        "p99": 48.286,
+        "min": 38.522,
+        "max": 48.286
+      },
+      "thermalStatuses": [
+        0,
+        1,
+        2
+      ],
+      "gates": {
+        "duration20min": true,
+        "minimumSubmittedRate27": false,
+        "p95SubmittedInterval50ms": false,
+        "pcm99": true,
+        "zeroStaleDiscards": false,
+        "memoryPlateau": false,
+        "noSeriousThermalObserved": true,
+        "lastQuarterAtLeast90Percent": true,
+        "scriptHealth": "PASS",
+        "hardwarePresentation": "NOT_VERIFIED",
+        "endToEndAv": "NOT_VERIFIED",
+        "controlledPower": "NOT_VERIFIED"
+      },
+      "status": "COMPLETE_WITH_FAILED_PERFORMANCE_GATES",
+      "evidence": "tests/.android-closeout/duration-v9/stability-analysis.json",
+      "limits": "Samepriorresolution454x990/1.25 plusauthortarget29MP; alloriggraph workretained. New476library vsold3, hotter0..2/48.286C, uncontrolledUSBthermal/power; no causalperformanceimprovement/regression attribution. CPUrenderSubmission/notexactGPUtiming; RT TnotacousticAV; PSS/GLmtrackaccountingnotphysicalGPUresidency."
+    },
     "numericPerformanceScope": "Existingrootcounts/ratios remaintheiroriginalAPK corpus measurements; notcurrente2eperformance",
-    "overallM3": "PARTIAL"
+    "overallM3": "NANO_ANDROID_M3_PARTIAL",
+    "ordinarySmoothnessComplete": false,
+    "functionalCorpus": {
+      "apkSha256": "e2e7649bd78e2c0bcdb3621ae5d59b894c4b99f9f11ab0640e8d2b092e4c16d1",
+      "status": "SCENE70_VIDEO76_FUNCTIONAL_PASS_WEB3_LAYOUT_PARTIAL",
+      "scenePassBothPoses": 70,
+      "videoPassBothPoses": 76,
+      "full76VideoLibraryRetested": true,
+      "webLoadedBothPoses": 3,
+      "actualWebScreenshotsReviewed": 6,
+      "evidence": "tests/.android-closeout/duration-v9/corpus-acceptance.json",
+      "webReview": "tests/.android-closeout/duration-v9/web-visual-review.json",
+      "rawFirstVideoError": "Retained raw background Input.dispatchTouchEvent timeout; actual launcher screenshot. Separate explicit foreground both-pose retest PASS; no raw result overwritten.",
+      "scope": "Actual frame progression, not all-scene FPS, audio response, shader equivalence or web animation certification. Native music intentionally paused during corpus integrity capture."
+    },
+    "independentModels": {
+      "apkSha256": "e2e7649bd78e2c0bcdb3621ae5d59b894c4b99f9f11ab0640e8d2b092e4c16d1",
+      "status": "PASS_17_REAL_MODELS_BOTH_POSES",
+      "instances": 17,
+      "originalMdlFiles": 11,
+      "actualColorAlphaAndMotion": true,
+      "perInstanceRuntimePrivateOriginalHashes": "tests/.android-closeout/duration-v9/model-variants/per-model-source-hashes.json",
+      "evidence": "tests/.android-closeout/duration-v9/model-variants/verification.json",
+      "fullTrails": {
+        "status": "PASS",
+        "dynamicLayers": 1601,
+        "actualDrawnInstances": 1596,
+        "secondsPerPose": 90,
+        "bothPoses": true,
+        "evidence": "tests/.android-closeout/duration-v9/model-trail-soak/verification.json"
+      },
+      "preferencesActuallyRestored": "tests/.android-closeout/duration-v9/preferences-restored-reread.json",
+      "lifecycle": {
+        "status": "PASS",
+        "sameInstanceHideShowAndActualContextRebuild": true,
+        "scenes": [
+          "XiaKe&Ninja",
+          "Autumn Miku"
+        ],
+        "evidence": "tests/.android-closeout/duration-v9/lifecycle/verification.json"
+      },
+      "sourcePackages": "tests/.android-closeout/duration-v9/all-scene-package-hashes.json",
+      "originalAssets": "tests/.android-closeout/duration-v9/final-original-asset-hashes.json",
+      "scope": "Functional complete rendering; special 3D deep performance deferred; Zotac is Puppet, not an independent MDL model."
+    },
+    "evidenceSummary": "tests/.android-closeout/duration-v9/final-evidence-summary.json",
+    "fullOrdinary66PerformanceMatrixCurrentApk": "NOT_RERUN; old ordinary25/66 both-pose threshold results remain historical, not transferred.",
+    "currentResourceChurn": {
+      "logicalCreatesPerSecond": 334.9985559651706,
+      "logicalReusesPerSecond": 39.41159481943183,
+      "logicalDisposesPerSecond": 334.9985559651706,
+      "evictionsPerSecond": 0,
+      "actualGpuStorageRequests": "NOT_VERIFIED telemetry OFF during this performance window",
+      "physicalGpuResidency": "NOT_VERIFIED",
+      "poolBudgetMiB": 256,
+      "gpuInFlightCap": 2,
+      "noNewRenderingOptimizationAdopted": true
+    },
+    "sourceAfterFinalBuild": "All412 captured inputs unchanged; only documentation/ignored host harness changed."
   }
 }
