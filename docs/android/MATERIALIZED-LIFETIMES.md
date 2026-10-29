@@ -1,3 +1,5 @@
+> 历史包专项报告；当前50597362开发包的结论、未过项及范围见 [最新收尾](CLOSEOUT.md) 与 [局部缓存/目标复用](LOCAL_PIXEL_CACHE.md)。本页旧通过数不继承到当前包。
+
 # Android 普通 Scene：目标生命周期与脚本数据优化
 
 状态：**NANO_ANDROID_M3_LIFETIMES_PARTIAL**；整体 **NANO_ANDROID_M3_PARTIAL**。本轮实现两项最小修复并用最终包重新验收，**“绝大多数普通 Scene 流畅”目标仍未完成**，没有降低门槛。
