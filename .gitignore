@@ -94,3 +94,8 @@ tests/.android-m3-lifetimes/
 
 # Sequential Android closeout device evidence.
 tests/.android-closeout/
+tests/.android-pool-v10/
+tests/.android-pool-v11/
+tests/.android-pool-v12/
+tests/.android-pool-v13/
+tests/.android-pool-v14/

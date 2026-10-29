@@ -1219,7 +1219,9 @@ export class SceneRuntime {
     this.mobileMediaCompatibility = options.mobileMediaCompatibility === true;
     this.scriptCore = new SceneScriptCoreRuntime({ clockMode: "render-synchronized", macSceneCompatibility: this.macMediaCompatibility, mobileHostData: this.mobileMediaCompatibility });
     this.mediaTextures = this.macMediaCompatibility ? new SceneMediaTextureOwner() : undefined;
-    this.macFonts = this.macMediaCompatibility ? new SceneFontOwner() : undefined;
+    // Android also needs scene ownership: text nodes often share a large font,
+    // and unowned FontFaces survive scene teardown in document.fonts.
+    this.macFonts = this.macMediaCompatibility || this.mobileMediaCompatibility ? new SceneFontOwner() : undefined;
     this.enableParticles = options.enableParticles !== false;
     this.renderBackendId = options.renderBackend ?? "resource-graph";
     this.experimentalGenericImageLightingPbr = options.experimentalGenericImageLightingPbr === true;

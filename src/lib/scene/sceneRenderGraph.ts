@@ -6,6 +6,7 @@ import { requiresSceneColorConversion, sceneColorConversionConstants, wpeDisplay
 import { wpeAutosizeUvWindow } from "./sceneTextureUv.ts";
 import { bindSceneMediaSamplers, normalizeMediaThumbnailAnimation } from "./sceneMediaTextures.ts";
 import type { SceneMediaTexture, SceneTextureReference } from "./sceneMediaTextures.ts";
+import { scheduleIndependentBases } from "./sceneBaseSchedule.ts";
 
 export type RenderColorSpace = "srgb" | "linear" | "data";
 export type RenderResourceIR = {
@@ -598,7 +599,7 @@ function identityProjectComposition(node: SceneIR["nodes"][number], designSize: 
 }
 
 /** Compiles data only. The executor receives this graph and is the sole place that may issue draw calls. */
-export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest, options: { mediaTextures?: boolean; hiddenCompositionProducers?: boolean; identityProjectCopies?: boolean; logicalLayerAliases?: boolean } = {}): RenderGraphIR {
+export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest, options: { mediaTextures?: boolean; hiddenCompositionProducers?: boolean; identityProjectCopies?: boolean; logicalLayerAliases?: boolean; deferIndependentBases?: boolean } = {}): RenderGraphIR {
   const resources = new Map<string, RenderResourceIR>();
   const passes: RenderPassIR[] = [];
   const diagnostics: SceneDiagnostic[] = [];
@@ -1649,6 +1650,15 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest, opt
   const withConverts = insertSceneColorConversions(resources, result, addResource);
   result.length = 0;
   result.push(...withConverts);
+  // Keep mixed geometry-raster graphs on their original schedule. Their
+  // Puppet targets compete with image prefixes for the same bounded pool;
+  // shortening prefix lifetimes alone can retain a worse descriptor mix.
+  if (options.deferIndependentBases && !scene.nodes.some(node => node.kind === "model")
+    && !result.some(pass => pass.kind === "puppet-raster")) {
+    const scheduled = scheduleIndependentBases(result, resources);
+    result.length = 0;
+    result.push(...scheduled);
+  }
   const resultPassIndex = new Map(result.map((pass, index) => [pass.id, index]));
   let capabilityChanged = true;
   while (capabilityChanged) {
