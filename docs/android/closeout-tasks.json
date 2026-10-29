@@ -3,7 +3,7 @@
   "startedAt": "2026-10-28T16:34:44.590443+00:00",
   "baseCommit": "1a9dae6860b4c1585c595c0bb6acdbfe85709c74",
   "execution": "Sequential; continue independent authorized work when one task requires unavailable hardware. Failed gates remain unresolved, never skipped into PASS.",
-  "status": "IN_PROGRESS",
+  "status": "IN_PROGRESS_M3_PARTIAL",
   "criteria": [
     "docs/android/ordinary-scene-acceptance.json",
     "docs/android/m3-residency-acceptance.json"
@@ -22,8 +22,10 @@
         "realGpuStorageRequests": "REAL_DEVICE_DIAGNOSTIC_VERIFIED two natural frames per four Scenes; allocation-findings.json. GL requests/estimated bytes are not physical driver allocation/residency",
         "ordinaryScriptMetrics": "HOST_SAMPLER_IMPLEMENTED_UNIT_AND_REAL_DEVICE_VERIFIED; ordinary SceneScriptCore.advance CPU/health, bounded samples, noGPUreads/replay. Legacy v3long ordinary script metric remains NOT_VERIFIED.",
         "currentEvidence": "tests/.android-closeout/recovery-v4/script-observer-live/summary.json",
-        "currentV9Limits": "20min allocation telemetry OFF:335/s logical creates/disposes,0evictions are not actual GPU storage requests. Physical residency, exact GPU time, physical presentation, acoustic AV and controlled power NOT_VERIFIED."
-      }
+        "currentV9Limits": "20min allocation telemetry OFF:335/s logical creates/disposes,0evictions are not actual GPU storage requests. Physical residency, exact GPU time, physical presentation, acoustic AV and controlled power NOT_VERIFIED.",
+        "currentV14": "24actualGLstoragewindows plusperpassAkali; 20min main+associatedrenderer+playback PSS validated; actualdriverresidentGPU/presentation/AV/powerNV."
+      },
+      "currentIterationReference": "docs/android/gpu-performance-verification.json (fa74471b); priorprogressfieldsretain their originalAPKscope"
     },
     {
       "id": "P0-CRASH",
@@ -98,8 +100,10 @@
             "originalPcmNavigationFailure": "NOT_RUN beforeaudio: hiddenHomecontrol/assumedhomeTonecard; rawlog andpcm-host-locator-errata retained, correctedactualSongslistTone touchinpcm-library."
           }
         },
-        "currentV9Containment": "PASS actual6inducedexits, sameplaybackservice/preserved476data; historicalspontaneousSIGTRAP rootNOT_VERIFIED"
-      }
+        "currentV9Containment": "PASS actual6inducedexits, sameplaybackservice/preserved476data; historicalspontaneousSIGTRAP rootNOT_VERIFIED",
+        "currentFontInvestigation": "MatchingnativeELF/fontflattening mappingfailure sourcecorrelated; AndroidFontFace ownership releasefixed/verified; exactreservefailurecauseNV. Currentv14callback40unchanged/currenttimecrashbuffer0. No claimallnaturaltrapseliminated."
+      },
+      "currentIterationReference": "docs/android/gpu-performance-verification.json (fa74471b); priorprogressfieldsretain their originalAPKscope"
     },
     {
       "id": "P0-SCENE",
@@ -276,7 +280,8 @@
           "evidence": "tests/.android-closeout/duration-v9/stability-analysis.json",
           "limits": "Samepriorresolution454x990/1.25 plusauthortarget29MP; alloriggraph workretained. New476library vsold3, hotter0..2/48.286C, uncontrolledUSBthermal/power; no causalperformanceimprovement/regression attribution. CPUrenderSubmission/notexactGPUtiming; RT TnotacousticAV; PSS/GLmtrackaccountingnotphysicalGPUresidency."
         }
-      }
+      },
+      "currentIterationReference": "docs/android/gpu-performance-verification.json (fa74471b); priorprogressfieldsretain their originalAPKscope"
     },
     {
       "id": "P0-AUDIO",
@@ -455,7 +460,8 @@
           "evidence": "tests/.android-closeout/duration-v9/stability-analysis.json",
           "limits": "Samepriorresolution454x990/1.25 plusauthortarget29MP; alloriggraph workretained. New476library vsold3, hotter0..2/48.286C, uncontrolledUSBthermal/power; no causalperformanceimprovement/regression attribution. CPUrenderSubmission/notexactGPUtiming; RT TnotacousticAV; PSS/GLmtrackaccountingnotphysicalGPUresidency."
         }
-      }
+      },
+      "currentIterationReference": "docs/android/gpu-performance-verification.json (fa74471b); priorprogressfieldsretain their originalAPKscope"
     },
     {
       "id": "P1-BACKGROUND",
@@ -511,7 +517,8 @@
           "clockAdjustmentsBefore": 0,
           "clockAdjustmentsAfter": 0
         }
-      }
+      },
+      "currentIterationReference": "docs/android/gpu-performance-verification.json (fa74471b); priorprogressfieldsretain their originalAPKscope"
     },
     {
       "id": "P1-LIBRARY",
@@ -547,7 +554,8 @@
           "evidence": "tests/.android-closeout/journal-v8/library-closeout-addendum.json"
         },
         "currentV9": "docs/android/duration-verification.json;476durationspositive,51filledexact,425validunchanged,50actualSAFreimport0errors,fullprivate/shared/hostSHA0mismatch. DifferentURIcontentdedup/providerrename/bulklyrics stillnotimplemented."
-      }
+      },
+      "currentIterationReference": "docs/android/gpu-performance-verification.json (fa74471b); priorprogressfieldsretain their originalAPKscope"
     },
     {
       "id": "P1-STORAGE",
@@ -630,7 +638,8 @@
           "nextPlan": "tests/.android-closeout/duration-v9/storage-next-minimum-plan.json",
           "scope": "Both imported snapshots referenced and protected. Actual cover-cache path corrected; playlist-covers/artist-cache explicitly absent. No deletion, GPU benefit or reclaimable byte claim. Add runtime reader leases before bounded derived-cache GC; preparation mutex alone is insufficient."
         }
-      }
+      },
+      "currentIterationReference": "docs/android/gpu-performance-verification.json (fa74471b); priorprogressfieldsretain their originalAPKscope"
     },
     {
       "id": "P1-JOURNAL",
@@ -722,7 +731,8 @@
           }
         },
         "currentV9Acceptance": "PASS45126ms short/45288msnativewindow and30min coverage100.148percent; newfailurecounters0. Historical5003ms remains. Naturalpostfixclockstep verifyfromcounterdelta, noglobalclockchanges."
-      }
+      },
+      "currentIterationReference": "docs/android/gpu-performance-verification.json (fa74471b); priorprogressfieldsretain their originalAPKscope"
     },
     {
       "id": "P1-CORPUS",
@@ -820,7 +830,8 @@
             "scope": "Functional complete rendering; special 3D deep performance deferred; Zotac is Puppet, not an independent MDL model."
           }
         }
-      }
+      },
+      "currentIterationReference": "docs/android/gpu-performance-verification.json (fa74471b); priorprogressfieldsretain their originalAPKscope"
     },
     {
       "id": "P1-RELEASE",
@@ -853,7 +864,8 @@
           "runtime": "NOT_VERIFIED unsigned/notinstalled. Productionidentitynotcreated;Debugruntime nottransferred."
         },
         "currentCodeCI": "28630e4Androidrun40803754181/Windows40803754192 bothactualaccountpayments/spendinglimit BLOCKED before0steps/no runner. Read-onlyfresh API annotationssaved duration-v9/ci-verification.json; no reruns/accountchanges."
-      }
+      },
+      "currentIterationReference": "docs/android/gpu-performance-verification.json (fa74471b); priorprogressfieldsretain their originalAPKscope"
     },
     {
       "id": "P2-COMPAT",
@@ -878,7 +890,8 @@
           "limits": "Not fullfile/allfiles/allencodings/hardwareDAC/bitperfect/AV orotherdevices"
         },
         "currentV9": "codec-player-repeat6PASS/all96valid. InitialHomeoutofband4PASS2FAIL preserved; player/home/player/homeactualdemandcauseproved, noPCMcodechange. duration-verification.json"
-      }
+      },
+      "currentIterationReference": "docs/android/gpu-performance-verification.json (fa74471b); priorprogressfieldsretain their originalAPKscope"
     },
     {
       "id": "P2-FEATURES",
@@ -888,21 +901,24 @@
       "progress": {
         "sourceCoverage": "tests/.android-closeout/journal-v8/source-feature-coverage.json",
         "scope": "Commandregistration/sourceimplementationdoesnotcertifyAndroidUI/provider/download/install/rollback parity"
-      }
+      },
+      "currentIterationReference": "docs/android/gpu-performance-verification.json (fa74471b); priorprogressfieldsretain their originalAPKscope"
     },
     {
       "id": "HW-BLUETOOTH",
       "priority": "DEFERRED",
       "title": "真实蓝牙耳机验收",
       "status": "DEFERRED_NO_HARDWARE",
-      "progress": {}
+      "progress": {},
+      "currentIterationReference": "docs/android/gpu-performance-verification.json (fa74471b); priorprogressfieldsretain their originalAPKscope"
     },
     {
       "id": "SPECIAL-3D",
       "priority": "DEFERRED",
       "title": "特殊3D深度性能",
       "status": "DEFERRED_BY_USER",
-      "progress": {}
+      "progress": {},
+      "currentIterationReference": "docs/android/gpu-performance-verification.json (fa74471b); priorprogressfieldsretain their originalAPKscope"
     }
   ],
   "guardrails": [
@@ -1822,5 +1838,16 @@
       "task": "Broader formats/providers/devices, overnight unplugged and feature parity",
       "entry": "Natural post-fix clock adjustment, provider rename/different-URI dedup, batch lyrics and wider audio/device cases remain separate."
     }
-  ]
+  ],
+  "currentApkSha256": "fa74471b04175c55630722cc952a272cf564fc8961e576e3e76bf02f0419b9f3",
+  "currentReport": "docs/android/CLOSEOUT.md",
+  "currentSourceCommit": "d422d86557b2cf9752038e08022ba62511008c83",
+  "currentOrdinaryPoolIteration": {
+    "status": "PARTIAL",
+    "implemented": "Androidflatprefixscheduling+fontownership; preservewholemodel/Puppetgraphoriginalorder",
+    "verified": "sameAPK12pixels70Scene8video546assets/lifecycle/20min/865core/macbuildsignature",
+    "failed": "minFPS,memoryplateau,thermal,lastquarter,someshortbridge-tailgates",
+    "next": "descriptor/content/demand-aware residency replay; no unverifiedcachepolicy shipped",
+    "evidence": "tests/.android-pool-v14"
+  }
 }

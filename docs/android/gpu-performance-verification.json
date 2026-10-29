@@ -1,386 +1,3390 @@
 {
   "status": "NANO_ANDROID_M3_PARTIAL",
-  "iterationStatus": "NANO_ANDROID_M3_LIFETIMES_PARTIAL",
+  "iterationStatus": "NANO_ANDROID_M3_POOL_PARTIAL",
   "ordinarySmoothnessGoalComplete": false,
-  "onWindows": 140,
-  "ordinaryWindows": 132,
-  "minimumWindows": 50,
-  "minimumBothScenes": 25,
-  "smooth60Windows": 18,
-  "smooth60BothScenes": 8,
-  "abMedianRatio": 1.0100019393619246,
-  "failedOnlyMedianRatio": 1.013072111542099,
-  "gates": {
-    "sceneSwitchStability": {
-      "status": "FAIL",
-      "evidence": "priorRendererCrash"
-    },
-    "ordinary90Percent": {
-      "status": "FAIL",
-      "actual": 0.3787878787878788,
-      "required": 0.9
-    },
-    "representativeMedian1_5": {
-      "status": "FAIL",
-      "actual": 1.0100019393619246
-    },
-    "fpsNoRegressionOver5Percent": {
-      "status": "FAIL",
-      "failures": 2
-    },
-    "bridgeTailsAtMost1_1": {
-      "status": "FAIL",
-      "failures": 30,
-      "limit": "Sparse short-window percentiles do not certify a population P99; failures retained."
-    },
-    "pcm99AndNoDelay": {
-      "status": "FAIL"
-    },
-    "frozenRgbaDimensionsDrawsVm": {
-      "status": "PASS"
-    },
-    "temporalFeedback": {
-      "status": "PASS"
-    },
-    "uniqueScenePresentation": {
-      "status": "NOT_VERIFIED"
-    },
-    "endToEndAv": {
-      "status": "NOT_VERIFIED"
-    },
-    "controlledPower": {
-      "status": "NOT_VERIFIED"
-    },
-    "specialPerModelPixelsAnd20min": {
-      "status": "NOT_VERIFIED",
-      "reason": "Special deep work deferred by user; only current APK smoke + original asset hashes."
-    },
-    "ordinaryHeavy20min": {
-      "status": "FAIL"
-    },
-    "memoryPlateau": {
-      "status": "PASS"
-    },
-    "noSeriousThermalObserved": {
-      "status": "FAIL"
-    },
-    "noLongRunFpsDegradation": {
-      "status": "PASS"
-    }
+  "apk": {
+    "at": "2026-10-29T13:46:22.004173+00:00",
+    "path": "tests/.android-pool-v14/NanoMusic-Pool-debug.apk",
+    "sha256": "fa74471b04175c55630722cc952a272cf564fc8961e576e3e76bf02f0419b9f3",
+    "bytes": 357937274,
+    "baseCommit": "2b1fe5506babf641205934ead27291666b35139b",
+    "sourceFiles": 413,
+    "sourceManifest": "tests/.android-pool-v14/source-at-build.json",
+    "sourceArchiveSha256": "e67a45315fac3c9a8403fbbfb1f28f7f66f0eedddb8bd70a3c0e27e4c8e1b7fd",
+    "compiledSourceChangedAfterBuild": false,
+    "status": "GUARDED_FLAT_SCENE_CANDIDATE_NEEDS_ALL_FRESH_ACCEPTANCE",
+    "verifiedSourceCommit": "d422d86557b2cf9752038e08022ba62511008c83",
+    "commitCreatedAfterBuild": "Captured413 inputs unchanged; verifiedsourcecommitcreatedafter alltests, contentsnapshot remains authoritative for generated inputs."
   },
   "source": {
-    "checkedAt": "2026-10-28T09:24:13.050780+00:00",
-    "files": 389,
-    "changed": [],
-    "missing": [],
-    "compiledApplicationSourceChangedAfterBuild": false
-  },
-  "installed": {
-    "capturedAt": "2026-10-28T09:24:13.227Z",
-    "installedPath": "/data/app/~~q-kQJruYq6IEir4FJmLvrA==/com.nanomusic.player-kx0FcXSLevi_yhQbqyReJQ==/base.apk",
-    "apkSha256": "e958d3a8219962410fd7a4727f7bb4e62a3a76f4ae691eeb3563d713d609eb65",
-    "localSha256": "e958d3a8219962410fd7a4727f7bb4e62a3a76f4ae691eeb3563d713d609eb65",
-    "pid": "4504",
-    "unchangedProcessSinceInstallation": false,
-    "unchangedProcessSinceRecovery": true,
-    "priorRendererCrash": true,
-    "processRecovery": {
-      "at": "2026-10-28T07:43:23.495Z",
-      "apkSha256": "e958d3a8219962410fd7a4727f7bb4e62a3a76f4ae691eeb3563d713d609eb65",
-      "originalPid": "20217",
-      "recoveredPid": "4504",
-      "reason": "Preserved actual WebView renderer SIGTRAP/app crash at12:44; same APK cold-launched with user data intact. Original queue/pause/visual already restored. Restart does not erase the scene-switch stability failure."
-    },
-    "state": {
-      "native": {
-        "analysisStats": {
-          "channels": 2,
-          "demandActive": false,
-          "encoding": 2,
-          "fftMaxMs": 124.276771,
-          "fftMs": 0,
-          "fftRuns": 81729,
-          "fftTotalMs": 190880.138879,
-          "generation": 563,
-          "latestPresentationMs": 0,
-          "missedDemandBytes": 2107903352,
-          "offerCalls": 1072493,
-          "offerMaxMs": 11.582656,
-          "offerTotalMs": 92680.791253,
-          "sampleRate": 44100,
-          "selectionMs": 0,
-          "windows": 276986
-        },
-        "backend": "media3",
-        "bridgeTiming": {
-          "controllerEnteredMs": 1259963778.043831,
-          "enteredMs": 1259963777.657424,
-          "resolveMs": 1259963784.049195,
-          "responseEnteredMs": 1259963783.823518,
-          "sentMs": 1259963778.061539,
-          "serviceEncodingStartedMs": 1259963782.512164,
-          "serviceFinishedMs": 1259963783.014716,
-          "serviceStartedMs": 1259963782.293779
-        },
-        "bufferedMs": 197121,
-        "durationMs": 261264,
-        "error": null,
-        "index": 0,
-        "mediaId": "/data/data/com.nanomusic.player/files/imported-music/3a87f8eb08b440ce6515b21b60b9d03cc88b81d64ac69a1da7300724b2f0e7ba/Lily_μ (リリー･ミュー) - I hate me.ogg",
-        "playWhenReady": false,
-        "playbackState": 3,
-        "playing": false,
-        "positionMs": 145127,
-        "queue": [
-          "/data/data/com.nanomusic.player/files/imported-music/3a87f8eb08b440ce6515b21b60b9d03cc88b81d64ac69a1da7300724b2f0e7ba/Lily_μ (リリー･ミュー) - I hate me.ogg",
-          "/data/data/com.nanomusic.player/files/imported-music/39f7f3282faa5085fc02aee88be2672848352b1b700928b23aa11e77ac74cc7a/Nano Validation - M1 Tone.wav",
-          "/data/data/com.nanomusic.player/files/imported-music/1621153cf713f6baf5bd682fae2ed9c84b9f36fda30d4a917f0ab0c87bd55141/【无损音质】精选郭静最好听的50首歌曲 《爱情讯息》《下一个天亮》《心墙》 - 郭静 - 只为遇见你 - 怀旧无损金曲.m4a"
-        ],
-        "queueRevision": 5,
-        "repeatMode": 2,
-        "sampledAtMs": 1259963782,
-        "shuffle": false,
-        "sleepRemainingMs": 0,
-        "volume": 0.7200000286102295
-      },
-      "scene": "we-6d9f9e3ecc0abee1",
-      "state": "ready"
-    },
-    "rotation": "free",
-    "power": "15",
-    "sourceFiles": 389,
-    "sourceChangedAfterBuild": [],
-    "crashBufferEmpty": false,
-    "ownAppCrashObservedSinceRecovery": false,
-    "scope": "Live installed APK hash, original queue/pause/position/volume/visual and original rotation/power verified after all captures; process PID matches the recorded cold recovery. The earlier12:44 renderer/application crash is retained as a Scene-switch stability failure, not erased by recovery. Timed and pixel phases were sequential and no APK reinstall occurred between them."
-  },
-  "limits": [
-    "The historical 29/66 sweep used continuous real music; current windows fixed-seek every time. New/old pass counts are descriptive, not a controlled causal experiment. Current same-APK OFF/ON/OFF is causal evidence with adaptive refresh/thermal limitations.",
-    "Short 4/6 second windows expose broad corpus problems but provide sparse RTT tail samples; they cannot certify P99 population non-regression. Failures are retained.",
-    "No physical unique Scene presentation/AV/controlled power/precise GPU Pass time verified.",
-    "Compiled graph logical resource counts, actual WebGL storage calls, and estimated bytes are different quantities. GL diagnostic audit only covers explicitly named representative Scenes."
-  ],
-  "capturedAt": "2026-10-28T09:24:35.254902+00:00",
-  "apk": {
-    "capturedAt": "2026-10-28T02:08:15.446406+00:00",
-    "path": "tests/.android-m3-lifetimes/artifacts/NanoMusic-Android-M3-Lifetimes-debug.apk",
-    "sha256": "e958d3a8219962410fd7a4727f7bb4e62a3a76f4ae691eeb3563d713d609eb65",
-    "sourceFiles": 389,
-    "sourceArchiveSha256": "2a4acc7b512d5fe635fd8cde3afb6d877139c91d90c9e6d88b260ddf16b1f248",
-    "baselineSha256": "3bf55486d18f7ab85e4de4a2d3838a8c14b944d666f00dff97b0999ae4ebf9ed",
-    "appChanges": [
-      "src/lib/scene/sceneGraphBackend.ts",
-      "src/lib/scene/sceneRenderExecutor.ts",
-      "src/lib/scene/sceneScriptCore.ts",
-      "src/lib/scene/sceneRuntime.ts"
-    ],
-    "mode": "Android ordinary precise slot retirement + unused SceneScript host data omission; model scenes retain original slot retirement; desktop unchanged"
+    "apkSha256": "fa74471b04175c55630722cc952a272cf564fc8961e576e3e76bf02f0419b9f3",
+    "at": "2026-10-29T15:38:24.923755+00:00",
+    "baseCommit": "2b1fe5506babf641205934ead27291666b35139b",
+    "sourceFiles": 413,
+    "changedCompiledInputs": [],
+    "archiveSha256": "e67a45315fac3c9a8403fbbfb1f28f7f66f0eedddb8bd70a3c0e27e4c8e1b7fd",
+    "sourceChangedAfterBuild": false,
+    "scope": "413 captured project/source inputs unchanged through allacceptance. Hostharness/scripts/analysis anddocsaddedlater are not compiledAPKinputs; Gitcommitto be recorded afterverifiedsourcecommit.",
+    "verifiedSourceCommit": "d422d86557b2cf9752038e08022ba62511008c83",
+    "commitCreatedAfterBuild": "Captured413 inputs unchanged; verifiedsourcecommitcreatedafter alltests, contentsnapshot remains authoritative for generated inputs."
   },
   "device": {
-    "ro.product.model": "PLU110",
-    "ro.product.manufacturer": "OnePlus",
-    "ro.product.cpu.abi": "arm64-v8a",
-    "ro.build.version.release": "16",
-    "ro.build.version.sdk": "36",
-    "ro.build.version.oplusrom": "V16.1.0",
-    "ro.build.version.oplusrom.display": "16.0.10",
-    "ro.build.version.ota": "PLU110_11.A.55_0550_202609111240",
-    "ro.build.display.id": "PLU110_16.0.10.600(CN01)",
-    "ro.build.version.security_patch": "2026-09-01",
-    "ro.kernel.qemu": ""
+    "model": "PLU110",
+    "androidApi": 36,
+    "firmware": "PLU110_16.0.10.600(CN01)",
+    "colorosDisplay": "16.0.10",
+    "pageBytes": 4096,
+    "installedSha256": "fa74471b04175c55630722cc952a272cf564fc8961e576e3e76bf02f0419b9f3"
   },
-  "criteria": "docs/android/ordinary-scene-acceptance.json",
-  "report": "docs/android/MATERIALIZED-LIFETIMES.md",
-  "rawEvidenceRoot": "tests/.android-m3-lifetimes",
-  "fullAnalysis": "tests/.android-m3-lifetimes/analysis-final.json",
-  "appChanges": [
-    "src/lib/scene/sceneGraphBackend.ts",
-    "src/lib/scene/sceneRenderExecutor.ts",
-    "src/lib/scene/sceneScriptCore.ts",
-    "src/lib/scene/sceneRuntime.ts"
+  "currentFunctional": {
+    "sceneBothPoses": 70,
+    "selectedVideoBothPoses": 8,
+    "full76Videos": "NOT_RERUN",
+    "full132OrdinaryPerformance": "NOT_RERUN",
+    "specialPerModelDeep": "DEFERRED_NOT_RERUN",
+    "strictFrozenCases": 12,
+    "maxColorAndAlphaDifference": 0,
+    "originalScenePackages": 70,
+    "originalSpecialAssets": 546,
+    "lifecycle": "PASS"
+  },
+  "storageRows": [
+    {
+      "raw": "tests/.android-pool-v14/same-apk-storage/we-19bdfa1f9ba70915-0-false.json",
+      "id": "we-19bdfa1f9ba70915",
+      "pose": "0",
+      "enabled": false,
+      "index": 0,
+      "graphs": 2,
+      "issuedStorageRequestsPerGraph": 80.0,
+      "estimatedRequestedColorMiBPerGraph": 1905.845630645752,
+      "issuedDeleteCallsPerGraph": 80.0,
+      "newLogicalObjectsPerGraph": 85.0,
+      "pooledLogicalReusesPerGraph": 10.0,
+      "acquiresBeforeFirstWithinGraphRetirement": 73,
+      "peakDeclaredAttachmentMiBSinceSceneLoad": 1553.4148406982422,
+      "evictionsSinceSceneLoad": 0,
+      "admissionRejectsSinceSceneLoad": 4319,
+      "descriptorRejectsSinceSceneLoad": 0,
+      "poolBudgetMiB": 256,
+      "peakPooledMiB": 255.9,
+      "estimatedLiveGraphColorMiB": 269.1459655761719,
+      "peakEstimatedLiveGraphColorMiBSinceSceneLoad": 1520.6998443603516,
+      "acquisitionDescriptorMultisetStableAcrossTwoGraphs": true,
+      "physicalGpuAllocationCount": "NOT_VERIFIED",
+      "physicalGpuResidentBytes": "NOT_VERIFIED"
+    },
+    {
+      "raw": "tests/.android-pool-v14/same-apk-storage/we-19bdfa1f9ba70915-1-true.json",
+      "id": "we-19bdfa1f9ba70915",
+      "pose": "0",
+      "enabled": true,
+      "index": 1,
+      "graphs": 2,
+      "issuedStorageRequestsPerGraph": 41.0,
+      "estimatedRequestedColorMiBPerGraph": 992.0236740112305,
+      "issuedDeleteCallsPerGraph": 41.0,
+      "newLogicalObjectsPerGraph": 45.0,
+      "pooledLogicalReusesPerGraph": 15.0,
+      "acquiresBeforeFirstWithinGraphRetirement": 4,
+      "peakDeclaredAttachmentMiBSinceSceneLoad": 678.2277946472168,
+      "evictionsSinceSceneLoad": 0,
+      "admissionRejectsSinceSceneLoad": 3811,
+      "descriptorRejectsSinceSceneLoad": 0,
+      "poolBudgetMiB": 256,
+      "peakPooledMiB": 255.8,
+      "estimatedLiveGraphColorMiB": 269.1427116394043,
+      "peakEstimatedLiveGraphColorMiBSinceSceneLoad": 678.2277946472168,
+      "acquisitionDescriptorMultisetStableAcrossTwoGraphs": true,
+      "physicalGpuAllocationCount": "NOT_VERIFIED",
+      "physicalGpuResidentBytes": "NOT_VERIFIED"
+    },
+    {
+      "raw": "tests/.android-pool-v14/same-apk-storage/we-19bdfa1f9ba70915-2-false.json",
+      "id": "we-19bdfa1f9ba70915",
+      "pose": "0",
+      "enabled": false,
+      "index": 2,
+      "graphs": 2,
+      "issuedStorageRequestsPerGraph": 80.0,
+      "estimatedRequestedColorMiBPerGraph": 1905.845630645752,
+      "issuedDeleteCallsPerGraph": 80.0,
+      "newLogicalObjectsPerGraph": 85.0,
+      "pooledLogicalReusesPerGraph": 10.0,
+      "acquiresBeforeFirstWithinGraphRetirement": 73,
+      "peakDeclaredAttachmentMiBSinceSceneLoad": 1553.4148406982422,
+      "evictionsSinceSceneLoad": 0,
+      "admissionRejectsSinceSceneLoad": 4399,
+      "descriptorRejectsSinceSceneLoad": 0,
+      "poolBudgetMiB": 256,
+      "peakPooledMiB": 255.9,
+      "estimatedLiveGraphColorMiB": 269.1459655761719,
+      "peakEstimatedLiveGraphColorMiBSinceSceneLoad": 1520.6998443603516,
+      "acquisitionDescriptorMultisetStableAcrossTwoGraphs": true,
+      "physicalGpuAllocationCount": "NOT_VERIFIED",
+      "physicalGpuResidentBytes": "NOT_VERIFIED"
+    },
+    {
+      "raw": "tests/.android-pool-v14/same-apk-storage/we-19bdfa1f9ba70915-3-false.json",
+      "id": "we-19bdfa1f9ba70915",
+      "pose": "1",
+      "enabled": false,
+      "index": 3,
+      "graphs": 2,
+      "issuedStorageRequestsPerGraph": 80.0,
+      "estimatedRequestedColorMiBPerGraph": 1887.6728706359863,
+      "issuedDeleteCallsPerGraph": 80.0,
+      "newLogicalObjectsPerGraph": 85.0,
+      "pooledLogicalReusesPerGraph": 10.0,
+      "acquiresBeforeFirstWithinGraphRetirement": 73,
+      "peakDeclaredAttachmentMiBSinceSceneLoad": 1553.4148406982422,
+      "evictionsSinceSceneLoad": 0,
+      "admissionRejectsSinceSceneLoad": 4559,
+      "descriptorRejectsSinceSceneLoad": 0,
+      "poolBudgetMiB": 256,
+      "peakPooledMiB": 255.9,
+      "estimatedLiveGraphColorMiB": 260.05958557128906,
+      "peakEstimatedLiveGraphColorMiBSinceSceneLoad": 1520.6998443603516,
+      "acquisitionDescriptorMultisetStableAcrossTwoGraphs": true,
+      "physicalGpuAllocationCount": "NOT_VERIFIED",
+      "physicalGpuResidentBytes": "NOT_VERIFIED"
+    },
+    {
+      "raw": "tests/.android-pool-v14/same-apk-storage/we-19bdfa1f9ba70915-4-true.json",
+      "id": "we-19bdfa1f9ba70915",
+      "pose": "1",
+      "enabled": true,
+      "index": 4,
+      "graphs": 2,
+      "issuedStorageRequestsPerGraph": 41.0,
+      "estimatedRequestedColorMiBPerGraph": 973.8509140014648,
+      "issuedDeleteCallsPerGraph": 41.0,
+      "newLogicalObjectsPerGraph": 45.0,
+      "pooledLogicalReusesPerGraph": 15.0,
+      "acquiresBeforeFirstWithinGraphRetirement": 4,
+      "peakDeclaredAttachmentMiBSinceSceneLoad": 660.0550346374512,
+      "evictionsSinceSceneLoad": 0,
+      "admissionRejectsSinceSceneLoad": 3893,
+      "descriptorRejectsSinceSceneLoad": 0,
+      "poolBudgetMiB": 256,
+      "peakPooledMiB": 255.8,
+      "estimatedLiveGraphColorMiB": 260.0563316345215,
+      "peakEstimatedLiveGraphColorMiBSinceSceneLoad": 660.0550346374512,
+      "acquisitionDescriptorMultisetStableAcrossTwoGraphs": true,
+      "physicalGpuAllocationCount": "NOT_VERIFIED",
+      "physicalGpuResidentBytes": "NOT_VERIFIED"
+    },
+    {
+      "raw": "tests/.android-pool-v14/same-apk-storage/we-19bdfa1f9ba70915-5-false.json",
+      "id": "we-19bdfa1f9ba70915",
+      "pose": "1",
+      "enabled": false,
+      "index": 5,
+      "graphs": 2,
+      "issuedStorageRequestsPerGraph": 80.0,
+      "estimatedRequestedColorMiBPerGraph": 1887.6728706359863,
+      "issuedDeleteCallsPerGraph": 80.0,
+      "newLogicalObjectsPerGraph": 85.0,
+      "pooledLogicalReusesPerGraph": 10.0,
+      "acquiresBeforeFirstWithinGraphRetirement": 73,
+      "peakDeclaredAttachmentMiBSinceSceneLoad": 1544.3284606933594,
+      "evictionsSinceSceneLoad": 0,
+      "admissionRejectsSinceSceneLoad": 4559,
+      "descriptorRejectsSinceSceneLoad": 0,
+      "poolBudgetMiB": 256,
+      "peakPooledMiB": 255.9,
+      "estimatedLiveGraphColorMiB": 260.05958557128906,
+      "peakEstimatedLiveGraphColorMiBSinceSceneLoad": 1511.6134643554688,
+      "acquisitionDescriptorMultisetStableAcrossTwoGraphs": true,
+      "physicalGpuAllocationCount": "NOT_VERIFIED",
+      "physicalGpuResidentBytes": "NOT_VERIFIED"
+    },
+    {
+      "raw": "tests/.android-pool-v14/same-apk-storage/we-ed9136e1a599b362-6-false.json",
+      "id": "we-ed9136e1a599b362",
+      "pose": "0",
+      "enabled": false,
+      "index": 6,
+      "graphs": 2,
+      "issuedStorageRequestsPerGraph": 37.0,
+      "estimatedRequestedColorMiBPerGraph": 524.1823883056641,
+      "issuedDeleteCallsPerGraph": 37.0,
+      "newLogicalObjectsPerGraph": 55.0,
+      "pooledLogicalReusesPerGraph": 36.0,
+      "acquiresBeforeFirstWithinGraphRetirement": 30,
+      "peakDeclaredAttachmentMiBSinceSceneLoad": 798.1553344726562,
+      "evictionsSinceSceneLoad": 0,
+      "admissionRejectsSinceSceneLoad": 2733,
+      "descriptorRejectsSinceSceneLoad": 0,
+      "poolBudgetMiB": 256,
+      "peakPooledMiB": 256,
+      "estimatedLiveGraphColorMiB": 318.8699951171875,
+      "peakEstimatedLiveGraphColorMiBSinceSceneLoad": 719.0005340576172,
+      "acquisitionDescriptorMultisetStableAcrossTwoGraphs": true,
+      "physicalGpuAllocationCount": "NOT_VERIFIED",
+      "physicalGpuResidentBytes": "NOT_VERIFIED"
+    },
+    {
+      "raw": "tests/.android-pool-v14/same-apk-storage/we-ed9136e1a599b362-7-true.json",
+      "id": "we-ed9136e1a599b362",
+      "pose": "0",
+      "enabled": true,
+      "index": 7,
+      "graphs": 2,
+      "issuedStorageRequestsPerGraph": 37.0,
+      "estimatedRequestedColorMiBPerGraph": 524.1823883056641,
+      "issuedDeleteCallsPerGraph": 37.0,
+      "newLogicalObjectsPerGraph": 55.0,
+      "pooledLogicalReusesPerGraph": 36.0,
+      "acquiresBeforeFirstWithinGraphRetirement": 30,
+      "peakDeclaredAttachmentMiBSinceSceneLoad": 798.1553344726562,
+      "evictionsSinceSceneLoad": 0,
+      "admissionRejectsSinceSceneLoad": 2877,
+      "descriptorRejectsSinceSceneLoad": 0,
+      "poolBudgetMiB": 256,
+      "peakPooledMiB": 256,
+      "estimatedLiveGraphColorMiB": 318.8699951171875,
+      "peakEstimatedLiveGraphColorMiBSinceSceneLoad": 719.0005340576172,
+      "acquisitionDescriptorMultisetStableAcrossTwoGraphs": true,
+      "physicalGpuAllocationCount": "NOT_VERIFIED",
+      "physicalGpuResidentBytes": "NOT_VERIFIED"
+    },
+    {
+      "raw": "tests/.android-pool-v14/same-apk-storage/we-ed9136e1a599b362-8-false.json",
+      "id": "we-ed9136e1a599b362",
+      "pose": "0",
+      "enabled": false,
+      "index": 8,
+      "graphs": 2,
+      "issuedStorageRequestsPerGraph": 37.0,
+      "estimatedRequestedColorMiBPerGraph": 524.1823883056641,
+      "issuedDeleteCallsPerGraph": 37.0,
+      "newLogicalObjectsPerGraph": 55.0,
+      "pooledLogicalReusesPerGraph": 36.0,
+      "acquiresBeforeFirstWithinGraphRetirement": 30,
+      "peakDeclaredAttachmentMiBSinceSceneLoad": 798.1553344726562,
+      "evictionsSinceSceneLoad": 0,
+      "admissionRejectsSinceSceneLoad": 2661,
+      "descriptorRejectsSinceSceneLoad": 0,
+      "poolBudgetMiB": 256,
+      "peakPooledMiB": 256,
+      "estimatedLiveGraphColorMiB": 318.8699951171875,
+      "peakEstimatedLiveGraphColorMiBSinceSceneLoad": 719.0005340576172,
+      "acquisitionDescriptorMultisetStableAcrossTwoGraphs": true,
+      "physicalGpuAllocationCount": "NOT_VERIFIED",
+      "physicalGpuResidentBytes": "NOT_VERIFIED"
+    },
+    {
+      "raw": "tests/.android-pool-v14/same-apk-storage/we-ed9136e1a599b362-9-false.json",
+      "id": "we-ed9136e1a599b362",
+      "pose": "1",
+      "enabled": false,
+      "index": 9,
+      "graphs": 2,
+      "issuedStorageRequestsPerGraph": 37.0,
+      "estimatedRequestedColorMiBPerGraph": 506.00962829589844,
+      "issuedDeleteCallsPerGraph": 37.0,
+      "newLogicalObjectsPerGraph": 55.0,
+      "pooledLogicalReusesPerGraph": 36.0,
+      "acquiresBeforeFirstWithinGraphRetirement": 30,
+      "peakDeclaredAttachmentMiBSinceSceneLoad": 798.1553344726562,
+      "evictionsSinceSceneLoad": 0,
+      "admissionRejectsSinceSceneLoad": 2949,
+      "descriptorRejectsSinceSceneLoad": 0,
+      "poolBudgetMiB": 256,
+      "peakPooledMiB": 256,
+      "estimatedLiveGraphColorMiB": 318.8699951171875,
+      "peakEstimatedLiveGraphColorMiBSinceSceneLoad": 719.0005340576172,
+      "acquisitionDescriptorMultisetStableAcrossTwoGraphs": true,
+      "physicalGpuAllocationCount": "NOT_VERIFIED",
+      "physicalGpuResidentBytes": "NOT_VERIFIED"
+    },
+    {
+      "raw": "tests/.android-pool-v14/same-apk-storage/we-ed9136e1a599b362-10-true.json",
+      "id": "we-ed9136e1a599b362",
+      "pose": "1",
+      "enabled": true,
+      "index": 10,
+      "graphs": 2,
+      "issuedStorageRequestsPerGraph": 37.0,
+      "estimatedRequestedColorMiBPerGraph": 506.00962829589844,
+      "issuedDeleteCallsPerGraph": 37.0,
+      "newLogicalObjectsPerGraph": 55.0,
+      "pooledLogicalReusesPerGraph": 36.0,
+      "acquiresBeforeFirstWithinGraphRetirement": 30,
+      "peakDeclaredAttachmentMiBSinceSceneLoad": 789.0689544677734,
+      "evictionsSinceSceneLoad": 0,
+      "admissionRejectsSinceSceneLoad": 3165,
+      "descriptorRejectsSinceSceneLoad": 0,
+      "poolBudgetMiB": 256,
+      "peakPooledMiB": 256,
+      "estimatedLiveGraphColorMiB": 318.8699951171875,
+      "peakEstimatedLiveGraphColorMiBSinceSceneLoad": 709.9141540527344,
+      "acquisitionDescriptorMultisetStableAcrossTwoGraphs": true,
+      "physicalGpuAllocationCount": "NOT_VERIFIED",
+      "physicalGpuResidentBytes": "NOT_VERIFIED"
+    },
+    {
+      "raw": "tests/.android-pool-v14/same-apk-storage/we-ed9136e1a599b362-11-false.json",
+      "id": "we-ed9136e1a599b362",
+      "pose": "1",
+      "enabled": false,
+      "index": 11,
+      "graphs": 2,
+      "issuedStorageRequestsPerGraph": 37.0,
+      "estimatedRequestedColorMiBPerGraph": 506.00962829589844,
+      "issuedDeleteCallsPerGraph": 37.0,
+      "newLogicalObjectsPerGraph": 55.0,
+      "pooledLogicalReusesPerGraph": 36.0,
+      "acquiresBeforeFirstWithinGraphRetirement": 30,
+      "peakDeclaredAttachmentMiBSinceSceneLoad": 789.0689544677734,
+      "evictionsSinceSceneLoad": 0,
+      "admissionRejectsSinceSceneLoad": 3021,
+      "descriptorRejectsSinceSceneLoad": 0,
+      "poolBudgetMiB": 256,
+      "peakPooledMiB": 256,
+      "estimatedLiveGraphColorMiB": 318.8699951171875,
+      "peakEstimatedLiveGraphColorMiBSinceSceneLoad": 709.9141540527344,
+      "acquisitionDescriptorMultisetStableAcrossTwoGraphs": true,
+      "physicalGpuAllocationCount": "NOT_VERIFIED",
+      "physicalGpuResidentBytes": "NOT_VERIFIED"
+    },
+    {
+      "raw": "tests/.android-pool-v14/same-apk-storage/we-9f48880fc7b7df16-12-false.json",
+      "id": "we-9f48880fc7b7df16",
+      "pose": "0",
+      "enabled": false,
+      "index": 12,
+      "graphs": 2,
+      "issuedStorageRequestsPerGraph": 5.0,
+      "estimatedRequestedColorMiBPerGraph": 84.30415344238281,
+      "issuedDeleteCallsPerGraph": 5.0,
+      "newLogicalObjectsPerGraph": 21.0,
+      "pooledLogicalReusesPerGraph": 68.0,
+      "acquiresBeforeFirstWithinGraphRetirement": 31,
+      "peakDeclaredAttachmentMiBSinceSceneLoad": 343.7692565917969,
+      "evictionsSinceSceneLoad": 0,
+      "admissionRejectsSinceSceneLoad": 1191,
+      "descriptorRejectsSinceSceneLoad": 0,
+      "poolBudgetMiB": 256,
+      "peakPooledMiB": 255.8,
+      "estimatedLiveGraphColorMiB": 319.0591049194336,
+      "peakEstimatedLiveGraphColorMiBSinceSceneLoad": 340.0820083618164,
+      "acquisitionDescriptorMultisetStableAcrossTwoGraphs": true,
+      "physicalGpuAllocationCount": "NOT_VERIFIED",
+      "physicalGpuResidentBytes": "NOT_VERIFIED"
+    },
+    {
+      "raw": "tests/.android-pool-v14/same-apk-storage/we-9f48880fc7b7df16-13-true.json",
+      "id": "we-9f48880fc7b7df16",
+      "pose": "0",
+      "enabled": true,
+      "index": 13,
+      "graphs": 2,
+      "issuedStorageRequestsPerGraph": 5.0,
+      "estimatedRequestedColorMiBPerGraph": 84.30415344238281,
+      "issuedDeleteCallsPerGraph": 5.0,
+      "newLogicalObjectsPerGraph": 21.0,
+      "pooledLogicalReusesPerGraph": 68.0,
+      "acquiresBeforeFirstWithinGraphRetirement": 31,
+      "peakDeclaredAttachmentMiBSinceSceneLoad": 343.7692565917969,
+      "evictionsSinceSceneLoad": 0,
+      "admissionRejectsSinceSceneLoad": 1166,
+      "descriptorRejectsSinceSceneLoad": 0,
+      "poolBudgetMiB": 256,
+      "peakPooledMiB": 255.8,
+      "estimatedLiveGraphColorMiB": 319.0591049194336,
+      "peakEstimatedLiveGraphColorMiBSinceSceneLoad": 340.0820083618164,
+      "acquisitionDescriptorMultisetStableAcrossTwoGraphs": true,
+      "physicalGpuAllocationCount": "NOT_VERIFIED",
+      "physicalGpuResidentBytes": "NOT_VERIFIED"
+    },
+    {
+      "raw": "tests/.android-pool-v14/same-apk-storage/we-9f48880fc7b7df16-14-false.json",
+      "id": "we-9f48880fc7b7df16",
+      "pose": "0",
+      "enabled": false,
+      "index": 14,
+      "graphs": 2,
+      "issuedStorageRequestsPerGraph": 5.0,
+      "estimatedRequestedColorMiBPerGraph": 84.30415344238281,
+      "issuedDeleteCallsPerGraph": 5.0,
+      "newLogicalObjectsPerGraph": 21.0,
+      "pooledLogicalReusesPerGraph": 68.0,
+      "acquiresBeforeFirstWithinGraphRetirement": 31,
+      "peakDeclaredAttachmentMiBSinceSceneLoad": 343.7692565917969,
+      "evictionsSinceSceneLoad": 0,
+      "admissionRejectsSinceSceneLoad": 1176,
+      "descriptorRejectsSinceSceneLoad": 0,
+      "poolBudgetMiB": 256,
+      "peakPooledMiB": 255.8,
+      "estimatedLiveGraphColorMiB": 319.0591049194336,
+      "peakEstimatedLiveGraphColorMiBSinceSceneLoad": 340.0820083618164,
+      "acquisitionDescriptorMultisetStableAcrossTwoGraphs": true,
+      "physicalGpuAllocationCount": "NOT_VERIFIED",
+      "physicalGpuResidentBytes": "NOT_VERIFIED"
+    },
+    {
+      "raw": "tests/.android-pool-v14/same-apk-storage/we-9f48880fc7b7df16-15-false.json",
+      "id": "we-9f48880fc7b7df16",
+      "pose": "1",
+      "enabled": false,
+      "index": 15,
+      "graphs": 2,
+      "issuedStorageRequestsPerGraph": 5.0,
+      "estimatedRequestedColorMiBPerGraph": 75.2177734375,
+      "issuedDeleteCallsPerGraph": 5.0,
+      "newLogicalObjectsPerGraph": 21.0,
+      "pooledLogicalReusesPerGraph": 68.0,
+      "acquiresBeforeFirstWithinGraphRetirement": 31,
+      "peakDeclaredAttachmentMiBSinceSceneLoad": 343.7692565917969,
+      "evictionsSinceSceneLoad": 0,
+      "admissionRejectsSinceSceneLoad": 1226,
+      "descriptorRejectsSinceSceneLoad": 0,
+      "poolBudgetMiB": 256,
+      "peakPooledMiB": 255.8,
+      "estimatedLiveGraphColorMiB": 319.0591049194336,
+      "peakEstimatedLiveGraphColorMiBSinceSceneLoad": 340.0820083618164,
+      "acquisitionDescriptorMultisetStableAcrossTwoGraphs": true,
+      "physicalGpuAllocationCount": "NOT_VERIFIED",
+      "physicalGpuResidentBytes": "NOT_VERIFIED"
+    },
+    {
+      "raw": "tests/.android-pool-v14/same-apk-storage/we-9f48880fc7b7df16-16-true.json",
+      "id": "we-9f48880fc7b7df16",
+      "pose": "1",
+      "enabled": true,
+      "index": 16,
+      "graphs": 2,
+      "issuedStorageRequestsPerGraph": 5.0,
+      "estimatedRequestedColorMiBPerGraph": 75.2177734375,
+      "issuedDeleteCallsPerGraph": 5.0,
+      "newLogicalObjectsPerGraph": 21.0,
+      "pooledLogicalReusesPerGraph": 68.0,
+      "acquiresBeforeFirstWithinGraphRetirement": 31,
+      "peakDeclaredAttachmentMiBSinceSceneLoad": 334.68287658691406,
+      "evictionsSinceSceneLoad": 0,
+      "admissionRejectsSinceSceneLoad": 1261,
+      "descriptorRejectsSinceSceneLoad": 0,
+      "poolBudgetMiB": 256,
+      "peakPooledMiB": 255.8,
+      "estimatedLiveGraphColorMiB": 319.0591049194336,
+      "peakEstimatedLiveGraphColorMiBSinceSceneLoad": 330.9956283569336,
+      "acquisitionDescriptorMultisetStableAcrossTwoGraphs": true,
+      "physicalGpuAllocationCount": "NOT_VERIFIED",
+      "physicalGpuResidentBytes": "NOT_VERIFIED"
+    },
+    {
+      "raw": "tests/.android-pool-v14/same-apk-storage/we-9f48880fc7b7df16-17-false.json",
+      "id": "we-9f48880fc7b7df16",
+      "pose": "1",
+      "enabled": false,
+      "index": 17,
+      "graphs": 2,
+      "issuedStorageRequestsPerGraph": 5.0,
+      "estimatedRequestedColorMiBPerGraph": 75.2177734375,
+      "issuedDeleteCallsPerGraph": 5.0,
+      "newLogicalObjectsPerGraph": 21.0,
+      "pooledLogicalReusesPerGraph": 68.0,
+      "acquiresBeforeFirstWithinGraphRetirement": 31,
+      "peakDeclaredAttachmentMiBSinceSceneLoad": 334.68287658691406,
+      "evictionsSinceSceneLoad": 0,
+      "admissionRejectsSinceSceneLoad": 1246,
+      "descriptorRejectsSinceSceneLoad": 0,
+      "poolBudgetMiB": 256,
+      "peakPooledMiB": 255.8,
+      "estimatedLiveGraphColorMiB": 319.0591049194336,
+      "peakEstimatedLiveGraphColorMiBSinceSceneLoad": 330.9956283569336,
+      "acquisitionDescriptorMultisetStableAcrossTwoGraphs": true,
+      "physicalGpuAllocationCount": "NOT_VERIFIED",
+      "physicalGpuResidentBytes": "NOT_VERIFIED"
+    },
+    {
+      "raw": "tests/.android-pool-v14/same-apk-storage/we-897f32eefd2cd72a-18-false.json",
+      "id": "we-897f32eefd2cd72a",
+      "pose": "0",
+      "enabled": false,
+      "index": 18,
+      "graphs": 2,
+      "issuedStorageRequestsPerGraph": 102.0,
+      "estimatedRequestedColorMiBPerGraph": 1253.6531829833984,
+      "issuedDeleteCallsPerGraph": 102.0,
+      "newLogicalObjectsPerGraph": 140.0,
+      "pooledLogicalReusesPerGraph": 67.0,
+      "acquiresBeforeFirstWithinGraphRetirement": 81,
+      "peakDeclaredAttachmentMiBSinceSceneLoad": 1025.1470794677734,
+      "evictionsSinceSceneLoad": 1,
+      "admissionRejectsSinceSceneLoad": 6504,
+      "descriptorRejectsSinceSceneLoad": 0,
+      "poolBudgetMiB": 256,
+      "peakPooledMiB": 256,
+      "estimatedLiveGraphColorMiB": 269.2728576660156,
+      "peakEstimatedLiveGraphColorMiBSinceSceneLoad": 990.6384429931641,
+      "acquisitionDescriptorMultisetStableAcrossTwoGraphs": true,
+      "physicalGpuAllocationCount": "NOT_VERIFIED",
+      "physicalGpuResidentBytes": "NOT_VERIFIED"
+    },
+    {
+      "raw": "tests/.android-pool-v14/same-apk-storage/we-897f32eefd2cd72a-19-true.json",
+      "id": "we-897f32eefd2cd72a",
+      "pose": "0",
+      "enabled": true,
+      "index": 19,
+      "graphs": 2,
+      "issuedStorageRequestsPerGraph": 34.0,
+      "estimatedRequestedColorMiBPerGraph": 740.2526168823242,
+      "issuedDeleteCallsPerGraph": 34.0,
+      "newLogicalObjectsPerGraph": 51.0,
+      "pooledLogicalReusesPerGraph": 88.0,
+      "acquiresBeforeFirstWithinGraphRetirement": 4,
+      "peakDeclaredAttachmentMiBSinceSceneLoad": 724.001335144043,
+      "evictionsSinceSceneLoad": 0,
+      "admissionRejectsSinceSceneLoad": 3130,
+      "descriptorRejectsSinceSceneLoad": 0,
+      "poolBudgetMiB": 256,
+      "peakPooledMiB": 256,
+      "estimatedLiveGraphColorMiB": 269.2846908569336,
+      "peakEstimatedLiveGraphColorMiBSinceSceneLoad": 724.001335144043,
+      "acquisitionDescriptorMultisetStableAcrossTwoGraphs": true,
+      "physicalGpuAllocationCount": "NOT_VERIFIED",
+      "physicalGpuResidentBytes": "NOT_VERIFIED"
+    },
+    {
+      "raw": "tests/.android-pool-v14/same-apk-storage/we-897f32eefd2cd72a-20-false.json",
+      "id": "we-897f32eefd2cd72a",
+      "pose": "0",
+      "enabled": false,
+      "index": 20,
+      "graphs": 2,
+      "issuedStorageRequestsPerGraph": 102.0,
+      "estimatedRequestedColorMiBPerGraph": 1253.6531829833984,
+      "issuedDeleteCallsPerGraph": 102.0,
+      "newLogicalObjectsPerGraph": 140.0,
+      "pooledLogicalReusesPerGraph": 67.0,
+      "acquiresBeforeFirstWithinGraphRetirement": 81,
+      "peakDeclaredAttachmentMiBSinceSceneLoad": 1021.1560211181641,
+      "evictionsSinceSceneLoad": 0,
+      "admissionRejectsSinceSceneLoad": 6615,
+      "descriptorRejectsSinceSceneLoad": 0,
+      "poolBudgetMiB": 256,
+      "peakPooledMiB": 256,
+      "estimatedLiveGraphColorMiB": 269.2728576660156,
+      "peakEstimatedLiveGraphColorMiBSinceSceneLoad": 998.0518188476562,
+      "acquisitionDescriptorMultisetStableAcrossTwoGraphs": true,
+      "physicalGpuAllocationCount": "NOT_VERIFIED",
+      "physicalGpuResidentBytes": "NOT_VERIFIED"
+    },
+    {
+      "raw": "tests/.android-pool-v14/same-apk-storage/we-897f32eefd2cd72a-21-false.json",
+      "id": "we-897f32eefd2cd72a",
+      "pose": "1",
+      "enabled": false,
+      "index": 21,
+      "graphs": 2,
+      "issuedStorageRequestsPerGraph": 97.0,
+      "estimatedRequestedColorMiBPerGraph": 1226.403450012207,
+      "issuedDeleteCallsPerGraph": 97.0,
+      "newLogicalObjectsPerGraph": 135.0,
+      "pooledLogicalReusesPerGraph": 72.0,
+      "acquiresBeforeFirstWithinGraphRetirement": 81,
+      "peakDeclaredAttachmentMiBSinceSceneLoad": 1021.1560211181641,
+      "evictionsSinceSceneLoad": 0,
+      "admissionRejectsSinceSceneLoad": 6666,
+      "descriptorRejectsSinceSceneLoad": 0,
+      "poolBudgetMiB": 256,
+      "peakPooledMiB": 256,
+      "estimatedLiveGraphColorMiB": 260.1770706176758,
+      "peakEstimatedLiveGraphColorMiBSinceSceneLoad": 998.0518188476562,
+      "acquisitionDescriptorMultisetStableAcrossTwoGraphs": true,
+      "physicalGpuAllocationCount": "NOT_VERIFIED",
+      "physicalGpuResidentBytes": "NOT_VERIFIED"
+    },
+    {
+      "raw": "tests/.android-pool-v14/same-apk-storage/we-897f32eefd2cd72a-22-true.json",
+      "id": "we-897f32eefd2cd72a",
+      "pose": "1",
+      "enabled": true,
+      "index": 22,
+      "graphs": 2,
+      "issuedStorageRequestsPerGraph": 31.0,
+      "estimatedRequestedColorMiBPerGraph": 713.0409088134766,
+      "issuedDeleteCallsPerGraph": 31.0,
+      "newLogicalObjectsPerGraph": 48.0,
+      "pooledLogicalReusesPerGraph": 91.0,
+      "acquiresBeforeFirstWithinGraphRetirement": 4,
+      "peakDeclaredAttachmentMiBSinceSceneLoad": 705.9231872558594,
+      "evictionsSinceSceneLoad": 0,
+      "admissionRejectsSinceSceneLoad": 2910,
+      "descriptorRejectsSinceSceneLoad": 0,
+      "poolBudgetMiB": 256,
+      "peakPooledMiB": 255.9,
+      "estimatedLiveGraphColorMiB": 260.15087890625,
+      "peakEstimatedLiveGraphColorMiBSinceSceneLoad": 705.9231872558594,
+      "acquisitionDescriptorMultisetStableAcrossTwoGraphs": true,
+      "physicalGpuAllocationCount": "NOT_VERIFIED",
+      "physicalGpuResidentBytes": "NOT_VERIFIED"
+    },
+    {
+      "raw": "tests/.android-pool-v14/same-apk-storage/we-897f32eefd2cd72a-23-false.json",
+      "id": "we-897f32eefd2cd72a",
+      "pose": "1",
+      "enabled": false,
+      "index": 23,
+      "graphs": 2,
+      "issuedStorageRequestsPerGraph": 97.0,
+      "estimatedRequestedColorMiBPerGraph": 1226.1648788452148,
+      "issuedDeleteCallsPerGraph": 97.0,
+      "newLogicalObjectsPerGraph": 136.0,
+      "pooledLogicalReusesPerGraph": 71.0,
+      "acquiresBeforeFirstWithinGraphRetirement": 81,
+      "peakDeclaredAttachmentMiBSinceSceneLoad": 1002.7672424316406,
+      "evictionsSinceSceneLoad": 0,
+      "admissionRejectsSinceSceneLoad": 6468,
+      "descriptorRejectsSinceSceneLoad": 0,
+      "poolBudgetMiB": 256,
+      "peakPooledMiB": 256,
+      "estimatedLiveGraphColorMiB": 260.19962310791016,
+      "peakEstimatedLiveGraphColorMiBSinceSceneLoad": 979.8790588378906,
+      "acquisitionDescriptorMultisetStableAcrossTwoGraphs": true,
+      "physicalGpuAllocationCount": "NOT_VERIFIED",
+      "physicalGpuResidentBytes": "NOT_VERIFIED"
+    }
   ],
-  "followupSummary": "tests/.android-m3-lifetimes/followup-summary.json",
-  "coreTests": {
-    "pass": 708,
-    "fail": 0,
-    "skip": 0
+  "performance": {
+    "apkSha256": "fa74471b04175c55630722cc952a272cf564fc8961e576e3e76bf02f0419b9f3",
+    "rows": [
+      {
+        "series": "ordinary-performance",
+        "id": "we-19bdfa1f9ba70915",
+        "pose": "0",
+        "fps": [
+          4.158461273734278,
+          7.677165354330708,
+          4.057905827255278
+        ],
+        "onVsOffMean": 1.8687493535691928,
+        "onVsFirstOff": 1.8461553081716333,
+        "onVsLastOff": 1.8919032824188176,
+        "attribution": "BOUNDED_REVERSAL_COMPARE",
+        "offControlRelativeDrift": 0.024476863130151252,
+        "rttMs": [
+          {
+            "samples": 108,
+            "p50": 181,
+            "p95": 365,
+            "p99": 447.89999997615814,
+            "max": 480.10000002384186
+          },
+          {
+            "samples": 164,
+            "p50": 63.39999997615814,
+            "p95": 219.10000002384186,
+            "p99": 256.89999997615814,
+            "max": 293.80000001192093
+          },
+          {
+            "samples": 119,
+            "p50": 125.40000003576279,
+            "p95": 278.0999999642372,
+            "p99": 442.2999999523163,
+            "max": 469.5999999642372
+          }
+        ],
+        "rttP95Ratio": 0.6813870316778915,
+        "rttP99Ratio": 0.5771736688312727,
+        "intervalsMs": [
+          {
+            "samples": 86,
+            "p50": 243.69999998807907,
+            "p95": 431.2000000476837,
+            "p99": 463.19999998807907,
+            "max": 463.19999998807907
+          },
+          {
+            "samples": 155,
+            "p50": 142.69999998807907,
+            "p95": 248,
+            "p99": 262.5,
+            "max": 265.60000002384186
+          },
+          {
+            "samples": 82,
+            "p50": 247.29999995231628,
+            "p95": 435.4000000357628,
+            "p99": 469.4000000357628,
+            "max": 469.4000000357628
+          }
+        ],
+        "scriptCpuMs": [
+          {
+            "samples": 85,
+            "p50": 0,
+            "p95": 0.19999998807907104,
+            "p99": 0.5,
+            "max": 0.5
+          },
+          {
+            "samples": 156,
+            "p50": 0,
+            "p95": 0.10000002384185791,
+            "p99": 0.20000004768371582,
+            "max": 0.3999999761581421
+          },
+          {
+            "samples": 83,
+            "p50": 0,
+            "p95": 0.10000002384185791,
+            "p99": 1.199999988079071,
+            "max": 1.199999988079071
+          }
+        ],
+        "pcmValid": [
+          1,
+          1,
+          1
+        ],
+        "stale": [
+          0,
+          0,
+          0
+        ],
+        "actualTransportTimeouts": [
+          "NOT_VERIFIED",
+          "NOT_VERIFIED",
+          "NOT_VERIFIED"
+        ],
+        "healthy": [
+          true,
+          true,
+          true
+        ],
+        "processExit": [
+          0,
+          0,
+          0
+        ],
+        "thermalStatuses": [
+          [
+            1
+          ],
+          [
+            1
+          ],
+          [
+            1
+          ]
+        ],
+        "gates": {
+          "representativeFpsNoRegressionOver5Percent": true,
+          "rttP95P99AtMost1_1": true,
+          "onPcm99NoStale": true,
+          "onMinimum27AndP95Interval50": false
+        },
+        "rawEvidence": "tests/.android-pool-v14/ordinary-performance/results.json",
+        "conditionsPreflightHash": "ab07c0d6b5b21a3f734d2a5a4fbc057bfc2969ac10bf2190928bef9e07d48334"
+      },
+      {
+        "series": "ordinary-performance",
+        "id": "we-19bdfa1f9ba70915",
+        "pose": "1",
+        "fps": [
+          4.192355117139335,
+          8.398779966714326,
+          4.391955481970809
+        ],
+        "onVsOffMean": 1.9567744828769245,
+        "onVsFirstOff": 2.003356045001564,
+        "onVsLastOff": 1.9123099041399043,
+        "attribution": "BOUNDED_REVERSAL_COMPARE",
+        "offControlRelativeDrift": 0.04650352815802479,
+        "rttMs": [
+          {
+            "samples": 100,
+            "p50": 175.4000000357628,
+            "p95": 430.80000001192093,
+            "p99": 482.39999997615814,
+            "max": 482.39999997615814
+          },
+          {
+            "samples": 178,
+            "p50": 58.5,
+            "p95": 157.10000002384186,
+            "p99": 225.5,
+            "max": 240.0999999642372
+          },
+          {
+            "samples": 74,
+            "p50": 227.5,
+            "p95": 447.39999997615814,
+            "p99": 487.30000001192093,
+            "max": 487.30000001192093
+          }
+        ],
+        "rttP95Ratio": 0.3577772717512511,
+        "rttP99Ratio": 0.46509229659229073,
+        "intervalsMs": [
+          {
+            "samples": 84,
+            "p50": 247.69999998807907,
+            "p95": 438.5,
+            "p99": 494.19999998807907,
+            "max": 494.19999998807907
+          },
+          {
+            "samples": 170,
+            "p50": 127.10000002384186,
+            "p95": 238.30000001192093,
+            "p99": 251.5,
+            "max": 253.60000002384186
+          },
+          {
+            "samples": 90,
+            "p50": 248.30000001192093,
+            "p95": 460.30000001192093,
+            "p99": 474.39999997615814,
+            "max": 474.39999997615814
+          }
+        ],
+        "scriptCpuMs": [
+          {
+            "samples": 81,
+            "p50": 0.09999996423721313,
+            "p95": 0.19999998807907104,
+            "p99": 0.30000001192092896,
+            "max": 0.30000001192092896
+          },
+          {
+            "samples": 169,
+            "p50": 0,
+            "p95": 0.10000002384185791,
+            "p99": 0.10000002384185791,
+            "max": 0.30000001192092896
+          },
+          {
+            "samples": 91,
+            "p50": 0.09999996423721313,
+            "p95": 0.19999998807907104,
+            "p99": 1,
+            "max": 1
+          }
+        ],
+        "pcmValid": [
+          1,
+          1,
+          1
+        ],
+        "stale": [
+          0,
+          0,
+          0
+        ],
+        "actualTransportTimeouts": [
+          "NOT_VERIFIED",
+          "NOT_VERIFIED",
+          "NOT_VERIFIED"
+        ],
+        "healthy": [
+          true,
+          true,
+          true
+        ],
+        "processExit": [
+          0,
+          0,
+          0
+        ],
+        "thermalStatuses": [
+          [
+            1
+          ],
+          [
+            1
+          ],
+          [
+            1
+          ]
+        ],
+        "gates": {
+          "representativeFpsNoRegressionOver5Percent": true,
+          "rttP95P99AtMost1_1": true,
+          "onPcm99NoStale": true,
+          "onMinimum27AndP95Interval50": false
+        },
+        "rawEvidence": "tests/.android-pool-v14/ordinary-performance/results.json",
+        "conditionsPreflightHash": "8a7385083b4b65b4e60533a0b07b384ce72b0cdda5d9f99a5d10b341d0a63880"
+      },
+      {
+        "series": "ordinary-performance",
+        "id": "we-ed9136e1a599b362",
+        "pose": "0",
+        "fps": [
+          6.309642013419015,
+          6.533781089515481,
+          6.414275379792621
+        ],
+        "onVsOffMean": 1.0270077818960586,
+        "onVsFirstOff": 1.0355232635416998,
+        "onVsLastOff": 1.018631209707545,
+        "attribution": "BOUNDED_REVERSAL_COMPARE",
+        "offControlRelativeDrift": 0.01644672204952054,
+        "rttMs": [
+          {
+            "samples": 136,
+            "p50": 61.89999997615814,
+            "p95": 271.10000002384186,
+            "p99": 308.30000001192093,
+            "max": 331.60000002384186
+          },
+          {
+            "samples": 164,
+            "p50": 50.80000001192093,
+            "p95": 185.19999998807907,
+            "p99": 326.10000002384186,
+            "max": 331.5
+          },
+          {
+            "samples": 164,
+            "p50": 42.80000001192093,
+            "p95": 184.80000001192093,
+            "p99": 257.30000001192093,
+            "max": 323.0999999642372
+          }
+        ],
+        "rttP95Ratio": 0.8124588724437428,
+        "rttP99Ratio": 1.1531117397811022,
+        "intervalsMs": [
+          {
+            "samples": 128,
+            "p50": 155.30000001192093,
+            "p95": 294.19999998807907,
+            "p99": 317.4000000357628,
+            "max": 344.30000001192093
+          },
+          {
+            "samples": 135,
+            "p50": 150.5,
+            "p95": 276.19999998807907,
+            "p99": 309.60000002384186,
+            "max": 332.60000002384186
+          },
+          {
+            "samples": 132,
+            "p50": 156.60000002384186,
+            "p95": 260.5,
+            "p99": 315.5,
+            "max": 324.80000001192093
+          }
+        ],
+        "scriptCpuMs": [
+          {
+            "samples": 127,
+            "p50": 0.5999999642372131,
+            "p95": 0.8999999761581421,
+            "p99": 1.4000000357627869,
+            "max": 1.9000000357627869
+          },
+          {
+            "samples": 136,
+            "p50": 0.5,
+            "p95": 0.7999999523162842,
+            "p99": 0.8999999761581421,
+            "max": 1.0999999642372131
+          },
+          {
+            "samples": 131,
+            "p50": 0.5,
+            "p95": 0.7000000476837158,
+            "p99": 1,
+            "max": 1.100000023841858
+          }
+        ],
+        "pcmValid": [
+          1,
+          1,
+          1
+        ],
+        "stale": [
+          0,
+          0,
+          0
+        ],
+        "actualTransportTimeouts": [
+          "NOT_VERIFIED",
+          "NOT_VERIFIED",
+          "NOT_VERIFIED"
+        ],
+        "healthy": [
+          true,
+          true,
+          true
+        ],
+        "processExit": [
+          0,
+          0,
+          0
+        ],
+        "thermalStatuses": [
+          [
+            1
+          ],
+          [
+            2
+          ],
+          [
+            2
+          ]
+        ],
+        "gates": {
+          "representativeFpsNoRegressionOver5Percent": true,
+          "rttP95P99AtMost1_1": false,
+          "onPcm99NoStale": true,
+          "onMinimum27AndP95Interval50": false
+        },
+        "rawEvidence": "tests/.android-pool-v14/ordinary-performance/results.json",
+        "conditionsPreflightHash": "b3e4d4fcc1dc7e277a7564e3df96759a6aac93699ae8a0d7bd41f839bb780746"
+      },
+      {
+        "series": "ordinary-performance",
+        "id": "we-ed9136e1a599b362",
+        "pose": "1",
+        "fps": [
+          7.057987451376878,
+          4.749659367858084,
+          4.812271789170039
+        ],
+        "onVsOffMean": 0.8002621124960781,
+        "onVsFirstOff": 0.6729481173746655,
+        "onVsLastOff": 0.9869890097535922,
+        "attribution": "INCONCLUSIVE_CONTROL_DRIFT",
+        "offControlRelativeDrift": 0.3783768520464712,
+        "rttMs": [
+          {
+            "samples": 163,
+            "p50": 37.80000001192093,
+            "p95": 149,
+            "p99": 246.30000001192093,
+            "max": 297.30000001192093
+          },
+          {
+            "samples": 79,
+            "p50": 259.4000000357628,
+            "p95": 411.60000002384186,
+            "p99": 444.7000000476837,
+            "max": 444.7000000476837
+          },
+          {
+            "samples": 86,
+            "p50": 220.5,
+            "p95": 388.0999999642372,
+            "p99": 458,
+            "max": 458
+          }
+        ],
+        "rttP95Ratio": 1.5326754796173832,
+        "rttP99Ratio": 1.2628141418150127,
+        "intervalsMs": [
+          {
+            "samples": 144,
+            "p50": 142.39999997615814,
+            "p95": 250,
+            "p99": 273.39999997615814,
+            "max": 290.2000000476837
+          },
+          {
+            "samples": 98,
+            "p50": 324.89999997615814,
+            "p95": 387.5,
+            "p99": 403.30000001192093,
+            "max": 403.30000001192093
+          },
+          {
+            "samples": 96,
+            "p50": 164.69999998807907,
+            "p95": 396.80000001192093,
+            "p99": 404.9000000357628,
+            "max": 404.9000000357628
+          }
+        ],
+        "scriptCpuMs": [
+          {
+            "samples": 145,
+            "p50": 0.5,
+            "p95": 0.7000000476837158,
+            "p99": 2,
+            "max": 3.300000011920929
+          },
+          {
+            "samples": 96,
+            "p50": 0.5,
+            "p95": 1.199999988079071,
+            "p99": 2.800000011920929,
+            "max": 2.800000011920929
+          },
+          {
+            "samples": 97,
+            "p50": 0.5,
+            "p95": 1,
+            "p99": 1.699999988079071,
+            "max": 1.699999988079071
+          }
+        ],
+        "pcmValid": [
+          1,
+          1,
+          1
+        ],
+        "stale": [
+          0,
+          0,
+          0
+        ],
+        "actualTransportTimeouts": [
+          "NOT_VERIFIED",
+          "NOT_VERIFIED",
+          "NOT_VERIFIED"
+        ],
+        "healthy": [
+          true,
+          true,
+          true
+        ],
+        "processExit": [
+          0,
+          0,
+          0
+        ],
+        "thermalStatuses": [
+          [
+            3
+          ],
+          [
+            3
+          ],
+          [
+            3
+          ]
+        ],
+        "gates": {
+          "representativeFpsNoRegressionOver5Percent": false,
+          "rttP95P99AtMost1_1": false,
+          "onPcm99NoStale": true,
+          "onMinimum27AndP95Interval50": false
+        },
+        "rawEvidence": "tests/.android-pool-v14/ordinary-performance/results.json",
+        "conditionsPreflightHash": "d976759faa495cc74a83130fffd67959db01a084d508e2890ca130dbda266aef"
+      },
+      {
+        "series": "ordinary-performance",
+        "id": "we-897f32eefd2cd72a",
+        "pose": "0",
+        "fps": [
+          4.386205384072322,
+          6.474385412958768,
+          4.299677524185686
+        ],
+        "onVsOffMean": 1.4907834888732652,
+        "onVsFirstOff": 1.476078944335183,
+        "onVsLastOff": 1.5057839515964513,
+        "attribution": "BOUNDED_REVERSAL_COMPARE",
+        "offControlRelativeDrift": 0.01992379146727168,
+        "rttMs": [
+          {
+            "samples": 49,
+            "p50": 364.2000000476837,
+            "p95": 464.5,
+            "p99": 501.19999998807907,
+            "max": 501.19999998807907
+          },
+          {
+            "samples": 95,
+            "p50": 184.80000001192093,
+            "p95": 305.10000002384186,
+            "p99": 347,
+            "max": 347
+          },
+          {
+            "samples": 48,
+            "p50": 349.7000000476837,
+            "p95": 447.69999998807907,
+            "p99": 506.69999998807907,
+            "max": 506.69999998807907
+          }
+        ],
+        "rttP95Ratio": 0.6689322517602039,
+        "rttP99Ratio": 0.6885603730691701,
+        "intervalsMs": [
+          {
+            "samples": 87,
+            "p50": 84.30000001192093,
+            "p95": 419.80000001192093,
+            "p99": 443.19999998807907,
+            "max": 443.19999998807907
+          },
+          {
+            "samples": 134,
+            "p50": 176.39999997615814,
+            "p95": 279.10000002384186,
+            "p99": 296.4000000357628,
+            "max": 305.5999999642372
+          },
+          {
+            "samples": 85,
+            "p50": 76,
+            "p95": 435.30000001192093,
+            "p99": 449,
+            "max": 449
+          }
+        ],
+        "scriptCpuMs": [
+          {
+            "samples": 86,
+            "p50": 6.5,
+            "p95": 10.599999964237213,
+            "p99": 11.300000011920929,
+            "max": 11.300000011920929
+          },
+          {
+            "samples": 133,
+            "p50": 6.5,
+            "p95": 9.599999964237213,
+            "p99": 10.300000011920929,
+            "max": 10.399999976158142
+          },
+          {
+            "samples": 82,
+            "p50": 6.900000035762787,
+            "p95": 9.5,
+            "p99": 11,
+            "max": 11
+          }
+        ],
+        "pcmValid": [
+          0.9795918367346939,
+          1,
+          0.9791666666666666
+        ],
+        "stale": [
+          1,
+          0,
+          1
+        ],
+        "actualTransportTimeouts": [
+          "NOT_VERIFIED",
+          "NOT_VERIFIED",
+          "NOT_VERIFIED"
+        ],
+        "healthy": [
+          true,
+          true,
+          true
+        ],
+        "processExit": [
+          1,
+          0,
+          1
+        ],
+        "thermalStatuses": [
+          [
+            2
+          ],
+          [
+            2
+          ],
+          [
+            2
+          ]
+        ],
+        "gates": {
+          "representativeFpsNoRegressionOver5Percent": true,
+          "rttP95P99AtMost1_1": true,
+          "onPcm99NoStale": true,
+          "onMinimum27AndP95Interval50": false
+        },
+        "rawEvidence": "tests/.android-pool-v14/ordinary-performance/results.json",
+        "conditionsPreflightHash": "fa5ac094bbecaa1e21244deef336ea672ad90bbd989e64726fef2df1a8113e17"
+      },
+      {
+        "series": "ordinary-performance",
+        "id": "we-897f32eefd2cd72a",
+        "pose": "1",
+        "fps": [
+          5.516708081266968,
+          8.052189761669455,
+          5.48957715552961
+        ],
+        "onVsOffMean": 1.4631984522351114,
+        "onVsFirstOff": 1.4596004796795752,
+        "onVsLastOff": 1.4668142069118282,
+        "attribution": "BOUNDED_REVERSAL_COMPARE",
+        "offControlRelativeDrift": 0.004930078614835917,
+        "rttMs": [
+          {
+            "samples": 82,
+            "p50": 244.30000001192093,
+            "p95": 343.5999999642372,
+            "p99": 379.19999998807907,
+            "max": 379.19999998807907
+          },
+          {
+            "samples": 147,
+            "p50": 81.10000002384186,
+            "p95": 202.39999997615814,
+            "p99": 237.69999998807907,
+            "max": 243.39999997615814
+          },
+          {
+            "samples": 74,
+            "p50": 247.89999997615814,
+            "p95": 360.39999997615814,
+            "p99": 430.5,
+            "max": 430.5
+          }
+        ],
+        "rttP95Ratio": 0.5749999999809502,
+        "rttP99Ratio": 0.5871310361654406,
+        "intervalsMs": [
+          {
+            "samples": 116,
+            "p50": 149.39999997615814,
+            "p95": 348.80000001192093,
+            "p99": 367.19999998807907,
+            "max": 368.30000001192093
+          },
+          {
+            "samples": 166,
+            "p50": 164.69999998807907,
+            "p95": 231.80000001192093,
+            "p99": 245.5,
+            "max": 260.39999997615814
+          },
+          {
+            "samples": 111,
+            "p50": 170.80000001192093,
+            "p95": 341,
+            "p99": 357.30000001192093,
+            "max": 373.39999997615814
+          }
+        ],
+        "scriptCpuMs": [
+          {
+            "samples": 113,
+            "p50": 4.5,
+            "p95": 7.400000035762787,
+            "p99": 8.300000011920929,
+            "max": 8.300000011920929
+          },
+          {
+            "samples": 166,
+            "p50": 4.800000011920929,
+            "p95": 7.800000011920929,
+            "p99": 10.900000035762787,
+            "max": 11.299999952316284
+          },
+          {
+            "samples": 112,
+            "p50": 4.5,
+            "p95": 7.5,
+            "p99": 9,
+            "max": 9.300000011920929
+          }
+        ],
+        "pcmValid": [
+          1,
+          1,
+          1
+        ],
+        "stale": [
+          0,
+          0,
+          0
+        ],
+        "actualTransportTimeouts": [
+          "NOT_VERIFIED",
+          "NOT_VERIFIED",
+          "NOT_VERIFIED"
+        ],
+        "healthy": [
+          true,
+          true,
+          true
+        ],
+        "processExit": [
+          0,
+          0,
+          0
+        ],
+        "thermalStatuses": [
+          [
+            2
+          ],
+          [
+            2
+          ],
+          [
+            2
+          ]
+        ],
+        "gates": {
+          "representativeFpsNoRegressionOver5Percent": true,
+          "rttP95P99AtMost1_1": true,
+          "onPcm99NoStale": true,
+          "onMinimum27AndP95Interval50": false
+        },
+        "rawEvidence": "tests/.android-pool-v14/ordinary-performance/results.json",
+        "conditionsPreflightHash": "cb5dcf156b6245b5256cecdcd4bfdc903b66e5bd4f9762bbcecc3c6510a39681"
+      },
+      {
+        "series": "ordinary-performance",
+        "id": "we-9f48880fc7b7df16",
+        "pose": "0",
+        "fps": [
+          20.841707233585762,
+          20.615099327321,
+          18.934525104346395
+        ],
+        "onVsOffMean": 1.0365536460154696,
+        "onVsFirstOff": 0.9891271907946395,
+        "onVsLastOff": 1.0887571361686188,
+        "attribution": "BOUNDED_REVERSAL_COMPARE",
+        "offControlRelativeDrift": 0.09589556461940733,
+        "rttMs": [
+          {
+            "samples": 199,
+            "p50": 25.299999952316284,
+            "p95": 41.60000002384186,
+            "p99": 78.69999998807907,
+            "max": 82.80000001192093
+          },
+          {
+            "samples": 200,
+            "p50": 25.799999952316284,
+            "p95": 40.19999998807907,
+            "p99": 57.5,
+            "max": 63.09999996423721
+          },
+          {
+            "samples": 194,
+            "p50": 33.19999998807907,
+            "p95": 79.60000002384186,
+            "p99": 147.5,
+            "max": 157.4000000357628
+          }
+        ],
+        "rttP95Ratio": 0.6633663361759602,
+        "rttP99Ratio": 0.5083996463574739,
+        "intervalsMs": [
+          {
+            "samples": 419,
+            "p50": 40.10000002384186,
+            "p95": 73,
+            "p99": 86.19999998807907,
+            "max": 93.89999997615814
+          },
+          {
+            "samples": 417,
+            "p50": 43.200000047683716,
+            "p95": 72.90000003576279,
+            "p99": 80.90000003576279,
+            "max": 96.10000002384186
+          },
+          {
+            "samples": 382,
+            "p50": 55.5,
+            "p95": 92.19999998807907,
+            "p99": 137.39999997615814,
+            "max": 149
+          }
+        ],
+        "scriptCpuMs": [
+          {
+            "samples": 420,
+            "p50": 0,
+            "p95": 0.10000002384185791,
+            "p99": 0.19999998807907104,
+            "max": 0.30000001192092896
+          },
+          {
+            "samples": 417,
+            "p50": 0,
+            "p95": 0.10000002384185791,
+            "p99": 0.19999998807907104,
+            "max": 0.30000001192092896
+          },
+          {
+            "samples": 383,
+            "p50": 0,
+            "p95": 0.10000002384185791,
+            "p99": 0.19999998807907104,
+            "max": 0.19999998807907104
+          }
+        ],
+        "pcmValid": [
+          1,
+          1,
+          1
+        ],
+        "stale": [
+          0,
+          0,
+          0
+        ],
+        "actualTransportTimeouts": [
+          "NOT_VERIFIED",
+          "NOT_VERIFIED",
+          "NOT_VERIFIED"
+        ],
+        "healthy": [
+          true,
+          true,
+          true
+        ],
+        "processExit": [
+          0,
+          0,
+          0
+        ],
+        "thermalStatuses": [
+          [
+            2
+          ],
+          [
+            2
+          ],
+          [
+            3
+          ]
+        ],
+        "gates": {
+          "representativeFpsNoRegressionOver5Percent": true,
+          "rttP95P99AtMost1_1": true,
+          "onPcm99NoStale": true,
+          "onMinimum27AndP95Interval50": false
+        },
+        "rawEvidence": "tests/.android-pool-v14/ordinary-performance/results.json",
+        "conditionsPreflightHash": "40702a4124c3bf322139cbc06fd0c6dccd400fff756f758ef5de5d4ca36f035e"
+      },
+      {
+        "series": "ordinary-performance",
+        "id": "we-9f48880fc7b7df16",
+        "pose": "1",
+        "fps": [
+          18.09611155486369,
+          17.916396693534352,
+          17.99445416820247
+        ],
+        "onVsOffMean": 0.9928576255086877,
+        "onVsFirstOff": 0.9900688686194005,
+        "onVsLastOff": 0.9956621371263347,
+        "attribution": "BOUNDED_REVERSAL_COMPARE",
+        "offControlRelativeDrift": 0.005633460414074289,
+        "rttMs": [
+          {
+            "samples": 197,
+            "p50": 27.69999998807907,
+            "p95": 45.90000003576279,
+            "p99": 113.19999998807907,
+            "max": 130.80000001192093
+          },
+          {
+            "samples": 199,
+            "p50": 28.400000035762787,
+            "p95": 50.30000001192093,
+            "p99": 90.59999996423721,
+            "max": 101.19999998807907
+          },
+          {
+            "samples": 199,
+            "p50": 28.799999952316284,
+            "p95": 55.60000002384186,
+            "p99": 82.09999996423721,
+            "max": 84.09999996423721
+          }
+        ],
+        "rttP95Ratio": 0.9911330045789727,
+        "rttP99Ratio": 0.9278033792765773,
+        "intervalsMs": [
+          {
+            "samples": 366,
+            "p50": 63.700000047683716,
+            "p95": 84.5,
+            "p99": 105.5,
+            "max": 113.89999997615814
+          },
+          {
+            "samples": 364,
+            "p50": 63.69999998807907,
+            "p95": 81.19999998807907,
+            "p99": 99.89999997615814,
+            "max": 112.40000003576279
+          },
+          {
+            "samples": 365,
+            "p50": 64.90000003576279,
+            "p95": 86.39999997615814,
+            "p99": 109.80000001192093,
+            "max": 113.10000002384186
+          }
+        ],
+        "scriptCpuMs": [
+          {
+            "samples": 367,
+            "p50": 0,
+            "p95": 0.10000002384185791,
+            "p99": 0.20000004768371582,
+            "max": 0.5
+          },
+          {
+            "samples": 365,
+            "p50": 0,
+            "p95": 0.10000002384185791,
+            "p99": 0.19999998807907104,
+            "max": 0.20000004768371582
+          },
+          {
+            "samples": 364,
+            "p50": 0.09999996423721313,
+            "p95": 0.19999998807907104,
+            "p99": 0.20000004768371582,
+            "max": 0.3999999761581421
+          }
+        ],
+        "pcmValid": [
+          1,
+          1,
+          1
+        ],
+        "stale": [
+          0,
+          0,
+          0
+        ],
+        "actualTransportTimeouts": [
+          "NOT_VERIFIED",
+          "NOT_VERIFIED",
+          "NOT_VERIFIED"
+        ],
+        "healthy": [
+          true,
+          true,
+          true
+        ],
+        "processExit": [
+          0,
+          0,
+          0
+        ],
+        "thermalStatuses": [
+          [
+            3
+          ],
+          [
+            3
+          ],
+          [
+            3
+          ]
+        ],
+        "gates": {
+          "representativeFpsNoRegressionOver5Percent": true,
+          "rttP95P99AtMost1_1": true,
+          "onPcm99NoStale": true,
+          "onMinimum27AndP95Interval50": false
+        },
+        "rawEvidence": "tests/.android-pool-v14/ordinary-performance/results.json",
+        "conditionsPreflightHash": "f47cc9cb13fc75258e014aec09e8bde1a5363cde0725adb1a3d8c43974da52c2"
+      },
+      {
+        "series": "ordinary-performance",
+        "id": "we-73fecf03dbe4a1fa",
+        "pose": "0",
+        "fps": [
+          9.203476426652301,
+          9.267974802693505,
+          9.26159396398363
+        ],
+        "onVsOffMean": 1.0038385564339374,
+        "onVsFirstOff": 1.007008044900775,
+        "onVsLastOff": 1.0006889568614958,
+        "attribution": "BOUNDED_REVERSAL_COMPARE",
+        "offControlRelativeDrift": 0.0062948622563390524,
+        "rttMs": [
+          {
+            "samples": 160,
+            "p50": 56.30000001192093,
+            "p95": 190.29999995231628,
+            "p99": 197.30000001192093,
+            "max": 197.5999999642372
+          },
+          {
+            "samples": 166,
+            "p50": 51.80000001192093,
+            "p95": 187.20000004768372,
+            "p99": 218.39999997615814,
+            "max": 226
+          },
+          {
+            "samples": 177,
+            "p50": 34.799999952316284,
+            "p95": 149.89999997615814,
+            "p99": 191,
+            "max": 219.80000001192093
+          }
+        ],
+        "rttP95Ratio": 1.1005291010408096,
+        "rttP99Ratio": 1.1249034250293752,
+        "intervalsMs": [
+          {
+            "samples": 184,
+            "p50": 116.89999997615814,
+            "p95": 200,
+            "p99": 203.9000000357628,
+            "max": 215.5
+          },
+          {
+            "samples": 191,
+            "p50": 49.60000002384186,
+            "p95": 196.80000001192093,
+            "p99": 222,
+            "max": 228.80000001192093
+          },
+          {
+            "samples": 190,
+            "p50": 152.19999998807907,
+            "p95": 197.69999998807907,
+            "p99": 219,
+            "max": 230.30000001192093
+          }
+        ],
+        "scriptCpuMs": [
+          {
+            "samples": 181,
+            "p50": 0.40000003576278687,
+            "p95": 0.699999988079071,
+            "p99": 0.8999999761581421,
+            "max": 0.9000000357627869
+          },
+          {
+            "samples": 190,
+            "p50": 0.30000001192092896,
+            "p95": 0.5999999642372131,
+            "p99": 2.200000047683716,
+            "max": 2.300000011920929
+          },
+          {
+            "samples": 189,
+            "p50": 0.3999999761581421,
+            "p95": 0.699999988079071,
+            "p99": 0.8999999761581421,
+            "max": 1
+          }
+        ],
+        "pcmValid": [
+          1,
+          1,
+          1
+        ],
+        "stale": [
+          0,
+          0,
+          0
+        ],
+        "actualTransportTimeouts": [
+          "NOT_VERIFIED",
+          "NOT_VERIFIED",
+          "NOT_VERIFIED"
+        ],
+        "healthy": [
+          false,
+          false,
+          false
+        ],
+        "processExit": [
+          1,
+          1,
+          1
+        ],
+        "thermalStatuses": [
+          [
+            2
+          ],
+          [
+            2
+          ],
+          [
+            2
+          ]
+        ],
+        "gates": {
+          "representativeFpsNoRegressionOver5Percent": true,
+          "rttP95P99AtMost1_1": false,
+          "onPcm99NoStale": true,
+          "onMinimum27AndP95Interval50": false
+        },
+        "rawEvidence": "tests/.android-pool-v14/ordinary-performance/results.json",
+        "conditionsPreflightHash": "7566b2914e4fa08018adf04f7e5376e03a31b535744970177253d5321836c1dc"
+      },
+      {
+        "series": "ordinary-performance",
+        "id": "we-73fecf03dbe4a1fa",
+        "pose": "1",
+        "fps": [
+          9.385402765755408,
+          10.903472487073762,
+          11.010996249405213
+        ],
+        "onVsOffMean": 1.0691566172018132,
+        "onVsFirstOff": 1.1617479568226252,
+        "onVsLastOff": 0.990234874311463,
+        "attribution": "INCONCLUSIVE_CONTROL_DRIFT",
+        "offControlRelativeDrift": 0.15940004727712015,
+        "rttMs": [
+          {
+            "samples": 172,
+            "p50": 55.299999952316284,
+            "p95": 160.5,
+            "p99": 195,
+            "max": 197.39999997615814
+          },
+          {
+            "samples": 185,
+            "p50": 35.89999997615814,
+            "p95": 121.09999996423721,
+            "p99": 165.10000002384186,
+            "max": 167
+          },
+          {
+            "samples": 189,
+            "p50": 38.80000001192093,
+            "p95": 92.89999997615814,
+            "p99": 140.39999997615814,
+            "max": 159.39999997615814
+          }
+        ],
+        "rttP95Ratio": 0.9558011047800414,
+        "rttP99Ratio": 0.9844961242431602,
+        "intervalsMs": [
+          {
+            "samples": 191,
+            "p50": 43.700000047683716,
+            "p95": 200.30000001192093,
+            "p99": 207.0999999642372,
+            "max": 217.5999999642372
+          },
+          {
+            "samples": 222,
+            "p50": 87.80000001192093,
+            "p95": 176.69999998807907,
+            "p99": 185.5999999642372,
+            "max": 190.5
+          },
+          {
+            "samples": 223,
+            "p50": 40,
+            "p95": 174.80000001192093,
+            "p99": 184.9000000357628,
+            "max": 204.30000001192093
+          }
+        ],
+        "scriptCpuMs": [
+          {
+            "samples": 192,
+            "p50": 0.40000003576278687,
+            "p95": 0.6000000238418579,
+            "p99": 0.800000011920929,
+            "max": 0.8999999761581421
+          },
+          {
+            "samples": 223,
+            "p50": 0.30000001192092896,
+            "p95": 0.5,
+            "p99": 0.6000000238418579,
+            "max": 1.800000011920929
+          },
+          {
+            "samples": 222,
+            "p50": 0.3999999761581421,
+            "p95": 0.6000000238418579,
+            "p99": 0.8999999761581421,
+            "max": 1.5999999642372131
+          }
+        ],
+        "pcmValid": [
+          1,
+          1,
+          1
+        ],
+        "stale": [
+          0,
+          0,
+          0
+        ],
+        "actualTransportTimeouts": [
+          "NOT_VERIFIED",
+          "NOT_VERIFIED",
+          "NOT_VERIFIED"
+        ],
+        "healthy": [
+          false,
+          false,
+          false
+        ],
+        "processExit": [
+          1,
+          1,
+          1
+        ],
+        "thermalStatuses": [
+          [
+            2
+          ],
+          [
+            2
+          ],
+          [
+            2
+          ]
+        ],
+        "gates": {
+          "representativeFpsNoRegressionOver5Percent": true,
+          "rttP95P99AtMost1_1": true,
+          "onPcm99NoStale": true,
+          "onMinimum27AndP95Interval50": false
+        },
+        "rawEvidence": "tests/.android-pool-v14/ordinary-performance/results.json",
+        "conditionsPreflightHash": "94a92ccc856addb8a3f2eba58266a5cf09312794baf6ae1405712daeda5b0586"
+      },
+      {
+        "series": "ordinary-performance",
+        "id": "we-eb75de9acd757b26",
+        "pose": "0",
+        "fps": [
+          15.343306482538107,
+          15.485813460662937,
+          14.634874327822414
+        ],
+        "onVsOffMean": 1.033138972549729,
+        "onVsFirstOff": 1.0092878922992912,
+        "onVsLastOff": 1.0581446149641887,
+        "attribution": "BOUNDED_REVERSAL_COMPARE",
+        "offControlRelativeDrift": 0.04726318512768842,
+        "rttMs": [
+          {
+            "samples": 185,
+            "p50": 42.39999997615814,
+            "p95": 152.10000002384186,
+            "p99": 177.60000002384186,
+            "max": 186.4000000357628
+          },
+          {
+            "samples": 176,
+            "p50": 59.19999998807907,
+            "p95": 166.19999998807907,
+            "p99": 181,
+            "max": 182.4000000357628
+          },
+          {
+            "samples": 179,
+            "p50": 49.90000003576279,
+            "p95": 164.19999998807907,
+            "p99": 231.0999999642372,
+            "max": 240.80000001192093
+          }
+        ],
+        "rttP95Ratio": 1.0509010431983257,
+        "rttP99Ratio": 0.8857352581613868,
+        "intervalsMs": [
+          {
+            "samples": 315,
+            "p50": 64,
+            "p95": 110.40000003576279,
+            "p99": 126.89999997615814,
+            "max": 140.69999998807907
+          },
+          {
+            "samples": 322,
+            "p50": 62.39999997615814,
+            "p95": 117.39999997615814,
+            "p99": 139.80000001192093,
+            "max": 158.0999999642372
+          },
+          {
+            "samples": 303,
+            "p50": 66.80000001192093,
+            "p95": 117.89999997615814,
+            "p99": 137.80000001192093,
+            "max": 154.19999998807907
+          }
+        ],
+        "scriptCpuMs": [
+          {
+            "samples": 313,
+            "p50": 0.09999996423721313,
+            "p95": 0.30000001192092896,
+            "p99": 0.3999999761581421,
+            "max": 0.8999999761581421
+          },
+          {
+            "samples": 323,
+            "p50": 0.09999996423721313,
+            "p95": 0.19999998807907104,
+            "p99": 0.20000004768371582,
+            "max": 0.30000001192092896
+          },
+          {
+            "samples": 303,
+            "p50": 0,
+            "p95": 0.10000002384185791,
+            "p99": 0.19999998807907104,
+            "max": 0.30000001192092896
+          }
+        ],
+        "pcmValid": [
+          1,
+          1,
+          1
+        ],
+        "stale": [
+          0,
+          0,
+          0
+        ],
+        "actualTransportTimeouts": [
+          "NOT_VERIFIED",
+          "NOT_VERIFIED",
+          "NOT_VERIFIED"
+        ],
+        "healthy": [
+          true,
+          true,
+          true
+        ],
+        "processExit": [
+          0,
+          0,
+          0
+        ],
+        "thermalStatuses": [
+          [
+            2
+          ],
+          [
+            2
+          ],
+          [
+            3
+          ]
+        ],
+        "gates": {
+          "representativeFpsNoRegressionOver5Percent": true,
+          "rttP95P99AtMost1_1": true,
+          "onPcm99NoStale": true,
+          "onMinimum27AndP95Interval50": false
+        },
+        "rawEvidence": "tests/.android-pool-v14/ordinary-performance/results.json",
+        "conditionsPreflightHash": "12e8fe3a6f9015d343c9ba6829cda7fb5bac50b1beb17e16f3633e5714d9aece"
+      },
+      {
+        "series": "ordinary-performance",
+        "id": "we-eb75de9acd757b26",
+        "pose": "1",
+        "fps": [
+          13.45149933228117,
+          13.219756080606476,
+          13.44614503387549
+        ],
+        "onVsOffMean": 0.9829675714829458,
+        "onVsFirstOff": 0.9827719389526675,
+        "onVsLastOff": 0.98316328191473,
+        "attribution": "BOUNDED_REVERSAL_COMPARE",
+        "offControlRelativeDrift": 0.0003981239645220591,
+        "rttMs": [
+          {
+            "samples": 132,
+            "p50": 129.9000000357628,
+            "p95": 213.10000002384186,
+            "p99": 223.0999999642372,
+            "max": 227.89999997615814
+          },
+          {
+            "samples": 154,
+            "p50": 78.80000001192093,
+            "p95": 195.89999997615814,
+            "p99": 212.5,
+            "max": 225.10000002384186
+          },
+          {
+            "samples": 141,
+            "p50": 117,
+            "p95": 204.10000002384186,
+            "p99": 213.69999998807907,
+            "max": 220.60000002384186
+          }
+        ],
+        "rttP95Ratio": 0.9391179288291842,
+        "rttP99Ratio": 0.9729853480915649,
+        "intervalsMs": [
+          {
+            "samples": 276,
+            "p50": 74.20000004768372,
+            "p95": 84.59999996423721,
+            "p99": 89.10000002384186,
+            "max": 93.69999998807907
+          },
+          {
+            "samples": 265,
+            "p50": 74,
+            "p95": 134.5999999642372,
+            "p99": 162.79999995231628,
+            "max": 170.10000002384186
+          },
+          {
+            "samples": 276,
+            "p50": 74.19999998807907,
+            "p95": 85.69999998807907,
+            "p99": 124.39999997615814,
+            "max": 145.80000001192093
+          }
+        ],
+        "scriptCpuMs": [
+          {
+            "samples": 271,
+            "p50": 0.09999996423721313,
+            "p95": 0.19999998807907104,
+            "p99": 0.20000004768371582,
+            "max": 0.20000004768371582
+          },
+          {
+            "samples": 264,
+            "p50": 0.09999996423721313,
+            "p95": 0.19999998807907104,
+            "p99": 0.20000004768371582,
+            "max": 0.5
+          },
+          {
+            "samples": 272,
+            "p50": 0.09999996423721313,
+            "p95": 0.19999998807907104,
+            "p99": 0.20000004768371582,
+            "max": 0.5
+          }
+        ],
+        "pcmValid": [
+          1,
+          1,
+          1
+        ],
+        "stale": [
+          0,
+          0,
+          0
+        ],
+        "actualTransportTimeouts": [
+          "NOT_VERIFIED",
+          "NOT_VERIFIED",
+          "NOT_VERIFIED"
+        ],
+        "healthy": [
+          true,
+          true,
+          true
+        ],
+        "processExit": [
+          0,
+          0,
+          0
+        ],
+        "thermalStatuses": [
+          [
+            3
+          ],
+          [
+            3
+          ],
+          [
+            3
+          ]
+        ],
+        "gates": {
+          "representativeFpsNoRegressionOver5Percent": true,
+          "rttP95P99AtMost1_1": true,
+          "onPcm99NoStale": true,
+          "onMinimum27AndP95Interval50": false
+        },
+        "rawEvidence": "tests/.android-pool-v14/ordinary-performance/results.json",
+        "conditionsPreflightHash": "646d93bb1160ff3483105f24d2f0254f5095642edd49ddc7b859f5c5ef268ae1"
+      },
+      {
+        "series": "repeat-performance",
+        "id": "we-19bdfa1f9ba70915",
+        "pose": "0",
+        "fps": [
+          3.5490300938305217,
+          6.153279649591555,
+          3.8525685415811175
+        ],
+        "onVsOffMean": 1.6626893601477597,
+        "onVsFirstOff": 1.7337919056499822,
+        "onVsLastOff": 1.5971888840337702,
+        "attribution": "BOUNDED_REVERSAL_COMPARE",
+        "offControlRelativeDrift": 0.0820196994466492,
+        "rttMs": [
+          {
+            "samples": 71,
+            "p50": 262,
+            "p95": 507,
+            "p99": 569.1999999880791,
+            "max": 569.1999999880791
+          },
+          {
+            "samples": 188,
+            "p50": 29.600000023841858,
+            "p95": 142.30000001192093,
+            "p99": 178.79999995231628,
+            "max": 229.4000000357628
+          },
+          {
+            "samples": 109,
+            "p50": 151.89999997615814,
+            "p95": 281.2000000476837,
+            "p99": 436.5999999642372,
+            "max": 522.6000000238419
+          }
+        ],
+        "rttP95Ratio": 0.36107586907716877,
+        "rttP99Ratio": 0.3555378802163312,
+        "intervalsMs": [
+          {
+            "samples": 72,
+            "p50": 289.30000001192093,
+            "p95": 540.9000000357628,
+            "p99": 559.5,
+            "max": 559.5
+          },
+          {
+            "samples": 126,
+            "p50": 165.5999999642372,
+            "p95": 269.10000002384186,
+            "p99": 288.2000000476837,
+            "max": 294.4000000357628
+          },
+          {
+            "samples": 78,
+            "p50": 260.7000000476837,
+            "p95": 441.5,
+            "p99": 499.80000001192093,
+            "max": 499.80000001192093
+          }
+        ],
+        "scriptCpuMs": [
+          {
+            "samples": 71,
+            "p50": 0,
+            "p95": 0.10000002384185791,
+            "p99": 0.10000002384185791,
+            "max": 0.10000002384185791
+          },
+          {
+            "samples": 127,
+            "p50": 0,
+            "p95": 0.10000002384185791,
+            "p99": 0.10000002384185791,
+            "max": 0.19999998807907104
+          },
+          {
+            "samples": 76,
+            "p50": 0,
+            "p95": 0.10000002384185791,
+            "p99": 0.10000002384185791,
+            "max": 0.10000002384185791
+          }
+        ],
+        "pcmValid": [
+          0.9295774647887324,
+          1,
+          0.9908256880733946
+        ],
+        "stale": [
+          5,
+          0,
+          1
+        ],
+        "actualTransportTimeouts": [
+          "NOT_VERIFIED",
+          "NOT_VERIFIED",
+          "NOT_VERIFIED"
+        ],
+        "healthy": [
+          true,
+          true,
+          true
+        ],
+        "processExit": [
+          1,
+          0,
+          1
+        ],
+        "thermalStatuses": [
+          [
+            2
+          ],
+          [
+            2
+          ],
+          [
+            2
+          ]
+        ],
+        "gates": {
+          "representativeFpsNoRegressionOver5Percent": true,
+          "rttP95P99AtMost1_1": true,
+          "onPcm99NoStale": true,
+          "onMinimum27AndP95Interval50": false
+        },
+        "rawEvidence": "tests/.android-pool-v14/repeat-performance/results.json",
+        "conditionsPreflightHash": "ab07c0d6b5b21a3f734d2a5a4fbc057bfc2969ac10bf2190928bef9e07d48334"
+      },
+      {
+        "series": "repeat-performance",
+        "id": "we-19bdfa1f9ba70915",
+        "pose": "1",
+        "fps": [
+          4.1408864385969135,
+          8.230214996308616,
+          4.327542669102523
+        ],
+        "onVsOffMean": 1.9437406611400367,
+        "onVsFirstOff": 1.987549071521343,
+        "onVsLastOff": 1.901821801797614,
+        "attribution": "BOUNDED_REVERSAL_COMPARE",
+        "offControlRelativeDrift": 0.04408284656617197,
+        "rttMs": [
+          {
+            "samples": 87,
+            "p50": 212,
+            "p95": 443.30000001192093,
+            "p99": 487.4000000357628,
+            "max": 487.4000000357628
+          },
+          {
+            "samples": 187,
+            "p50": 48.19999998807907,
+            "p95": 142.60000002384186,
+            "p99": 196.60000002384186,
+            "max": 202.4000000357628
+          },
+          {
+            "samples": 73,
+            "p50": 230.19999998807907,
+            "p95": 452.19999998807907,
+            "p99": 508,
+            "max": 508
+          }
+        ],
+        "rttP95Ratio": 0.31848129541896564,
+        "rttP99Ratio": 0.3950170785950942,
+        "intervalsMs": [
+          {
+            "samples": 85,
+            "p50": 251.5,
+            "p95": 448.5999999642372,
+            "p99": 488,
+            "max": 488
+          },
+          {
+            "samples": 170,
+            "p50": 127.5,
+            "p95": 236,
+            "p99": 245.30000001192093,
+            "max": 253.69999998807907
+          },
+          {
+            "samples": 90,
+            "p50": 246.20000004768372,
+            "p95": 465.30000001192093,
+            "p99": 482.89999997615814,
+            "max": 482.89999997615814
+          }
+        ],
+        "scriptCpuMs": [
+          {
+            "samples": 82,
+            "p50": 0,
+            "p95": 0.10000002384185791,
+            "p99": 0.19999998807907104,
+            "max": 0.19999998807907104
+          },
+          {
+            "samples": 169,
+            "p50": 0,
+            "p95": 0.10000002384185791,
+            "p99": 0.19999998807907104,
+            "max": 0.19999998807907104
+          },
+          {
+            "samples": 87,
+            "p50": 0,
+            "p95": 0.10000002384185791,
+            "p99": 0.699999988079071,
+            "max": 0.699999988079071
+          }
+        ],
+        "pcmValid": [
+          1,
+          1,
+          0.9863013698630136
+        ],
+        "stale": [
+          0,
+          0,
+          1
+        ],
+        "actualTransportTimeouts": [
+          "NOT_VERIFIED",
+          "NOT_VERIFIED",
+          "NOT_VERIFIED"
+        ],
+        "healthy": [
+          true,
+          true,
+          true
+        ],
+        "processExit": [
+          0,
+          0,
+          1
+        ],
+        "thermalStatuses": [
+          [
+            2
+          ],
+          [
+            2
+          ],
+          [
+            2
+          ]
+        ],
+        "gates": {
+          "representativeFpsNoRegressionOver5Percent": true,
+          "rttP95P99AtMost1_1": true,
+          "onPcm99NoStale": true,
+          "onMinimum27AndP95Interval50": false
+        },
+        "rawEvidence": "tests/.android-pool-v14/repeat-performance/results.json",
+        "conditionsPreflightHash": "8a7385083b4b65b4e60533a0b07b384ce72b0cdda5d9f99a5d10b341d0a63880"
+      },
+      {
+        "series": "chisa-long-repeat",
+        "id": "we-9f48880fc7b7df16",
+        "pose": "1",
+        "fps": [
+          18.141041614752055,
+          18.08571228730022,
+          18.190909861123608
+        ],
+        "onVsOffMean": 0.9955816603635559,
+        "onVsFirstOff": 0.9969500468260409,
+        "onVsLastOff": 0.9942170251721048,
+        "attribution": "BOUNDED_REVERSAL_COMPARE",
+        "offControlRelativeDrift": 0.0027451454901708167,
+        "rttMs": [
+          {
+            "samples": 584,
+            "p50": 30.69999998807907,
+            "p95": 59.5,
+            "p99": 95.59999996423721,
+            "max": 139.60000002384186
+          },
+          {
+            "samples": 588,
+            "p50": 30.700000047683716,
+            "p95": 57,
+            "p99": 85.40000003576279,
+            "max": 93.20000004768372
+          },
+          {
+            "samples": 589,
+            "p50": 30.30000001192093,
+            "p95": 61,
+            "p99": 90.39999997615814,
+            "max": 110.80000001192093
+          }
+        ],
+        "rttP95Ratio": 0.946058091286307,
+        "rttP99Ratio": 0.9182795705712866,
+        "intervalsMs": [
+          {
+            "samples": 1091,
+            "p50": 63.5,
+            "p95": 84.30000001192093,
+            "p99": 103.69999998807907,
+            "max": 121.90000003576279
+          },
+          {
+            "samples": 1085,
+            "p50": 63.5,
+            "p95": 82,
+            "p99": 105.5,
+            "max": 115
+          },
+          {
+            "samples": 1094,
+            "p50": 63.80000001192093,
+            "p95": 80.79999995231628,
+            "p99": 102.10000002384186,
+            "max": 114.19999998807907
+          }
+        ],
+        "scriptCpuMs": [
+          {
+            "samples": 1092,
+            "p50": 0,
+            "p95": 0.10000002384185791,
+            "p99": 0.19999998807907104,
+            "max": 0.30000001192092896
+          },
+          {
+            "samples": 1085,
+            "p50": 0,
+            "p95": 0.10000002384185791,
+            "p99": 0.19999998807907104,
+            "max": 0.3999999761581421
+          },
+          {
+            "samples": 1092,
+            "p50": 0,
+            "p95": 0.10000002384185791,
+            "p99": 0.19999998807907104,
+            "max": 0.20000004768371582
+          }
+        ],
+        "pcmValid": [
+          1,
+          1,
+          1
+        ],
+        "stale": [
+          0,
+          0,
+          0
+        ],
+        "actualTransportTimeouts": [
+          "NOT_VERIFIED",
+          "NOT_VERIFIED",
+          "NOT_VERIFIED"
+        ],
+        "healthy": [
+          true,
+          true,
+          true
+        ],
+        "processExit": [
+          0,
+          0,
+          0
+        ],
+        "thermalStatuses": [
+          [
+            3,
+            3
+          ],
+          [
+            2,
+            2
+          ],
+          [
+            2,
+            2
+          ]
+        ],
+        "gates": {
+          "representativeFpsNoRegressionOver5Percent": true,
+          "rttP95P99AtMost1_1": true,
+          "onPcm99NoStale": true,
+          "onMinimum27AndP95Interval50": false
+        },
+        "rawEvidence": "tests/.android-pool-v14/chisa-long-repeat/results.json",
+        "conditionsPreflightHash": "f47cc9cb13fc75258e014aec09e8bde1a5363cde0725adb1a3d8c43974da52c2"
+      },
+      {
+        "series": "akali-long-repeat",
+        "id": "we-73fecf03dbe4a1fa",
+        "pose": "0",
+        "fps": [
+          10.635619052669952,
+          10.199046438671932,
+          9.227539591915686
+        ],
+        "onVsOffMean": 1.0269309751953293,
+        "onVsFirstOff": 0.9589518379855451,
+        "onVsLastOff": 1.1052834113664913,
+        "attribution": "INCONCLUSIVE_CONTROL_DRIFT",
+        "offControlRelativeDrift": 0.141778000765058,
+        "rttMs": [
+          {
+            "samples": 531,
+            "p50": 40.10000002384186,
+            "p95": 149.89999997615814,
+            "p99": 184.80000001192093,
+            "max": 207.19999998807907
+          },
+          {
+            "samples": 519,
+            "p50": 45.299999952316284,
+            "p95": 169.80000001192093,
+            "p99": 197.69999998807907,
+            "max": 202.39999997615814
+          },
+          {
+            "samples": 483,
+            "p50": 56.69999998807907,
+            "p95": 207.29999995231628,
+            "p99": 220.0999999642372,
+            "max": 236.30000001192093
+          }
+        ],
+        "rttP95Ratio": 0.9507278837957537,
+        "rttP99Ratio": 0.976537416644704,
+        "intervalsMs": [
+          {
+            "samples": 641,
+            "p50": 48.60000002384186,
+            "p95": 175.89999997615814,
+            "p99": 190,
+            "max": 197.60000002384186
+          },
+          {
+            "samples": 617,
+            "p50": 41,
+            "p95": 184.30000001192093,
+            "p99": 196.5,
+            "max": 200.89999997615814
+          },
+          {
+            "samples": 559,
+            "p50": 47.5,
+            "p95": 197.39999997615814,
+            "p99": 209.60000002384186,
+            "max": 228.19999998807907
+          }
+        ],
+        "scriptCpuMs": [
+          {
+            "samples": 642,
+            "p50": 0.30000001192092896,
+            "p95": 0.5,
+            "p99": 0.7999999523162842,
+            "max": 2
+          },
+          {
+            "samples": 616,
+            "p50": 0.30000001192092896,
+            "p95": 0.6000000238418579,
+            "p99": 0.800000011920929,
+            "max": 1.399999976158142
+          },
+          {
+            "samples": 560,
+            "p50": 0.3999999761581421,
+            "p95": 0.6000000238418579,
+            "p99": 0.8999999761581421,
+            "max": 5.100000023841858
+          }
+        ],
+        "pcmValid": [
+          1,
+          1,
+          1
+        ],
+        "stale": [
+          0,
+          0,
+          0
+        ],
+        "actualTransportTimeouts": [
+          "NOT_VERIFIED",
+          "NOT_VERIFIED",
+          "NOT_VERIFIED"
+        ],
+        "healthy": [
+          false,
+          false,
+          false
+        ],
+        "processExit": [
+          1,
+          1,
+          1
+        ],
+        "thermalStatuses": [
+          [
+            2,
+            2
+          ],
+          [
+            2,
+            3
+          ],
+          [
+            3,
+            3
+          ]
+        ],
+        "gates": {
+          "representativeFpsNoRegressionOver5Percent": true,
+          "rttP95P99AtMost1_1": true,
+          "onPcm99NoStale": true,
+          "onMinimum27AndP95Interval50": false
+        },
+        "rawEvidence": "tests/.android-pool-v14/akali-long-repeat/results.json",
+        "conditionsPreflightHash": "7566b2914e4fa08018adf04f7e5376e03a31b535744970177253d5321836c1dc"
+      }
+    ],
+    "completeMainWindows": 12,
+    "requiredMainWindows": 12,
+    "medianRepresentativeRatio": 1.0348463092825995,
+    "limits": [
+      "Complete rAF frame submissions, not physical presentation. CPU/script times are not exact GPU pass timing.",
+      "Normal live rendering with original audio/fence/quality. Actual GL storage hooks OFF; allocation-rate fields here are logical object counters.",
+      "Short-window percentiles with limited samples and uncontrolled evolving thermal/wall clock conditions do not certify a populationP99 or end-to-end AV. Every raw OFF/ON/OFF and repetition retained; no passing-window selection.",
+      "Both OFF controls and ON comparisons reported. More than10% OFF-rate drift is an attribution limitation, not a passing exclusion or relaxed gate. No raw windows discarded.",
+      "Full ordinary132-window performance corpus was NOT_RERUN; fresh70Scene functional pass is not a smoothness count."
+    ]
   },
-  "macBuild": "PASS",
-  "macSignature": "ad-hoc hardened strict deep PASS",
-  "uniqueScenePresentation": "NOT_VERIFIED",
-  "endToEndAv": "NOT_VERIFIED",
-  "controlledPower": "NOT_VERIFIED",
-  "full76VideoLibraryRetested": false,
-  "specialDeepWorkDeferred": true,
-  "hybridTransientPrototype": {
-    "adopted": false,
-    "decision": "REJECTED",
-    "summary": "tests/.android-m3-lifetimes/hybrid-transient-summary.json",
-    "reason": "Exact frozen pixels, but severe Moon/Akali FPS and bridge regression"
-  },
-  "followupClarification": "Primary short-window failures retained; longer Aquarium/Rio FPS regressions not reproduced. Jinhsi/Nissan bridge tail gate still fails.",
-  "currentCloseout": {
-    "apkSha256": "e2e7649bd78e2c0bcdb3621ae5d59b894c4b99f9f11ab0640e8d2b092e4c16d1",
-    "sourceCommit": "28630e467ade6d51bc0a088cc955d12e5604c155",
-    "evidence": "docs/android/duration-verification.json",
-    "renderingOptimization": "NONE; Androidmissingdurationonly",
-    "currentPerformance": {
-      "apkSha256": "e2e7649bd78e2c0bcdb3621ae5d59b894c4b99f9f11ab0640e8d2b092e4c16d1",
-      "seconds": 1200.527300000012,
-      "submissionsPerSecond": 3.941601328016408,
+  "stability": {
+    "apkSha256": "fa74471b04175c55630722cc952a272cf564fc8961e576e3e76bf02f0419b9f3",
+    "summary": {
+      "gpuFrameQueryRolling": {
+        "supported": false,
+        "samples": 0
+      },
+      "gpuFrameQueryScope": "Existing asynchronous whole-backend query: includes graph region after queued history updates; not single-Pass timing, physical presentation or a whole20min distribution. This observer retains an already-read public status field; starts no additional queries.",
+      "graphExecutionsBetweenFirstAndLastChunks": 8242,
+      "trackedTicksBetweenFirstAndLastChunks": 8242,
+      "requestAccounting": {
+        "status": "OBSERVED",
+        "instanceId": 1,
+        "sent": 10186,
+        "resolved": 10185,
+        "rejected": 0,
+        "pendingAtStart": 0,
+        "pendingAtEnd": 1,
+        "oldestPendingAgeMs": 31.900000035762787,
+        "pendingOver500ms": 0,
+        "pendingOver10s": 0,
+        "eventBufferDrops": 20371,
+        "actualTransportTimeouts": "NOT_VERIFIED",
+        "scope": "All AndroidPlayback commands in this window, including settlements of carry-in requests. Counts are complete within one adapter instance; pending age is not a transport timeout."
+      },
+      "capturedAt": "2026-10-29T15:35:40.048Z",
+      "apkSha256": "fa74471b04175c55630722cc952a272cf564fc8961e576e3e76bf02f0419b9f3",
+      "scene": "we-19bdfa1f9ba70915",
+      "seconds": 1200.0101000000238,
+      "resolution": {
+        "highResolution": false,
+        "requestedScale": 0,
+        "pixelRatio": 1.25,
+        "width": 454,
+        "height": 990,
+        "compatibilityPixels": 29321445
+      },
+      "conditions": {
+        "width": 363,
+        "height": 792,
+        "devicePixelRatio": 3.5,
+        "properties": {
+          "x2": 2870,
+          "newproperty20": true,
+          "newproperty7": "0 1 1",
+          "newproperty3": "0 1 1",
+          "newproperty8": 1,
+          "newproperty18": true,
+          "newproperty13": "",
+          "y": 1155,
+          "newproperty1": 1,
+          "newproperty12": "",
+          "newproperty16": "",
+          "newproperty2": 1,
+          "x": 2915,
+          "newproperty11": true,
+          "newproperty17": "",
+          "newproperty9": 10,
+          "y2": 1149,
+          "_24": true,
+          "newproperty19": true,
+          "newproperty22": true,
+          "newproperty": "0 1 1",
+          "newproperty21": true,
+          "schemecolor": "0 1 1",
+          "newproperty5": 0.06,
+          "newproperty6": "作者：秋枫·塔诺卡  （可自定义显示文本）",
+          "y1": 950,
+          "x1": 2895,
+          "newproperty4": "0 1 1",
+          "newproperty14": "",
+          "newproperty15": ""
+        },
+        "view": "foreground",
+        "source": "/data/data/com.nanomusic.player/files/imported-music/1621153cf713f6baf5bd682fae2ed9c84b9f36fda30d4a917f0ab0c87bd55141/【无损音质】精选郭静最好听的50首歌曲 《爱情讯息》《下一个天亮》《心墙》 - 郭静 - 只为遇见你 - 怀旧无损金曲.m4a",
+        "readbacksDuringWindow": false,
+        "passReplayDuringWindow": false,
+        "systemSampling": "dumpsys every 30 seconds; observer overhead included"
+      },
+      "captureDrainMs": 2000,
+      "frameSampleGaps": [],
+      "submittedIntervalSource": "CPU complete-frame submission finish timestamps; not physical presentation. See gaps before treating distribution as complete.",
+      "submittedFrames": 8258,
+      "submittedFramesPerSecond": 6.88160874645958,
       "submittedIntervalsMs": {
-        "samples": 4731,
-        "p50": 253.0999999642372,
-        "p95": 289.89999997615814,
-        "p99": 443.9000000357628,
-        "max": 541.9000000357628
+        "samples": 8257,
+        "p50": 161.80000001192093,
+        "p95": 265.7999999523163,
+        "p99": 290.5,
+        "max": 321
+      },
+      "workMs": {
+        "samples": 8258,
+        "p50": 18.900000035762787,
+        "p95": 23.899999976158142,
+        "p99": 27.5,
+        "max": 38
       },
       "rttMs": {
-        "samples": 6764,
-        "p50": 145.69999998807907,
-        "p95": 280.9000000357628,
-        "p99": 322.9000000357628,
-        "max": 550
+        "samples": 10185,
+        "p50": 43.19999998807907,
+        "p95": 170.5999999642372,
+        "p99": 243.29999995231628,
+        "max": 298.60000002384186
       },
-      "pcmValidFraction": 0.9971910112359551,
-      "staleDiscards": 5,
+      "pcmValidFraction": 0.9982326951399116,
+      "sourceActiveFraction": 0.9983331944328694,
+      "reasonCounts": {
+        "pcm": 10167,
+        "waiting-for-pcm": 18
+      },
+      "bridgeStaleDiscards": 0,
+      "bridgeTimeouts": "NOT_VERIFIED",
       "rejectedRequests": 0,
       "pendingRequests": 1,
-      "transportTimeouts": "NOT_VERIFIED no transportdeadline imposed",
+      "timeoutMetricScope": "Pending, resolved and rejected totals use the request ledger when present; overdue is not a transport timeout. Old APKs remain NOT_VERIFIED.",
+      "commandCount": 10185,
       "fullRenderingHealthy": true,
-      "scriptSampleDrops": 0,
-      "frameSampleGaps": [],
       "scriptAdvanceMs": {
-        "samples": 4731,
+        "samples": 8258,
         "p50": 0,
-        "p95": 0.19999998807907104,
-        "p99": 0.20000004768371582,
-        "max": 1.800000011920929
+        "p95": 0.10000002384185791,
+        "p99": 0.10000002384185791,
+        "max": 1.100000023841858
       },
-      "cpuRenderSubmissionMs": {
-        "samples": 4732,
-        "p50": 17.30000001192093,
-        "p95": 20.30000001192093,
-        "p99": 22.600000023841858,
-        "min": 4.599999964237213,
-        "max": 32.60000002384186
+      "scriptHealthObserved": true,
+      "scriptSampleDrops": 0,
+      "scriptRollingMeanMs": {
+        "samples": 0,
+        "p50": null,
+        "p95": null,
+        "p99": null,
+        "max": null
       },
-      "nativeObservedTotalMs": {
-        "samples": 6764,
-        "p50": 12.560521125793457,
-        "p95": 43.05427098274231,
-        "p99": 62.759011030197144,
-        "min": 2.766667127609253,
-        "max": 93.16041707992554
-      },
-      "outsideObservedNativeMs": {
-        "samples": 6764,
-        "p50": 134.5901037454605,
-        "p95": 261.8345309495926,
-        "p99": 305.142187833786,
-        "min": 2.4936459064483643,
-        "max": 535.4416670799255
-      },
-      "logicalTargetCreatesPerSecond": 334.9985559651706,
-      "logicalTargetReusesPerSecond": 39.41159481943183,
-      "logicalTargetDisposalsPerSecond": 334.9985559651706,
+      "logicalTargetCreatesPerSecond": 309.6011671836224,
+      "logicalTargetReusesPerSecond": 103.20038906120747,
+      "logicalTargetDisposalsPerSecond": 309.6011671836224,
       "evictionsPerSecond": 0,
       "gpuStorageRequestsPerSecond": null,
+      "estimatedGpuStorageMiBPerSecond": null,
+      "peakDeclaredAttachmentMiB": 678.2277946472168,
+      "peakObservedStorageMiB": null,
+      "actualScenePresentationFps": "NOT_VERIFIED",
+      "endToEndAvLatency": "NOT_VERIFIED",
+      "controlledPower": "NOT_VERIFIED",
       "physicalGpuResidentBytes": "NOT_VERIFIED",
-      "peakAppPssMiB": 1672.244140625,
-      "appPssMedianMiB": 336.3515625,
-      "appPssSlopeMiBperMinute": 24.002237095111802,
-      "appPssMedianWindowGrowthMiB": 13.275390625,
-      "freshHalSkinC": {
-        "samples": 39,
-        "p50": 45.951,
-        "p95": 48.155,
-        "p99": 48.286,
-        "min": 38.522,
-        "max": 48.286
+      "notes": [
+        "Request ledger counters include rejected/pending when present; actual transport timeout totals remain NOT_VERIFIED because no transport deadline is imposed.",
+        "Submission is not presentation. RTT is not acoustic-to-display latency.",
+        "GL initialization requests and estimated attachment bytes are not driver physical allocation/residency.",
+        "Graph counters span all passes. Script advance samples measure real SceneScriptCore CPU work; independent-model rolling means are a separate legacy metric. Neither is GPU timing."
+      ]
+    },
+    "rawProcess": {
+      "apkSha256": "fa74471b04175c55630722cc952a272cf564fc8961e576e3e76bf02f0419b9f3",
+      "code": 0,
+      "signal": null,
+      "abortReason": null,
+      "finishedAt": "2026-10-29T15:35:40.109Z"
+    },
+    "memory5to20min": {
+      "pssKiB": {
+        "samples": 29,
+        "slopeMiBPerMinute": 5.223253585565401,
+        "lastVsFirstGrowthMiB": 170.3466796875,
+        "minMiB": 363.33203125,
+        "maxMiB": 649.6865234375,
+        "plateauGate": false
       },
-      "thermalStatuses": [
-        0,
-        1,
-        2
+      "servicePssKiB": {
+        "samples": 29,
+        "slopeMiBPerMinute": 0.22805815101417215,
+        "lastVsFirstGrowthMiB": 4.8359375,
+        "minMiB": 61.71875,
+        "maxMiB": 68.1181640625,
+        "plateauGate": true
+      },
+      "rendererPssKiB": {
+        "samples": 29,
+        "slopeMiBPerMinute": 2.645712944830747,
+        "lastVsFirstGrowthMiB": -41.2978515625,
+        "minMiB": 1488.5673828125,
+        "maxMiB": 1577.0849609375,
+        "plateauGate": false
+      },
+      "group": {
+        "samples": 29,
+        "slopeMiBPerMinute": 8.09702468141032,
+        "lastVsFirstGrowthMiB": 133.884765625,
+        "minMiB": 1925.34765625,
+        "maxMiB": 2282.3232421875,
+        "plateauGate": false
+      }
+    },
+    "rendererAssociation": {
+      "rendererPid": "25471",
+      "scope": "Actual activity-manager process dependency from NanoMusic; same capture WebView must remain alive. Android PSS, not physicalGPU residency."
+    },
+    "firstQuarterSubmittedFps": 7.707551933424588,
+    "lastQuarterSubmittedFps": 6.619259394449625,
+    "lastVsFirst": 0.8588017896765028,
+    "allGraphExecutionsPerSecondBetweenChunks": 6.880025937413832,
+    "rAFCompleteTicksPerSecondBetweenChunks": 6.880025937413832,
+    "thermalStatuses": [
+      1,
+      2,
+      3
+    ],
+    "freshHalSkinC": {
+      "minimum": 43.978,
+      "maximum": 50.359
+    },
+    "batterySamples": [
+      {
+        "seconds": 2.0495,
+        "USB powered": "true",
+        "status": "2",
+        "level": "98",
+        "temperature": "367"
+      },
+      {
+        "seconds": 33.36490000003576,
+        "USB powered": "true",
+        "status": "2",
+        "level": "98",
+        "temperature": "366"
+      },
+      {
+        "seconds": 64.9325,
+        "USB powered": "true",
+        "status": "2",
+        "level": "98",
+        "temperature": "364"
+      },
+      {
+        "seconds": 96.57490000003577,
+        "USB powered": "true",
+        "status": "2",
+        "level": "98",
+        "temperature": "364"
+      },
+      {
+        "seconds": 128.46990000003575,
+        "USB powered": "true",
+        "status": "2",
+        "level": "98",
+        "temperature": "364"
+      },
+      {
+        "seconds": 160.06710000002383,
+        "USB powered": "true",
+        "status": "2",
+        "level": "98",
+        "temperature": "364"
+      },
+      {
+        "seconds": 191.62510000002385,
+        "USB powered": "true",
+        "status": "2",
+        "level": "98",
+        "temperature": "366"
+      },
+      {
+        "seconds": 223.3565,
+        "USB powered": "true",
+        "status": "2",
+        "level": "98",
+        "temperature": "366"
+      },
+      {
+        "seconds": 254.8142000000477,
+        "USB powered": "true",
+        "status": "2",
+        "level": "98",
+        "temperature": "369"
+      },
+      {
+        "seconds": 286.7002000000477,
+        "USB powered": "true",
+        "status": "2",
+        "level": "98",
+        "temperature": "369"
+      },
+      {
+        "seconds": 318.5373000000119,
+        "USB powered": "true",
+        "status": "2",
+        "level": "98",
+        "temperature": "373"
+      },
+      {
+        "seconds": 349.89370000004766,
+        "USB powered": "true",
+        "status": "2",
+        "level": "98",
+        "temperature": "376"
+      },
+      {
+        "seconds": 381.355,
+        "USB powered": "true",
+        "status": "2",
+        "level": "98",
+        "temperature": "377"
+      },
+      {
+        "seconds": 412.885,
+        "USB powered": "true",
+        "status": "2",
+        "level": "98",
+        "temperature": "378"
+      },
+      {
+        "seconds": 444.54240000003574,
+        "USB powered": "true",
+        "status": "2",
+        "level": "98",
+        "temperature": "378"
+      },
+      {
+        "seconds": 476.083,
+        "USB powered": "true",
+        "status": "2",
+        "level": "98",
+        "temperature": "379"
+      },
+      {
+        "seconds": 507.6671000000238,
+        "USB powered": "true",
+        "status": "2",
+        "level": "98",
+        "temperature": "379"
+      },
+      {
+        "seconds": 539.1551000000238,
+        "USB powered": "true",
+        "status": "2",
+        "level": "98",
+        "temperature": "379"
+      },
+      {
+        "seconds": 570.5323000000119,
+        "USB powered": "true",
+        "status": "2",
+        "level": "98",
+        "temperature": "379"
+      },
+      {
+        "seconds": 601.8765,
+        "USB powered": "true",
+        "status": "2",
+        "level": "98",
+        "temperature": "379"
+      },
+      {
+        "seconds": 633.2557000000477,
+        "USB powered": "true",
+        "status": "2",
+        "level": "98",
+        "temperature": "378"
+      },
+      {
+        "seconds": 664.746800000012,
+        "USB powered": "true",
+        "status": "2",
+        "level": "98",
+        "temperature": "378"
+      },
+      {
+        "seconds": 696.3828000000119,
+        "USB powered": "true",
+        "status": "2",
+        "level": "98",
+        "temperature": "377"
+      },
+      {
+        "seconds": 727.7871000000239,
+        "USB powered": "true",
+        "status": "2",
+        "level": "98",
+        "temperature": "376"
+      },
+      {
+        "seconds": 759.1127000000477,
+        "USB powered": "true",
+        "status": "2",
+        "level": "98",
+        "temperature": "374"
+      },
+      {
+        "seconds": 790.438,
+        "USB powered": "true",
+        "status": "2",
+        "level": "98",
+        "temperature": "374"
+      },
+      {
+        "seconds": 822.0335,
+        "USB powered": "true",
+        "status": "2",
+        "level": "98",
+        "temperature": "372"
+      },
+      {
+        "seconds": 853.546,
+        "USB powered": "true",
+        "status": "2",
+        "level": "98",
+        "temperature": "372"
+      },
+      {
+        "seconds": 885.0194000000357,
+        "USB powered": "true",
+        "status": "2",
+        "level": "98",
+        "temperature": "372"
+      },
+      {
+        "seconds": 916.5477000000477,
+        "USB powered": "true",
+        "status": "2",
+        "level": "98",
+        "temperature": "373"
+      },
+      {
+        "seconds": 948.1334000000357,
+        "USB powered": "true",
+        "status": "2",
+        "level": "98",
+        "temperature": "374"
+      },
+      {
+        "seconds": 979.6616000000239,
+        "USB powered": "true",
+        "status": "2",
+        "level": "98",
+        "temperature": "375"
+      },
+      {
+        "seconds": 1011.216,
+        "USB powered": "true",
+        "status": "2",
+        "level": "98",
+        "temperature": "377"
+      },
+      {
+        "seconds": 1042.800600000024,
+        "USB powered": "true",
+        "status": "2",
+        "level": "98",
+        "temperature": "377"
+      },
+      {
+        "seconds": 1074.334,
+        "USB powered": "true",
+        "status": "2",
+        "level": "98",
+        "temperature": "377"
+      },
+      {
+        "seconds": 1105.9432000000477,
+        "USB powered": "true",
+        "status": "2",
+        "level": "98",
+        "temperature": "377"
+      },
+      {
+        "seconds": 1137.1541000000238,
+        "USB powered": "true",
+        "status": "2",
+        "level": "98",
+        "temperature": "377"
+      },
+      {
+        "seconds": 1168.666600000024,
+        "USB powered": "true",
+        "status": "2",
+        "level": "98",
+        "temperature": "377"
+      },
+      {
+        "seconds": 1200.0101000000238,
+        "USB powered": "true",
+        "status": "2",
+        "level": "98",
+        "temperature": "376"
+      }
+    ],
+    "actualMusicIds": [
+      "/data/data/com.nanomusic.player/files/imported-music/1621153cf713f6baf5bd682fae2ed9c84b9f36fda30d4a917f0ab0c87bd55141/【无损音质】精选郭静最好听的50首歌曲 《爱情讯息》《下一个天亮》《心墙》 - 郭静 - 只为遇见你 - 怀旧无损金曲.m4a"
+    ],
+    "limits": [
+      "PSS is Android-accounted snapshots, not physical GPU storage/residency. Associated actual renderer process separately captured; groupPSS sums three unique processes.",
+      "Uncontrolled USB charging/ambient/thermal conditions. No acoustic-to-display sync, unique hardware presentation, or controlled power evidence.",
+      "Full-frame submission and script/driver CPU work are not exact GPU pass times. Graph submissions outside rAF reported separately, not extra presentation frames.",
+      "Special heavy3D/complete trails deep20min and per-model pixels deferred. No previous package PASS transferred."
+    ],
+    "gates": {
+      "duration20min": true,
+      "minimum27Submissions": false,
+      "p95Interval50ms": false,
+      "pcm99": true,
+      "noStale": true,
+      "fullRenderingAndScriptHealthy": true,
+      "mainPssPlateau": false,
+      "groupPssPlateauAdditional": false,
+      "noSeriousThermalObserved": false,
+      "lastQuarterAtLeast90Percent": false,
+      "actualPresentation": "NOT_VERIFIED",
+      "endToEndAv": "NOT_VERIFIED",
+      "controlledPower": "NOT_VERIFIED"
+    },
+    "status": "NANO_ANDROID_M3_PARTIAL",
+    "rawEvidence": "tests/.android-pool-v14/stability/{chunks.ndjson,system.ndjson,summary.json}"
+  },
+  "host": {
+    "apkSha256": "fa74471b04175c55630722cc952a272cf564fc8961e576e3e76bf02f0419b9f3",
+    "at": "2026-10-29T13:54:09.922093+00:00",
+    "sourceChangesAfterMacAndJvmBuild": [],
+    "nodeTests": {
+      "passed": 865,
+      "failed": 0,
+      "skipped": 0
+    },
+    "rust": {
+      "passed": 118,
+      "failed": 0,
+      "ignored": 5,
+      "ignoredNames": [
+        "macos_video::tests::real_amf_movie_copy",
+        "macos_video::tests::real_movie_copy",
+        "macos_video::tests::real_unlabelled_4k_movie_copy",
+        "visuals::tests::analyzes_a_real_scene_fixture",
+        "visuals::tests::exports_discovered_real_scene_fixtures"
       ],
-      "gates": {
-        "duration20min": true,
-        "minimumSubmittedRate27": false,
-        "p95SubmittedInterval50ms": false,
-        "pcm99": true,
-        "zeroStaleDiscards": false,
-        "memoryPlateau": false,
-        "noSeriousThermalObserved": true,
-        "lastQuarterAtLeast90Percent": true,
-        "scriptHealth": "PASS",
-        "hardwarePresentation": "NOT_VERIFIED",
-        "endToEndAv": "NOT_VERIFIED",
-        "controlledPower": "NOT_VERIFIED"
+      "reasons": "Explicit opt-in readonlycorpus/fixture export tests; not activated by normal core command. See rust-tests.log."
+    },
+    "mac": "ARM64 build and strictdeep adhocsignaturePASS; notnotarized",
+    "jvm": [
+      {
+        "name": "com.nanomusic.player.RangeBodyInputStreamTest",
+        "tests": "3",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
       },
-      "status": "COMPLETE_WITH_FAILED_PERFORMANCE_GATES",
-      "evidence": "tests/.android-closeout/duration-v9/stability-analysis.json",
-      "limits": "Samepriorresolution454x990/1.25 plusauthortarget29MP; alloriggraph workretained. New476library vsold3, hotter0..2/48.286C, uncontrolledUSBthermal/power; no causalperformanceimprovement/regression attribution. CPUrenderSubmission/notexactGPUtiming; RT TnotacousticAV; PSS/GLmtrackaccountingnotphysicalGPUresidency."
-    },
-    "numericPerformanceScope": "Existingrootcounts/ratios remaintheiroriginalAPK corpus measurements; notcurrente2eperformance",
-    "overallM3": "NANO_ANDROID_M3_PARTIAL",
-    "ordinarySmoothnessComplete": false,
-    "functionalCorpus": {
-      "apkSha256": "e2e7649bd78e2c0bcdb3621ae5d59b894c4b99f9f11ab0640e8d2b092e4c16d1",
-      "status": "SCENE70_VIDEO76_FUNCTIONAL_PASS_WEB3_LAYOUT_PARTIAL",
-      "scenePassBothPoses": 70,
-      "videoPassBothPoses": 76,
-      "full76VideoLibraryRetested": true,
-      "webLoadedBothPoses": 3,
-      "actualWebScreenshotsReviewed": 6,
-      "evidence": "tests/.android-closeout/duration-v9/corpus-acceptance.json",
-      "webReview": "tests/.android-closeout/duration-v9/web-visual-review.json",
-      "rawFirstVideoError": "Retained raw background Input.dispatchTouchEvent timeout; actual launcher screenshot. Separate explicit foreground both-pose retest PASS; no raw result overwritten.",
-      "scope": "Actual frame progression, not all-scene FPS, audio response, shader equivalence or web animation certification. Native music intentionally paused during corpus integrity capture."
-    },
-    "independentModels": {
-      "apkSha256": "e2e7649bd78e2c0bcdb3621ae5d59b894c4b99f9f11ab0640e8d2b092e4c16d1",
-      "status": "PASS_17_REAL_MODELS_BOTH_POSES",
-      "instances": 17,
-      "originalMdlFiles": 11,
-      "actualColorAlphaAndMotion": true,
-      "perInstanceRuntimePrivateOriginalHashes": "tests/.android-closeout/duration-v9/model-variants/per-model-source-hashes.json",
-      "evidence": "tests/.android-closeout/duration-v9/model-variants/verification.json",
-      "fullTrails": {
-        "status": "PASS",
-        "dynamicLayers": 1601,
-        "actualDrawnInstances": 1596,
-        "secondsPerPose": 90,
-        "bothPoses": true,
-        "evidence": "tests/.android-closeout/duration-v9/model-trail-soak/verification.json"
+      {
+        "name": "com.nanomusic.player.ImportedDurationReaderTest",
+        "tests": "4",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
       },
-      "preferencesActuallyRestored": "tests/.android-closeout/duration-v9/preferences-restored-reread.json",
-      "lifecycle": {
-        "status": "PASS",
-        "sameInstanceHideShowAndActualContextRebuild": true,
-        "scenes": [
-          "XiaKe&Ninja",
-          "Autumn Miku"
-        ],
-        "evidence": "tests/.android-closeout/duration-v9/lifecycle/verification.json"
+      {
+        "name": "com.nanomusic.player.NativeListeningClockTest",
+        "tests": "5",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
       },
-      "sourcePackages": "tests/.android-closeout/duration-v9/all-scene-package-hashes.json",
-      "originalAssets": "tests/.android-closeout/duration-v9/final-original-asset-hashes.json",
-      "scope": "Functional complete rendering; special 3D deep performance deferred; Zotac is Puppet, not an independent MDL model."
+      {
+        "name": "com.nanomusic.player.PcmAnalysisTest",
+        "tests": "2",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
+      },
+      {
+        "name": "com.nanomusic.player.RendererRecoveryTest",
+        "tests": "1",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
+      }
+    ],
+    "jvmCommand": "exit0 all72tasksUPTODATE,15unchangednative tests cached not freshly executed",
+    "notRun": [
+      "Windows build/runtime",
+      "full desktop GUI library",
+      "DeveloperID notarization",
+      "releaseAPK",
+      "freshnativefocus+30minbackground fullcodec matrix"
+    ]
+  },
+  "nativeLogs": {
+    "apkSha256": "fa74471b04175c55630722cc952a272cf564fc8961e576e3e76bf02f0419b9f3",
+    "stoppedAt": "2026-10-29T15:38:24.910703+00:00",
+    "ownLoggerPid": 27219,
+    "chromiumErrorLines": 1,
+    "nativeFatalMatches": [],
+    "scope": "Passive filtered continuous log since currentAPK postinstall. One observed video Skia mailbox error; no fatalmatch in this scope. Full bounded crash/main/playback logs separately captured. Not a claimzeroWebViewerrors."
+  },
+  "packaging": {
+    "apkSha256": "fa74471b04175c55630722cc952a272cf564fc8961e576e3e76bf02f0419b9f3",
+    "archiveBytes": 357937274,
+    "declaredCompressedEntryBytes": 184129768,
+    "abis": [
+      "arm64-v8a"
+    ],
+    "largeGapsBetweenReferencedLocalEntries": [
+      {
+        "offset": 8719891,
+        "bytes": 173611605
+      }
+    ],
+    "signingBlock": {
+      "magic": "APK Sig Block 42",
+      "blockBytesIncludingLeadingSize": 4096
     },
-    "evidenceSummary": "tests/.android-closeout/duration-v9/final-evidence-summary.json",
-    "fullOrdinary66PerformanceMatrixCurrentApk": "NOT_RERUN; old ordinary25/66 both-pose threshold results remain historical, not transferred.",
-    "currentResourceChurn": {
-      "logicalCreatesPerSecond": 334.9985559651706,
-      "logicalReusesPerSecond": 39.41159481943183,
-      "logicalDisposesPerSecond": 334.9985559651706,
-      "evictionsPerSecond": 0,
-      "actualGpuStorageRequests": "NOT_VERIFIED telemetry OFF during this performance window",
-      "physicalGpuResidency": "NOT_VERIFIED",
-      "poolBudgetMiB": 256,
-      "gpuInFlightCap": 2,
-      "noNewRenderingOptimizationAdopted": true
-    },
-    "sourceAfterFinalBuild": "All412 captured inputs unchanged; only documentation/ignored host harness changed."
-  }
+    "scope": "ZIPcontainer layout only. Unreferenced gap/metadata bytes are not loaded nativecode nor measuredruntimeGPU memory. ActualNativeABI/code/DEX/signature verified independently. No repackaging after deviceacceptance; clean release packaging followup."
+  },
+  "criteriaUnchanged": [
+    "ordinary-scene-acceptance.json",
+    "m3-residency-acceptance.json"
+  ],
+  "sourceChanges": [
+    "src/lib/scene/sceneBaseSchedule.ts",
+    "src/lib/scene/sceneRenderGraph.ts",
+    "src/lib/scene/sceneRuntime.ts",
+    "src/lib/scene/sceneFontOwner.ts",
+    "src/themes/StaticSceneCanvas.tsx",
+    "tests/sceneRenderGraph.test.ts",
+    "tests/sceneFontOwner.test.ts",
+    ".gitignore"
+  ],
+  "evidenceRoot": "tests/.android-pool-v14",
+  "report": "docs/android/CLOSEOUT.md",
+  "historicalVerification": "gpu-performance-verification-before-prefix.json",
+  "readinessBlockers": [
+    "Keyordinaryrepresentativesremainbelow27submissions/s",
+    "Mainandgroup5–20minmemoryplateauFAIL",
+    "Thermalstatus3andlast/firstquarterFAIL",
+    "Some20sbridge-tailgatesFAIL;rawsameIRnegativecontrolvariationnothidden",
+    "Physicalpresentation/endToEndAV/controlledPowerNOT_VERIFIED",
+    "Specialdeepandfullordinaryperformancecorpusnotrerun"
+  ],
+  "nextItem": "Offlineownership/descriptor replay verified onactualmarktrace; no newadmission/cachepolicyimplemented"
 }
