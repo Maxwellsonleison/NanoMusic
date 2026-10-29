@@ -383,7 +383,54 @@
       "id": "P1-CORPUS",
       "priority": "P1",
       "title": "最终同包 Scene/Video/Web 回归",
-      "status": "IN_PROGRESS_FRESH_V8"
+      "status": "SCENE_VIDEO_FUNCTIONAL_PASS_WEB_LAYOUT_PARTIAL",
+      "progress": {
+        "functional": {
+          "status": "COMPLETE_FUNCTIONAL_SCENE_VIDEO_PASS_WEB_PARTIAL",
+          "evidence": "tests/.android-closeout/journal-v8/corpus/results.json",
+          "scenePass": 70,
+          "videoPass": 76,
+          "all76VideosRetested": true,
+          "webLoaded": 3,
+          "webScreenshotsReviewed": 6,
+          "webReview": "tests/.android-closeout/journal-v8/web-visual-review.json",
+          "limits": "Clockportraitcropping/brightartworkUIcontrast observed; stillscreens notmotion/audioresponse/pixel-equivalence acceptance. Functional progression notsmoothness."
+        },
+        "models": {
+          "status": "PASS_17_REAL_INSTANCES_BOTH_POSES",
+          "evidence": "tests/.android-closeout/journal-v8/model-variants/verification.json",
+          "sourceHashes": "tests/.android-closeout/journal-v8/model-variants/per-model-source-hashes.json",
+          "instances": 17,
+          "originalMdlFiles": 11,
+          "actualBothOrientationsPixels": true,
+          "propertyPreferencesRestoredAndReread": true,
+          "rawWrongKindFailureRetained": "tests/.android-closeout/journal-v8/models/results.json",
+          "wrongKindErrata": "tests/.android-closeout/journal-v8/model-scope-errata.json",
+          "scope": "ActualZotacscene0independentmodelobjects, usesPuppet; wrongindependentmodelassert notproductfailure. Remainsin70Scenefunctionalcorpus, notindependent3Dcertified."
+        },
+        "trails": {
+          "status": "PASS_ACTUAL_FULL_POOL_AND_DRAWS",
+          "evidence": "tests/.android-closeout/journal-v8/model-trail-soak/trajectory-verification.json",
+          "dynamicPool": 1601,
+          "actualDrawnInstances": 1596,
+          "bothOrientations": true,
+          "limits": "Functional90sfill, notspecialheavyperformance acceptance; rawwrongsubsetaggregate retainedwitherrata."
+        },
+        "assets": {
+          "scenePackages": 70,
+          "scenePackageMismatch": 0,
+          "rawAssetsByScene": {
+            "Earth": 43,
+            "ThreeBody": 154,
+            "UnclePanda": 160,
+            "ZotacPuppet": 189
+          },
+          "mismatch": 0,
+          "unreadable": 0,
+          "missingOriginal": 0,
+          "evidence": "tests/.android-closeout/journal-v8/final-original-asset-hashes.json"
+        }
+      }
     },
     {
       "id": "P1-RELEASE",
@@ -472,9 +519,10 @@
     "upgradePreservesExistingData": "PASS 3music/149resources/fixedpaststatistics; journal-v8/install-run.log",
     "coldStartPausedAndNoHtmlAudio": "PASS",
     "rootAndExtensionTests": {
-      "pass": 856,
+      "pass": 862,
       "fail": 0,
-      "skipped": 0
+      "skipped": 0,
+      "evidence": "tests/.android-closeout/journal-v8/core-tests-after-harness-fix.log"
     },
     "rustTests": {
       "pass": 113,
@@ -576,7 +624,17 @@
       "exactGpuTiming": "NOT_VERIFIED extensionunsupported",
       "limits": "Submissionnotactualpresentation/RTTnotacousticAV; USBfulluncontrolled, no renderingoptimizationadopted; currentmemorygateFAIL, notproofmonotonicleak"
     },
-    "all70Scene76Video3WebBothPoses": "PENDING fresh7667",
+    "all70Scene76Video3WebBothPoses": {
+      "status": "COMPLETE_FUNCTIONAL_SCENE_VIDEO_PASS_WEB_PARTIAL",
+      "evidence": "tests/.android-closeout/journal-v8/corpus/results.json",
+      "scenePass": 70,
+      "videoPass": 76,
+      "all76VideosRetested": true,
+      "webLoaded": 3,
+      "webScreenshotsReviewed": 6,
+      "webReview": "tests/.android-closeout/journal-v8/web-visual-review.json",
+      "limits": "Clockportraitcropping/brightartworkUIcontrast observed; stillscreens notmotion/audioresponse/pixel-equivalence acceptance. Functional progression notsmoothness."
+    },
     "naturalClockStepAfterFix": "NOT_VERIFIED; no globalclockchanges. Unit reproduces actual +1305ms productiontimeline",
     "uniquePresentation": "NOT_VERIFIED",
     "endToEndAv": "NOT_VERIFIED",
@@ -608,9 +666,46 @@
       "r8Hooks": "PASS_STATIC_INLINED_BODIES release/hooks/verification.json",
       "source": "Independent exact3127tracked commit plus407frozen generatedoverlay, both407inputlistsunchanged",
       "runtime": "NOT_VERIFIED unsigned/notinstalled; Debugruntime nottransferred"
-    }
+    },
+    "anyCapturedSourceChangedAfterBuild": true,
+    "postBuildChange": "OnlyhostCLIexitpolicy script plusnewhelper/test; post-build-harness-change.json. Frontend/Rust/Android compiledcodeunchanged, same7667APK.",
+    "independentModels": {
+      "status": "PASS_17_REAL_INSTANCES_BOTH_POSES",
+      "evidence": "tests/.android-closeout/journal-v8/model-variants/verification.json",
+      "sourceHashes": "tests/.android-closeout/journal-v8/model-variants/per-model-source-hashes.json",
+      "instances": 17,
+      "originalMdlFiles": 11,
+      "actualBothOrientationsPixels": true,
+      "propertyPreferencesRestoredAndReread": true,
+      "rawWrongKindFailureRetained": "tests/.android-closeout/journal-v8/models/results.json",
+      "wrongKindErrata": "tests/.android-closeout/journal-v8/model-scope-errata.json",
+      "scope": "ActualZotacscene0independentmodelobjects, usesPuppet; wrongindependentmodelassert notproductfailure. Remainsin70Scenefunctionalcorpus, notindependent3Dcertified."
+    },
+    "fullThreeBodyTrails": {
+      "status": "PASS_ACTUAL_FULL_POOL_AND_DRAWS",
+      "evidence": "tests/.android-closeout/journal-v8/model-trail-soak/trajectory-verification.json",
+      "dynamicPool": 1601,
+      "actualDrawnInstances": 1596,
+      "bothOrientations": true,
+      "limits": "Functional90sfill, notspecialheavyperformance acceptance; rawwrongsubsetaggregate retainedwitherrata."
+    },
+    "originalAssets": {
+      "scenePackages": 70,
+      "scenePackageMismatch": 0,
+      "rawAssetsByScene": {
+        "Earth": 43,
+        "ThreeBody": 154,
+        "UnclePanda": 160,
+        "ZotacPuppet": 189
+      },
+      "mismatch": 0,
+      "unreadable": 0,
+      "missingOriginal": 0,
+      "evidence": "tests/.android-closeout/journal-v8/final-original-asset-hashes.json"
+    },
+    "hostVisualExitPolicy": "FIXED+6newunits/862wholepass; hardFAIL1, partial/manualreview2, completedallpass0. Actualpreserved rawfixtures reclassifiedwithoutchangingrawresults."
   },
-  "updatedAt": "2026-10-28T23:50:19.157492+00:00",
+  "updatedAt": "2026-10-29T00:35:22.935743+00:00",
   "priorValidation": {
     "apkSha256": "77792cebe9bd7c5558c9408e519cac957a899505a14741c37c4e0dd54b202182",
     "rootAndExtensionTests": {

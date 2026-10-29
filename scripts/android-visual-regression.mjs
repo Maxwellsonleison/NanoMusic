@@ -3,6 +3,7 @@
 import { mkdirSync, readFileSync, writeFileSync, existsSync } from "node:fs";
 import { resolve, join } from "node:path";
 import { withAndroidWebview, adb, delay, capture } from "./android-test-support.mjs";
+import { visualRegressionExitCode } from "./android-visual-status.mjs";
 
 const args = process.argv.slice(2);
 const option = (key, fallback) => args.find(arg => arg.startsWith(`--${key}=`))?.split("=").slice(1).join("=") ?? fallback;
@@ -139,4 +140,7 @@ try { for (const [index, resource] of report.manifest.entries()) {
 report.finishedAt = new Date().toISOString();
 report.summary = report.entries.reduce((counts, entry) => ({ ...counts, [entry.status]: (counts[entry.status] || 0) + 1 }), {});
 report.complete = report.entries.length === report.manifest.length;
+const exitCode = visualRegressionExitCode(report);
+report.acceptance = exitCode === 0 ? "PASS" : exitCode === 2 ? "PARTIAL_REQUIRES_REVIEW_OR_COMPLETION" : "FAIL";
 save(); console.log(JSON.stringify({ complete: report.complete, ...report.summary }));
+process.exitCode = exitCode;
