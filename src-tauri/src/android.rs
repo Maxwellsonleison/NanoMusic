@@ -30,6 +30,10 @@ pub enum Request {
 
 fn unknown_revision() -> i64 { -1 }
 
+pub(crate) async fn read_duration_batch(app: &AppHandle, files: Value) -> Result<Value, String> {
+    app.state::<AndroidMedia>().0.run_mobile_plugin_async("readDurations", json!({"files": files})).await.map_err(|e| e.to_string())
+}
+
 #[tauri::command]
 pub async fn android_media(app: AppHandle, request: Request) -> Result<Value, String> {
     if matches!(request, Request::Capabilities) {

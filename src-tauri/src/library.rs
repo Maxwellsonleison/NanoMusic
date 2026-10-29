@@ -2,6 +2,8 @@
 pub mod macos_import;
 #[cfg(target_os = "macos")]
 pub mod macos_external;
+#[cfg(any(target_os = "android", test))]
+mod android_duration;
 
 use std::{
     collections::{HashMap, HashSet},
@@ -857,7 +859,9 @@ pub async fn scan_media_directory(
     app: AppHandle,
     directory: String,
 ) -> Result<Vec<LibraryTrack>, String> {
-    run_blocking(move || {
+    #[cfg(target_os = "android")]
+    let native_app = app.clone();
+    let result = run_blocking(move || {
         let root = normalized_root(directory)?;
         let root_path = normalized_path_string(&root);
         let mut connection = database(&app)?;
@@ -870,12 +874,18 @@ pub async fn scan_media_directory(
         sync_root(&mut connection, &root, &cover_cache_directory(&app)?)?;
         query_tracks(&connection)
     })
-    .await
+    .await;
+    #[cfg(target_os = "android")]
+    { android_duration::complete(native_app, result?).await }
+    #[cfg(not(target_os = "android"))]
+    { result }
 }
 
 #[tauri::command]
 pub async fn sync_media_library(app: AppHandle) -> Result<Vec<LibraryTrack>, String> {
-    run_blocking(move || {
+    #[cfg(target_os = "android")]
+    let native_app = app.clone();
+    let result = run_blocking(move || {
         let mut connection = database(&app)?;
         let cache_directory = cover_cache_directory(&app)?;
         for root_path in folder_paths(&connection)? {
@@ -893,7 +903,11 @@ pub async fn sync_media_library(app: AppHandle) -> Result<Vec<LibraryTrack>, Str
         }
         query_tracks(&connection)
     })
-    .await
+    .await;
+    #[cfg(target_os = "android")]
+    { android_duration::complete(native_app, result?).await }
+    #[cfg(not(target_os = "android"))]
+    { result }
 }
 
 #[tauri::command]

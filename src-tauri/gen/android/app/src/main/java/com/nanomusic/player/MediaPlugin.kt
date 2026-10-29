@@ -48,6 +48,22 @@ class MediaPlugin(private val activity: Activity) : Plugin(activity) {
   fun importStatus(invoke: Invoke) { invoke.resolve(JSObject(visualImporter.progress().toString())) }
 
   @Command
+  fun readDurations(invoke: Invoke) {
+    try {
+      val files = invoke.parseArgs(DurationBatchArgs::class.java).files
+      require(files.size in 1..ImportedDurationReader.MAX_BATCH) { "Invalid duration batch size" }
+      ImportedDurationReader.submit {
+        try {
+          val result = ImportedDurationReader.read(context.filesDir, files)
+          activity.runOnUiThread { invoke.resolve(JSObject(result.toString())) }
+        } catch (error: Exception) {
+          activity.runOnUiThread { invoke.reject(error.message ?: "Duration read failed") }
+        }
+      }
+    } catch (error: Exception) { invoke.reject(error.message ?: "Duration reader busy") }
+  }
+
+  @Command
   fun pickVisualFolder(invoke: Invoke) {
     if (picking) { invoke.reject("A document import is already in progress"); return }
     try {
