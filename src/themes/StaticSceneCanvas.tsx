@@ -68,6 +68,7 @@ export default function StaticSceneCanvas({ scene, analysisRef, playing, continu
     // Android candidate, with an explicit same-APK diagnostic control.
     // Desktop compilation remains on its original ordering and allocations.
     captureTargetPairs: animateWhenPaused && (globalThis as Record<string, unknown>).__nmMobileCapturePairs !== false,
+    baseTargetPairs: animateWhenPaused && (globalThis as Record<string, unknown>).__nmMobileBasePairs !== false,
     deferIndependentBases: animateWhenPaused && (globalThis as Record<string, unknown>).__nmMobileDeferredBases !== false,
   }) : undefined, [ir, scene.manifest, continueWhenPaused, animateWhenPaused]);
 

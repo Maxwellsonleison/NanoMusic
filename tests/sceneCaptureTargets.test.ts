@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { pairCanonicalCaptureTargets } from '../src/lib/scene/sceneCaptureTargets.ts';
+import { pairCanonicalBaseTargets, pairCanonicalCaptureTargets } from '../src/lib/scene/sceneCaptureTargets.ts';
 import { SceneRenderExecutor, validateRenderTargetAliases } from '../src/lib/scene/sceneRenderExecutor.ts';
 import { parseSceneIr } from '../src/lib/scene/sceneIr.ts';
 import { compileRenderGraph } from '../src/lib/scene/sceneRenderGraph.ts';
@@ -52,4 +52,50 @@ test('shared slots retain later reuse and reject newly overlapping readers',()=>
  assert.equal(apply(safe),1);assert.deepEqual(safe.resources.at(-1)!.allocation,{slot:2,firstUse:5,lastUse:6});assert.deepEqual(validateRenderTargetAliases(safe),[]);
  for(const interval of [[0,0],[3,3]]){const g=graph();g.resources.push({...g.resources[2]!,id:'overlap',allocation:{slot:2,firstUse:interval[0]!,lastUse:interval[1]!}});const before=structuredClone(g.resources);assert.equal(apply(g),0);assert.deepEqual(g.resources,before)}
  const g=graph();g.resources[4]!.allocation!.slot=4;assert.equal(apply(g),0);
+});
+
+function imageGraph() {
+ const g=graph();g.passes[0]!.kind='base-texture';g.passes[0]!.inputs=['asset'];
+ g.resources.push({id:'asset',kind:'external-texture',width:128,height:128,colorSpace:'srgb',alphaMode:'straight'});
+ return g;
+}
+const pairBase=(g:RenderGraphIR)=>{const map=new Map(g.resources.map(r=>[r.id,r]));const n=pairCanonicalBaseTargets(g.passes,map);g.resources=[...map.values()];return n};
+test('image raster boundaries share two original slots without changing resources or commands',()=>{
+ const g=imageGraph(),before=structuredClone(g);assert.equal(pairBase(g),1);
+ assert.deepEqual(g.passes,before.passes);assert.deepEqual(g.resources.map(({allocation,...r})=>r),before.resources.map(({allocation,...r})=>r));
+ assert.deepEqual(g.resources.slice(1,5).map(r=>r.allocation!.slot),[2,1,2,1]);assert.deepEqual(validateRenderTargetAliases(g),[]);
+ assert.equal(apply(imageGraph()),0);assert.equal(pairBase(graph()),0);
+});
+test('materialized UV bases and borrowed external bases preserve every value and never read their output',()=>{
+ for(const materialized of [true,false]){
+  const run=(g:RenderGraphIR)=>{const e=new SceneRenderExecutor();e.prepare(g);let next=0,terminal='';const values=new Map<number,string>(),borrowed=new Map<string,number>(),disposed=new Set<number>(),draws:string[]=[];values.set(-1,'actual author asset');
+   e.executeResources({resolveExternal:r=>r.id==='asset'?-1:undefined,createTarget:()=>++next,borrowedOutput:({pass:p,inputs})=>borrowed.has(p.output!)?inputs.find(i=>i.handle===borrowed.get(p.output!))?.handle:undefined,
+    execute:({pass:p,inputs,output})=>{assert(output);const input=inputs[0]?.handle;assert(!disposed.has(output.handle));if(input!==undefined){assert(!disposed.has(input));assert.notEqual(input,output.handle)}
+     if(!materialized&&['base-texture','copy','tint','opacity'].includes(p.kind)){borrowed.set(p.output!,input!);values.set(output.handle,values.get(input!)!)}
+     else{const v=p.kind+'('+values.get(input!) +')';values.set(output.handle,v);draws.push(v)}
+     if(p.kind==='final-composite')terminal=values.get(output.handle)!},disposeTarget:h=>{assert(!disposed.has(h));disposed.add(h)}},{preciseMaterializedLifetimes:true,releaseExpiredSlots:true});return{terminal,draws,created:next}};
+  const a=imageGraph(),b=structuredClone(a);assert.equal(pairBase(b),1);const x=run(a),y=run(b);assert.equal(y.terminal,x.terminal);assert.deepEqual(y.draws,x.draws);assert(y.created<x.created);
+ }
+});
+test('image prefixes reject virtual producers, histories, media, system samplers and extra dependencies',()=>{
+ const mutations:Array<(g:RenderGraphIR)=>void>=[
+  g=>{g.resources.at(-1)!.producerPassId='virtual-producer'},g=>{g.resources.at(-1)!.persistenceKey='feedback'},g=>{g.resources.at(-1)!.historyInitial='effect-input'},g=>{g.resources.at(-1)!.mediaKind='video'},
+  g=>{g.resources.at(-1)!.id='frame:history';g.passes[0]!.inputs=['frame:history']},
+  g=>{g.passes[0]!.samplers=[{name:'g_Texture0',textureId:'system',systemTexture:'album-cover'} as never]},
+  g=>{g.passes[0]!.binds=[{index:1,resourceId:'scene'}]},
+  g=>{g.passes[1]!.fallbackInput='scene'},g=>{g.passes[1]!.executionMode='command'},
+  g=>{g.passes.push(pass('late','copy',['tint'],'later'))},g=>{g.passes.push(pass('puppet','puppet-raster',[],'unused'))},g=>{g.passes.push(pass('model','model-layer',[],'unused'))},
+  g=>{g.resources[1]!.width=32;g.resources[1]!.height=18},g=>{g.resources[2]!.alphaMode='premultiplied'},
+ ];for(const mutate of mutations){const g=imageGraph();mutate(g);const before=structuredClone(g.resources);assert.equal(pairBase(g),0);assert.deepEqual(g.resources,before)}
+});
+test('image pairs preserve globally shared slots and late terminal reads, reject overlapping neighbors',()=>{
+ const g=imageGraph();g.passes.push({...pass('late','water-flow',[],'unused'),binds:[{index:0,resourceId:'opacity'}]});assert.equal(pairBase(g),1);assert.equal(g.resources.find(r=>r.id==='opacity')!.allocation!.lastUse,5);assert.deepEqual(validateRenderTargetAliases(g),[]);
+ for(const interval of [[0,0],[3,3]]){const g=imageGraph();g.resources.push({...g.resources[2]!,id:'neighbor',allocation:{slot:2,firstUse:interval[0]!,lastUse:interval[1]!}});const before=structuredClone(g.resources);assert.equal(pairBase(g),0);assert.deepEqual(g.resources,before)}
+});
+
+test('real image compiler keeps default and desktop alias plans intact',()=>{
+ const manifest={assets:[{path:'materials/a.tex',texture:{width:64,height:48,channelLayout:'rgba',colorSpace:'srgb',alphaMode:'straight'}}],dependencies:{nodes:[{id:'a',materials:['materials/a.json'],effects:[],compatibility:'fully-supported'}],materials:[{path:'materials/a.json',blendMode:'normal',textures:[{path:'materials/a.tex',slot:'pass0[0]'}],shaders:[{path:'generic.frag',source:'builtin',role:'layer-required'}],passes:[{index:0,shader:'generic',blendMode:'normal',textures:[{path:'materials/a.tex',slot:'pass0[0]'}],combos:[],constants:{},clear:false,colorSpace:'srgb'}],referencedByNodes:['a']}]}} as never;
+ const ir=parseSceneIr({general:{orthogonalprojection:{width:320,height:180}},objects:[{id:'a',image:'models/a.json',size:'64 48',origin:'160 90 0'}]},manifest);
+ const off=compileRenderGraph(ir,manifest),on=compileRenderGraph(ir,manifest,{baseTargetPairs:true});assert.deepEqual(compileRenderGraph(ir,manifest,{baseTargetPairs:false}),off);assert.deepEqual(on.passes,off.passes);assert.deepEqual(on.resources.map(({allocation,...r})=>r),off.resources.map(({allocation,...r})=>r));assert.deepEqual(validateRenderTargetAliases(on),[]);assert.equal(new Set(on.resources.filter(r=>r.kind==='temporary').map(r=>r.allocation!.slot)).size,2);
+ assert.deepEqual(compileRenderGraph(ir,manifest,{logicalLayerAliases:true,baseTargetPairs:true}),compileRenderGraph(ir,manifest,{logicalLayerAliases:true}));
 });

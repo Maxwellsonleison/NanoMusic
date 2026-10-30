@@ -6,7 +6,7 @@ import { requiresSceneColorConversion, sceneColorConversionConstants, wpeDisplay
 import { wpeAutosizeUvWindow } from "./sceneTextureUv.ts";
 import { bindSceneMediaSamplers, normalizeMediaThumbnailAnimation } from "./sceneMediaTextures.ts";
 import type { SceneMediaTexture, SceneTextureReference } from "./sceneMediaTextures.ts";
-import { pairCanonicalCaptureTargets } from "./sceneCaptureTargets.ts";
+import { pairCanonicalBaseTargets, pairCanonicalCaptureTargets } from "./sceneCaptureTargets.ts";
 import { scheduleIndependentBases } from "./sceneBaseSchedule.ts";
 
 export type RenderColorSpace = "srgb" | "linear" | "data";
@@ -600,7 +600,7 @@ function identityProjectComposition(node: SceneIR["nodes"][number], designSize: 
 }
 
 /** Compiles data only. The executor receives this graph and is the sole place that may issue draw calls. */
-export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest, options: { mediaTextures?: boolean; hiddenCompositionProducers?: boolean; identityProjectCopies?: boolean; logicalLayerAliases?: boolean; deferIndependentBases?: boolean; captureTargetPairs?: boolean } = {}): RenderGraphIR {
+export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest, options: { mediaTextures?: boolean; hiddenCompositionProducers?: boolean; identityProjectCopies?: boolean; logicalLayerAliases?: boolean; deferIndependentBases?: boolean; captureTargetPairs?: boolean; baseTargetPairs?: boolean } = {}): RenderGraphIR {
   const resources = new Map<string, RenderResourceIR>();
   const passes: RenderPassIR[] = [];
   const diagnostics: SceneDiagnostic[] = [];
@@ -1769,6 +1769,7 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest, opt
     else allocated.push({ slot, lastUse, width: resource.width, height: resource.height, format: resource.format, colorSpace: resource.colorSpace, alphaMode: resource.alphaMode, resourceId: resource.id });
   }
   if (options.captureTargetPairs && !scene.nodes.some(node => node.kind === "model")) pairCanonicalCaptureTargets(result, resources);
+  if (options.baseTargetPairs && !scene.nodes.some(node => node.kind === "model")) pairCanonicalBaseTargets(result, resources);
   const visibleArea = visible.reduce((total, node) => total + (node.kind === "model" || node.kind === "particle"
     ? scene.designSize[0] * scene.designSize[1]
     : Math.max(0, node.size[0] * node.size[1])), 0);

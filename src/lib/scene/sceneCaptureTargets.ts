@@ -18,6 +18,22 @@ const descriptor = (r: RenderResourceIR) => JSON.stringify([r.width, r.height, r
 export function pairCanonicalCaptureTargets(
   passes: readonly RenderPassIR[], resources: Map<string, RenderResourceIR>,
 ): number {
+  return pairCanonicalLayerTargets(passes, resources, "scene-capture");
+}
+
+/** Same current-frame lifetime proof for an ordinary image prefix. A base
+ * may rasterize node-local UVs or borrow its external asset; neither changes
+ * the four original commands or the terminal allocation. No pixel cache. */
+export function pairCanonicalBaseTargets(
+  passes: readonly RenderPassIR[], resources: Map<string, RenderResourceIR>,
+): number {
+  return pairCanonicalLayerTargets(passes, resources, "base-texture");
+}
+
+function pairCanonicalLayerTargets(
+  passes: readonly RenderPassIR[], resources: Map<string, RenderResourceIR>,
+  rootKind: "scene-capture" | "base-texture",
+): number {
   if (passes.some(p => p.kind === "model-layer" || p.kind === "puppet-raster")) return 0;
   const consumers = new Map<string, Set<RenderPassIR>>(), lastRead = new Map<string, number>();
   const order = new Map(passes.map((p, i) => [p.id, i]));
@@ -32,8 +48,15 @@ export function pairCanonicalCaptureTargets(
   let paired = 0;
   for (const capture of passes) {
     const base = capture.output && resources.get(capture.output);
-    if (capture.kind !== "scene-capture" || !capture.nodeId || !base || capture.inputs.length !== 1
-      || resources.get(capture.inputs[0]!)?.kind !== "scene-output" || sceneDescriptors.has(descriptor(base))) continue;
+    if (capture.kind !== rootKind || !capture.nodeId || !base || capture.inputs.length !== 1
+      || sceneDescriptors.has(descriptor(base))) continue;
+    if (rootKind === "scene-capture") {
+      if (resources.get(capture.inputs[0]!)?.kind !== "scene-output") continue;
+    } else if ([...reads(capture)].some(id => {
+      const source = resources.get(id);
+      return source?.kind !== "external-texture" || source.persistenceKey || source.historyInitial
+        || id === "frame:history" || source.producerPassId || source.mediaKind;
+    })) continue;
     const chain = [capture];
     for (const kind of ["copy", "tint", "opacity"] as const) {
       const previous = chain.at(-1)!, next = [...consumers.get(previous.output!) ?? []];

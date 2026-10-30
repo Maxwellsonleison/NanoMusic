@@ -992,7 +992,7 @@ export class ResourceGraphBackend {
   mobileTargetResidencyEnabled = true;
   mobilePreciseLifetimesEnabled = true;
   private poolFrame = 0;
-  private readonly mobileTargetRecords = new WeakMap<THREE.WebGLRenderTarget, { key: string; signature: string; lastAcquiredFrame: number }>();
+  private readonly mobileTargetRecords = new WeakMap<THREE.WebGLRenderTarget, { key: string; signature: string; lastAcquiredFrame: number; capture: boolean }>();
   private poolEvictions = 0;
   private poolAdmissionRejects = 0;
   private poolDescriptorRejects = 0;
@@ -1219,6 +1219,11 @@ export class ResourceGraphBackend {
   physicalTargetCopiesEnabled = true;
   /** Diagnostic comparison only; production keeps the mobile pool enabled. */
   mobilePoolReuseEnabled = true;
+  /** Android diagnostic control; pixel contents are still redrawn normally. */
+  mobileLargeIdleEnabled = true;
+  private mobileLargeIdleEligible = false;
+  private largeIdleAdmissions = 0;
+  private recentSmallEvictions = 0;
   physicalAliasPassIds?: ReadonlySet<string>;
   /** Scratch targets used only for a single guarded draw; never retain them
    * across frames or they become an unbounded source of GPU memory pressure. */
@@ -1562,6 +1567,7 @@ export class ResourceGraphBackend {
 
   constructor(host: ResourceGraphBackendHost) {
     this.host = host;
+    if (host.mobileResourcePool) this.mobileLargeIdleEnabled = (globalThis as Record<string, unknown>).__nmMobileLargeIdle !== false;
     if (host.mobileResourcePool && (globalThis as Record<string, unknown>).__nmGpuStorageDiagnostics === true) this.targetTelemetry = new SceneTargetTelemetry(host.renderer);
     this.fullscreenScene.add(new THREE.Mesh(this.quad, this.blitMaterial));
     this.designCamera.position.z = 10_000;
@@ -1573,6 +1579,8 @@ export class ResourceGraphBackend {
   prepare(executor: SceneRenderExecutor, graph: RenderGraphIR) {
     this.demandGraph = graph; this.demandKey = undefined; this.demandPlan = undefined; this.demandPlanBuilds = 0;
     this.executor = executor;
+    this.mobileLargeIdleEligible = !!this.host.mobileResourcePool && !this.host.modelScene
+      && !graph.passes.some(pass => pass.kind === "model-layer" || pass.kind === "puppet-raster");
     // A backend instance is reused by the desktop acceptance harness.  Do not
     // carry RawShaderMaterials across graph preparations: a pass may have
     // become preflight-ineligible (for example an unavailable virtual FBO
@@ -2238,6 +2246,18 @@ export class ResourceGraphBackend {
     // Evict only idle pool entries; live/aliased/history targets never enter
     // this set. Keep the existing desktop policy and the same byte budget.
     const mobilePooling = this.host.mobileResourcePool && this.mobilePoolReuseEnabled !== false;
+    // Two oversized capture attachments cannot fit this budget. Let ONE compete
+    // with recent small entries instead of recreating both large attachments
+    // every frame. All victims are already idle after their last graph read;
+    // same-context GL command order still protects submitted GPU work. Never
+    // evict a recent large entry to admit a second large entry. No new slots,
+    // pixel cache, retention allowance, draw or descriptor changes. Only
+    // capture-origin leases opt in: image/effect targets have different cache
+    // order and retaining them can increase both churn and the live peak.
+    const preferOneLarge = mobilePooling && this.mobileTargetResidencyEnabled && this.mobileLargeIdleEnabled
+      && this.mobileLargeIdleEligible && descriptor?.capture === true && this.initializedTargets.has(target)
+      && bytes > ResourceGraphBackend.MAX_POOLED_BYTES / 2 && bytes <= ResourceGraphBackend.MAX_POOLED_BYTES
+      && ![...this.pooledTargetOrder].some(entry => graphTargetBytes(entry) > ResourceGraphBackend.MAX_POOLED_BYTES / 2);
     if (mobilePooling && this.initializedTargets.has(target)
       && bytes <= ResourceGraphBackend.MAX_POOLED_BYTES) {
       for (const oldest of this.pooledTargetOrder) {
@@ -2246,7 +2266,9 @@ export class ResourceGraphBackend {
         // Coupled with slot retirement: do not evict a last-frame target
         // which this frame has not acquired yet to admit a just-retired one.
         // Resized/unused entries expire after one intervening frame.
-        if (this.mobileTargetResidencyEnabled && (entry?.lastAcquiredFrame ?? 0) >= this.poolFrame - 1) continue;
+        const recent = (entry?.lastAcquiredFrame ?? 0) >= this.poolFrame - 1;
+        if (this.mobileTargetResidencyEnabled && recent
+          && !(preferOneLarge && graphTargetBytes(oldest) <= ResourceGraphBackend.MAX_POOLED_BYTES / 2)) continue;
         this.pooledTargetOrder.delete(oldest);
         const key = this.mobileTargetResidencyEnabled ? entry?.key ?? `${oldest.width}x${oldest.height}:${oldest.texture.type}` : `${oldest.width}x${oldest.height}:${oldest.texture.type}`;
         const bucket = this.targetPool.get(key)!;
@@ -2255,6 +2277,7 @@ export class ResourceGraphBackend {
         this.pooledBytes -= graphTargetBytes(oldest);
         this.targetDisposals++;
         this.poolEvictions++;
+        if (recent) this.recentSmallEvictions++;
         oldest.dispose();
       }
     }
@@ -2271,6 +2294,7 @@ export class ResourceGraphBackend {
     this.targetPool.set(key, pool);
     if (this.host.mobileResourcePool) this.pooledTargetOrder.add(target);
     this.pooledBytes += bytes;
+    if (preferOneLarge) this.largeIdleAdmissions++;
     this.peakPooledBytes = Math.max(this.peakPooledBytes, this.pooledBytes);
   }
 
@@ -2382,6 +2406,9 @@ export class ResourceGraphBackend {
       ...(this.host.mobileResourcePool ? { residency: { enabled: this.mobileTargetResidencyEnabled, frame: this.poolFrame,
         logicalTargets: { allocations: this.targetAllocations, reuses: this.targetReuses, disposals: this.targetDisposals },
         evictions: this.poolEvictions, admissionRejects: this.poolAdmissionRejects, descriptorRejects: this.poolDescriptorRejects,
+        largeIdle: { enabled: this.mobileLargeIdleEnabled, eligible: this.mobileLargeIdleEligible,
+          scope: "initialized-first-producer-scene-capture",
+          admissions: this.largeIdleAdmissions, recentSmallEvictions: this.recentSmallEvictions },
         declaredTargetBytes: this.declaredTargetBytes, peakDeclaredTargetBytes: this.peakDeclaredTargetBytes,
         note: "Declared graph attachment bytes, not physical GPU residency; disposal may be deferred by the driver." } } : {}),
       contextLost: this.host.renderer.getContext().isContextLost(),
@@ -2663,6 +2690,8 @@ export class ResourceGraphBackend {
     const type = this.targetType(resource);
     const completeKey = this.host.mobileResourcePool ? mobileTargetKey(width,height,type,resource.colorSpace,resource.alphaMode) : "";
     const key = this.host.mobileResourcePool && this.mobileTargetResidencyEnabled ? completeKey : `${width}x${height}:${type}`;
+    const capture = !!this.host.mobileResourcePool && !!resource.producerPassId
+      && this.passById.get(resource.producerPassId)?.kind === "scene-capture";
     const bucket = this.targetPool.get(key);
     const pooled = bucket?.pop();
     if (this.host.mobileResourcePool && bucket?.length === 0) this.targetPool.delete(key);
@@ -2677,6 +2706,7 @@ export class ResourceGraphBackend {
         }
         entry.lastAcquiredFrame = this.poolFrame;
         entry.key = completeKey;
+        entry.capture = capture;
       }
       return pooled;
     }
@@ -2686,7 +2716,7 @@ export class ResourceGraphBackend {
     target.texture.name = `graph-${resource.id}`;
     this.targetTelemetry?.mark(target);
     if (this.host.mobileResourcePool) {
-      this.mobileTargetRecords.set(target,{key:completeKey,signature:targetStorageSignature(target),lastAcquiredFrame:this.poolFrame});
+      this.mobileTargetRecords.set(target,{key:completeKey,signature:targetStorageSignature(target),lastAcquiredFrame:this.poolFrame,capture});
       const bytes=graphTargetBytes(target); this.declaredTargetBytes+=bytes;
       this.peakDeclaredTargetBytes=Math.max(this.peakDeclaredTargetBytes,this.declaredTargetBytes);
       let live=true; target.addEventListener("dispose",()=>{if(live){live=false;this.declaredTargetBytes-=bytes;}});
