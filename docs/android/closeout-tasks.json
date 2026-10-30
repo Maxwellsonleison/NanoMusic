@@ -26,8 +26,23 @@
         "currentV14": "24actualGLstoragewindows plusperpassAkali; 20min main+associatedrenderer+playback PSS validated; actualdriverresidentGPU/presentation/AV/powerNV.",
         "currentV18": "24separate actualGLrequestwindows, realcurrentPSS threeassociatedprocesses/Swapdiagnosis; physicalGPU/presentation/AV/powerNV."
       },
-      "currentIterationReference": "docs/android/gpu-performance-verification.json (50597362); priorprogressretainsoriginalAPKscope, not transferred.",
-      "currentV18Status": "CURRENT_V18_OBSERVABILITY_PARTIAL"
+      "currentIterationReference": "docs/android/gpu-performance-verification.json (70cbbdaa); historical task fields below retain original APK scope.",
+      "currentV18Status": "CURRENT_V18_OBSERVABILITY_PARTIAL",
+      "currentPackageProgress": {
+        "apkSha256": "70cbbdaa711d6f36e8cfc367645fbad4bba3deb47a7bfe082ba29542fb3b61a7",
+        "report": "docs/android/gpu-performance-verification.json",
+        "status": "PARTIAL",
+        "gpuStorage": "44 separate two-graph diagnostic windows; API initialization/deletion counts and estimated color bytes only",
+        "lifetimes": "Separate OFF/ON90s fence/deletion ledger plus zero-draw deletion barrier; pending known color bounded, not physical residency",
+        "missing": [
+          "Actual presentation",
+          "End-to-end AV latency",
+          "Controlled power",
+          "Physical GPU residency",
+          "Exact physical ownership of historical792.6MiB"
+        ],
+        "logs": "Final ring Logcat and crash buffer collected; no continuous full-session Logcat. Final current-build crash buffer entries0."
+      }
     },
     {
       "id": "P0-CRASH",
@@ -106,8 +121,14 @@
         "currentFontInvestigation": "MatchingnativeELF/fontflattening mappingfailure sourcecorrelated; AndroidFontFace ownership releasefixed/verified; exactreservefailurecauseNV. Currentv14callback40unchanged/currenttimecrashbuffer0. No claimallnaturaltrapseliminated.",
         "currentV18": "CurrentAPKtimecrashbuffer0lines, passive existingWebViewseed/Crashpadlockwarnings retained. No newnaturalrootcausefix or sixinducedrecoveryPASS inherited."
       },
-      "currentIterationReference": "docs/android/gpu-performance-verification.json (50597362); priorprogressretainsoriginalAPKscope, not transferred.",
-      "currentV18Status": "CURRENT_V18_NO_NEW_FATAL_OBSERVED_ROOT_OPEN"
+      "currentIterationReference": "docs/android/gpu-performance-verification.json (70cbbdaa); historical task fields below retain original APK scope.",
+      "currentV18Status": "CURRENT_V18_NO_NEW_FATAL_OBSERVED_ROOT_OPEN",
+      "currentPackageProgress": {
+        "apkSha256": "70cbbdaa711d6f36e8cfc367645fbad4bba3deb47a7bfe082ba29542fb3b61a7",
+        "report": "docs/android/gpu-performance-verification.json",
+        "status": "ROOT_NOT_VERIFIED",
+        "current": "No current-build crash-buffer entry at final collection; uninterrupted full-session log not captured. Historical induced recovery and natural SIGTRAP attribution not reaccepted on this APK."
+      }
     },
     {
       "id": "P0-SCENE",
@@ -293,8 +314,17 @@
           "next": "Working-set/admission costs inside fixedbudget, graphics retirement and strictscript producers beforeclaimingfullperformance"
         }
       },
-      "currentIterationReference": "docs/android/gpu-performance-verification.json (50597362); priorprogressretainsoriginalAPKscope, not transferred.",
-      "currentV18Status": "CURRENT_V18_LIMITED_REUSE_VERIFIED_MEMORY_AND_SMOOTHNESS_OPEN"
+      "currentIterationReference": "docs/android/gpu-performance-verification.json (70cbbdaa); historical task fields below retain original APK scope.",
+      "currentV18Status": "CURRENT_V18_LIMITED_REUSE_VERIFIED_MEMORY_AND_SMOOTHNESS_OPEN",
+      "currentPackageProgress": {
+        "apkSha256": "70cbbdaa711d6f36e8cfc367645fbad4bba3deb47a7bfe082ba29542fb3b61a7",
+        "report": "docs/android/gpu-performance-verification.json",
+        "status": "PARTIAL",
+        "changes": "Android original-slot base pairing + initialized capture-producer idle preference within existing256MiB; same authored draws/specs",
+        "quality": "70 Scenes both poses,54 frozen RGBA captures,original F16 terminal tile checks,70 package/546asset hashes,3same-instance/context rebuild lifecycles",
+        "performance": "33 music windows including20min OFF/ON/OFF portrait and6min landscape. Portrait early peak reduction4.57% FAIL; main/group ON endpoint growth91.78/35.87MiB FAIL. Ordinary heavy scenes still low FPS.",
+        "notRun": "Full132 ordinary performance windows and special3D deep acceptance"
+      }
     },
     {
       "id": "P0-AUDIO",
@@ -475,8 +505,17 @@
         },
         "currentV18": "MikuMoonreversal+two20min bridgegatespass. Bocchi shortRTTfailed;60sec lastOFF4stale/97.122PCM/exit1, notqualified.500msunchanged."
       },
-      "currentIterationReference": "docs/android/gpu-performance-verification.json (50597362); priorprogressretainsoriginalAPKscope, not transferred.",
-      "currentV18Status": "CURRENT_V18_BOCCHI_FAILED_MIKU_PAIR_PASS"
+      "currentIterationReference": "docs/android/gpu-performance-verification.json (70cbbdaa); historical task fields below retain original APK scope.",
+      "currentV18Status": "CURRENT_V18_BOCCHI_FAILED_MIKU_PAIR_PASS",
+      "currentPackageProgress": {
+        "apkSha256": "70cbbdaa711d6f36e8cfc367645fbad4bba3deb47a7bfe082ba29542fb3b61a7",
+        "report": "docs/android/gpu-performance-verification.json",
+        "status": "PARTIAL",
+        "current": "33 normal music windows; minimum PCM99.797%, observed stale0; native PCM/FFT/threads,500ms freshness and GPUcap2 unchanged",
+        "failed": "Original warm Needy portrait P95,Needy landscape FPS,Ellen landscape P99 gates failed; retained",
+        "coldRetest": "All9 windows across3 failed groups passed once each under predeclared independent cold-start/cooldown conditions; does not replace warm failures",
+        "missing": "Actual transport timeout aggregate and end-to-end AV NOT_VERIFIED"
+      }
     },
     {
       "id": "P0-SCRIPT-DEPENDENCY",
@@ -488,7 +527,14 @@
         "evidence": "tests/.android-capture-pair-v18/akali-script-fault.json",
         "constraint": "Implement actualneededhostsemantics anddependencycoverage; no fake shareddefaults orremovedauthorwork. Newsource needsnewAPK/freshacceptance."
       },
-      "currentV18Status": "CURRENT_V18_CONFIRMED_SHARED_PRODUCER_GAP"
+      "currentV18Status": "CURRENT_V18_CONFIRMED_SHARED_PRODUCER_GAP",
+      "currentPackageProgress": {
+        "apkSha256": "70cbbdaa711d6f36e8cfc367645fbad4bba3deb47a7bfe082ba29542fb3b61a7",
+        "report": "docs/android/gpu-performance-verification.json",
+        "status": "PARTIAL",
+        "current": "Akali current strict health isolated:396.color numeric VM limit;21active,1disabled,3fault events,sharedStateKeys0. Live graphs advance; not full authored compatibility."
+      },
+      "currentIterationReference": "docs/android/gpu-performance-verification.json (70cbbdaa); historical task fields below retain original APK scope."
     },
     {
       "id": "P1-BACKGROUND",
@@ -545,8 +591,14 @@
           "clockAdjustmentsAfter": 0
         }
       },
-      "currentIterationReference": "docs/android/gpu-performance-verification.json (50597362); priorprogressretainsoriginalAPKscope, not transferred.",
-      "currentV18Status": "NOT_RERUN_CURRENT_V18"
+      "currentIterationReference": "docs/android/gpu-performance-verification.json (70cbbdaa); historical task fields below retain original APK scope.",
+      "currentV18Status": "NOT_RERUN_CURRENT_V18",
+      "currentPackageProgress": {
+        "apkSha256": "70cbbdaa711d6f36e8cfc367645fbad4bba3deb47a7bfe082ba29542fb3b61a7",
+        "report": "docs/android/gpu-performance-verification.json",
+        "status": "NOT_RERUN_FULL_ACCEPTANCE",
+        "current": "3same-instance real Home/return lifecycles with native playback continuing; not fresh long-background,focus or recovery suite acceptance"
+      }
     },
     {
       "id": "P1-LIBRARY",
@@ -583,8 +635,15 @@
         },
         "currentV9": "docs/android/duration-verification.json;476durationspositive,51filledexact,425validunchanged,50actualSAFreimport0errors,fullprivate/shared/hostSHA0mismatch. DifferentURIcontentdedup/providerrename/bulklyrics stillnotimplemented."
       },
-      "currentIterationReference": "docs/android/gpu-performance-verification.json (50597362); priorprogressretainsoriginalAPKscope, not transferred.",
-      "currentV18Status": "CURRENT_V18_476_PRESERVED_IMPORT_ACCEPTANCE_NOT_RERUN"
+      "currentIterationReference": "docs/android/gpu-performance-verification.json (70cbbdaa); historical task fields below retain original APK scope.",
+      "currentV18Status": "CURRENT_V18_476_PRESERVED_IMPORT_ACCEPTANCE_NOT_RERUN",
+      "currentPackageProgress": {
+        "apkSha256": "70cbbdaa711d6f36e8cfc367645fbad4bba3deb47a7bfe082ba29542fb3b61a7",
+        "report": "docs/android/gpu-performance-verification.json",
+        "status": "PARTIAL",
+        "current": "476existing library entries preserved, actual imported Lily OGG played in33windows; original3-track queue restored",
+        "notRun": "Full SAF reimport/duplicate/metadata/codec format matrix; old PASS retains old APK scope"
+      }
     },
     {
       "id": "P1-STORAGE",
@@ -668,8 +727,15 @@
           "scope": "Both imported snapshots referenced and protected. Actual cover-cache path corrected; playlist-covers/artist-cache explicitly absent. No deletion, GPU benefit or reclaimable byte claim. Add runtime reader leases before bounded derived-cache GC; preparation mutex alone is insufficient."
         }
       },
-      "currentIterationReference": "docs/android/gpu-performance-verification.json (50597362); priorprogressretainsoriginalAPKscope, not transferred.",
-      "currentV18Status": "CURRENT_V18_ORIGINAL_ASSET_HASHES_PASS_GC_PENDING"
+      "currentIterationReference": "docs/android/gpu-performance-verification.json (70cbbdaa); historical task fields below retain original APK scope.",
+      "currentV18Status": "CURRENT_V18_ORIGINAL_ASSET_HASHES_PASS_GC_PENDING",
+      "currentPackageProgress": {
+        "apkSha256": "70cbbdaa711d6f36e8cfc367645fbad4bba3deb47a7bfe082ba29542fb3b61a7",
+        "report": "docs/android/gpu-performance-verification.json",
+        "status": "PARTIAL",
+        "current": "70 original Scene package hashes +546 original special asset hashes match; no user data cleared",
+        "remaining": "Full resource cache/storage exhaustion/upgrade migration acceptance not rerun"
+      }
     },
     {
       "id": "P1-JOURNAL",
@@ -762,8 +828,15 @@
         },
         "currentV9Acceptance": "PASS45126ms short/45288msnativewindow and30min coverage100.148percent; newfailurecounters0. Historical5003ms remains. Naturalpostfixclockstep verifyfromcounterdelta, noglobalclockchanges."
       },
-      "currentIterationReference": "docs/android/gpu-performance-verification.json (50597362); priorprogressretainsoriginalAPKscope, not transferred.",
-      "currentV18Status": "NOT_REACCEPTED_CURRENT_V18"
+      "currentIterationReference": "docs/android/gpu-performance-verification.json (70cbbdaa); historical task fields below retain original APK scope.",
+      "currentV18Status": "NOT_REACCEPTED_CURRENT_V18",
+      "currentPackageProgress": {
+        "apkSha256": "70cbbdaa711d6f36e8cfc367645fbad4bba3deb47a7bfe082ba29542fb3b61a7",
+        "report": "docs/android/gpu-performance-verification.json",
+        "status": "PARTIAL",
+        "current": "Final audit new IO/skippedIntervals/skippedMs/capacity/clock anomalies all0; historical1gap/5003ms preserved",
+        "notRun": "Full long-background natural-clock journal acceptance on current APK"
+      }
     },
     {
       "id": "P1-CORPUS",
@@ -862,8 +935,20 @@
           }
         }
       },
-      "currentIterationReference": "docs/android/gpu-performance-verification.json (50597362); priorprogressretainsoriginalAPKscope, not transferred.",
-      "currentV18Status": "CURRENT_V18_SCENE70_VIDEO8_SMOKE_ONLY"
+      "currentIterationReference": "docs/android/gpu-performance-verification.json (70cbbdaa); historical task fields below retain original APK scope.",
+      "currentV18Status": "CURRENT_V18_SCENE70_VIDEO8_SMOKE_ONLY",
+      "currentPackageProgress": {
+        "apkSha256": "70cbbdaa711d6f36e8cfc367645fbad4bba3deb47a7bfe082ba29542fb3b61a7",
+        "report": "docs/android/gpu-performance-verification.json",
+        "status": "PARTIAL",
+        "current": "70Scene and8representativeVideo both poses smoke PASS;140native screenshots coarse-reviewed",
+        "notRun": [
+          "Full76 videos",
+          "Web corpus",
+          "Full132 ordinary performance",
+          "Special3D per-model/full trails/deep stability"
+        ]
+      }
     },
     {
       "id": "P1-RELEASE",
@@ -897,8 +982,19 @@
         },
         "currentCodeCI": "28630e4Androidrun40803754181/Windows40803754192 bothactualaccountpayments/spendinglimit BLOCKED before0steps/no runner. Read-onlyfresh API annotationssaved duration-v9/ci-verification.json; no reruns/accountchanges."
       },
-      "currentIterationReference": "docs/android/gpu-performance-verification.json (50597362); priorprogressretainsoriginalAPKscope, not transferred.",
-      "currentV18Status": "CURRENT_V18_DEBUG_AND_MAC_ADHOC_ONLY"
+      "currentIterationReference": "docs/android/gpu-performance-verification.json (70cbbdaa); historical task fields below retain original APK scope.",
+      "currentV18Status": "CURRENT_V18_DEBUG_AND_MAC_ADHOC_ONLY",
+      "currentPackageProgress": {
+        "apkSha256": "70cbbdaa711d6f36e8cfc367645fbad4bba3deb47a7bfe082ba29542fb3b61a7",
+        "report": "docs/android/gpu-performance-verification.json",
+        "status": "PARTIAL",
+        "current": "Debug build/install/signature/16K ZIP+ELF static checks pass;macARM64 build/strictdeep ad-hoc sign pass;Node884 pass,Rust118pass5ignored",
+        "notRun": [
+          "Release certificate/notarization/CI",
+          "Full mac interactive/Universal/Windows/Linux",
+          "Actual16K Android hardware"
+        ]
+      }
     },
     {
       "id": "P2-COMPAT",
@@ -924,8 +1020,14 @@
         },
         "currentV9": "codec-player-repeat6PASS/all96valid. InitialHomeoutofband4PASS2FAIL preserved; player/home/player/homeactualdemandcauseproved, noPCMcodechange. duration-verification.json"
       },
-      "currentIterationReference": "docs/android/gpu-performance-verification.json (50597362); priorprogressretainsoriginalAPKscope, not transferred.",
-      "currentV18Status": "CURRENT_V18_SELECTED_OGG_PCM_ONLY"
+      "currentIterationReference": "docs/android/gpu-performance-verification.json (70cbbdaa); historical task fields below retain original APK scope.",
+      "currentV18Status": "CURRENT_V18_SELECTED_OGG_PCM_ONLY",
+      "currentPackageProgress": {
+        "apkSha256": "70cbbdaa711d6f36e8cfc367645fbad4bba3deb47a7bfe082ba29542fb3b61a7",
+        "report": "docs/android/gpu-performance-verification.json",
+        "status": "NOT_RERUN_BROAD_MATRIX",
+        "current": "Only PLU110 Android16/API36 4Kpage WebView152.0.7977.64; no new broad device/codec claims"
+      }
     },
     {
       "id": "P2-FEATURES",
@@ -936,8 +1038,14 @@
         "sourceCoverage": "tests/.android-closeout/journal-v8/source-feature-coverage.json",
         "scope": "Commandregistration/sourceimplementationdoesnotcertifyAndroidUI/provider/download/install/rollback parity"
       },
-      "currentIterationReference": "docs/android/gpu-performance-verification.json (50597362); priorprogressretainsoriginalAPKscope, not transferred.",
-      "currentV18Status": "NOT_REAUDITED_CURRENT_V18"
+      "currentIterationReference": "docs/android/gpu-performance-verification.json (70cbbdaa); historical task fields below retain original APK scope.",
+      "currentV18Status": "NOT_REAUDITED_CURRENT_V18",
+      "currentPackageProgress": {
+        "apkSha256": "70cbbdaa711d6f36e8cfc367645fbad4bba3deb47a7bfe082ba29542fb3b61a7",
+        "report": "docs/android/gpu-performance-verification.json",
+        "status": "NOT_EXTENDED",
+        "current": "No new desktop-mobile feature parity scope; desktop production defaults preserved"
+      }
     },
     {
       "id": "HW-BLUETOOTH",
@@ -945,8 +1053,14 @@
       "title": "真实蓝牙耳机验收",
       "status": "DEFERRED_NO_HARDWARE",
       "progress": {},
-      "currentIterationReference": "docs/android/gpu-performance-verification.json (50597362); priorprogressretainsoriginalAPKscope, not transferred.",
-      "currentV18Status": "DEFERRED_NO_HARDWARE"
+      "currentIterationReference": "docs/android/gpu-performance-verification.json (70cbbdaa); historical task fields below retain original APK scope.",
+      "currentV18Status": "DEFERRED_NO_HARDWARE",
+      "currentPackageProgress": {
+        "apkSha256": "70cbbdaa711d6f36e8cfc367645fbad4bba3deb47a7bfe082ba29542fb3b61a7",
+        "report": "docs/android/gpu-performance-verification.json",
+        "status": "NOT_VERIFIED_DEFERRED",
+        "reason": "User has no available real headset; no fake media key hardware acceptance"
+      }
     },
     {
       "id": "SPECIAL-3D",
@@ -954,8 +1068,14 @@
       "title": "特殊3D深度性能",
       "status": "DEFERRED_BY_USER",
       "progress": {},
-      "currentIterationReference": "docs/android/gpu-performance-verification.json (50597362); priorprogressretainsoriginalAPKscope, not transferred.",
-      "currentV18Status": "DEFERRED_BY_USER"
+      "currentIterationReference": "docs/android/gpu-performance-verification.json (70cbbdaa); historical task fields below retain original APK scope.",
+      "currentV18Status": "DEFERRED_BY_USER",
+      "currentPackageProgress": {
+        "apkSha256": "70cbbdaa711d6f36e8cfc367645fbad4bba3deb47a7bfe082ba29542fb3b61a7",
+        "report": "docs/android/gpu-performance-verification.json",
+        "status": "DEFERRED",
+        "reason": "User prioritizes ordinary Scene; no new deep3D/per-model/full trails/performance claims"
+      }
     }
   ],
   "guardrails": [
@@ -966,29 +1086,30 @@
     "Bluetooth and special3D remain deferred per user"
   ],
   "currentApk": {
-    "at": "2026-10-29T19:17:33.532619+00:00",
-    "baseCommit": "582ab5f60c0e1ef66d46531605f49482b24316ec",
-    "files": 414,
-    "archiveSha256": "75126dd5e3983e8326c594448c4694642f28ba7ccdbf337515ce672e67e6c734",
-    "status": "LIMITED_CAPTURE_REUSE_VERIFIED_M3_PARTIAL_MEMORY_BURSTS_AND_OTHER_GATES_OPEN",
-    "compiledSourceChangedAfterBuild": false,
-    "path": "tests/.android-capture-pair-v18/NanoMusic-CapturePair-debug.apk",
-    "sha256": "505973626add1148cbc3734327e7fe1a74f819e687af760c18fbcdd62f2c738a",
-    "bytes": 357937506,
-    "builtAt": "2026-10-29T19:18:00.343912+00:00",
-    "verifiedSourceCommit": "470e77792641615cd05ef4a6c8d293b9bda4dc12",
-    "adoptionScope": "Developmentbranch limitedcapture allocation change; no completedM3/release claim. ONearlyPSSpeak792.56MiB remainsrisk, no claimmemoryburstfix."
+    "at": "2026-10-30T10:14:36.033895+00:00",
+    "baseCommit": "8389240612294184f88e4df90b6cd12030a5c568",
+    "files": 548,
+    "archiveSha256": "dd7973d4ff5b397a03d4e4c681569f589ad63cd00aaa04bee2a862b475671858",
+    "scope": "Developmentbranch boundedstoragechange; portraitpeak/endpoint,warmregression/lowFPS/thermal andM3measurementgaps remain. No release oroverallM3READY claim.",
+    "path": "tests/.android-memory-v21/NanoMusic-Memory-debug.apk",
+    "sha256": "70cbbdaa711d6f36e8cfc367645fbad4bba3deb47a7bfe082ba29542fb3b61a7",
+    "bytes": 357937274,
+    "builtAt": "2026-10-30T10:17:25.413833+00:00",
+    "status": "LIMITED_ANDROID_ALLOCATION_AND_PSS_IMPROVEMENTS_VERIFIED_GATES_PARTIAL",
+    "verifiedContentCommit": "0279042d6501c18467804156d6508510878a2341",
+    "compiledSourceChangedAfterBuild": false
   },
   "currentValidation": {
-    "reference": "docs/android/gpu-performance-verification.json",
-    "scope": "50597362 only; oldtaskPASS statuses retain original evidenceAPK, not inherited here. Fresh70Scene/8video smoke,12wholeframe+4F16,24storagewindows,57normal short/60secwindows andtwo20min. Full76/132/specialdeep NOT_RERUN.",
-    "status": "NANO_ANDROID_M3_PARTIAL",
-    "pixelCacheEvaluation": "COMPLETE_NOT_ADOPTED",
-    "captureReuse": "LIMITED_VERIFIED_SOURCE_COMMITTED",
-    "memoryBurst": "OPEN_ON_EARLY_PEAK792_56_MiB",
-    "strictHealth": "Akali6 andBocchi1 sampling failures retained"
+    "apkSha256": "70cbbdaa711d6f36e8cfc367645fbad4bba3deb47a7bfe082ba29542fb3b61a7",
+    "status": "PARTIAL",
+    "implementationComplete": true,
+    "plannedMeasurementsComplete": true,
+    "memoryBurstAcceptanceComplete": false,
+    "normalMusicWindows": 33,
+    "scope": "Only explicitly labelled currentPackageProgress below is current APK evidence. Prior task progress and priorValidation fields retain historical package scope, never transferred.",
+    "raw": "tests/.android-memory-v21/normative-complete-summary.json"
   },
-  "updatedAt": "2026-10-29T22:05:32.768307+00:00",
+  "updatedAt": "2026-10-30T14:51:00.826824+00:00",
   "priorValidation": {
     "apkSha256": "77792cebe9bd7c5558c9408e519cac957a899505a14741c37c4e0dd54b202182",
     "rootAndExtensionTests": {
@@ -1457,48 +1578,24 @@
     "sourceChangeExplanation": "Appinputswereunchangedat7667capture; nowAndroidmissingdurationimplementation28630e4changescompiledsource. All7667results remainhistorical, notnew e2eacceptance."
   },
   "nextExecutionOrder": [
-    {
-      "priority": "P0",
-      "task": "Ordinary Scene render-target churn and memory bursts",
-      "entry": "Use current 20min evidence to select a representative common scene. First bounded actual-storage instrumentation and full-descriptor/lifetime audit, then equivalent same-package OFF/ON/OFF prototype. No unbounded cache, budget increase or visual degradation.",
-      "gates": "Existing27submits/s, P95interval50ms, PCM>=99%, zero stale, predeclared memory/thermal gates retained; full66 ordinary performance matrix must be freshly rerun on any final new package."
-    },
-    {
-      "priority": "P0",
-      "task": "Ordinary Scene shared producer/script health and heavy bridge failures",
-      "entry": "Use actualAkali emptyshared/missingwriter andBocchi4stale evidence; audit requiredhostcapabilities andmainthreadpressure. Preserveauthorwork/500ms/2frame/256MiB andallfailedwindows."
-    },
-    {
-      "priority": "P1",
-      "task": "Web portrait cropping/contrast and warning placement",
-      "entry": "Reproduce current three-Web screenshots; isolate Android host layout from author content; preserve desktop and authored semantics."
-    },
-    {
-      "priority": "P1",
-      "task": "Derived disk cache lifetimes and bounded reclamation",
-      "entry": "Runtime read leases and active-reference proof before any GC; imported originals and user artwork protected."
-    },
-    {
-      "priority": "P1_EXTERNAL",
-      "task": "Production signing, CI account availability,16KiB hardware/runtime",
-      "entry": "Do not fabricate signing identity or CI pass; CI account payment/spending block remains external."
-    },
-    {
-      "priority": "P2",
-      "task": "Broader formats/providers/devices, overnight unplugged and feature parity",
-      "entry": "Natural post-fix clock adjustment, provider rename/different-URI dedup, batch lyrics and wider audio/device cases remain separate."
-    }
+    "P0 ordinary portrait peak and endpoint stability: distinguish GPU lifetime/layout/driver bookkeeping without raising budget",
+    "P0 full ordinary Scene performance cohort, preserve frame/audio gates and warm failures",
+    "P0 authored script producer dependencies (Akali396.color)",
+    "P0 hot-state audio tails plus actual presentation/end-to-end AV/controlled power",
+    "P1 long background/journal, full Video/Web, storage and release scope",
+    "Special3D and real Bluetooth remain deferred"
   ],
-  "currentApkSha256": "505973626add1148cbc3734327e7fe1a74f819e687af760c18fbcdd62f2c738a",
-  "currentReport": "docs/android/LOCAL_PIXEL_CACHE.md",
-  "currentSourceCommit": "470e77792641615cd05ef4a6c8d293b9bda4dc12",
+  "currentApkSha256": "70cbbdaa711d6f36e8cfc367645fbad4bba3deb47a7bfe082ba29542fb3b61a7",
+  "currentReport": "docs/android/gpu-performance-verification.json",
+  "currentSourceCommit": "0279042d6501c18467804156d6508510878a2341",
   "currentOrdinaryPoolIteration": {
     "status": "PARTIAL",
-    "implemented": "Androidflatprefixscheduling+fontownership; preservewholemodel/Puppetgraphoriginalorder",
-    "verified": "sameAPK12pixels70Scene8video546assets/lifecycle/20min/865core/macbuildsignature",
-    "failed": "minFPS,memoryplateau,thermal,lastquarter,someshortbridge-tailgates",
-    "next": "descriptor/content/demand-aware residency replay; no unverifiedcachepolicy shipped",
-    "evidence": "tests/.android-pool-v14"
+    "raw": "tests/.android-memory-v21/",
+    "mainPssEarlyPeakReductionPercent": {
+      "portrait": 4.57,
+      "landscape": 26.34
+    },
+    "remaining": "Portrait peak and endpoint stability fail; warm regressions retained; low absolute FPS and full cohort gap."
   },
   "priorApkV14": {
     "at": "2026-10-29T01:56:41.339707+00:00",
@@ -1915,5 +2012,28 @@
     "finalSourceCheck": "tests/.android-closeout/duration-v9/final-source-check.json",
     "evidenceIndex": "tests/.android-closeout/duration-v9/evidence-index.json"
   },
-  "currentIterationScopePolicy": "Every historicalprogress field keeps itsoriginalAPKscope. currentV18 fields/currentValidation identifyfreshscope; unrelatednativebackground/import/signing tests notrerunforv18."
+  "currentIterationScopePolicy": "Current package is 70cbbdaa711d6f36e8cfc367645fbad4bba3deb47a7bfe082ba29542fb3b61a7. Historical fields named progress/currentV*/prior* refer to their own explicitly dated APKs. Read currentPackageProgress for this package; historical PASS does not carry forward.",
+  "priorValidationV18BeforeMemoryBurst": {
+    "reference": "docs/android/gpu-performance-verification.json",
+    "scope": "50597362 only; oldtaskPASS statuses retain original evidenceAPK, not inherited here. Fresh70Scene/8video smoke,12wholeframe+4F16,24storagewindows,57normal short/60secwindows andtwo20min. Full76/132/specialdeep NOT_RERUN.",
+    "status": "NANO_ANDROID_M3_PARTIAL",
+    "pixelCacheEvaluation": "COMPLETE_NOT_ADOPTED",
+    "captureReuse": "LIMITED_VERIFIED_SOURCE_COMMITTED",
+    "memoryBurst": "OPEN_ON_EARLY_PEAK792_56_MiB",
+    "strictHealth": "Akali6 andBocchi1 sampling failures retained"
+  },
+  "priorApkV18BeforeMemoryBurst": {
+    "at": "2026-10-29T19:17:33.532619+00:00",
+    "baseCommit": "582ab5f60c0e1ef66d46531605f49482b24316ec",
+    "files": 414,
+    "archiveSha256": "75126dd5e3983e8326c594448c4694642f28ba7ccdbf337515ce672e67e6c734",
+    "status": "LIMITED_CAPTURE_REUSE_VERIFIED_M3_PARTIAL_MEMORY_BURSTS_AND_OTHER_GATES_OPEN",
+    "compiledSourceChangedAfterBuild": false,
+    "path": "tests/.android-capture-pair-v18/NanoMusic-CapturePair-debug.apk",
+    "sha256": "505973626add1148cbc3734327e7fe1a74f819e687af760c18fbcdd62f2c738a",
+    "bytes": 357937506,
+    "builtAt": "2026-10-29T19:18:00.343912+00:00",
+    "verifiedSourceCommit": "470e77792641615cd05ef4a6c8d293b9bda4dc12",
+    "adoptionScope": "Developmentbranch limitedcapture allocation change; no completedM3/release claim. ONearlyPSSpeak792.56MiB remainsrisk, no claimmemoryburstfix."
+  }
 }

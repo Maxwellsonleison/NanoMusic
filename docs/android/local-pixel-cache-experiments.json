@@ -1,5 +1,5 @@
 {
-  "status": "REJECTED_PROTOTYPES_NOT_RELEASED",
+  "status": "HISTORICAL_PIXEL_CACHES_REJECTED_CURRENT_NON_PIXEL_MEMORY_OPTIMIZATION_PARTIAL",
   "experiments": [
     {
       "experiment": ".android-base-cache-v15",
@@ -659,7 +659,7 @@
         "apkSha256": "246a78cd73a052eb6b9b98fce0e7108427f9343573a9da57ff83792e36b8a72e",
         "scope": "Canonical static local pixel cache evaluated; full70 corpus and full6 live matrix not run because adoption stopped after two20min windows. No previousAPK PASS transferred.",
         "positive": "Miku two poses41->32 actualGPUstorage requests/graph,27.035MiB fewer requested color bytes/graph, all12 fullRGBA/spec tests and selected fulloriginalprecision terminal bits equal.",
-        "blockers": "Short rate +0.6\u20130.9%, long7.008->7.407(+5.7%), still far below27; ON mainPSS endpoint+40.645MiB fails32MiB; periodicGLmtrack bursts remain; most representatives not eligible.",
+        "blockers": "Short rate +0.6–0.9%, long7.008->7.407(+5.7%), still far below27; ON mainPSS endpoint+40.645MiB fails32MiB; periodicGLmtrack bursts remain; most representatives not eligible.",
         "next": "Dynamic current-frame SceneCapture canonical chain, original4draws with two alternating targets; no across-frame cache, no shader/sampling/spec/frequency change. Preserve original GPUcap2/PCM500 and256MiBidle budget."
       },
       "storage": {
@@ -1922,8 +1922,76 @@
       "snapshot": "tests/.android-capture-pair-v17/source-at-build.json",
       "sourceArchive": "tests/.android-capture-pair-v17/source-at-build.tgz",
       "sourceArchiveActualSha256": "5a4f80bf5dec4b7953c53f87bc4fbff6dbd9e214d2519a1bd04e7b980bc01589"
+    },
+    {
+      "experiment": ".android-memory-v19",
+      "apk": {
+        "at": "2026-10-30T07:10:46.720930+00:00",
+        "baseCommit": "8389240612294184f88e4df90b6cd12030a5c568",
+        "files": 414,
+        "archiveSha256": "e91a4043086680a02c3e8cb8d5e1df1b3c1102ab5b13b6cd1a6e12b297f3a0b4",
+        "path": "tests/.android-memory-v19/NanoMusic-Memory-debug.apk",
+        "sha256": "e42538ac8a78d98fe82df6db5eef96d4da562e01baf8c577de4b2274980f812d",
+        "bytes": 357937274,
+        "builtAt": "2026-10-30T07:11:27.128035+00:00",
+        "status": "CANDIDATE_NOT_ACCEPTED"
+      },
+      "decision": {
+        "status": "NOT_ACCEPTED_PEAK_IMPROVEMENT_UNPROVEN",
+        "reason": "Base pairs only; two20min OFF/ON windows completed; closingOFF/landscape not verified before replacement. No old PASS transfer."
+      },
+      "rawDirectory": "tests/.android-memory-v19",
+      "plan": "tests/.android-memory-v19/plan.json",
+      "finalReport": null
+    },
+    {
+      "experiment": ".android-memory-v20",
+      "apk": {
+        "at": "2026-10-30T09:10:37.830104+00:00",
+        "baseCommit": "8389240612294184f88e4df90b6cd12030a5c568",
+        "files": 548,
+        "archiveSha256": "fd4eb9b004e97f16c22674ba28f1f0ffde0de4f2b5d1598e409f97e386ad6706",
+        "scope": "Alltracked source/native/scripts/examples/config/binaryassets/wrapper/icons/ObjC plus6compiledtestfixtures; externaltoolchains/dependencies notbundled. No v19PASStranfer.",
+        "path": "tests/.android-memory-v20/NanoMusic-Memory-debug.apk",
+        "sha256": "1468cd85303bcd0bb738050dea7d741cf89472597507643b1d684009c48ec185",
+        "bytes": 357937274,
+        "builtAt": "2026-10-30T09:11:44.867987+00:00",
+        "status": "CANDIDATE_NOT_ACCEPTED"
+      },
+      "decision": {
+        "status": "REJECTED_STORAGE_REGRESSION",
+        "reason": "Broad large-idle preference increased Needy/Ellen storage requests and live-color peaks;0 normative windows; stopped preparation."
+      },
+      "rawDirectory": "tests/.android-memory-v20",
+      "plan": "tests/.android-memory-v20/plan.json",
+      "finalReport": null
+    },
+    {
+      "experiment": ".android-memory-v21",
+      "apk": {
+        "at": "2026-10-30T10:14:36.033895+00:00",
+        "baseCommit": "8389240612294184f88e4df90b6cd12030a5c568",
+        "files": 548,
+        "archiveSha256": "dd7973d4ff5b397a03d4e4c681569f589ad63cd00aaa04bee2a862b475671858",
+        "scope": "Developmentbranch boundedstoragechange; portraitpeak/endpoint,warmregression/lowFPS/thermal andM3measurementgaps remain. No release oroverallM3READY claim.",
+        "path": "tests/.android-memory-v21/NanoMusic-Memory-debug.apk",
+        "sha256": "70cbbdaa711d6f36e8cfc367645fbad4bba3deb47a7bfe082ba29542fb3b61a7",
+        "bytes": 357937274,
+        "builtAt": "2026-10-30T10:17:25.413833+00:00",
+        "status": "LIMITED_ANDROID_ALLOCATION_AND_PSS_IMPROVEMENTS_VERIFIED_GATES_PARTIAL",
+        "verifiedContentCommit": "0279042d6501c18467804156d6508510878a2341",
+        "compiledSourceChangedAfterBuild": false
+      },
+      "decision": {
+        "status": "IMPLEMENTED_LIMITED_IMPROVEMENT_ACCEPTANCE_PARTIAL",
+        "reason": "Capture-producer-only priority plus guarded base pairs; not a pixel cache.33 normative windows. Portrait early peak and ON endpoints fail, warm failures retained, cold9 pass only within cold stratum, absolute FPS low."
+      },
+      "rawDirectory": "tests/.android-memory-v21",
+      "plan": "tests/.android-memory-v21/plan.json",
+      "finalReport": "docs/android/gpu-performance-verification.json"
     }
   ],
   "integrityVsLive": "Frozen equivalence does not certify animations/interactions/fullcorpus; no adoption PASS transferred between packages.",
-  "noBudgetsOrQualityLowered": true
+  "noBudgetsOrQualityLowered": true,
+  "currentReport": "docs/android/gpu-performance-verification.json"
 }

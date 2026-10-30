@@ -1,0 +1,797 @@
+{
+  "status": "NANO_ANDROID_M3_PARTIAL",
+  "iterationStatus": "LOCAL_PIXEL_CACHE_EVALUATED_CAPTURE_REUSE_PARTIAL",
+  "pixelCacheEvaluationComplete": true,
+  "pixelCacheAdopted": false,
+  "limitedCaptureReuseImplementedAndTested": true,
+  "memoryBurstWorkComplete": false,
+  "ordinarySmoothnessGoalComplete": false,
+  "apk": {
+    "at": "2026-10-29T19:17:33.532619+00:00",
+    "baseCommit": "582ab5f60c0e1ef66d46531605f49482b24316ec",
+    "files": 414,
+    "archiveSha256": "75126dd5e3983e8326c594448c4694642f28ba7ccdbf337515ce672e67e6c734",
+    "status": "LIMITED_CAPTURE_REUSE_VERIFIED_M3_PARTIAL_MEMORY_BURSTS_AND_OTHER_GATES_OPEN",
+    "compiledSourceChangedAfterBuild": false,
+    "path": "tests/.android-capture-pair-v18/NanoMusic-CapturePair-debug.apk",
+    "sha256": "505973626add1148cbc3734327e7fe1a74f819e687af760c18fbcdd62f2c738a",
+    "bytes": 357937506,
+    "builtAt": "2026-10-29T19:18:00.343912+00:00",
+    "verifiedSourceCommit": "470e77792641615cd05ef4a6c8d293b9bda4dc12",
+    "adoptionScope": "Developmentbranch limitedcapture allocation change; no completedM3/release claim. ONearlyPSSpeak792.56MiB remainsrisk, no claimmemoryburstfix."
+  },
+  "source": {
+    "apkSha256": "505973626add1148cbc3734327e7fe1a74f819e687af760c18fbcdd62f2c738a",
+    "at": "2026-10-29T22:04:13.672821+00:00",
+    "baseCommitAtBuild": "582ab5f60c0e1ef66d46531605f49482b24316ec",
+    "verifiedContentCommit": "470e77792641615cd05ef4a6c8d293b9bda4dc12",
+    "sourceFiles": 414,
+    "sourceArchiveSha256": "75126dd5e3983e8326c594448c4694642f28ba7ccdbf337515ce672e67e6c734",
+    "changedCompiledInputs": [],
+    "compiledSourceChangedAfterBuild": false,
+    "scope": "Codecommit createdafterbuild/tests; captured414 actualinputs unchanged. Hostharness,documentation andGitmetadata updates notcompiledAPKinputs."
+  },
+  "device": {
+    "model": "PLU110",
+    "api": 36,
+    "firmware": "PLU110_16.0.10.600(CN01)",
+    "colorosDisplay": "16.0.10",
+    "oplusRomProperty": "V16.1.0",
+    "serial": "3B668701BTZ00000",
+    "gpu": "Adreno (TM) 825",
+    "webview": "152.0.7977.64",
+    "pageBytes": 4096,
+    "installedSha256": "505973626add1148cbc3734327e7fe1a74f819e687af760c18fbcdd62f2c738a"
+  },
+  "currentFunctional": {
+    "sceneBothPosesSmoke": 70,
+    "selectedVideoBothPosesSmoke": 8,
+    "full76Videos": "NOT_RERUN",
+    "full132OrdinaryPerformance": "NOT_RERUN",
+    "specialPerModelPixelsAndFullTrailsDeep": "DEFERRED_NOT_RERUN",
+    "strictWholeFrameFrozenGroups": 12,
+    "correctedOriginalPrecisionCaptureGroups": 4,
+    "maxRgbaDifference": 0,
+    "originalPrecisionScope": "5 sampled256square tiles per affected terminal, eachterminalhasnonzerodata; not wholeF16image/modelhash. Initialemptyselector NOT_VERIFIED until correctedcapture.",
+    "scenePackages": 70,
+    "originalSpecialAssets": 546,
+    "lifecycle": "PASS_SELECTED_XIAKE_MIKU_MOON",
+    "allAuthoredScriptCompleteness": "NOT_VERIFIED; Akali stricthealthfails6phases",
+    "deviceStateRestored": true,
+    "libraryCount": 476
+  },
+  "performance": {
+    "firstGroups": 12,
+    "firstWindows": 36,
+    "additionalRepeatWindows": 21,
+    "uniqueNormativeShortAnd60secWindows": 57,
+    "mainUnhealthyPhases": 6,
+    "allMainQualified": false,
+    "medianFirstRepresentativeRatio": 1.0114956551874144,
+    "medianScope": "Diagnostic includesallpreselectedgroups includingunhealthy; not acceptancePASS.",
+    "mainNo27And50msGroups": 12,
+    "details": "tests/.android-capture-pair-v18/performance-analysis.json",
+    "sameApkStorage": {
+      "apkSha256": "505973626add1148cbc3734327e7fe1a74f819e687af760c18fbcdd62f2c738a",
+      "rows": [
+        {
+          "id": "we-19bdfa1f9ba70915",
+          "pose": "0",
+          "requests": [
+            41.0,
+            39.0,
+            41.0
+          ],
+          "estimatedColorMiB": [
+            992.0236740112305,
+            829.6701583862305,
+            992.0236740112305
+          ],
+          "reductionVsOffMean": 0.16365891246176256,
+          "stableDescriptors": true,
+          "evictionsSinceLoad": [
+            0,
+            0,
+            0
+          ],
+          "admissionRejectsSinceLoad": [
+            3811,
+            4015,
+            3729
+          ]
+        },
+        {
+          "id": "we-19bdfa1f9ba70915",
+          "pose": "1",
+          "requests": [
+            41.0,
+            39.0,
+            41.0
+          ],
+          "estimatedColorMiB": [
+            973.8509140014648,
+            811.4973983764648,
+            973.8509140014648
+          ],
+          "reductionVsOffMean": 0.1667129057341068,
+          "stableDescriptors": true,
+          "evictionsSinceLoad": [
+            0,
+            0,
+            0
+          ],
+          "admissionRejectsSinceLoad": [
+            3852,
+            4132,
+            3729
+          ]
+        },
+        {
+          "id": "we-ed9136e1a599b362",
+          "pose": "0",
+          "requests": [
+            37.0,
+            37.0,
+            37.0
+          ],
+          "estimatedColorMiB": [
+            524.1823883056641,
+            524.1823883056641,
+            524.1823883056641
+          ],
+          "reductionVsOffMean": 0.0,
+          "stableDescriptors": true,
+          "evictionsSinceLoad": [
+            0,
+            0,
+            0
+          ],
+          "admissionRejectsSinceLoad": [
+            2733,
+            2733,
+            2733
+          ]
+        },
+        {
+          "id": "we-ed9136e1a599b362",
+          "pose": "1",
+          "requests": [
+            37.0,
+            37.0,
+            37.0
+          ],
+          "estimatedColorMiB": [
+            506.00962829589844,
+            506.00962829589844,
+            506.00962829589844
+          ],
+          "reductionVsOffMean": 0.0,
+          "stableDescriptors": true,
+          "evictionsSinceLoad": [
+            0,
+            0,
+            0
+          ],
+          "admissionRejectsSinceLoad": [
+            3093,
+            2985,
+            2913
+          ]
+        },
+        {
+          "id": "we-9f48880fc7b7df16",
+          "pose": "0",
+          "requests": [
+            5.0,
+            5.0,
+            5.0
+          ],
+          "estimatedColorMiB": [
+            84.30415344238281,
+            84.30415344238281,
+            84.30415344238281
+          ],
+          "reductionVsOffMean": 0.0,
+          "stableDescriptors": true,
+          "evictionsSinceLoad": [
+            0,
+            0,
+            0
+          ],
+          "admissionRejectsSinceLoad": [
+            1201,
+            1196,
+            1151
+          ]
+        },
+        {
+          "id": "we-9f48880fc7b7df16",
+          "pose": "1",
+          "requests": [
+            5.0,
+            5.0,
+            5.0
+          ],
+          "estimatedColorMiB": [
+            75.2177734375,
+            75.2177734375,
+            75.2177734375
+          ],
+          "reductionVsOffMean": 0.0,
+          "stableDescriptors": true,
+          "evictionsSinceLoad": [
+            0,
+            0,
+            0
+          ],
+          "admissionRejectsSinceLoad": [
+            1256,
+            1276,
+            1261
+          ]
+        },
+        {
+          "id": "we-897f32eefd2cd72a",
+          "pose": "0",
+          "requests": [
+            33.0,
+            34.0,
+            34.0
+          ],
+          "estimatedColorMiB": [
+            740.4170074462891,
+            740.2526168823242,
+            740.2526168823242
+          ],
+          "reductionVsOffMean": 0.00011102447248445557,
+          "stableDescriptors": true,
+          "evictionsSinceLoad": [
+            1,
+            0,
+            0
+          ],
+          "admissionRejectsSinceLoad": [
+            2791,
+            2824,
+            2858
+          ]
+        },
+        {
+          "id": "we-897f32eefd2cd72a",
+          "pose": "1",
+          "requests": [
+            31.0,
+            31.0,
+            31.0
+          ],
+          "estimatedColorMiB": [
+            713.0438766479492,
+            713.0409088134766,
+            713.0409088134766
+          ],
+          "reductionVsOffMean": 2.0811066094861275e-06,
+          "stableDescriptors": true,
+          "evictionsSinceLoad": [
+            1,
+            0,
+            0
+          ],
+          "admissionRejectsSinceLoad": [
+            2858,
+            2941,
+            2941
+          ]
+        }
+      ],
+      "noNewPhysicalGpuMeasurement": true,
+      "noOtherWindowPassTransferred": true
+    },
+    "limits": "Off/On onlynewcapturepairflag; previousacceptedbase scheduling/font/pool retained. Notphysicalpresentation."
+  },
+  "continuous20minPair": {
+    "apkSha256": "505973626add1148cbc3734327e7fe1a74f819e687af760c18fbcdd62f2c738a",
+    "status": "NANO_ANDROID_M3_PARTIAL",
+    "phases": {
+      "long-off": {
+        "seconds": 1201.029600000024,
+        "submittedFramesPerSecond": 7.000660100300469,
+        "intervalMs": {
+          "samples": 8407,
+          "p50": 153.30000001192093,
+          "p95": 238.4000000357628,
+          "p99": 265.0999999642372,
+          "max": 303.4000000357628
+        },
+        "workCpuMs": {
+          "samples": 8408,
+          "p50": 17.5,
+          "p95": 20.899999976158142,
+          "p99": 24.30000001192093,
+          "max": 31.899999976158142
+        },
+        "scriptCpuMs": {
+          "samples": 8408,
+          "p50": 0,
+          "p95": 0.19999998807907104,
+          "p99": 0.30000001192092896,
+          "max": 1.199999988079071
+        },
+        "rttMs": {
+          "samples": 10914,
+          "p50": 32,
+          "p95": 145,
+          "p99": 195.69999998807907,
+          "max": 273.69999998807907
+        },
+        "pcmValidFraction": 0.9983507421660253,
+        "staleDiscards": 0,
+        "actualTransportTimeouts": "NOT_VERIFIED",
+        "requestAccounting": {
+          "status": "OBSERVED",
+          "instanceId": 1,
+          "sent": 10915,
+          "resolved": 10914,
+          "rejected": 0,
+          "pendingAtStart": 0,
+          "pendingAtEnd": 1,
+          "oldestPendingAgeMs": 2.100000023841858,
+          "pendingOver500ms": 0,
+          "pendingOver10s": 0,
+          "eventBufferDrops": 21753,
+          "actualTransportTimeouts": "NOT_VERIFIED",
+          "scope": "All AndroidPlayback commands in this window, including settlements of carry-in requests. Counts are complete within one adapter instance; pending age is not a transport timeout."
+        },
+        "healthy": true,
+        "frameSampleGaps": [],
+        "logicalCreatesPerSecond": 314.96254753023294,
+        "logicalDisposalsPerSecond": 314.96254753023294,
+        "logicalReusesPerSecond": 104.98751584341097,
+        "evictionsPerSecond": 0,
+        "memory5to20min": {
+          "pssKiB": {
+            "samples": 29,
+            "slopeMiBPerMinute": 2.394123768488964,
+            "lastVsFirstGrowthMiB": -13.689453125,
+            "minMiB": 330.3525390625,
+            "maxMiB": 626.1669921875,
+            "plateauGate": false
+          },
+          "servicePssKiB": {
+            "samples": 29,
+            "slopeMiBPerMinute": 0.15079054518162419,
+            "lastVsFirstGrowthMiB": 2.666015625,
+            "minMiB": 77.6103515625,
+            "maxMiB": 84.841796875,
+            "plateauGate": true
+          },
+          "rendererPssKiB": {
+            "samples": 29,
+            "slopeMiBPerMinute": -0.5344043067169725,
+            "lastVsFirstGrowthMiB": -19.787109375,
+            "minMiB": 274.1845703125,
+            "maxMiB": 324.1376953125,
+            "plateauGate": true
+          },
+          "group": {
+            "samples": 29,
+            "slopeMiBPerMinute": 2.010510006953617,
+            "lastVsFirstGrowthMiB": -30.810546875,
+            "minMiB": 687.400390625,
+            "maxMiB": 1019.3232421875,
+            "plateauGate": false
+          }
+        },
+        "observedMainPssRangeMiB": [
+          330.3525390625,
+          626.1669921875
+        ],
+        "atMainPssLowSeconds": 409.52410000002385,
+        "atMainPssHighSeconds": 1100.259699999988,
+        "mainPssCategorySwing": [
+          {
+            "name": "Native Heap",
+            "atLowMainPssMiB": 46.9189453125,
+            "atHighMainPssMiB": 50.4208984375,
+            "deltaMiB": 3.501953125
+          },
+          {
+            "name": "Dalvik Heap",
+            "atLowMainPssMiB": 6.71875,
+            "atHighMainPssMiB": 16.072265625,
+            "deltaMiB": 9.353515625
+          },
+          {
+            "name": "GL mtrack",
+            "atLowMainPssMiB": 15.2890625,
+            "atHighMainPssMiB": 290.4921875,
+            "deltaMiB": 275.203125
+          },
+          {
+            "name": "EGL mtrack",
+            "atLowMainPssMiB": 61.21875,
+            "atHighMainPssMiB": 66.41015625,
+            "deltaMiB": 5.19140625
+          },
+          {
+            "name": "Gfx dev",
+            "atLowMainPssMiB": 21.06640625,
+            "atHighMainPssMiB": 21.15625,
+            "deltaMiB": 0.08984375
+          },
+          {
+            "name": "Unknown",
+            "atLowMainPssMiB": 43.1474609375,
+            "atHighMainPssMiB": 43.041015625,
+            "deltaMiB": -0.1064453125
+          }
+        ],
+        "firstQuarterSubmittedFps": 8.194891861893813,
+        "lastQuarterSubmittedFps": 6.560401245179192,
+        "lastVsFirst": 0.800547628417772,
+        "freshHalSkinC": {
+          "minimum": 43.241,
+          "maximum": 50.793
+        },
+        "thermalStatuses": [
+          1,
+          2,
+          3
+        ],
+        "idlePool": {
+          "maximumMiB": 255.8,
+          "withinOriginal256MiB": true
+        },
+        "gates": {
+          "duration20min": true,
+          "minimum27Submissions": false,
+          "p95Interval50ms": false,
+          "pcm99": true,
+          "noStale": true,
+          "fullRenderingAndScriptHealthy": true,
+          "mainPssPlateau": false,
+          "groupPssPlateauAdditional": false,
+          "noSeriousThermalObserved": false,
+          "lastQuarterAtLeast90Percent": false,
+          "actualPresentation": "NOT_VERIFIED",
+          "endToEndAv": "NOT_VERIFIED",
+          "controlledPower": "NOT_VERIFIED"
+        },
+        "actualMusicIds": [
+          "/data/data/com.nanomusic.player/files/imported-music/3a87f8eb08b440ce6515b21b60b9d03cc88b81d64ac69a1da7300724b2f0e7ba/Lily_μ (リリー･ミュー) - I hate me.ogg"
+        ],
+        "batteryFirst": {
+          "seconds": 2.029899999976158,
+          "USB powered": "true",
+          "status": "5",
+          "level": "100",
+          "temperature": "365"
+        },
+        "batteryLast": {
+          "seconds": 1194.1455,
+          "USB powered": "true",
+          "status": "5",
+          "level": "100",
+          "temperature": "373"
+        },
+        "sourceCapture": {
+          "samplerSha256": "1d3672fb774abadad395ddf5764ad511c82c9fb009ea891ba2641a2322a33aea",
+          "scriptObserverSha256": "6224bb317c3bb4843fe1b5c83410c59ec3ac9ef8f1d0bd2c62eb8923490fd8e3"
+        }
+      },
+      "long-on": {
+        "seconds": 1200.9212000000477,
+        "submittedFramesPerSecond": 8.137086763061232,
+        "intervalMs": {
+          "samples": 9771,
+          "p50": 132.30000001192093,
+          "p95": 201.19999998807907,
+          "p99": 226.69999998807907,
+          "max": 257
+        },
+        "workCpuMs": {
+          "samples": 9772,
+          "p50": 17.400000035762787,
+          "p95": 20.399999976158142,
+          "p99": 22.899999976158142,
+          "max": 36.30000001192093
+        },
+        "scriptCpuMs": {
+          "samples": 9772,
+          "p50": 0,
+          "p95": 0.19999998807907104,
+          "p99": 0.30000001192092896,
+          "max": 0.8999999761581421
+        },
+        "rttMs": {
+          "samples": 11468,
+          "p50": 31.299999952316284,
+          "p95": 113.69999998807907,
+          "p99": 143.10000002384186,
+          "max": 215.5
+        },
+        "pcmValidFraction": 0.9979944192535751,
+        "staleDiscards": 0,
+        "actualTransportTimeouts": "NOT_VERIFIED",
+        "requestAccounting": {
+          "status": "OBSERVED",
+          "instanceId": 1,
+          "sent": 11469,
+          "resolved": 11468,
+          "rejected": 0,
+          "pendingAtStart": 0,
+          "pendingAtEnd": 1,
+          "oldestPendingAgeMs": 15,
+          "pendingOver500ms": 0,
+          "pendingOver10s": 0,
+          "eventBufferDrops": 22863,
+          "actualTransportTimeouts": "NOT_VERIFIED",
+          "scope": "All AndroidPlayback commands in this window, including settlements of carry-in requests. Counts are complete within one adapter instance; pending age is not a transport timeout."
+        },
+        "healthy": true,
+        "frameSampleGaps": [],
+        "logicalCreatesPerSecond": 349.7745511604934,
+        "logicalDisposalsPerSecond": 349.7745511604934,
+        "logicalReusesPerSecond": 122.01437831180003,
+        "evictionsPerSecond": 0,
+        "memory5to20min": {
+          "pssKiB": {
+            "samples": 29,
+            "slopeMiBPerMinute": -7.7438898607317,
+            "lastVsFirstGrowthMiB": 16.490234375,
+            "minMiB": 328.8671875,
+            "maxMiB": 626.2255859375,
+            "plateauGate": true
+          },
+          "servicePssKiB": {
+            "samples": 29,
+            "slopeMiBPerMinute": 0.17298718732037255,
+            "lastVsFirstGrowthMiB": 1.8525390625,
+            "minMiB": 77.7412109375,
+            "maxMiB": 84.6669921875,
+            "plateauGate": true
+          },
+          "rendererPssKiB": {
+            "samples": 29,
+            "slopeMiBPerMinute": 0.06811899178265246,
+            "lastVsFirstGrowthMiB": -9.142578125,
+            "minMiB": 277.7509765625,
+            "maxMiB": 334.1435546875,
+            "plateauGate": true
+          },
+          "group": {
+            "samples": 29,
+            "slopeMiBPerMinute": -7.5027836816286735,
+            "lastVsFirstGrowthMiB": 9.2001953125,
+            "minMiB": 704.4248046875,
+            "maxMiB": 1030.4677734375,
+            "plateauGate": true
+          }
+        },
+        "observedMainPssRangeMiB": [
+          326.0888671875,
+          792.560546875
+        ],
+        "atMainPssLowSeconds": 158.33270000004768,
+        "atMainPssHighSeconds": 189.55410000002385,
+        "mainPssCategorySwing": [
+          {
+            "name": "Native Heap",
+            "atLowMainPssMiB": 45.103515625,
+            "atHighMainPssMiB": 45.744140625,
+            "deltaMiB": 0.640625
+          },
+          {
+            "name": "Dalvik Heap",
+            "atLowMainPssMiB": 6.8076171875,
+            "atHighMainPssMiB": 8.4716796875,
+            "deltaMiB": 1.6640625
+          },
+          {
+            "name": "GL mtrack",
+            "atLowMainPssMiB": 16.4140625,
+            "atHighMainPssMiB": 475.265625,
+            "deltaMiB": 458.8515625
+          },
+          {
+            "name": "EGL mtrack",
+            "atLowMainPssMiB": 57.7578125,
+            "atHighMainPssMiB": 62.94921875,
+            "deltaMiB": 5.19140625
+          },
+          {
+            "name": "Gfx dev",
+            "atLowMainPssMiB": 20.80078125,
+            "atHighMainPssMiB": 20.8828125,
+            "deltaMiB": 0.08203125
+          },
+          {
+            "name": "Unknown",
+            "atLowMainPssMiB": 43.0439453125,
+            "atHighMainPssMiB": 43.0791015625,
+            "deltaMiB": 0.03515625
+          }
+        ],
+        "firstQuarterSubmittedFps": 8.881455848509997,
+        "lastQuarterSubmittedFps": 7.899698453801758,
+        "lastVsFirst": 0.8894598575443073,
+        "freshHalSkinC": {
+          "minimum": 43.282,
+          "maximum": 51.111
+        },
+        "thermalStatuses": [
+          1,
+          2,
+          3
+        ],
+        "idlePool": {
+          "maximumMiB": 255.8,
+          "withinOriginal256MiB": true
+        },
+        "gates": {
+          "duration20min": true,
+          "minimum27Submissions": false,
+          "p95Interval50ms": false,
+          "pcm99": true,
+          "noStale": true,
+          "fullRenderingAndScriptHealthy": true,
+          "mainPssPlateau": true,
+          "groupPssPlateauAdditional": true,
+          "noSeriousThermalObserved": false,
+          "lastQuarterAtLeast90Percent": false,
+          "actualPresentation": "NOT_VERIFIED",
+          "endToEndAv": "NOT_VERIFIED",
+          "controlledPower": "NOT_VERIFIED"
+        },
+        "actualMusicIds": [
+          "/data/data/com.nanomusic.player/files/imported-music/3a87f8eb08b440ce6515b21b60b9d03cc88b81d64ac69a1da7300724b2f0e7ba/Lily_μ (リリー･ミュー) - I hate me.ogg"
+        ],
+        "batteryFirst": {
+          "seconds": 2.046100000023842,
+          "USB powered": "true",
+          "status": "5",
+          "level": "100",
+          "temperature": "367"
+        },
+        "batteryLast": {
+          "seconds": 1190.1017000000477,
+          "USB powered": "true",
+          "status": "5",
+          "level": "100",
+          "temperature": "381"
+        },
+        "sourceCapture": {
+          "samplerSha256": "1d3672fb774abadad395ddf5764ad511c82c9fb009ea891ba2641a2322a33aea",
+          "scriptObserverSha256": "6224bb317c3bb4843fe1b5c83410c59ec3ac9ef8f1d0bd2c62eb8923490fd8e3"
+        }
+      }
+    },
+    "onVsOffSubmittedRatio": 1.162331358254629,
+    "onVsOffRttTailRatios": {
+      "p95": 0.7841379309522695,
+      "p99": 0.7312212571924307
+    },
+    "bridgePairGate": true,
+    "conditions": {
+      "properties": {
+        "x1": 2895,
+        "newproperty7": "0 1 1",
+        "newproperty12": "",
+        "newproperty15": "",
+        "newproperty": "0 1 1",
+        "newproperty6": "作者：秋枫·塔诺卡  （可自定义显示文本）",
+        "newproperty9": 10,
+        "x": 2915,
+        "x2": 2870,
+        "y": 1155,
+        "newproperty3": "0 1 1",
+        "newproperty17": "",
+        "newproperty2": 1,
+        "newproperty20": true,
+        "newproperty21": true,
+        "newproperty22": true,
+        "newproperty1": 1,
+        "newproperty11": true,
+        "newproperty4": "0 1 1",
+        "newproperty8": 1,
+        "newproperty5": 0.06,
+        "newproperty16": "",
+        "newproperty13": "",
+        "newproperty18": true,
+        "newproperty14": "",
+        "newproperty19": true,
+        "y1": 950,
+        "y2": 1149,
+        "schemecolor": "0 1 1",
+        "_24": true
+      },
+      "view": [
+        363,
+        792,
+        3.5
+      ],
+      "canvas": [
+        454,
+        990
+      ],
+      "resolution": {
+        "highResolution": false,
+        "requestedScale": 0,
+        "pixelRatio": 1.25,
+        "width": 454,
+        "height": 990,
+        "compatibilityPixels": 29321445
+      },
+      "nodeCount": 39
+    },
+    "limits": [
+      "One sequential cold OFF/ON pair; no long ON/OFF reversal or repeated20min pair. Original all-gates criteria retained, no bad windows excluded.",
+      "Bothphases lockportrait beforefreshprocess/Scene initialization, same viewport/DPR/source/spec/properties/playback; cooldown<=42C/T1beforeload,6secwarmup. Uncontrolled ambient,USBcurrent,brightness,SoC clocks.",
+      "Frame submission is not physical presentation, RTT is not endtoend AV. Physical GPU allocation/residency and exactsinglePassGPUtime NOT_VERIFIED.",
+      "PSS includesSwapPSS and vendorgraphics accounting. Categoryswing at identical high/low samples is attribution, not driverleakproof. Samples30sec, observedpeaks maymiss transientpeaks.",
+      "NoGLallocationhooks/pixelreadback/Passreplay orparallelphoneacceptance inside normativetiming windows. Pergraph actualGLrequests measured separately; normal-window allocationrates here logicalobjects."
+    ]
+  },
+  "strictFailures": {
+    "akali": {
+      "phases": 6,
+      "scriptBinding": "396:20:ee4aceb7",
+      "actualSharedState": {},
+      "sharedProducerActive": false,
+      "consumerDisabled": true,
+      "sourceAndLiveEvidence": "tests/.android-capture-pair-v18/akali-script-fault.json"
+    },
+    "bocchiShort": "RTT P95/P99 ratios1.292/1.108 failed, OFFtaildrift retained",
+    "bocchi60": "LastOFF PCM97.122%,4stale,childexit1. Entirecomparisonnotqualified despite ONtailratiospassing.",
+    "chisaShort": "portraitratio0.884 failed with largeOFFdrift; bothpose60sec didnotrepeatregression, originalfailure retained",
+    "thermal": "Both20min observedstate3, ONmax51.111C; failoriginalgate",
+    "absolutePerformance": "Both20min andall12firstgroupONfail27/50ms; last/first20min OFF0.8005ON0.8895fail0.9",
+    "memory": "ONplateaupassesoriginal5-20min gate, early189.6sec792.56MiBpeak higherthanOFF626.17; burstunresolved, not physicalGPUproof."
+  },
+  "desktop": {
+    "nodeTests": {
+      "passed": 872,
+      "failed": 0
+    },
+    "rustTests": {
+      "passed": 118,
+      "failed": 0,
+      "ignored": 5
+    },
+    "frontendAndAndroidBuild": "PASS",
+    "macArm64Build": "PASS",
+    "macStrictDeepSignature": "PASS_ADHOC",
+    "productionSigningNotarization": "NOT_RUN",
+    "windowsLinuxBuilds": "NOT_RUN",
+    "fullDesktopInteractiveRegression": "NOT_RUN",
+    "releaseCi": "NOT_RUN"
+  },
+  "observability": {
+    "issuedGlStorageRequests": "MEASURED_24_SEPARATE_WINDOWS_2NATURAL_GRAPHS_EACH",
+    "logicalRates": "MEASURED_NORMATIVE_NO_GL_HOOKS",
+    "physicalGpuAllocationOrResidency": "NOT_VERIFIED",
+    "exactSinglePassGpuTime": "NOT_VERIFIED",
+    "actualPresentationFps": "NOT_VERIFIED",
+    "endToEndAvLatency": "NOT_VERIFIED",
+    "controlledPower": "NOT_VERIFIED",
+    "actualTransportTimeouts": "NOT_VERIFIED",
+    "currentApkCrashBufferLines": 0,
+    "existingWebviewWarnings": "Seedmissing signature andpreexistingCrashpad lockFileExists retained; nozeroallWebViewerrorsclaim."
+  },
+  "harnessCorrections": [
+    "tests/.android-capture-pair-v18/integrity-harness-correction.json",
+    "tests/.android-capture-pair-v18/long-startup-precondition-correction.json",
+    "tests/.android-capture-pair-v18/final-state-probe-correction.json"
+  ],
+  "rejectedPrototypes": "docs/android/local-pixel-cache-experiments.json",
+  "report": "docs/android/LOCAL_PIXEL_CACHE.md",
+  "rawEvidenceRoot": "tests/.android-capture-pair-v18/",
+  "rawEvidencePushed": false,
+  "sameApkPolicy": "Allcurrentruntimeconclusionsboundonly50597362...; rejectedv15/v16/v17 eachseparateAPK, noPASStransfer. Earlierwhole66countsremainhistorical.",
+  "rawEvidenceManifest": "tests/.android-capture-pair-v18/evidence-manifest.json",
+  "hostHarnessArchive": {
+    "path": "tests/.android-capture-pair-v18/host-harnesses.tgz",
+    "sha256": "1eccf13bfdc705925d164761f8ec23f7ce74331cc7cc89698063ca8baaa84ccf",
+    "pushed": false
+  },
+  "finalStateProbeCorrection": "tests/.android-capture-pair-v18/final-state-probe-correction.json"
+}
