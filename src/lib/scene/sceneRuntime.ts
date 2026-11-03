@@ -28,6 +28,7 @@ import { puppetAtlasFrameUv, samplePuppetAtlasFrame } from "./scenePuppetAtlas.t
 import { SceneRenderExecutor } from "./sceneRenderExecutor.ts";
 import type { RenderGraphIR, RenderPassIR } from "./sceneRenderGraph.ts";
 import { configureWpeLutTexture, ResourceGraphBackend, genericImageLightingProfile, packWpeRgSamplerPixels } from "./sceneGraphBackend.ts";
+import { buildSceneFrameDemand } from "./sceneFrameDemand.ts";
 import type { SceneLightInput } from "./sceneGraphBackend.ts";
 import { mayExecuteLightingV1Candidate, packLightingV1Uniforms } from "./sceneLightingV1.ts";
 import { hasNativeGenericImageLightingWitness } from "./sceneNativeMaterialWitness.ts";
@@ -1616,6 +1617,51 @@ export class SceneRuntime {
     const loader = new THREE.TextureLoader();
     const loadedByUrl = new Map<string, THREE.Texture>();
     const loadedPuppetBuffers = new Map<string, ArrayBuffer>();
+    const preupload = this.mobileMediaCompatibility;
+    const earlyUploads = new Map<THREE.Texture, number>();
+    const earlyQueued = new Set<THREE.Texture>();
+    const earlyDecodes = new Map<HTMLImageElement, Promise<void>>();
+    const earlyNodeIds = new Set<string>();
+    let earlyTail = Promise.resolve();
+    if (preupload && renderGraph) {
+      const authored = new Map(ir.nodes.map(node => [node.id, node]));
+      const hidden = new Set<string>();
+      const visible = (id: string) => {
+        const visited = new Set<string>();
+        for (let node = authored.get(id); node; node = node.parentId ? authored.get(node.parentId) : undefined) {
+          if (visited.has(node.id) || !("visible" in node) || !evaluateProperty(node.visible, 0, this.userPropertyValues)) return false;
+          visited.add(node.id);
+        }
+        return visited.size > 0;
+      };
+      for (const pass of renderGraph.passes) {
+        if (pass.kind === "final-composite" && pass.nodeId && !visible(pass.nodeId)) hidden.add(pass.id);
+      }
+      const demand = buildSceneFrameDemand(renderGraph, hidden);
+      for (const pass of renderGraph.passes) {
+        if (pass.nodeId && visible(pass.nodeId) && demand.required.has(pass.id) &&
+            pass.geometry === "layer" && (pass.kind === "base-texture" || pass.kind === "wpe-shader") &&
+            renderGraph.resources.some(resource => resource.id === pass.inputs[0] && resource.kind === "external-texture")) {
+          earlyNodeIds.add(pass.nodeId);
+        }
+      }
+    }
+    const enqueueEarlyTexture = (nodeId: string, texture: THREE.Texture) => {
+      const image: unknown = texture.image;
+      if (!earlyNodeIds.has(nodeId) || earlyQueued.has(texture) || earlyQueued.size >= 2 ||
+          !(image instanceof HTMLImageElement) || image.width * image.height < 4_000_000) return;
+      earlyQueued.add(texture);
+      const version = texture.version;
+      const decode = earlyDecodes.get(image) ?? image.decode().catch(() => {});
+      earlyTail = earlyTail.then(async () => {
+        await decode;
+        await new Promise<void>(resolve => setTimeout(resolve, 0));
+        if (this.disposed || loadGeneration !== this.loadGeneration || !this.hasUsableContext() || texture.version !== version) return;
+        this.renderer.initTexture(texture);
+        earlyUploads.set(texture, version);
+      }).catch(() => { /* retry through normal graph preparation */ });
+    };
+
     for (const node of audioNodes) {
       const path = node.sourcePaths[0];
       const artifact = artifacts.get(path.toLocaleLowerCase());
@@ -1994,6 +2040,11 @@ export class SceneRuntime {
         }
       }
       if (!texture) continue;
+      const earlyImage: unknown = texture.image;
+      if (earlyNodeIds.has(node.id) && earlyImage instanceof HTMLImageElement &&
+          earlyImage.width * earlyImage.height >= 4_000_000 && earlyDecodes.size < 2 && !earlyDecodes.has(earlyImage)) {
+        earlyDecodes.set(earlyImage, earlyImage.decode().catch(() => {}));
+      }
       const scrollGraphReady = (graphPassKindsByNode.get(node.id) ?? new Set<RenderPassIR["kind"]>()).has("scroll");
       const scrollEffects = node.effects.filter((effect): effect is ScrollEffectIR => effect.kind === "scroll" && scrollGraphReady);
       if (scrollEffects.length > 1) {
@@ -2103,6 +2154,11 @@ export class SceneRuntime {
         geometry.dispose();
         continue;
       }
+      if (puppet) {
+        nodeTexture.flipY = PUPPET_ATLAS_FLIP_Y;
+        nodeTexture.needsUpdate = true;
+      }
+      enqueueEarlyTexture(node.id, nodeTexture);
       const graphBasePass = graphBasePassByNode.get(node.id);
       // genericimage2 VERSION=2/LIGHTING=1 has a formal RG normal sampler,
       // but a package declaration is not proof that the native draw selected
@@ -2407,8 +2463,6 @@ export class SceneRuntime {
       let effectPipelineAllocationFailed = false;
       let layerInputBaseTexture = nodeTexture;
       if (puppet) {
-        nodeTexture.flipY = PUPPET_ATLAS_FLIP_Y;
-        nodeTexture.needsUpdate = true;
         // Wallpaper Engine keeps effects in character-sheet UV space and uses
         // the skinned Puppet mesh only for the final draw. Assembling to a full
         // rectangular layer before the effects makes transparent atlas padding
@@ -3039,7 +3093,7 @@ export class SceneRuntime {
     }) : undefined;
     if (renderGraph) {
       this.graphBackend?.prepare(this.renderExecutor, renderGraph);
-      await this.graphBackend?.prepareSamplers(renderGraph);
+      await this.graphBackend?.prepareSamplers(renderGraph, preupload ? {pending: earlyTail, uploads: earlyUploads} : undefined);
       assertLoadActive();
     }
     this.dynamicContent = Boolean(this.modelRuntime) || this.cameraShakeMayAnimate() || this.scriptCore.animatedBindings > 0 || this.particleNodes.size > 0 || (this.audioProvider !== undefined && this.audioIntensity > 0) || [...this.nodes.values()].some(({ source, animatedImage, puppet }) => animatedImage

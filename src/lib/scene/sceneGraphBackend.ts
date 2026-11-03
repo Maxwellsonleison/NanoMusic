@@ -695,6 +695,11 @@ export function summarizeRgbaSpatialProbe(pixels: Uint8Array, width: number, hei
  * transforms (sprite sequences, scroll wrapping) and authored UVs (puppet
  * atlases, crop quads) that a blit into a node-sized target would destroy.
  */
+type EarlyTextureUploads = {
+  pending: Promise<void>;
+  uploads: ReadonlyMap<THREE.Texture, number>;
+};
+
 type ChainState = {
   texture: THREE.Texture;
   color: [number, number, number];
@@ -1706,7 +1711,7 @@ export class ResourceGraphBackend {
    * atlases and the like). Called once after load; textures come from the
    * converted-asset cache, never from effect-name side channels.
    */
-  async prepareSamplers(graph: RenderGraphIR): Promise<void> {
+  async prepareSamplers(graph: RenderGraphIR, preupload?: EarlyTextureUploads): Promise<void> {
     if (this.disposed || this.preparationCancelled) return;
     const loader = new THREE.TextureLoader();
     const paths = new Map<string, { flipY: boolean; lutTable: boolean; repeat: boolean }>();
@@ -1730,9 +1735,86 @@ export class ResourceGraphBackend {
         });
       }
     }
-    await Promise.all([...paths].map(([path, options]) => this.prepareSamplerTexture(loader, path, options)));
-    if (this.disposed || this.preparationCancelled) return;
-    await this.prepareWpePrograms(graph);
+    const samplers = Promise.all([...paths].map(([path, options]) => this.prepareSamplerTexture(loader, path, options)));
+    const preparePrograms = async () => {
+      await samplers;
+      if (this.disposed || this.preparationCancelled) return;
+      await this.prepareWpePrograms(graph);
+    };
+    if (!preupload) return preparePrograms();
+    await Promise.all([preparePrograms(), this.prepareFirstFrameUploads(graph, samplers, preupload)]);
+  }
+
+  private async prepareFirstFrameUploads(graph: RenderGraphIR, samplers: Promise<void[]>, early: EarlyTextureUploads) {
+    const hidden = new Set<string>();
+    for (const pass of graph.passes) {
+      if (pass.kind !== "final-composite" || !pass.nodeId) continue;
+      for (let node: THREE.Object3D | null | undefined = this.host.nodeMesh(pass.nodeId)?.parent; node; node = node.parent) {
+        if (node.visible) continue;
+        hidden.add(pass.id);
+        break;
+      }
+    }
+    const demand = buildSceneFrameDemand(graph, hidden);
+    const required = graph.passes.filter(pass => demand.required.has(pass.id))
+      .map(pass => demand.overrides.get(pass.id) ?? pass)
+      .filter(pass => GRAPH_BACKEND_PASS_KINDS.has(pass.kind));
+    const seen = new Set<THREE.Texture>();
+    const uploadedImageUrls = new Set<string>();
+    let selected = 0;
+    let bytes = 0;
+    const renderer = this.host.renderer;
+    const gl = renderer.getContext();
+    const upload = async (inputs: Map<string, THREE.Texture>, samplerPhase = false) => {
+      const candidates = [...inputs.values()].flatMap(texture => {
+        const image: unknown = texture.image;
+        return image instanceof HTMLImageElement && texture.version > 0 && image.width * image.height >= 768 * 768
+          ? [{ texture, image, size: image.width * image.height * 4 }] : [];
+      }).sort((a, b) => b.size - a.size);
+      for (const {texture, image, size} of candidates) {
+        if (seen.has(texture) || selected >= 14 || bytes + size > 120 * 1024 * 1024) continue;
+        const url = image.currentSrc || image.src;
+        // The same package image can also be declared as a shader sampler.
+        // Leave those variants lazy once the graph's source image is warm.
+        if (samplerPhase && url && uploadedImageUrls.has(url)) {
+          continue;
+        }
+        seen.add(texture);
+        bytes += size;
+        if (early.uploads.get(texture) === texture.version) {
+          if (url) uploadedImageUrls.add(url);
+          selected++;
+          continue;
+        }
+        await image.decode().catch(() => {});
+        await new Promise<void>(resolve => setTimeout(resolve, 0));
+        if (this.disposed || this.preparationCancelled || gl.isContextLost()) return;
+        renderer.initTexture(texture);
+        if (!samplerPhase && url) uploadedImageUrls.add(url);
+        selected++;
+      }
+    };
+    const sources = new Map<string, THREE.Texture>();
+    const authoredSamplers = new Set<string>();
+    for (const pass of required) {
+      for (const id of [...pass.inputs, ...(pass.binds?.map(bind => bind.resourceId) ?? []), ...pass.samplers.flatMap(sampler => sampler.resourceId ? [sampler.resourceId] : [])]) {
+        if (!id) continue;
+        const texture = this.externalTextureByResource.get(id);
+        if (texture) sources.set(id, texture);
+      }
+      for (const sampler of pass.samplers) {
+        if (sampler.textureId && !sampler.systemTexture && !sampler.resourceId) authoredSamplers.add(sampler.textureId.toLowerCase());
+      }
+    }
+    await early.pending;
+    await upload(sources);
+    await samplers;
+    const readySamplers = new Map<string, THREE.Texture>();
+    for (const path of authoredSamplers) {
+      const texture = this.samplerTextures.get(path);
+      if (texture) readySamplers.set(path, texture);
+    }
+    await upload(readySamplers, true);
   }
 
   private async prepareSamplerTexture(
