@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { runtimePlatform } from "./lib/platform";
 import { useTranslation } from "./i18n";
 import { readPreference, writePreference } from "./lib/preferences";
 import {
@@ -67,6 +68,20 @@ function previewFileName(template: string, video: BilibiliVideoInfo, format: Bil
 }
 
 export default function DownloaderView({ language }: { language: string }) {
+  const { t } = useTranslation(language);
+  if (runtimePlatform() === "android" && !isBilibiliBackendMock()) {
+    return <section className="settings-page downloader-page">
+      <header><h1>{t("downloader.title")}</h1></header>
+      <div className="empty-card large">
+        <strong>{language === "en" ? "Downloads are unavailable on Android" : "Android 暂不支持下载缓存"}</strong>
+        <span>{language === "en" ? "Use the desktop app to resolve links and save audio." : "可在桌面端解析链接并下载音频。"}</span>
+      </div>
+    </section>;
+  }
+  return <BilibiliDownloader language={language} />;
+}
+
+function BilibiliDownloader({ language }: { language: string }) {
   const { t } = useTranslation(language);
   const mock = isBilibiliBackendMock();
 

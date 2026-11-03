@@ -1,7 +1,8 @@
 import { imageDecodingMode } from "./lib/imageDecodePolicy";
 import ExternalFilesView, { type ExternalFileActions } from "./ExternalFilesView";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import PlayerIcon from "./PlayerIcon";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import PlayerIcon, { type PlayerIconName } from "./PlayerIcon";
+import { runtimePlatform } from "./lib/platform";
 import { createPortal } from "react-dom";
 import { useTranslation, type SupportedLanguage, type TranslationKey } from "./i18n";
 import { useCollator } from "./i18n/locale";
@@ -102,8 +103,25 @@ function TrackSortControl({ sort, onChange, language, recentLocked = false, time
 
 function Nav({ page, onNavigate, language }: { page: Exclude<AppPage, "player">; onNavigate: (page: AppPage) => void; language: string }) {
   const { t } = useTranslation(language);
-  const items: Array<{ id: Exclude<AppPage, "player" | "playlist" | "smart">; label: string; icon: string }> = [{ id: "home", label: t("nav.home"), icon: "⌂" }, { id: "list", label: t("nav.list"), icon: "≡" }, { id: "downloader", label: t("nav.downloader"), icon: "⬇" }, { id: "stats", label: t("nav.stats"), icon: "◈" }, { id: "themes", label: language === "en" ? "Themes & Plugins" : "主题与插件", icon: "◇" }, { id: "settings", label: t("nav.settings"), icon: "⚙" }];
-  return <nav className="app-nav" aria-label={t("nav.main")}>{items.map((item) => <button key={item.id} className={page === item.id ? "nav-button active" : "nav-button"} onClick={() => onNavigate(item.id)}><span>{item.icon}</span>{item.label}</button>)}</nav>;
+  const android = runtimePlatform() === "android";
+  const en = language === "en";
+  const items: { id: AppPage; label: string; shortLabel?: string; icon: PlayerIconName; glyph: string }[] = [
+    { id: "home", label: t("nav.home"), icon: "home", glyph: "⌂" },
+    { id: "list", label: t("nav.list"), shortLabel: en ? "Songs" : "曲库", icon: "library", glyph: "≡" },
+    { id: "downloader", label: t("nav.downloader"), shortLabel: en ? "Cache" : "下载", icon: "download", glyph: "⬇" },
+    { id: "stats", label: t("nav.stats"), icon: "stats", glyph: "◈" },
+    { id: "themes", label: en ? "Themes & Plugins" : "主题与插件", shortLabel: en ? "Themes" : "主题", icon: "effects", glyph: "◇" },
+    { id: "settings", label: t("nav.settings"), icon: "settings", glyph: "⚙" },
+  ];
+  return <nav className="app-nav" aria-label={t("nav.main")}>
+    {items.map(item => <button key={item.id} className={page === item.id ? "nav-button active" : "nav-button"} onClick={() => onNavigate(item.id)}
+      aria-label={item.label} aria-current={page === item.id ? "page" : undefined}>
+      {android ? <>
+        <span className="nav-icon"><PlayerIcon name={item.icon} /></span>
+        <span className="nav-label">{item.shortLabel ?? item.label}</span>
+      </> : <><span aria-hidden="true">{item.glyph}</span>{item.label}</>}
+    </button>)}
+  </nav>;
 }
 
 function Cover({ title, coverUrl, small = false, monogram = false, empty = false }: { title: string; coverUrl?: string; small?: boolean; monogram?: boolean; empty?: boolean }) {
@@ -189,22 +207,93 @@ function Home({ macLayout, library, playlists, smartCollectionCovers, playlistCo
     </>}
     {coverTrack && <CoverMatchDialog track={coverTrack} onClose={() => setCoverTrack(undefined)} onSaved={(saved) => { window.dispatchEvent(new CustomEvent("nanomusic:track-cover-updated", { detail: saved })); }} />}
     {artistsOpen && <BrowseOverlay onClose={closeArtists}><section className={artistsLeaving ? "artist-overlay leaving" : "artist-overlay"} role="dialog" aria-modal="true" aria-label={t("artist.allArtists")}><div className="artist-overlay-panel"><header><div><p className="section-kicker">{t("artist.localLibrary")}</p><h1>{t("artist.allArtists")}</h1><p>{t("artist.count", { count: allArtists.length })}</p></div><button className="artist-overlay-close" onClick={closeArtists} aria-label={t("artist.close")}>×</button></header><div className="artist-overlay-scroll">{artistGroups.map(([initial, group]) => <section className="artist-index-group" id={`artist-index-${initial}`} key={initial}><h2>{initial}</h2><div className="artist-all-grid">{group.map((artist) => <button key={artist.name} onClick={() => onOpenArtist(artist.name)}><span className={artistAvatarUrls[artist.name] || artist.coverUrl ? "artist-avatar has-image" : "artist-avatar"}>{(artistAvatarUrls[artist.name] || artist.coverUrl) && <img src={artistAvatarUrls[artist.name] || artist.coverUrl} alt="" loading="lazy" />}</span><span><strong>{artist.name}</strong><small>{t("artist.songs", { count: artist.trackCount })}</small></span></button>)}</div></section>)}</div><nav className="artist-index-bar" aria-label={t("artist.indexNav")}>{artistGroups.map(([initial]) => <button key={initial} onClick={() => document.getElementById(`artist-index-${initial}`)?.scrollIntoView({ block: "start", behavior: "smooth" })}>{initial}</button>)}</nav></div></section></BrowseOverlay>}
-    {creatorOpen && <BrowseOverlay onClose={closeCreator}><div className="playlist-dialog-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) closeCreator(); }}><section className="playlist-dialog" role="dialog" aria-modal="true" aria-label={t("playlist.new")}><header><div><p className="section-kicker">{t("playlist.newKicker")}</p><h2>{t("playlist.new")}</h2></div><button onClick={closeCreator} aria-label={t("common.close")}>×</button></header><div className="playlist-dialog-body"><label><span>{t("playlist.name")}</span><input value={playlistTitle} maxLength={60} onChange={(event) => setPlaylistTitle(event.target.value)} placeholder={t("playlist.namePlaceholder")} autoFocus /></label><label><span>{t("playlist.description")}</span><textarea value={playlistDescription} maxLength={240} onChange={(event) => setPlaylistDescription(event.target.value)} placeholder={t("playlist.descriptionPlaceholder")} /></label><div className="playlist-cover-picker"><span><strong>{t("playlist.cover")}</strong><small>{coverPath ? coverPath.split(/[\\/]/).pop() : t("playlist.coverNone")}</small></span><button className="secondary-button" onClick={() => { void onChoosePlaylistCover().then(setCoverPath); }}>{t("playlist.chooseImage")}</button></div><div className="playlist-track-picker"><div><strong>{t("playlist.selectSongs")}</strong><small>{t("playlist.selectedCount", { count: selectedTracks.size })}</small></div><TrackPickerSearch query={creatorTrackQuery} onChange={setCreatorTrackQuery} placeholder={t("list.searchPlaceholder")} clearLabel={t("list.clearSearch")} /><div className="playlist-track-list">{filteredCreatorTracks.map((track) => <label key={track.id}><input type="checkbox" checked={selectedTracks.has(track.id)} onChange={() => setSelectedTracks((current) => { const next = new Set(current); if (next.has(track.id)) next.delete(track.id); else next.add(track.id); return next; })} /><Cover title={track.title} coverUrl={track.coverUrl} small /><span><strong>{track.title}</strong><small>{track.artist}</small></span></label>)}{!filteredCreatorTracks.length && <p className="playlist-track-empty">{t("list.searchEmpty")}</p>}</div></div></div><footer><button className="secondary-button" onClick={closeCreator}>{t("common.cancel")}</button><button className="primary-button" disabled={!playlistTitle.trim() || !selectedTracks.size || creating} onClick={() => { void submitPlaylist(); }}>{creating ? t("playlist.creating") : t("playlist.create", { count: selectedTracks.size })}</button></footer></section></div></BrowseOverlay>}
+    {creatorOpen && <BrowseOverlay onClose={closeCreator}><div className="playlist-dialog-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) closeCreator(); }}><section className="playlist-dialog" role="dialog" aria-modal="true" aria-label={t("playlist.new")}><header><div><p className="section-kicker">{t("playlist.newKicker")}</p><h2>{t("playlist.new")}</h2></div><button onClick={closeCreator} aria-label={t("common.close")}>×</button></header><div className="playlist-dialog-body"><label><span>{t("playlist.name")}</span><input value={playlistTitle} maxLength={60} onChange={(event) => setPlaylistTitle(event.target.value)} placeholder={t("playlist.namePlaceholder")} /></label><label><span>{t("playlist.description")}</span><textarea value={playlistDescription} maxLength={240} onChange={(event) => setPlaylistDescription(event.target.value)} placeholder={t("playlist.descriptionPlaceholder")} /></label><div className="playlist-cover-picker"><span><strong>{t("playlist.cover")}</strong><small>{coverPath ? coverPath.split(/[\\/]/).pop() : t("playlist.coverNone")}</small></span><button className="secondary-button" onClick={() => { void onChoosePlaylistCover().then(path => { if (path) setCoverPath(path); }).catch(() => undefined); }}>{t("playlist.chooseImage")}</button></div><div className="playlist-track-picker"><div><strong>{t("playlist.selectSongs")}</strong><small>{t("playlist.selectedCount", { count: selectedTracks.size })}</small></div><TrackPickerSearch query={creatorTrackQuery} onChange={setCreatorTrackQuery} placeholder={t("list.searchPlaceholder")} clearLabel={t("list.clearSearch")} /><div className="playlist-track-list">{filteredCreatorTracks.map((track) => <label key={track.id}><input type="checkbox" checked={selectedTracks.has(track.id)} onChange={() => setSelectedTracks((current) => { const next = new Set(current); if (next.has(track.id)) next.delete(track.id); else next.add(track.id); return next; })} /><Cover title={track.title} coverUrl={track.coverUrl} small /><span><strong>{track.title}</strong><small>{track.artist}</small></span></label>)}{!filteredCreatorTracks.length && <p className="playlist-track-empty">{t("list.searchEmpty")}</p>}</div></div></div><footer><button className="secondary-button" onClick={closeCreator}>{t("common.cancel")}</button><button className="primary-button" disabled={!playlistTitle.trim() || !selectedTracks.size || creating} onClick={() => { void submitPlaylist(); }}>{creating ? t("playlist.creating") : t("playlist.create", { count: selectedTracks.size })}</button></footer></section></div></BrowseOverlay>}
   </>;
 }
 
 function TrackMoreMenu({ track, removeLabel, onReveal, onUpdateCover, onDownloadCover, onRemove }: { track: LocalTrack; removeLabel: string; onReveal: () => void; onUpdateCover: () => void; onDownloadCover: () => void; onRemove: () => void }) {
+  const android = runtimePlatform() === "android";
   const [open, setOpen] = useState(false);
   const menuRef = useRef<HTMLSpanElement>(null);
   useEffect(() => {
-    if (!open) return;
+    if (!open || android) return;
     const close = (event: PointerEvent) => { if (!menuRef.current?.contains(event.target as Node)) setOpen(false); };
     const escape = (event: KeyboardEvent) => { if (event.key === "Escape") setOpen(false); };
     document.addEventListener("pointerdown", close);
     document.addEventListener("keydown", escape);
     return () => { document.removeEventListener("pointerdown", close); document.removeEventListener("keydown", escape); };
-  }, [open]);
-  return <span className="track-more-wrap" ref={menuRef} onBlur={(event) => { const nextFocus = event.relatedTarget as Node | null; if (!nextFocus || !event.currentTarget.contains(nextFocus)) setOpen(false); }}><button className="track-more-trigger" onClick={() => setOpen((value) => !value)} aria-label="更多操作" aria-expanded={open}>···</button>{open && <span className="track-more-menu"><button onClick={() => { onReveal(); setOpen(false); }}>查看位置</button><button onClick={() => { onUpdateCover(); setOpen(false); }}>更新封面</button><button onClick={() => { onDownloadCover(); setOpen(false); }}>下载封面</button><button className="track-more-remove" onClick={() => { onRemove(); setOpen(false); }}>{removeLabel}</button></span>}</span>;
+  }, [open, android]);
+  const closeMenu = () => setOpen(false);
+  const menu = <>
+    {!android && <button onClick={() => { onReveal(); closeMenu(); }}>查看位置</button>}
+    <button onClick={() => { onUpdateCover(); closeMenu(); }}>更新封面</button>
+    {!android && <button onClick={() => { onDownloadCover(); closeMenu(); }}>下载封面</button>}
+    <button className="track-more-remove" onClick={() => { onRemove(); closeMenu(); }}>{removeLabel}</button>
+  </>;
+  return <span className="track-more-wrap" ref={menuRef} onBlur={(event) => {
+    if (!android && !event.currentTarget.contains(event.relatedTarget as Node | null)) closeMenu();
+  }}>
+    <button className="track-more-trigger" onClick={() => setOpen(value => !value)} aria-label="更多操作" aria-expanded={open}>···</button>
+    {open && (android ? <BrowseOverlay onClose={closeMenu}>
+      <div className="queue-backdrop" aria-hidden="true" onClick={closeMenu} />
+      <section className="track-action-sheet" role="dialog" aria-modal="true" aria-label={track.title}>
+        <header><strong>{track.title}</strong><button onClick={closeMenu} aria-label="关闭"><PlayerIcon name="close" /></button></header>
+        {menu}
+      </section>
+    </BrowseOverlay> : <span className="track-more-menu">{menu}</span>)}
+  </span>;
+}
+
+function CollectionStickyHeader({ title, count, language, playLabel, onPlay, playDisabled, onBack, actions }: {
+  title: string;
+  count: number;
+  language: string;
+  playLabel: string;
+  onPlay: () => void;
+  playDisabled: boolean;
+  onBack?: () => void;
+  actions?: ReactNode;
+}) {
+  const { t } = useTranslation(language);
+  const headerRef = useRef<HTMLDivElement>(null);
+  const [collapsed, setCollapsed] = useState(false);
+  const android = runtimePlatform() === "android";
+
+  useEffect(() => {
+    const header = headerRef.current;
+    const content = header?.closest<HTMLElement>(".browse-content");
+    const hero = header?.nextElementSibling;
+    const bar = header?.firstElementChild;
+    if (!content || !hero || !bar) return;
+    const update = () => {
+      const bounds = hero.getBoundingClientRect();
+      setCollapsed(bounds.height > 0 && bounds.bottom <= content.getBoundingClientRect().top + bar.getBoundingClientRect().height);
+    };
+    const observer = new ResizeObserver(update);
+    observer.observe(hero);
+    observer.observe(bar);
+    content.addEventListener("scroll", update, { passive: true });
+    update();
+    return () => { observer.disconnect(); content.removeEventListener("scroll", update); };
+  }, [android, title]);
+
+  if (!android) return null;
+  const scrollTop = () => headerRef.current?.closest(".browse-content")?.scrollTo({ top: 0, behavior: "smooth" });
+  return <div ref={headerRef} className="collection-sticky" data-collapsed={collapsed || undefined} inert={!collapsed || undefined}>
+    <div className="collection-sticky-bar">
+      <div className="collection-sticky-title">
+        <button onClick={onBack ?? scrollTop} aria-label={t(onBack ? "collection.backToHome" : "list.toTop")}>
+          <PlayerIcon name={onBack ? "back" : "toTop"} />
+        </button>
+        <strong>{title}</strong>
+      </div>
+      <div className="collection-sticky-actions">
+        <button className="collection-sticky-play" onClick={onPlay} disabled={playDisabled} aria-label={playLabel}><PlayerIcon name="play" /></button>
+        <span>{t("artist.songs", { count })}</span>
+        {actions}
+      </div>
+    </div>
+  </div>;
 }
 
 function List({ macLayout, macTrackActions, macSearchQuery, library, currentTrackId, playing, language, onImport, onPlayTrack, onToggleFavorite, onRevealTrack = (track) => activeTrackActions.onRevealTrack?.(track), onUpdateTrackCover = (track) => activeTrackActions.onUpdateTrackCover?.(track), onRemoveLibraryTrack = (track) => activeTrackActions.onRemoveLibraryTrack?.(track) }: Pick<Props, "macLayout" | "macTrackActions" | "macSearchQuery" | "library" | "currentTrackId" | "playing" | "language" | "onImport" | "onPlayTrack" | "onToggleFavorite" | "onRevealTrack" | "onUpdateTrackCover" | "onRemoveLibraryTrack">) {
@@ -217,12 +306,42 @@ function List({ macLayout, macTrackActions, macSearchQuery, library, currentTrac
   const [downloadedCovers, setDownloadedCovers] = useState<Record<string, string>>({});
   const sortedLibrary = useMemo(() => sortTracks(library, sort, trackTitle), [library, sort, trackTitle]);
   const filteredLibrary = useMemo(() => query.trim() ? sortedLibrary.filter((track) => trackMatches(track, query)) : sortedLibrary, [sortedLibrary, query]);
+  const searchRef = useRef<HTMLInputElement>(null);
+  const focusSearch = () => {
+    const input = searchRef.current;
+    input?.closest(".browse-content")?.scrollTo({ top: 0, behavior: "instant" });
+    input?.focus({ preventScroll: true });
+  };
   const playAll = () => filteredLibrary[0] && onPlayTrack(filteredLibrary[0], filteredLibrary);
   const playShuffle = () => filteredLibrary.length && onPlayTrack(filteredLibrary[Math.floor(Math.random() * filteredLibrary.length)], filteredLibrary);
   return <section className="list-page">
-    <header className="list-hero"><Cover title={t("list.title")} /><div><div className="list-topline"><TrackSortControl sort={sort} onChange={setSort} language={language} /></div><p className="section-kicker">{t("list.kicker")}</p><h1>{t("list.title")}</h1><p>{t("list.songsCount", { count: library.length })} · {totalDuration(library, t)}</p><div className="list-actions"><button className="primary-button compact" onClick={playAll} disabled={!filteredLibrary.length}>{t("list.playAll")}</button><button className="secondary-button" onClick={playShuffle} disabled={!filteredLibrary.length}>{t("list.shuffle")}</button><button className="secondary-button" onClick={onImport}>{t("list.importMore")}</button></div></div></header>
+    <CollectionStickyHeader title={t("list.title")} count={library.length} language={language}
+      playLabel={t("list.playAll")} playDisabled={!filteredLibrary.length} onPlay={playAll}
+      actions={<>
+        <button aria-label={t("list.searchPlaceholder")} onClick={focusSearch}><PlayerIcon name="search" /></button>
+        <button aria-label={t("list.shuffle")} disabled={!filteredLibrary.length} onClick={playShuffle}><PlayerIcon name="shuffle" /></button>
+        <button aria-label={t("list.importMore")} onClick={onImport}><PlayerIcon name="plus" /></button>
+      </>} />
+    <header className="list-hero playlist-hero library-hero">
+      <Cover title={t("list.title")} coverUrl={runtimePlatform() === "android" ? library.find(track => track.coverUrl)?.coverUrl : undefined} />
+      <div>
+        <div className="list-topline"><TrackSortControl sort={sort} onChange={setSort} language={language} /></div>
+        <p className="section-kicker">{t("list.kicker")}</p>
+        <h1>{t("list.title")}</h1>
+        <p className="playlist-description">{t("list.songsCount", { count: library.length })} · {totalDuration(library, t)}</p>
+        <div className="list-actions playlist-actions">
+          <button className="primary-button compact playlist-play" onClick={playAll} disabled={!filteredLibrary.length}>{t("list.playAll")}</button>
+          <button className="secondary-button library-action-button" onClick={playShuffle} disabled={!filteredLibrary.length} aria-label={t("list.shuffle")} title={t("list.shuffle")}>
+            <span className="playlist-action-icon"><PlayerIcon name="shuffle" /></span><span className="playlist-action-label">{t("list.shuffle")}</span>
+          </button>
+          <button className="secondary-button library-action-button" onClick={onImport} aria-label={t("list.importMore")} title={t("list.importMore")}>
+            <span className="playlist-action-icon"><PlayerIcon name="plus" /></span><span className="playlist-action-label">{t("list.importMore")}</span>
+          </button>
+        </div>
+      </div>
+    </header>
     {library.length ? <>
-      <label className="library-search"><span>⌕</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t("list.searchPlaceholder")} aria-label={t("list.searchPlaceholder")} />{query && <button onClick={() => setQuery("")} aria-label={t("list.clearSearch")}>×</button>}</label>
+      <label className="library-search"><span>⌕</span><input ref={searchRef} value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t("list.searchPlaceholder")} aria-label={t("list.searchPlaceholder")} />{query && <button onClick={() => setQuery("")} aria-label={t("list.clearSearch")}>×</button>}</label>
       <p className="search-summary">{query.trim() ? t("list.searchSummaryQuery", { count: filteredLibrary.length, query: query.trim() }) : t("list.searchSummary")}</p>
       {macLayout ? <MacTrackTable tracks={filteredLibrary} currentTrackId={currentTrackId} playing={playing} language={language} covers={downloadedCovers} actions={macTrackActions} sortControl={<TrackSortMenu sort={sort} onChange={setSort} language={language} />} onPlay={onPlayTrack} onFavorite={onToggleFavorite} onDownloadCover={setCoverTrack} onReveal={onRevealTrack} onUpdateCover={onUpdateTrackCover} onRemove={items => { items.forEach(onRemoveLibraryTrack); }} /> : <div className="track-table"><div className="track-header"><span>{t("list.header.number")}</span><span>{t("list.header.song")}</span><span>{t("list.header.artistAlbum")}</span><span /><span>{t("list.header.favorite")}</span><span>{t("list.header.duration")}<span className="track-sort-anchor" /></span></div>
         {filteredLibrary.map((track, index) => <div data-track-id={track.id} className={track.id === currentTrackId ? "track-row current" : "track-row"} key={track.id}><TrackNumber index={index} isPlaying={track.id === currentTrackId && playing} /><button className="track-main" onClick={() => onPlayTrack(track, filteredLibrary)}><Cover title={track.title} coverUrl={downloadedCovers[track.id] ?? track.coverUrl} small /><TrackText track={track} subtitle={track.id === currentTrackId ? t("track.currentlyPlaying") : t("track.localFile")} language={language} /></button><span className="track-artist">{track.artist}<small>{track.album || t("track.unknownAlbum")}</small></span><TrackMoreMenu track={track} removeLabel="从音乐库移除" onReveal={() => onRevealTrack(track)} onUpdateCover={() => onUpdateTrackCover(track)} onDownloadCover={() => setCoverTrack(track)} onRemove={() => onRemoveLibraryTrack(track)} /><button className={track.favorite ? "heart active" : "heart"} onClick={() => onToggleFavorite(track.id)} aria-label={t("list.toggleFavorite")}>♥</button><span className="track-duration">{duration(track.duration)}</span></div>)}
@@ -273,9 +392,44 @@ function PlaylistView({ macLayout, macTrackActions, playlist, tracks, library, c
     try { await onDeletePlaylist(playlist.id); } catch { setSaving(false); return; }
     setSaving(false);
   };
-  if (!editing && !selectingTracks && !confirmingDelete) return <section className="list-page"><header className="list-hero playlist-hero"><Cover title={playlist.title} coverUrl={coverUrl} empty={!coverUrl} /><div><button className="back-button" onClick={onBack}>{t("collection.backToHome")}</button><p className="section-kicker">{t("playlist.kicker")}</p><h1>{playlist.title}</h1><p>{playlist.description || t("playlist.noDescription")}</p><div className="list-actions"><button className="primary-button compact" disabled={!sortedTracks.length} onClick={() => sortedTracks[0] && onPlayTrack(sortedTracks[0], sortedTracks)}>{t("collection.play")}</button><button className="secondary-button playlist-manage-button" onClick={openEditor}>{t("playlist.edit")}</button><button className="secondary-button playlist-manage-button" onClick={openTrackPicker}>{t("playlist.addSongs")}</button><button className="text-danger playlist-manage-button" onClick={() => setConfirmingDelete(true)}>{t("playlist.delete")}</button></div></div></header>{macLayout ? <MacTrackTable tracks={sortedTracks} currentTrackId={currentTrackId} playing={playing} language={language} covers={downloadedCovers} actions={macTrackActions} sortControl={<TrackSortMenu sort={sort} onChange={setSort} language={language} />} onPlay={onPlayTrack} onFavorite={onToggleFavorite} onDownloadCover={setCoverTrack} onReveal={track => activeTrackActions.onRevealTrack?.(track)} onUpdateCover={track => activeTrackActions.onUpdateTrackCover?.(track)} removeFromPlaylist onRemove={items => onUpdatePlaylistTracks(playlist.id, tracks.filter(track => !items.some(item => item.id === track.id)).map(track => track.id))} /> : <div className="track-table"><div className="track-header"><span>{t("list.header.number")}</span><span>{t("list.header.song")}</span><span>{t("list.header.artistAlbum")}</span><span /><span>{t("list.header.favorite")}</span><span>{t("list.header.duration")}</span></div>{sortedTracks.map((track, index) => <div className={track.id === currentTrackId ? "track-row current" : "track-row"} key={track.id}><TrackNumber index={index} isPlaying={track.id === currentTrackId && playing} /><button className="track-main" onClick={() => onPlayTrack(track, sortedTracks)}><Cover title={track.title} coverUrl={downloadedCovers[track.id] ?? track.coverUrl} small /><TrackText track={track} subtitle={t("track.playlistSongs")} language={language} /></button><span className="track-artist">{track.artist}<small>{track.album || t("track.unknownAlbum")}</small></span><TrackMoreMenu track={track} removeLabel="从当前歌单移除" onReveal={() => activeTrackActions.onRevealTrack?.(track)} onUpdateCover={() => activeTrackActions.onUpdateTrackCover?.(track)} onDownloadCover={() => setCoverTrack(track)} onRemove={() => { void removeTrack(track); }} /><button className={track.favorite ? "heart active" : "heart"} onClick={() => onToggleFavorite(track.id)}>♥</button><span className="track-duration">{duration(track.duration)}</span></div>)}</div>}{coverTrack && <CoverMatchDialog track={coverTrack} onClose={() => setCoverTrack(undefined)} onSaved={(saved) => { setDownloadedCovers((current) => ({ ...current, [coverTrack.id]: desktopMediaUrl(saved.coverPath ?? "") })); window.dispatchEvent(new CustomEvent("nanomusic:track-cover-updated", { detail: saved })); }} />}</section>;
-  return <section className="list-page"><header className="list-hero playlist-hero"><Cover title={playlist.title} coverUrl={coverUrl} empty={!coverUrl} /><div><button className="back-button" onClick={onBack}>{t("collection.backToHome")}</button><div className="list-topline"><TrackSortControl sort={sort} onChange={setSort} language={language} /></div><p className="section-kicker">{t("playlist.kicker")}</p><h1>{playlist.title}</h1><p>{playlist.description || t("playlist.noDescription")}</p><div className="list-actions"><button className="primary-button compact" disabled={!sortedTracks.length} onClick={() => sortedTracks[0] && onPlayTrack(sortedTracks[0], sortedTracks)}>{t("collection.play")}</button><button className="secondary-button playlist-manage-button" onClick={openEditor}>{t("playlist.edit")}</button><button className="secondary-button playlist-manage-button" onClick={openTrackPicker}>{t("playlist.addSongs")}</button><button className="text-danger playlist-manage-button" onClick={() => setConfirmingDelete(true)}>{t("playlist.delete")}</button><span className="playlist-count">{t("artist.songs", { count: tracks.length })}</span></div></div></header>{tracks.length ? (macLayout ? <MacTrackTable tracks={sortedTracks} currentTrackId={currentTrackId} playing={playing} language={language} covers={downloadedCovers} actions={macTrackActions} sortControl={<TrackSortMenu sort={sort} onChange={setSort} language={language} />} onPlay={onPlayTrack} onFavorite={onToggleFavorite} onDownloadCover={setCoverTrack} onReveal={track => activeTrackActions.onRevealTrack?.(track)} onUpdateCover={track => activeTrackActions.onUpdateTrackCover?.(track)} removeFromPlaylist onRemove={items => onUpdatePlaylistTracks(playlist.id, tracks.filter(track => !items.some(item => item.id === track.id)).map(track => track.id))} /> : <div className="track-table"><div className="track-header"><span>{t("list.header.number")}</span><span>{t("list.header.song")}</span><span>{t("list.header.artistAlbum")}</span><span>{t("list.header.favorite")}</span><span>{t("list.header.duration")}</span></div>{sortedTracks.map((track, index) => <div data-track-id={track.id} className={track.id === currentTrackId ? "track-row current" : "track-row"} key={track.id}><TrackNumber index={index} isPlaying={track.id === currentTrackId && playing} /><button className="track-main" onClick={() => onPlayTrack(track, sortedTracks)}><Cover title={track.title} coverUrl={track.coverUrl} small /><TrackText track={track} subtitle={track.id === currentTrackId ? t("track.currentlyPlaying") : t("track.playlistSongs")} language={language} /></button><span className="track-artist">{track.artist}<small>{track.album || t("track.unknownAlbum")}</small></span><button className={track.favorite ? "heart active" : "heart"} onClick={() => onToggleFavorite(track.id)} aria-label={t("list.toggleFavorite")}>♥</button><span className="track-duration">{duration(track.duration)}</span></div>)}</div>) : <div className="empty-card large"><strong>{t("playlist.noAvailableSongs")}</strong><span>{t("playlist.addSongsHint")}</span></div>}
-    {editing && <BrowseOverlay onClose={() => setEditing(false)}><div className="playlist-dialog-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setEditing(false); }}><section className="playlist-dialog playlist-edit-dialog" role="dialog" aria-modal="true" aria-label={t("playlist.edit")}><header><div><p className="section-kicker">{t("playlist.kicker")}</p><h2>{t("playlist.edit")}</h2></div><button onClick={() => setEditing(false)} aria-label={t("common.close")}>×</button></header><div className="playlist-dialog-body"><label><span>{t("playlist.name")}</span><input value={title} maxLength={60} onChange={(event) => setTitle(event.target.value)} autoFocus /></label><label><span>{t("playlist.description")}</span><textarea value={description} maxLength={240} onChange={(event) => setDescription(event.target.value)} placeholder={t("playlist.descriptionPlaceholder")} /></label><div className="playlist-cover-picker"><span><strong>{t("playlist.cover")}</strong><small>{coverPath ? coverPath.split(/[\\/]/).pop() : playlist.coverPath ? t("playlist.coverCurrent") : t("playlist.coverDefault")}</small></span><button className="secondary-button" onClick={() => { void onChoosePlaylistCover().then(setCoverPath); }}>{t("playlist.changeImage")}</button></div></div><footer><button className="secondary-button" onClick={() => setEditing(false)}>{t("common.cancel")}</button><button className="primary-button" disabled={!title.trim() || saving} onClick={() => { void saveDetails(); }}>{saving ? t("playlist.saving") : t("playlist.save")}</button></footer></section></div></BrowseOverlay>}
+  const managingPlaylist = editing || selectingTracks || confirmingDelete;
+  const playPlaylist = () => sortedTracks[0] && onPlayTrack(sortedTracks[0], sortedTracks);
+  const playlistHeader = (<>
+    <CollectionStickyHeader title={playlist.title} count={tracks.length} language={language} onBack={onBack}
+      playLabel={t("collection.play")} playDisabled={!sortedTracks.length} onPlay={playPlaylist}
+      actions={<>
+        <button aria-label={t("playlist.edit")} onClick={openEditor}><PlayerIcon name="edit" /></button>
+        <button aria-label={t("playlist.addSongs")} onClick={openTrackPicker}><PlayerIcon name="plus" /></button>
+      </>} />
+    <header className="list-hero playlist-hero">
+      <Cover title={playlist.title} coverUrl={coverUrl} empty={!coverUrl} />
+      <div className="playlist-hero-content">
+        <button className="back-button" onClick={onBack}>{t("collection.backToHome")}</button>
+        {managingPlaylist && <div className="list-topline"><TrackSortControl sort={sort} onChange={setSort} language={language} /></div>}
+        <p className="section-kicker">{t("playlist.kicker")}<span className="playlist-count playlist-count-mobile"> · {t("artist.songs", { count: tracks.length })}</span></p>
+        <h1>{playlist.title}</h1>
+        <p className={`playlist-description${playlist.description ? "" : " is-empty"}`}>{playlist.description || t("playlist.noDescription")}</p>
+        <div className="list-actions playlist-actions">
+          <button className="primary-button compact playlist-play" disabled={!sortedTracks.length} onClick={playPlaylist}>
+            {t("collection.play")}
+          </button>
+          <button className="secondary-button playlist-manage-button" onClick={openEditor} aria-label={t("playlist.edit")} title={t("playlist.edit")}>
+            <span className="playlist-action-icon"><PlayerIcon name="edit" /></span><span className="playlist-action-label">{t("playlist.edit")}</span>
+          </button>
+          <button className="secondary-button playlist-manage-button" onClick={openTrackPicker} aria-label={t("playlist.addSongs")} title={t("playlist.addSongs")}>
+            <span className="playlist-action-icon"><PlayerIcon name="plus" /></span><span className="playlist-action-label">{t("playlist.addSongs")}</span>
+          </button>
+          <button className="text-danger playlist-manage-button" onClick={() => setConfirmingDelete(true)} aria-label={t("playlist.delete")} title={t("playlist.delete")}>
+            <span className="playlist-action-icon"><PlayerIcon name="trash" /></span><span className="playlist-action-label">{t("playlist.delete")}</span>
+          </button>
+          {managingPlaylist && <span className="playlist-count">{t("artist.songs", { count: tracks.length })}</span>}
+        </div>
+      </div>
+    </header>
+  </>);
+  if (!managingPlaylist) return <section className="list-page">{playlistHeader}{macLayout ? <MacTrackTable tracks={sortedTracks} currentTrackId={currentTrackId} playing={playing} language={language} covers={downloadedCovers} actions={macTrackActions} sortControl={<TrackSortMenu sort={sort} onChange={setSort} language={language} />} onPlay={onPlayTrack} onFavorite={onToggleFavorite} onDownloadCover={setCoverTrack} onReveal={track => activeTrackActions.onRevealTrack?.(track)} onUpdateCover={track => activeTrackActions.onUpdateTrackCover?.(track)} removeFromPlaylist onRemove={items => onUpdatePlaylistTracks(playlist.id, tracks.filter(track => !items.some(item => item.id === track.id)).map(track => track.id))} /> : <div className="track-table"><div className="track-header"><span>{t("list.header.number")}</span><span>{t("list.header.song")}</span><span>{t("list.header.artistAlbum")}</span><span /><span>{t("list.header.favorite")}</span><span>{t("list.header.duration")}</span></div>{sortedTracks.map((track, index) => <div className={track.id === currentTrackId ? "track-row current" : "track-row"} key={track.id}><TrackNumber index={index} isPlaying={track.id === currentTrackId && playing} /><button className="track-main" onClick={() => onPlayTrack(track, sortedTracks)}><Cover title={track.title} coverUrl={downloadedCovers[track.id] ?? track.coverUrl} small /><TrackText track={track} subtitle={t("track.playlistSongs")} language={language} /></button><span className="track-artist">{track.artist}<small>{track.album || t("track.unknownAlbum")}</small></span><TrackMoreMenu track={track} removeLabel="从当前歌单移除" onReveal={() => activeTrackActions.onRevealTrack?.(track)} onUpdateCover={() => activeTrackActions.onUpdateTrackCover?.(track)} onDownloadCover={() => setCoverTrack(track)} onRemove={() => { void removeTrack(track); }} /><button className={track.favorite ? "heart active" : "heart"} onClick={() => onToggleFavorite(track.id)}>♥</button><span className="track-duration">{duration(track.duration)}</span></div>)}</div>}{coverTrack && <CoverMatchDialog track={coverTrack} onClose={() => setCoverTrack(undefined)} onSaved={(saved) => { setDownloadedCovers((current) => ({ ...current, [coverTrack.id]: desktopMediaUrl(saved.coverPath ?? "") })); window.dispatchEvent(new CustomEvent("nanomusic:track-cover-updated", { detail: saved })); }} />}</section>;
+  return <section className="list-page">{playlistHeader}{tracks.length ? (macLayout ? <MacTrackTable tracks={sortedTracks} currentTrackId={currentTrackId} playing={playing} language={language} covers={downloadedCovers} actions={macTrackActions} sortControl={<TrackSortMenu sort={sort} onChange={setSort} language={language} />} onPlay={onPlayTrack} onFavorite={onToggleFavorite} onDownloadCover={setCoverTrack} onReveal={track => activeTrackActions.onRevealTrack?.(track)} onUpdateCover={track => activeTrackActions.onUpdateTrackCover?.(track)} removeFromPlaylist onRemove={items => onUpdatePlaylistTracks(playlist.id, tracks.filter(track => !items.some(item => item.id === track.id)).map(track => track.id))} /> : <div className="track-table"><div className="track-header"><span>{t("list.header.number")}</span><span>{t("list.header.song")}</span><span>{t("list.header.artistAlbum")}</span><span>{t("list.header.favorite")}</span><span>{t("list.header.duration")}</span></div>{sortedTracks.map((track, index) => <div data-track-id={track.id} className={track.id === currentTrackId ? "track-row current" : "track-row"} key={track.id}><TrackNumber index={index} isPlaying={track.id === currentTrackId && playing} /><button className="track-main" onClick={() => onPlayTrack(track, sortedTracks)}><Cover title={track.title} coverUrl={track.coverUrl} small /><TrackText track={track} subtitle={track.id === currentTrackId ? t("track.currentlyPlaying") : t("track.playlistSongs")} language={language} /></button><span className="track-artist">{track.artist}<small>{track.album || t("track.unknownAlbum")}</small></span><button className={track.favorite ? "heart active" : "heart"} onClick={() => onToggleFavorite(track.id)} aria-label={t("list.toggleFavorite")}>♥</button><span className="track-duration">{duration(track.duration)}</span></div>)}</div>) : <div className="empty-card large"><strong>{t("playlist.noAvailableSongs")}</strong><span>{t("playlist.addSongsHint")}</span></div>}
+    {editing && <BrowseOverlay onClose={() => setEditing(false)}><div className="playlist-dialog-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setEditing(false); }}><section className="playlist-dialog playlist-edit-dialog" role="dialog" aria-modal="true" aria-label={t("playlist.edit")}><header><div><p className="section-kicker">{t("playlist.kicker")}</p><h2>{t("playlist.edit")}</h2></div><button onClick={() => setEditing(false)} aria-label={t("common.close")}>×</button></header><div className="playlist-dialog-body"><label><span>{t("playlist.name")}</span><input value={title} maxLength={60} onChange={(event) => setTitle(event.target.value)} /></label><label><span>{t("playlist.description")}</span><textarea value={description} maxLength={240} onChange={(event) => setDescription(event.target.value)} placeholder={t("playlist.descriptionPlaceholder")} /></label><div className="playlist-cover-picker"><span><strong>{t("playlist.cover")}</strong><small>{coverPath ? coverPath.split(/[\\/]/).pop() : playlist.coverPath ? t("playlist.coverCurrent") : t("playlist.coverDefault")}</small></span><button className="secondary-button" onClick={() => { void onChoosePlaylistCover().then(path => { if (path) setCoverPath(path); }).catch(() => undefined); }}>{t("playlist.changeImage")}</button></div></div><footer><button className="secondary-button" onClick={() => setEditing(false)}>{t("common.cancel")}</button><button className="primary-button" disabled={!title.trim() || saving} onClick={() => { void saveDetails(); }}>{saving ? t("playlist.saving") : t("playlist.save")}</button></footer></section></div></BrowseOverlay>}
     {selectingTracks && <BrowseOverlay onClose={() => setSelectingTracks(false)}><div className="playlist-dialog-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectingTracks(false); }}><section className="playlist-dialog playlist-tracks-dialog" role="dialog" aria-modal="true" aria-label={t("playlist.manageSongs")}><header><div><p className="section-kicker">{playlist.title}</p><h2>{t("playlist.addSongs")}</h2></div><button onClick={() => setSelectingTracks(false)} aria-label={t("common.close")}>×</button></header><div className="playlist-dialog-body"><div className="playlist-track-picker"><div><strong>{t("playlist.selectSongs")}</strong><small>{t("playlist.songsHint")}</small></div><TrackPickerSearch query={trackPickerQuery} onChange={setTrackPickerQuery} placeholder={t("list.searchPlaceholder")} clearLabel={t("list.clearSearch")} /><div className="playlist-track-list">{filteredPickerTracks.map((track) => <label key={track.id}><input type="checkbox" checked={selectedTrackIds.has(track.id)} onChange={() => toggleTrack(track.id)} /><Cover title={track.title} coverUrl={track.coverUrl} small /><span><strong>{track.title}</strong><small>{track.artist}</small></span></label>)}{!filteredPickerTracks.length && <p className="playlist-track-empty">{t("list.searchEmpty")}</p>}</div></div></div><footer><span className="playlist-count">{t("playlist.selectedCount", { count: selectedTrackIds.size })}</span><button className="secondary-button" onClick={() => setSelectingTracks(false)}>{t("common.cancel")}</button><button className="primary-button" disabled={saving} onClick={() => { void saveTracks(); }}>{saving ? t("playlist.updating") : t("playlist.update")}</button></footer></section></div></BrowseOverlay>}
     {confirmingDelete && <BrowseOverlay onClose={() => { if (!saving) setConfirmingDelete(false); }}><div className="playlist-dialog-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setConfirmingDelete(false); }}><section className="playlist-dialog playlist-confirm-dialog" role="alertdialog" aria-modal="true" aria-label={t("playlist.deleteConfirmTitle", { title: playlist.title })}><header><div><p className="section-kicker">{t("playlist.deleteConfirmKicker")}</p><h2>{t("playlist.deleteConfirmTitle", { title: playlist.title })}</h2></div></header><div className="playlist-dialog-body"><p className="playlist-confirm-copy">{t("playlist.deleteConfirmText")}</p></div><footer><button className="secondary-button" onClick={() => setConfirmingDelete(false)} disabled={saving}>{t("common.cancel")}</button><button className="text-danger playlist-delete-confirm" onClick={() => { void confirmDelete(); }} disabled={saving}>{saving ? t("playlist.deleting") : t("playlist.confirmDelete")}</button></footer></section></div></BrowseOverlay>}
   </section>;
@@ -292,7 +446,27 @@ function SmartCollectionView({ macLayout, macTrackActions, collection, currentTr
   const [coverTrack, setCoverTrack] = useState<LocalTrack>();
   const [downloadedCovers, setDownloadedCovers] = useState<Record<string, string>>({});
   if (!collection) return <section className="list-page"><div className="empty-card large"><strong>{t("collection.notFound")}</strong><button onClick={onBack}>{t("common.back")}</button></div></section>;
-  return <section className="list-page"><header className="list-hero playlist-hero"><Cover title={collection.title} monogram /><div><button className="back-button" onClick={onBack}>{t("collection.backToHome")}</button><div className="list-topline"><TrackSortControl sort={sort} onChange={setSort} language={language} recentLocked={recentLocked} timeLabelKey={sortByFavoriteTime ? "list.sort.byFavoriteTime" : "list.sort.byAddedAt"} /></div><p className="section-kicker">{collection.kind === "artist" ? t("artist.localLibrary") : t("smart.smartCollection")}</p><h1>{collection.title}</h1><p>{collection.description}</p><div className="list-actions"><button className="primary-button compact" disabled={!sortedTracks.length} onClick={() => sortedTracks[0] && onPlayTrack(sortedTracks[0], sortedTracks)}>{t("collection.playCollection")}</button><span className="playlist-count">{t("artist.songs", { count: tracks.length })}</span></div></div></header>{tracks.length ? (macLayout ? <MacTrackTable tracks={sortedTracks} currentTrackId={currentTrackId} playing={playing} language={language} covers={downloadedCovers} actions={macTrackActions} sortControl={<TrackSortMenu sort={sort} onChange={setSort} language={language} recentLocked={recentLocked} timeLabelKey={sortByFavoriteTime ? "list.sort.byFavoriteTime" : "list.sort.byAddedAt"} />} onPlay={onPlayTrack} onFavorite={onToggleFavorite} onDownloadCover={setCoverTrack} onReveal={track => activeTrackActions.onRevealTrack?.(track)} onUpdateCover={track => activeTrackActions.onUpdateTrackCover?.(track)} onRemove={items => { items.forEach(track => activeTrackActions.onRemoveLibraryTrack?.(track)); }} /> : <div className="track-table"><div className="track-header"><span>{t("list.header.number")}</span><span>{t("list.header.song")}</span><span>{t("list.header.artistAlbum")}</span><span /><span>{t("list.header.favorite")}</span><span>{t("list.header.duration")}</span></div>{sortedTracks.map((track, index) => <div data-track-id={track.id} className={track.id === currentTrackId ? "track-row current" : "track-row"} key={track.id}><TrackNumber index={index} isPlaying={track.id === currentTrackId && playing} /><button className="track-main" onClick={() => onPlayTrack(track, sortedTracks)}><Cover title={track.title} coverUrl={downloadedCovers[track.id] ?? track.coverUrl} small /><TrackText track={track} subtitle={track.id === currentTrackId ? t("track.currentlyPlaying") : collection.kind === "artist" ? t("track.artistSongs") : t("track.smartCollectionSongs")} language={language} /></button><span className="track-artist">{track.artist}<small>{track.album || t("track.unknownAlbum")}</small></span><TrackMoreMenu track={track} removeLabel="从音乐库移除" onReveal={() => activeTrackActions.onRevealTrack?.(track)} onUpdateCover={() => activeTrackActions.onUpdateTrackCover?.(track)} onDownloadCover={() => setCoverTrack(track)} onRemove={() => activeTrackActions.onRemoveLibraryTrack?.(track)} /><button className={track.favorite ? "heart active" : "heart"} onClick={() => onToggleFavorite(track.id)} aria-label={t("list.toggleFavorite")}>♥</button><span className="track-duration">{duration(track.duration)}</span></div>)}</div>) : <div className="empty-card large"><strong>{t("collection.noSongs")}</strong><span>{collection.title === t("smart.favorites") ? t("collection.noFavorites") : collection.title === t("smart.recent") ? t("collection.noRecent") : t("collection.noDaily")}</span></div>}{coverTrack && <CoverMatchDialog track={coverTrack} onClose={() => setCoverTrack(undefined)} onSaved={(saved) => { setDownloadedCovers((current) => ({ ...current, [coverTrack.id]: desktopMediaUrl(saved.coverPath ?? "") })); window.dispatchEvent(new CustomEvent("nanomusic:track-cover-updated", { detail: saved })); }} />}</section>;
+  const playCollection = () => sortedTracks[0] && onPlayTrack(sortedTracks[0], sortedTracks);
+  return <section className="list-page">
+    <CollectionStickyHeader title={collection.title} count={tracks.length} language={language} onBack={onBack}
+      playLabel={t("collection.playCollection")} playDisabled={!sortedTracks.length} onPlay={playCollection} />
+    <header className="list-hero playlist-hero">
+      <Cover title={collection.title} coverUrl={runtimePlatform() === "android" ? tracks.find(track => track.coverUrl)?.coverUrl : undefined} monogram />
+      <div>
+        <button className="back-button" onClick={onBack}>{t("collection.backToHome")}</button>
+        <div className="list-topline"><TrackSortControl sort={sort} onChange={setSort} language={language} recentLocked={recentLocked} timeLabelKey={sortByFavoriteTime ? "list.sort.byFavoriteTime" : "list.sort.byAddedAt"} /></div>
+        <p className="section-kicker">
+          {collection.kind === "artist" ? t("artist.localLibrary") : t("smart.smartCollection")}
+          <span className="playlist-count playlist-count-mobile"> · {t("artist.songs", { count: tracks.length })}</span>
+        </p>
+        <h1>{collection.title}</h1>
+        <p className="playlist-description">{collection.description}</p>
+        <div className="list-actions playlist-actions">
+          <button className="primary-button compact playlist-play" disabled={!sortedTracks.length} onClick={playCollection}>{t("collection.playCollection")}</button>
+          <span className="playlist-count">{t("artist.songs", { count: tracks.length })}</span>
+        </div>
+      </div>
+    </header>{tracks.length ? (macLayout ? <MacTrackTable tracks={sortedTracks} currentTrackId={currentTrackId} playing={playing} language={language} covers={downloadedCovers} actions={macTrackActions} sortControl={<TrackSortMenu sort={sort} onChange={setSort} language={language} recentLocked={recentLocked} timeLabelKey={sortByFavoriteTime ? "list.sort.byFavoriteTime" : "list.sort.byAddedAt"} />} onPlay={onPlayTrack} onFavorite={onToggleFavorite} onDownloadCover={setCoverTrack} onReveal={track => activeTrackActions.onRevealTrack?.(track)} onUpdateCover={track => activeTrackActions.onUpdateTrackCover?.(track)} onRemove={items => { items.forEach(track => activeTrackActions.onRemoveLibraryTrack?.(track)); }} /> : <div className="track-table"><div className="track-header"><span>{t("list.header.number")}</span><span>{t("list.header.song")}</span><span>{t("list.header.artistAlbum")}</span><span /><span>{t("list.header.favorite")}</span><span>{t("list.header.duration")}</span></div>{sortedTracks.map((track, index) => <div data-track-id={track.id} className={track.id === currentTrackId ? "track-row current" : "track-row"} key={track.id}><TrackNumber index={index} isPlaying={track.id === currentTrackId && playing} /><button className="track-main" onClick={() => onPlayTrack(track, sortedTracks)}><Cover title={track.title} coverUrl={downloadedCovers[track.id] ?? track.coverUrl} small /><TrackText track={track} subtitle={track.id === currentTrackId ? t("track.currentlyPlaying") : collection.kind === "artist" ? t("track.artistSongs") : t("track.smartCollectionSongs")} language={language} /></button><span className="track-artist">{track.artist}<small>{track.album || t("track.unknownAlbum")}</small></span><TrackMoreMenu track={track} removeLabel="从音乐库移除" onReveal={() => activeTrackActions.onRevealTrack?.(track)} onUpdateCover={() => activeTrackActions.onUpdateTrackCover?.(track)} onDownloadCover={() => setCoverTrack(track)} onRemove={() => activeTrackActions.onRemoveLibraryTrack?.(track)} /><button className={track.favorite ? "heart active" : "heart"} onClick={() => onToggleFavorite(track.id)} aria-label={t("list.toggleFavorite")}>♥</button><span className="track-duration">{duration(track.duration)}</span></div>)}</div>) : <div className="empty-card large"><strong>{t("collection.noSongs")}</strong><span>{collection.title === t("smart.favorites") ? t("collection.noFavorites") : collection.title === t("smart.recent") ? t("collection.noRecent") : t("collection.noDaily")}</span></div>}{coverTrack && <CoverMatchDialog track={coverTrack} onClose={() => setCoverTrack(undefined)} onSaved={(saved) => { setDownloadedCovers((current) => ({ ...current, [coverTrack.id]: desktopMediaUrl(saved.coverPath ?? "") })); window.dispatchEvent(new CustomEvent("nanomusic:track-cover-updated", { detail: saved })); }} />}</section>;
 }
 
 function Toggle({ checked, onChange }: { checked: boolean; onChange: (value: boolean) => void }) { return <input className="setting-toggle" type="checkbox" checked={checked} onChange={(event) => onChange(event.target.checked)} />; }
@@ -340,6 +514,11 @@ export default function BrowseViews(props: Props) {
   const { page, library, playlists, activePlaylist, activePlaylistTracks, activeSmartCollection, smartCollectionCovers, playlistCovers, homeHeroCoverUrls, currentTrackId, playing, visualMode, reduceMotion, hideDelay, sleepTimerMinutes, language, libraryFolders, libraryStatus, visualLibraries, externalVisuals, externalVisualKinds, visualLibraryStatus, externalDisclaimerAccepted, onNavigate, onOpenPlaylist, onOpenSmartCollection, onOpenStats, onImport, onPlayTrack, onToggleFavorite, onCreatePlaylist, onChoosePlaylistCover, onVisualMode, onReduceMotion, onHideDelay, onSleepTimer, onLanguage, onAddLibraryFolder, onSyncLibrary, onRemoveLibraryFolder, onAddVisualLibrary, onSyncVisualLibraries, onRemoveVisualLibrary, onAcceptExternalDisclaimer } = props;
   const { artistImageOnline, lastFmApiKey, fanartApiKey, onArtistImageOnline, onLastFmApiKey, onFanartApiKey } = props;
   const contentRef = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    if (runtimePlatform() === "android" && (page === "list" || page === "playlist" || page === "smart")) {
+      contentRef.current?.scrollTo({ top: 0, behavior: "instant" });
+    }
+  }, [page, activePlaylist?.id, activeSmartCollection?.title]);
   const [showNavigator, setShowNavigator] = useState(false);
   const navigationTracks = page === "playlist" ? activePlaylistTracks : page === "smart" ? activeSmartCollection?.tracks ?? [] : library;
   const canLocate = Boolean(currentTrackId && navigationTracks.some((track) => track.id === currentTrackId));

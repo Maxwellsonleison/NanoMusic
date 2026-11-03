@@ -17,7 +17,7 @@ export default function BrowseOverlay({ children, onClose }: { children: ReactNo
     const focusable = () => Array.from(host.querySelectorAll<HTMLElement>("button, input, textarea, select, [tabindex]"))
       .filter(element => !element.matches(":disabled, [tabindex='-1']") && element.getClientRects().length > 0);
     if (!host.contains(document.activeElement)) {
-      const input = host.querySelector<HTMLElement>('input:not([type="checkbox"]), textarea');
+      const input = target.matches(".is-android") ? null : host.querySelector<HTMLElement>('input:not([type="checkbox"]), textarea');
       (input ?? focusable()[0])?.focus({ preventScroll: true });
     }
     const keydown = (event: KeyboardEvent) => {
@@ -34,8 +34,15 @@ export default function BrowseOverlay({ children, onClose }: { children: ReactNo
         }
       }
     };
+    const androidBack = (event: Event) => {
+      if (event.defaultPrevented || Array.from(target.querySelectorAll(":scope > .browse-overlay-host")).at(-1) !== host) return;
+      event.preventDefault();
+      closeRef.current();
+    };
+    document.addEventListener("nanomusic:android-back", androidBack);
     host.addEventListener("keydown", keydown);
     return () => {
+      document.removeEventListener("nanomusic:android-back", androidBack);
       host.removeEventListener("keydown", keydown);
       siblings.forEach((element, index) => { element.inert = previousInert[index]; });
       if (previousFocus?.isConnected) previousFocus.focus({ preventScroll: true });

@@ -1,9 +1,16 @@
 import type { ReactNode } from "react";
 
-export type PlayerIconName = "home" | "queue" | "more" | "fullscreen" | "play" | "previous" | "next" | "order" | "all" | "single" | "shuffle" | "effects" | "offset" | "volume" | "muted" | "minus" | "plus" | "toTop" | "toBottom" | "locate" | "search" | "close" | "check";
+export type PlayerIconName = "home" | "queue" | "more" | "fullscreen" | "play" | "previous" | "next" | "order" | "all" | "single" | "shuffle" | "effects" | "offset" | "volume" | "muted" | "minus" | "plus" | "toTop" | "toBottom" | "locate" | "search" | "close" | "check" | "edit" | "trash" | "library" | "download" | "stats" | "settings" | "pause" | "music" | "back";
 
 const paths: Record<PlayerIconName, ReactNode> = {
+  back: <path d="m15 5-7 7 7 7" />,
   home: <><path d="m3 10 9-7 9 7M5 9v11h14V9" /><path d="M9 20v-7h6v7" /></>,
+  library: <path d="M3 5h17M3 10h10M3 15h8m7 2V9l4 1m-4 7c0 1.1-1 2-2.5 2S13 18.4 13 17.4s1-1.9 2.5-1.9c1.4 0 2.5.6 2.5 1.5Z" />,
+  download: <path d="M12 3v12m-4-4 4 4 4-4M4 15v5h16v-5" />,
+  stats: <path d="M4 20h16M6 16v-4m6 4V5m6 11V9" />,
+  settings: <><path d="M4 6h7m4 0h5M4 12h2m4 0h10M4 18h10m4 0h2" /><circle cx="13" cy="6" r="2" /><circle cx="8" cy="12" r="2" /><circle cx="16" cy="18" r="2" /></>,
+  pause: <path d="M9 5v14m6-14v14" strokeWidth="2.5" />,
+  music: <path d="M10 17V6l10-2v11m-10 2c0 1.1-1.3 2-3 2s-3-.6-3-1.7 1.3-2 3-2 3 .6 3 1.7Zm10-2c0 1.1-1.3 2-3 2s-3-.6-3-1.7 1.3-2 3-2 3 .6 3 1.7Z" />,
   queue: <><path d="M4 5h16M4 10h16M4 15h7M4 20h7" /><path d="m16 14 5 3-5 3Z" /></>,
   more: <><circle cx="5" cy="12" r="1" /><circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" /></>,
   fullscreen: <path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5" />,
@@ -25,6 +32,8 @@ const paths: Record<PlayerIconName, ReactNode> = {
   locate: <><circle cx="12" cy="12" r="4" /><path d="M12 3v3M12 18v3M3 12h3M18 12h3" /></>,
   search: <><circle cx="10.5" cy="10.5" r="6.5" /><path d="m16 16 4.5 4.5" /></>,
   close: <path d="m6 6 12 12M6 18 18 6" />,
+  edit: <path d="m14 5 5 5M4 20l5-1L20 8a2 2 0 0 0-4-4L5 15Z" />,
+  trash: <path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5" />,
   check: <path d="m5 12 4 4L19 6" />,
 };
 

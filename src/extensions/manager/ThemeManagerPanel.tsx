@@ -1,7 +1,7 @@
 import { migrateThemeSettings } from "../package/validate";
 import { useState, useEffect, useRef } from "react";
 import { open } from "@tauri-apps/plugin-dialog";
-import { requireDesktopFileAccess } from "../../lib/platform.ts";
+import { requireDesktopFileAccess, runtimePlatform } from "../../lib/platform.ts";
 import { themeManager as manager } from "./themeManager";
 import type { PackageEntry, Version } from "./themeManager";
 import type {
@@ -420,6 +420,7 @@ export default function ThemeManagerPanel({
             ? "Local packages only. Imports stay inactive until approved and selected. Authors and package IDs are not verified identities."
             : "仅本地主题包。导入不会自动切换主题；作者姓名与包 ID 不代表已认证身份。"}
         </p>
+        {runtimePlatform() === "android" && <p>{en ? "Use the desktop app to import theme packages and folders." : "主题包和主题目录导入可在桌面端使用。"}</p>}
         {snapshot.state.safeMode && (
           <p role="alert">
             {en
@@ -440,12 +441,14 @@ export default function ThemeManagerPanel({
         {busy && <p role="status">{en ? "Working…" : "正在处理…"}</p>}
         <fieldset disabled={busy || snapshot.readOnly}>
           <div className="theme-actions">
+            {runtimePlatform() !== "android" && <>
             <button onClick={() => choose(false)}>
               {en ? "Import package" : "导入主题包"}
             </button>
             <button onClick={() => choose(true)}>
               {en ? "Import folder" : "导入主题目录"}
             </button>
+            </>}
             <button
               onClick={() =>
                 perform(() => manager.mutate("safe", { enabled: true }))

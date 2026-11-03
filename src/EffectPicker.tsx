@@ -5,9 +5,10 @@ import type { VisualChoice, VisualPreview } from "./extensions/contracts/visuals
 import { chooseAnimatedPreviews, EFFECT_PREVIEW_ROTATION_MS } from "./lib/effectPreviewPolicy";
 import { imageDecodingMode } from "./lib/imageDecodePolicy";
 
-export default function EffectPicker({ open, themes, theme, reduceMotion, previewsActive = true, language, onSelect, onClose }: {
+export default function EffectPicker({ open, themes, theme, reduceMotion, previewsActive = true, language, title, onSelect, onClose }: {
   open: boolean;
-  themes: VisualChoice[];
+  themes: readonly VisualChoice[];
+  title?: string;
   theme: VisualChoice["id"];
   reduceMotion: boolean;
   previewsActive?: boolean;
@@ -126,7 +127,7 @@ export default function EffectPicker({ open, themes, theme, reduceMotion, previe
   if (!mounted && !open) return null;
   return <section id="effect-picker" className={`effect-picker${open ? "" : " is-closing"}${reduceMotion ? " reduced" : ""}`} role="dialog" aria-labelledby="effect-picker-title" data-no-window-drag inert={!open || undefined}>
     <header className="effect-picker-header">
-      <div><h2 id="effect-picker-title">{t("controls.effects")}</h2><p>{t("effects.count", { count: themes.length })}</p></div>
+      <div><h2 id="effect-picker-title">{title ?? t("controls.effects")}</h2><p>{t("effects.count", { count: themes.length })}</p></div>
       <label className="effect-picker-search"><PlayerIcon name="search" /><input type="search" value={query} onChange={event => { setQuery(event.target.value); gridRef.current?.scrollTo({ top: 0 }); }} placeholder={t("effects.search")} aria-label={t("effects.search")} /></label>
       <button ref={closeRef} className="player-control-button effect-picker-close" onClick={() => { restoreFocusRef.current = true; onClose(); }} aria-label={t("effects.close")} title={t("effects.close")}><PlayerIcon name="close" /></button>
     </header>

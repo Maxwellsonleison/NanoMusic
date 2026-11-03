@@ -20,10 +20,12 @@ pub fn init() -> TauriPlugin<Wry> {
 pub enum Request {
     Capabilities,
     PickMusic,
+    PickCoverImage,
     PickLyrics { path: String },
     PickVisualFolder { #[serde(default)] assets: bool, #[serde(default)] kinds: Option<Vec<String>> },
     ImportStatus,
     DisplayInsets,
+    SetPlayerRotation { #[serde(rename = "playingPage")] playing_page: bool, #[serde(rename = "lyricsPage")] lyrics_page: bool },
     SyncListening,
     Playback { action: String, #[serde(default)] tracks: Vec<Value>, #[serde(default)] index: usize, #[serde(default, rename = "positionMs")] position_ms: u64, #[serde(default)] volume: f64, #[serde(default, rename = "repeatMode")] repeat_mode: String, #[serde(default)] milliseconds: u64, #[serde(default, rename = "includeAnalysis")] include_analysis: bool, #[serde(default = "unknown_revision", rename = "knownQueueRevision")] known_queue_revision: i64 },
 }
@@ -47,8 +49,14 @@ pub async fn android_media(app: AppHandle, request: Request) -> Result<Value, St
     if matches!(request, Request::ImportStatus) {
         return app.state::<AndroidMedia>().0.run_mobile_plugin_async("importStatus", json!({})).await.map_err(|e| e.to_string());
     }
+    if matches!(request, Request::PickCoverImage) {
+        return app.state::<AndroidMedia>().0.run_mobile_plugin_async("pickCoverImage", json!({})).await.map_err(|e| e.to_string());
+    }
     if matches!(request, Request::DisplayInsets) {
         return app.state::<AndroidMedia>().0.run_mobile_plugin_async("displayInsets", json!({})).await.map_err(|e| e.to_string());
+    }
+    if let Request::SetPlayerRotation { playing_page, lyrics_page } = request {
+        return app.state::<AndroidMedia>().0.run_mobile_plugin_async("setPlayerRotation", json!({"playingPage": playing_page, "lyricsPage": lyrics_page})).await.map_err(|e| e.to_string());
     }
     if let Request::PickVisualFolder { assets, kinds } = request {
         let response: Value = app.state::<AndroidMedia>().0.run_mobile_plugin_async("pickVisualFolder", json!({"assets": assets})).await.map_err(|e| e.to_string())?;
@@ -74,7 +82,7 @@ pub async fn android_media(app: AppHandle, request: Request) -> Result<Value, St
         Request::PickLyrics { path } => ("pickLyrics", json!({"path": path})),
         Request::Capabilities => unreachable!(),
         Request::Playback { .. } => unreachable!(),
-        Request::PickVisualFolder { .. } | Request::ImportStatus | Request::DisplayInsets | Request::SyncListening => unreachable!(),
+        Request::PickVisualFolder { .. } | Request::PickCoverImage | Request::ImportStatus | Request::DisplayInsets | Request::SetPlayerRotation { .. } | Request::SyncListening => unreachable!(),
     };
     let response: Value = app.state::<AndroidMedia>().0
         .run_mobile_plugin_async(method, args).await.map_err(|e| e.to_string())?;

@@ -1028,6 +1028,8 @@ pub async fn set_track_cover(
 ) -> Result<Option<LibraryTrack>, String> {
     let app_for_copy = app.clone();
     let source = PathBuf::from(cover_source_path);
+    #[cfg(target_os = "android")]
+    let source = android_cover_pick(&app, source)?;
     let cached_cover = run_blocking(move || {
         if !source.is_file() {
             return Err("封面图片不存在".to_string());
@@ -2246,6 +2248,17 @@ fn query_playlists(connection: &Connection) -> Result<Vec<LibraryPlaylist>, Stri
         .map_err(|error| error.to_string())
 }
 
+#[cfg(target_os = "android")]
+fn android_cover_pick(app: &AppHandle, source: PathBuf) -> Result<PathBuf, String> {
+    let root = app.path().app_cache_dir().map_err(|error| error.to_string())?
+        .join("playlist-cover-picks").canonicalize().map_err(|error| error.to_string())?;
+    let source = source.canonicalize().map_err(|error| error.to_string())?;
+    if !source.starts_with(root) {
+        return Err("选择的封面不在 Android 应用缓存目录中".to_string());
+    }
+    Ok(source)
+}
+
 fn copy_playlist_cover(
     app: &AppHandle,
     source_path: Option<String>,
@@ -2254,6 +2267,8 @@ fn copy_playlist_cover(
         return Ok(None);
     };
     let source = PathBuf::from(source_path);
+    #[cfg(target_os = "android")]
+    let source = android_cover_pick(app, source)?;
     if !source.is_file() {
         return Err("选择的歌单封面文件不可读取".to_string());
     }

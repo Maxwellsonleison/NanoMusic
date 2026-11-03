@@ -11,6 +11,7 @@ commands.allow = [
   "record_playback",
   "record_listening_segment",
   "set_favorite",
+  "set_track_cover",
   "sync_media_library",
   "remove_unavailable_library_track",
   "prepare_scene_wallpaper",
@@ -31,4 +32,8 @@ commands.allow = [
   "get_playback_stats",
   "get_daily_recommendations",
   "get_playlist_tracks",
+  "create_playlist",
+  "update_playlist",
+  "replace_playlist_tracks",
+  "delete_playlist",
 ]

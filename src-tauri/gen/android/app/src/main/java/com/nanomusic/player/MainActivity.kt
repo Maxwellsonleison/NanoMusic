@@ -21,6 +21,7 @@ internal fun playerSafeInsets(insets: WindowInsetsCompat?): Insets {
 }
 
 class MainActivity : TauriActivity() {
+  private var playerWebView: WebView? = null
   override fun onCreate(savedInstanceState: Bundle?) {
     enableEdgeToEdge()
     super.onCreate(savedInstanceState)
@@ -30,10 +31,17 @@ class MainActivity : TauriActivity() {
       else if (Build.VERSION.SDK_INT >= 28) layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
     }
     hideSystemBars()
-    // The mobile shell has its own navigation controls. Android Back leaves
-    // the task in the background instead of tearing down the Tauri runtime.
     onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
-      override fun handleOnBackPressed() { moveTaskToBack(true) }
+      override fun handleOnBackPressed() {
+        val webView = playerWebView
+        if (webView == null) {
+          moveTaskToBack(true)
+          return
+        }
+        webView.evaluateJavascript("document.dispatchEvent(new Event('nanomusic:android-back', { bubbles: true, cancelable: true }))") { unhandled ->
+          if (unhandled != "false" && hasWindowFocus()) moveTaskToBack(true)
+        }
+      }
     })
     // The wallpaper fills the display. Only the keyboard resizes content;
     // cutout/gesture margins are applied to controls inside the WebView.
@@ -61,12 +69,14 @@ class MainActivity : TauriActivity() {
   }
 
   fun configureWebInsets(webView: WebView) {
+    playerWebView = webView
     ViewCompat.setOnApplyWindowInsetsListener(webView) { view, insets ->
       val safe = playerSafeInsets(insets)
       val density = view.resources.displayMetrics.density
       val values = listOf("top" to safe.top, "right" to safe.right, "bottom" to safe.bottom, "left" to safe.left)
       val script = values.joinToString(";") { (side, value) -> "document.documentElement?.style.setProperty('--mobile-safe-$side','${value / density}px')" }
-      webView.evaluateJavascript(script, null)
+      val keyboardVisible = insets.isVisible(WindowInsetsCompat.Type.ime())
+      webView.evaluateJavascript("$script;document.documentElement?.toggleAttribute('data-android-ime', $keyboardVisible)", null)
       insets
     }
     ViewCompat.requestApplyInsets(webView)
