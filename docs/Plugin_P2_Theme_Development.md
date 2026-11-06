@@ -1,5 +1,7 @@
 # 主题包开发规范：格式 2 共存模型
 
+2026-11-06 设计修订 1.1：API 2.0 首发仅开放整体主题、歌词来源和音频下载来源；通用页面、侧栏及其他新贡献后置。新执行、存储与顺序升级契约见 [ADR-0002](../architecture/ADR-0002-bounded-plugin-platform.md) 与 [API 2.0 开发契约](Plugin_API2_Development_Contract.md)。本文后续正文为格式 2 原协议/历史记录，不是 API 2.0 新要求，原有功能与未完成验收保留。
+
 2026-10-15。当前方向为控件皮肤、附加效果、宿主歌词；不是主背景替换。格式 2 已接入，2026-10-16 的分层验收和待验证范围见[共存验证](Plugin_P4_Coexistence_Validation.md)。格式 1 原文保留在 [历史快照](plugin-p04-evidence/pre-coexistence-2026-10-15/README.md)，旧测试不能证明新规范已验收。
 
 ## 包结构和版本

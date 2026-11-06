@@ -1,8 +1,10 @@
 import type { CSSProperties, ReactNode } from "react";
 
-export type MacIconName = "home" | "music" | "download" | "chart" | "settings" | "search" | "plus" | "heart" | "clock" | "shuffle" | "folder" | "play" | "arrow" | "album";
+export type MacIconName = "home" | "music" | "download" | "chart" | "settings" | "search" | "plus" | "heart" | "clock" | "shuffle" | "folder" | "play" | "arrow" | "album" | "palette" | "plugin";
 
 const paths: Record<MacIconName, ReactNode> = {
+  palette: <><path d="M12 3a9 9 0 1 0 0 18h1a2 2 0 0 0 1.5-3.3 1.6 1.6 0 0 1 1.2-2.7H18a3 3 0 0 0 3-3c0-5-4-9-9-9Z" /><path d="M7.5 12h.01M9 7.8h.01M14 7h.01M17.5 10.5h.01" strokeWidth="2.5" /></>,
+  plugin: <><rect x="3.5" y="3.5" width="17" height="17" rx="3" /><path d="M12 8v8m-4-4h8" /></>,
   home: <><path d="m3 10 9-7 9 7M5 9v11h14V9" /><path d="M9 20v-7h6v7" /></>,
   music: <><path d="M10 17V5l10-2v12M10 9l10-2" /><ellipse cx="7" cy="18" rx="3" ry="2.5" /><ellipse cx="17" cy="16" rx="3" ry="2.5" /></>,
   download: <><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" /></>,

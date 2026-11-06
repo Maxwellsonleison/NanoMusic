@@ -5,16 +5,23 @@ import { promisify } from 'node:util';
 import http from 'node:http';
 import { mkdir, writeFile, copyFile } from 'node:fs/promises';
 import path from 'node:path';
+import { verifyPluginCandidate } from './extensions/plugin-windows-native.mjs';
 
 if (process.platform !== 'win32') throw Error('This regression must run on Windows with msedgedriver installed.');
+const pluginOnly = process.argv.includes('--plugins');
 const root = path.resolve(import.meta.dirname, '..');
-const evidence = path.join(root, 'tests/.windows-regression');
+const evidence = path.join(root, 'tests/.windows-regression', pluginOnly ? 'plugin-candidate' : '');
 const library = path.join(evidence, '中文 音乐资料库', '歌曲 与歌词');
 await mkdir(library, { recursive: true });
-const report = { platform: process.platform, buildRef: process.env.BUILD_REF || process.env.GITHUB_SHA, checks: [], startedAt: new Date().toISOString() };
+const report = { platform: process.platform, buildRef: pluginOnly ? process.env.GITHUB_SHA : process.env.BUILD_REF || process.env.GITHUB_SHA, checks: [], startedAt: new Date().toISOString() };
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
-async function nativeWindow(action = 'inspect', width = 1280, height = 820) {
-  const { stdout } = await promisify(execFile)('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(root, 'scripts/windows-native-window.ps1'), '-Action', action, '-Width', String(width), '-Height', String(height), '-Directory', library], { timeout: 30000 });
+async function nativeWindow(action = 'inspect', width = 1280, height = 820, directory = library, dialogTitle = 'Choose Music Folder') {
+  const { stdout } = await promisify(execFile)('powershell.exe', [
+    '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(root, 'scripts/windows-native-window.ps1'),
+    '-Action', action, '-Width', String(width), '-Height', String(height), '-Directory', directory,
+    '-DialogTitle', dialogTitle, '-WindowTitle', pluginOnly ? 'NanoMusic Plugin QA' : 'NanoMusic',
+    '-ExpectedPid', String(application?.pid ?? 0),
+  ], { timeout: 30000 });
   return JSON.parse(stdout.trim());
 }
 function wav(seconds) {
@@ -26,12 +33,12 @@ function wav(seconds) {
   for (let i = 0; i < bytes / 2; i++) buffer.writeInt16LE(Math.round(Math.sin(i * Math.PI * 2 * 220 / rate) * 1000), 44 + i * 2);
   return buffer;
 }
-for (let i = 0; i < 80; i++) {
+for (let i = 0; i < (pluginOnly ? 1 : 80); i++) {
   const name = `回归艺术家 ${i % 3} - ${String(i).padStart(3, '0')} 回归歌曲`;
   await writeFile(path.join(library, `${name}.wav`), wav(i === 0 ? 600 : 10));
-  await writeFile(path.join(library, `${name}.lrc`), '[00:00.00]Windows 歌词验证\n[00:02.00]中文路径与同步\n[00:04.00]播放继续\n');
+  if (!pluginOnly) await writeFile(path.join(library, `${name}.lrc`), '[00:00.00]Windows 歌词验证\n[00:02.00]中文路径与同步\n[00:04.00]播放继续\n');
 }
-await copyFile(path.join(root, 'src/assets/rainwindow.mp4'), path.join(library, '999 视频回归.mp4'));
+if (!pluginOnly) await copyFile(path.join(root, 'src/assets/rainwindow.mp4'), path.join(library, '999 视频回归.mp4'));
 
 const driver = spawn(path.join(root, 'msedgedriver.exe'), ['--port=4444', '--verbose', `--log-path=${path.join(evidence, 'msedgedriver.log')}`], { cwd: root, stdio: ['ignore', 'pipe', 'pipe'] });
 let driverLog = '';
@@ -155,7 +162,7 @@ try {
   assert.equal(report.desktop.platform, 'windows');
   assert.equal(report.desktop.isWindows, true);
 
-  await check('Chinese paths, native media scan and sidecar lyrics', async () => {
+  if (!pluginOnly) await check('Chinese paths, native media scan and sidecar lyrics', async () => {
     const tracks = await invoke('scan_media_directory', { directory: library });
     assert.equal(tracks.length, 81);
     const first = tracks.find(track => track.path.endsWith('000 回归歌曲.wav'));
@@ -174,6 +181,14 @@ try {
   assert.equal(seeded, true);
   await command('POST', '/refresh', {});
   await waitFor(`document.querySelector('.app-nav')?.textContent.includes('Settings')`, 'preferences and library reload');
+  if (pluginOnly) {
+    await verifyPluginCandidate({
+      evidence, check, invoke, execute, asyncExecute, waitFor, nav, click, clickText, keys, screenshot,
+      chooseFolder: (directory, title) => nativeWindow('choose-folder', 1280, 820, directory, title),
+      refresh: () => command('POST', '/refresh', {}),
+      library, longAudio,
+    });
+  } else {
   // This VM has software graphics. Render the real themes at 5 fps for functional
   // UI checks; native video decoding and CSS transitions retain their own clocks.
   // This override is injected by the test only and is never part of the app bundle.
@@ -543,6 +558,7 @@ try {
   });
   report.errors = await execute(`return window.__regressionErrors;`);
   assert.deepEqual(report.errors, []);
+  }
   report.passed = true;
 } catch (error) {
   report.passed = false; report.failure = error.stack; console.error(error);
@@ -560,5 +576,7 @@ try {
   if (session) { try { await command('DELETE', ''); } catch { /* Driver may already be gone. */ } }
   driver.kill();
   // Windows close-to-tray intentionally retains the process; finish the isolated CI fixture.
-  spawn('taskkill', ['/IM', 'nanomusic.exe', '/T', '/F'], { stdio: 'ignore' });
+  if (application?.pid && application.exitCode === null) {
+    spawn('taskkill', ['/PID', String(application.pid), '/T', '/F'], { stdio: 'ignore' });
+  }
 }

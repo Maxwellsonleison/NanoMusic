@@ -1,9 +1,11 @@
 import type { ReactNode } from "react";
 
-export type PlayerIconName = "home" | "queue" | "more" | "fullscreen" | "play" | "previous" | "next" | "order" | "all" | "single" | "shuffle" | "effects" | "offset" | "volume" | "muted" | "minus" | "plus" | "toTop" | "toBottom" | "locate" | "search" | "close" | "check" | "edit" | "trash" | "library" | "download" | "stats" | "settings" | "pause" | "music" | "back";
+export type PlayerIconName = "home" | "queue" | "more" | "fullscreen" | "play" | "previous" | "next" | "order" | "all" | "single" | "shuffle" | "effects" | "offset" | "volume" | "muted" | "minus" | "plus" | "toTop" | "toBottom" | "locate" | "search" | "close" | "check" | "edit" | "trash" | "library" | "download" | "stats" | "settings" | "pause" | "music" | "back" | "palette" | "plugin";
 
 const paths: Record<PlayerIconName, ReactNode> = {
   back: <path d="m15 5-7 7 7 7" />,
+  palette: <><path d="M12 3a9 9 0 1 0 0 18h1a2 2 0 0 0 1.5-3.3 1.6 1.6 0 0 1 1.2-2.7H18a3 3 0 0 0 3-3c0-5-4-9-9-9Z" /><path d="M7.5 12h.01M9 7.8h.01M14 7h.01M17.5 10.5h.01" strokeWidth="2.5" /></>,
+  plugin: <><rect x="3.5" y="3.5" width="17" height="17" rx="3" /><path d="M12 8v8m-4-4h8" /></>,
   home: <><path d="m3 10 9-7 9 7M5 9v11h14V9" /><path d="M9 20v-7h6v7" /></>,
   library: <path d="M3 5h17M3 10h10M3 15h8m7 2V9l4 1m-4 7c0 1.1-1 2-2.5 2S13 18.4 13 17.4s1-1.9 2.5-1.9c1.4 0 2.5.6 2.5 1.5Z" />,
   download: <path d="M12 3v12m-4-4 4 4 4-4M4 15v5h16v-5" />,

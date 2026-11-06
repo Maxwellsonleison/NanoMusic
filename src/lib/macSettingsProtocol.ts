@@ -1,14 +1,13 @@
+import type { InterfaceTheme } from "../extensions/contracts/plugin";
 import type { SceneRenderScale } from "./scene/sceneResolution";
 import type { MacVideoSummary } from "./macVideoCompatibility";
 import type { Props } from "../BrowseViews";
 import type { ExternalVisualKind } from "./visualLibrary";
 import type { MacRenderMode, MacSystemVisualState, MacVisualPolicy } from "./macVisualPolicy";
-export type MacSettingsSnapshot = Pick<Props, "visualMode" | "reduceMotion" | "sceneAudioIntensity" | "artistImageOnline" | "lastFmApiKey" | "fanartApiKey" | "hideDelay" | "sleepTimerMinutes" | "language" | "libraryFolders" | "libraryStatus" | "visualLibraries" | "externalVisuals" | "externalVisualKinds" | "visualLibraryStatus" | "externalDisclaimerAccepted"> & { themeManager?: {revision:number;safeMode:boolean;packages:{id:string;enabled:boolean;quarantined:boolean}[]}; macVideoCompatibilityEnabled: boolean; macVideoCompatibilitySummary: MacVideoSummary; macRenderMode: MacRenderMode; macSceneRenderScale: SceneRenderScale; macVisualSystem: MacSystemVisualState; macVisualPolicy?: MacVisualPolicy };
+export type MacSettingsSnapshot = Pick<Props, "visualMode" | "reduceMotion" | "sceneAudioIntensity" | "artistImageOnline" | "lastFmApiKey" | "fanartApiKey" | "hideDelay" | "sleepTimerMinutes" | "language" | "libraryFolders" | "libraryStatus" | "visualLibraries" | "externalVisuals" | "externalVisualKinds" | "visualLibraryStatus" | "externalDisclaimerAccepted"> & { themeAccent?: string; interfaceTheme?: InterfaceTheme; macVideoCompatibilityEnabled: boolean; macVideoCompatibilitySummary: MacVideoSummary; macRenderMode: MacRenderMode; macSceneRenderScale: SceneRenderScale; macVisualSystem: MacSystemVisualState; macVisualPolicy?: MacVisualPolicy };
 export type MacPreferenceKey = "visualMode" | "reduceMotion" | "sceneAudioIntensity" | "artistImageOnline" | "lastFmApiKey" | "fanartApiKey" | "hideDelay" | "sleepTimerMinutes" | "language" | "externalDisclaimerAccepted" | "macRenderMode" | "macSceneRenderScale" | "macVideoCompatibilityEnabled";
 export type MacSettingsCommand =
-  | { action:"theme-manager"; revision:number; operation:"open" }
-  | { action:"theme-manager"; revision:number; operation:"safe"; enabled:boolean }
-  | { action:"theme-manager"; revision:number; operation:"toggle"; id:string; enabled:boolean }
+  | { action: "open-extension-page"; page: "themes" | "plugins" }
   | { action: "preference"; key: MacPreferenceKey; value: string | boolean | number | null }
   | { action: "import-paths"; paths: string[] }
   | { action: "sync-library" }

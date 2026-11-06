@@ -1,5 +1,11 @@
 include!("app_commands.rs");
 fn main() {
+    println!("cargo:rerun-if-env-changed=VITE_NANOMUSIC_SCENE_DIAGNOSTICS");
+    let scene_diagnostics = std::env::var("VITE_NANOMUSIC_SCENE_DIAGNOSTICS").as_deref() == Ok("1");
+    println!(
+        "cargo:rustc-env=NANOMUSIC_BUILD_SCENE_DIAGNOSTICS={}",
+        u8::from(scene_diagnostics)
+    );
     #[cfg(target_os = "macos")]
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("macos") {
         println!("cargo:rerun-if-changed=src/macos_media.m");

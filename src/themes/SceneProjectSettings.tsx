@@ -1,14 +1,17 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { prepareSceneWallpaper, type ExternalVisualResource, type PreparedSceneWallpaper } from "../lib/visualLibrary";
+import { SCENE_DIAGNOSTICS_ENABLED } from "../lib/scene/sceneDiagnostics";
 import { sceneProjectPreferences, scenePropertyLabel } from "../lib/scene/sceneProjectPreferences";
+
+const defaultProperties: ReturnType<typeof sceneProjectPreferences.snapshot> = { values: {}, loaded: true };
 
 export function useSceneProjectPreferences(cacheKey: string) {
   const snapshot = useSyncExternalStore(
-    listener => sceneProjectPreferences.subscribe(cacheKey, listener),
-    () => sceneProjectPreferences.snapshot(cacheKey),
-    () => sceneProjectPreferences.snapshot(cacheKey),
+    listener => SCENE_DIAGNOSTICS_ENABLED ? sceneProjectPreferences.subscribe(cacheKey, listener) : () => {},
+    () => SCENE_DIAGNOSTICS_ENABLED ? sceneProjectPreferences.snapshot(cacheKey) : defaultProperties,
+    () => SCENE_DIAGNOSTICS_ENABLED ? sceneProjectPreferences.snapshot(cacheKey) : defaultProperties,
   );
-  useEffect(() => { void sceneProjectPreferences.load(cacheKey); }, [cacheKey]);
+  useEffect(() => { if (SCENE_DIAGNOSTICS_ENABLED) void sceneProjectPreferences.load(cacheKey); }, [cacheKey]);
   return snapshot;
 }
 
@@ -46,7 +49,7 @@ export default function SceneProjectSettings({ resource, language }: { resource?
   const [prepared, setPrepared] = useState<{ id: string; scene: PreparedSceneWallpaper }>();
   const [error, setError] = useState("");
   useEffect(() => {
-    if (resource?.kind !== "scene") return;
+    if (!SCENE_DIAGNOSTICS_ENABLED || resource?.kind !== "scene") return;
     let disposed = false;
     setError("");
     void prepareSceneWallpaper(resource.projectDirectory).then(scene => {
@@ -54,7 +57,7 @@ export default function SceneProjectSettings({ resource, language }: { resource?
     }).catch(error => { if (!disposed) setError(String(error)); });
     return () => { disposed = true; };
   }, [resource?.id, resource?.projectDirectory, resource?.kind]);
-  if (resource?.kind !== "scene") return null;
+  if (!SCENE_DIAGNOSTICS_ENABLED || resource?.kind !== "scene") return null;
   if (error) return <p role="alert">{error}</p>;
   return prepared?.id === resource.id ? <ScenePropertyFields key={prepared.scene.cacheKey} scene={prepared.scene} language={language} />
     : <p role="status">{language === "en" ? "Preparing scene properties…" : "正在读取 Scene 项目属性…"}</p>;

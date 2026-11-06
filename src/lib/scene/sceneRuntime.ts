@@ -3095,6 +3095,10 @@ export class SceneRuntime {
       this.graphBackend?.prepare(this.renderExecutor, renderGraph);
       await this.graphBackend?.prepareSamplers(renderGraph, preupload ? {pending: earlyTail, uploads: earlyUploads} : undefined);
       assertLoadActive();
+      if (this.macMediaCompatibility) {
+        await this.graphBackend?.prepareGpuPrograms(() => this.disposed || loadGeneration !== this.loadGeneration);
+        assertLoadActive();
+      }
     }
     this.dynamicContent = Boolean(this.modelRuntime) || this.cameraShakeMayAnimate() || this.scriptCore.animatedBindings > 0 || this.particleNodes.size > 0 || (this.audioProvider !== undefined && this.audioIntensity > 0) || [...this.nodes.values()].some(({ source, animatedImage, puppet }) => animatedImage
       || puppet !== undefined

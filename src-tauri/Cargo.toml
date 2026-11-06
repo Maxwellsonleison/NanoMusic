@@ -17,6 +17,8 @@ default = ["dev-tools"]
 dev-tools = []
 # Theme inspection and preview IPC are never enabled by default.
 theme-tools = []
+# Exercise the desktop plugin release path in an optimized acceptance bundle.
+plugin-release-candidate = []
 
 [[bin]]
 name = "test_bilibili"
@@ -31,6 +33,11 @@ required-features = ["dev-tools"]
 [[bin]]
 name = "theme_tool"
 path = "src/bin/theme_tool.rs"
+required-features = ["theme-tools"]
+
+[[bin]]
+name = "plugin_sdk"
+path = "src/bin/plugin_sdk.rs"
 required-features = ["theme-tools"]
 
 [build-dependencies]
@@ -69,6 +76,18 @@ tauri-plugin-persisted-scope = { version = "2", features = ["protocol-asset"] }
 
 [target.'cfg(windows)'.dependencies]
 windows-version = "0.1"
+windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_Storage_FileSystem"] }
+
+[target.'cfg(windows)'.dev-dependencies]
+windows-sys = { version = "0.61.2", features = ["Win32_System_Threading"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+libc = "0.2"
 
 [target.'cfg(target_os = "macos")'.build-dependencies]
 cc = "1"
+
+[target.'cfg(any(target_os = "macos", target_os = "windows"))'.dependencies]
+psl = "=2.1.247"
+rquickjs = { version = "=0.12.2", default-features = false }
+semver = "1"

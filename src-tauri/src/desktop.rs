@@ -426,3 +426,28 @@ pub fn setup_macos_desktop(app: &tauri::App, window: &tauri::WebviewWindow) -> t
     });
     Ok(())
 }
+
+#[cfg(target_os = "macos")]
+pub(crate) fn native_file_identity(file: &std::fs::File) -> std::io::Result<String> {
+    use std::os::unix::fs::MetadataExt;
+    let metadata = file.metadata()?;
+    Ok(format!("{}:{}", metadata.dev(), metadata.ino()))
+}
+
+#[cfg(windows)]
+pub(crate) fn native_file_identity(file: &std::fs::File) -> std::io::Result<String> {
+    use std::os::windows::io::AsRawHandle;
+    use windows_sys::Win32::Storage::FileSystem::{
+        GetFileInformationByHandle, BY_HANDLE_FILE_INFORMATION,
+    };
+    let mut result = std::mem::MaybeUninit::<BY_HANDLE_FILE_INFORMATION>::uninit();
+    // The open file handle remains valid for the duration of the call.
+    if unsafe { GetFileInformationByHandle(file.as_raw_handle(), result.as_mut_ptr()) } == 0 {
+        return Err(std::io::Error::last_os_error());
+    }
+    let result = unsafe { result.assume_init() };
+    Ok(format!(
+        "{}:{}:{}",
+        result.dwVolumeSerialNumber, result.nFileIndexHigh, result.nFileIndexLow
+    ))
+}

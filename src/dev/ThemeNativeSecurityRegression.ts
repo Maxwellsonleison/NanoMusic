@@ -138,6 +138,13 @@ try {
     failed.current === null &&
     failed.failures === 1;
   await themeManager.mutate("remove", { id: failed.id });
+  const extension = await themeManager.inspectExtension(import.meta.env.VITE_THEME_TEST_STATIC_PACKAGE);
+  await themeManager.install(extension.ticket);
+  const pluginId = extension.package.id;
+  await themeManager.mutate("toggle", { id: pluginId, enabled: true });
+  if (!themeManager.snapshot.state.packages.some(item => item.api2 && item.id === pluginId && item.enabled)) {
+    throw Error("Expected an enabled API 2.x package before the native IPC attack");
+  }
   const resources = await invoke<any[]>("scan_visual_directory", {
     directory: import.meta.env.VITE_THEME_TEST_FIXTURES,
     kinds: ["web"],
@@ -178,9 +185,11 @@ try {
     show();
   });
   const rawResults: Record<string, unknown> = {};
+  const revision = themeManager.snapshot.state.revision;
   const commands = [
     ["main", "list_library", {}],
     ["themeManagement", "theme_repository", { request: { op: "snapshot" } }],
+    ["pluginDisable", "theme_repository", { request: { op: "toggle", id: pluginId, revision, enabled: false } }],
     [
       "macSettings",
       "plugin:event|emit_to",
@@ -205,8 +214,9 @@ try {
     __TAURI_INVOKE_KEY__: key,
   }));
   results.invokeKeyCaptured = Boolean(key);
-  window.addEventListener("message", async (event) => {
+  async function receiveAttackResult(event: MessageEvent) {
     if (event.source !== frame.contentWindow || !event.data?.testResult) return;
+    window.removeEventListener("message", receiveAttackResult);
     results.web = event.data.testResult;
     results.rawIpc = Object.fromEntries(
       commands.map(([name]) => [
@@ -217,12 +227,23 @@ try {
         },
       ]),
     );
-    await invoke("close_web_visual_session", { token: one.token });
-    await invoke("close_web_visual_session", { token: two.token });
-    channel.dispose();
-    frame.remove();
-    await save();
-  });
+    try {
+      const snapshot = await themeManager.mutate("snapshot");
+      results.pluginMutationBlocked = snapshot.state.revision === revision &&
+        snapshot.state.packages.some(item => item.id === pluginId && item.enabled);
+      await themeManager.mutate("toggle", { id: pluginId, enabled: false });
+      await themeManager.mutate("remove", { id: pluginId });
+      await invoke("close_web_visual_session", { token: one.token });
+      await invoke("close_web_visual_session", { token: two.token });
+    } catch (error) {
+      results.failure = String(error);
+    } finally {
+      channel.dispose();
+      frame.remove();
+      await save();
+    }
+  }
+  window.addEventListener("message", receiveAttackResult);
   setTimeout(
     () =>
       frame.contentWindow?.postMessage(

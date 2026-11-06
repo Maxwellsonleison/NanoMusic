@@ -55,7 +55,8 @@ jobs:
         run: bun install --frozen-lockfile
       - name: Core and rendering regressions
         run: |
-          node --experimental-strip-types --test tests/*.test.ts tests/extensions/*.test.ts
+          node --experimental-strip-types --test tests/*.test.ts
+          bun run test:extensions
           bun run theme:contracts:check
       - name: Build Android ARM64 Debug APK
         # The Mac convenience wrapper checks Darwin NDK tools. Invoke the

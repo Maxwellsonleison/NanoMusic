@@ -614,20 +614,17 @@ try {
     window.__coexistenceExternal.manager.mutate("safe", { enabled: true }),
   );
   await page.evaluate(() => window.__coexistenceExternal.setPanel(true));
-  const retained = await page
-    .locator(".theme-manager select")
-    .nth(2)
-    .inputValue();
-  assert.equal(retained, "dev.nanomusic.examples.coexistence-minimal/fade");
+  const panel = page.getByRole("dialog", { name: /^(插件管理|Plugin Manager)$/ });
+  await panel.locator("summary").filter({ hasText: /^(播放扩展|Playback Extensions)$/ }).click();
+  const lyricsChoice = panel.getByRole("combobox", { name: /^(歌词插件|Lyrics plugin)$/ });
+  assert.equal(await lyricsChoice.inputValue(), "dev.nanomusic.examples.coexistence-minimal/fade");
+  const retained = lyricsChoice.locator("option:checked");
+  assert.equal(await retained.evaluate(option => option.disabled), true);
   assert.match(
-    await page
-      .locator(".theme-manager select")
-      .nth(2)
-      .locator("option:checked")
-      .textContent(),
-    /retained|已保留/,
+    await retained.textContent(),
+    /Unavailable|暂不可用/,
   );
-  await page.getByRole("button", { name: /^(关闭|Close)$/ }).click();
+  await panel.getByRole("button", { name: /^(关闭|Close)$/ }).click();
   await page.evaluate(() =>
     window.__coexistenceExternal.manager.mutate("safe", { enabled: false }),
   );

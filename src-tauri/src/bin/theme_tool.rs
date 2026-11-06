@@ -2,14 +2,21 @@
 //! This CLI is never registered as a product Tauri command.
 use nanomusic_lib::extensions::{
     authority::ThemeAuthority,
-    package::{fault, inspect_package, limits},
+    package::{fault, inspect_package},
 };
 use serde_json::{json, Value};
 use std::{
     io::{self, BufRead, Read, Write},
     path::Path,
 };
+#[path = "../plugin_author_commands.rs"]
+mod plugin_author_commands;
+
 fn main() {
+    #[cfg(any(target_os = "macos", target_os = "windows"))]
+    if let Some(status) = nanomusic_lib::extensions::worker::run_from_args() {
+        std::process::exit(status);
+    }
     if let Err(error) = run() {
         eprintln!("{}", serde_json::to_string(&error).unwrap());
         std::process::exit(1);
@@ -17,11 +24,17 @@ fn main() {
 }
 fn run() -> std::result::Result<(), nanomusic_lib::extensions::package::ThemeFault> {
     let args: Vec<_> = std::env::args().collect();
+    if matches!(
+        args.get(1).map(String::as_str),
+        Some("plugin-check" | "plugin-pack")
+    ) {
+        return plugin_author_commands::run(&args);
+    }
     if args.len() != 3 || !matches!(args[1].as_str(), "inspect" | "runtime" | "repository") {
         return Err(fault(
             "INVALID_PACKAGE",
             "args",
-            "theme_tool inspect|runtime <directory-or-nmtheme> | repository <state.sqlite>",
+            "theme_tool inspect|runtime <package> | repository <state.sqlite> | plugin-check <package> [--ready [--settings <file.json>]] | plugin-pack <directory> <output.nmplugin>",
         ));
     }
     if args[1] == "repository" {
@@ -106,6 +119,5 @@ fn run() -> std::result::Result<(), nanomusic_lib::extensions::package::ThemeFau
         writeln!(output).ok();
         output.flush().ok();
     }
-    let _ = limits();
     Ok(())
 }

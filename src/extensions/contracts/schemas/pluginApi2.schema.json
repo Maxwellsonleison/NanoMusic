@@ -1,0 +1,548 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://nanomusic.local/schemas/PluginSourceDtos.json",
+  "title": "PluginSourceDtos",
+  "type": "object",
+  "properties": {
+    "ActivateInput": {
+      "$ref": "#/definitions/ActivateInput"
+    },
+    "ActivateResult": {
+      "$ref": "#/definitions/ActivateResult"
+    },
+    "DeactivateReason": {
+      "$ref": "#/definitions/DeactivateReason"
+    },
+    "LyricsSearchInput": {
+      "$ref": "#/definitions/LyricsSearchInput"
+    },
+    "LyricsSearchResult": {
+      "$ref": "#/definitions/LyricsSearchResult"
+    },
+    "LyricsFetchInput": {
+      "$ref": "#/definitions/LyricsFetchInput"
+    },
+    "LyricsFetchResult": {
+      "$ref": "#/definitions/LyricsFetchResult"
+    },
+    "DownloadResolveInput": {
+      "$ref": "#/definitions/DownloadResolveInput"
+    },
+    "DownloadResolveResult": {
+      "$ref": "#/definitions/DownloadResolveResult"
+    },
+    "DownloadPrepareInput": {
+      "$ref": "#/definitions/DownloadPrepareInput"
+    },
+    "DownloadRefreshInput": {
+      "$ref": "#/definitions/DownloadRefreshInput"
+    },
+    "DownloadStreamPlan": {
+      "$ref": "#/definitions/DownloadStreamPlan"
+    }
+  },
+  "required": [],
+  "additionalProperties": false,
+  "definitions": {
+    "ActivateInput": {
+      "type": "object",
+      "properties": {
+        "protocol": {
+          "const": 1
+        },
+        "settings": {
+          "$ref": "#/definitions/SettingsSnapshot"
+        }
+      },
+      "required": [
+        "protocol",
+        "settings"
+      ],
+      "additionalProperties": false
+    },
+    "ActivateResult": {
+      "const": true
+    },
+    "DeactivateReason": {
+      "const": "complete"
+    },
+    "LyricsSearchInput": {
+      "type": "object",
+      "properties": {
+        "sourceId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^(?!constructor$|prototype$)[a-z][a-z0-9-]{0,63}$"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 512
+        },
+        "artist": {
+          "type": "string",
+          "maxLength": 512
+        },
+        "album": {
+          "type": "string",
+          "maxLength": 512
+        }
+      },
+      "required": [
+        "sourceId",
+        "title",
+        "artist",
+        "album"
+      ],
+      "additionalProperties": false
+    },
+    "LyricsSearchResult": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/LyricCandidate"
+      },
+      "minItems": 0,
+      "maxItems": 50
+    },
+    "LyricsFetchInput": {
+      "type": "object",
+      "properties": {
+        "sourceId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^(?!constructor$|prototype$)[a-z][a-z0-9-]{0,63}$"
+        },
+        "sourceDataVersion": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4294967295
+        },
+        "sourceData": {
+          "$ref": "#/definitions/JsonValue"
+        }
+      },
+      "required": [
+        "sourceId",
+        "sourceDataVersion",
+        "sourceData"
+      ],
+      "additionalProperties": false
+    },
+    "LyricsFetchResult": {
+      "type": "object",
+      "properties": {
+        "format": {
+          "const": "lrc"
+        },
+        "content": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 524288
+        }
+      },
+      "required": [
+        "format",
+        "content"
+      ],
+      "additionalProperties": false
+    },
+    "DownloadResolveInput": {
+      "type": "object",
+      "properties": {
+        "sourceId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^(?!constructor$|prototype$)[a-z][a-z0-9-]{0,63}$"
+        },
+        "input": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048
+        },
+        "cursor": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "sourceId",
+        "input",
+        "cursor"
+      ],
+      "additionalProperties": false
+    },
+    "DownloadResolveResult": {
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/AudioCandidate"
+          },
+          "minItems": 0,
+          "maxItems": 50
+        },
+        "nextCursor": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "additionalProperties": false
+    },
+    "DownloadPrepareInput": {
+      "type": "object",
+      "properties": {
+        "sourceId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^(?!constructor$|prototype$)[a-z][a-z0-9-]{0,63}$"
+        },
+        "sourceDataVersion": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4294967295
+        },
+        "sourceData": {
+          "$ref": "#/definitions/AudioLocator"
+        },
+        "mediaId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256,
+          "pattern": "^(?=[^\\u0000-\\u001f\\u007f-\\u009f]*\\S)[^\\u0000-\\u001f\\u007f-\\u009f]+$"
+        },
+        "qualityId": {
+          "$ref": "#/definitions/QualityId"
+        },
+        "format": {
+          "$ref": "#/definitions/AudioFormat"
+        },
+        "reason": {
+          "type": "null"
+        }
+      },
+      "required": [
+        "sourceId",
+        "sourceDataVersion",
+        "sourceData",
+        "mediaId",
+        "qualityId",
+        "format",
+        "reason"
+      ],
+      "additionalProperties": false
+    },
+    "DownloadRefreshInput": {
+      "type": "object",
+      "properties": {
+        "sourceId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^(?!constructor$|prototype$)[a-z][a-z0-9-]{0,63}$"
+        },
+        "sourceDataVersion": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4294967295
+        },
+        "sourceData": {
+          "$ref": "#/definitions/AudioLocator"
+        },
+        "mediaId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256,
+          "pattern": "^(?=[^\\u0000-\\u001f\\u007f-\\u009f]*\\S)[^\\u0000-\\u001f\\u007f-\\u009f]+$"
+        },
+        "qualityId": {
+          "$ref": "#/definitions/QualityId"
+        },
+        "format": {
+          "$ref": "#/definitions/AudioFormat"
+        },
+        "reason": {
+          "const": "URL_EXPIRED"
+        }
+      },
+      "required": [
+        "sourceId",
+        "sourceDataVersion",
+        "sourceData",
+        "mediaId",
+        "qualityId",
+        "format",
+        "reason"
+      ],
+      "additionalProperties": false
+    },
+    "DownloadStreamPlan": {
+      "type": "object",
+      "properties": {
+        "mediaId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256,
+          "pattern": "^(?=[^\\u0000-\\u001f\\u007f-\\u009f]*\\S)[^\\u0000-\\u001f\\u007f-\\u009f]+$"
+        },
+        "qualityId": {
+          "$ref": "#/definitions/QualityId"
+        },
+        "format": {
+          "$ref": "#/definitions/AudioFormat"
+        },
+        "streamKey": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256,
+          "pattern": "^(?=[^\\u0000-\\u001f\\u007f-\\u009f]*\\S)[^\\u0000-\\u001f\\u007f-\\u009f]+$"
+        },
+        "url": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096,
+          "pattern": "^[Hh][Tt][Tt][Pp][Ss]://"
+        }
+      },
+      "required": [
+        "mediaId",
+        "qualityId",
+        "format",
+        "streamKey",
+        "url"
+      ],
+      "additionalProperties": false
+    },
+    "SettingsSnapshot": {
+      "type": "object",
+      "maxProperties": 16,
+      "propertyNames": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64,
+        "pattern": "^(?!constructor$|prototype$)[a-z][a-z0-9-]{0,63}$"
+      },
+      "additionalProperties": {
+        "anyOf": [
+          {
+            "type": "boolean"
+          },
+          {
+            "type": "number",
+            "minimum": -1000000000,
+            "maximum": 1000000000
+          },
+          {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "pattern": "^(?=[^\\u0000-\\u001f\\u007f-\\u009f]*\\S)[^\\u0000-\\u001f\\u007f-\\u009f]+$"
+          }
+        ]
+      }
+    },
+    "JsonValue": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "number"
+        },
+        {
+          "type": "string",
+          "pattern": "^(?!.*(?:[Hh][Tt][Tt][Pp][Ss]?|[Ff][Ii][Ll][Ee])://)[^\\u0000-\\u001f\\u007f-\\u009f]*$"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/JsonValue"
+          }
+        },
+        {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^(?![-_.]*(?:[uU][-_.]*[rR][-_.]*[lL]|[tT][-_.]*[oO][-_.]*[kK][-_.]*[eE][-_.]*[nN]|[cC][-_.]*[oO][-_.]*[oO][-_.]*[kK][-_.]*[iI][-_.]*[eE]|[pP][-_.]*[aA][-_.]*[sS][-_.]*[sS][-_.]*[wW][-_.]*[oO][-_.]*[rR][-_.]*[dD]|[aA][-_.]*[uU][-_.]*[tT][-_.]*[hH][-_.]*[oO][-_.]*[rR][-_.]*[iI][-_.]*[zZ][-_.]*[aA][-_.]*[tT][-_.]*[iI][-_.]*[oO][-_.]*[nN]|[aA][-_.]*[cC][-_.]*[cC][-_.]*[eE][-_.]*[sS][-_.]*[sS][-_.]*[tT][-_.]*[oO][-_.]*[kK][-_.]*[eE][-_.]*[nN]|[rR][-_.]*[eE][-_.]*[fF][-_.]*[rR][-_.]*[eE][-_.]*[sS][-_.]*[hH][-_.]*[tT][-_.]*[oO][-_.]*[kK][-_.]*[eE][-_.]*[nN]|[aA][-_.]*[pP][-_.]*[iI][-_.]*[kK][-_.]*[eE][-_.]*[yY]|[sS][-_.]*[eE][-_.]*[cC][-_.]*[rR][-_.]*[eE][-_.]*[tT]|[cC][-_.]*[rR][-_.]*[eE][-_.]*[dD][-_.]*[eE][-_.]*[nN][-_.]*[tT][-_.]*[iI][-_.]*[aA][-_.]*[lL]|[cC][-_.]*[rR][-_.]*[eE][-_.]*[dD][-_.]*[eE][-_.]*[nN][-_.]*[tT][-_.]*[iI][-_.]*[aA][-_.]*[lL][-_.]*[sS])[-_.]*$)[A-Za-z0-9_.-]{1,64}$"
+          },
+          "additionalProperties": {
+            "$ref": "#/definitions/JsonValue"
+          }
+        }
+      ]
+    },
+    "AudioLocator": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "number"
+        },
+        {
+          "type": "string",
+          "pattern": "^(?!.*(?:[Hh][Tt][Tt][Pp][Ss]?|[Ff][Ii][Ll][Ee])://)[^\\u0000-\\u001f\\u007f-\\u009f]*$"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/AudioLocator"
+          }
+        },
+        {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^(?![-_.]*(?:[uU][-_.]*[rR][-_.]*[lL]|[tT][-_.]*[oO][-_.]*[kK][-_.]*[eE][-_.]*[nN]|[cC][-_.]*[oO][-_.]*[oO][-_.]*[kK][-_.]*[iI][-_.]*[eE]|[pP][-_.]*[aA][-_.]*[sS][-_.]*[sS][-_.]*[wW][-_.]*[oO][-_.]*[rR][-_.]*[dD]|[aA][-_.]*[uU][-_.]*[tT][-_.]*[hH][-_.]*[oO][-_.]*[rR][-_.]*[iI][-_.]*[zZ][-_.]*[aA][-_.]*[tT][-_.]*[iI][-_.]*[oO][-_.]*[nN]|[aA][-_.]*[cC][-_.]*[cC][-_.]*[eE][-_.]*[sS][-_.]*[sS][-_.]*[tT][-_.]*[oO][-_.]*[kK][-_.]*[eE][-_.]*[nN]|[rR][-_.]*[eE][-_.]*[fF][-_.]*[rR][-_.]*[eE][-_.]*[sS][-_.]*[hH][-_.]*[tT][-_.]*[oO][-_.]*[kK][-_.]*[eE][-_.]*[nN]|[aA][-_.]*[pP][-_.]*[iI][-_.]*[kK][-_.]*[eE][-_.]*[yY]|[sS][-_.]*[eE][-_.]*[cC][-_.]*[rR][-_.]*[eE][-_.]*[tT]|[cC][-_.]*[rR][-_.]*[eE][-_.]*[dD][-_.]*[eE][-_.]*[nN][-_.]*[tT][-_.]*[iI][-_.]*[aA][-_.]*[lL]|[cC][-_.]*[rR][-_.]*[eE][-_.]*[dD][-_.]*[eE][-_.]*[nN][-_.]*[tT][-_.]*[iI][-_.]*[aA][-_.]*[lL][-_.]*[sS])[-_.]*$)[A-Za-z0-9_.-]{1,64}$"
+          },
+          "additionalProperties": {
+            "$ref": "#/definitions/AudioLocator"
+          }
+        }
+      ]
+    },
+    "AudioFormat": {
+      "enum": [
+        "m4a",
+        "mp3",
+        "flac",
+        "ogg",
+        "opus"
+      ]
+    },
+    "QualityId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[A-Za-z0-9_.-]+$"
+    },
+    "AudioQuality": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/definitions/QualityId"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "pattern": "^(?=[^\\u0000-\\u001f\\u007f-\\u009f]*\\S)[^\\u0000-\\u001f\\u007f-\\u009f]+$"
+        },
+        "format": {
+          "$ref": "#/definitions/AudioFormat"
+        }
+      },
+      "required": [
+        "id",
+        "label",
+        "format"
+      ],
+      "additionalProperties": false
+    },
+    "AudioCandidate": {
+      "type": "object",
+      "properties": {
+        "mediaId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256,
+          "pattern": "^(?=[^\\u0000-\\u001f\\u007f-\\u009f]*\\S)[^\\u0000-\\u001f\\u007f-\\u009f]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "pattern": "^(?=[^\\u0000-\\u001f\\u007f-\\u009f]*\\S)[^\\u0000-\\u001f\\u007f-\\u009f]+$"
+        },
+        "artist": {
+          "type": "string",
+          "maxLength": 512
+        },
+        "sourceData": {
+          "$ref": "#/definitions/AudioLocator"
+        },
+        "qualities": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/AudioQuality"
+          },
+          "minItems": 1,
+          "maxItems": 8,
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "mediaId",
+        "title",
+        "sourceData",
+        "qualities"
+      ],
+      "additionalProperties": false
+    },
+    "LyricCandidate": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "pattern": "^(?=[^\\u0000-\\u001f\\u007f-\\u009f]*\\S)[^\\u0000-\\u001f\\u007f-\\u009f]+$"
+        },
+        "artist": {
+          "type": "string",
+          "maxLength": 512
+        },
+        "album": {
+          "type": "string",
+          "maxLength": 512
+        },
+        "durationMs": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 4294967295
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sourceData": {
+          "$ref": "#/definitions/JsonValue"
+        }
+      },
+      "required": [
+        "title",
+        "sourceData"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

@@ -9,7 +9,7 @@ import { LogicalSize } from "@tauri-apps/api/dpi";
 import { themeManager as manager } from "../extensions/manager/themeManager";
 import { InstalledThemeHost } from "../extensions/host/InstalledThemeHost";
 import VisualThemeHost from "../extensions/host/VisualThemeHost";
-import LegacyVisualBaseline from "../../tests/extensions/fixtures/LegacyVisualBaseline";
+import LegacyVisualBaseline from "./LegacyVisualBaseline";
 import { createVisualRegistry } from "../extensions/registry/visualRegistry";
 import { resolveVisualSelection } from "../extensions/registry/visualSelection";
 import { BUILT_IN_THEMES } from "../extensions/registry/builtInThemes";

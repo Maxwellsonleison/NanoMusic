@@ -71,7 +71,9 @@ jobs:
           npm run test:theme:transactions -- --output "$PWD/tests/.windows-regression/theme-transactions"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Build Windows release application
-        run: bun run tauri build --no-bundle -- --locked
+        run: |
+          Remove-Item Env:VITE_NANOMUSIC_SCENE_DIAGNOSTICS -ErrorAction SilentlyContinue
+          npm run tauri -- build --no-bundle -- --locked
       - name: Preserve Windows build
         uses: actions/upload-artifact@v4
         with:

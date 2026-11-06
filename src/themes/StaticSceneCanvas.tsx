@@ -67,9 +67,9 @@ export default function StaticSceneCanvas({ scene, analysisRef, playing, continu
     identityProjectCopies: continueWhenPaused, logicalLayerAliases: continueWhenPaused,
     // Android candidate, with an explicit same-APK diagnostic control.
     // Desktop compilation remains on its original ordering and allocations.
-    captureTargetPairs: animateWhenPaused && (globalThis as Record<string, unknown>).__nmMobileCapturePairs !== false,
-    baseTargetPairs: animateWhenPaused && (globalThis as Record<string, unknown>).__nmMobileBasePairs !== false,
-    deferIndependentBases: animateWhenPaused && (globalThis as Record<string, unknown>).__nmMobileDeferredBases !== false,
+    captureTargetPairs: animateWhenPaused && (!SCENE_DIAGNOSTICS_ENABLED || (globalThis as Record<string, unknown>).__nmMobileCapturePairs !== false),
+    baseTargetPairs: animateWhenPaused && (!SCENE_DIAGNOSTICS_ENABLED || (globalThis as Record<string, unknown>).__nmMobileBasePairs !== false),
+    deferIndependentBases: animateWhenPaused && (!SCENE_DIAGNOSTICS_ENABLED || (globalThis as Record<string, unknown>).__nmMobileDeferredBases !== false),
   }) : undefined, [ir, scene.manifest, continueWhenPaused, animateWhenPaused]);
 
   useEffect(() => {
@@ -84,7 +84,7 @@ export default function StaticSceneCanvas({ scene, analysisRef, playing, continu
     // to it made live playback diverge from the graph acceptance captures and
     // hid custom audio shaders behind opaque fallback layers.
     const preferredBackend = preferredSceneRenderBackend(
-      globalThis.localStorage?.getItem("nanomusic.scene-render-backend"),
+      SCENE_DIAGNOSTICS_ENABLED ? globalThis.localStorage?.getItem("nanomusic.scene-render-backend") : undefined,
     );
     const runtime = new SceneRuntime(canvas, {
       macMediaCompatibility: continueWhenPaused,
@@ -94,206 +94,209 @@ export default function StaticSceneCanvas({ scene, analysisRef, playing, continu
       modelShaderUrls: path => (scene.assetRoots ?? []).filter(root => root.available).map(root => sceneCacheFileUrl(root.path, path)).filter((url): url is string => Boolean(url)),
       enableParticles: true,
       renderBackend: preferredBackend,
-      nativeMaterialShaderWitnesses: readNativeMaterialShaderWitnesses(),
+      nativeMaterialShaderWitnesses: SCENE_DIAGNOSTICS_ENABLED ? readNativeMaterialShaderWitnesses() : undefined,
     });
-    (window as unknown as Record<string, unknown>).__nanomusicSetRenderBackend = (id: string) => {
-      const accepted = runtime.setRenderBackend(id === "resource-graph" ? "resource-graph" : "legacy-node-pipeline");
-      console.info(`[scene] render backend -> ${runtime.renderBackend} (requested ${id}, accepted: ${accepted})`);
-      return runtime.renderBackend;
-    };
-    (window as unknown as Record<string, unknown>).__nanomusicSetPuppetPlaybackMode = (mode: string) => {
-      const resolved = mode === "atlas-only" || mode === "pose-only" ? mode : "full";
-      runtime.setPuppetPlaybackMode(resolved);
-      console.info(`[scene] puppet playback -> ${runtime.puppetPlaybackModeSnapshot} (requested ${mode})`);
-      return runtime.puppetPlaybackModeSnapshot;
-    };
-    (window as unknown as Record<string, unknown>).__nanomusicGraphBackendStatus = () => runtime.graphBackendStatus();
-    (window as unknown as Record<string, unknown>).__nanomusicSceneFrameSnapshot = () => runtime.sceneFrameSnapshot;
-    // Geometry-only, one-shot state witness for diagnosing parented Puppet
-    // details (eyes, hair ornaments, etc.).  It performs no capture/readback
-    // and is deliberately available regardless of the active backend.
-    (window as unknown as Record<string, unknown>).__nanomusicSceneTrace = (modelsOnly = false) => modelsOnly ? runtime.getModelTraceSnapshot() : runtime.getTraceSnapshot();
-    (window as unknown as Record<string, unknown>).__nanomusicRefreshModelProbes = () => runtime.requestModelProbes();
-    (window as unknown as Record<string, unknown>).__nanomusicSetGraphPhysicalAliases = (enabled: boolean) => runtime.setGraphPhysicalAliases(enabled);
-    (window as unknown as Record<string, unknown>).__nanomusicCompareGraphAliases = () => runtime.compareGraphAliases();
-    (window as unknown as Record<string, unknown>).__nanomusicProfilePassCompletion = (iterations?: number, passIds?: readonly string[]) => runtime.profileMobilePassCompletion(iterations, passIds);
-    (window as unknown as Record<string, unknown>).__nanomusicProfilePassSensitivity = (passIds: readonly string[], repeats?: number, iterations?: number) => runtime.profileMobilePassSensitivity(passIds, repeats, iterations);
-    (window as unknown as Record<string, unknown>).__nanomusicSetMobileRenderOptimizations = (demand: boolean) => runtime.setMobileRenderOptimizations(demand);
-    (window as unknown as Record<string, unknown>).__nanomusicSetMobileTargetResidency = (enabled: boolean) => runtime.setMobileTargetResidency(enabled);
-    (window as unknown as Record<string, unknown>).__nanomusicBeginTargetWindow = () => runtime.beginMobileTargetWindow();
-    (window as unknown as Record<string, unknown>).__nanomusicSetSceneUserProperties = (values: Readonly<Record<string, unknown>>) => runtime.patchUserPropertyValues(values);
-    // Deterministic cursor input for native-vs-Nano camera-parallax forensics.
-    // Calling without finite coordinates clears the injected test pointer.
-    (window as unknown as Record<string, unknown>).__nanomusicSetScenePointerForTest = (x?: number, y?: number) => runtime.setPointerForTest(x, y);
-    (window as unknown as Record<string, unknown>).__nanomusicSetGraphPassProfiling = (enabled: boolean) => {
-      runtime.setGraphPassProfiling(Boolean(enabled));
-      console.info(`[scene] graph pass profiling -> ${Boolean(enabled)}`);
-      return Boolean(enabled);
-    };
-    // Compact 16×16 pass probes are opt-in: unlike full PNG dumps they retain
-    // no image artifacts, but still reveal which pass first loses alpha or
-    // turns a visible overlay black. Kept as a dev-console hook so normal
-    // playback never performs synchronous readback.
-    (window as unknown as Record<string, unknown>).__nanomusicSetGraphPassProbes = (enabled: boolean) => {
-      runtime.setGraphPassProbeRecording(Boolean(enabled));
-      console.info(`[scene] graph pass probes -> ${Boolean(enabled)}`);
-      return Boolean(enabled);
-    };
-    /**
-     * One-shot, node-filtered graph pass evidence for live diagnosis.  The
-     * normal capture path intentionally keeps pass PNGs off, and a 16x16
-     * probe is not adequate for a thin or perspective-warped overlay such as
-     * an audio visualizer.  Limit the synchronous readback to explicitly
-     * requested nodes, then immediately disable it again.
-     */
-    (window as unknown as Record<string, unknown>).__nanomusicDownloadGraphPassEvidence = (nodeIds: string | readonly string[], settleMs = 180) => {
-      const selected = (Array.isArray(nodeIds) ? nodeIds : [nodeIds]).map(String).filter(Boolean);
-      if (runtime.renderBackend !== "resource-graph") {
-        throw new Error("请先切换到 resource-graph 后再抓取 graph pass 证据。");
-      }
-      if (selected.length === 0) throw new Error("请提供至少一个节点 id。");
-      runtime.setGraphPassDumpRecording(true, undefined, selected);
-      return new Promise<Array<{ resourceId: string; width: number; height: number }>>((resolve) => {
-        window.setTimeout(() => {
-          // `frameDumps` may contain targets written by the frame that was in
-          // flight when diagnostic recording was enabled. Never turn that
-          // implementation detail into a surprise all-scene download: this
-          // helper is explicitly a selected-node witness.
-          const evidence = runtime.dumpGraphPassTargets().filter((dump) => (
-            selected.some((nodeId) => dump.resourceId.startsWith(`node:${nodeId}:`))
-            // The base capture and effect results are the semantic boundaries
-            // of a node. Copy/tint/opacity are ordinary alias stages here and
-            // add noise without helping identify a capture or shader defect.
-            && (dump.resourceId === `node:${dump.resourceId.split(":")[1]}:base`
-              || /:effect:\d+:pass:\d+:\d+:result$/.test(dump.resourceId))
-          ));
-          // dumpGraphPassTargets intentionally reads frameDumps only while
-          // recording is live.  Disabling first would instead inspect pooled
-          // WebGL targets after later passes have reused them, fabricating
-          // identical images for unrelated passes.
-          runtime.setGraphPassDumpRecording(false);
-          const exported: Array<{ resourceId: string; width: number; height: number }> = [];
-          for (const dump of evidence) {
-            const canvas = document.createElement("canvas");
-            canvas.width = dump.width;
-            canvas.height = dump.height;
-            const context = canvas.getContext("2d");
-            if (!context) continue;
-            // WebGL readback is bottom-up while Canvas ImageData is top-down.
-            const topDown = new Uint8ClampedArray(dump.pixels.length);
-            const stride = dump.width * 4;
-            for (let row = 0; row < dump.height; row += 1) {
-              topDown.set(dump.pixels.subarray((dump.height - 1 - row) * stride, (dump.height - row) * stride), row * stride);
+    let releaseDiagnosticHooks: (() => void) | undefined;
+    if (SCENE_DIAGNOSTICS_ENABLED) {
+      (window as unknown as Record<string, unknown>).__nanomusicSetRenderBackend = (id: string) => {
+        const accepted = runtime.setRenderBackend(id === "resource-graph" ? "resource-graph" : "legacy-node-pipeline");
+        console.info(`[scene] render backend -> ${runtime.renderBackend} (requested ${id}, accepted: ${accepted})`);
+        return runtime.renderBackend;
+      };
+      (window as unknown as Record<string, unknown>).__nanomusicSetPuppetPlaybackMode = (mode: string) => {
+        const resolved = mode === "atlas-only" || mode === "pose-only" ? mode : "full";
+        runtime.setPuppetPlaybackMode(resolved);
+        console.info(`[scene] puppet playback -> ${runtime.puppetPlaybackModeSnapshot} (requested ${mode})`);
+        return runtime.puppetPlaybackModeSnapshot;
+      };
+      (window as unknown as Record<string, unknown>).__nanomusicGraphBackendStatus = () => runtime.graphBackendStatus();
+      (window as unknown as Record<string, unknown>).__nanomusicSceneFrameSnapshot = () => runtime.sceneFrameSnapshot;
+      // Geometry-only, one-shot state witness for diagnosing parented Puppet
+      // details (eyes, hair ornaments, etc.).  It performs no capture/readback
+      // and is deliberately available regardless of the active backend.
+      (window as unknown as Record<string, unknown>).__nanomusicSceneTrace = (modelsOnly = false) => modelsOnly ? runtime.getModelTraceSnapshot() : runtime.getTraceSnapshot();
+      (window as unknown as Record<string, unknown>).__nanomusicRefreshModelProbes = () => runtime.requestModelProbes();
+      (window as unknown as Record<string, unknown>).__nanomusicSetGraphPhysicalAliases = (enabled: boolean) => runtime.setGraphPhysicalAliases(enabled);
+      (window as unknown as Record<string, unknown>).__nanomusicCompareGraphAliases = () => runtime.compareGraphAliases();
+      (window as unknown as Record<string, unknown>).__nanomusicProfilePassCompletion = (iterations?: number, passIds?: readonly string[]) => runtime.profileMobilePassCompletion(iterations, passIds);
+      (window as unknown as Record<string, unknown>).__nanomusicProfilePassSensitivity = (passIds: readonly string[], repeats?: number, iterations?: number) => runtime.profileMobilePassSensitivity(passIds, repeats, iterations);
+      (window as unknown as Record<string, unknown>).__nanomusicSetMobileRenderOptimizations = (demand: boolean) => runtime.setMobileRenderOptimizations(demand);
+      (window as unknown as Record<string, unknown>).__nanomusicSetMobileTargetResidency = (enabled: boolean) => runtime.setMobileTargetResidency(enabled);
+      (window as unknown as Record<string, unknown>).__nanomusicBeginTargetWindow = () => runtime.beginMobileTargetWindow();
+      (window as unknown as Record<string, unknown>).__nanomusicSetSceneUserProperties = (values: Readonly<Record<string, unknown>>) => runtime.patchUserPropertyValues(values);
+      // Deterministic cursor input for native-vs-Nano camera-parallax forensics.
+      // Calling without finite coordinates clears the injected test pointer.
+      (window as unknown as Record<string, unknown>).__nanomusicSetScenePointerForTest = (x?: number, y?: number) => runtime.setPointerForTest(x, y);
+      (window as unknown as Record<string, unknown>).__nanomusicSetGraphPassProfiling = (enabled: boolean) => {
+        runtime.setGraphPassProfiling(Boolean(enabled));
+        console.info(`[scene] graph pass profiling -> ${Boolean(enabled)}`);
+        return Boolean(enabled);
+      };
+      // Compact 16×16 pass probes are opt-in: unlike full PNG dumps they retain
+      // no image artifacts, but still reveal which pass first loses alpha or
+      // turns a visible overlay black. Kept as a dev-console hook so normal
+      // playback never performs synchronous readback.
+      (window as unknown as Record<string, unknown>).__nanomusicSetGraphPassProbes = (enabled: boolean) => {
+        runtime.setGraphPassProbeRecording(Boolean(enabled));
+        console.info(`[scene] graph pass probes -> ${Boolean(enabled)}`);
+        return Boolean(enabled);
+      };
+      /**
+       * One-shot, node-filtered graph pass evidence for live diagnosis.  The
+       * normal capture path intentionally keeps pass PNGs off, and a 16x16
+       * probe is not adequate for a thin or perspective-warped overlay such as
+       * an audio visualizer.  Limit the synchronous readback to explicitly
+       * requested nodes, then immediately disable it again.
+       */
+      (window as unknown as Record<string, unknown>).__nanomusicDownloadGraphPassEvidence = (nodeIds: string | readonly string[], settleMs = 180) => {
+        const selected = (Array.isArray(nodeIds) ? nodeIds : [nodeIds]).map(String).filter(Boolean);
+        if (runtime.renderBackend !== "resource-graph") {
+          throw new Error("请先切换到 resource-graph 后再抓取 graph pass 证据。");
+        }
+        if (selected.length === 0) throw new Error("请提供至少一个节点 id。");
+        runtime.setGraphPassDumpRecording(true, undefined, selected);
+        return new Promise<Array<{ resourceId: string; width: number; height: number }>>((resolve) => {
+          window.setTimeout(() => {
+            // `frameDumps` may contain targets written by the frame that was in
+            // flight when diagnostic recording was enabled. Never turn that
+            // implementation detail into a surprise all-scene download: this
+            // helper is explicitly a selected-node witness.
+            const evidence = runtime.dumpGraphPassTargets().filter((dump) => (
+              selected.some((nodeId) => dump.resourceId.startsWith(`node:${nodeId}:`))
+              // The base capture and effect results are the semantic boundaries
+              // of a node. Copy/tint/opacity are ordinary alias stages here and
+              // add noise without helping identify a capture or shader defect.
+              && (dump.resourceId === `node:${dump.resourceId.split(":")[1]}:base`
+                || /:effect:\d+:pass:\d+:\d+:result$/.test(dump.resourceId))
+            ));
+            // dumpGraphPassTargets intentionally reads frameDumps only while
+            // recording is live.  Disabling first would instead inspect pooled
+            // WebGL targets after later passes have reused them, fabricating
+            // identical images for unrelated passes.
+            runtime.setGraphPassDumpRecording(false);
+            const exported: Array<{ resourceId: string; width: number; height: number }> = [];
+            for (const dump of evidence) {
+              const canvas = document.createElement("canvas");
+              canvas.width = dump.width;
+              canvas.height = dump.height;
+              const context = canvas.getContext("2d");
+              if (!context) continue;
+              // WebGL readback is bottom-up while Canvas ImageData is top-down.
+              const topDown = new Uint8ClampedArray(dump.pixels.length);
+              const stride = dump.width * 4;
+              for (let row = 0; row < dump.height; row += 1) {
+                topDown.set(dump.pixels.subarray((dump.height - 1 - row) * stride, (dump.height - row) * stride), row * stride);
+              }
+              context.putImageData(new ImageData(topDown, dump.width, dump.height), 0, 0);
+              const link = document.createElement("a");
+              link.href = canvas.toDataURL("image/png");
+              link.download = `graph-pass-${dump.resourceId.replace(/[^a-z0-9._-]+/gi, "_")}.png`;
+              link.click();
+              exported.push({ resourceId: dump.resourceId, width: dump.width, height: dump.height });
             }
-            context.putImageData(new ImageData(topDown, dump.width, dump.height), 0, 0);
-            const link = document.createElement("a");
-            link.href = canvas.toDataURL("image/png");
-            link.download = `graph-pass-${dump.resourceId.replace(/[^a-z0-9._-]+/gi, "_")}.png`;
-            link.click();
-            exported.push({ resourceId: dump.resourceId, width: dump.width, height: dump.height });
-          }
-          console.info("[scene] graph pass evidence exported", exported);
-          resolve(exported);
-        }, Math.max(32, Number.isFinite(settleMs) ? settleMs : 180));
-      });
-    };
-    /**
-     * Exports a deliberately narrow compositing witness for one graph layer:
-     * the node-local base/effect outputs, scene accumulator immediately
-     * before and after its final-composite pass, and the final scene target.
-     * It distinguishes a missing draw from a later overwrite without enabling
-     * a full-scene pass dump.
-     */
-    (window as unknown as Record<string, unknown>).__nanomusicDownloadGraphCompositeEvidence = (nodeId: string | number, settleMs = 180) => {
-      if (runtime.renderBackend !== "resource-graph") {
-        throw new Error("请先切换到 resource-graph 后再抓取 graph 合成证据。");
-      }
-      const selected = String(nodeId);
-      const witness = runtime.graphCompositeWitness(selected);
-      if (!witness) throw new Error(`未找到节点 ${selected} 的 final-composite pass。`);
-      const exactResources = [witness.sceneInput, witness.sceneOutput, witness.presentScene]
-        .filter((resourceId): resourceId is string => Boolean(resourceId))
-        .map((resourceId) => `=${resourceId}`);
-      runtime.setGraphPassDumpRecording(true, exactResources, [selected]);
-      return new Promise<Array<{ resourceId: string; width: number; height: number }>>((resolve) => {
-        window.setTimeout(() => {
-          const wanted = new Set([
-            ...[witness.sceneInput, witness.sceneOutput, witness.presentScene].filter((resourceId): resourceId is string => Boolean(resourceId)),
-          ]);
-          const evidence = runtime.dumpGraphPassTargets().filter((dump) => (
-            wanted.has(dump.resourceId)
-            || (dump.resourceId.startsWith(`node:${selected}:`)
-              && (dump.resourceId === `node:${selected}:base`
-                || /:effect:\d+:pass:\d+:\d+:result$/.test(dump.resourceId)))
-          ));
-          runtime.setGraphPassDumpRecording(false);
-          const exported: Array<{ resourceId: string; width: number; height: number }> = [];
-          for (const dump of evidence) {
-            const canvas = document.createElement("canvas");
-            canvas.width = dump.width;
-            canvas.height = dump.height;
-            const context = canvas.getContext("2d");
-            if (!context) continue;
-            const topDown = new Uint8ClampedArray(dump.pixels.length);
-            const stride = dump.width * 4;
-            for (let row = 0; row < dump.height; row += 1) {
-              topDown.set(dump.pixels.subarray((dump.height - 1 - row) * stride, (dump.height - row) * stride), row * stride);
+            console.info("[scene] graph pass evidence exported", exported);
+            resolve(exported);
+          }, Math.max(32, Number.isFinite(settleMs) ? settleMs : 180));
+        });
+      };
+      /**
+       * Exports a deliberately narrow compositing witness for one graph layer:
+       * the node-local base/effect outputs, scene accumulator immediately
+       * before and after its final-composite pass, and the final scene target.
+       * It distinguishes a missing draw from a later overwrite without enabling
+       * a full-scene pass dump.
+       */
+      (window as unknown as Record<string, unknown>).__nanomusicDownloadGraphCompositeEvidence = (nodeId: string | number, settleMs = 180) => {
+        if (runtime.renderBackend !== "resource-graph") {
+          throw new Error("请先切换到 resource-graph 后再抓取 graph 合成证据。");
+        }
+        const selected = String(nodeId);
+        const witness = runtime.graphCompositeWitness(selected);
+        if (!witness) throw new Error(`未找到节点 ${selected} 的 final-composite pass。`);
+        const exactResources = [witness.sceneInput, witness.sceneOutput, witness.presentScene]
+          .filter((resourceId): resourceId is string => Boolean(resourceId))
+          .map((resourceId) => `=${resourceId}`);
+        runtime.setGraphPassDumpRecording(true, exactResources, [selected]);
+        return new Promise<Array<{ resourceId: string; width: number; height: number }>>((resolve) => {
+          window.setTimeout(() => {
+            const wanted = new Set([
+              ...[witness.sceneInput, witness.sceneOutput, witness.presentScene].filter((resourceId): resourceId is string => Boolean(resourceId)),
+            ]);
+            const evidence = runtime.dumpGraphPassTargets().filter((dump) => (
+              wanted.has(dump.resourceId)
+              || (dump.resourceId.startsWith(`node:${selected}:`)
+                && (dump.resourceId === `node:${selected}:base`
+                  || /:effect:\d+:pass:\d+:\d+:result$/.test(dump.resourceId)))
+            ));
+            runtime.setGraphPassDumpRecording(false);
+            const exported: Array<{ resourceId: string; width: number; height: number }> = [];
+            for (const dump of evidence) {
+              const canvas = document.createElement("canvas");
+              canvas.width = dump.width;
+              canvas.height = dump.height;
+              const context = canvas.getContext("2d");
+              if (!context) continue;
+              const topDown = new Uint8ClampedArray(dump.pixels.length);
+              const stride = dump.width * 4;
+              for (let row = 0; row < dump.height; row += 1) {
+                topDown.set(dump.pixels.subarray((dump.height - 1 - row) * stride, (dump.height - row) * stride), row * stride);
+              }
+              context.putImageData(new ImageData(topDown, dump.width, dump.height), 0, 0);
+              const link = document.createElement("a");
+              link.href = canvas.toDataURL("image/png");
+              link.download = `graph-composite-${dump.resourceId.replace(/[^a-z0-9._-]+/gi, "_")}.png`;
+              link.click();
+              exported.push({ resourceId: dump.resourceId, width: dump.width, height: dump.height });
             }
-            context.putImageData(new ImageData(topDown, dump.width, dump.height), 0, 0);
-            const link = document.createElement("a");
-            link.href = canvas.toDataURL("image/png");
-            link.download = `graph-composite-${dump.resourceId.replace(/[^a-z0-9._-]+/gi, "_")}.png`;
-            link.click();
-            exported.push({ resourceId: dump.resourceId, width: dump.width, height: dump.height });
-          }
-          console.info("[scene] graph composite evidence exported", { witness, exported });
-          resolve(exported);
-        }, Math.max(32, Number.isFinite(settleMs) ? settleMs : 180));
-      });
-    };
-    /**
-     * One-off downstream SceneColor trace. This is intentionally separate
-     * from normal capture: it exports only the accumulator versions following
-     * one selected composite node, allowing a visual binary search for a
-     * later overwrite without retaining every graph target.
-     */
-    (window as unknown as Record<string, unknown>).__nanomusicDownloadGraphSceneTrace = (nodeId: string | number, settleMs = 180) => {
-      if (runtime.renderBackend !== "resource-graph") {
-        throw new Error("请先切换到 resource-graph 后再抓取 SceneColor 链路。");
-      }
-      const trace = runtime.graphSceneAccumulatorTrace(String(nodeId));
-      if (!trace) throw new Error(`未找到节点 ${nodeId} 的 SceneColor 链路。`);
-      runtime.setGraphPassDumpRecording(true, trace.resources.map((resourceId) => `=${resourceId}`));
-      return new Promise<Array<{ resourceId: string; width: number; height: number }>>((resolve) => {
-        window.setTimeout(() => {
-          const wanted = new Set(trace.resources);
-          const evidence = runtime.dumpGraphPassTargets().filter((dump) => wanted.has(dump.resourceId));
-          runtime.setGraphPassDumpRecording(false);
-          const exported: Array<{ resourceId: string; width: number; height: number }> = [];
-          for (const dump of evidence) {
-            const canvas = document.createElement("canvas");
-            canvas.width = dump.width;
-            canvas.height = dump.height;
-            const context = canvas.getContext("2d");
-            if (!context) continue;
-            const topDown = new Uint8ClampedArray(dump.pixels.length);
-            const stride = dump.width * 4;
-            for (let row = 0; row < dump.height; row += 1) {
-              topDown.set(dump.pixels.subarray((dump.height - 1 - row) * stride, (dump.height - row) * stride), row * stride);
+            console.info("[scene] graph composite evidence exported", { witness, exported });
+            resolve(exported);
+          }, Math.max(32, Number.isFinite(settleMs) ? settleMs : 180));
+        });
+      };
+      /**
+       * One-off downstream SceneColor trace. This is intentionally separate
+       * from normal capture: it exports only the accumulator versions following
+       * one selected composite node, allowing a visual binary search for a
+       * later overwrite without retaining every graph target.
+       */
+      (window as unknown as Record<string, unknown>).__nanomusicDownloadGraphSceneTrace = (nodeId: string | number, settleMs = 180) => {
+        if (runtime.renderBackend !== "resource-graph") {
+          throw new Error("请先切换到 resource-graph 后再抓取 SceneColor 链路。");
+        }
+        const trace = runtime.graphSceneAccumulatorTrace(String(nodeId));
+        if (!trace) throw new Error(`未找到节点 ${nodeId} 的 SceneColor 链路。`);
+        runtime.setGraphPassDumpRecording(true, trace.resources.map((resourceId) => `=${resourceId}`));
+        return new Promise<Array<{ resourceId: string; width: number; height: number }>>((resolve) => {
+          window.setTimeout(() => {
+            const wanted = new Set(trace.resources);
+            const evidence = runtime.dumpGraphPassTargets().filter((dump) => wanted.has(dump.resourceId));
+            runtime.setGraphPassDumpRecording(false);
+            const exported: Array<{ resourceId: string; width: number; height: number }> = [];
+            for (const dump of evidence) {
+              const canvas = document.createElement("canvas");
+              canvas.width = dump.width;
+              canvas.height = dump.height;
+              const context = canvas.getContext("2d");
+              if (!context) continue;
+              const topDown = new Uint8ClampedArray(dump.pixels.length);
+              const stride = dump.width * 4;
+              for (let row = 0; row < dump.height; row += 1) {
+                topDown.set(dump.pixels.subarray((dump.height - 1 - row) * stride, (dump.height - row) * stride), row * stride);
+              }
+              context.putImageData(new ImageData(topDown, dump.width, dump.height), 0, 0);
+              const link = document.createElement("a");
+              link.href = canvas.toDataURL("image/png");
+              link.download = `graph-scene-trace-${dump.resourceId.replace(/[^a-z0-9._-]+/gi, "_")}.png`;
+              link.click();
+              exported.push({ resourceId: dump.resourceId, width: dump.width, height: dump.height });
             }
-            context.putImageData(new ImageData(topDown, dump.width, dump.height), 0, 0);
-            const link = document.createElement("a");
-            link.href = canvas.toDataURL("image/png");
-            link.download = `graph-scene-trace-${dump.resourceId.replace(/[^a-z0-9._-]+/gi, "_")}.png`;
-            link.click();
-            exported.push({ resourceId: dump.resourceId, width: dump.width, height: dump.height });
-          }
-          console.info("[scene] graph SceneColor trace exported", { trace, exported });
-          resolve(exported);
-        }, Math.max(32, Number.isFinite(settleMs) ? settleMs : 180));
-      });
-    };
-    const releaseDiagnosticHooks = captureSceneDiagnosticHooks(window as unknown as Record<string, unknown>);
+            console.info("[scene] graph SceneColor trace exported", { trace, exported });
+            resolve(exported);
+          }, Math.max(32, Number.isFinite(settleMs) ? settleMs : 180));
+        });
+      };
+      releaseDiagnosticHooks = captureSceneDiagnosticHooks(window as unknown as Record<string, unknown>);
+    }
     setScriptInspector(null);
     setPassRuntime(null);
     const audioBridge = new SceneAudioBridge();
@@ -494,7 +497,7 @@ export default function StaticSceneCanvas({ scene, analysisRef, playing, continu
     observer.observe(canvas);
     return () => {
       disposed = true;
-      releaseDiagnosticHooks();
+      releaseDiagnosticHooks?.();
       if (healthTimer !== undefined) window.clearInterval(healthTimer);
       if (traceTimer !== undefined) window.clearInterval(traceTimer);
       observer.disconnect();

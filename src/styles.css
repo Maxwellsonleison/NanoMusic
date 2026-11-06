@@ -373,6 +373,8 @@ button { color: inherit; }
 .effect-picker-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(138px, 1fr)); align-items: start; gap: 20px 18px; }
 .effect-choice { position: relative; min-width: 0; padding: 0; border: 0; border-radius: 13px; background: transparent; color: rgba(255,255,255,.62); cursor: pointer; text-align: left; }
 .effect-choice:focus-visible { outline: 2px solid #c9b4ff; outline-offset: 6px; }
+/* Hover can replace the preview image with a video during a click. */
+.effect-choice .effect-thumbnail { pointer-events: none; }
 .effect-thumbnail { position: relative; display: grid; width: 100%; aspect-ratio: 1; place-items: center; overflow: hidden; border-radius: 12px; background: #12131f; box-shadow: inset 0 0 0 1px rgba(255,255,255,.055); transition: box-shadow .18s ease, filter .18s ease; }
 .effect-thumbnail img, .effect-built-in-preview { display: block; width: 100%; height: 100%; object-fit: cover; }
 .effect-thumbnail.external > .player-icon { width: 40px; height: 40px; color: #b4a1da; }
@@ -882,17 +884,6 @@ button { color: inherit; }
 .external-path-dialog p { color: #a59bb2; font-size: 13px; line-height: 1.7; }
 @media(max-width: 1050px) { .external-file-row { gap: 12px; padding: 14px; } .external-file-play { flex-basis: 48px; width: 48px; height: 48px; } }
 
-/* Host-owned theme management; no package CSS or arbitrary selector injection. */
-.theme-manager-backdrop { position:fixed; inset:0; z-index:1100; display:grid; place-items:center; background:#0009; padding:24px; }
-.theme-manager { width:min(900px,100%); max-height:90vh; overflow:auto; padding:24px; border:1px solid #ffffff30; border-radius:16px; background:#15131f; color:#f5f0ff; user-select:text; }
-.theme-manager header,.theme-actions { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; }
-.theme-manager h2 { margin:0; }.theme-manager p { overflow-wrap:anywhere; color:#d0c8df; line-height:1.6; }
-.theme-manager fieldset { min-width:0; border:1px solid #ffffff25; border-radius:8px; padding:14px; }
-.theme-manager fieldset:disabled { opacity:.65; }.theme-manager fieldset label,.theme-manager section>label { display:flex; align-items:center; flex-wrap:wrap; gap:10px; margin:10px 0; }
-.theme-manager article { padding:18px 0; border-top:1px solid #ffffff25; }.theme-version { padding:12px; margin:12px 0; border:1px solid #ffffff20; border-radius:10px; }
-.theme-manager button,.theme-manager select,.theme-manager input:not([type=checkbox]) { border:1px solid #ffffff35; border-radius:7px; background:#30283e; color:#fff; padding:7px 10px; max-width:100%; }
-.theme-manager button { cursor:pointer; }.theme-manager button:disabled { opacity:.45; cursor:default; }.theme-manager button:focus-visible { outline:2px solid #c5b0ff; outline-offset:2px; }
-.theme-manager [role=alert] { padding:12px; border:1px solid #ffa2b7; border-radius:8px; }.theme-fields label { display:flex; justify-content:space-between; gap:16px; margin:10px 0; }.theme-fields input { max-width:170px; }
 .installed-theme-layer { position:absolute; inset:0; z-index:1; pointer-events:none; }
 .player-shell[data-theme-skin=active] .browse-shell { background:var(--theme-surface-base); color:var(--theme-text-primary); font-size:calc(14px * var(--theme-font-scale)); }
 .player-shell[data-theme-skin=active] :is(.settings-group,.track-table,.playlist-card) { background:var(--theme-surface-raised); color:var(--theme-text-primary); border-color:var(--theme-border-subtle); border-radius:var(--theme-radius); padding:var(--theme-spacing); }
@@ -912,13 +903,7 @@ button { color: inherit; }
 .progress-wrap[data-plugin-track] .progress-track { background:var(--plugin-control-track); }
 @media (prefers-reduced-motion:reduce) { [data-theme-motion] { transition:none; } }
 
-/* Theme configuration lives in the library, outside the immersive player. */
-.theme-manager-backdrop.is-embedded { position:static; display:block; background:none; padding:0; }
-.theme-manager.is-embedded { width:100%; max-height:none; overflow:visible; box-sizing:border-box; }
-.theme-settings-page>header>p:last-child { color:var(--text-secondary, #a39cab); line-height:1.6; }
-.theme-settings-page .setting-row select { max-width:min(50%, 420px); }
-.scene-project-properties>summary { cursor:pointer; padding:12px 0; color:inherit; }
-.theme-settings-page .setting-row strong { white-space:pre-line; }
+.scene-project-properties > summary { cursor: pointer; padding: 12px 0; }
 
 @media (max-width: 700px) {
   .is-android .artist-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -1029,15 +1014,6 @@ button { color: inherit; }
 .track-action-sheet > button { padding: 0 12px; }
 .track-action-sheet .track-more-remove { color: #ff9ab2; }
 .track-action-sheet button:focus-visible { outline: 2px solid #b798ff; }
-.is-android .theme-picker-trigger {
-  max-width: 52%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.theme-settings-picker { position: absolute; inset: 0; pointer-events: none; }
-.theme-settings-picker .effect-picker { pointer-events: auto; }
-[data-android-ime] .theme-settings-picker .effect-picker { top: 12px; }
 
 .is-android .lyric-match-screen {
   position: absolute;

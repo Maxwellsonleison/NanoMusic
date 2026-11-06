@@ -1,7 +1,9 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState, useSyncExternalStore } from "react";
+import { isTauriRuntime } from "./lib/nativeDialog";
 import { runtimePlatform } from "./lib/platform";
 import { useTranslation } from "./i18n";
 import { readPreference, writePreference } from "./lib/preferences";
+import { themeManager } from "./extensions/manager/themeManager";
 import {
   cancelBilibiliDownload,
   chooseBilibiliDownloadDirectory,
@@ -23,6 +25,8 @@ import type {
   BilibiliDownloadTask,
   BilibiliVideoInfo,
 } from "./lib/bilibili";
+
+const PluginAudioDownloads = lazy(() => import("./PluginAudioDownloads"));
 
 const QUALITY_OPTIONS: BilibiliAudioQuality[] = ["64k", "128k", "192k", "320k"];
 const FORMAT_OPTIONS: BilibiliDownloadFormat[] = ["m4a"];
@@ -67,8 +71,13 @@ function previewFileName(template: string, video: BilibiliVideoInfo, format: Bil
   return `${name.replace(/[\\/:*?"<>|]+/g, "_").trim() || "bilibili-audio"}.${format}`;
 }
 
-export default function DownloaderView({ language }: { language: string }) {
+export default function DownloaderView({ language, onOpenPlugins }: { language: string; onOpenPlugins: () => void }) {
   const { t } = useTranslation(language);
+  const [pluginDownloads, setPluginDownloads] = useState(true);
+  const mediaMode = useSyncExternalStore(
+    themeManager.subscribe,
+    () => themeManager.ready ? themeManager.snapshot.runtime?.pluginMediaAndUpdates ?? "unavailable" : "loading",
+  );
   if (runtimePlatform() === "android" && !isBilibiliBackendMock()) {
     return <section className="settings-page downloader-page">
       <header><h1>{t("downloader.title")}</h1></header>
@@ -78,7 +87,85 @@ export default function DownloaderView({ language }: { language: string }) {
       </div>
     </section>;
   }
+  if (isTauriRuntime() && ["macos", "windows"].includes(runtimePlatform())) {
+    if (mediaMode === "loading" || mediaMode === "unavailable") {
+      return <section className="downloader-page" aria-busy={mediaMode === "loading"}>
+        <h1>{t("downloader.title")}</h1>
+        {mediaMode === "unavailable" && <p role="status">
+          {language === "en" ? "Download services are unavailable." : "下载服务暂不可用。"}
+        </p>}
+      </section>;
+    }
+    if (mediaMode) return <>
+      <div className="plugin-audio-controls">
+        <button className="secondary-button" aria-pressed={!pluginDownloads} onClick={() => setPluginDownloads(false)}>
+          {language === "en" ? "Legacy Bilibili history" : "旧版 Bilibili 记录"}
+        </button>
+        <button className="secondary-button" aria-pressed={pluginDownloads} onClick={() => setPluginDownloads(true)}>
+          {language === "en" ? "Plugin audio downloads" : "插件音频下载"}
+        </button>
+      </div>
+      {pluginDownloads ? <Suspense fallback={null}><PluginAudioDownloads language={language} onOpenPlugins={onOpenPlugins} /></Suspense>
+        : <BilibiliHistoryArchive language={language} />}
+    </>;
+  }
   return <BilibiliDownloader language={language} />;
+}
+
+async function readBilibiliHistory() {
+  const history = await readPreference<BilibiliDownloadHistoryEntry[]>(HISTORY_KEY);
+  return Array.isArray(history) ? history.filter(entry => entry && typeof entry.id === "string") : [];
+}
+
+function BilibiliHistoryArchive({ language }: { language: string }) {
+  const { t } = useTranslation(language);
+  const [history, setHistory] = useState<BilibiliDownloadHistoryEntry[]>([]);
+  const [notice, setNotice] = useState("");
+  useEffect(() => {
+    let disposed = false;
+    void readBilibiliHistory().then(entries => {
+      if (!disposed) setHistory(entries);
+    }).catch(() => undefined);
+    return () => { disposed = true; };
+  }, []);
+  return <section className="downloader-page">
+    <header><h1>{language === "en" ? "Legacy Bilibili history" : "旧版 Bilibili 记录"}</h1>
+      <p>{language === "en" ? "Use Plugin audio downloads for new downloads." : "新下载请使用「插件音频下载」。"}</p>
+    </header>
+    <BilibiliHistory language={language} history={history} onReveal={path => {
+      void revealBilibiliDownload(path).catch(() => setNotice(t("downloader.revealFailed")));
+    }} />
+    {notice && <p role="status">{notice}</p>}
+  </section>;
+}
+
+function BilibiliHistory({ language, history, onReveal, onClear }: {
+  language: string;
+  history: BilibiliDownloadHistoryEntry[];
+  onReveal: (path: string) => void;
+  onClear?: () => void;
+}) {
+  const { t } = useTranslation(language);
+  const formatTime = (ms: number) => new Date(ms).toLocaleString(language === "en" ? "en-US" : "zh-CN", {
+    month: "short", day: "numeric", hour: "2-digit", minute: "2-digit",
+  });
+  return <>
+    <div className="downloader-section-heading">
+      <h2>{t("downloader.history")}</h2>
+      {history.length > 0 && onClear && <span className="downloader-queue-actions">
+        <button onClick={onClear}>{t("downloader.historyClear")}</button>
+      </span>}
+    </div>
+    {history.length ? <div className="downloader-card downloader-history">
+      {history.map((entry) => <div className="downloader-history-row" key={entry.id}>
+        <span className="downloader-history-meta">
+          <strong>{entry.title}</strong>
+          <small>{entry.artist} · {t(`downloader.quality.${entry.quality}`)} · {entry.format.toUpperCase()} · {formatTime(entry.completedAtMs)}</small>
+        </span>
+        {entry.savedPath && <button className="downloader-history-reveal" onClick={() => onReveal(entry.savedPath!)}>{t("downloader.action.reveal")}</button>}
+      </div>)}
+    </div> : <div className="downloader-empty"><strong>{t("downloader.historyEmpty")}</strong></div>}
+  </>;
 }
 
 function BilibiliDownloader({ language }: { language: string }) {
@@ -102,11 +189,11 @@ function BilibiliDownloader({ language }: { language: string }) {
     let disposed = false;
     void Promise.all([
       readPreference<BilibiliDownloadSettings>(SETTINGS_KEY),
-      readPreference<BilibiliDownloadHistoryEntry[]>(HISTORY_KEY),
+      readBilibiliHistory(),
     ]).then(([savedSettings, savedHistory]) => {
       if (disposed) return;
       if (savedSettings) setSettings({ ...DEFAULT_SETTINGS, ...savedSettings });
-      if (Array.isArray(savedHistory)) setHistory(savedHistory.filter((entry) => entry && typeof entry.id === "string"));
+      setHistory(savedHistory);
     }).catch(() => undefined);
     return () => { disposed = true; };
   }, []);
@@ -322,13 +409,6 @@ function BilibiliDownloader({ language }: { language: string }) {
     }
   };
 
-  const formatHistoryTime = (ms: number) => new Date(ms).toLocaleString(language === "en" ? "en-US" : "zh-CN", {
-    month: "short",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-
   const activeCount = tasks.filter((task) => task.status === "downloading" || task.status === "queued").length;
   const finishedCount = tasks.filter((task) => task.status === "completed" || task.status === "canceled").length;
 
@@ -470,19 +550,7 @@ function BilibiliDownloader({ language }: { language: string }) {
       </div>
     </div>
 
-    <div className="downloader-section-heading">
-      <h2>{t("downloader.history")}</h2>
-      {history.length > 0 && <span className="downloader-queue-actions"><button onClick={clearHistory}>{t("downloader.historyClear")}</button></span>}
-    </div>
-    {history.length ? <div className="downloader-card downloader-history">
-      {history.map((entry) => <div className="downloader-history-row" key={entry.id}>
-        <span className="downloader-history-meta">
-          <strong>{entry.title}</strong>
-          <small>{entry.artist} · {t(`downloader.quality.${entry.quality}`)} · {entry.format.toUpperCase()} · {formatHistoryTime(entry.completedAtMs)}</small>
-        </span>
-        {entry.savedPath && <button className="downloader-history-reveal" onClick={() => revealTask(entry.savedPath)}>{t("downloader.action.reveal")}</button>}
-      </div>)}
-    </div> : <div className="downloader-empty"><strong>{t("downloader.historyEmpty")}</strong></div>}
+    <BilibiliHistory language={language} history={history} onReveal={revealTask} onClear={clearHistory} />
 
     {activeCount > 0 && <div className="downloader-live-dot" aria-hidden="true" />}
     {notice && <p className="downloader-notice" role="status">{notice}</p>}

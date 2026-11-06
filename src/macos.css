@@ -212,11 +212,12 @@ html:has(.player-shell.is-macos), body:has(.player-shell.is-macos) {
 .player-shell.is-macos .mac-settings-content > header p { color:#9290a7; font-size:12px; margin:0 0 22px; }
 .player-shell.is-macos .mac-settings-content .settings-page > header { display:none; }
 .player-shell.is-macos .mac-settings-content .settings-group { display:none; margin:0 0 18px; }
-.player-shell.is-macos.mac-settings-window[data-section="general"] .settings-group:nth-of-type(4), .player-shell.is-macos.mac-settings-window[data-section="general"] .settings-group:nth-of-type(6),
-.player-shell.is-macos.mac-settings-window[data-section="library"] .settings-group:nth-of-type(1),
-.player-shell.is-macos.mac-settings-window[data-section="visual"] .settings-group:nth-of-type(2), .player-shell.is-macos.mac-settings-window[data-section="visual"] .settings-group:nth-of-type(3),
-.player-shell.is-macos.mac-settings-window[data-section="network"] .settings-group:nth-of-type(5),
-.player-shell.is-macos.mac-settings-window[data-section="about"] .settings-group:nth-of-type(7) { display:block; }
+.player-shell.is-macos.mac-settings-window[data-section="general"] .settings-group[data-settings-section="general"],
+.player-shell.is-macos.mac-settings-window[data-section="library"] .settings-group[data-settings-section="library"],
+.player-shell.is-macos.mac-settings-window[data-section="visual"] .settings-group[data-settings-section="visual"],
+.player-shell.is-macos.mac-settings-window[data-section="scene"] .settings-group[data-settings-section="scene"],
+.player-shell.is-macos.mac-settings-window[data-section="network"] .settings-group[data-settings-section="network"],
+.player-shell.is-macos.mac-settings-window[data-section="about"] .settings-group[data-settings-section="about"] { display:block; }
 .player-shell.is-macos .mac-settings-error { font-size:12px; color:#ffb8bb; overflow-wrap:anywhere; }
 .player-shell.is-macos .mac-settings-content .setting-row { gap:18px; }
 

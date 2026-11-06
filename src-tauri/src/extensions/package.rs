@@ -72,10 +72,23 @@ pub struct ThemeFile {
 pub struct PackageReport {
     pub digest: String,
     pub files: Vec<ThemeFile>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub plugin: Option<super::plugin::Manifest>,
 }
 pub struct InspectedPackage {
     pub report: PackageReport,
     pub(crate) content: BTreeMap<String, Arc<Vec<u8>>>,
+}
+
+pub(super) fn file_index_digest(files: &[ThemeFile]) -> blake3::Hash {
+    let mut hash = blake3::Hasher::new();
+    for file in files {
+        hash.update(file.path.as_bytes());
+        hash.update(&[0]);
+        hash.update(file.hash.as_bytes());
+        hash.update(&[0]);
+    }
+    hash.finalize()
 }
 
 pub fn safe_path(value: &str) -> Result<String> {
@@ -446,12 +459,47 @@ fn portable_path_prefixes(
     Ok(())
 }
 
+pub(super) fn identity(m: &serde_json::Value) -> Result<(String, String)> {
+    let id = m["id"].as_str().unwrap_or("");
+    let version = m["version"].as_str().unwrap_or("");
+    let version_pattern = if m["schemaVersion"] == 3 {
+        r"^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(?:-(?:0|[1-9][0-9]*|[0-9]*[a-zA-Z-][0-9a-zA-Z-]*)(?:\.(?:0|[1-9][0-9]*|[0-9]*[a-zA-Z-][0-9a-zA-Z-]*))*)?(?:\+[0-9a-zA-Z-]+(?:\.[0-9a-zA-Z-]+)*)?$"
+    } else {
+        r"^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$"
+    };
+    if !regex::Regex::new(r"^[a-z][a-z0-9-]*(\.[a-z][a-z0-9-]*)+$")
+        .unwrap()
+        .is_match(id)
+        || id.len() > 128
+        || id == "org.nanomusic"
+        || id.starts_with("org.nanomusic.")
+        || !regex::Regex::new(version_pattern)
+            .unwrap()
+            .is_match(version)
+        || version.len() > 64
+    {
+        return Err(fault(
+            "INVALID_PACKAGE",
+            "identity",
+            "invalid or reserved identity",
+        ));
+    }
+    Ok((id.into(), version.into()))
+}
 pub fn inspect_package(path: &Path) -> Result<InspectedPackage> {
     let l = limits();
     let metadata = fs::symlink_metadata(path)
         .map_err(|_| fault("RESOURCE_MISSING", "package", "package not readable"))?;
     if metadata.file_type().is_symlink() {
         return Err(fault("INVALID_PACKAGE", "package", "linked package root"));
+    }
+    let plugin_archive = path.extension().and_then(|v| v.to_str()) == Some("nmplugin");
+    if metadata.is_dir() && !cfg!(any(debug_assertions, feature = "theme-tools")) {
+        return Err(fault(
+            "PERMISSION_DENIED",
+            "package",
+            "directory imports require a development build",
+        ));
     }
     let mut portable_prefixes = std::collections::HashMap::<String, String>::new();
     let mut content = BTreeMap::new();
@@ -566,13 +614,13 @@ pub fn inspect_package(path: &Path) -> Result<InspectedPackage> {
             accept(relative, bytes)?;
         }
     } else if metadata.is_file() {
-        if path.extension().and_then(|v| v.to_str()) != Some("nmtheme")
+        if (!plugin_archive && path.extension().and_then(|v| v.to_str()) != Some("nmtheme"))
             || metadata.len() > l.archive_bytes
         {
             return Err(fault(
                 "INVALID_PACKAGE",
                 "package",
-                "expected a bounded .nmtheme archive",
+                "expected a bounded .nmtheme or .nmplugin archive",
             ));
         }
         let file = File::open(path)
@@ -632,6 +680,15 @@ pub fn inspect_package(path: &Path) -> Result<InspectedPackage> {
     } else {
         return Err(fault("INVALID_PACKAGE", "package", "not a regular package"));
     }
+    inspect_content(content, plugin_archive, metadata.is_dir(), &l)
+}
+
+fn inspect_content(
+    content: BTreeMap<String, Arc<Vec<u8>>>,
+    plugin_archive: bool,
+    directory: bool,
+    l: &Limits,
+) -> Result<InspectedPackage> {
     for name in content.keys() {
         let mut parent = Path::new(name).parent();
         while let Some(value) = parent {
@@ -650,24 +707,221 @@ pub fn inspect_package(path: &Path) -> Result<InspectedPackage> {
             "manifest must be at archive root",
         ));
     }
+    let manifest_bytes = &content["manifest.json"];
+    if manifest_bytes.len() as u64 > l.json_bytes {
+        return Err(fault("RESOURCE_LIMIT", "manifest.json", "manifest too large"));
+    }
+    let manifest_text = std::str::from_utf8(manifest_bytes)
+        .map_err(|_| fault("INVALID_PACKAGE", "manifest.json", "expected UTF-8"))?;
+    let declaration = serde_json::from_str::<serde_json::Value>(manifest_text)
+        .map_err(|_| fault("INVALID_PACKAGE", "manifest.json", "invalid manifest"))?;
+    let schema3 = declaration["schemaVersion"] == 3;
+    if schema3 {
+        identity(&declaration)?;
+    }
     let mut files = Vec::new();
     let mut decoded_bytes = 0u64;
-    let mut hash = blake3::Hasher::new();
     for (name, bytes) in &content {
-        let file = inspect_file(name.clone(), bytes, &mut decoded_bytes)?;
-        hash.update(name.as_bytes());
-        hash.update(&[0]);
-        hash.update(file.hash.as_bytes());
-        hash.update(&[0]);
+        let file = if schema3 && (plugin_archive || directory) && name.ends_with(".js") {
+            #[cfg(any(target_os = "macos", target_os = "windows"))]
+            {
+                if bytes.is_empty() || bytes.len() > super::worker::limits().script_bytes {
+                    return Err(fault("RESOURCE_LIMIT", name, "source script byte limit"));
+                }
+                std::str::from_utf8(bytes).map_err(|_| fault("INVALID_PACKAGE", name, "script must be UTF-8"))?;
+                ThemeFile {
+                    path: name.clone(), size: bytes.len() as u64, mime: "application/javascript".into(),
+                    hash: blake3::hash(bytes).to_hex().to_string(), text: None, width: None, height: None, fps: None,
+                }
+            }
+            #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+            return Err(fault("INCOMPATIBLE", name, "no isolated source worker on this platform"));
+        } else {
+            inspect_file(name.clone(), bytes, &mut decoded_bytes)?
+        };
         files.push(file);
     }
+    let plugin = if plugin_archive || (directory && schema3) {
+        Some(super::plugin::Manifest::inspect(manifest_text, &files)?)
+    } else if schema3 {
+        return Err(fault(
+            "INCOMPATIBLE",
+            "manifest.json",
+            "Schema 3 requires .nmplugin",
+        ));
+    } else {
+        None
+    };
     Ok(InspectedPackage {
         report: PackageReport {
-            digest: hash.finalize().to_hex().to_string(),
+            digest: file_index_digest(&files).to_hex().to_string(),
             files,
+            plugin,
         },
         content,
     })
+}
+
+pub(super) const BUNDLED_BILIBILI_ID: &str = "com.example.nanomusic.bilibili-audio";
+
+pub(super) fn inspect_bundled_bilibili() -> Result<InspectedPackage> {
+    let files: [(&str, &[u8]); 4] = [
+        (
+            "manifest.json",
+            include_bytes!("../../../examples/plugins/bilibili-audio/manifest.json"),
+        ),
+        (
+            "source.js",
+            include_bytes!("../../../examples/plugins/bilibili-audio/source.js"),
+        ),
+        (
+            "icon.png",
+            include_bytes!("../../../examples/plugins/bilibili-audio/icon.png"),
+        ),
+        (
+            "LICENSE.txt",
+            include_bytes!("../../../examples/plugins/bilibili-audio/LICENSE.txt"),
+        ),
+    ];
+    let l = limits();
+    if files.len() > l.file_count
+        || files
+            .iter()
+            .any(|(_, bytes)| bytes.len() as u64 > l.file_bytes)
+        || files
+            .iter()
+            .map(|(_, bytes)| bytes.len() as u64)
+            .sum::<u64>()
+            > l.expanded_bytes
+    {
+        return Err(fault(
+            "RESOURCE_LIMIT",
+            "package",
+            "bundled package size limit",
+        ));
+    }
+    let package = inspect_content(
+        files
+            .into_iter()
+            .map(|(name, bytes)| (name.into(), Arc::new(bytes.to_vec())))
+            .collect(),
+        true,
+        false,
+        &l,
+    )?;
+    if package
+        .report
+        .plugin
+        .as_ref()
+        .is_none_or(|manifest| manifest.id != BUNDLED_BILIBILI_ID)
+    {
+        return Err(fault(
+            "INTEGRITY_ERROR",
+            "manifest.json",
+            "unexpected bundled package identity",
+        ));
+    }
+    Ok(package)
+}
+
+#[cfg(feature = "theme-tools")]
+pub fn inspect_plugin_package(path: &Path) -> Result<InspectedPackage> {
+    let package = inspect_package(path)?;
+    if package.report.plugin.is_none() {
+        return Err(fault(
+            "INCOMPATIBLE",
+            "manifest.json",
+            "expected a Schema 3 plugin",
+        ));
+    }
+    Ok(package)
+}
+
+#[cfg(feature = "theme-tools")]
+pub fn pack_plugin_directory(source: &Path, output: &Path) -> Result<PackageReport> {
+    use std::{fs::OpenOptions, io::Write};
+    if output.extension().and_then(|part| part.to_str()) != Some("nmplugin")
+        || !fs::symlink_metadata(source).is_ok_and(|metadata| metadata.is_dir())
+    {
+        return Err(fault(
+            "INVALID_PACKAGE",
+            "args",
+            "expected a source directory and a .nmplugin output",
+        ));
+    }
+    let parent = output
+        .parent()
+        .filter(|parent| !parent.as_os_str().is_empty())
+        .unwrap_or_else(|| Path::new("."));
+    let source_root = source.canonicalize().map_err(|_| {
+        fault(
+            "RESOURCE_MISSING",
+            "source",
+            "source directory not readable",
+        )
+    })?;
+    let output_root = parent.canonicalize().map_err(|_| {
+        fault(
+            "RESOURCE_MISSING",
+            "output",
+            "output directory not readable",
+        )
+    })?;
+    if output_root.starts_with(&source_root) {
+        return Err(fault(
+            "INVALID_REFERENCE",
+            "output",
+            "place the archive outside the source directory",
+        ));
+    }
+    let package = inspect_plugin_package(source)?;
+    let temporary = parent.join(format!(
+        ".nanomusic-{}.nmplugin",
+        super::authority::nonce()?
+    ));
+    let write_error =
+        |error: &dyn std::fmt::Display| fault("STORAGE_FAILED", "output", error.to_string());
+    let file = OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(&temporary)
+        .map_err(|error| write_error(&error))?;
+    let result = (|| {
+        let mut archive = zip::ZipWriter::new(file);
+        let options = zip::write::SimpleFileOptions::default()
+            .compression_method(zip::CompressionMethod::Deflated);
+        for (path, bytes) in package.content {
+            archive
+                .start_file(path, options)
+                .map_err(|error| write_error(&error))?;
+            archive
+                .write_all(&bytes)
+                .map_err(|error| write_error(&error))?;
+        }
+        archive
+            .finish()
+            .map_err(|error| write_error(&error))?
+            .sync_all()
+            .map_err(|error| write_error(&error))?;
+        let verified = inspect_plugin_package(&temporary)?;
+        if verified.report.digest != package.report.digest {
+            return Err(fault(
+                "INTEGRITY_ERROR",
+                "output",
+                "archive differs from the inspected directory",
+            ));
+        }
+        fs::hard_link(&temporary, output).map_err(|error| {
+            if error.kind() == std::io::ErrorKind::AlreadyExists {
+                fault("VERSION_CONFLICT", "output", "output already exists")
+            } else {
+                write_error(&error)
+            }
+        })?;
+        Ok(verified.report)
+    })();
+    let _ = fs::remove_file(temporary);
+    result
 }
 
 #[cfg(test)]

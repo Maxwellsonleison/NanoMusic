@@ -1,6 +1,8 @@
+import { SCENE_DIAGNOSTICS_ENABLED } from "./sceneDiagnostics.ts";
 import type { ModelLayerResult } from "./sceneModelRuntime.ts";
 import { particlePerspectiveViewProjection, type ParticlePerspectiveSettings } from "./sceneParticleProjection.ts";
 import * as THREE from "three";
+import { waitForSceneShaderPrograms } from "./sceneShaderWarmup.ts";
 import { mobileTargetKey, targetStorageSignature } from "./sceneTargetResidency.ts";
 import { SceneTargetTelemetry } from "./sceneTargetTelemetry.ts";
 import { buildSceneFrameDemand, type SceneFrameDemand } from "./sceneFrameDemand.ts";
@@ -1572,8 +1574,8 @@ export class ResourceGraphBackend {
 
   constructor(host: ResourceGraphBackendHost) {
     this.host = host;
-    if (host.mobileResourcePool) this.mobileLargeIdleEnabled = (globalThis as Record<string, unknown>).__nmMobileLargeIdle !== false;
-    if (host.mobileResourcePool && (globalThis as Record<string, unknown>).__nmGpuStorageDiagnostics === true) this.targetTelemetry = new SceneTargetTelemetry(host.renderer);
+    if (SCENE_DIAGNOSTICS_ENABLED && host.mobileResourcePool) this.mobileLargeIdleEnabled = (globalThis as Record<string, unknown>).__nmMobileLargeIdle !== false;
+    if (SCENE_DIAGNOSTICS_ENABLED && host.mobileResourcePool && (globalThis as Record<string, unknown>).__nmGpuStorageDiagnostics === true) this.targetTelemetry = new SceneTargetTelemetry(host.renderer);
     this.fullscreenScene.add(new THREE.Mesh(this.quad, this.blitMaterial));
     this.designCamera.position.z = 10_000;
     this.designCamera.lookAt(0, 0, 0);
@@ -2110,6 +2112,73 @@ export class ResourceGraphBackend {
       const program = { material, uniforms: [...uniforms.values()], defines: processedFragment.defines };
       this.wpeProgramsByKey.set(key, program);
       this.wpeProgramByPass.set(pass.id, program);
+    }
+  }
+
+  /** Mac WKWebView otherwise waits for each program's info log in the first
+   * graph draw. Compile package and composition materials without drawing,
+   * then yield while the driver works. Keep the real offscreen color-space
+   * and mesh/instancing variants so first use reuses these programs. */
+  async prepareGpuPrograms(cancelled: () => boolean) {
+    const renderer = this.host.renderer;
+    const gl = renderer.getContext();
+    const extension = gl.getExtension("KHR_parallel_shader_compile");
+    if (!extension) return;
+    const aborted = () => this.disposed || this.preparationCancelled || cancelled();
+    if (aborted()) throw new DOMException("Scene shader warmup was cancelled.", "AbortError");
+    const warmup = new THREE.Scene();
+    for (const { material } of this.wpeProgramsByKey.values()) warmup.add(new THREE.Mesh(this.quad, material));
+    for (const material of [this.blitMaterial, this.regionCaptureMaterial, this.compositeMaterial,
+      this.colorBlendMaterial, this.solidMaterial, this.convertMaterial, this.lutMaterial]) {
+      warmup.add(new THREE.Mesh(this.quad, material));
+    }
+    const originalMap = this.layerMaterial.map;
+    const instances: THREE.InstancedMesh[] = [];
+    for (const nodeId of new Set(this.demandGraph?.passes.flatMap(pass => pass.nodeId ? [pass.nodeId] : []))) {
+      const source = this.host.nodeMesh?.(nodeId);
+      const texture = this.host.nodeTexture(nodeId);
+      if (!source || !texture || Array.isArray(source.material)) continue;
+      const material = this.graphFinalMaterial(nodeId, source.material, texture);
+      if (material === this.layerMaterial) this.layerMaterial.map = texture;
+      const mesh = source instanceof THREE.InstancedMesh
+        ? new THREE.InstancedMesh(source.geometry, material, 1) : new THREE.Mesh(source.geometry, material);
+      if (mesh instanceof THREE.InstancedMesh) instances.push(mesh);
+      warmup.add(mesh);
+    }
+    // compile() includes the render target in non-Raw program cache keys.
+    // A one-pixel target matches the graph's linear offscreen framebuffer;
+    // no scene pixels are drawn or textures uploaded during compilation.
+    const target = createGraphRenderTarget(1, 1);
+    const previousTarget = renderer.getRenderTarget();
+    try {
+      try {
+        renderer.setRenderTarget(target);
+        renderer.compile(warmup, this.fullscreenCamera);
+      } finally {
+        renderer.setRenderTarget(previousTarget);
+        target.dispose();
+        this.layerMaterial.map = originalMap;
+      }
+      const programs = [...renderer.info.programs ?? []];
+      await waitForSceneShaderPrograms(gl, extension.COMPLETION_STATUS_KHR, programs.map(program => program.program as WebGLProgram), aborted);
+      // Three initializes uniform/attribute metadata lazily on first use.
+      // Finish that readback here in small tasks too, rather than allowing a
+      // series of ready-program info-log queries to accumulate in one draw.
+      let sliceStarted = performance.now();
+      for (const program of programs) {
+        if (aborted() || gl.isContextLost()) throw new DOMException("Scene shader warmup was cancelled.", "AbortError");
+        // Failed shaders retain the existing per-pass draw/fallback path;
+        // querying their uniforms early would contaminate another pass's GL errors.
+        if (gl.getProgramParameter(program.program as WebGLProgram, gl.LINK_STATUS)) program.getUniforms();
+        if (performance.now() - sliceStarted >= 8) {
+          await new Promise<void>(resolve => setTimeout(resolve, 0));
+          sliceStarted = performance.now();
+        }
+      }
+    } finally {
+      // Geometry/materials belong to this backend, including on cancellation.
+      for (const mesh of instances) mesh.dispose();
+      warmup.clear();
     }
   }
 

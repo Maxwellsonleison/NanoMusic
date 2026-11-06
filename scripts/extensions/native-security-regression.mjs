@@ -42,23 +42,24 @@ for (const name of ["one", "two"]) {
     }),
   );
 }
-const decoderFault = path.join(temp, "decoder-failure");
-await cp("tests/extensions/fixtures/frozen-v1/video-spectrum", decoderFault, {
-  recursive: true,
-});
-const decoderManifest = JSON.parse(
-  await readFile(path.join(decoderFault, "manifest.json"), "utf8"),
-);
-decoderManifest.id = "dev.nanomusic.p4.decoderfault";
-decoderManifest.version = "1.0.2";
-await writeFile(
-  path.join(decoderFault, "manifest.json"),
-  JSON.stringify(decoderManifest),
-);
+const media = "tests/extensions/fixtures/frozen-v1/video-spectrum/assets";
+async function themeFixture(name, asset) {
+  const directory = path.join(temp, name);
+  await cp("examples/themes/coexistence-minimal", directory, { recursive: true });
+  const assets = path.join(directory, "assets");
+  await mkdir(assets);
+  await cp(path.join(media, asset), path.join(assets, asset));
+  const manifestPath = path.join(directory, "manifest.json");
+  const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
+  manifest.id = `dev.nanomusic.security.${name}`;
+  manifest.capabilities.required.push("assets.read-own");
+  await writeFile(manifestPath, JSON.stringify(manifest));
+  return directory;
+}
+const decoderFault = await themeFixture("decoder-failure", "loop.mp4");
 process.env.VITE_THEME_TEST_BAD_PACKAGE = decoderFault;
-process.env.VITE_THEME_TEST_PACKAGE = path.resolve(
-  "examples/themes/video-spectrum",
-);
+process.env.VITE_THEME_TEST_PACKAGE = await themeFixture("native-theme", "poster.png");
+process.env.VITE_THEME_TEST_STATIC_PACKAGE = path.resolve("examples/plugins/harbor");
 process.env.VITE_THEME_TEST_FIXTURES = await realpath(fixtures);
 const server = await createServer({
   server: { host: "127.0.0.1", port: 1435, strictPort: true, hmr: false },
@@ -68,7 +69,7 @@ const config = path.join(temp, "tauri.security.conf.json");
 await writeFile(
   config,
   JSON.stringify({
-    identifier: "com.nanomusic.p2security",
+    identifier: `com.nanomusic.p2security.r${Date.now()}`,
     productName: "NanoMusic P2 Security",
     build: {
       beforeDevCommand: "",
@@ -118,8 +119,9 @@ try {
   assert.equal(result.web.cross.allowed, false);
   assert.equal(result.web.parent.allowed, false);
   assert.ok(result.web.audio > 0 && result.web.media > 0);
-  for (const key of ["main", "themeManagement", "macSettings", "webSession"])
+  for (const key of ["main", "themeManagement", "pluginDisable", "macSettings", "webSession"])
     assert.equal(result.rawIpc[key].allowed, false);
+  assert.equal(result.pluginMutationBlocked, true);
   assert.ok(
     (log.match(/IPC guard\] rejected subframe transport/g) ?? []).length >= 3,
     "Native frame guard must prove rejection, not just a missing JS API",
@@ -130,7 +132,8 @@ try {
       {
         passed: true,
         validInvokeKeyInjected: true,
-        blockedNativeMessages: 4,
+        blockedNativeMessages: 5,
+        api2PluginMutationBlocked: true,
         nativeLocalThemeTrial: true,
         realDecoderFaultRejected: true,
         lateResourceCancelled: true,
@@ -143,7 +146,7 @@ try {
     ),
   );
   console.log(
-    "WKWebView own assets and callbacks passed; cross-resource and four authenticated raw IPC attempts rejected.",
+    "WKWebView own assets and callbacks passed; cross-resource and five authenticated raw IPC attempts rejected.",
   );
 } finally {
   await writeFile(path.join(output, "native-run.log"), log);

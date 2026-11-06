@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 3,
+  "id": "com.example.nanomusic.lrclib",
+  "version": "1.0.1",
+  "name": { "en": "LRCLIB Lyrics", "zh-CN": "LRCLIB 歌词" },
+  "description": {
+    "en": "Find synced lyrics from LRCLIB for the track you select.",
+    "zh-CN": "为你选中的曲目搜索 LRCLIB 时间轴歌词。"
+  },
+  "author": { "name": "NanoMusic Examples" },
+  "icon": "icon.png",
+  "license": "CC0-1.0",
+  "licenseFile": "LICENSE.txt",
+  "hostApi": { "major": 2, "minMinor": 0 },
+  "platforms": ["macos", "windows"],
+  "permissions": { "required": ["network.request"], "optional": [] },
+  "networkDomains": ["lrclib.net"],
+  "settings": { "version": 1, "fields": [] },
+  "entry": "source.js",
+  "contributions": [
+    {
+      "type": "source.lyrics",
+      "id": "lrclib",
+      "name": { "en": "LRCLIB", "zh-CN": "LRCLIB" },
+      "dataVersion": 1
+    }
+  ]
+}

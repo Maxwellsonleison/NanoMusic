@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 3,
+  "id": "com.example.nanomusic.audio-demo",
+  "version": "1.0.0",
+  "name": { "en": "MDN Audio Demo", "zh-CN": "MDN 音频示例" },
+  "description": {
+    "en": "Download the public T. rex audio sample used in the MDN HTML audio example.",
+    "zh-CN": "下载 MDN HTML 音频示例中的公开霸王龙声音。"
+  },
+  "author": { "name": "NanoMusic Examples" },
+  "icon": "icon.png",
+  "license": "CC0-1.0",
+  "licenseFile": "LICENSE.txt",
+  "hostApi": { "major": 2, "minMinor": 0 },
+  "platforms": ["macos", "windows"],
+  "permissions": { "required": ["network.request"], "optional": [] },
+  "networkDomains": ["interactive-examples.mdn.mozilla.net"],
+  "settings": { "version": 1, "fields": [] },
+  "entry": "source.js",
+  "contributions": [
+    {
+      "type": "source.download",
+      "id": "demo",
+      "name": { "en": "MDN Audio Demo", "zh-CN": "MDN 音频示例" },
+      "dataVersion": 1,
+      "formats": ["mp3"]
+    }
+  ]
+}

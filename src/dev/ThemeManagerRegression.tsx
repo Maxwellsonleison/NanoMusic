@@ -8,6 +8,7 @@ import { themeSkinStyle } from "../extensions/adapters/DeclarativeTheme";
 import * as preferences from "../lib/preferences";
 import { coreVisual } from "../extensions/manager/selection";
 import "../styles.css";
+import "../extensionSettings.css";
 function Harness() {
   const [, redraw] = useState(0),
     [open, setOpen] = useState(true),

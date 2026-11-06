@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
 import { isTauriRuntime } from "../../lib/nativeDialog.ts";
 import { readPreference, writePreference } from "../../lib/preferences.ts";
 import {
@@ -18,6 +19,7 @@ import type {
   ThemeSettings,
   ThemeCapability,
 } from "../contracts/theme.ts";
+import type { PluginSettingsPreview } from "../contracts/plugin.ts";
 import {
   isThemeSelection,
   type ThemeSelectionV1,
@@ -36,6 +38,9 @@ export type Version = {
 };
 export type PackageEntry = {
   id: string;
+  api2?: boolean;
+  sourceEpoch?: number;
+  sourceRetry?: boolean;
   enabled: boolean;
   current: string | null;
   previous: string | null;
@@ -59,7 +64,7 @@ export type ManagerSnapshot = {
   };
   reports: Record<string, InspectedThemePackage>;
   readOnly: boolean;
-  runtime?: { instances: number; staging: number };
+  runtime?: { instances: number; staging: number; updating?: string[]; deferredRecovery?: string[]; stopping?: string[]; pluginMediaAndUpdates?: boolean; bundledBilibiliPackage?: string | null };
 };
 export const emptySnapshot = (): ManagerSnapshot => ({
   state: {
@@ -77,6 +82,21 @@ export const emptySnapshot = (): ManagerSnapshot => ({
   readOnly: false,
 });
 type Transport = (request: Record<string, unknown>) => Promise<unknown>;
+
+export type PluginQuery = { id: string; packageId: string; scope: string };
+
+export function pluginSourceScope(snapshot: ManagerSnapshot, packageId?: string) {
+  if (!packageId || snapshot.readOnly || snapshot.state.safeMode) return;
+  const entry = snapshot.state.packages.find(item => item.id === packageId);
+  if (!entry?.enabled || entry.quarantined || entry.sourceRetry || !entry.current
+    || snapshot.runtime?.updating?.includes(packageId) || snapshot.runtime?.stopping?.includes(packageId)) return;
+  return JSON.stringify([entry.current, entry.sourceEpoch]);
+}
+
+export function queryHasCurrentScope(query: PluginQuery) {
+  return pluginSourceScope(themeManager.snapshot, query.packageId) === query.scope;
+}
+
 export class ThemeManager {
   snapshot = emptySnapshot();
   error = "";
@@ -121,6 +141,8 @@ export class ThemeManager {
     const snapshot = value as ManagerSnapshot;
     if (!snapshot?.state || !snapshot.reports)
       throw new Error("Invalid repository response");
+    if (!snapshot.readOnly && snapshot.state.revision < this.snapshot.state.revision)
+      return this.snapshot;
     this.snapshot = snapshot;
     for (const digest of this.#packages.keys()) {
       if (!snapshot.reports[digest]) this.#packages.delete(digest);
@@ -139,6 +161,10 @@ export class ThemeManager {
         op,
         ...([
           "install",
+          "sourceEnable",
+          "pluginUpdate",
+          "pluginDiscardUpdate",
+          "pluginSettings",
           "configure",
           "toggle",
           "remove",
@@ -156,8 +182,34 @@ export class ThemeManager {
       }),
     );
   }
+  async sourceRequest<T>(op: "sourceSearch" | "sourceFetch" | "sourceApply" | "sourceCancel", values: Record<string, unknown>): Promise<T> {
+    try {
+      return await this.transport({ op, ...values }) as T;
+    } finally {
+      if (op === "sourceSearch" || op === "sourceFetch") {
+        await this.mutate("snapshot").catch(() => undefined);
+      }
+    }
+  }
   mutate(op: string, values: Record<string, unknown> = {}) {
     return this.run(() => this.request(op, values));
+  }
+  async mutateAtRevision(op: string, revision: number, values: Record<string, unknown>) {
+    try {
+      return await this.mutate(op, { ...values, revision });
+    } catch (error) {
+      if (typeof error === "object" && error !== null && "code" in error && error.code === "REVISION_CONFLICT") {
+        await this.mutate("snapshot").catch(() => undefined);
+      }
+      throw error;
+    }
+  }
+  reviewPluginUpdate(id: string, digest: string) {
+    return this.run(async () => {
+      const revision = this.snapshot.state.revision;
+      const preview = await this.transport({ op: "pluginUpdateSettings", revision, id, digest }) as PluginSettingsPreview;
+      return { preview, revision, digest };
+    });
   }
   initialize() {
     return (this.#initializing ??= this.#initialize());
@@ -169,6 +221,9 @@ export class ThemeManager {
       return;
     }
     try {
+      await listen<ManagerSnapshot>("plugin-update-state", ({ payload }) => {
+        this.accept(payload);
+      }).catch(() => undefined);
       await this.run(async () => {
         await this.request("snapshot");
         // Legacy selections and background preferences remain untouched. Only
@@ -187,24 +242,57 @@ export class ThemeManager {
     }
   }
   inspect(path: string) {
+    return this.inspectRequest({ op: "inspect", path }, (report) => validateThemePackage(
+      report, /Windows/i.test(navigator.userAgent) ? "windows" : "macos",
+    ));
+  }
+  inspectExtension(path: string) {
+    return this.inspectRequest({ op: "inspect", path }, (report) => report.plugin ?? validateThemePackage(
+      report, /Windows/i.test(navigator.userAgent) ? "windows" : "macos",
+    ).manifest);
+  }
+  inspectBundledBilibili() {
+    return this.inspectRequest({ op: "inspectBundledBilibili" }, report => {
+      if (!report.plugin) throw new Error("Invalid bundled extension report");
+      return report.plugin;
+    });
+  }
+  private inspectRequest<T>(
+    request: { op: "inspect"; path: string } | { op: "inspectBundledBilibili" },
+    validate: (report: InspectedThemePackage) => T,
+  ) {
     return this.run(async () => {
-      const result = (await this.transport({ op: "inspect", path })) as {
+      const result = await this.transport(request) as {
         ticket: string;
         report: InspectedThemePackage;
+        repair?: boolean;
       };
-      let pkg: ValidatedThemePackage;
       try {
-        pkg = validateThemePackage(
-          result.report,
-          /Windows/i.test(navigator.userAgent) ? "windows" : "macos",
-        );
+        return { ...result, package: validate(result.report) };
       } catch (error) {
         await this.transport({ op: "discard", ticket: result.ticket });
         throw error;
       }
-
-      return { ...result, package: pkg };
     });
+  }
+  async interfaceImage(id: string, digest: string, themeId?: string, signal?: AbortSignal) {
+    const value = await this.transport({ op: "interfaceImage", id, digest, themeId });
+    if (signal?.aborted) return;
+    const image = typeof value === "string" && /^data:(image\/(?:png|webp|jpeg));base64,([A-Za-z0-9+/]+=*)$/.exec(value);
+    if (!image) return;
+    const decoded = atob(image[2]);
+    const bytes = new Uint8Array(decoded.length);
+    for (let index = 0; index < decoded.length; index += 1) {
+      bytes[index] = decoded.charCodeAt(index);
+    }
+    return new Blob([bytes], { type: image[1] });
+  }
+  availableInterfaceTheme(ref: ThemeRef | null) {
+    if (!this.ready || !ref || ref.kind !== "skin" || this.snapshot.state.safeMode || this.snapshot.readOnly) return;
+    const entry = this.snapshot.state.packages.find(p => p.id === ref.packageId && p.api2);
+    if (!entry?.enabled || entry.quarantined || !entry.current) return;
+    const theme = this.snapshot.reports[entry.current]?.plugin?.contributions.find(item => item.type === "ui.theme" && item.id === ref.id);
+    return theme?.type === "ui.theme" ? { theme, digest: entry.current } : undefined;
   }
   discard(ticket: string) {
     return this.run(() => this.transport({ op: "discard", ticket }));
@@ -416,3 +504,14 @@ export class ThemeManager {
   }
 }
 export const themeManager = new ThemeManager();
+
+export function listenForPluginQueryExpiry(expire: (query: string) => void) {
+  let active = true;
+  const subscription = listen<string>("plugin-query-expired", ({ payload }) => {
+    if (active) expire(payload);
+  });
+  return () => {
+    active = false;
+    void subscription.then(unlisten => unlisten()).catch(() => undefined);
+  };
+}

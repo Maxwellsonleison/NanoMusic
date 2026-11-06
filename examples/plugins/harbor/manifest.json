@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 3,
+  "id": "com.example.harbor",
+  "version": "1.0.0",
+  "name": { "en": "Harbor", "zh-CN": "港湾" },
+  "description": {
+    "en": "A dark blue interface theme with sea-glass accents.",
+    "zh-CN": "深蓝界面搭配浅青色强调色。"
+  },
+  "author": { "name": "NanoMusic Examples" },
+  "icon": "icon.png",
+  "license": "CC0-1.0",
+  "licenseFile": "LICENSE.txt",
+  "hostApi": { "major": 2, "minMinor": 0 },
+  "platforms": ["macos", "windows"],
+  "permissions": { "required": [], "optional": [] },
+  "settings": { "version": 1, "fields": [] },
+  "contributions": [
+    {
+      "type": "ui.theme",
+      "id": "harbor",
+      "name": { "en": "Harbor", "zh-CN": "港湾" },
+      "palette": {
+        "accent": "#75D8CB",
+        "base": "#101925",
+        "chrome": "#172635",
+        "panel": "#1D2E3F"
+      },
+      "radius": "soft"
+    }
+  ]
+}

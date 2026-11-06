@@ -1,0 +1,674 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://nanomusic.local/schemas/PluginManifestV3.json",
+  "title": "PluginManifestV3",
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "const": 3
+    },
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^(?!org\\.nanomusic(?:\\.|$))[a-z][a-z0-9-]*(?:\\.[a-z][a-z0-9-]*)+$"
+    },
+    "version": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(?:-(?:0|[1-9][0-9]*|[0-9]*[a-zA-Z-][0-9a-zA-Z-]*)(?:\\.(?:0|[1-9][0-9]*|[0-9]*[a-zA-Z-][0-9a-zA-Z-]*))*)?(?:\\+[0-9a-zA-Z-]+(?:\\.[0-9a-zA-Z-]+)*)?$"
+    },
+    "name": {
+      "type": "object",
+      "minProperties": 1,
+      "maxProperties": 16,
+      "patternProperties": {
+        "^[A-Za-z0-9-]{2,35}$": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "pattern": "^(?=[^\\u0000-\\u001f\\u007f-\\u009f]*\\S)[^\\u0000-\\u001f\\u007f-\\u009f]+$"
+        }
+      },
+      "additionalProperties": false
+    },
+    "description": {
+      "type": "object",
+      "minProperties": 1,
+      "maxProperties": 16,
+      "patternProperties": {
+        "^[A-Za-z0-9-]{2,35}$": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000,
+          "pattern": "^(?=[^\\u0000-\\u001f\\u007f-\\u009f]*\\S)[^\\u0000-\\u001f\\u007f-\\u009f]+$"
+        }
+      },
+      "additionalProperties": false
+    },
+    "author": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "pattern": "^(?=[^\\u0000-\\u001f\\u007f-\\u009f]*\\S)[^\\u0000-\\u001f\\u007f-\\u009f]+$"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "icon": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512,
+      "pattern": "^[^/\\\\:<>\"|?*\\u0000-\\u001f][^\\\\:<>\"|?*\\u0000-\\u001f]*$"
+    },
+    "license": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100,
+      "pattern": "^(?=[^\\u0000-\\u001f\\u007f-\\u009f]*\\S)[^\\u0000-\\u001f\\u007f-\\u009f]+$"
+    },
+    "licenseFile": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512,
+      "pattern": "^[^/\\\\:<>\"|?*\\u0000-\\u001f][^\\\\:<>\"|?*\\u0000-\\u001f]*$"
+    },
+    "hostApi": {
+      "type": "object",
+      "properties": {
+        "major": {
+          "const": 2
+        },
+        "minMinor": {
+          "enum": [
+            0,
+            1
+          ]
+        }
+      },
+      "required": [
+        "major",
+        "minMinor"
+      ],
+      "additionalProperties": false
+    },
+    "platforms": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "macos",
+          "windows"
+        ]
+      },
+      "minItems": 1,
+      "maxItems": 2,
+      "uniqueItems": true
+    },
+    "permissions": {
+      "type": "object",
+      "properties": {
+        "required": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "network.request",
+              "settings.own"
+            ]
+          },
+          "minItems": 0,
+          "maxItems": 2,
+          "uniqueItems": true
+        },
+        "optional": {
+          "type": "array",
+          "maxItems": 0,
+          "items": false
+        }
+      },
+      "required": [
+        "required",
+        "optional"
+      ],
+      "additionalProperties": false
+    },
+    "settings": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4294967295
+        },
+        "fields": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/PluginSettingField"
+          },
+          "minItems": 0,
+          "maxItems": 16
+        },
+        "migrations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/PluginSettingsMigration"
+          },
+          "minItems": 0,
+          "maxItems": 8
+        }
+      },
+      "required": [
+        "version",
+        "fields"
+      ],
+      "additionalProperties": false
+    },
+    "contributions": {
+      "type": "array",
+      "items": {
+        "anyOf": [
+          {
+            "$ref": "#/definitions/InterfaceThemeContribution"
+          },
+          {
+            "$ref": "#/definitions/LyricsSourceContribution"
+          },
+          {
+            "$ref": "#/definitions/AudioSourceContribution"
+          }
+        ]
+      },
+      "minItems": 1,
+      "maxItems": 64
+    },
+    "entry": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "pattern": "^[^/\\\\:<>\"|?*\\u0000-\\u001f][^\\\\:<>\"|?*\\u0000-\\u001f]*$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "networkDomains": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 253,
+        "pattern": "^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+(?=[a-z0-9-]*[a-z])[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$"
+      },
+      "minItems": 0,
+      "maxItems": 32,
+      "uniqueItems": true
+    },
+    "mediaDelivery": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "domain": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 253,
+            "pattern": "^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+(?=[a-z0-9-]*[a-z])[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$"
+          },
+          "refererOrigin": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 262,
+            "pattern": "^https://(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+(?=[a-z0-9-]*[a-z])[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?/$"
+          }
+        },
+        "required": [
+          "domain",
+          "refererOrigin"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 0,
+      "maxItems": 8
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "id",
+    "version",
+    "name",
+    "description",
+    "author",
+    "icon",
+    "license",
+    "licenseFile",
+    "hostApi",
+    "platforms",
+    "permissions",
+    "settings",
+    "contributions"
+  ],
+  "additionalProperties": false,
+  "definitions": {
+    "PluginSettingField": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^(?!constructor$|prototype$)[a-z][a-z0-9-]{0,63}$"
+            },
+            "label": {
+              "type": "object",
+              "minProperties": 1,
+              "maxProperties": 16,
+              "patternProperties": {
+                "^[A-Za-z0-9-]{2,35}$": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100,
+                  "pattern": "^(?=[^\\u0000-\\u001f\\u007f-\\u009f]*\\S)[^\\u0000-\\u001f\\u007f-\\u009f]+$"
+                }
+              },
+              "additionalProperties": false
+            },
+            "type": {
+              "const": "boolean"
+            },
+            "default": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "id",
+            "label",
+            "type",
+            "default"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^(?!constructor$|prototype$)[a-z][a-z0-9-]{0,63}$"
+            },
+            "label": {
+              "type": "object",
+              "minProperties": 1,
+              "maxProperties": 16,
+              "patternProperties": {
+                "^[A-Za-z0-9-]{2,35}$": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100,
+                  "pattern": "^(?=[^\\u0000-\\u001f\\u007f-\\u009f]*\\S)[^\\u0000-\\u001f\\u007f-\\u009f]+$"
+                }
+              },
+              "additionalProperties": false
+            },
+            "type": {
+              "const": "number"
+            },
+            "default": {
+              "type": "number",
+              "minimum": -1000000000,
+              "maximum": 1000000000
+            },
+            "min": {
+              "type": "number",
+              "minimum": -1000000000,
+              "maximum": 1000000000
+            },
+            "max": {
+              "type": "number",
+              "minimum": -1000000000,
+              "maximum": 1000000000
+            }
+          },
+          "required": [
+            "id",
+            "label",
+            "type",
+            "default",
+            "min",
+            "max"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^(?!constructor$|prototype$)[a-z][a-z0-9-]{0,63}$"
+            },
+            "label": {
+              "type": "object",
+              "minProperties": 1,
+              "maxProperties": 16,
+              "patternProperties": {
+                "^[A-Za-z0-9-]{2,35}$": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100,
+                  "pattern": "^(?=[^\\u0000-\\u001f\\u007f-\\u009f]*\\S)[^\\u0000-\\u001f\\u007f-\\u009f]+$"
+                }
+              },
+              "additionalProperties": false
+            },
+            "type": {
+              "const": "enum"
+            },
+            "default": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^(?=[^\\u0000-\\u001f\\u007f-\\u009f]*\\S)[^\\u0000-\\u001f\\u007f-\\u009f]+$"
+            },
+            "options": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64,
+                "pattern": "^(?=[^\\u0000-\\u001f\\u007f-\\u009f]*\\S)[^\\u0000-\\u001f\\u007f-\\u009f]+$"
+              },
+              "minItems": 1,
+              "maxItems": 16,
+              "uniqueItems": true
+            }
+          },
+          "required": [
+            "id",
+            "label",
+            "type",
+            "default",
+            "options"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "PluginSettingsMigration": {
+      "type": "object",
+      "properties": {
+        "fromVersion": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4294967295
+        },
+        "rename": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "from": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64,
+                "pattern": "^(?!constructor$|prototype$)[a-z][a-z0-9-]{0,63}$"
+              },
+              "to": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64,
+                "pattern": "^(?!constructor$|prototype$)[a-z][a-z0-9-]{0,63}$"
+              }
+            },
+            "required": [
+              "from",
+              "to"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 0,
+          "maxItems": 16
+        },
+        "remove": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "pattern": "^(?!constructor$|prototype$)[a-z][a-z0-9-]{0,63}$"
+          },
+          "minItems": 0,
+          "maxItems": 16,
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "fromVersion"
+      ],
+      "additionalProperties": false
+    },
+    "InterfaceThemeContribution": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^(?!constructor$|prototype$)[a-z][a-z0-9-]{0,63}$"
+        },
+        "name": {
+          "type": "object",
+          "minProperties": 1,
+          "maxProperties": 16,
+          "patternProperties": {
+            "^[A-Za-z0-9-]{2,35}$": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100,
+              "pattern": "^(?=[^\\u0000-\\u001f\\u007f-\\u009f]*\\S)[^\\u0000-\\u001f\\u007f-\\u009f]+$"
+            }
+          },
+          "additionalProperties": false
+        },
+        "type": {
+          "const": "ui.theme"
+        },
+        "palette": {
+          "type": "object",
+          "properties": {
+            "accent": {
+              "type": "string",
+              "pattern": "^#[0-9A-Fa-f]{6}$"
+            },
+            "base": {
+              "type": "string",
+              "pattern": "^#[0-9A-Fa-f]{6}$"
+            },
+            "chrome": {
+              "type": "string",
+              "pattern": "^#[0-9A-Fa-f]{6}$"
+            },
+            "panel": {
+              "type": "string",
+              "pattern": "^#[0-9A-Fa-f]{6}$"
+            }
+          },
+          "required": [
+            "accent",
+            "base",
+            "chrome",
+            "panel"
+          ],
+          "additionalProperties": false
+        },
+        "background": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512,
+              "pattern": "^[^/\\\\:<>\"|?*\\u0000-\\u001f][^\\\\:<>\"|?*\\u0000-\\u001f]*$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "font": {
+          "enum": [
+            "system",
+            "serif"
+          ],
+          "default": "system"
+        },
+        "textSize": {
+          "enum": [
+            "standard",
+            "large"
+          ],
+          "default": "standard"
+        },
+        "radius": {
+          "enum": [
+            "standard",
+            "soft"
+          ],
+          "default": "standard"
+        },
+        "spacing": {
+          "enum": [
+            "standard",
+            "roomy"
+          ],
+          "default": "standard"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "type",
+        "palette"
+      ],
+      "additionalProperties": false
+    },
+    "LyricsSourceContribution": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^(?!constructor$|prototype$)[a-z][a-z0-9-]{0,63}$"
+        },
+        "name": {
+          "type": "object",
+          "minProperties": 1,
+          "maxProperties": 16,
+          "patternProperties": {
+            "^[A-Za-z0-9-]{2,35}$": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100,
+              "pattern": "^(?=[^\\u0000-\\u001f\\u007f-\\u009f]*\\S)[^\\u0000-\\u001f\\u007f-\\u009f]+$"
+            }
+          },
+          "additionalProperties": false
+        },
+        "type": {
+          "const": "source.lyrics"
+        },
+        "dataVersion": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4294967295
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "type",
+        "dataVersion"
+      ],
+      "additionalProperties": false
+    },
+    "AudioSourceContribution": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^(?!constructor$|prototype$)[a-z][a-z0-9-]{0,63}$"
+        },
+        "name": {
+          "type": "object",
+          "minProperties": 1,
+          "maxProperties": 16,
+          "patternProperties": {
+            "^[A-Za-z0-9-]{2,35}$": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100,
+              "pattern": "^(?=[^\\u0000-\\u001f\\u007f-\\u009f]*\\S)[^\\u0000-\\u001f\\u007f-\\u009f]+$"
+            }
+          },
+          "additionalProperties": false
+        },
+        "type": {
+          "const": "source.download"
+        },
+        "dataVersion": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4294967295
+        },
+        "readableDataVersions": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4294967295
+          },
+          "minItems": 0,
+          "maxItems": 16,
+          "uniqueItems": true
+        },
+        "formats": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "m4a",
+              "mp3",
+              "flac",
+              "ogg",
+              "opus"
+            ]
+          },
+          "minItems": 1,
+          "maxItems": 5,
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "type",
+        "dataVersion",
+        "formats"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

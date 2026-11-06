@@ -2,7 +2,7 @@
 import { useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { flushSync } from "react-dom";
-import LegacyVisualBaseline from "../../tests/extensions/fixtures/LegacyVisualBaseline";
+import LegacyVisualBaseline from "./LegacyVisualBaseline";
 import VisualThemeHost from "../extensions/host/VisualThemeHost";
 import { createVisualRegistry } from "../extensions/registry/visualRegistry";
 import { resolveVisualSelection } from "../extensions/registry/visualSelection";

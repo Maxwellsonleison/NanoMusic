@@ -2,7 +2,10 @@ param(
   [ValidateSet('inspect', 'resize', 'show', 'choose-folder', 'drag')][string]$Action = 'inspect',
   [int]$Width = 1280,
   [int]$Height = 820,
-  [string]$Directory
+  [string]$Directory,
+  [string]$DialogTitle = 'Choose Music Folder',
+  [string]$WindowTitle = 'NanoMusic',
+  [int]$ExpectedPid = 0
 )
 $ErrorActionPreference = 'Stop'
 Add-Type @'
@@ -16,6 +19,12 @@ public class NanoWindow {
   public static IntPtr TrayWindow() { return FindWindow("tray_icon_app", null); }
   [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr window, out RECT rect);
   [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr window);
+  [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr window, out uint processId);
+  public static uint WindowProcessId(IntPtr window) {
+    uint processId;
+    GetWindowThreadProcessId(window, out processId);
+    return processId;
+  }
   [DllImport("user32.dll")] public static extern bool IsZoomed(IntPtr window);
   [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr window, IntPtr after, int x, int y, int width, int height, uint flags);
   [DllImport("user32.dll")] public static extern bool ShowWindowAsync(IntPtr window, int command);
@@ -30,8 +39,9 @@ public class NanoWindow {
 if ($Action -eq 'choose-folder') {
   $dialog = [IntPtr]::Zero
   for ($attempt = 0; $attempt -lt 40; $attempt++) {
-    $dialog = [NanoWindow]::NamedWindow('Choose Music Folder')
-    if ($dialog -ne [IntPtr]::Zero) { break }
+    $dialog = [NanoWindow]::NamedWindow($DialogTitle)
+    if ($dialog -ne [IntPtr]::Zero -and ($ExpectedPid -eq 0 -or [NanoWindow]::WindowProcessId($dialog) -eq $ExpectedPid)) { break }
+    $dialog = [IntPtr]::Zero
     Start-Sleep -Milliseconds 250
   }
   if ($dialog -eq [IntPtr]::Zero) { throw 'Native music folder dialog was not found' }
@@ -48,8 +58,9 @@ if ($Action -eq 'choose-folder') {
   if ($confirm -eq [IntPtr]::Zero) { throw 'Native Select Folder button was not found' }
   [void][NanoWindow]::SendMessage($confirm, 245, [IntPtr]::Zero, [IntPtr]::Zero)
 }
-$window = [NanoWindow]::NamedWindow('NanoMusic')
+$window = [NanoWindow]::NamedWindow($WindowTitle)
 if ($window -eq [IntPtr]::Zero) { throw 'NanoMusic native window was not found' }
+if ($ExpectedPid -ne 0 -and [NanoWindow]::WindowProcessId($window) -ne $ExpectedPid) { throw 'Native window belongs to a different process' }
 if ($Action -eq 'drag') {
   $start = New-Object NanoWindow+RECT
   [void][NanoWindow]::GetWindowRect($window, [ref]$start)

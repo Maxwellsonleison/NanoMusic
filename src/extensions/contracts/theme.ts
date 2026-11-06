@@ -1,3 +1,4 @@
+import type { PluginManifest } from "./plugin.ts";
 import limits from "./limits.json" with { type: "json" };
 import type {
   ThemeManifestV1,
@@ -37,6 +38,7 @@ export type ThemeFile = Readonly<{
 export type InspectedThemePackage = Readonly<{
   digest: string;
   files: readonly ThemeFile[];
+  plugin?: PluginManifest;
 }>;
 export type ValidatedThemePackage = Readonly<{
   digest: string;

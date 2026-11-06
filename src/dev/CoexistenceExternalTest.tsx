@@ -15,6 +15,7 @@ import { visualSchedulerDiagnostics } from "../lib/macVisualPolicy";
 import type { ExternalVisualResource } from "../lib/visualLibrary";
 import type { AnalysisFrame } from "../types";
 import "../styles.css";
+import "../extensionSettings.css";
 if (!import.meta.env.DEV) throw Error("External test entry disabled");
 const testWindow = window as unknown as {
   __coexistenceTransport: (r: Record<string, unknown>) => Promise<unknown>;

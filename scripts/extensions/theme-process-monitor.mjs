@@ -39,12 +39,14 @@ const result = {
 };
 await writeFile(output, JSON.stringify(result, null, 2));
 async function identity(pid) {
-  const { stdout } = await exec("/usr/bin/lsappinfo", [
+  const result = await exec("/usr/bin/lsappinfo", [
     "info",
     "-long",
     "-app",
     String(pid),
-  ]);
+  ], { timeout: 2000 }).catch(() => null);
+  if (!result) return null;
+  const { stdout } = result;
   const coal = stdout.match(/^"LSApplicationMemberCoalitionIDKey"=(\d+)$/m),
     actual = stdout.match(/^"pid"=(\d+)$/m);
   return coal && actual && +actual[1] === pid

@@ -468,8 +468,16 @@ async fn download_file(
 // Tauri Commands
 // ────────────────────────────────────────────────────────────────
 
+fn require_legacy_downloads() -> Result<(), String> {
+    if crate::extensions::plugin_media_and_updates_available() {
+        return Err("请在插件管理启用音频来源，并通过插件音频下载创建任务 / Use an enabled audio source in Plugin Audio Downloads".into());
+    }
+    Ok(())
+}
+
 #[tauri::command]
 pub async fn resolve_bilibili_video(input: String) -> Result<BilibiliVideoInfo, String> {
+    require_legacy_downloads()?;
     let bvid = extract_bvid(&input).ok_or("Invalid Bilibili URL or BV ID")?;
     let client = Client::builder()
         .timeout(Duration::from_secs(15))
@@ -487,6 +495,7 @@ pub async fn start_bilibili_download(
     settings: BilibiliDownloadSettings,
     app: AppHandle,
 ) -> Result<(), String> {
+    require_legacy_downloads()?;
     let manager = get_manager();
     let task_id = task.id.clone();
     let bvid = task.bvid.clone();
@@ -655,6 +664,7 @@ pub async fn pause_bilibili_download(id: String) -> Result<(), String> {
 
 #[tauri::command]
 pub async fn resume_bilibili_download(id: String, app: AppHandle) -> Result<(), String> {
+    require_legacy_downloads()?;
     let manager = get_manager();
 
     // Clone task data for restart
@@ -705,6 +715,7 @@ pub async fn cancel_bilibili_download(id: String) -> Result<(), String> {
 
 #[tauri::command]
 pub async fn retry_bilibili_download(id: String, app: AppHandle) -> Result<(), String> {
+    require_legacy_downloads()?;
     let manager = get_manager();
 
     let (task, settings) = {
@@ -783,4 +794,17 @@ pub async fn reveal_bilibili_download(path: String) -> Result<(), String> {
     { Ok(()) }
     #[cfg(mobile)]
     { Err(format!("Revealing downloads is unavailable on mobile: {path}")) }
+}
+
+#[cfg(all(test, any(target_os = "macos", target_os = "windows")))]
+mod tests {
+    #[tokio::test]
+    async fn legacy_bilibili_resolution_respects_the_plugin_download_gate() {
+        let error = super::resolve_bilibili_video(String::new()).await.unwrap_err();
+        if crate::extensions::plugin_media_and_updates_available() {
+            assert!(error.contains("Use an enabled audio source in Plugin Audio Downloads"));
+        } else {
+            assert_eq!(error, "Invalid Bilibili URL or BV ID");
+        }
+    }
 }
