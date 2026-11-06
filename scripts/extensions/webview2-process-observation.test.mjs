@@ -43,3 +43,18 @@ test("requires the exact host executable and one browser per profile", () => {
   rows.push(webview(50, 1, 120, browserCommand));
   assert.deepEqual(webView2Sample(rows, 40, executable, profile).map(row => row.kind), ["host"]);
 });
+
+test("attributes WebView2's EBWebView directory without mixing profiles", () => {
+  const embedded = profile + "\\EBWebView";
+  const command = directory => `msedgewebview2.exe "--user-data-dir=${directory}"`;
+  const rows = [
+    host,
+    webview(41, 40, 110, command(embedded)),
+    webview(42, 41, 120, `${command(embedded)} --type=renderer`),
+    webview(43, 41, 120, `${command(profile)} --type=renderer`),
+    webview(44, 40, 110, command(embedded + "-other")),
+  ];
+  assert.deepEqual(webView2Sample(rows, 40, executable, profile).map(row => row.pid), [40, 41, 42]);
+  rows.push(webview(45, 40, 110, command(profile)));
+  assert.deepEqual(webView2Sample(rows, 40, executable, profile).map(row => row.pid), [40]);
+});

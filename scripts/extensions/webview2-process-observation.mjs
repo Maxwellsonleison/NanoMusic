@@ -21,7 +21,11 @@ export function webView2Sample(processes, hostPid, executable, profile) {
     return match && windowsPath(match[1] ?? match[2] ?? match[3]);
   };
   const expected = windowsPath(profile);
-  const roots = webview.filter(row => profileOf(row) === expected && !processType.test(row.commandLine ?? ""));
+  const embedded = path.win32.join(expected, "ebwebview");
+  const roots = webview.filter(row => {
+    const directory = profileOf(row);
+    return (directory === expected || directory === embedded) && !processType.test(row.commandLine ?? "");
+  });
   const sample = (row, kind) => ({
     pid: row.pid,
     parentPid: row.parentPid,
@@ -32,12 +36,13 @@ export function webView2Sample(processes, hostPid, executable, profile) {
   const members = [sample(host, "host")];
   if (roots.length !== 1) return members;
   const [browser] = roots;
+  const browserProfile = profileOf(browser);
   members.push(sample(browser, "browser"));
   const byPid = new Map(webview.map(row => [row.pid, row]));
   for (const row of webview) {
     const match = processType.exec(row.commandLine ?? "");
     const rowProfile = profileOf(row);
-    if (!match || (rowProfile && rowProfile !== expected)) continue;
+    if (!match || (rowProfile && rowProfile !== browserProfile)) continue;
     const type = (match[1] ?? match[2] ?? match[3]).toLowerCase();
     let current = row;
     const visited = new Set([current.pid]);
@@ -45,7 +50,7 @@ export function webView2Sample(processes, hostPid, executable, profile) {
       const parent = byPid.get(current.parentPid);
       if (!parent || parent.startedAt > current.startedAt || visited.has(parent.pid)) break;
       const parentProfile = profileOf(parent);
-      if (parentProfile && parentProfile !== expected) break;
+      if (parentProfile && parentProfile !== browserProfile) break;
       visited.add(parent.pid);
       current = parent;
     }
