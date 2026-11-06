@@ -79,7 +79,10 @@ jobs:
           } | ConvertTo-Json -Depth 32 | Set-Content $config
           Remove-Item Env:VITE_NANOMUSIC_SCENE_DIAGNOSTICS -ErrorAction SilentlyContinue
           npm run tauri -- build --no-bundle --config $config -- --locked --no-default-features --features plugin-release-candidate
-          $env:NANOMUSIC_WORKER_TEST_EXE = (Resolve-Path src-tauri/target/release/nanomusic.exe).Path
+          $qaHost = New-Item -ItemType Directory -Force (Join-Path $env:RUNNER_TEMP 'nanomusic-plugin-host')
+          $env:NANOMUSIC_WORKER_TEST_EXE = Join-Path $qaHost.FullName 'nanomusic.exe'
+          Copy-Item -LiteralPath src-tauri/target/release/nanomusic.exe -Destination $env:NANOMUSIC_WORKER_TEST_EXE
+          "NANOMUSIC_WINDOWS_QA_EXE=$env:NANOMUSIC_WORKER_TEST_EXE" | Add-Content -Path $env:GITHUB_ENV -Encoding utf8
           cargo test --manifest-path src-tauri/Cargo.toml --release --locked --no-default-features --features plugin-release-candidate --test plugin_worker -- --include-ignored
           $ordinary = @(cargo test --manifest-path src-tauri/Cargo.toml --release --locked --no-default-features --lib --no-run --message-format=json | ForEach-Object {
             $message = ConvertFrom-Json -InputObject $_

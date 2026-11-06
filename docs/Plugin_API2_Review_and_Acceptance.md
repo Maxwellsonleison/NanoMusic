@@ -502,3 +502,8 @@ cargo test --manifest-path src-tauri/Cargo.toml --release --locked \
 
 - 混合主题与歌词包的真实 Worker 返回 `AUTH_REQUIRED` 后，宿主向歌词流程返回同一错误码。已选主题、包启用状态、仓库修订、播放扩展代次和故障计数均保持原值。macOS 候选优化构建通过 92 项扩展与入库测试。
 - 实际生产前端在 macOS WebKit 与 Windows 布局 Chromium 的模拟 IPC 用例中显示对应的登录提示，之后仍能重新搜索和应用。Windows 原生 WebView2 实机验收单列。
+
+### Windows Git 提交的独立实机验收
+
+- 从 `maxwellsonServe` 的验收对话读取了提交 `ad0ad1bf0a86737bf42967a38f279c612a79ecff` 的命令输出。PowerShell 5.1 的参数转义使 Node 版本检查失败。PowerShell 7 补测通过 8 项 Worker 与 86 项仓库测试。Cargo 测试重新生成默认输出路径上的宿主后，窗口流程访问了开发地址。单独重建并启动发布宿主后，真实 WebView2 界面 7 项通过，沙箱帧提交的禁用请求被拒绝，仓库修订未变。
+- 同一提交的 72 轮探针打开了前端目录索引，未生成流程结果。采集器留下 194 份样本，其中归属到渲染进程的样本为 0。修订脚本用 `node --version` 检查版本，单独保存发布宿主并核对 SHA-256，同时为 Tauri 提供相对的前端资源目录。Windows 实机仍需复跑整套流程。

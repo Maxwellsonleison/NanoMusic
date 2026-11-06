@@ -72,7 +72,8 @@ try {
     foreach ($tool in 'node.exe', 'bun.exe', 'cargo.exe', 'tar.exe') {
         if (-not (Get-Command $tool -ErrorAction SilentlyContinue)) { throw "Missing prerequisite: $tool" }
     }
-    if ([int](& node.exe -p 'process.versions.node.split(".")[0]') -lt 24) {
+    $nodeVersion = & node.exe --version
+    if ($LASTEXITCODE -ne 0 -or $nodeVersion -notmatch '^v(\d+)\.' -or [int]$Matches[1] -lt 24) {
         throw 'Node.js 24 or newer is required.'
     }
     foreach ($port in 4444, 9222) {
@@ -103,7 +104,11 @@ try {
         @('node_modules/@tauri-apps/cli/tauri.js', 'build', '--no-bundle', '--config', $config, '--') + $flags
     )
 
-    $env:NANOMUSIC_WORKER_TEST_EXE = (Resolve-Path 'src-tauri/target/release/nanomusic.exe').Path
+    $hostDir = New-Item -ItemType Directory -Path (Join-Path $evidence 'host')
+    $env:NANOMUSIC_WINDOWS_QA_EXE = Join-Path $hostDir.FullName 'nanomusic.exe'
+    Copy-Item -LiteralPath 'src-tauri/target/release/nanomusic.exe' -Destination $env:NANOMUSIC_WINDOWS_QA_EXE
+    $env:NANOMUSIC_WORKER_TEST_EXE = $env:NANOMUSIC_WINDOWS_QA_EXE
+    $receipt.productionHostSha256 = (Get-FileHash -LiteralPath $env:NANOMUSIC_WINDOWS_QA_EXE -Algorithm SHA256).Hash.ToLowerInvariant()
     $sdk = (Resolve-Path 'src-tauri/target/release/plugin_sdk.exe').Path
     $packer = (Resolve-Path 'src-tauri/target/release/theme_tool.exe').Path
 
@@ -161,7 +166,8 @@ try {
         Expand-Archive -LiteralPath $driverZip -DestinationPath $root -Force
         Invoke-Step 'Run the WebView2 plugin management and download flow' 'node.exe' @('scripts/windows-native-regression.mjs', '--plugins')
         $report = Get-Content -LiteralPath (Join-Path $evidence 'report.json') -Raw -Encoding UTF8 | ConvertFrom-Json
-        if ($report.passed -ne $true -or $report.buildRef -ne $receipt.source) {
+        if ($report.passed -ne $true -or $report.buildRef -ne $receipt.source -or
+            $report.binarySha256 -ne $receipt.productionHostSha256) {
             throw 'The native window result does not prove success for this source snapshot.'
         }
     }

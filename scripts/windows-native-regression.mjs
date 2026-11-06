@@ -1,9 +1,10 @@
 // Drives the release application directly through Microsoft Edge Driver's WebView2 mode.
 import assert from 'node:assert/strict';
 import { spawn, execFile } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { promisify } from 'node:util';
 import http from 'node:http';
-import { mkdir, writeFile, copyFile } from 'node:fs/promises';
+import { mkdir, writeFile, copyFile, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { verifyPluginCandidate } from './extensions/plugin-windows-native.mjs';
 
@@ -48,7 +49,9 @@ let application;
 let applicationLog = '';
 let session;
 async function startApplication() {
-  application = spawn(path.join(root, 'src-tauri/target/release/nanomusic.exe'), [], {
+  const binary = (pluginOnly && process.env.NANOMUSIC_WINDOWS_QA_EXE) || path.join(root, 'src-tauri/target/release/nanomusic.exe');
+  if (pluginOnly) report.binarySha256 = createHash('sha256').update(await readFile(binary)).digest('hex');
+  application = spawn(binary, [], {
     cwd: root, stdio: ['ignore', 'pipe', 'pipe'],
     env: { ...process.env, TAURI_WEBVIEW_AUTOMATION: 'true', WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: '--remote-debugging-port=9222', WEBVIEW2_USER_DATA_FOLDER: path.join(evidence, '.webview-profile') },
   });

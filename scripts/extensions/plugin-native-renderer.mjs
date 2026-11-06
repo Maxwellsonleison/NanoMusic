@@ -115,10 +115,14 @@ async function prepare() {
   await writeFile(path.join(frontend, 'renderer-fixtures.json'), JSON.stringify({ identifier, music, package: archive, isWindows, cycles, control, author }));
   const configPath = path.join(output, 'tauri.qa.conf.json');
   const sourceConfig = isWindows ? 'tauri.conf.json' : 'tauri.macos.conf.json';
-  const product = JSON.parse(await readFile(path.join(root, 'src-tauri', sourceConfig), 'utf8'));
+  const tauriRoot = path.join(root, 'src-tauri');
+  const product = JSON.parse(await readFile(path.join(tauriRoot, sourceConfig), 'utf8'));
+  // A Windows drive-letter path is also a URL to Tauri's FrontendDist parser.
+  const frontendDist = path.relative(tauriRoot, frontend);
+  assert.ok(!path.isAbsolute(frontendDist), 'Use an output directory on the same drive as the checkout.');
   await writeFile(configPath, JSON.stringify({
     identifier, productName,
-    build: { beforeBuildCommand: '', frontendDist: frontend },
+    build: { beforeBuildCommand: '', frontendDist: frontendDist.split(path.sep).join('/') },
     app: {
       windows: [{ ...product.app.windows[0], title: productName, devtools: false }],
       // The Windows product folder picker grants assets before invoking the scanner.
@@ -143,7 +147,7 @@ async function prepare() {
 
   const app = isWindows ? path.join(output, 'nanomusic-renderer-qa.exe')
     : path.join(root, 'src-tauri/target/release/bundle/macos', productName + '.app');
-  if (isWindows) await copyFile(path.join(root, 'src-tauri/target/release/nanomusic.exe'), app);
+  if (isWindows) await copyFile(path.resolve(root, env.CARGO_TARGET_DIR ?? 'src-tauri/target', 'release/nanomusic.exe'), app);
   else await exec('codesign', ['--verify', '--deep', '--strict', app]);
   const binary = isWindows ? app : path.join(app, 'Contents/MacOS/nanomusic');
   const binarySha256 = sha256(await readFile(binary));
