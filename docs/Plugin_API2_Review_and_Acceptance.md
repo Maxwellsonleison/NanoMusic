@@ -507,3 +507,12 @@ cargo test --manifest-path src-tauri/Cargo.toml --release --locked \
 
 - 从 `maxwellsonServe` 的验收对话读取了提交 `ad0ad1bf0a86737bf42967a38f279c612a79ecff` 的命令输出。PowerShell 5.1 的参数转义使 Node 版本检查失败。PowerShell 7 补测通过 8 项 Worker 与 86 项仓库测试。Cargo 测试重新生成默认输出路径上的宿主后，窗口流程访问了开发地址。单独重建并启动发布宿主后，真实 WebView2 界面 7 项通过，沙箱帧提交的禁用请求被拒绝，仓库修订未变。
 - 同一提交的 72 轮探针打开了前端目录索引，未生成流程结果。采集器留下 194 份样本，其中归属到渲染进程的样本为 0。修订脚本用 `node --version` 检查版本，单独保存发布宿主并核对 SHA-256，同时为 Tauri 提供相对的前端资源目录。Windows 实机仍需复跑整套流程。
+
+### Windows 最终验收提交 2d03017
+
+- 2026-11-07，`maxwellsonServe` 从干净检出使用 Windows PowerShell 5.1 运行提交 `2d03017824fd2120cf03dcc4cd719c5d37d66aa5` 的整套脚本，退出码为 0。20 个步骤全部完成，失败列表为空。原生 Worker 8 项、仓库 86 项和真实 WebView2 界面 7 项通过。验收于 11:57:14 开始，12:15:25 结束，时间为 Asia/Shanghai。
+- 核对原始命令输出，远端验收分支 SHA、`local-run.json.source` 和 `report.json.buildRef` 均为上述提交。发布宿主 SHA-256 为 `e56e2f98c3586a83ff01bddcb44bfdfebb0fec901d9c572c050158fb78620887`，与界面实际启动的二进制及本轮宿主回执一致。沙箱帧的停用请求被拒绝，Harbor 仍启用，仓库修订不变。
+- 主题生命周期实际完成 72/72 轮，结果与启动回执均通过。相同音频的时间由 0.991177 秒推进到 271.775042 秒，画布累计绘制由 19 次推进到 8,682 次。主题图片释放 72 个，结束时存活数为 0。
+- 136 份采样全部包含归属到本候选的 WebView2 渲染进程，错误列表为空，监测退出码为 0。生命周期结果、构建记录与实际渲染宿主的 SHA-256 一致，为 `19c66847d9321e635ae78d2de1c90bbc5301bdcb423bee1c7318787984b8f115`。本轮证据覆盖生命周期和进程归属，长期内存趋势按专项验收记录。
+- 此前本地修复提交 `142ab38` 也通过整套验收。最终提交将修复合入远端分支，并保留配置根目录及 `EBWebView` 子目录的隔离检查。内存回执原子替换对短暂的 `EPERM`、`EACCES`、`EBUSY` 最多尝试十次，仍失败则报告错误。
+- Windows 原始回执保存在 `C:\Users\15986\NanoMusic-Windows-QA-Fixed\tests\.windows-regression\plugin-candidate`，旧提交回执保留在相邻的带提交号目录。此轮通过 Windows 实机验收，A1 独立作者试用仍待完成。

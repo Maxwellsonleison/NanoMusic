@@ -21,7 +21,7 @@
 
 ### 当前实现记录
 
-当前 macOS 本机使用 r4。自制歌词包已在同源独立 WKWebView 中通过安装、授权、查询、预览、应用、停用和卸载。Windows 以 r12 的实机回执为准，SDK 冻结仍需独立作者仅凭公开资料完成试用。[验收证据](Plugin_API2_Review_and_Acceptance.md#停用后重新选择界面主题) · [独立作者试用](Plugin_SDK_Quickstart.md#独立作者试用)
+当前 macOS 本机使用 r4。自制歌词包已在同源独立 WKWebView 中通过安装、授权、查询、预览、应用、停用和卸载。Windows 提交 `2d03017824fd2120cf03dcc4cd719c5d37d66aa5` 已通过整套实机验收，含 72 轮主题生命周期和 136 份渲染进程采样。SDK 冻结仍需独立作者仅凭公开资料完成试用。[Windows 实机证据](Plugin_API2_Review_and_Acceptance.md#windows-最终验收提交-2d03017) · [独立作者试用](Plugin_SDK_Quickstart.md#独立作者试用)
 
 Schema 3 静态主题已接入现有扩展仓库与插件管理。支持从扩展包安装、启停、独立选择、默认回退和停用后卸载。生产界面仅提供文件导入，原生仓库也在生产构建拒绝目录导入。[港湾示例包源码](../examples/plugins/README.md)可用来复查。
 
