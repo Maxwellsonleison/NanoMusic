@@ -41,7 +41,16 @@ const encodedQuery = Buffer.from(query, "utf16le").toString("base64");
 async function save() {
   const temporary = output + ".tmp";
   await writeFile(temporary, JSON.stringify(observation, null, 2));
-  await rename(temporary, output);
+  // A Windows reader can briefly deny replacement of the previous snapshot.
+  for (let attempt = 0; ; attempt++) {
+    try {
+      await rename(temporary, output);
+      return;
+    } catch (error) {
+      if (attempt === 9 || !["EPERM", "EACCES", "EBUSY"].includes(error.code)) throw error;
+      await delay(50);
+    }
+  }
 }
 
 let hostBirth;
