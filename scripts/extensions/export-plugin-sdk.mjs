@@ -53,7 +53,7 @@ try {
     writeFileSync(destination, markdown);
   }
   writeFileSync(path.join(bundle, "README.md"), [
-    "# NanoMusic 插件 SDK 预览",
+    "# NanoMusic 插件 SDK",
     "",
     "[作者上手指南](docs/Plugin_SDK_Quickstart.md) · [API 2.x 契约](docs/Plugin_API2_Development_Contract.md)",
     "",

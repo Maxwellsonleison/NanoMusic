@@ -214,7 +214,7 @@ export default function LyricMatchDialog({ track, language, onClose, onSaved }: 
   return <div className={`lyric-match-backdrop${android ? " lyric-match-screen" : ""}`} role="presentation"
     onMouseDown={event => { if (event.target === event.currentTarget && (!busy || source && busy !== "apply")) onClose(); }}>
     <section className="lyric-match-dialog" role="dialog" aria-modal="true" aria-label={t("lyrics.match.title")}>
-      <header><div><p className="section-kicker">{t("lyrics.match.online")}</p><h2>{t("lyrics.match.title")}</h2>
+      <header><div><p className="section-kicker">{t(source ? "lyrics.match.source" : "lyrics.match.online")}</p><h2>{t("lyrics.match.title")}</h2>
         <p>{t(source ? "lyrics.match.sourceHint" : "lyrics.match.builtinHint")}</p></div>
         <button onClick={onClose} disabled={Boolean(busy && (!source || busy === "apply"))} aria-label={t("common.close")}>×</button></header>
       <div className="lyric-match-fields">

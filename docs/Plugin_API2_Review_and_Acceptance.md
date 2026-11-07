@@ -516,3 +516,12 @@ cargo test --manifest-path src-tauri/Cargo.toml --release --locked \
 - 136 份采样全部包含归属到本候选的 WebView2 渲染进程，错误列表为空，监测退出码为 0。生命周期结果、构建记录与实际渲染宿主的 SHA-256 一致，为 `19c66847d9321e635ae78d2de1c90bbc5301bdcb423bee1c7318787984b8f115`。本轮证据覆盖生命周期和进程归属，长期内存趋势按专项验收记录。
 - 此前本地修复提交 `142ab38` 也通过整套验收。最终提交将修复合入远端分支，并保留配置根目录及 `EBWebView` 子目录的隔离检查。内存回执原子替换对短暂的 `EPERM`、`EACCES`、`EBUSY` 最多尝试十次，仍失败则报告错误。
 - Windows 原始回执保存在 `C:\Users\15986\NanoMusic-Windows-QA-Fixed\tests\.windows-regression\plugin-candidate`，旧提交回执保留在相邻的带提交号目录。此轮通过 Windows 实机验收，A1 独立作者试用仍待完成。
+
+### A1 独立作者试用与 SDK 冻结
+
+- 2026-11-07，由没有宿主开发上下文的独立 AI 试用者，只使用公开的 macOS arm64 SDK r3、隔离的 NanoMusic 原生应用和一首生成的 WAV 测试曲目。应用以独立 Bundle ID `com.nanomusic.author.acceptance.ryrl8za` 构建，使用生产前端、真实文件选择器及宿主 Worker。应用二进制 SHA-256 为 `de0f861bf967326d7d1f2ecacc463f695537af70d7d4a763fccd21d76c5b1855`。
+- 在线改包 `io.github.sdktrial.fivefindlyrics` 的源码预检、打包与归档预检摘要均为 `c90b3746be4ee432a401b7dc8348311b73cd9b8b439d7c542711fbde6bb08f8a`，成功通过界面安装与联网授权。本机 DNS 将 `lrclib.net` 映射到宿主拒绝的保留地址，查询和重试均被拦截，试用者卸载了该包。在线 LRCLIB 的成功路径由此前的真实来源回归和 Windows 实机报告覆盖。
+- 试用者独立依据公开契约改写同一来源为离线插件 `io.github.sdktrial.offlineverse`。源码预检、打包和归档预检的内容摘要一致，为 `64f7af7ee170916aba0f842f0a8466aa4eddd45bb596995c659059b53cec6b1e`。归档 SHA-256 为 `708a2647d0d909f3d7525bccedf1018779e22d87d74a234dd539e003cd48a295`。
+- 离线来源通过实际界面安装、启用和查询，从 6 条夹具中返回作者设置的 5 条候选。选择后预览 3 行歌词，显式应用后保存，停用与卸载后播放器仍显示该歌词。开发方另以只读 SQLite 复核，隔离曲库中有 1 首曲目、1 份插件歌词，已安装包为 0。全过程使用公开工具、文档和原生产品入口。
+- 按试用反馈补充完整播放器、授权勾选、卸载入口和离线备选步骤，调整插件歌词的界面标签与保存提示。A1 通过，冻结现有 Schema 3、Host API 2.0/2.1 DTO、能力范围与限额契约。
+- SDK r4 归档通过 SHA-256 校验和 8 项 SDK 回归。两处歌词文案通过 macOS WebKit 与 Windows 布局 Chromium 的模拟 IPC 回归；Windows 实机回执仍对应 `2d03017`。macOS arm64 r5 应用二进制 SHA-256 为 `57c4b5dc7de441d970ed9828d9c1bf7aa53d96941c010728f1af2a4eaf78ff6b`。解压后通过签名校验和包内 Worker 冒烟测试。备份并替换本机应用后，新进程打开正式插件仓库，插件状态一致，插件仓库与音乐库的 SQLite 快速检查通过。

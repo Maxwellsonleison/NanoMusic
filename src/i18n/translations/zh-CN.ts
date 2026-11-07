@@ -64,7 +64,7 @@ export default {
   "lyrics.match.loadingPreview": "正在加载歌词预览…",
   "lyrics.match.saving": "正在保存歌词…",
   "lyrics.match.cancelRequest": "取消请求",
-  "lyrics.match.saved": "歌词已下载并保存（{{count}} 行）",
+  "lyrics.match.saved": "歌词已保存（{{count}} 行）",
   "lyrics.match.busy": "插件来源正在处理请求，请稍后重试。",
   "lyrics.match.cancelled": "请求已取消，请重新搜索。",
   "lyrics.match.timeout": "插件来源执行超时，请在插件管理中重试。",

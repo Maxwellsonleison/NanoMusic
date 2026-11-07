@@ -1,6 +1,6 @@
 # API 2.0 插件开发契约
 
-2026-11-06，Host API 2.x SDK 预览。本文记录当前作者接口和构建验证范围。稳定版冻结以发布验收为准。[ADR-0002](../architecture/ADR-0002-bounded-plugin-platform.md) · [格式 2 开发规范](Plugin_P2_Theme_Development.md)
+2026-11-07，首发 SDK 契约已冻结。本文记录 Schema 3、Host API 2.0/2.1 作者接口和桌面构建的验证范围。[ADR-0002](../architecture/ADR-0002-bounded-plugin-platform.md) · [格式 2 开发规范](Plugin_P2_Theme_Development.md)
 
 ## 1. 首发可交付什么
 
@@ -124,7 +124,7 @@ HostDownloadTask
 
 日志不得包含凭据、认证头、完整签名 URL 或私有路径。URL/认证等敏感请求计划在宿主内部处理，不能进入可导出的 locator、配置或普通诊断。
 
-开发预览中的 `networkDomains` 是脚本 HTTPS GET 的精确主机列表。音频来源可额外声明 `mediaDelivery`，最多 8 条，每条包含 `domain` 和 `refererOrigin`。前者按公共后缀列表限定为同一个可注册域，允许该域及归属该域的 CDN 子域。后者必须是形如 `https://www.example.com/` 的规范 HTTPS 站点根地址。插件管理列出两类授权，用户启用时批准当前包摘要所声明的范围。
+`networkDomains` 是脚本 HTTPS GET 的精确主机列表。音频来源可额外声明 `mediaDelivery`，最多 8 条，每条包含 `domain` 和 `refererOrigin`。前者按公共后缀列表限定为同一个可注册域，允许该域及归属该域的 CDN 子域。后者必须是形如 `https://www.example.com/` 的规范 HTTPS 站点根地址。插件管理列出两类授权，用户启用时批准当前包摘要所声明的范围。
 
 启用确认绑定当前包摘要与授权代次。更新确认和配置预览绑定候选摘要与同一仓库修订。提交时宿主再核对修订和权限范围。授权代次变化或候选审核修订失效后，界面要求重新确认。
 
@@ -232,13 +232,13 @@ npm run plugin:check -- examples/plugins/lrclib --ready
 
 维护者可在仓库运行 `npm run plugin:sdk:export -- /path/to/NanoMusic-Plugin-SDK.zip`。导出命令构建当前平台的作者工具，检查生成契约，并为随包示例重新打包和预检。输出文件需使用尚未占用的路径。成功输出的最后一行为 SHA‑256 和 ZIP 文件名，可保存为随发布包提供的 `.zip.sha256`。
 
-| 能力 | macOS 开发构建 | Windows 开发构建 | 桌面生产构建 |
+| 能力 | macOS 实机 | Windows 实机 | 桌面生产构建 |
 | --- | --- | --- | --- |
-| 安装静态界面主题和歌词来源 | 已有原生验证 | 支持声明，实机验收待完成 | 已接入宿主入口，生产实机验收单列 |
-| 插件音频下载、顺序升级 | 已有原生验证 | 支持声明，实机验收待完成 | 可通过 `plugin-release-candidate` 在优化验收包中验证 |
+| 安装静态界面主题和歌词来源 | 已通过原生窗口验收 | 已通过原生 WebView2 验收 | 从插件管理安装 `.nmplugin` |
+| 插件音频下载、顺序升级 | 已通过优化验收包测试 | 已通过优化验收包测试 | 在启用 `plugin-release-candidate` 的桌面构建中可用 |
 | 目录导入 | 开发入口 | 开发入口 | 从 `.nmplugin` 文件导入 |
 
-权限当前只有两项。声明精确 API 域名时需 `network.request`，声明配置字段时需 `settings.own`。CDN 媒体范围随网络权限单独展示并批准。作者可从 [四个样例](../examples/plugins/README.md) 开始，使用 `npm run test:plugin:sdk` 检查生成物、样例打包和干净仓库安装流程。独立作者仅凭文档完成来源修改及应用内操作后，再确认 SDK 冻结。
+权限当前只有两项。声明精确 API 域名时需 `network.request`，声明配置字段时需 `settings.own`。CDN 媒体范围随网络权限单独展示并批准。作者可从 [四个样例](../examples/plugins/README.md) 开始，使用 `npm run test:plugin:sdk` 检查生成物、样例打包和干净仓库安装流程。独立作者已仅凭公开文档完成来源修改、打包和原生界面试用。
 
 优化验收包由宿主报告音频和升级可用状态。启用后，新下载统一通过通用插件音频页创建。旧 Bilibili 入口提供历史记录和打开文件位置，旧解析、创建、继续与重试命令由宿主拒绝。未开启插件音频能力的构建继续使用原下载流程。打包验收应使用单独的应用标识符和测试资料。发布包仍需走对应平台的签名、界面和实机验收。[验收矩阵](Plugin_API2_Review_and_Acceptance.md)
 

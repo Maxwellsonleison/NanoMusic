@@ -877,7 +877,9 @@ try {
       await page.evaluate(()=>window.__qaInstallLyrics());
       await page.locator('.lyric-match-button').click();
       const dialog = page.getByRole('dialog',{name:isWindows ? 'Match lyrics' : '匹配歌词'});
+      await dialog.locator('.section-kicker').filter({hasText:isWindows ? 'Online lyrics' : '联网歌词'}).waitFor();
       await dialog.getByRole('combobox').selectOption(`${lyricsReport.plugin.id}/${lyricsReport.plugin.contributions[0].id}`);
+      await dialog.locator('.section-kicker').filter({hasText:isWindows ? 'Lyrics source' : '歌词来源'}).waitFor();
       const searchLyrics = dialog.getByRole('button',{name:isWindows ? 'Search' : '搜索',exact:true});
       const preview = dialog.getByRole('button',{name:isWindows ? 'Preview lyrics' : '预览歌词'});
       const applyLyric = dialog.getByRole('button',{name:isWindows ? 'Apply to current track' : '应用到当前歌曲'});
@@ -910,6 +912,7 @@ try {
       await preview.click();
       await applyLyric.click();
       await dialog.waitFor({state:'detached'});
+      await page.getByText(isWindows ? 'Lyrics saved · 1 lines' : '歌词已保存（1 行）',{exact:true}).waitFor({state:'attached'});
       const lyricRequests = await page.evaluate(()=>window.__qaRequests.filter(request =>
         ['sourceSearch','sourceFetch','sourceApply'].includes(request.op)));
       const [lookup, fetched, applied] = lyricRequests.slice(-3);
