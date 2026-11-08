@@ -31,31 +31,39 @@ public class NanoWindow {
   [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr window);
   [DllImport("user32.dll")] public static extern IntPtr GetDlgItem(IntPtr window, int id);
   [DllImport("user32.dll")] public static extern IntPtr SendMessage(IntPtr window, uint message, IntPtr wParam, IntPtr lParam);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+  private static extern int GetClassName(IntPtr window, System.Text.StringBuilder name, int maxCount);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+  private static extern IntPtr SendMessageTimeout(IntPtr window, uint message, IntPtr wParam, string text, uint flags, uint timeout, out UIntPtr result);
+  public static bool SetFolderPath(IntPtr edit, string path) {
+    var className = new System.Text.StringBuilder(32);
+    if (GetClassName(edit, className, className.Capacity) == 0 || className.ToString() != "Edit") return false;
+    UIntPtr accepted;
+    // WM_SETTEXT targets the native control directly, including on a disconnected RDP desktop.
+    return SendMessageTimeout(edit, 0x000c, IntPtr.Zero, path, 3, 3000, out accepted) != IntPtr.Zero
+        && accepted != UIntPtr.Zero;
+  }
   [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr window, uint message, IntPtr wParam, IntPtr lParam);
   [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
   [DllImport("user32.dll")] public static extern void mouse_event(uint flags, uint x, uint y, uint data, UIntPtr extra);
 }
 '@
 if ($Action -eq 'choose-folder') {
-  $dialog = [IntPtr]::Zero
+  $folder = Get-Item -LiteralPath $Directory
+  if (-not $folder.PSIsContainer) { throw 'Native picker requires an existing directory' }
+  $field = [IntPtr]::Zero
+  $confirm = [IntPtr]::Zero
   for ($attempt = 0; $attempt -lt 40; $attempt++) {
     $dialog = [NanoWindow]::NamedWindow($DialogTitle)
-    if ($dialog -ne [IntPtr]::Zero -and ($ExpectedPid -eq 0 -or [NanoWindow]::WindowProcessId($dialog) -eq $ExpectedPid)) { break }
-    $dialog = [IntPtr]::Zero
+    if ($dialog -ne [IntPtr]::Zero -and ($ExpectedPid -eq 0 -or [NanoWindow]::WindowProcessId($dialog) -eq $ExpectedPid)) {
+      $field = [NanoWindow]::GetDlgItem($dialog, 0x0480) # edt1
+      $confirm = [NanoWindow]::GetDlgItem($dialog, 1)   # IDOK
+      if ($field -ne [IntPtr]::Zero -and $confirm -ne [IntPtr]::Zero) { break }
+    }
     Start-Sleep -Milliseconds 250
   }
-  if ($dialog -eq [IntPtr]::Zero) { throw 'Native music folder dialog was not found' }
-  [void][NanoWindow]::SetForegroundWindow($dialog)
-  Add-Type -AssemblyName System.Windows.Forms
-  [System.Windows.Forms.Clipboard]::SetText($Directory)
-  $shell = New-Object -ComObject WScript.Shell
-  $shell.SendKeys('^l')
-  Start-Sleep -Milliseconds 150
-  $shell.SendKeys('^v')
-  $shell.SendKeys('{ENTER}')
-  Start-Sleep -Milliseconds 500
-  $confirm = [NanoWindow]::GetDlgItem($dialog, 1)
-  if ($confirm -eq [IntPtr]::Zero) { throw 'Native Select Folder button was not found' }
+  if ($field -eq [IntPtr]::Zero -or $confirm -eq [IntPtr]::Zero) { throw 'Native folder dialog controls were not found' }
+  if (-not [NanoWindow]::SetFolderPath($field, $folder.FullName)) { throw 'Native folder path field rejected the directory' }
   [void][NanoWindow]::SendMessage($confirm, 245, [IntPtr]::Zero, [IntPtr]::Zero)
 }
 $window = [NanoWindow]::NamedWindow($WindowTitle)
