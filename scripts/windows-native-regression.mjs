@@ -263,10 +263,22 @@ try {
       const table = document.querySelector('.track-table'), header = table.querySelector('.track-header');
       const center = el => { const range = document.createRange(); range.selectNodeContents(el); const r = range.getBoundingClientRect(); return r.x + r.width / 2; };
       const row = table.querySelector('.track-row'), heart = row.querySelector('.heart').getBoundingClientRect();
-      return { headerTop: header.getBoundingClientRect().top, tableTop: table.getBoundingClientRect().top, outerScroll: document.querySelector('.browse-content').scrollTop, shellTop: document.querySelector('.browse-shell').getBoundingClientRect().top, caption: getComputedStyle(document.querySelector('.window-chrome')).position, favoriteDelta: Math.abs(center(header.querySelector('.track-heading-favorite')) - heart.x - heart.width / 2), durationDelta: Math.abs(center(header.querySelector('.track-heading-duration')) - center(row.querySelector('.track-duration'))) };
+      const chrome = document.querySelector('.window-chrome');
+      return {
+        headerTop: header.getBoundingClientRect().top,
+        tableTop: table.getBoundingClientRect().top,
+        outerScroll: document.querySelector('.browse-content').scrollTop,
+        shellTop: document.querySelector('.browse-shell').getBoundingClientRect().top,
+        captionBottom: chrome.getBoundingClientRect().bottom,
+        captionPosition: getComputedStyle(chrome).position,
+        favoriteDelta: Math.abs(center(header.querySelector('.track-heading-favorite')) - heart.x - heart.width / 2),
+        durationDelta: Math.abs(center(header.querySelector('.track-heading-duration')) - center(row.querySelector('.track-duration'))),
+      };
     `);
     assert.ok(Math.abs(pinned.headerTop - pinned.tableTop) <= 1);
-    assert.equal(pinned.outerScroll, 0); assert.ok(pinned.shellTop < 2); assert.equal(pinned.caption, 'fixed');
+    assert.equal(pinned.outerScroll, 0);
+    assert.equal(pinned.captionPosition, 'fixed');
+    assert.ok(Math.abs(pinned.shellTop - pinned.captionBottom) <= 1);
     assert.ok(pinned.favoriteDelta <= 1.5); assert.ok(pinned.durationDelta <= 1.5);
     await click('.list-float-nav button:first-child');
     await waitFor(`document.querySelector('.track-table').scrollTop < 2`, 'list top');
