@@ -19,6 +19,9 @@ mod macos_video;
 #[cfg(target_os = "macos")]
 mod macos_video_stream;
 mod bilibili;
+#[cfg(feature = "dev-tools")]
+#[doc(hidden)]
+pub use bilibili::{extract_bvid, fetch_audio_url, fetch_video_info};
 mod desktop;
 mod library;
 mod scene_pkg;
