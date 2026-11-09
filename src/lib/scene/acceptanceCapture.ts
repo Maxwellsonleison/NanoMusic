@@ -1323,19 +1323,24 @@ async function captureScene(
     );
     let probeIndependence: unknown;
     if (options?.checkProbeIndependence) {
-      runtime.setRenderBackend("resource-graph");
-      runtime.resetSimulationState();
-      const t = warmupSeconds + 5;
-      await runtime.renderAtTimeAsync(t);
-      const instrumented = runtime.dumpFinalCompositeTarget();
-      const instrumentedPng = dataUrlToBytes(canvas.toDataURL("image/png"));
-      runtime.setGraphPassProbeRecording(false);
-      runtime.setGraphPassDumpRecording(false);
-      for (let repeat = 0; repeat < 3; repeat++) await runtime.renderAtTimeAsync(t);
-      const direct = runtime.dumpFinalCompositeTarget();
-      const directPng = dataUrlToBytes(canvas.toDataURL("image/png"));
-      files.push(await saveArtifact(sceneId, "batch1_uninstrumented_graph.png", directPng));
-      probeIndependence = await compareRepeatability(instrumentedPng, directPng, instrumented, direct);
+      runtime.setCaptureWallClockEpoch(wallClockEpochMs, warmupSeconds);
+      try {
+        runtime.setRenderBackend("resource-graph");
+        runtime.resetSimulationState();
+        const t = warmupSeconds + 5;
+        await runtime.renderAtTimeAsync(t);
+        const instrumented = runtime.dumpFinalCompositeTarget();
+        const instrumentedPng = dataUrlToBytes(canvas.toDataURL("image/png"));
+        runtime.setGraphPassProbeRecording(false);
+        runtime.setGraphPassDumpRecording(false);
+        for (let repeat = 0; repeat < 3; repeat++) await runtime.renderAtTimeAsync(t);
+        const direct = runtime.dumpFinalCompositeTarget();
+        const directPng = dataUrlToBytes(canvas.toDataURL("image/png"));
+        files.push(await saveArtifact(sceneId, "batch1_uninstrumented_graph.png", directPng));
+        probeIndependence = await compareRepeatability(instrumentedPng, directPng, instrumented, direct);
+      } finally {
+        runtime.setCaptureWallClockEpoch(undefined);
+      }
     }
     let aliasEquivalence: Record<string, unknown> | undefined;
     if (options?.checkAliasEquivalence) {
