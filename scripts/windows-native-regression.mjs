@@ -241,6 +241,15 @@ try {
     assert.equal(await execute(`return document.querySelector('.theme-settings-page .interface-theme-card[aria-pressed="true"] strong').textContent;`), 'NanoMusic Default');
     assert.equal((await command('GET', '/window/handles')).length, 1);
     await screenshot('windows-theme-settings');
+    await click('.theme-settings-page .extension-page-header button');
+    await waitFor(`document.querySelector('.plugin-settings-page .theme-manager-toolbar .extension-primary')`, 'plugin manager opens in the same window');
+    assert.equal(await execute(`
+      const button = document.querySelector('.plugin-settings-page .theme-manager-toolbar .extension-primary');
+      const rect = button.getBoundingClientRect();
+      return button.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2));
+    `), true);
+    assert.equal((await command('GET', '/window/handles')).length, 1);
+    await screenshot('windows-plugin-settings');
     await nav('Settings');
     await waitFor(`document.querySelector('.settings-page .library-folder-actions')`, 'settings after theme configuration');
     assert.equal(await execute(`return document.querySelector('.settings-page .playback-visual-setting select').value;`), 'wave');
@@ -263,23 +272,13 @@ try {
       const table = document.querySelector('.track-table'), header = table.querySelector('.track-header');
       const center = el => { const range = document.createRange(); range.selectNodeContents(el); const r = range.getBoundingClientRect(); return r.x + r.width / 2; };
       const row = table.querySelector('.track-row'), heart = row.querySelector('.heart').getBoundingClientRect();
-      const chrome = document.querySelector('.window-chrome');
-      return {
-        headerTop: header.getBoundingClientRect().top,
-        tableTop: table.getBoundingClientRect().top,
-        outerScroll: document.querySelector('.browse-content').scrollTop,
-        shellTop: document.querySelector('.browse-shell').getBoundingClientRect().top,
-        captionBottom: chrome.getBoundingClientRect().bottom,
-        captionPosition: getComputedStyle(chrome).position,
-        favoriteDelta: Math.abs(center(header.querySelector('.track-heading-favorite')) - heart.x - heart.width / 2),
-        durationDelta: Math.abs(center(header.querySelector('.track-heading-duration')) - center(row.querySelector('.track-duration'))),
-      };
+      return { headerTop: header.getBoundingClientRect().top, tableTop: table.getBoundingClientRect().top, outerScroll: document.querySelector('.browse-content').scrollTop, shellTop: document.querySelector('.browse-shell').getBoundingClientRect().top, caption: getComputedStyle(document.querySelector('.window-chrome')).position, favoriteDelta: Math.abs(center(header.querySelector('.track-heading-favorite')) - heart.x - heart.width / 2), durationDelta: Math.abs(center(header.querySelector('.track-heading-duration')) - center(row.querySelector('.track-duration'))) };
     `);
     assert.ok(Math.abs(pinned.headerTop - pinned.tableTop) <= 1);
-    assert.equal(pinned.outerScroll, 0);
-    assert.equal(pinned.captionPosition, 'fixed');
-    assert.ok(Math.abs(pinned.shellTop - pinned.captionBottom) <= 1);
+    assert.equal(pinned.outerScroll, 0); assert.ok(pinned.shellTop < 2); assert.equal(pinned.caption, 'fixed');
     assert.ok(pinned.favoriteDelta <= 1.5); assert.ok(pinned.durationDelta <= 1.5);
+    report.listLayout = pinned;
+    await screenshot('windows-list-navigation');
     await click('.list-float-nav button:first-child');
     await waitFor(`document.querySelector('.track-table').scrollTop < 2`, 'list top');
   });
@@ -476,8 +475,17 @@ try {
     const before = await execute(`return Number(document.querySelector('.progress-wrap').getAttribute('aria-valuenow'));`);
     await click('.top-actions button[aria-label="Home"]');
     await waitFor(`document.querySelector('.home-continue') && !document.querySelector('.player-page-layer')`, 'home playback action');
-    const home = await execute(`return { heroHeight: document.querySelector('.home-hero').getBoundingClientRect().height, icons: document.querySelectorAll('.app-nav .nav-button svg').length, current: document.querySelectorAll('.app-nav [aria-current="page"]').length };`);
-    assert.ok(home.heroHeight <= 210); assert.equal(home.icons, 5); assert.equal(home.current, 1);
+    const home = await execute(`
+      const links = [...document.querySelectorAll('.app-nav .nav-button')];
+      return {
+        heroHeight: document.querySelector('.home-hero').getBoundingClientRect().height,
+        labeledIcons: links.filter(link => link.querySelector('svg')).map(link => link.getAttribute('aria-label')),
+        current: links.filter(link => link.getAttribute('aria-current') === 'page').length,
+      };
+    `);
+    assert.ok(home.heroHeight <= 210);
+    assert.deepEqual(home.labeledIcons, ['Home', 'Songs', 'Downloads', 'Stats', 'Interface Themes', 'Plugin Manager', 'Settings']);
+    assert.equal(home.current, 1);
     await click('.home-continue');
     await waitFor(`document.querySelector('.player-shell.is-player-page')`, 'continue returns to player');
     assert.ok(await execute(`return Number(document.querySelector('.progress-wrap').getAttribute('aria-valuenow')) >= ${before - .15};`));

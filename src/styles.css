@@ -537,14 +537,6 @@ button { color: inherit; }
   .is-android .playlist-dialog-body { flex: 0 0 auto; overflow: visible; }
 }
 
-.player-shell.is-windows.is-browse-page .browse-shell { top: 36px; height: calc(100% - 36px); }
-.player-shell.is-windows.is-browse-page .app-nav { top: 37px; }
-.player-shell.is-windows.is-player-page .topbar { padding-right: 176px; }
-@media (max-width: 700px) {
-  .player-shell.is-windows.is-browse-page .app-nav { top: auto; }
-  .player-shell.is-windows.is-player-page .topbar { padding-right: 158px; }
-}
-
 /* Listening journal — shared by the macOS and Windows browse layouts. */
 .listening-review { width: 100%; max-width: 1160px; margin: 0 auto; container-type: inline-size; }
 .review-heading { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; margin-bottom: 28px; }
