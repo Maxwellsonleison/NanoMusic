@@ -3618,11 +3618,11 @@ fn prepare_scene_sync(
     let (package_path, _package_entry) = scene_package_path(&project, &project_manifest)
         .ok_or_else(|| "未找到与 project.json 场景入口对应的 .pkg".to_string())?;
     let cache_key = hash_file(&package_path)?;
-    let cache_base = app
+    let app_cache = app
         .path()
         .app_cache_dir()
-        .map_err(|error| format!("无法确定场景缓存目录：{error}"))?
-        .join("wallpaper-scenes");
+        .map_err(|error| format!("无法确定场景缓存目录：{error}"))?;
+    let cache_base = app_cache.join("wallpaper-scenes");
     let final_dir = cache_base.join(&cache_key);
     let manifest_path = final_dir.join("scene-manifest.json");
     let asset_roots = resolved_scene_asset_roots(app)?;
@@ -3684,6 +3684,25 @@ fn prepare_scene_sync(
         &fs::read(&manifest_path).map_err(|error| format!("无法读取场景清单：{error}"))?,
     )
     .map_err(|error| format!("场景清单格式无效：{error}"))?;
+    #[cfg(windows)]
+    {
+        // The Windows asset scope can be initialized before the Scene cache exists.
+        // Register the completed cache entry once its canonical path is available.
+        let expected = app_cache
+            .canonicalize()
+            .map_err(|error| format!("无法定位应用缓存：{error}"))?
+            .join("wallpaper-scenes")
+            .join(&cache_key);
+        let resolved = final_dir
+            .canonicalize()
+            .map_err(|error| format!("无法定位场景缓存：{error}"))?;
+        if resolved != expected {
+            return Err("场景缓存路径超出应用缓存范围".into());
+        }
+        app.asset_protocol_scope()
+            .allow_directory(&resolved, true)
+            .map_err(|error| format!("无法授权场景缓存目录：{error}"))?;
+    }
     let preview_path = ["preview.jpg", "preview.jpeg", "preview.png", "preview.gif"]
         .into_iter()
         .map(|name| final_dir.join(name))
